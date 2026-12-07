@@ -1,10 +1,14 @@
 import { LOCALE_TAGS } from '@argus/types';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { SiteFooter } from '../../components/site-footer';
+import { SiteHeader } from '../../components/site-header';
 import { routing } from '../../i18n/routing';
+import { parseTheme, THEME_COOKIE } from '../../lib/theme';
 import '../globals.css';
 
 // Kiril alt kümesi zorunlu: Bulgarca arayüz (CLAUDE.md 6.2).
@@ -14,6 +18,9 @@ const inter = Inter({
   display: 'swap',
 });
 
+/** İstemci bileşenlerine yalnızca ihtiyaç duydukları çeviriler gider. */
+const CLIENT_NAMESPACES = ['common', 'web', 'profile'] as const;
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -22,7 +29,10 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: 'common' });
-  return { title: t('appName'), description: t('tagline') };
+  return {
+    title: { default: t('appName'), template: `%s · ${t('appName')}` },
+    description: t('tagline'),
+  };
 }
 
 export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {
@@ -30,10 +40,29 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const messages = await getMessages();
+  const clientMessages = Object.fromEntries(
+    CLIENT_NAMESPACES.map((namespace) => [namespace, messages[namespace]]),
+  );
+  const t = await getTranslations('web.nav');
+
   return (
-    <html lang={LOCALE_TAGS[locale]} className={inter.variable}>
-      <body className="min-h-screen bg-muted font-sans text-foreground antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+    <html lang={LOCALE_TAGS[locale]} className={inter.variable} data-theme={theme}>
+      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2"
+        >
+          {t('skipToContent')}
+        </a>
+        <NextIntlClientProvider messages={clientMessages}>
+          <SiteHeader theme={theme} />
+          <main id="main" className="flex-1">
+            {children}
+          </main>
+          <SiteFooter />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

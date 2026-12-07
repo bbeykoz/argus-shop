@@ -3,7 +3,7 @@
 Claude her fazın sonunda bu dosyayı günceller.
 
 - [x] Faz 0 — Proje iskeleti ve altyapı
-- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a–1d tamam)**
+- [x] Faz 1 — Kullanıcı, kimlik ve güven sistemi (Google/Apple girişi proje sahibinin kararıyla en sona)
 - [ ] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
@@ -13,7 +13,7 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 1 — Kullanıcı, kimlik ve güven sistemi (devam ediyor)
+## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 
 Proje sahibinin kararları (07.12.2026): market başına ayrı veritabanı (ADR-0005), kendi kimlik
 modülümüz (ADR-0006), SMS sağlayıcısı hesap açılınca bağlanacak (şimdilik adaptör + geliştirme
@@ -21,15 +21,16 @@ taklidi), NVİ KPS ve BG KYC sözleşmeleri proje sahibinin şirketiyle yapılac
 taklit), Google/Apple girişi en sona, web yolları dile göre çevrilmiş (`/tr/kayit`,
 `/bg/registratsiya`, `/en/register`). Telefon SMS ile girişten sonra doğrulanır (kayıtta
 zorunlu değil); mesaj ve satın alma için KYC 1 şartı yeterli. Hesap silmede 30 gün bekleme
-süresi; veri indirme bağlantısı e-postayla.
+süresi; veri indirme bağlantısı e-postayla. Arayüz Argus'un kendi markasıyla: genel pazar açık
+temada, dijital/e-pin bölümü koyu temada ve itemci düzenine yakın; tema her yerde değiştirilebilir.
 
-| Adım | Kapsam                                                                                                | Durum     |
-| ---- | ----------------------------------------------------------------------------------------------------- | --------- |
-| 1a   | Kayıt, e-posta doğrulama, giriş, JWT + dönen yenileme tokenı, oturumlar, şifre sıfırlama, kaba kuvvet | Tamam     |
-| 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Tamam     |
-| 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Tamam     |
-| 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Tamam     |
-| 1e   | Web ekranları (üç dil, çevrilmiş yollar), uçtan uca testler                                           | Başlamadı |
+| Adım | Kapsam                                                                                                | Durum |
+| ---- | ----------------------------------------------------------------------------------------------------- | ----- |
+| 1a   | Kayıt, e-posta doğrulama, giriş, JWT + dönen yenileme tokenı, oturumlar, şifre sıfırlama, kaba kuvvet | Tamam |
+| 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Tamam |
+| 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Tamam |
+| 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Tamam |
+| 1e   | Web ekranları (üç dil, çevrilmiş yollar), uçtan uca testler                                           | Tamam |
 
 ### 1a — yapılanlar
 
@@ -166,9 +167,49 @@ i18n:check` 33/33.
 - `docker compose up --build`: duman testi profil düzenleme, gerçek BullMQ worker'ı ile veri
   indirme (e-postadaki bağlantıdan RustFS'ten indirildi), silme ve iptal adımlarıyla geçti.
 
+### 1e — yapılanlar
+
+- **Web BFF (ADR-0009):** tokenlar httpOnly çerezlerde, tarayıcı API'ye gitmez. Yenileme
+  `proxy.ts`'te (sayfa gezinmesi) ve `server/api.ts`'te (Server Action'da 401 sonrası) tek
+  noktada; aynı token için eşzamanlı yenilemeler paylaşılır. İstemci IP'si güvenilen vekil
+  sayısına göre okunur (`TRUSTED_PROXY_HOPS`); API `TRUST_PROXY` ile yalnızca güvenilen
+  vekillerin `X-Forwarded-For` başlığını kabul eder.
+- **Tasarım sistemi (`@argus/ui`):** CSS değişkenli açık/koyu/sistem temaları (lacivert ana
+  renk, yeşil güven rengi, turuncu vurgu, Inter + Kiril). Yeni bileşenler: `Input`, `Textarea`,
+  `Select`, `Field`, `Alert`, `Badge`, `Avatar`, `LogoMark`. Tema çerezde (`argus_theme`).
+- **Sayfalar (tr/bg/en, çevrilmiş yollar):** ana sayfa (Güvenli Öde anlatımı, kategoriler),
+  kayıt, giriş + iki adımlı doğrulama adımı, e-posta doğrulama, şifremi unuttum, şifre sıfırlama,
+  Hesabım (profil + fotoğraf, telefon, güvenlik: oturumlar / 2FA / şifre, doğrulama: kimlik /
+  IBAN / kurumsal belge, gizlilik: rızalar / veri indirme / hesap silme), silme bekleme bandı ve
+  iptal, açık profil. Başlıkta dil ve tema seçici, atlama bağlantısı.
+- Form hataları alan bazında, isteğin dilinde (`web.validation`). Girişten sonra dönülecek
+  adres yalnızca site içi. Tek kullanımlık tokenlar URL parçasından okunup adres çubuğundan
+  silinir.
+- Dosyalar sunucu tarafında yüklenir (Server Action → imzalı adres → RustFS). Compose'da depo
+  `s3.localhost` adıyla hem tarayıcıdan hem konteynerden erişilir.
+- Compose: web `API_INTERNAL_URL`, `COOKIE_SECURE=false`; API `TRUST_PROXY`,
+  `AUTH_THROTTLE_LIMIT` (yerelde 100/dk). `web` çeviri ad alanı üç dilde. ADR-0009.
+- Playwright uçtan uca testleri (`pnpm --filter @argus/web test:e2e`) compose yığınına karşı;
+  CI'nin compose duman testi işine eklendi.
+
+### 1e — doğrulama (07.12.2026)
+
+- Birim: web 25 test (kapsam satır %98), ui 9, config 18; API 254. Entegrasyon 39/39.
+- `lint`, `typecheck`, `i18n:check`, `test`, `build` yeşil (CI sırasıyla).
+- Uçtan uca (Chromium, compose yığını), 6/6, art arda iki koşu:
+  - **Faz 1 kabul akışı TR:** kayıt → e-postadaki bağlantı → giriş → SMS kodu (Mailpit) →
+    profil düzenleme → profil fotoğrafı yükleme → açık profil (kişisel veri yok).
+  - **Aynı akış BG'de Bulgarca:** +359 numara. Tema çerezde kalıyor; dil değişince aynı sayfanın
+    Türkçe yoluna gidiliyor.
+  - **Hesap silme:** silme → giriş sayfasında silme tarihi → giriş → bekleme bandından iptal.
+  - **2FA:** 2FA açma (TOTP) → yedek kodlar → çıkış → girişte yedek kodla ikinci adım.
+  - **Yönlendirme ve dil:** oturumsuz hesap sayfası girişe `next` ile yönlendiriyor; dil
+    değiştirici çevrilmiş yola gidiyor.
+- Kaba kuvvet koruması: kimlik uçlarındaki hız sınırı testlerde tetiklendi ("Çok fazla istek").
+  Bu yüzden yerel sınır yapılandırılabilir yapıldı.
+
 ### Açık kalan işler (Faz 1)
 
-- 1e: web ekranları (üç dil, çevrilmiş yollar) ve tarayıcıda uçtan uca testler.
 - Google/Apple ile giriş (proje sahibinin kararıyla en sona).
 
 ### Teknik borç (Faz 1)
@@ -176,8 +217,16 @@ i18n:check` 33/33.
 - **E-postalar süreç içinde arka planda gönderiliyor.** Çökmede kaybolabilir; Faz 4'te BullMQ +
   outbox.
 - **Oturumun mutlak üst ömrü yok** (30 gün hareketsizlikte düşüyor). Gerekirse eklenecek.
-- **Eşzamanlı yenileme için tolerans yok:** aynı yenileme tokenı iki sekmeden aynı anda
-  kullanılırsa oturum kapanır. Web BFF yenilemeyi tek noktadan yapacak (1e).
+- **Eşzamanlı yenileme paylaşımı tek web süreci içinde** (ADR-0009). Birden çok web örneğinde
+  aynı anda yenileme oturumu kapatabilir; gerekirse yapışkan oturum veya Redis kilidi.
+- **Yasal metin sayfaları yok** (kullanım koşulları, aydınlatma metni); kayıt formu metni
+  sürümüyle kaydediyor ama bağlantı vermiyor. Faz 9'daki yasal sayfalarla gelecek.
+- **E-posta doğrulama bağlantısını yeniden gönderme ekranı yok** (API ucu var:
+  `POST /v1/auth/verify-email/resend`).
+- **Avatar ve belgeler web sunucusundan geçiyor** (en fazla 11 MB). İlan fotoğrafları (Faz 2)
+  için tarayıcıdan depoya doğrudan yükleme değerlendirilecek.
+- **Sayfa bileşenleri birim testte ölçülmüyor;** Playwright ile test ediliyor. Görsel regresyon
+  testi yok.
 - **E-posta şablonları çeviri dosyasında;** Faz 2'de veritabanı `translations` tablosuna.
 - **Gerçek SMS sağlayıcısı yok** (proje sahibinin hesabı açılınca). Üretime çıkmadan zorunlu;
   env doğrulaması üretimde `dev` sağlayıcıyı reddeder.

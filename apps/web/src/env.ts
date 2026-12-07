@@ -10,12 +10,25 @@ const serverEnvSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /** Web sunucusunun API'ye eriştiği iç adres (BFF; tarayıcı API'ye doğrudan gitmez). */
+  API_INTERNAL_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
+  /** Oturum çerezleri yalnızca HTTPS'te (`__Host-` önekiyle). Üretimde zorunlu. */
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  /**
+   * Önümüzdeki güvenilen vekil sayısı (load balancer). İstemci IP'si X-Forwarded-For'un
+   * sağından bu kadar atlanarak okunur. 0: başlık yok sayılır, yalnızca Next'in eklediği adres.
+   */
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
 export interface ServerEnv {
   readonly marketHosts: MarketHostMap;
   readonly defaultMarket: Market;
   readonly trustForwardedHost: boolean;
+  readonly apiUrl: string;
+  readonly cookieSecure: boolean;
+  readonly trustedProxyHops: number;
 }
 
 let cached: ServerEnv | undefined;
@@ -28,6 +41,12 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
     marketHosts: parseMarketHosts(parsed.MARKET_HOSTS),
     defaultMarket: parsed.DEFAULT_MARKET,
     trustForwardedHost: parsed.TRUST_FORWARDED_HOST,
+    apiUrl: parsed.API_INTERNAL_URL.replace(/\/$/, ''),
+    cookieSecure:
+      parsed.COOKIE_SECURE === undefined
+        ? parsed.NODE_ENV === 'production'
+        : parsed.COOKIE_SECURE === 'true',
+    trustedProxyHops: parsed.TRUSTED_PROXY_HOPS,
   };
   if (source === process.env) cached = env;
   return env;

@@ -1,0 +1,55 @@
+import { cookies } from 'next/headers';
+import { cache } from 'react';
+import { serverEnv } from '../env';
+import { clearedSessionCookies, cookieNames, mfaCookie } from '../lib/session-cookies';
+import { api } from './api';
+
+export interface Me {
+  readonly id: string;
+  readonly market: 'TR' | 'BG';
+  readonly locale: 'tr' | 'bg' | 'en';
+  readonly email: string;
+  readonly emailVerified: boolean;
+  readonly phone: string | null;
+  readonly phoneVerified: boolean;
+  readonly twoFactorEnabled: boolean;
+  readonly type: 'INDIVIDUAL' | 'BUSINESS';
+  readonly kycLevel: number;
+  readonly status: string;
+  readonly deletionScheduledFor: string | null;
+  readonly displayName: string | null;
+  readonly bio: string | null;
+  readonly avatarUrl: string | null;
+  readonly badges: readonly string[];
+  readonly trustScore: number;
+  readonly createdAt: string;
+}
+
+/** Oturum açık kullanıcı (istek başına bir kez sorgulanır); oturum yoksa `null`. */
+export const currentUser = cache(async (): Promise<Me | null> => {
+  const jar = await cookies();
+  const names = cookieNames(serverEnv().cookieSecure);
+  if (!jar.get(names.access) && !jar.get(names.refresh)) return null;
+  const result = await api<Me>('/v1/me');
+  return result.ok ? result.data : null;
+});
+
+export async function clearSession(): Promise<void> {
+  const jar = await cookies();
+  for (const cookie of clearedSessionCookies(serverEnv().cookieSecure)) {
+    jar.set(cookie.name, cookie.value, cookie.options);
+  }
+}
+
+export async function setMfaChallenge(token: string, expiresIn: number): Promise<void> {
+  const cookie = mfaCookie(token, expiresIn, serverEnv().cookieSecure);
+  (await cookies()).set(cookie.name, cookie.value, cookie.options);
+}
+
+export async function mfaChallenge(): Promise<string | undefined> {
+  return (await cookies()).get(cookieNames(serverEnv().cookieSecure).mfa)?.value;
+}
+
+export async function refreshCookie(): Promise<string | undefined> {
+  return (await cookies()).get(cookieNames(serverEnv().cookieSecure).refresh)?.value;
+}

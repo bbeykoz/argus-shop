@@ -10,8 +10,9 @@ export function configureApp(app: NestExpressApplication, env: Env): NestExpress
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.disable('x-powered-by');
-  // Ters vekil (load balancer) arkasında gerçek istemci IP'si rate limit için gerekir.
-  app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
+  // Ters vekil (load balancer, web BFF) arkasında gerçek istemci IP'si rate limit ve giriş
+  // kilidi için gerekir. Yalnızca güvenilen ağdan gelen X-Forwarded-For okunur.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.enableCors({
     origin: env.CORS_ORIGINS.length > 0 ? env.CORS_ORIGINS : false,
     credentials: true,

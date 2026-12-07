@@ -18,6 +18,15 @@ describe('parseEnv', () => {
     expect(env.LOG_PRETTY).toBe(true);
   });
 
+  it('TRUST_PROXY: boş, atlama sayısı veya ağ listesi', () => {
+    expect(testEnv().TRUST_PROXY).toBe(false);
+    expect(testEnv({ TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
+    expect(testEnv({ TRUST_PROXY: 'loopback, 10.0.0.0/8' }).TRUST_PROXY).toEqual([
+      'loopback',
+      '10.0.0.0/8',
+    ]);
+  });
+
   it('eksik zorunlu değişkenleri listeler ve değerleri sızdırmaz', () => {
     const { DATABASE_URL_BG: _omit, ...rest } = TEST_ENV_SOURCE;
     try {

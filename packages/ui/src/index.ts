@@ -1,3 +1,15 @@
 export { cn } from './cn.js';
 export { Button, buttonVariants, type ButtonProps } from './button.js';
 export { Card } from './card.js';
+export { Field, fieldAria, Input, Label, Select, Textarea, type FieldProps } from './form.js';
+export {
+  Alert,
+  alertVariants,
+  Avatar,
+  Badge,
+  badgeVariants,
+  LogoMark,
+  type AlertProps,
+  type AvatarProps,
+  type BadgeProps,
+} from './feedback.js';

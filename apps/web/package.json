@@ -10,7 +10,8 @@
     "start": "next start --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --coverage"
+    "test": "vitest run --coverage",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@argus/config": "workspace:*",
@@ -26,13 +27,14 @@
   },
   "devDependencies": {
     "@argus/eslint-config": "workspace:*",
+    "@next/eslint-plugin-next": "16.5.0",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^24.10.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
-    "@next/eslint-plugin-next": "16.5.0",
     "tailwindcss": "4.3.5",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

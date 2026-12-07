@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
     },
   },
+  experimental: {
+    // Belge yükleme (en fazla 10 MB, ADR-0007) Server Action üzerinden gider; çok parçalı
+    // gövdenin payıyla birlikte sınır. Proxy de gövdeyi aynı sınıra kadar tamponlar.
+    serverActions: { bodySizeLimit: '11mb' },
+    proxyClientMaxBodySize: '11mb',
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

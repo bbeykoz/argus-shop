@@ -1,69 +1,95 @@
-import { getMarketConfig } from '@argus/config';
-import { formatDate, formatMoney } from '@argus/i18n';
-import { LOCALES, money } from '@argus/types';
-import { Card } from '@argus/ui';
-import { headers } from 'next/headers';
+import { buttonVariants, Card } from '@argus/ui';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { serverEnv } from '../../env';
 import { Link } from '../../i18n/navigation';
 import { routing } from '../../i18n/routing';
-import { resolveRequestMarket } from '../../lib/market';
+import { currentUser } from '../../server/session';
 
-/** Faz 0 "merhaba dünya": market (alan adından) ve dil (URL'den) çözümlemesini gösterir. */
+const STEPS = ['pay', 'ship', 'release'] as const;
+const CATEGORIES = [
+  'vehicles',
+  'realEstate',
+  'secondHand',
+  'fashion',
+  'parts',
+  'machinery',
+  'services',
+  'digital',
+] as const;
+
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-
-  const market = resolveRequestMarket(await headers(), serverEnv());
-  const config = getMarketConfig(market);
-  const t = await getTranslations('common');
-  const tPayment = await getTranslations('payment');
+  const t = await getTranslations('web.home');
+  const me = await currentUser();
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-12">
-      <header>
-        <h1 className="text-3xl font-bold">{t('appName')}</h1>
-        <p className="text-muted-foreground">{t('tagline')}</p>
-      </header>
+    <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-10">
+      <section className="grid gap-8 rounded-2xl bg-primary px-6 py-12 text-primary-foreground sm:px-10 lg:grid-cols-[3fr_2fr]">
+        <div className="flex flex-col gap-5">
+          <h1 className="text-3xl font-bold leading-tight sm:text-4xl" data-testid="hero-title">
+            {t('heroTitle')}
+          </h1>
+          <p className="max-w-xl text-base opacity-90">{t('heroBody')}</p>
+          {me ? null : (
+            <div className="flex flex-wrap gap-3">
+              <Link href="/register" className={buttonVariants({ variant: 'trust', size: 'lg' })}>
+                {t('ctaRegister')}
+              </Link>
+              <Link
+                href="/login"
+                className={buttonVariants({
+                  variant: 'outline',
+                  size: 'lg',
+                  className: 'border-primary-foreground/40 bg-transparent text-primary-foreground',
+                })}
+              >
+                {t('ctaLogin')}
+              </Link>
+            </div>
+          )}
+        </div>
+        <ol className="flex flex-col gap-3" aria-label={t('howTitle')}>
+          {STEPS.map((step, index) => (
+            <li key={step} className="flex gap-3 rounded-xl bg-primary-foreground/10 p-4">
+              <span
+                aria-hidden
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-trust font-bold text-trust-foreground"
+              >
+                {index + 1}
+              </span>
+              <div>
+                <p className="font-semibold">{t(`steps.${step}.title`)}</p>
+                <p className="text-sm opacity-90">{t(`steps.${step}.body`)}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
 
-      <Card>
-        <p className="text-xl" data-testid="hello">
-          {t('hello', { market: t(`market.${market}`) })}
-        </p>
-        <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-          <dt className="text-muted-foreground">{t('market.label')}</dt>
-          <dd data-testid="market">{t(`market.${market}`)}</dd>
-          <dt className="text-muted-foreground">{t('samplePrice')}</dt>
-          <dd data-testid="price">{formatMoney(money(123_456, config.currency), locale)}</dd>
-          <dt className="text-muted-foreground">{t('today')}</dt>
-          <dd>{formatDate(new Date(), locale, config.timeZone)}</dd>
-          <dt className="text-muted-foreground">
-            {t('currencyLabel', { currency: config.currency })}
-          </dt>
-          <dd>{t('listingCount', { count: 0 })}</dd>
-        </dl>
-      </Card>
-
-      <p role="note" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
-        {tPayment('offPlatformWarning')}
-      </p>
-
-      <nav aria-label={t('language.label')} className="flex gap-3 text-sm">
-        {LOCALES.map((l) => (
-          <Link
-            key={l}
-            href="/"
-            locale={l}
-            aria-current={l === locale ? 'page' : undefined}
-            className="underline-offset-4 hover:underline aria-[current=page]:font-semibold"
-          >
-            {t(`language.${l}`)}
-          </Link>
-        ))}
-      </nav>
-    </main>
+      <section aria-labelledby="categories" className="flex flex-col gap-4">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="categories" className="text-2xl font-bold">
+            {t('categoriesTitle')}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t('categoriesSoon')}</p>
+        </div>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {CATEGORIES.map((category) => (
+            <li key={category}>
+              {/* Dijital bölüm itemci düzenini koyu temayla izler (tasarım kararı, 1e). */}
+              <Card
+                data-theme={category === 'digital' ? 'dark' : undefined}
+                className="flex h-24 items-end p-4 font-semibold"
+              >
+                {t(`categories.${category}`)}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

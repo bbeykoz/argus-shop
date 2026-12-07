@@ -1,0 +1,128 @@
+import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { expect, type Page } from '@playwright/test';
+
+export const WEB = {
+  TR: process.env.E2E_WEB_TR ?? 'http://tr.localhost:3000',
+  BG: process.env.E2E_WEB_BG ?? 'http://bg.localhost:3000',
+} as const;
+const MAILPIT = process.env.E2E_MAILPIT ?? 'http://localhost:8025';
+
+type Messages = Record<string, unknown>;
+
+/** Arayüz metinleri çeviri dosyalarından okunur: test, sabit metne değil anahtara bağlıdır. */
+export function messages(locale: 'tr' | 'bg' | 'en', namespace = 'web') {
+  const read = (name: string) =>
+    JSON.parse(
+      readFileSync(
+        new URL(`../../../packages/i18n/locales/${locale}/${name}.json`, import.meta.url),
+        'utf8',
+      ),
+    ) as Messages;
+  const root = read(namespace);
+  return (path: string): string => {
+    const value = path.split('.').reduce<unknown>((node, key) => (node as Messages)?.[key], root);
+    if (typeof value !== 'string') throw new Error(`Çeviri yok: ${namespace}.${path}`);
+    return value;
+  };
+}
+
+export function uniqueEmail(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+}
+
+/** Çakışmasın diye rastgele abone numarası. */
+export function randomDigits(length: number): string {
+  return Array.from({ length }, () => Math.floor(Math.random() * 10)).join('');
+}
+
+interface MailpitMessage {
+  readonly ID: string;
+}
+
+/** Alıcıya gelen son iletinin düz metni (gelene kadar bekler). */
+export async function lastMessageTo(address: string): Promise<string> {
+  const query = encodeURIComponent(`to:"${address}"`);
+  let id: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(`${MAILPIT}/api/v1/search?query=${query}`);
+        const body = (await response.json()) as { messages: MailpitMessage[] };
+        id = body.messages[0]?.ID;
+        return id;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeTruthy();
+  const message = (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as {
+    Text: string;
+  };
+  return message.Text;
+}
+
+export function extract(text: string, pattern: RegExp): string {
+  const match = text.match(pattern);
+  if (!match) throw new Error(`Bulunamadı: ${pattern}`);
+  return match[1] ?? match[0];
+}
+
+export interface Account {
+  readonly email: string;
+  readonly password: string;
+  readonly displayName: string;
+}
+
+/** Kayıt → e-postadaki bağlantıyla doğrulama → giriş. Hesabım sayfasında biter. */
+export async function registerAndLogin(
+  page: Page,
+  base: string,
+  locale: 'tr' | 'bg' | 'en',
+  account: Account,
+): Promise<void> {
+  const t = messages(locale);
+  await page.goto(`${base}/${locale}`);
+  await page
+    .getByRole('link', { name: t('nav.register') })
+    .first()
+    .click();
+  await page.getByLabel(t('auth.register.displayName'), { exact: true }).fill(account.displayName);
+  await page.getByLabel(t('auth.register.email'), { exact: true }).fill(account.email);
+  await page.getByLabel(t('auth.register.password'), { exact: true }).fill(account.password);
+  await page.getByLabel(t('auth.register.acceptTerms'), { exact: true }).check();
+  await page.getByRole('button', { name: t('auth.register.submit') }).click();
+  await expect(page.getByTestId('register-sent')).toBeVisible();
+
+  const mail = await lastMessageTo(account.email);
+  const link = extract(mail, /(https?:\/\/\S+#token=[\w.~-]+)/);
+  expect(link.startsWith(`${base}/${locale}/`)).toBe(true);
+  await page.goto(link);
+  await expect(page.getByTestId('verify-success')).toBeVisible();
+  // Token adres çubuğundan silinir.
+  expect(page.url()).not.toContain('token=');
+
+  await page
+    .getByRole('link', { name: t('nav.login') })
+    .last()
+    .click();
+  await page.getByLabel(t('auth.login.email'), { exact: true }).fill(account.email);
+  await page.getByLabel(t('auth.login.password'), { exact: true }).fill(account.password);
+  await page.getByRole('button', { name: t('auth.login.submit') }).click();
+  await expect(page.getByRole('heading', { level: 1, name: t('account.title') })).toBeVisible();
+}
+
+/** RFC 6238 TOTP (SHA-1, 6 hane, 30 sn): kimlik doğrulama uygulamasının yerine. */
+export function totp(secretBase32: string, now = Date.now()): string {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const char of secretBase32.replace(/=+$/, '').toUpperCase()) {
+    bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
+  }
+  const key = Buffer.from(bits.match(/.{8}/g)?.map((byte) => parseInt(byte, 2)) ?? []);
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
+  const hmac = createHmac('sha1', key).update(counter).digest();
+  const offset = (hmac[hmac.length - 1] ?? 0) & 0xf;
+  const value = hmac.readUInt32BE(offset) & 0x7fffffff;
+  return String(value % 1_000_000).padStart(6, '0');
+}
