@@ -2,7 +2,7 @@ import type { Market } from '@argus/types';
 import { AppException } from '../common/app.exception.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { testEnv } from '../test-env.js';
-import { AuthService } from './auth.service.js';
+import { AuthService, type LoginResult } from './auth.service.js';
 import { TokenService } from './token.service.js';
 
 const env = testEnv();
@@ -75,6 +75,13 @@ function setup() {
   const revocations = { revoke: vi.fn(async () => undefined) };
   const audit = { record: vi.fn(async () => undefined) };
   const mail = { sendInBackground: vi.fn() };
+  const mfaChallenges = {
+    create: vi.fn(async () => 'tr.mfa-token'),
+    attempt: vi.fn(async (): Promise<unknown> => undefined),
+    finish: vi.fn(async () => undefined),
+  };
+  const totp = { verifySecondFactor: vi.fn(async (): Promise<unknown> => false) };
+  const loginAlert = { isNewDevice: vi.fn(async () => false) };
   const service = new AuthService(
     databases as never,
     pii,
@@ -84,9 +91,23 @@ function setup() {
     revocations as never,
     audit as never,
     mail as never,
+    mfaChallenges as never,
+    totp as never,
+    loginAlert as never,
     env,
   );
-  return { service, dbs, passwords, loginGuard, revocations, audit, mail };
+  return {
+    service,
+    dbs,
+    passwords,
+    loginGuard,
+    revocations,
+    audit,
+    mail,
+    mfaChallenges,
+    totp,
+    loginAlert,
+  };
 }
 
 function user(market: Market, overrides: Record<string, unknown> = {}) {
@@ -260,7 +281,11 @@ describe('AuthService.login', () => {
   it('başarılı girişte oturum ve token çifti oluşturur', async () => {
     const { service, dbs, loginGuard, audit } = setup();
     dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR'));
-    const result = await service.login(input, { market: 'BG', locale: 'bg' }, meta);
+    const result = (await service.login(
+      input,
+      { market: 'BG', locale: 'bg' },
+      meta,
+    )) as LoginResult;
 
     expect(result.user).toEqual({ id: `tr_${USER_ID}`, market: 'TR', locale: 'tr' });
     expect(result.tokenType).toBe('Bearer');
@@ -343,6 +368,95 @@ describe('AuthService.login', () => {
       'auth.errors.emailNotVerified',
     );
     expect(dbs.TR.session.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthService iki adımlı giriş', () => {
+  const input = { email: 'ali@example.com', password: 'dogru-parola-123', deviceName: 'iPad' };
+  const challenge = { market: 'TR', userId: USER_ID, deviceName: 'iPad' };
+
+  it('TOTP açıksa token yerine MFA adımı döner', async () => {
+    const { service, dbs, mfaChallenges } = setup();
+    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { totpEnabledAt: new Date() }));
+    await expect(service.login(input, trCtx, meta)).resolves.toEqual({
+      mfaRequired: true,
+      mfaToken: 'tr.mfa-token',
+      methods: ['totp', 'recovery'],
+      expiresIn: 300,
+    });
+    expect(mfaChallenges.create).toHaveBeenCalledWith('TR', USER_ID, 'iPad');
+    expect(dbs.TR.session.create).not.toHaveBeenCalled();
+  });
+
+  it('doğru ikinci faktörle oturum açar; yedek kod kullanımı kaydedilir', async () => {
+    const { service, dbs, mfaChallenges, totp, audit } = setup();
+    mfaChallenges.attempt.mockResolvedValueOnce(challenge);
+    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { totpEnabledAt: new Date() }));
+    totp.verifySecondFactor.mockResolvedValueOnce('recovery');
+    const result = await service.completeMfa('tr.mfa-token', 'abcde-23456', meta);
+    expect(result.refreshToken).toMatch(/^tr\./);
+    expect(mfaChallenges.finish).toHaveBeenCalledWith('tr.mfa-token');
+    const actions = audit.record.mock.calls.map(
+      (c) => (c as unknown as [unknown, unknown, { action: string }])[2].action,
+    );
+    expect(actions).toEqual(['auth.recovery_code_used', 'auth.login']);
+    expect(dbs.TR.session.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ deviceName: 'iPad' }) }),
+    );
+  });
+
+  it('yanlış kodda 401 ve denetim kaydı; oturum yok', async () => {
+    const { service, dbs, mfaChallenges, audit } = setup();
+    mfaChallenges.attempt.mockResolvedValueOnce(challenge);
+    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { totpEnabledAt: new Date() }));
+    const error = await rejection(service.completeMfa('tr.mfa-token', '000000', meta));
+    expect(error.key).toBe('auth.errors.mfaInvalid');
+    expect(audit.record).toHaveBeenCalledWith(
+      dbs.TR,
+      'TR',
+      expect.objectContaining({ action: 'auth.mfa_failed' }),
+    );
+    expect(mfaChallenges.finish).not.toHaveBeenCalled();
+    expect(dbs.TR.session.create).not.toHaveBeenCalled();
+  });
+
+  it('süresi dolmuş adım veya kapanmış hesap', async () => {
+    const { service, dbs, mfaChallenges } = setup();
+    expect((await rejection(service.completeMfa('x', '123456', meta))).key).toBe(
+      'auth.errors.mfaExpired',
+    );
+    mfaChallenges.attempt.mockResolvedValueOnce(challenge);
+    dbs.TR.user.findUnique.mockResolvedValueOnce(
+      user('TR', { status: 'SUSPENDED', totpEnabledAt: new Date() }),
+    );
+    expect((await rejection(service.completeMfa('tr.x', '123456', meta))).key).toBe(
+      'auth.errors.mfaExpired',
+    );
+  });
+});
+
+describe('AuthService yeni cihaz uyarısı', () => {
+  it('yeni cihazdan girişte kullanıcının dilinde e-posta gönderir', async () => {
+    const { service, dbs, loginAlert, mail } = setup();
+    dbs.BG.user.findUnique.mockResolvedValueOnce(user('BG'));
+    loginAlert.isNewDevice.mockResolvedValueOnce(true);
+    await service.login({ email: 'ali@example.com', password: 'dogru-parola-123' }, trCtx, meta);
+    const sent = mail.sendInBackground.mock.calls[0]![0] as {
+      to: string;
+      subject: string;
+      text: string;
+    };
+    expect(sent.to).toBe('ali@example.com');
+    expect(sent.subject).toBe('Нов вход в профила ви');
+    expect(sent.text).toContain('Устройство: vitest');
+    expect(sent.text).toContain('http://bg.localhost:3000/bg/zabravena-parola');
+  });
+
+  it('bilinen cihazda e-posta göndermez', async () => {
+    const { service, dbs, mail } = setup();
+    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR'));
+    await service.login({ email: 'ali@example.com', password: 'dogru-parola-123' }, trCtx, meta);
+    expect(mail.sendInBackground).not.toHaveBeenCalled();
   });
 });
 

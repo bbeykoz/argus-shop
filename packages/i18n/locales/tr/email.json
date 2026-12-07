@@ -22,5 +22,11 @@
     "subject": "Şifreniz değiştirildi",
     "body": "Argus hesabınızın şifresi {date} tarihinde değiştirildi. Güvenliğiniz için tüm cihazlardaki oturumlar kapatıldı.",
     "warning": "Bu değişikliği siz yapmadıysanız hemen destek ekibimizle iletişime geçin."
+  },
+  "newSignIn": {
+    "subject": "Hesabınıza yeni bir cihazdan giriş yapıldı",
+    "body": "Argus hesabınıza {date} tarihinde daha önce görmediğimiz bir cihaz veya ağdan giriş yapıldı. Cihaz: {device}",
+    "warning": "Bu giriş size ait değilse hemen şifrenizi değiştirin. Şifre değişince tüm cihazlardaki oturumlar kapanır.",
+    "action": "Şifremi değiştir"
   }
 }

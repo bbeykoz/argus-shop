@@ -1,26 +1,29 @@
 import { Module } from '@nestjs/common';
-import { AuditService } from '../audit/audit.service.js';
-import { MailService } from '../mail/mail.service.js';
+import { TotpController } from '../mfa/totp.controller.js';
+import { TotpService } from '../mfa/totp.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
+import { LoginAlertService } from './login-alert.service.js';
 import { LoginGuardService } from './login-guard.service.js';
+import { MfaChallengeService } from './mfa-challenge.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionRevocationService } from './session-revocation.service.js';
 import { TokenService } from './token.service.js';
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, TotpController],
   providers: [
     AuthService,
-    AuditService,
-    MailService,
     PasswordService,
     TokenService,
     LoginGuardService,
     SessionRevocationService,
     JwtAuthGuard,
+    MfaChallengeService,
+    LoginAlertService,
+    TotpService,
   ],
-  exports: [AuditService, MailService, TokenService, SessionRevocationService, JwtAuthGuard],
+  exports: [TokenService, SessionRevocationService, JwtAuthGuard, PasswordService],
 })
 export class AuthModule {}

@@ -22,5 +22,11 @@
     "subject": "Your password was changed",
     "body": "The password for your Argus account was changed on {date}. For your security, all sessions on all devices were signed out.",
     "warning": "If you did not make this change, contact our support team immediately."
+  },
+  "newSignIn": {
+    "subject": "New sign-in to your account",
+    "body": "Your Argus account was signed in to on {date} from a device or network we have not seen before. Device: {device}",
+    "warning": "If this was not you, change your password immediately. Changing it signs out all sessions on all devices.",
+    "action": "Change my password"
   }
 }

@@ -119,6 +119,18 @@ jobs:
             -d '{"email":"smoke@example.com","password":"Smoke-Test-2026"}' \
             http://localhost:4000/v1/auth/login | jq -r '.accessToken')
           curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"emailVerified":true'
+          echo "access=$access" >> "$GITHUB_ENV"
+
+      - name: Telefon doğrulama (geliştirme SMS'i Mailpit üzerinden)
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $access" -H 'Content-Type: application/json' \
+            -d '{"phone":"0532 123 45 67"}' http://localhost:4000/v1/me/phone
+          sleep 2
+          id=$(curl -fsS 'http://localhost:8025/api/v1/search?query=to:905321234567@sms.argus.localhost' | jq -r '.messages[0].ID')
+          code=$(curl -fsS "http://localhost:8025/api/v1/message/$id" | jq -r '.Text' | grep -oE '[0-9]{6}' | head -1)
+          curl -fsS -X POST -H "Authorization: Bearer $access" -H 'Content-Type: application/json' \
+            -d "{\"code\":\"$code\"}" http://localhost:4000/v1/me/phone/verify
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"phoneVerified":true'
 
       - name: Hata olursa loglar
         if: failure()

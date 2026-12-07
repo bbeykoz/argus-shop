@@ -24,6 +24,17 @@ export class CapturingMail {
     if (!token) throw new Error(`${to} için token içeren e-posta yok`);
     return decodeURIComponent(token);
   }
+
+  /** Geliştirme SMS sağlayıcısının Mailpit'e (burada belleğe) gönderdiği son kod. */
+  lastSmsCode(e164: string): string {
+    const to = `${e164.replace(/\D/g, '')}@sms.argus.localhost`;
+    const code = this.sent
+      .filter((m) => m.to === to)
+      .at(-1)
+      ?.text.match(/\b(\d{6})\b/)?.[1];
+    if (!code) throw new Error(`${e164} için SMS kodu yok`);
+    return code;
+  }
 }
 
 export interface Harness {
@@ -57,7 +68,7 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
         await databases
           .db(market)
           .$executeRawUnsafe(
-            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "Consent", "LegalDocument", "AuditLog", "Profile" CASCADE',
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile" CASCADE',
           );
       }
       await (await redis.ready()).flushdb();

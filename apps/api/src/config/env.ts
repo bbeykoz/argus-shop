@@ -80,6 +80,20 @@ export const envSchema = z
     EMAIL_VERIFY_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(48),
     PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
 
+    /** SMS sağlayıcısı. `dev`: SMS'i Mailpit'e e-posta olarak gönderir (gerçek SMS yok). */
+    SMS_PROVIDER: z.enum(['dev']).default('dev'),
+    /** Üretim modunda `dev` SMS sağlayıcısına izin (yalnızca yerel docker compose için). */
+    ALLOW_DEV_SMS: booleanString.default(false),
+    OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
+    OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
+    OTP_MAX_PER_PHONE_PER_DAY: z.coerce.number().int().min(1).default(10),
+
+    TOTP_ISSUER: z.string().min(1).default('Argus'),
+    MFA_CHALLENGE_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
+    /** Yeni cihaz uyarısı: bu kadar gün içinde görülmemiş cihaz + ağdan girişte e-posta. */
+    LOGIN_ALERT_LOOKBACK_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+
     /** Kaba kuvvet koruması: pencere içinde bu kadar hatalı girişten sonra kilit. */
     LOGIN_MAX_FAILURES_ACCOUNT: z.coerce.number().int().positive().default(5),
     LOGIN_MAX_FAILURES_IP: z.coerce.number().int().positive().default(30),
@@ -115,6 +129,13 @@ export const envSchema = z
         code: 'custom',
         path: ['CORS_ORIGINS'],
         message: 'Üretimde CORS_ORIGINS boş olamaz',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'dev' && !env.ALLOW_DEV_SMS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMS_PROVIDER'],
+        message: 'Üretimde gerçek SMS sağlayıcısı gerekli (yerel compose için ALLOW_DEV_SMS=true)',
       });
     }
     // Aynı anahtarın iki yerde kullanılması bir sızıntının etkisini büyütür.

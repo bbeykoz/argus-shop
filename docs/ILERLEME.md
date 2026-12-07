@@ -3,7 +3,7 @@
 Claude her fazın sonunda bu dosyayı günceller.
 
 - [ ] Faz 0 — Proje iskeleti ve altyapı — **yerelde tamam; "CI yeşil" kriteri ilk push'u bekliyor**
-- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a tamam)**
+- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a, 1b tamam)**
 - [ ] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
@@ -23,7 +23,7 @@ taklidi), Google/Apple girişi en sona, web yolları dile göre çevrilmiş (`/t
 | Adım | Kapsam                                                                                                | Durum     |
 | ---- | ----------------------------------------------------------------------------------------------------- | --------- |
 | 1a   | Kayıt, e-posta doğrulama, giriş, JWT + dönen yenileme tokenı, oturumlar, şifre sıfırlama, kaba kuvvet | Tamam     |
-| 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Başlamadı |
+| 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Tamam     |
 | 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Başlamadı |
 | 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Başlamadı |
 | 1e   | Web ekranları (üç dil, çevrilmiş yollar), uçtan uca testler                                           | Başlamadı |
@@ -65,6 +65,28 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
   migration'ı uyguladı. Mailpit üzerinden BG kayıt → Bulgarca doğrulama e-postası → doğrulama →
   giriş → `/v1/me` çalıştı; kullanıcı yalnızca `argus_bg`'de.
 
+### 1b — yapılanlar
+
+- **Telefon doğrulama:** `POST /v1/me/phone` (kod gönder), `POST /v1/me/phone/verify`. Numara
+  `libphonenumber-js` ile E.164'e çevrilir; yalnızca market yapılandırmasındaki ülkelerin
+  (`phoneRegion`: TR, BG) cep numaraları. Doğrulanınca şifreli yazılır, KYC seviyesi en az 1.
+  Numara tüm marketlerde benzersiz.
+- **SMS:** `SmsProvider` adaptörü; `SMS_PROVIDER=dev` SMS'i Mailpit'e gönderir. Üç dilde SMS
+  metni (`sms` ad alanı). Gerçek sağlayıcı hesap açılınca.
+- **TOTP:** `POST /v1/me/2fa/totp/{setup, enable, disable}`, girişte `POST /v1/auth/login/mfa`;
+  10 yedek kod (`RecoveryCode` tablosu, migration `faz1b_recovery_codes`).
+- **Yeni cihaz e-postası** (`email.newSignIn`), `formatDateTime` (`@argus/i18n`).
+- `GET /v1/me` artık `phone` ve `twoFactorEnabled` döner.
+- E-posta, SMS ve denetim servisleri ortak altyapı modülüne taşındı.
+
+### 1b — doğrulama (07.12.2026)
+
+- Birim: API 161 test, kapsam satır %96 / dal %92.
+- Entegrasyon: 20/20 (1a'nın 12'si + 1b'nin 8'i). SMS ile TR/BG numara doğrulama, Bulgarca SMS,
+  yeniden gönderme beklemesi, başka hesaptaki numaranın reddi, 5 hatalı kod; TOTP açma, girişte
+  ikinci adım, aynı kodun tekrar reddi, yedek kodun tek kullanımı, 5 hatalı denemede yeniden
+  giriş, kapatma.
+
 ### Açık kalan işler (Faz 1)
 
 - Yerelde eski `argus` veritabanı artık kullanılmıyor (Faz 0'dan kalma, boş). İstenirse silinebilir.
@@ -79,6 +101,12 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
   kullanılırsa oturum kapanır. Web BFF yenilemeyi tek noktadan yapacak (1e).
 - **E-posta şablonları çeviri dosyasında;** Faz 2'de veritabanı `translations` tablosuna.
 - **Kayıtta kullanım koşulu onayı yalnızca doğrulanıyor;** sürümlü rıza kaydı 1d'de yazılacak.
+- **Gerçek SMS sağlayıcısı yok** (proje sahibinin hesabı açılınca). Üretime çıkmadan zorunlu;
+  env doğrulaması üretimde `dev` sağlayıcıyı reddeder.
+- **Yedek kodları yeniden üretme ucu yok.** Kullanıcı kodları biterse TOTP'yi kapatıp yeniden
+  açmalı. Gerekirse eklenecek.
+- **Yeni cihaz uyarısı yalnızca User-Agent + IP özetine bakıyor;** konum veya cihaz parmak izi
+  yok.
 
 ## Faz 0 — 07.12.2026
 

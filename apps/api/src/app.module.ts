@@ -16,6 +16,7 @@ import { HelloController } from './hello/hello.controller.js';
 import { InfraModule } from './infra/infra.module.js';
 import { RedisService } from './infra/redis.service.js';
 import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
+import { PhoneModule } from './phone/phone.module.js';
 import { UsersModule } from './users/users.module.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -77,6 +78,7 @@ export class AppModule implements NestModule {
         HealthModule,
         AuthModule,
         UsersModule,
+        PhoneModule,
       ],
       controllers: [HelloController],
       providers: [

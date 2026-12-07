@@ -37,6 +37,19 @@ kendi modülümüzü seçti (07.12.2026).
 - **Kişisel veri:** e-posta AES-256-GCM ile şifreli, aramalar HMAC kör diziniyle; IP yalnızca
   HMAC özeti olarak saklanır.
 
+- **Telefon doğrulama (1b):** 6 haneli SMS kodu, Redis'te HMAC özeti olarak 5 dakika; kullanıcı
+  başına 60 sn yeniden gönderme beklemesi, numara başına günde 10 kod (SMS pompalama
+  dolandırıcılığına karşı), kod başına 5 deneme. Numaranın başka hesapta kayıtlı olduğu ancak kod
+  doğrulandıktan sonra söylenir. SMS sağlayıcısı adaptör arkasında (`SmsProvider`); sağlayıcı
+  bağlanana kadar geliştirme taklidi SMS'i Mailpit'e gönderir.
+- **İki adımlı doğrulama (1b):** TOTP (RFC 6238, `otplib`), ±30 sn tolerans, aynı zaman adımı
+  ikinci kez kabul edilmez. 10 tek kullanımlık yedek kod (HMAC özeti saklanır). TOTP açıksa
+  giriş `mfaRequired` + kısa ömürlü `mfaToken` döner (5 deneme); `POST /v1/auth/login/mfa`
+  ikinci adımı tamamlar. Kapatmak parola ve kod ister.
+- **Yeni cihaz uyarısı (1b):** son 90 günde ne bu tarayıcı ne bu ağ görülmediyse kullanıcının
+  dilinde e-posta. İlk giriş ve yalnızca birinin değişmesi uyarı üretmez (gereksiz uyarı
+  yorgunluğuna karşı).
+
 ## Sonuçlar
 
 - Kimlik altyapısı bizim sorumluluğumuzda: güvenlik güncellemeleri, anahtar döndürme ve

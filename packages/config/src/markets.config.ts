@@ -16,6 +16,7 @@ export const MARKETS_CONFIG = {
     supportedLocales: ['tr', 'en', 'bg'],
     timeZone: 'Europe/Istanbul',
     phoneCountryCode: '+90',
+    phoneRegion: 'TR',
     ibanCountryCode: 'TR',
   },
   BG: {
@@ -26,6 +27,7 @@ export const MARKETS_CONFIG = {
     supportedLocales: ['bg', 'tr', 'en'],
     timeZone: 'Europe/Sofia',
     phoneCountryCode: '+359',
+    phoneRegion: 'BG',
     ibanCountryCode: 'BG',
   },
 } as const satisfies Record<string, MarketConfigInput>;

@@ -1,7 +1,17 @@
 import { createTranslator, type MessageKey, type TranslateValues } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 
-export type EmailTemplate = 'verify' | 'accountExists' | 'passwordReset' | 'passwordChanged';
+export type EmailTemplate =
+  'verify' | 'accountExists' | 'passwordReset' | 'passwordChanged' | 'newSignIn';
+
+/** Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı. */
+const PARTS: Record<EmailTemplate, { readonly warning: boolean; readonly ignore: boolean }> = {
+  verify: { warning: false, ignore: true },
+  accountExists: { warning: false, ignore: true },
+  passwordReset: { warning: false, ignore: true },
+  passwordChanged: { warning: true, ignore: false },
+  newSignIn: { warning: true, ignore: false },
+};
 
 export interface RenderedEmail {
   readonly subject: string;
@@ -42,9 +52,9 @@ export function renderEmail(
   const subject = t(key('subject'));
   const greeting = t('email.greeting', { name: input.name });
   const body = t(key('body'), values);
-  const warning = template === 'passwordChanged' ? t('email.passwordChanged.warning') : undefined;
+  const warning = PARTS[template].warning ? t(key('warning')) : undefined;
   const action = input.actionUrl ? t(key('action')) : undefined;
-  const closing = template === 'passwordChanged' ? undefined : t('email.ignore');
+  const closing = PARTS[template].ignore ? t('email.ignore') : undefined;
   const footer = t('email.footer');
 
   const textParts = [greeting, body];

@@ -6,6 +6,7 @@ import { Ctx, type RequestContext } from '../context/request-context.js';
 import {
   emailSchema,
   loginSchema,
+  mfaLoginSchema,
   refreshSchema,
   registerSchema,
   resetPasswordSchema,
@@ -65,6 +66,16 @@ export class AuthController {
     @Meta() meta: RequestMeta,
   ) {
     return this.auth.login(body, ctx, meta);
+  }
+
+  @Public()
+  @Post('login/mfa')
+  @HttpCode(HttpStatus.OK)
+  loginMfa(
+    @Body(new ZodBodyPipe(mfaLoginSchema)) body: z.output<typeof mfaLoginSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.auth.completeMfa(body.mfaToken, body.code, meta);
   }
 
   @Public()

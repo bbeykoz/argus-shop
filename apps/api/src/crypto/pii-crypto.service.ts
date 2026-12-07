@@ -8,7 +8,7 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 
 /** Özet alanları: aynı değer farklı alanlarda farklı özet üretir (alanlar arası eşleştirme yok). */
-export type HashPurpose = 'email' | 'phone' | 'ip' | 'login';
+export type HashPurpose = 'email' | 'phone' | 'ip' | 'login' | 'otp' | 'recovery';
 
 export class DecryptionError extends Error {
   constructor() {
