@@ -6,7 +6,15 @@ import { STAFF_ROLE } from '../staff/staff.guard.js';
 import { IS_PUBLIC } from '../auth/decorators.js';
 import { ListingsModerationController } from './listings-moderation.controller.js';
 import { MyListingsController, PublicListingsController } from './listings.controller.js';
-import { listingCreateSchema, listingUpdateSchema, rejectSchema } from './listings.schemas.js';
+import {
+  listingCreateSchema,
+  listingUpdateSchema,
+  photoOrderSchema,
+  photoRegisterSchema,
+  photoUploadSchema,
+  rejectSchema,
+} from './listings.schemas.js';
+import type { ListingPhotosService } from './listing-photos.service.js';
 import type { ListingsService } from './listings.service.js';
 
 const ID = '0193a5b2-7c1e-7f00-8a00-000000000001';
@@ -38,7 +46,24 @@ describe('ilan uçları', () => {
 
   it('kullanıcı uçları; yayınlama, yenileme ve yeniden yayın KYC 1 ister', async () => {
     const s = service();
-    const c = new MyListingsController(s as unknown as ListingsService);
+    const photos = {
+      createUpload: vi.fn(async () => ({})),
+      register: vi.fn(async () => ({})),
+      reorder: vi.fn(async () => undefined),
+      remove: vi.fn(async () => undefined),
+    };
+    const c = new MyListingsController(
+      s as unknown as ListingsService,
+      photos as unknown as ListingPhotosService,
+    );
+    await c.photoUpload(user, ID, { contentType: 'image/png', size: 10 });
+    expect(photos.createUpload).toHaveBeenCalledWith(user, ID, 'image/png', 10);
+    await c.photoRegister(user, ID, { key: 'k' });
+    expect(photos.register).toHaveBeenCalledWith(user, ID, 'k');
+    await c.photoOrder(user, ID, { ids: [ID] });
+    expect(photos.reorder).toHaveBeenCalledWith(user, ID, [ID]);
+    await c.photoRemove(user, ID, 'p');
+    expect(photos.remove).toHaveBeenCalledWith(user, ID, 'p');
     await c.mine(user, ctx, 'ACTIVE', 'cur');
     await c.mine(user, ctx, 'nope', ['x']);
     expect(s.mine).toHaveBeenNthCalledWith(1, user, 'bg', 'ACTIVE', 'cur');
@@ -119,5 +144,8 @@ describe('ilan şemaları', () => {
     ]);
     expect(parse(listingUpdateSchema, { priceMinor: null, placeId: null })).toEqual([]);
     expect(parse(rejectSchema, { reason: 'r'.repeat(1001) })).toHaveLength(1);
+    expect(parse(photoUploadSchema, { contentType: 'image/heic', size: 1 })).toHaveLength(1);
+    expect(parse(photoOrderSchema, { ids: [] })).toHaveLength(1);
+    expect(parse(photoRegisterSchema, { key: 'k' })).toEqual([]);
   });
 });

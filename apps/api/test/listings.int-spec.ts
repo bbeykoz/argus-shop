@@ -3,6 +3,8 @@ import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { ListingsService } from '../src/listings/listings.service.js';
+import { PhotoProcessor } from '../src/listings/photo-processor.service.js';
+import sharp from 'sharp';
 import { PlacesService, placeId } from '../src/places/places.service.js';
 import { PASSWORD, signedUp, withPhone } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
@@ -61,6 +63,40 @@ const car = {
   placeId: KADIKOY,
   neighborhood: 'Moda',
 };
+
+/** Konum bilgisi gömülü örnek fotoğraf. */
+const photoBytes = (color = '#8a6') =>
+  sharp({ create: { width: 1200, height: 900, channels: 3, background: color } })
+    .jpeg()
+    .withExif({
+      IFD0: { Artist: 'Gizli Kisi' },
+      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '41/1 0/1 0/1' },
+    })
+    .toBuffer();
+
+/**
+ * Tarayıcının yaptığını taklit eder: yükleme adresi al, depoya yükle, bildir; sonra kuyruk
+ * işçisinin yerine işler (testte işçi kapalı).
+ */
+async function addPhoto(host: string, auth: Record<string, string>, listingId: string) {
+  const body = await photoBytes();
+  const ticket = await http()
+    .post(`/v1/me/listings/${listingId}/photos/upload-url`)
+    .set('Host', host)
+    .set(auth)
+    .send({ contentType: 'image/jpeg', size: body.length })
+    .expect(200);
+  h.storage.upload(ticket.body.key, body, 'image/jpeg');
+  const registered = await http()
+    .post(`/v1/me/listings/${listingId}/photos`)
+    .set('Host', host)
+    .set(auth)
+    .send({ key: ticket.body.key })
+    .expect(202);
+  const market = host === BG ? 'BG' : 'TR';
+  await h.app.get(PhotoProcessor).process(market, registered.body.photo.id);
+  return registered.body as { photo: { id: string }; status: string };
+}
 
 /** Kayıt, TOTP, rol ve ikinci adımlı oturum (moderatör). */
 async function moderator(email: string, markets: ('TR' | 'BG')[]) {
@@ -159,6 +195,7 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
     const me = bearer(verified.accessToken);
     const own = await http().post('/v1/me/listings').set('Host', TR).set(me).send(car).expect(201);
     const listing = own.body.id as string;
+    await addPhoto(TR, me, listing);
 
     // Başkasının ilanı: bulunamadı.
     await http()
@@ -295,6 +332,7 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
         .send(car)
         .expect(201);
       const id = res.body.id as string;
+      await addPhoto(TR, me, id);
       await http().post(`/v1/me/listings/${id}/publish`).set('Host', TR).set(me).expect(200);
       await http().post(`/v1/admin/tr/listings/${id}/approve`).set(mod).expect(204);
       return id;
@@ -440,9 +478,158 @@ describe('BG marketi ve doğrulama', () => {
     expect(publish.body.fields).toEqual([
       { field: 'delivery', code: 'invalid_value' },
       { field: 'placeId', code: 'invalid_type' },
+      { field: 'photos', code: 'too_small' },
     ]);
     await http().delete(`/v1/me/listings/${draft.body.id}`).set('Host', TR).set(me).expect(204);
     await http().get(`/v1/me/listings/${draft.body.id}`).set('Host', TR).set(me).expect(404);
     await http().get('/v1/listings/not-a-uuid').set('Host', TR).expect(404);
+  });
+});
+
+describe('ilan fotoğrafları', () => {
+  it('yükleme → işleme → herkese açık WebP; sıralama, silme ve yeniden inceleme', async () => {
+    const seller = await withPhone(h, TR, 'seller@example.com', '+905321234567');
+    const me = bearer(seller.accessToken);
+    const res = await http().post('/v1/me/listings').set('Host', TR).set(me).send(car).expect(201);
+    const id = res.body.id as string;
+
+    const first = await addPhoto(TR, me, id);
+    expect(first.status).toBe('DRAFT');
+    const second = await addPhoto(TR, me, id);
+    const row = await h.databases
+      .db('TR')
+      .listingPhoto.findUnique({ where: { id: first.photo.id } });
+    expect(row).toMatchObject({ status: 'READY', uploadKey: null, width: 1200, height: 900 });
+    // Orijinal (konum bilgili) silindi; yalnızca meta verisiz WebP'ler kaldı.
+    const keys = [...h.storage.objects.keys()];
+    expect(keys.filter((k) => k.startsWith('uploads/'))).toEqual([]);
+    expect(keys.filter((k) => k.includes(first.photo.id)).sort()).toEqual(
+      [320, 800, 1600]
+        .map((size) => `public/listings/tr/${id}/${first.photo.id}-${size}.webp`)
+        .sort(),
+    );
+    for (const key of keys) {
+      const meta = await sharp(h.storage.binaries.get(key)).metadata();
+      expect(meta.format).toBe('webp');
+      expect(meta.exif).toBeUndefined();
+    }
+
+    await http()
+      .put(`/v1/me/listings/${id}/photos/order`)
+      .set('Host', TR)
+      .set(me)
+      .send({ ids: [second.photo.id, first.photo.id] })
+      .expect(204);
+    const bad = await http()
+      .put(`/v1/me/listings/${id}/photos/order`)
+      .set('Host', TR)
+      .set(me)
+      .send({ ids: [first.photo.id] })
+      .expect(400);
+    expect(bad.body.code).toBe('listing.errors.photoOrderInvalid');
+
+    await http().post(`/v1/me/listings/${id}/publish`).set('Host', TR).set(me).expect(200);
+    const mod = bearer(await moderator('mod@example.com', ['TR']));
+    const queue = await http().get('/v1/admin/tr/listings/review').set(mod).expect(200);
+    expect(queue.body.items[0].cover).toBe(
+      `http://media.test/public/listings/tr/${id}/${second.photo.id}-320.webp`,
+    );
+    await http().post(`/v1/admin/tr/listings/${id}/approve`).set(mod).expect(204);
+    const view = await http().get(`/v1/listings/${id}`).set('Host', TR).expect(200);
+    expect(view.body.photos).toEqual([
+      {
+        id: second.photo.id,
+        thumb: `http://media.test/public/listings/tr/${id}/${second.photo.id}-320.webp`,
+        medium: `http://media.test/public/listings/tr/${id}/${second.photo.id}-800.webp`,
+        large: `http://media.test/public/listings/tr/${id}/${second.photo.id}-1600.webp`,
+        width: 1200,
+        height: 900,
+      },
+      expect.objectContaining({ id: first.photo.id }),
+    ]);
+
+    // Yayındaki ilandan fotoğraf silinir; son fotoğraf silinemez.
+    await http()
+      .delete(`/v1/me/listings/${id}/photos/${first.photo.id}`)
+      .set('Host', TR)
+      .set(me)
+      .expect(204);
+    expect([...h.storage.objects.keys()].some((k) => k.includes(first.photo.id))).toBe(false);
+    const last = await http()
+      .delete(`/v1/me/listings/${id}/photos/${second.photo.id}`)
+      .set('Host', TR)
+      .set(me)
+      .expect(409);
+    expect(last.body.code).toBe('listing.errors.photosRequired');
+    expect(last.body.message).toBe('En az 1 fotoğraf ekleyin.');
+
+    // Yeni fotoğraf elle incelemede ilanı yeniden onaya düşürür.
+    const third = await addPhoto(TR, me, id);
+    expect(third.status).toBe('PENDING_REVIEW');
+    await http().get(`/v1/listings/${id}`).set('Host', TR).expect(404);
+  });
+
+  it('tür, boyut, başkasının ilanı ve işlenemeyen dosya', async () => {
+    const seller = await withPhone(h, BG, 'prodavach@example.bg', '+359888123456');
+    const me = bearer(seller.accessToken);
+    const res = await http()
+      .post('/v1/me/listings')
+      .set('Host', BG)
+      .set(me)
+      .send({ categoryId: SHOES, title: 'Nike Air Max' })
+      .expect(201);
+    const id = res.body.id as string;
+    const heic = await http()
+      .post(`/v1/me/listings/${id}/photos/upload-url`)
+      .set('Host', BG)
+      .set(me)
+      .send({ contentType: 'image/heic', size: 1000 })
+      .expect(400);
+    expect(heic.body.code).toBe('common.errors.validation');
+    const big = await http()
+      .post(`/v1/me/listings/${id}/photos/upload-url`)
+      .set('Host', BG)
+      .set(me)
+      .send({ contentType: 'image/jpeg', size: 16 * 1024 * 1024 })
+      .expect(400);
+    expect(big.body).toMatchObject({
+      code: 'listing.errors.photoTooLarge',
+      message: 'Снимката може да е най-много 15 MB.',
+    });
+
+    const other = await withPhone(h, BG, 'drug@example.bg', '+359888123457');
+    await http()
+      .post(`/v1/me/listings/${id}/photos/upload-url`)
+      .set('Host', BG)
+      .set(bearer(other.accessToken))
+      .send({ contentType: 'image/jpeg', size: 1000 })
+      .expect(404);
+
+    // Beyan JPEG, içerik metin: işleyici reddeder, sahibi nedenini görür.
+    const ticket = await http()
+      .post(`/v1/me/listings/${id}/photos/upload-url`)
+      .set('Host', BG)
+      .set(me)
+      .send({ contentType: 'image/jpeg', size: 20 })
+      .expect(200);
+    h.storage.upload(ticket.body.key, Buffer.from('<html>не е снимка</html>'), 'image/jpeg');
+    const registered = await http()
+      .post(`/v1/me/listings/${id}/photos`)
+      .set('Host', BG)
+      .set(me)
+      .send({ key: ticket.body.key })
+      .expect(202);
+    await h.app.get(PhotoProcessor).process('BG', registered.body.photo.id);
+    const own = await http().get(`/v1/me/listings/${id}`).set('Host', BG).set(me).expect(200);
+    expect(own.body.photos).toEqual([
+      { id: registered.body.photo.id, status: 'FAILED', failReason: 'unreadable' },
+    ]);
+    const missing = await http()
+      .post(`/v1/me/listings/${id}/photos`)
+      .set('Host', BG)
+      .set(me)
+      .send({ key: `uploads/listings/bg/${id}/0193a5b2-7c1e-7f00-8a00-000000000000` })
+      .expect(422);
+    expect(missing.body.code).toBe('listing.errors.photoMissing');
   });
 });

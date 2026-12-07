@@ -162,7 +162,7 @@ jobs:
             -d "{\"code\":\"$code\"}" http://localhost:4000/v1/me/phone/verify
           curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"phoneVerified":true'
 
-      - name: İlan oluştur ve yayınla (yerelde otomatik inceleme)
+      - name: İlan, fotoğraf (imzalı yükleme → BullMQ + sharp → herkese açık WebP) ve yayın
         run: |
           auth=(-H "Authorization: Bearer $access" -H 'Content-Type: application/json' -H 'Host: tr.localhost')
           cars=$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/categories/slug/otomobil | jq -r '.id')
@@ -173,9 +173,25 @@ jobs:
             attributes:{brand:"renault",model:"renault-clio",year:2019,km:64000,fuel:"diesel",gear:"manual",body:"hatchback"},
             priceMinor:85000000, placeId:$p}')
           listing=$(curl -fsS -X POST "${auth[@]}" -d "$body" http://localhost:4000/v1/me/listings | jq -r '.id')
+          # Konum bilgili örnek JPEG (API imajındaki sharp ile).
+          docker compose exec -T api node -e "import('sharp').then(async ({default: s}) => process.stdout.write(await s({create:{width:2000,height:1500,channels:3,background:'#8a6'}}).jpeg().withExif({IFD3:{GPSLatitudeRef:'N',GPSLatitude:'41/1 0/1 0/1'}}).toBuffer()))" > /tmp/photo.jpg
+          size=$(wc -c < /tmp/photo.jpg | tr -d ' ')
+          ticket=$(curl -fsS -X POST "${auth[@]}" -d "{\"contentType\":\"image/jpeg\",\"size\":$size}" \
+            "http://localhost:4000/v1/me/listings/$listing/photos/upload-url")
+          curl -fsS -X PUT -H 'Content-Type: image/jpeg' --data-binary @/tmp/photo.jpg "$(echo "$ticket" | jq -r '.uploadUrl')"
+          curl -fsS -X POST "${auth[@]}" -d "{\"key\":$(echo "$ticket" | jq '.key')}" "http://localhost:4000/v1/me/listings/$listing/photos"
+          for i in $(seq 1 30); do
+            status=$(curl -fsS "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing" | jq -r '.photos[0].status')
+            [ "$status" = READY ] && break
+            sleep 1
+          done
+          test "$status" = READY
           curl -fsS -X POST "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing/publish" | grep -q '"status":"ACTIVE"'
-          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/listings/$listing" \
-            | jq -e '.price.currency == "TRY" and .location.path[1].name == "Kadıköy"'
+          view=$(curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/listings/$listing")
+          echo "$view" | jq -e '.price.currency == "TRY" and .location.path[1].name == "Kadıköy" and (.photos | length) == 1'
+          large=$(echo "$view" | jq -r '.photos[0].large')
+          curl -fsS -D - -o /tmp/large.webp "$large" | grep -qi 'content-type: image/webp'
+          docker compose exec -T api node -e "import('sharp').then(async ({default: s}) => { const m = await s(require('fs').readFileSync(0)).metadata(); if (m.exif || m.format !== 'webp') process.exit(1); })" < /tmp/large.webp
 
       - name: KYC — kimlik, IBAN, kurumsal belge (RustFS'e imzalı yükleme)
         run: |

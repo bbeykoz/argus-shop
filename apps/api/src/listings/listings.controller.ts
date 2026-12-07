@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import type { z } from 'zod';
@@ -17,7 +18,15 @@ import { Ctx, type RequestContext } from '../context/request-context.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import type { ListingStatus } from './listing-rules.js';
-import { LISTING_STATUSES, listingCreateSchema, listingUpdateSchema } from './listings.schemas.js';
+import { ListingPhotosService } from './listing-photos.service.js';
+import {
+  LISTING_STATUSES,
+  listingCreateSchema,
+  listingUpdateSchema,
+  photoOrderSchema,
+  photoRegisterSchema,
+  photoUploadSchema,
+} from './listings.schemas.js';
 import { ListingsService } from './listings.service.js';
 
 const status = (value: unknown): ListingStatus | undefined =>
@@ -42,7 +51,10 @@ export class PublicListingsController {
  */
 @Controller('v1/me/listings')
 export class MyListingsController {
-  constructor(private readonly listings: ListingsService) {}
+  constructor(
+    private readonly listings: ListingsService,
+    private readonly photos: ListingPhotosService,
+  ) {}
 
   @Get()
   mine(
@@ -114,5 +126,47 @@ export class MyListingsController {
   @HttpCode(HttpStatus.OK)
   sold(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.listings.transition(user, id, 'sold');
+  }
+
+  // --- Fotoğraflar (ADR-0013) ---------------------------------------------------------------
+
+  @Post(':id/photos/upload-url')
+  @HttpCode(HttpStatus.OK)
+  photoUpload(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(photoUploadSchema)) body: z.output<typeof photoUploadSchema>,
+  ) {
+    return this.photos.createUpload(user, id, body.contentType, body.size);
+  }
+
+  @Post(':id/photos')
+  @HttpCode(HttpStatus.ACCEPTED)
+  photoRegister(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(photoRegisterSchema)) body: z.output<typeof photoRegisterSchema>,
+  ) {
+    return this.photos.register(user, id, body.key);
+  }
+
+  @Put(':id/photos/order')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async photoOrder(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(photoOrderSchema)) body: z.output<typeof photoOrderSchema>,
+  ) {
+    await this.photos.reorder(user, id, body.ids);
+  }
+
+  @Delete(':id/photos/:photoId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async photoRemove(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Param('photoId') photoId: string,
+  ) {
+    await this.photos.remove(user, id, photoId);
   }
 }

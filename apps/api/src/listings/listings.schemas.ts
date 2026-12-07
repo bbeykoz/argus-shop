@@ -1,5 +1,6 @@
 import { LOCALES } from '@argus/types';
 import { z } from 'zod';
+import { PHOTO_CONTENT_TYPES } from './listing-photos.js';
 import { DESCRIPTION_MAX, NEIGHBORHOOD_MAX, TITLE_MAX } from './listing-rules.js';
 
 const DELIVERY = ['PICKUP', 'SHIPPING', 'DIGITAL'] as const;
@@ -46,3 +47,10 @@ export const listingUpdateSchema = listing
   .refine((value) => Object.keys(value).length > 0, { message: 'argus.too_small' });
 
 export const rejectSchema = z.strictObject({ reason: z.string().max(1000) });
+
+export const photoUploadSchema = z.strictObject({
+  contentType: z.enum(PHOTO_CONTENT_TYPES),
+  size: z.int().positive(),
+});
+export const photoRegisterSchema = z.strictObject({ key: z.string().min(1).max(200) });
+export const photoOrderSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(50) });

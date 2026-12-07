@@ -27,6 +27,7 @@ const UPLOAD_TTL_SECONDS = 600;
 export class StorageService implements OnModuleDestroy {
   private readonly client: S3Client;
   private readonly signer: S3Client;
+  private readonly publicBase: string;
 
   constructor(@Inject(ENV) private readonly env: Env) {
     const base = {
@@ -37,6 +38,26 @@ export class StorageService implements OnModuleDestroy {
     this.client = new S3Client({ ...base, endpoint: env.S3_ENDPOINT });
     // İmzalı adres tarayıcının erişebildiği uç noktayla üretilir (imza host'u kapsar).
     this.signer = new S3Client({ ...base, endpoint: env.S3_PUBLIC_ENDPOINT || env.S3_ENDPOINT });
+    this.publicBase = (
+      env.MEDIA_PUBLIC_URL || `${env.S3_PUBLIC_ENDPOINT || env.S3_ENDPOINT}/${env.S3_BUCKET}`
+    ).replace(/\/+$/, '');
+  }
+
+  /** `public/` önekli nesnenin herkese açık adresi (üretimde CDN). */
+  publicUrl(key: string): string {
+    if (!key.startsWith('public/')) throw new Error(`Herkese açık olmayan anahtar: ${key}`);
+    return `${this.publicBase}/${key}`;
+  }
+
+  /** Nesneyi okur; en fazla `maxBytes` (daha büyükse hata). */
+  async get(key: string, maxBytes: number): Promise<Uint8Array> {
+    const result = await this.client.send(
+      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+    );
+    if ((result.ContentLength ?? 0) > maxBytes) throw new Error(`Nesne çok büyük: ${key}`);
+    const body = await result.Body?.transformToByteArray();
+    if (!body || body.length > maxBytes) throw new Error(`Nesne okunamadı: ${key}`);
+    return body;
   }
 
   async createUpload(
@@ -81,13 +102,19 @@ export class StorageService implements OnModuleDestroy {
   }
 
   /** Sunucu tarafında üretilen dosyayı yazar (ör. veri dışa aktarma). */
-  async put(key: string, body: string | Uint8Array, contentType: string): Promise<void> {
+  async put(
+    key: string,
+    body: string | Uint8Array,
+    contentType: string,
+    cacheControl?: string,
+  ): Promise<void> {
     await this.client.send(
       new PutObjectCommand({
         Bucket: this.env.S3_BUCKET,
         Key: key,
         Body: body,
         ContentType: contentType,
+        ...(cacheControl ? { CacheControl: cacheControl } : {}),
       }),
     );
   }

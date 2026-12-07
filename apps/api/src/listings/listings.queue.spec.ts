@@ -59,8 +59,9 @@ function setup(workerEnabled: boolean) {
   created.workers.length = 0;
   created.redis.length = 0;
   const listings = { expireDue: vi.fn(async (market: string) => (market === 'TR' ? 3 : 0)) };
+  const photos = { requeueStuck: vi.fn(async () => 1) };
   const env = testEnv({ JOBS_WORKER_ENABLED: String(workerEnabled) });
-  return { queue: new ListingsQueue(env, listings as never), listings };
+  return { queue: new ListingsQueue(env, listings as never, photos as never), listings, photos };
 }
 
 describe('ListingsQueue', () => {
@@ -73,7 +74,7 @@ describe('ListingsQueue', () => {
   });
 
   it('periyodik süre dolumu taramasını kurar ve her marketi tarar', async () => {
-    const { queue, listings } = setup(true);
+    const { queue, listings, photos } = setup(true);
     await queue.onApplicationBootstrap();
     const q = created.queues[0] as FakeQueue;
     const worker = created.workers[0] as FakeWorker;
@@ -83,6 +84,13 @@ describe('ListingsQueue', () => {
       { name: 'expire' },
     );
     await expect(worker.processor({ name: 'expire' })).resolves.toEqual({ TR: 3, BG: 0 });
+    expect(q.upsertJobScheduler).toHaveBeenCalledWith(
+      'listings-photos-requeue',
+      { every: 15 * 60_000 },
+      { name: 'requeuePhotos' },
+    );
+    await expect(worker.processor({ name: 'requeuePhotos' })).resolves.toEqual({ TR: 1, BG: 1 });
+    expect(photos.requeueStuck).toHaveBeenCalledWith('BG', expect.any(Date));
     await expect(worker.processor({ name: 'nope' })).rejects.toThrow('Bilinmeyen iş');
 
     // Bir marketin hatası diğerini durdurmaz; iş yine de başarısız sayılır (yeniden denenir).

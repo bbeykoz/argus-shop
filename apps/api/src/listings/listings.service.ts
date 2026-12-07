@@ -10,6 +10,7 @@ import { ENV, type Env } from '../config/env.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PlacesService } from '../places/places.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import { UsersService } from '../users/users.service.js';
 import {
   COMPLETE_REQUIRED,
@@ -32,6 +33,15 @@ import {
   type DeliveryOption,
   type ListingStatus,
 } from './listing-rules.js';
+import { minPhotos } from './listing-photos.service.js';
+import {
+  ownPhotoView,
+  photoFiles,
+  photoView,
+  variantKey,
+  type PhotoRow,
+} from './listing-photos.js';
+import { PhotoProcessor } from './photo-processor.service.js';
 
 type Tx = Prisma.TransactionClient;
 type ListingRow = Prisma.ListingGetPayload<object>;
@@ -81,6 +91,8 @@ export class ListingsService {
     private readonly places: PlacesService,
     private readonly users: UsersService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
+    private readonly processor: PhotoProcessor,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -260,6 +272,14 @@ export class ListingsService {
       // İl / област yeterli değil: en az ilçe / община.
       if (!place || place.level < 2) issues.push({ field: 'placeId', code: 'invalid_type' });
     }
+    const min = minPhotos(market, type);
+    if (min > 0) {
+      // Yalnızca işlenmiş fotoğraflar sayılır (işlenmekte olan henüz gösterilemez).
+      const ready = await this.databases
+        .db(market)
+        .listingPhoto.count({ where: { listingId: listing.id, status: 'READY' } });
+      if (ready < min) issues.push({ field: 'photos', code: 'too_small' });
+    }
     if (issues.length > 0) throw validation(issues);
   }
 
@@ -355,10 +375,11 @@ export class ListingsService {
   async remove(auth: AuthUser, id: string) {
     const listing = await this.owned(auth, id);
     if (listing.status !== 'DRAFT') throw invalidTransition();
-    const { count } = await this.databases
-      .db(auth.market)
-      .listing.deleteMany({ where: { id, status: 'DRAFT' } });
+    const db = this.databases.db(auth.market);
+    const photos = (await db.listingPhoto.findMany({ where: { listingId: id } })) as PhotoRow[];
+    const { count } = await db.listing.deleteMany({ where: { id, status: 'DRAFT' } });
     if (count === 0) throw invalidTransition();
+    await this.processor.removeFiles(photos.flatMap(photoFiles));
   }
 
   // --- Moderasyon (MODERATOR) ---------------------------------------------------------------
@@ -421,11 +442,17 @@ export class ListingsService {
 
   private async page(market: Market, locale: Locale, rows: ListingRow[]) {
     const items = rows.slice(0, PAGE_SIZE);
-    const names = await this.catalog.categoryNames(
-      market,
-      locale,
-      items.map((r) => r.categoryId),
-    );
+    const [names, covers] = await Promise.all([
+      this.catalog.categoryNames(
+        market,
+        locale,
+        items.map((r) => r.categoryId),
+      ),
+      this.covers(
+        market,
+        items.map((r) => r.id),
+      ),
+    ]);
     return {
       items: items.map((r) => ({
         id: r.id,
@@ -433,6 +460,7 @@ export class ListingsService {
         status: r.status,
         price: this.price(r.priceMinor, r.currency),
         category: { id: r.categoryId, name: names.get(r.categoryId) ?? null },
+        cover: covers.get(r.id) ?? null,
         publishedAt: r.publishedAt?.toISOString() ?? null,
         expiresAt: r.expiresAt?.toISOString() ?? null,
         updatedAt: r.updatedAt.toISOString(),
@@ -440,6 +468,28 @@ export class ListingsService {
       })),
       nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /** Her ilanın vitrin küçük resmi (ilk sıradaki hazır fotoğraf). */
+  private async covers(market: Market, ids: readonly string[]) {
+    const rows = (await this.databases.db(market).listingPhoto.findMany({
+      where: { listingId: { in: [...ids] }, status: 'READY' },
+      orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
+    })) as PhotoRow[];
+    const covers = new Map<string, string>();
+    for (const row of rows) {
+      if (!covers.has(row.listingId)) {
+        covers.set(row.listingId, this.storage.publicUrl(variantKey(row.publicKey!, 320)));
+      }
+    }
+    return covers;
+  }
+
+  private async photos(market: Market, listingId: string, readyOnly: boolean) {
+    return (await this.databases.db(market).listingPhoto.findMany({
+      where: { listingId, ...(readyOnly ? { status: 'READY' } : {}) },
+      orderBy: { sortOrder: 'asc' },
+    })) as PhotoRow[];
   }
 
   /** Herkese açık ilan sayfası: yalnızca yayında veya satılmış, satıcısı etkin. */
@@ -456,9 +506,14 @@ export class ListingsService {
   /** Sahibinin görünümü: her durumda; düzenleme formu için ham değerlerle. */
   async ownView(auth: AuthUser, locale: Locale, id: string) {
     const listing = await this.owned(auth, id);
-    const view = await this.view(auth.market, locale, listing);
+    const [view, photos] = await Promise.all([
+      this.view(auth.market, locale, listing),
+      this.photos(auth.market, listing.id, false),
+    ]);
     return {
       ...view,
+      // Sahibi işlenmekte olan ve işlenemeyen fotoğrafları da görür.
+      photos: photos.map((p) => ownPhotoView(this.storage, p)),
       values: listing.attributes,
       priceMinor: listing.priceMinor === null ? null : Number(listing.priceMinor),
       placeId: listing.placeId,
@@ -470,7 +525,7 @@ export class ListingsService {
 
   private async view(market: Market, locale: Locale, listing: ListingRow) {
     const db = this.databases.db(market);
-    const [category, attributes, changes, seller, location] = await Promise.all([
+    const [category, attributes, changes, seller, location, photos] = await Promise.all([
       this.catalog.listingCategory(market, locale, listing.categoryId),
       this.catalog.displayAttributes(
         market,
@@ -484,6 +539,7 @@ export class ListingsService {
       }),
       this.users.publicProfile(encodeId(market, listing.sellerId)),
       this.location(market, locale, listing),
+      this.photos(market, listing.id, true),
     ]);
     const previous = previousPrice(changes, this.rules(market), new Date());
     return {
@@ -494,6 +550,7 @@ export class ListingsService {
       originalLocale: listing.originalLocale,
       category: { id: category.id, listingType: category.listingType, path: category.path },
       attributes,
+      photos: photos.map((p) => photoView(this.storage, p)),
       price: this.price(listing.priceMinor, listing.currency),
       previousPrice:
         previous === null ? null : { amountMinor: previous, currency: listing.currency },

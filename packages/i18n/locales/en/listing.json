@@ -14,6 +14,13 @@
     "tooManyDrafts": "You can have at most {max} drafts. Delete or publish some of them.",
     "renewNotYet": "A listing can be renewed {days} days before it expires.",
     "renewTooLate": "A listing that expired more than {days} days ago can't be renewed. Publish it again.",
-    "rejectReasonRequired": "Enter a reason for the rejection."
+    "rejectReasonRequired": "Enter a reason for the rejection.",
+    "photoTypeInvalid": "The photo must be JPEG, PNG or WebP.",
+    "photoTooLarge": "The photo can be at most {max} MB.",
+    "tooManyPhotos": "A listing can have at most {max} photos.",
+    "photoMissing": "The photo was not uploaded. Try again.",
+    "photoNotFound": "Photo not found.",
+    "photosRequired": "{min, plural, one {Add at least # photo.} other {Add at least # photos.}}",
+    "photoOrderInvalid": "The order must include every photo of the listing once."
   }
 }

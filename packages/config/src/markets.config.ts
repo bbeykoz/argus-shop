@@ -46,6 +46,11 @@ export const MARKETS_CONFIG = {
       priceDropBadgeDays: 14,
       maxDrafts: 20,
       maxPriceMinor: 1_000_000_000_000,
+      photos: {
+        max: 20,
+        maxBytes: 15 * 1024 * 1024,
+        minByType: { PHYSICAL: 1, VEHICLE: 1, REAL_ESTATE: 1 },
+      },
     },
   },
   BG: {
@@ -86,6 +91,11 @@ export const MARKETS_CONFIG = {
       priceDropBadgeDays: 14,
       maxDrafts: 20,
       maxPriceMinor: 100_000_000_000,
+      photos: {
+        max: 20,
+        maxBytes: 15 * 1024 * 1024,
+        minByType: { PHYSICAL: 1, VEHICLE: 1, REAL_ESTATE: 1 },
+      },
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

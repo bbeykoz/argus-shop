@@ -529,10 +529,42 @@ model Listing {
 
   priceChanges ListingPriceChange[]
   events       ListingEvent[]
+  photos       ListingPhoto[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
   @@index([status, expiresAt])
+}
+
+enum PhotoStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+/// İlan fotoğrafı (ADR-0013). Orijinal özel önekte bekler, işlenince silinir; herkese açık
+/// WebP boyutları `publicKey` önekiyle saklanır (`-320.webp`, `-800.webp`, `-1600.webp`).
+model ListingPhoto {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  listingId  String      @db.Uuid
+  listing    Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  status     PhotoStatus @default(PROCESSING)
+  /// İlk sıradaki fotoğraf vitrin fotoğrafıdır
+  sortOrder  Int
+  /// İşlenmeyi bekleyen orijinal (işlenince silinir ve boşaltılır)
+  uploadKey  String?     @db.VarChar(200)
+  publicKey  String?     @db.VarChar(200)
+  width      Int?
+  height     Int?
+  /// Algısal özet (dHash, 64 bit onaltılık): kopya ilan tespiti
+  dHash      String?     @db.Char(16)
+  /// İşlenemediyse kısa neden kodu
+  failReason String?     @db.VarChar(50)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([listingId, sortOrder])
+  @@index([dHash])
 }
 
 /// Yayındaki ilanın fiyat değişiklikleri ("fiyatı düştü" rozeti, fiyat geçmişi).
