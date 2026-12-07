@@ -95,28 +95,36 @@ describe('PlacesService', () => {
     await expect(service.children('TR', 'tr')).resolves.toEqual([]);
   });
 
-  it('paketle gelen veri tutarlı: her üst birim var, düzeyler doğru', async () => {
-    const { service, dbs } = await setup();
+  it('paketle gelen veri tutarlı: tekil kod, üst birim önce, düzeyler doğru', async () => {
+    // Bellek içi tablo büyük veri için yavaş; burada yalnızca gelen satırlar toplanır.
+    const rows: { id: string; code: string; parentId: string | null; level: number }[] = [];
+    const db = {
+      place: {
+        createMany: async ({ data }: { data: typeof rows }) => {
+          rows.push(...data);
+          return { count: data.length };
+        },
+      },
+    };
+    const service = new PlacesService({ db: () => db } as unknown as DatabaseRouter);
+    const counts: Record<string, number[]> = {};
     for (const market of ['TR', 'BG'] as const) {
+      rows.length = 0;
       const result = await service.import(market);
       expect(result.created).toBe(result.total);
-      const rows = (await dbs[market].place.findMany()) as {
-        id: string;
-        parentId: string | null;
-        level: number;
-      }[];
-      const byId = new Map(rows.map((r) => [r.id, r]));
+      expect(new Set(rows.map((r) => r.code)).size).toBe(rows.length);
+      const seen = new Map<string, number>();
       for (const row of rows) {
-        const parent = row.parentId ? byId.get(row.parentId) : undefined;
-        expect(row.parentId === null ? row.level : parent?.level).toBe(
+        const parent = row.parentId === null ? undefined : seen.get(row.parentId);
+        expect(row.parentId === null ? row.level : parent).toBe(
           row.parentId === null ? 1 : row.level - 1,
         );
+        seen.set(row.id, row.level);
       }
+      counts[market] = [1, 2, 3].map((level) => rows.filter((r) => r.level === level).length);
     }
-    expect(await dbs.TR.place.count({ where: { level: 1 } })).toBe(81);
-    expect(await dbs.TR.place.count({ where: { level: 2 } })).toBe(973);
-    expect(await dbs.BG.place.count({ where: { level: 1 } })).toBe(28);
-    expect(await dbs.BG.place.count({ where: { level: 2 } })).toBe(265);
+    expect(counts.TR).toEqual([81, 973, 0]);
+    expect(counts.BG).toEqual([28, 265, 5293]);
   });
 });
 
