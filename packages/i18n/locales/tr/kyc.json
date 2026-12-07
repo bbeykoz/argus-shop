@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "levelRequired": "Bu işlem için doğrulama seviyesi {level} gerekli.",
+    "invalidNationalId": "Kimlik numarası veya doğum tarihi geçersiz.",
+    "underage": "Bu işlem için en az {age} yaşında olmalısınız.",
+    "identityInUse": "Bu kimlik başka bir hesapta doğrulanmış.",
+    "identityRejected": "Kimlik bilgileri doğrulanamadı. Bilgileri kimlik kartınızdaki gibi girin.",
+    "identityAlreadyVerified": "Kimliğiniz zaten doğrulanmış.",
+    "tooManyAttempts": "Bugün çok fazla deneme yapıldı. Yarın tekrar deneyin.",
+    "identityRequired": "Önce kimliğinizi doğrulayın.",
+    "invalidIban": "Geçerli bir {country} IBAN'ı girin.",
+    "ibanNameMismatch": "IBAN sahibinin adı, doğrulanmış adınızla aynı olmalı.",
+    "ibanExists": "Bu IBAN hesabınızda zaten kayıtlı.",
+    "ibanInUse": "Bu IBAN başka bir hesapta kayıtlı.",
+    "ibanOwnershipFailed": "IBAN sahibi bankada doğrulanamadı.",
+    "bankAccountNotFound": "Banka hesabı bulunamadı.",
+    "invalidTaxId": "Vergi / sicil numarası geçersiz.",
+    "taxIdMismatch": "Şahıs şirketinde vergi numarası, doğrulanmış T.C. kimlik numaranız olmalı.",
+    "taxIdInUse": "Bu vergi numarasıyla başka bir mağaza kayıtlı.",
+    "businessLocked": "İncelemedeki veya onaylanmış kurumsal bilgiler değiştirilemez.",
+    "businessMissing": "Önce kurumsal bilgilerinizi kaydedin.",
+    "documentMissing": "Yüklenen belge bulunamadı. Belgeyi yeniden yükleyin.",
+    "invalidDocument": "Belge PDF, JPEG veya PNG olmalı ve en fazla {megabytes} MB olabilir."
+  }
+}

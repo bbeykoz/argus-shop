@@ -28,3 +28,27 @@ export async function signedUp(h: Harness, host: string, email: string): Promise
     .expect(200);
   return res.body as Session;
 }
+
+/** Kayıt → giriş → SMS ile telefon doğrulama (KYC 1). */
+export async function withPhone(
+  h: Harness,
+  host: string,
+  email: string,
+  phone: string,
+): Promise<Session> {
+  const session = await signedUp(h, host, email);
+  const auth = { Authorization: `Bearer ${session.accessToken}` };
+  await request(h.app.getHttpServer())
+    .post('/v1/me/phone')
+    .set('Host', host)
+    .set(auth)
+    .send({ phone })
+    .expect(202);
+  await request(h.app.getHttpServer())
+    .post('/v1/me/phone/verify')
+    .set('Host', host)
+    .set(auth)
+    .send({ code: h.mail.lastSmsCode(phone) })
+    .expect(204);
+  return session;
+}

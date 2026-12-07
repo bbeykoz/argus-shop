@@ -67,6 +67,11 @@ model User {
   status          UserStatus @default(ACTIVE)
   totpSecretEnc   String?
   totpEnabledAt   DateTime?
+  /// Kimlik doğrulama (KYC seviye 2). Kimlik no ve doğrulanmış ad şifreli; özet benzersizlik için.
+  identityVerifiedAt DateTime?
+  nationalIdHash  String?    @unique
+  nationalIdEnc   String?
+  legalNameEnc    String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   deletedAt       DateTime?
@@ -76,6 +81,9 @@ model User {
   oneTimeTokens   OneTimeToken[]
   consents        Consent[]
   recoveryCodes   RecoveryCode[]
+  identityVerifications IdentityVerification[]
+  bankAccounts    BankAccount[]
+  business        BusinessProfile?
 
   @@index([createdAt])
 }
@@ -201,4 +209,76 @@ model AuditLog {
 
   @@index([actorId, createdAt])
   @@index([action, createdAt])
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+/// Kimlik doğrulama denemeleri (kişisel veri içermez; sonuç ve sağlayıcı kaydı).
+model IdentityVerification {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  userId      String             @db.Uuid
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider    String             @db.VarChar(30)
+  status      VerificationStatus
+  providerRef String?            @db.VarChar(100)
+  failureCode String?            @db.VarChar(40)
+  createdAt   DateTime           @default(now())
+  decidedAt   DateTime?
+
+  @@index([userId, createdAt])
+}
+
+/// Para çekme hesabı. IBAN şifreli; ekranda yalnızca son 4 hane.
+model BankAccount {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country       String    @db.VarChar(2)
+  ibanHash      String
+  ibanEnc       String
+  last4         String    @db.VarChar(4)
+  holderNameEnc String
+  isDefault     Boolean   @default(false)
+  verifiedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  deletedAt     DateTime?
+
+  @@index([userId, deletedAt])
+  @@index([ibanHash])
+}
+
+enum BusinessStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Kurumsal mağaza bilgileri (KYC seviye 3). Fatura adresi Faz 2'deki market bazlı adres
+/// modeline taşınacak.
+model BusinessProfile {
+  userId       String         @id @db.Uuid
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taxIdType    String         @db.VarChar(4)
+  taxIdHash    String         @unique
+  taxIdEnc     String
+  legalName    String         @db.VarChar(200)
+  taxOffice    String?        @db.VarChar(100)
+  vatNumber    String?        @db.VarChar(20)
+  addressLine  String         @db.VarChar(300)
+  city         String         @db.VarChar(100)
+  district     String?        @db.VarChar(100)
+  postalCode   String?        @db.VarChar(10)
+  invoiceEmail String?        @db.VarChar(254)
+  documentKeys String[]
+  status       BusinessStatus @default(DRAFT)
+  submittedAt  DateTime?
+  reviewedAt   DateTime?
+  reviewNote   String?        @db.VarChar(500)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 }

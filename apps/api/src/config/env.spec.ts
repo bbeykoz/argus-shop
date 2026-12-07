@@ -43,10 +43,14 @@ describe('parseEnv', () => {
     );
   });
 
-  it('üretimde dev SMS sağlayıcısını yalnızca açık izinle kabul eder', () => {
+  it('üretimde geliştirme taklitlerini yalnızca açık izinle kabul eder', () => {
     const prod = { NODE_ENV: 'production', CORS_ORIGINS: 'https://argus.com.tr' };
     expect(() => testEnv(prod)).toThrow(/SMS_PROVIDER/);
-    expect(testEnv({ ...prod, ALLOW_DEV_SMS: 'true' }).SMS_PROVIDER).toBe('dev');
+    expect(() => testEnv(prod)).toThrow(/IDENTITY_PROVIDER_BG/);
+    expect(() =>
+      testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'false', BUSINESS_REVIEW_MODE: 'auto' }),
+    ).toThrow(/BUSINESS_REVIEW_MODE/);
+    expect(testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'true' }).SMS_PROVIDER).toBe('dev');
   });
 
   it('perMarket market değişkenini seçer', () => {
@@ -60,14 +64,14 @@ describe('parseEnv', () => {
   });
 
   it('üretimde CORS_ORIGINS zorunlu', () => {
-    expect(() => testEnv({ NODE_ENV: 'production', ALLOW_DEV_SMS: 'true' })).toThrow(
+    expect(() => testEnv({ NODE_ENV: 'production', ALLOW_DEV_PROVIDERS: 'true' })).toThrow(
       /CORS_ORIGINS/,
     );
     expect(
       testEnv({
         NODE_ENV: 'production',
         CORS_ORIGINS: 'https://argus.com.tr',
-        ALLOW_DEV_SMS: 'true',
+        ALLOW_DEV_PROVIDERS: 'true',
       }).NODE_ENV,
     ).toBe('production');
   });

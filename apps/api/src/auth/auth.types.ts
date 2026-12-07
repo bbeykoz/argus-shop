@@ -43,6 +43,11 @@ export const AUDIT_ACTIONS = {
   totpEnabled: 'auth.totp_enabled',
   totpDisabled: 'auth.totp_disabled',
   newSignInAlert: 'auth.new_sign_in_alert',
+  identityVerification: 'kyc.identity_verification',
+  bankAccountAdded: 'kyc.bank_account_added',
+  bankAccountRemoved: 'kyc.bank_account_removed',
+  businessSaved: 'kyc.business_saved',
+  businessSubmitted: 'kyc.business_submitted',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

@@ -6,6 +6,7 @@ import { AppModule } from '../../src/app.module.js';
 import { DatabaseRouter } from '../../src/infra/database-router.js';
 import { RedisService } from '../../src/infra/redis.service.js';
 import { MailService, type OutgoingMail } from '../../src/mail/mail.service.js';
+import { StorageService, type UploadTicket } from '../../src/storage/storage.service.js';
 import { intEnv } from './env.js';
 
 /** Gönderilen e-postaları yakalar (SMTP yerine). */
@@ -37,9 +38,30 @@ export class CapturingMail {
   }
 }
 
+/**
+ * Bellek içi depolama: CI'da S3 yok. Gerçek RustFS'e imzalı yükleme compose duman testinde
+ * denenir.
+ */
+export class MemoryStorage {
+  readonly objects = new Map<string, { contentType: string; size: number }>();
+  createUpload(key: string, contentType: string, contentLength: number): Promise<UploadTicket> {
+    return Promise.resolve({
+      key,
+      uploadUrl: `http://storage.test/${key}`,
+      headers: { 'Content-Type': contentType, 'Content-Length': String(contentLength) },
+      expiresIn: 600,
+    });
+  }
+  head(key: string): Promise<{ contentType: string; size: number } | undefined> {
+    return Promise.resolve(this.objects.get(key));
+  }
+  onModuleDestroy(): void {}
+}
+
 export interface Harness {
   readonly app: NestExpressApplication;
   readonly mail: CapturingMail;
+  readonly storage: MemoryStorage;
   readonly databases: DatabaseRouter;
   readonly redis: RedisService;
   reset(): Promise<void>;
@@ -49,9 +71,12 @@ export interface Harness {
 export async function createHarness(overrides: Record<string, string> = {}): Promise<Harness> {
   const env = intEnv(overrides);
   const mail = new CapturingMail();
+  const storage = new MemoryStorage();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
     .overrideProvider(MailService)
     .useValue(mail)
+    .overrideProvider(StorageService)
+    .useValue(storage)
     .compile();
   const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>(), env);
   await app.init();
@@ -61,6 +86,7 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
   return {
     app,
     mail,
+    storage,
     databases,
     redis,
     async reset() {
@@ -68,11 +94,12 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
         await databases
           .db(market)
           .$executeRawUnsafe(
-            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile" CASCADE',
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile" CASCADE',
           );
       }
       await (await redis.ready()).flushdb();
       mail.sent.length = 0;
+      storage.objects.clear();
     },
     async close() {
       await app.close();

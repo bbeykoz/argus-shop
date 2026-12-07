@@ -132,6 +132,26 @@ jobs:
             -d "{\"code\":\"$code\"}" http://localhost:4000/v1/me/phone/verify
           curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"phoneVerified":true'
 
+      - name: KYC — kimlik, IBAN, kurumsal belge (RustFS'e imzalı yükleme)
+        run: |
+          auth=(-H "Authorization: Bearer $access" -H 'Content-Type: application/json')
+          curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/kyc/identity \
+            -d '{"nationalId":"10000000146","firstName":"Smoke","lastName":"Test","birthDate":"1990-01-15"}'
+          curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/bank-accounts \
+            -d '{"iban":"TR330006100519786457841326","holderName":"SMOKE TEST"}'
+          curl -fsS -X PUT "${auth[@]}" http://localhost:4000/v1/me/business \
+            -d '{"taxIdType":"VKN","taxId":"1234567890","legalName":"Smoke Ltd","addressLine":"Smoke Cad. 1","city":"Istanbul"}'
+          printf '%%PDF-1.4 smoke\n' > /tmp/doc.pdf
+          size=$(wc -c < /tmp/doc.pdf | tr -d ' ')
+          ticket=$(curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/business/documents/upload-url \
+            -d "{\"contentType\":\"application/pdf\",\"size\":$size}")
+          curl -fsS -X PUT -H 'Content-Type: application/pdf' --data-binary @/tmp/doc.pdf \
+            "$(echo "$ticket" | jq -r '.uploadUrl')"
+          key=$(echo "$ticket" | jq -r '.key')
+          curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/business/submit \
+            -d "{\"documentKeys\":[\"$key\"]}" | grep -q '"status":"APPROVED"'
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me/kyc | grep -q '"level":3'
+
       - name: Hata olursa loglar
         if: failure()
         run: docker compose logs --no-color --tail=200

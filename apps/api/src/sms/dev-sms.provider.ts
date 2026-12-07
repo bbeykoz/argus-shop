@@ -7,7 +7,7 @@ export const DEV_SMS_DOMAIN = 'sms.argus.localhost';
 /**
  * Geliştirme taklidi: SMS'i gerçek operatöre değil Mailpit'e e-posta olarak gönderir
  * (alıcı: `<numara>@sms.argus.localhost`, arayüz: http://localhost:8025). Üretim modunda
- * yalnızca `ALLOW_DEV_SMS=true` ile açılır.
+ * yalnızca `ALLOW_DEV_PROVIDERS=true` ile açılır.
  */
 export class DevSmsProvider extends SmsProvider {
   private readonly logger = new Logger(DevSmsProvider.name);

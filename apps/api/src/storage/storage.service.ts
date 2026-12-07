@@ -1,0 +1,81 @@
+import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { ENV, type Env } from '../config/env.js';
+
+export interface UploadTicket {
+  readonly key: string;
+  readonly uploadUrl: string;
+  /** Yüklemede aynen gönderilmesi gereken başlıklar (imzanın parçası). */
+  readonly headers: Readonly<Record<string, string>>;
+  readonly expiresIn: number;
+}
+
+const UPLOAD_TTL_SECONDS = 600;
+
+/**
+ * S3 uyumlu depolama (yerelde RustFS). Dosyalar istemciden doğrudan, süreli ve imzalı PUT
+ * adresiyle yüklenir; API dosya içeriğini taşımaz. Kova herkese kapalıdır.
+ */
+@Injectable()
+export class StorageService implements OnModuleDestroy {
+  private readonly client: S3Client;
+  private readonly signer: S3Client;
+
+  constructor(@Inject(ENV) private readonly env: Env) {
+    const base = {
+      region: env.S3_REGION,
+      forcePathStyle: true,
+      credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
+    };
+    this.client = new S3Client({ ...base, endpoint: env.S3_ENDPOINT });
+    // İmzalı adres tarayıcının erişebildiği uç noktayla üretilir (imza host'u kapsar).
+    this.signer = new S3Client({ ...base, endpoint: env.S3_PUBLIC_ENDPOINT || env.S3_ENDPOINT });
+  }
+
+  async createUpload(
+    key: string,
+    contentType: string,
+    contentLength: number,
+  ): Promise<UploadTicket> {
+    const uploadUrl = await getSignedUrl(
+      this.signer,
+      new PutObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: key,
+        ContentType: contentType,
+        ContentLength: contentLength,
+      }),
+      {
+        expiresIn: UPLOAD_TTL_SECONDS,
+        signableHeaders: new Set(['content-type', 'content-length']),
+      },
+    );
+    return {
+      key,
+      uploadUrl,
+      headers: { 'Content-Type': contentType, 'Content-Length': String(contentLength) },
+      expiresIn: UPLOAD_TTL_SECONDS,
+    };
+  }
+
+  /** Nesne varsa türünü ve boyutunu döner. */
+  async head(key: string): Promise<{ contentType: string; size: number } | undefined> {
+    try {
+      const result = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+      );
+      return { contentType: result.ContentType ?? '', size: result.ContentLength ?? 0 };
+    } catch (error) {
+      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
+        ?.httpStatusCode;
+      if (status === 404 || status === 403) return undefined;
+      throw error;
+    }
+  }
+
+  onModuleDestroy(): void {
+    this.client.destroy();
+    this.signer.destroy();
+  }
+}
