@@ -119,6 +119,14 @@ jobs:
           curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/categories/$cars/attributes/model/options?parent=renault" \
             | grep -q '"value":"renault-clio"'
 
+      - name: Adres birimleri (TR il/ilçe, BG област Kiril)
+        run: |
+          test "$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/places | jq length)" = 81
+          test "$(curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/places | jq length)" = 28
+          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/places | grep -q '"name":"София (столица)"'
+          istanbul=$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/places | jq -r '.[] | select(.code=="34") | .id')
+          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/places?parent=$istanbul" | grep -q '"name":"Kadıköy"'
+
       - name: Web ana sayfa (TR ve BG, çevrilmiş yollar)
         run: |
           curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Güvenli Öde'
@@ -154,6 +162,21 @@ jobs:
             -d "{\"code\":\"$code\"}" http://localhost:4000/v1/me/phone/verify
           curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"phoneVerified":true'
 
+      - name: İlan oluştur ve yayınla (yerelde otomatik inceleme)
+        run: |
+          auth=(-H "Authorization: Bearer $access" -H 'Content-Type: application/json' -H 'Host: tr.localhost')
+          cars=$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/categories/slug/otomobil | jq -r '.id')
+          istanbul=$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/places | jq -r '.[] | select(.code=="34") | .id')
+          kadikoy=$(curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/places?parent=$istanbul" | jq -r '.[] | select(.code=="34-kadikoy") | .id')
+          body=$(jq -n --arg c "$cars" --arg p "$kadikoy" '{categoryId:$c, title:"Sahibinden temiz Renault Clio",
+            description:"Bakımları yetkili serviste yapıldı, boyasız ve değişensiz.",
+            attributes:{brand:"renault",model:"renault-clio",year:2019,km:64000,fuel:"diesel",gear:"manual",body:"hatchback"},
+            priceMinor:85000000, placeId:$p}')
+          listing=$(curl -fsS -X POST "${auth[@]}" -d "$body" http://localhost:4000/v1/me/listings | jq -r '.id')
+          curl -fsS -X POST "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing/publish" | grep -q '"status":"ACTIVE"'
+          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/listings/$listing" \
+            | jq -e '.price.currency == "TRY" and .location.path[1].name == "Kadıköy"'
+
       - name: KYC — kimlik, IBAN, kurumsal belge (RustFS'e imzalı yükleme)
         run: |
           auth=(-H "Authorization: Bearer $access" -H 'Content-Type: application/json')
@@ -188,7 +211,7 @@ jobs:
             sleep 1
           done
           link=$(curl -fsS "http://localhost:8025/api/v1/message/$msg" | jq -r '.Text' | grep -o 'http://s3.localhost:9000/[^[:space:]]*' | head -1)
-          curl -fsS "$link" | jq -e '.account.email == "smoke@example.com"'
+          curl -fsS "$link" | jq -e '.account.email == "smoke@example.com" and (.listings | length) == 1'
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/delete -d '{"password":"Smoke-Test-2026"}' \
             | grep -q '"status":"scheduled"'
           access=$(curl -fsS -X POST -H 'Content-Type: application/json' \

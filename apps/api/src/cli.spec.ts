@@ -9,6 +9,7 @@ function setup(user: Record<string, unknown> | null, market: 'TR' | 'BG' = 'BG')
   const warn: string[] = [];
   const deps: CliDeps = {
     seeder: { seed: vi.fn(async () => ({ categories: 2, attributes: 3, options: 4 })) },
+    places: { import: vi.fn(async () => ({ total: 10, created: 7 })) },
     databases: { db: (m: 'TR' | 'BG') => dbs[m] } as unknown as CliDeps['databases'],
     pii: { hash: (_market: unknown, _kind: unknown, value: string) => `h:${value}` },
     audit: {
@@ -44,6 +45,18 @@ describe('runCommand', () => {
     await expect(runCommand('seed-catalog', { market: 'DE' }, deps)).rejects.toThrow(
       'Geçersiz market: DE',
     );
+  });
+
+  it('seed-places ve seed (katalog + adres birimleri)', async () => {
+    const { deps, log } = setup(null);
+    await runCommand('seed-places', { market: 'TR' }, deps);
+    await runCommand('seed', { market: 'BG' }, deps);
+    expect(log).toEqual([
+      'TR: +7 adres birimi (toplam 10)',
+      'BG: +2 kategori, +3 alan, +4 seçenek',
+      'BG: +7 adres birimi (toplam 10)',
+    ]);
+    expect(deps.seeder.seed).toHaveBeenCalledTimes(1);
   });
 
   it('grant-role: kullanıcının marketinde rol ve market ekler, 2FA kapalıysa uyarır', async () => {

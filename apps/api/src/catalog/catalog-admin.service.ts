@@ -9,11 +9,11 @@ import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { mergeAttributes, type AttributeDef, type AttributeType } from './attribute-schema.js';
-import { CatalogService, UUID } from './catalog.service.js';
+import { CatalogService, UUID, type ListingType } from './catalog.service.js';
 import { CsvError, parseCsv } from './csv.js';
 import { loadTranslations, writeTranslations, type LocalizedText } from './translations.js';
 
-export type ListingType = 'PHYSICAL' | 'REAL_ESTATE' | 'VEHICLE' | 'SERVICE' | 'JOB' | 'DIGITAL';
+export type { ListingType } from './catalog.service.js';
 type Tx = Prisma.TransactionClient;
 
 export interface CategoryInput {

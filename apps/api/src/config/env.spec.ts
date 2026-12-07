@@ -59,6 +59,9 @@ describe('parseEnv', () => {
     expect(() =>
       testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'false', BUSINESS_REVIEW_MODE: 'auto' }),
     ).toThrow(/BUSINESS_REVIEW_MODE/);
+    expect(() =>
+      testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'false', LISTING_REVIEW_MODE: 'auto' }),
+    ).toThrow(/LISTING_REVIEW_MODE/);
     expect(testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'true' }).SMS_PROVIDER).toBe('dev');
   });
 

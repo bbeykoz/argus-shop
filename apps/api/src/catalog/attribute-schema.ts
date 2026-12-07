@@ -61,11 +61,13 @@ const NUMERIC = /^-?\d{1,15}(\.\d{1,6})?$/;
  * İlanın alan değerlerini kategori şemasına göre doğrular ve normalleştirir (ADR-0011).
  * Bilinmeyen anahtar, tip, sınır, seçenek ve bağımlı seçim (model → marka) denetlenir. Hata
  * alanları `attributes.<anahtar>` biçiminde, kodlar istemcinin çevirdiği zod kodlarıyla aynıdır.
+ * `partial`: taslak kaydı; yalnızca girilen değerler denetlenir.
  */
 export function validateAttributes(
   defs: readonly AttributeDef[],
   options: ReadonlyMap<string, readonly OptionRef[]>,
   input: unknown,
+  { partial = false }: { readonly partial?: boolean } = {},
 ): ValidationResult {
   const issues: FieldIssue[] = [];
   const issue = (key: string, code: string) => issues.push({ field: `attributes.${key}`, code });
@@ -86,7 +88,8 @@ export function validateAttributes(
   for (const def of ordered) {
     const value = raw[def.key];
     if (isEmpty(value)) {
-      if (def.required) issue(def.key, 'invalid_type');
+      // Taslakta eksik zorunlu alan hata değildir; yayınlarken tam doğrulanır.
+      if (def.required && !partial) issue(def.key, 'invalid_type');
       continue;
     }
     const choices = options.get(def.id) ?? [];

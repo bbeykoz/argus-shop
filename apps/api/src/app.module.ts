@@ -14,12 +14,14 @@ import { RequestContextMiddleware } from './context/request-context.middleware.j
 import { HealthModule } from './health/health.module.js';
 import { HelloController } from './hello/hello.controller.js';
 import { InfraModule } from './infra/infra.module.js';
+import { ListingsModule } from './listings/listings.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
 import { StaffGuard } from './staff/staff.guard.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { RedisService } from './infra/redis.service.js';
 import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
+import { PlacesModule } from './places/places.module.js';
 import { PhoneModule } from './phone/phone.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -87,6 +89,8 @@ export class AppModule implements NestModule {
         KycModule,
         PrivacyModule,
         CatalogModule,
+        PlacesModule,
+        ListingsModule,
       ],
       controllers: [HelloController],
       providers: [

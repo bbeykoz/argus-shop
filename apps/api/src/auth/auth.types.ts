@@ -66,6 +66,8 @@ export const AUDIT_ACTIONS = {
   catalogSynced: 'catalog.synced',
   catalogSeeded: 'catalog.seeded',
   staffRoleGranted: 'staff.role_granted',
+  listingApproved: 'listing.approved',
+  listingRejected: 'listing.rejected',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

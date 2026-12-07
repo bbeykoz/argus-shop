@@ -9,6 +9,24 @@ const REQUEST_ID = '0193a5b2-7c1e-7f00-8a00-00000000000e';
 
 function fullUser(overrides: Record<string, unknown> = {}) {
   const at = new Date('2026-12-01T00:00:00Z');
+  const listing = {
+    id: 'l1',
+    status: 'ACTIVE',
+    categoryId: 'c1',
+    title: 'Колело за продан',
+    description: 'Добро състояние, малко използвано.',
+    originalLocale: 'bg',
+    attributes: { brand: 'trek' },
+    priceMinor: 25000n,
+    currency: 'EUR',
+    delivery: ['PICKUP'],
+    placeId: null,
+    neighborhood: null,
+    createdAt: at,
+    publishedAt: at,
+    expiresAt: at,
+    soldAt: null,
+  };
   return {
     id: USER_ID,
     locale: 'bg',
@@ -65,6 +83,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
         fileKey: 'exports/bg/u/old.json',
       },
     ],
+    listings: [listing, { ...listing, id: 'l2', status: 'DRAFT', priceMinor: null }],
     ...overrides,
   };
 }
@@ -103,6 +122,7 @@ function setup(
       businessProfile: { deleteMany: vi.fn() },
       identityVerification: { deleteMany: vi.fn() },
       profile: { deleteMany: vi.fn() },
+      listing: { deleteMany: vi.fn() },
       $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
     };
     return db;
@@ -141,6 +161,13 @@ describe('PrivacyJobs.processExport', () => {
       twoFactorEnabled: true,
       identity: { nationalId: '9001151230', legalName: 'Иван Петров' },
     });
+    expect(file.listings).toEqual([
+      expect.objectContaining({
+        title: 'Колело за продан',
+        price: { amountMinor: 25000, currency: 'EUR' },
+      }),
+      expect.objectContaining({ price: null }),
+    ]);
     expect(file.bankAccounts[0]).toMatchObject({
       iban: 'BG80BNBG96611020345678',
       holderName: 'IVAN PETROV',
@@ -215,6 +242,7 @@ describe('PrivacyJobs.anonymize', () => {
     for (const table of ['session', 'bankAccount', 'businessProfile', 'profile'] as const) {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
+    expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
     expect(storage.delete.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual([
       'avatars/bg/u/a.png',
       'kyc/business/bg/u/d.pdf',

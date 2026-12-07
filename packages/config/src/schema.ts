@@ -20,6 +20,22 @@ export const trustWeightsSchema = z.object({
   accountAgeMax: z.number().int().min(0).max(100),
 });
 
+/** İlan kuralları (Faz 2b). Doping fiyatları ve ücretli ilan limitleri Faz 8'de. */
+export const listingRulesSchema = z.object({
+  /** Yayına alındıktan veya yenilendikten sonra ilanın yayında kalacağı gün. */
+  durationDays: z.number().int().min(1).max(365),
+  /** Süresi bitmeden en erken kaç gün kala yenilenebilir. */
+  renewWindowDays: z.number().int().min(0).max(30),
+  /** Süresi dolan ilan en geç kaç gün içinde yenilenebilir (sonra yeniden yayınlama gerekir). */
+  expiredRenewDays: z.number().int().min(0).max(365),
+  /** "Fiyatı düştü" rozetinin son fiyat düşüşünden sonra gösterildiği gün. */
+  priceDropBadgeDays: z.number().int().min(0).max(90),
+  /** Kullanıcı başına taslak sınırı (kötüye kullanım ve depolama için). */
+  maxDrafts: z.number().int().min(1).max(1000),
+  /** Fiyat üst sınırı (kuruş/cent). */
+  maxPriceMinor: z.number().int().positive().refine(Number.isSafeInteger),
+});
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -50,6 +66,7 @@ export const marketConfigSchema = z
     /** "Yeni üye" rozetinin gösterildiği süre. */
     newMemberDays: z.number().int().min(0).max(365),
     trustWeights: trustWeightsSchema,
+    listing: listingRulesSchema,
   })
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',
@@ -82,3 +99,4 @@ export const marketConfigSchema = z
 export type MarketConfigInput = z.input<typeof marketConfigSchema>;
 export type MarketConfig = z.output<typeof marketConfigSchema>;
 export type TrustWeights = z.output<typeof trustWeightsSchema>;
+export type ListingRules = z.output<typeof listingRulesSchema>;

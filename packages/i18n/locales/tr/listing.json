@@ -1,4 +1,19 @@
 {
   "title": "İlanlar",
-  "secureCheckoutBadge": "Güvenli Öde ile satın alınabilir"
+  "secureCheckoutBadge": "Güvenli Öde ile satın alınabilir",
+  "errors": {
+    "notFound": "İlan bulunamadı.",
+    "invalidTransition": "İlan bu durumdayken bu işlem yapılamaz.",
+    "categoryNotLeaf": "İlan, alt kategorisi olmayan bir kategoride olmalı.",
+    "priceRequired": "Fiyat girin.",
+    "priceTooHigh": "Fiyat üst sınırı aşıyor.",
+    "placeRequired": "İl ve ilçe seçin.",
+    "placeNotFound": "Konum bulunamadı.",
+    "deliveryRequired": "En az bir teslimat seçeneği seçin.",
+    "deliveryInvalid": "Bu kategori için teslimat seçeneği uygun değil.",
+    "tooManyDrafts": "En fazla {max} taslak ilanınız olabilir. Eskilerini silin veya yayınlayın.",
+    "renewNotYet": "İlan, süresinin bitmesine {days} gün kala yenilenebilir.",
+    "renewTooLate": "Süresi {days} günden daha önce dolan ilan yenilenemez. Yeniden yayınlayın.",
+    "rejectReasonRequired": "Ret nedeni yazın."
+  }
 }

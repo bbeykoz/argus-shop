@@ -151,6 +151,7 @@ services:
       SMS_PROVIDER: ${SMS_PROVIDER:-dev}
       ALLOW_DEV_PROVIDERS: 'true'
       BUSINESS_REVIEW_MODE: ${BUSINESS_REVIEW_MODE:-auto}
+      LISTING_REVIEW_MODE: ${LISTING_REVIEW_MODE:-auto}
       S3_PUBLIC_ENDPOINT: http://s3.localhost:9000
       # İstemci IP'si yalnızca konteyner ağındaki vekilden (web) okunur (ADR-0009).
       TRUST_PROXY: uniquelocal
@@ -181,7 +182,7 @@ services:
       api-migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
     environment: *api-env
-    command: ['node', 'dist/cli.js', 'seed-catalog']
+    command: ['node', 'dist/cli.js', 'seed']
     restart: 'no'
 
   web:

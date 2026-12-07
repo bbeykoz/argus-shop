@@ -18,3 +18,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0009](0009-web-bff-ve-oturum-cerezleri.md)              | Web BFF, oturum çerezleri ve yükleme      | Kabul edildi |
 | [0010](0010-katalog-ve-personel-yetkileri.md)            | Katalog, market kopyası, personel yetkisi | Kabul edildi |
 | [0011](0011-dinamik-alan-semasi.md)                      | Dinamik alan şeması ve doğrulama          | Kabul edildi |
+| [0012](0012-ilan-modeli-ve-adres-birimleri.md)           | İlan modeli, durumlar ve adres birimleri  | Kabul edildi |

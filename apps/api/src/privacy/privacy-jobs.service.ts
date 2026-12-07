@@ -52,6 +52,7 @@ export class PrivacyJobs {
         business: true,
         identityVerifications: { orderBy: { createdAt: 'asc' } },
         dataRequests: { orderBy: { createdAt: 'asc' } },
+        listings: { orderBy: { createdAt: 'asc' } },
       },
     });
     const activity = await db.auditLog.findMany({
@@ -140,6 +141,26 @@ export class PrivacyJobs {
         createdAt: r.createdAt,
         completedAt: r.completedAt,
       })),
+      listings: user.listings.map((l) => ({
+        id: l.id,
+        status: l.status,
+        categoryId: l.categoryId,
+        title: l.title,
+        description: l.description,
+        locale: l.originalLocale,
+        attributes: l.attributes,
+        price:
+          l.priceMinor === null
+            ? null
+            : { amountMinor: Number(l.priceMinor), currency: l.currency },
+        delivery: l.delivery,
+        placeId: l.placeId,
+        neighborhood: l.neighborhood,
+        createdAt: l.createdAt,
+        publishedAt: l.publishedAt,
+        expiresAt: l.expiresAt,
+        soldAt: l.soldAt,
+      })),
       activity: activity.map((a) => ({
         action: a.action,
         at: a.createdAt,
@@ -217,6 +238,8 @@ export class PrivacyJobs {
       await tx.businessProfile.deleteMany({ where });
       await tx.identityVerification.deleteMany({ where });
       await tx.profile.deleteMany({ where });
+      // İlan metni kişisel veri içerebilir; fiyat geçmişi ve olay kayıtları ilanla birlikte silinir.
+      await tx.listing.deleteMany({ where: { sellerId: userId } });
       await tx.dataRequest.updateMany({
         where: { userId, type: 'EXPORT' },
         data: { fileKey: null },

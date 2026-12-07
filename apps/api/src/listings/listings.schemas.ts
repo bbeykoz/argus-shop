@@ -1,0 +1,48 @@
+import { LOCALES } from '@argus/types';
+import { z } from 'zod';
+import { DESCRIPTION_MAX, NEIGHBORHOOD_MAX, TITLE_MAX } from './listing-rules.js';
+
+const DELIVERY = ['PICKUP', 'SHIPPING', 'DIGITAL'] as const;
+export const LISTING_STATUSES = [
+  'DRAFT',
+  'PENDING_REVIEW',
+  'ACTIVE',
+  'PASSIVE',
+  'SOLD',
+  'EXPIRED',
+  'REJECTED',
+] as const;
+
+/** Alan değerleri: en fazla 100 anahtar; değerler kategori şemasıyla ayrıca doğrulanır. */
+const attributes = z
+  .record(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,49}$/), z.unknown())
+  .refine((value) => Object.keys(value).length <= 100, { message: 'argus.too_big' });
+
+// Uzunluk sınırları normalleştirmeden sonra serviste de denetlenir; burada kaba üst sınır.
+const fields = {
+  title: z.string().max(TITLE_MAX * 3),
+  description: z.string().max(DESCRIPTION_MAX * 2),
+  originalLocale: z.enum(LOCALES),
+  attributes,
+  priceMinor: z.number().int().min(0).refine(Number.isSafeInteger).nullable(),
+  negotiable: z.boolean(),
+  swap: z.boolean(),
+  delivery: z.array(z.enum(DELIVERY)).max(DELIVERY.length),
+  safePayment: z.boolean(),
+  placeId: z.uuid().nullable(),
+  neighborhood: z
+    .string()
+    .max(NEIGHBORHOOD_MAX * 2)
+    .nullable(),
+};
+
+const listing = z.strictObject({ categoryId: z.uuid(), ...fields });
+
+/** Taslak: kategori ve başlık yeter; gerisi sonra doldurulur. */
+export const listingCreateSchema = listing.partial().required({ categoryId: true, title: true });
+
+export const listingUpdateSchema = listing
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: 'argus.too_small' });
+
+export const rejectSchema = z.strictObject({ reason: z.string().max(1000) });

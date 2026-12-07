@@ -1,0 +1,123 @@
+import type { z } from 'zod';
+import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import { authFor, meta } from '../../test/kyc-helpers.js';
+import { KYC_LEVEL } from '../kyc/require-kyc.guard.js';
+import { STAFF_ROLE } from '../staff/staff.guard.js';
+import { IS_PUBLIC } from '../auth/decorators.js';
+import { ListingsModerationController } from './listings-moderation.controller.js';
+import { MyListingsController, PublicListingsController } from './listings.controller.js';
+import { listingCreateSchema, listingUpdateSchema, rejectSchema } from './listings.schemas.js';
+import type { ListingsService } from './listings.service.js';
+
+const ID = '0193a5b2-7c1e-7f00-8a00-000000000001';
+const user = authFor('TR');
+const ctx = { market: 'TR', locale: 'bg' } as const;
+
+function service() {
+  return {
+    publicView: vi.fn(async () => ({})),
+    mine: vi.fn(async () => ({ items: [], nextCursor: null })),
+    create: vi.fn(async () => ({ id: ID })),
+    ownView: vi.fn(async () => ({})),
+    update: vi.fn(async () => ({ status: 'DRAFT' })),
+    remove: vi.fn(async () => undefined),
+    transition: vi.fn(async () => ({ status: 'ACTIVE' })),
+    reviewQueue: vi.fn(async () => ({ items: [], nextCursor: null })),
+    approve: vi.fn(async () => undefined),
+    reject: vi.fn(async () => undefined),
+  };
+}
+
+describe('ilan uçları', () => {
+  it('herkese açık görünüm bulunulan marketten okunur', async () => {
+    const s = service();
+    await new PublicListingsController(s as unknown as ListingsService).view(ctx, ID);
+    expect(s.publicView).toHaveBeenCalledWith('TR', 'bg', ID);
+    expect(Reflect.getMetadata(IS_PUBLIC, PublicListingsController)).toBe(true);
+  });
+
+  it('kullanıcı uçları; yayınlama, yenileme ve yeniden yayın KYC 1 ister', async () => {
+    const s = service();
+    const c = new MyListingsController(s as unknown as ListingsService);
+    await c.mine(user, ctx, 'ACTIVE', 'cur');
+    await c.mine(user, ctx, 'nope', ['x']);
+    expect(s.mine).toHaveBeenNthCalledWith(1, user, 'bg', 'ACTIVE', 'cur');
+    expect(s.mine).toHaveBeenNthCalledWith(2, user, 'bg', undefined, undefined);
+    await c.create(user, ctx, { categoryId: ID, title: 'Bisiklet' });
+    expect(s.create).toHaveBeenCalledWith(user, 'bg', { categoryId: ID, title: 'Bisiklet' });
+    await c.own(user, ctx, ID);
+    await c.update(user, ID, { title: 'x' });
+    await c.remove(user, ID);
+    for (const action of ['publish', 'renew', 'activate', 'deactivate', 'sold'] as const) {
+      await c[action](user, ID);
+      expect(s.transition).toHaveBeenLastCalledWith(user, ID, action);
+    }
+    const level = (name: keyof MyListingsController) =>
+      Reflect.getMetadata(KYC_LEVEL, MyListingsController.prototype[name]) as number | undefined;
+    expect([level('publish'), level('renew'), level('activate')]).toEqual([1, 1, 1]);
+    expect([level('create'), level('deactivate'), level('sold')]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('moderasyon uçları MODERATOR ister ve marketi yoldan alır', async () => {
+    const s = service();
+    const c = new ListingsModerationController(s as unknown as ListingsService);
+    expect(Reflect.getMetadata(STAFF_ROLE, ListingsModerationController)).toBe('MODERATOR');
+    await c.queue('bg', 'cur');
+    await c.queue('tr', 5);
+    expect(s.reviewQueue).toHaveBeenNthCalledWith(1, 'BG', 'cur');
+    expect(s.reviewQueue).toHaveBeenNthCalledWith(2, 'TR', undefined);
+    await c.approve('bg', ID, user, meta);
+    expect(s.approve).toHaveBeenCalledWith('BG', ID, user, meta);
+    await c.reject('tr', ID, { reason: 'Uygunsuz' }, user, meta);
+    expect(s.reject).toHaveBeenCalledWith('TR', ID, 'Uygunsuz', user, meta);
+  });
+});
+
+describe('ilan şemaları', () => {
+  const parse = (schema: z.ZodType, body: unknown) => {
+    try {
+      new ZodBodyPipe(schema).transform(body);
+      return [];
+    } catch (error) {
+      return (error as { details: { fields: { field: string; code: string }[] } }).details.fields;
+    }
+  };
+
+  it('taslak için kategori ve başlık zorunlu; bilinmeyen alan reddedilir', () => {
+    expect(parse(listingCreateSchema, { categoryId: ID, title: 'Bisiklet' })).toEqual([]);
+    expect(parse(listingCreateSchema, { title: 'x', extra: 1 }).map((f) => f.field)).toEqual([
+      'categoryId',
+      '(body)',
+    ]);
+  });
+
+  it('alan sınırları', () => {
+    const fields = parse(listingUpdateSchema, {
+      priceMinor: 1.5,
+      delivery: ['PICKUP', 'TELEPORT'],
+      attributes: { '1bad': 1 },
+      placeId: 'x',
+      originalLocale: 'de',
+    }).map((f) => f.field);
+    expect(fields).toEqual(
+      expect.arrayContaining([
+        'priceMinor',
+        'delivery.1',
+        'attributes.1bad',
+        'placeId',
+        'originalLocale',
+      ]),
+    );
+    expect(parse(listingUpdateSchema, {})).toEqual([{ field: '(body)', code: 'too_small' }]);
+    const many = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`k${i}`, i]));
+    expect(parse(listingUpdateSchema, { attributes: many })).toEqual([
+      { field: 'attributes', code: 'too_big' },
+    ]);
+    expect(parse(listingUpdateSchema, { priceMinor: null, placeId: null })).toEqual([]);
+    expect(parse(rejectSchema, { reason: 'r'.repeat(1001) })).toHaveLength(1);
+  });
+});
