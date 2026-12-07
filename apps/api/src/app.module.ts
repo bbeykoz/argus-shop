@@ -19,6 +19,7 @@ import { RequireKycGuard } from './kyc/require-kyc.guard.js';
 import { RedisService } from './infra/redis.service.js';
 import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
 import { PhoneModule } from './phone/phone.module.js';
+import { PrivacyModule } from './privacy/privacy.module.js';
 import { UsersModule } from './users/users.module.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -82,6 +83,7 @@ export class AppModule implements NestModule {
         UsersModule,
         PhoneModule,
         KycModule,
+        PrivacyModule,
       ],
       controllers: [HelloController],
       providers: [

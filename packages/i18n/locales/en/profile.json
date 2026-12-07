@@ -1,0 +1,21 @@
+{
+  "deletedUser": "Deleted user",
+  "badges": {
+    "phoneVerified": "Phone verified",
+    "identityVerified": "ID verified",
+    "verifiedSeller": "Verified seller",
+    "businessStore": "Business store",
+    "twoFactor": "Two-factor authentication",
+    "newMember": "New member"
+  },
+  "errors": {
+    "deletionPending": "Your account is scheduled for deletion. Cancel the deletion request first to do this.",
+    "notPendingDeletion": "You have no pending account deletion request.",
+    "invalidPassword": "Incorrect password.",
+    "secondFactorRequired": "Enter your two-factor authentication code.",
+    "invalidSecondFactor": "Incorrect verification code.",
+    "exportTooSoon": "You already requested a data download in the last 24 hours. We will email you when it is ready.",
+    "invalidAvatar": "The profile photo must be JPEG, PNG or WebP and at most {megabytes} MB.",
+    "avatarMissing": "The uploaded photo was not found. Upload it again."
+  }
+}

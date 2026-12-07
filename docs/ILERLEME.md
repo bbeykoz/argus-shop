@@ -3,7 +3,7 @@
 Claude her fazın sonunda bu dosyayı günceller.
 
 - [x] Faz 0 — Proje iskeleti ve altyapı
-- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a, 1b, 1c tamam)**
+- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a–1d tamam)**
 - [ ] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
@@ -19,14 +19,16 @@ Proje sahibinin kararları (07.12.2026): market başına ayrı veritabanı (ADR-
 modülümüz (ADR-0006), SMS sağlayıcısı hesap açılınca bağlanacak (şimdilik adaptör + geliştirme
 taklidi), NVİ KPS ve BG KYC sözleşmeleri proje sahibinin şirketiyle yapılacak (şimdilik
 taklit), Google/Apple girişi en sona, web yolları dile göre çevrilmiş (`/tr/kayit`,
-`/bg/registratsiya`, `/en/register`).
+`/bg/registratsiya`, `/en/register`). Telefon SMS ile girişten sonra doğrulanır (kayıtta
+zorunlu değil); mesaj ve satın alma için KYC 1 şartı yeterli. Hesap silmede 30 gün bekleme
+süresi; veri indirme bağlantısı e-postayla.
 
 | Adım | Kapsam                                                                                                | Durum     |
 | ---- | ----------------------------------------------------------------------------------------------------- | --------- |
 | 1a   | Kayıt, e-posta doğrulama, giriş, JWT + dönen yenileme tokenı, oturumlar, şifre sıfırlama, kaba kuvvet | Tamam     |
 | 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Tamam     |
 | 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Tamam     |
-| 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Başlamadı |
+| 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Tamam     |
 | 1e   | Web ekranları (üç dil, çevrilmiş yollar), uçtan uca testler                                           | Başlamadı |
 
 ### 1a — yapılanlar
@@ -127,12 +129,47 @@ i18n:check` 33/33.
 - `docker compose up --build`: tüm servisler `healthy`; duman testi gerçek RustFS'e imzalı
   yüklemeyle seviye 3'e ulaştı; onaylı profilde yeni belge adresi 409.
 
+### 1d — yapılanlar
+
+- **Profil:** `PATCH /v1/me/profile` (görünen ad, biyografi, dil), profil fotoğrafı
+  (`POST /v1/me/avatar/upload-url`, `PUT /v1/me/avatar`, `DELETE /v1/me/avatar`; JPEG/PNG/WebP,
+  en fazla 5 MB, imzalı yükleme, eskisi silinir). Açık profil `GET /v1/users/:id` (kişisel veri
+  yok; satış/puan/yanıt süresi alanları ilgili fazlara kadar `null`).
+- **Rozetler** (telefon, kimlik, doğrulanmış satıcı, kurumsal mağaza, 2FA, yeni üye) ve **güven
+  puanı** (0–100) kayıtlardan hesaplanır; ağırlıklar ve "yeni üye" süresi market
+  yapılandırmasında. `/v1/me` artık `bio`, `avatarUrl`, `badges`, `trustScore`,
+  `deletionScheduledFor` döner.
+- **Rızalar:** kayıtta kullanım koşulları ve aydınlatma metni sürümüyle `Consent` tablosuna;
+  isteğe bağlı `marketingOptIn`. `GET /v1/me/consents`, `PUT /v1/me/consents/marketing`
+  (yalnızca ekleme). Yasal metin sürümleri `legalDocuments` (market yapılandırması).
+- **Veri indirme:** `POST /v1/me/data-export` (günde bir), `GET /v1/me/data-requests`. BullMQ işi
+  tüm verileri (şifreliler çözülmüş) JSON olarak S3'e yazar, 7 günlük indirme bağlantısını
+  e-postayla gönderir; süresi dolan dosya taramada silinir.
+- **Hesap silme:** `POST /v1/me/delete` (parola + 2FA açıksa kod), `POST /v1/me/delete/cancel`.
+  Hesap hemen gizlenir (`PENDING_DELETION`), oturumlar kapanır, KYC gerektiren işlemler kapanır;
+  30 gün sonra tarama anonimleştirir: kişisel veriler, oturumlar, IBAN, kurumsal profil, dosyalar
+  silinir; e-posta/telefon/kimlik yeniden kullanılabilir. Rıza ve denetim kayıtları kalır.
+- **Arka plan işleri:** ilk BullMQ kuyruğu (`privacy`), saatlik tarama (`upsertJobScheduler`),
+  iş kimliği talepten (tekrar kuyruğa girmez). `JOBS_WORKER_ENABLED`,
+  `PRIVACY_SWEEP_INTERVAL_MINUTES`.
+- `profile` çeviri ad alanı ve dört yeni e-posta şablonu üç dilde. `StorageService` ortak altyapı
+  modülüne taşındı (`put`, `delete`, `createDownload` eklendi).
+- Migration `faz1d_profile_privacy`; ADR-0008.
+
+### 1d — doğrulama (07.12.2026)
+
+- Birim: API 253 test, kapsam satır %96 / dal %93. Turbo 33/33.
+- Entegrasyon: 39/39 (1d'nin 8'i). Faz 1 kabul akışı (kayıt → SMS → giriş → profil düzenleme →
+  açık profilde rozet ve puan), profil fotoğrafı, kayıttaki rıza kayıtları ve pazarlama izni,
+  veri indirme işi ve dosyanın süre sonunda silinmesi, silme → oturumların kapanması → giriş →
+  iptal, 30 gün sonra anonimleştirme ve e-postanın yeniden kullanımı, 2FA'lı hesapta kod şartı.
+- `docker compose up --build`: duman testi profil düzenleme, gerçek BullMQ worker'ı ile veri
+  indirme (e-postadaki bağlantıdan RustFS'ten indirildi), silme ve iptal adımlarıyla geçti.
+
 ### Açık kalan işler (Faz 1)
 
-- Yerelde eski `argus` veritabanı artık kullanılmıyor (Faz 0'dan kalma, boş). İstenirse silinebilir.
-- 1d, 1e.
-- **Kayıtta zorunlu SMS doğrulaması:** FAZLAR.md "Kayıt → SMS doğrulama → giriş" diyor; şu an
-  telefon girişten sonra doğrulanıyor (KYC 1). Proje sahibine sorulacak.
+- 1e: web ekranları (üç dil, çevrilmiş yollar) ve tarayıcıda uçtan uca testler.
+- Google/Apple ile giriş (proje sahibinin kararıyla en sona).
 
 ### Teknik borç (Faz 1)
 
@@ -142,7 +179,6 @@ i18n:check` 33/33.
 - **Eşzamanlı yenileme için tolerans yok:** aynı yenileme tokenı iki sekmeden aynı anda
   kullanılırsa oturum kapanır. Web BFF yenilemeyi tek noktadan yapacak (1e).
 - **E-posta şablonları çeviri dosyasında;** Faz 2'de veritabanı `translations` tablosuna.
-- **Kayıtta kullanım koşulu onayı yalnızca doğrulanıyor;** sürümlü rıza kaydı 1d'de yazılacak.
 - **Gerçek SMS sağlayıcısı yok** (proje sahibinin hesabı açılınca). Üretime çıkmadan zorunlu;
   env doğrulaması üretimde `dev` sağlayıcıyı reddeder.
 - **Yedek kodları yeniden üretme ucu yok.** Kullanıcı kodları biterse TOTP'yi kapatıp yeniden
@@ -158,8 +194,6 @@ i18n:check` 33/33.
 - **Tek S3 kovası** (TR/BG belgeleri önekle ayrılıyor). GDPR/KVKK veri yerelliği için market
   başına kova Faz 2'de değerlendirilecek.
 - **Kurumsal adres düz alanlar;** Faz 2'deki market bazlı adres modeline taşınacak.
-- **Silinen kullanıcının kimlik/IBAN özetleri** benzersizlik kısıtında kalır; 1d'deki silme
-  akışı bunları temizleyecek.
 - **IBAN benzersizliği uygulama düzeyinde;** eşzamanlı iki ekleme yarışında aynı IBAN iki hesaba
   yazılabilir (kısmi benzersiz dizin Prisma'da modellenemiyor). Gerekirse ham SQL dizini.
 
@@ -209,3 +243,16 @@ i18n:check` 33/33.
 
 - Bu makinede PATH'teki ilk Node 22.17 eski. Proje Node 26 istiyor (`/opt/homebrew/bin/node`).
 - `~/.docker/cli-plugins` içinde eski Docker Desktop'tan kalan kırık bağlantılar var. Homebrew eklentileri `cliPluginsExtraDirs` ile bulunuyor, kırık bağlantılar zararsız.
+- **Worker API süreciyle aynı süreçte.** Yük artınca `JOBS_WORKER_ENABLED=false` ile API ve ayrı
+  worker süreçleri (aynı imaj) çalıştırılacak.
+- **Yasal saklama süreleri hukukçuyla netleşmedi.** Rıza kayıtları ve denetim kayıtları süresiz
+  kalıyor; 5651 / KVKK / GDPR saklama-imha süreleri belirlenince temizleme işi eklenecek. Faz 5'te
+  finansal kayıtlar (vergi mevzuatı) anonimleştirmede ayrıca korunacak.
+- **Profil fotoğrafı işlenmiyor** (boyutlandırma, WebP, EXIF silme) ve imzalı adresle 1 saat
+  geçerli veriliyor; Faz 2'de görsel hattı + CDN.
+- **RESTRICTED bir hesap silme talebini iptal ederse ACTIVE olur.** Kısıtlama Faz 7'de
+  kullanılmaya başlayınca önceki durum saklanacak.
+- **Silme bekleyen hesap** KYC gerektiren uçlar, profil düzenleme ve açık profilde engelli;
+  telefon ve IBAN gibi diğer uçlar Faz 2+ uçlarıyla birlikte ortak bir guard'a taşınmalı.
+- **Rıza metinlerinin kendisi yok** (yalnızca sürüm); metinler Faz 9'da, değişince yeniden onay
+  akışı da o zaman.

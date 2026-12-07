@@ -28,5 +28,24 @@
     "body": "Your Argus account was signed in to on {date} from a device or network we have not seen before. Device: {device}",
     "warning": "If this was not you, change your password immediately. Changing it signs out all sessions on all devices.",
     "action": "Change my password"
+  },
+  "dataExportReady": {
+    "subject": "Your data is ready to download",
+    "body": "The Argus account data you requested is ready. The download link is valid for {days} days; after that the file is deleted.",
+    "action": "Download my data"
+  },
+  "accountDeletionScheduled": {
+    "subject": "We received your account deletion request",
+    "body": "Your Argus account will be permanently deleted on {date}. Until then you can sign in and cancel the request. All sessions on all devices have been signed out.",
+    "warning": "If you did not make this request, sign in now, cancel it and change your password.",
+    "action": "Sign in"
+  },
+  "accountDeletionCancelled": {
+    "subject": "Your account deletion was cancelled",
+    "body": "The deletion of your Argus account was cancelled. You can keep using your account."
+  },
+  "accountDeleted": {
+    "subject": "Your account was deleted",
+    "body": "Your Argus account and personal data have been deleted. Records we are legally required to keep are stored without being linked to your identity until their retention period ends."
   }
 }

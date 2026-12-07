@@ -1,7 +1,6 @@
 import { MARKETS, type Market } from '@argus/types';
 import { Module } from '@nestjs/common';
 import { ENV, type Env, perMarket } from '../config/env.js';
-import { StorageService } from '../storage/storage.service.js';
 import { BankAccountsService } from './bank-accounts.service.js';
 import { BusinessService } from './business.service.js';
 import { IdentityService } from './identity.service.js';
@@ -30,7 +29,6 @@ const IBAN_VERIFIERS: Record<Env['IBAN_VERIFIER'], () => IbanVerifier> = {
     IdentityService,
     BankAccountsService,
     BusinessService,
-    StorageService,
     {
       provide: IdentityProviders,
       inject: [ENV],

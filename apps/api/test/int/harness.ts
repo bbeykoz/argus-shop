@@ -55,6 +55,20 @@ export class MemoryStorage {
   head(key: string): Promise<{ contentType: string; size: number } | undefined> {
     return Promise.resolve(this.objects.get(key));
   }
+  readonly bodies = new Map<string, string>();
+  put(key: string, body: string, contentType: string): Promise<void> {
+    this.objects.set(key, { contentType, size: Buffer.byteLength(body) });
+    this.bodies.set(key, body);
+    return Promise.resolve();
+  }
+  delete(key: string): Promise<void> {
+    this.objects.delete(key);
+    this.bodies.delete(key);
+    return Promise.resolve();
+  }
+  createDownload(key: string, expiresIn: number): Promise<string> {
+    return Promise.resolve(`http://storage.test/${key}?expires=${expiresIn}`);
+  }
   onModuleDestroy(): void {}
 }
 
@@ -94,12 +108,13 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
         await databases
           .db(market)
           .$executeRawUnsafe(
-            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile" CASCADE',
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest" CASCADE',
           );
       }
       await (await redis.ready()).flushdb();
       mail.sent.length = 0;
       storage.objects.clear();
+      storage.bodies.clear();
     },
     async close() {
       await app.close();

@@ -1,4 +1,10 @@
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
@@ -72,6 +78,36 @@ export class StorageService implements OnModuleDestroy {
       if (status === 404 || status === 403) return undefined;
       throw error;
     }
+  }
+
+  /** Sunucu tarafında üretilen dosyayı yazar (ör. veri dışa aktarma). */
+  async put(key: string, body: string | Uint8Array, contentType: string): Promise<void> {
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  /** Nesneyi siler; yoksa hata vermez. */
+  async delete(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }));
+  }
+
+  /** Süreli, imzalı indirme adresi. `filename` verilirse tarayıcı dosyayı indirir. */
+  async createDownload(key: string, expiresInSeconds: number, filename?: string): Promise<string> {
+    return getSignedUrl(
+      this.signer,
+      new GetObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: key,
+        ...(filename ? { ResponseContentDisposition: `attachment; filename="${filename}"` } : {}),
+      }),
+      { expiresIn: expiresInSeconds },
+    );
   }
 
   onModuleDestroy(): void {

@@ -1,0 +1,21 @@
+{
+  "deletedUser": "Silinmiş kullanıcı",
+  "badges": {
+    "phoneVerified": "Telefon onaylı",
+    "identityVerified": "Kimlik onaylı",
+    "verifiedSeller": "Doğrulanmış satıcı",
+    "businessStore": "Kurumsal mağaza",
+    "twoFactor": "İki adımlı doğrulama",
+    "newMember": "Yeni üye"
+  },
+  "errors": {
+    "deletionPending": "Hesabınız silinmek üzere. Bu işlem için önce silme talebinizi iptal edin.",
+    "notPendingDeletion": "Bekleyen bir hesap silme talebiniz yok.",
+    "invalidPassword": "Şifre hatalı.",
+    "secondFactorRequired": "İki adımlı doğrulama kodunuzu girin.",
+    "invalidSecondFactor": "Doğrulama kodu hatalı.",
+    "exportTooSoon": "Son 24 saatte bir veri indirme talebiniz var. Hazır olunca e-posta ile bildireceğiz.",
+    "invalidAvatar": "Profil fotoğrafı JPEG, PNG veya WebP olmalı ve en fazla {megabytes} MB olabilir.",
+    "avatarMissing": "Yüklenen fotoğraf bulunamadı. Fotoğrafı yeniden yükleyin."
+  }
+}

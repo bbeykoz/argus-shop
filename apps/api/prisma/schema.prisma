@@ -46,6 +46,9 @@ enum UserStatus {
   ACTIVE
   RESTRICTED
   SUSPENDED
+  /// Silme talep edildi; bekleme süresinde gizli, kullanıcı giriş yapıp iptal edebilir.
+  PENDING_DELETION
+  /// Kişisel veriler anonimleştirildi (geri alınamaz).
   DELETED
 }
 
@@ -72,6 +75,9 @@ model User {
   nationalIdHash  String?    @unique
   nationalIdEnc   String?
   legalNameEnc    String?
+  /// Silme talebi ve anonimleştirme zamanı (talep + market bekleme süresi).
+  deletionRequestedAt  DateTime?
+  deletionScheduledFor DateTime?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
   deletedAt       DateTime?
@@ -84,8 +90,10 @@ model User {
   identityVerifications IdentityVerification[]
   bankAccounts    BankAccount[]
   business        BusinessProfile?
+  dataRequests    DataRequest[]
 
   @@index([createdAt])
+  @@index([status, deletionScheduledFor])
 }
 
 model Profile {
@@ -281,4 +289,33 @@ model BusinessProfile {
   reviewNote   String?        @db.VarChar(500)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
+}
+
+enum DataRequestType {
+  EXPORT
+  DELETION
+}
+
+enum DataRequestStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+/// KVKK md. 11 / GDPR md. 15–20 talepleri: veri dışa aktarma ve hesap silme.
+model DataRequest {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  userId      String            @db.Uuid
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        DataRequestType
+  status      DataRequestStatus @default(PENDING)
+  /// Dışa aktarma dosyası (S3); süresi dolunca silinir ve alan boşaltılır.
+  fileKey     String?
+  expiresAt   DateTime?
+  createdAt   DateTime          @default(now())
+  completedAt DateTime?
+
+  @@index([userId, type, createdAt])
+  @@index([status, expiresAt])
 }
