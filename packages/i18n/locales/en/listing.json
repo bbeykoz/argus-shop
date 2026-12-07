@@ -1,4 +1,19 @@
 {
   "title": "Listings",
-  "secureCheckoutBadge": "Available with Secure Pay"
+  "secureCheckoutBadge": "Available with Secure Pay",
+  "errors": {
+    "notFound": "Listing not found.",
+    "invalidTransition": "This action isn't possible while the listing is in its current state.",
+    "categoryNotLeaf": "A listing must be in a category with no subcategories.",
+    "priceRequired": "Enter a price.",
+    "priceTooHigh": "The price is above the maximum allowed.",
+    "placeRequired": "Choose a region and district.",
+    "placeNotFound": "Location not found.",
+    "deliveryRequired": "Choose at least one delivery option.",
+    "deliveryInvalid": "This delivery option isn't available for this category.",
+    "tooManyDrafts": "You can have at most {max} drafts. Delete or publish some of them.",
+    "renewNotYet": "A listing can be renewed {days} days before it expires.",
+    "renewTooLate": "A listing that expired more than {days} days ago can't be renewed. Publish it again.",
+    "rejectReasonRequired": "Enter a reason for the rejection."
+  }
 }

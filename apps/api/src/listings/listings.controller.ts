@@ -1,0 +1,118 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import type { z } from 'zod';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CurrentUser, Public } from '../auth/decorators.js';
+import { Ctx, type RequestContext } from '../context/request-context.js';
+import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
+import type { ListingStatus } from './listing-rules.js';
+import { LISTING_STATUSES, listingCreateSchema, listingUpdateSchema } from './listings.schemas.js';
+import { ListingsService } from './listings.service.js';
+
+const status = (value: unknown): ListingStatus | undefined =>
+  (LISTING_STATUSES as readonly unknown[]).includes(value) ? (value as ListingStatus) : undefined;
+const cursor = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/** Herkese açık ilan sayfası (bulunulan marketin ilanları). */
+@Public()
+@Controller('v1/listings')
+export class PublicListingsController {
+  constructor(private readonly listings: ListingsService) {}
+
+  @Get(':id')
+  view(@Ctx() ctx: RequestContext, @Param('id') id: string) {
+    return this.listings.publicView(ctx.market, ctx.locale, id);
+  }
+}
+
+/**
+ * Kullanıcının ilanları. Taslak için giriş yeter; yayınlama ve yenileme doğrulanmış telefon
+ * (KYC 1) ister (proje sahibinin kararı, 07.12.2026).
+ */
+@Controller('v1/me/listings')
+export class MyListingsController {
+  constructor(private readonly listings: ListingsService) {}
+
+  @Get()
+  mine(
+    @CurrentUser() user: AuthUser,
+    @Ctx() ctx: RequestContext,
+    @Query('status') state: unknown,
+    @Query('cursor') after: unknown,
+  ) {
+    return this.listings.mine(user, ctx.locale, status(state), cursor(after));
+  }
+
+  @Post()
+  create(
+    @CurrentUser() user: AuthUser,
+    @Ctx() ctx: RequestContext,
+    @Body(new ZodBodyPipe(listingCreateSchema)) body: z.output<typeof listingCreateSchema>,
+  ) {
+    return this.listings.create(user, ctx.locale, body);
+  }
+
+  @Get(':id')
+  own(@CurrentUser() user: AuthUser, @Ctx() ctx: RequestContext, @Param('id') id: string) {
+    return this.listings.ownView(user, ctx.locale, id);
+  }
+
+  @Patch(':id')
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(listingUpdateSchema)) body: z.output<typeof listingUpdateSchema>,
+  ) {
+    return this.listings.update(user, id, body);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    await this.listings.remove(user, id);
+  }
+
+  @Post(':id/publish')
+  @HttpCode(HttpStatus.OK)
+  @RequireKycLevel(1)
+  publish(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.listings.transition(user, id, 'publish');
+  }
+
+  @Post(':id/renew')
+  @HttpCode(HttpStatus.OK)
+  @RequireKycLevel(1)
+  renew(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.listings.transition(user, id, 'renew');
+  }
+
+  @Post(':id/activate')
+  @HttpCode(HttpStatus.OK)
+  @RequireKycLevel(1)
+  activate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.listings.transition(user, id, 'activate');
+  }
+
+  @Post(':id/deactivate')
+  @HttpCode(HttpStatus.OK)
+  deactivate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.listings.transition(user, id, 'deactivate');
+  }
+
+  @Post(':id/sold')
+  @HttpCode(HttpStatus.OK)
+  sold(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.listings.transition(user, id, 'sold');
+  }
+}

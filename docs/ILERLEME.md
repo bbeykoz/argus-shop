@@ -25,11 +25,15 @@ Proje sahibinin kararları (07.12.2026):
   kendi sunucumuz.
 - Araç marka/model verisi şimdilik küçük örnek + CSV içe aktarma. Lisanslı tam veri seti sözleşmeyle
   sonra gelecek.
+- Kayıtlı her kullanıcı ilan verebilir; yayın için doğrulanmış telefon (KYC 1) yeter. Personel
+  rolleri yalnızca katalog içindir.
+- Adres: TR il/ilçe ve BG област/община/yerleşim yeri şimdi yüklenir; mahalle / квартал lisanslı
+  veri gelene kadar serbest metin. İnceleme biçimi ayarla: yerelde otomatik, üretimde elle.
 
 | Adım | Kapsam                                                                                                    | Durum |
 | ---- | --------------------------------------------------------------------------------------------------------- | ----- |
 | 2a   | Personel rolleri, kategori ağacı, alan tanımları (miras), çeviri tablosu, market görünürlüğü, slug, tohum | Tamam |
-| 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                |       |
+| 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                | Tamam |
 | 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             |       |
 | 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   |       |
 | 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     |       |
@@ -99,9 +103,66 @@ Proje sahibinin kararları (07.12.2026):
   ikinci çalıştırma +0. CI duman testine katalog adımı eklendi (TR "Otomobil", BG "Автомобили",
   `/slug/avtomobili`, Renault modelleri). Web uçtan uca 6/6.
 
+### 2b — yapılanlar
+
+- **Veri modeli:** `Listing` (durum, başlık, açıklama, yazıldığı dil, JSONB alan değerleri,
+  `priceMinor` + para birimi, pazarlık/takas, teslim yolları, Güvenli Öde isteği, konum + serbest
+  mahalle, yayın/bitiş/satış tarihleri, yenileme sayısı, red gerekçesi), `ListingPriceChange`,
+  `ListingEvent`, `Place`. Göç: `20261207210000_faz2b_listings`.
+- **Durum makinesi (ADR-0012):** taslak → yayınla → (elle: inceleme → onay/red) → yayında ⇄
+  pasif → satıldı; süre dolumu ve yenileme. Geçişler koşullu güncellemeyle ve olay kaydıyla.
+  Yayınlama, yenileme ve yeniden yayına alma KYC 1 ister.
+- **Doğrulama:** taslakta kısmi, incelemede/yayında tam. Kategori şeması (ADR-0011), ilan tipine
+  göre teslim ve Güvenli Öde kuralları, fiyat (iş ilanı hariç) ve market üst sınırı, konum en az
+  ilçe / община (dijital hariç). Metin normalleştirme (NFC, kontrol ve yön işaretleri).
+- **İnceleme:** `LISTING_REVIEW_MODE` (`manual` varsayılan; `auto` üretimde yalnızca
+  `ALLOW_DEV_PROVIDERS=true` ile). Elle modda yayındaki ilanın içerik değişikliği yeniden incelemeye
+  düşer; fiyat değişikliği düşmez.
+- **Market ayarı** (`markets.config.ts → listing`): süre 30 gün, yenileme penceresi 7 gün,
+  süresi dolmuş ilanı yenileme 30 gün, fiyat düşüşü rozeti 14 gün, en fazla 20 taslak, fiyat üst
+  sınırı (TR 10 milyar ₺, BG 1 milyar €).
+- **Süre dolumu:** BullMQ zamanlanmış işi (`LISTING_SWEEP_INTERVAL_MINUTES`, varsayılan 15 dk),
+  yalnızca worker süreçte.
+- **Uçlar:**
+  - herkese açık: `GET /v1/listings/:id` (yalnızca bulunulan marketin yayındaki ve satılmış
+    ilanları; kategori yolu, dile göre alan etiketleri, fiyat ve önceki fiyat, yaklaşık konum,
+    satıcı profili), `GET /v1/places?parent=` (adres seçici)
+  - satıcı: `GET/POST /v1/me/listings`, `GET/PATCH/DELETE /v1/me/listings/:id`,
+    `POST /v1/me/listings/:id/{publish,renew,activate,deactivate,sold}`
+  - moderatör (MODERATOR, 2FA'lı oturum, market yetkisi): `GET /v1/admin/:market/listings/review`,
+    `POST …/:id/approve`, `POST …/:id/reject` (gerekçe zorunlu, denetim kaydı)
+- **Adres verisi:** TR 81 il + 973 ilçe; BG 28 област + 265 община + 5293 yerleşim yeri, hepsi
+  koordinatlı. Kaynaklar Wikidata (CC0) ve NSI; üretici betik `scripts/places/build-places.mjs`
+  kendini resmî sayılarla denetler. Bulgarcada Kiril, diğer dillerde Latin ad.
+- **Komutlar:** `node dist/cli.js seed` (katalog + adres), `seed-places`. Compose `api-seed`
+  artık `seed` çalıştırıyor; yerelde `LISTING_REVIEW_MODE=auto`.
+- **Kişisel veri:** veri indirme dosyasına ilanlar eklendi; anonimleştirmede ilanlar siliniyor.
+- Çeviri: `listing.errors.*` (üç dil). ADR-0012.
+- **Hata düzeltmesi:** Wikidata'da Konya ve Uşak'ın plaka değeri yanlıştı (Rize ve Tunceli ile
+  çakışıyordu). Plaka kodu artık betikteki resmî listeden alınıyor; birim testi paket verisinin
+  tutarlılığını (tekil kod, üst birim, düzey, il/ilçe sayıları) denetliyor.
+
+### 2b — doğrulama (07.12.2026)
+
+- Birim: API 345 test; kapsam satır %97,6, dal %93,8. İlan servisi bellek içi veritabanıyla
+  (durum makinesi, doğrulama, fiyat geçmişi, süre ve yenileme, sayfalama, çakışma).
+- Entegrasyon (gerçek Postgres + Redis): 59/59, bunların 7'si ilan ve adres.
+  - TR il/ilçe listesi ve Türkçe sıralama; BG'de Kiril / Latin ad
+  - KYC 1 olmadan yayın 403
+  - elle inceleme: kuyruk, onay, başka market moderatörü 403, herkese açık görünüm
+  - fiyat düşüşü rozeti, içerik değişikliğinde yeniden inceleme, gerekçeli red ve yeniden onay
+  - pasif, satıldı, süre dolumu taraması, yenileme kuralları
+  - BG: EUR ile e-pin (konumsuz) ve ayakkabı ilanı; TR konumu BG ilanında reddedilir
+  - tek yanıtta tüm hatalar; taslak silme
+- Compose: `api-seed` TR'ye 1054, BG'ye 5586 adres birimi ekledi. Yerelde kayıt → telefon →
+  ilan → yayın → herkese açık sayfa akışı denendi. CI duman testine adres ve ilan adımları
+  eklendi; veri indirme dosyasında ilan denetleniyor.
+
 ### Açık kalan işler (Faz 2)
 
-- 2b–2f (yukarıdaki tablo).
+- 2c–2f (yukarıdaki tablo).
+- Satıcının diğer ilanları ve mağaza sayfası 2e'de (herkese açık liste ucu yok).
+- `SOLD` geçişi şimdilik satıcının beyanı; Faz 5'te Güvenli Öde siparişinden de tetiklenecek.
 - `/v1/me` personel rollerini döndürmüyor; yönetim uygulaması (2f) için eklenecek.
 - Oyun hesabı kategorisi (`digital.gameAccount`) kapalı geliyor. Oyun şirketlerinin kullanım
   koşulları hukukçuyla netleşince açılacak (CLAUDE.md Bölüm 4).
@@ -115,6 +176,13 @@ Proje sahibinin kararları (07.12.2026):
 - **Seçenek listesi yönetimde en fazla 2000 kayıt döndürüyor** (sayfalama yok). Lisanslı araç
   verisi gelince sayfalama ve arama eklenecek.
 - **Personelin rol ekranı yok;** roller komut satırından veriliyor (Faz 8).
+- **BG yerleşim sayısı 5293, NSI'nin yayımladığı 5256.** Wikidata'da kaldırılmış bazı köyler
+  etkin görünüyor. NSI'nin tam EKATTE dosyası alınınca yeniden karşılaştırılacak.
+- **TR mahalle verisi yok** (lisanslı kaynak gerekir, ör. UAVT). Mahalle serbest metin.
+- **Prisma göç farkı her yeni göçe `Category_path_idx` için DROP/CREATE ekliyor**
+  (`text_pattern_ops` Prisma şemasında ifade edilemiyor). Zararsız; göç dosyası elle
+  temizlenebilir.
+- **Adres önbelleği süreç içinde ve süresiz.** Veri tohumla değişince API yeniden başlatılmalı.
 
 ## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 

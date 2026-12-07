@@ -1,0 +1,601 @@
+import { getMarketConfig, type ListingRules } from '@argus/config';
+import { encodeId, type Locale, type Market } from '@argus/types';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
+import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
+import { AppException, type FieldIssue } from '../common/app.exception.js';
+import type { RequestMeta } from '../common/request-meta.js';
+import { ENV, type Env } from '../config/env.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { PlacesService } from '../places/places.service.js';
+import { UsersService } from '../users/users.service.js';
+import {
+  COMPLETE_REQUIRED,
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
+  EDITABLE,
+  NEIGHBORHOOD_MAX,
+  PUBLIC_STATUSES,
+  TITLE_MAX,
+  TITLE_MIN,
+  TRANSITIONS,
+  deliveryIssues,
+  expiry,
+  normalizeLine,
+  normalizeText,
+  placeRequired,
+  previousPrice,
+  priceRequired,
+  renewCheck,
+  type DeliveryOption,
+  type ListingStatus,
+} from './listing-rules.js';
+
+type Tx = Prisma.TransactionClient;
+type ListingRow = Prisma.ListingGetPayload<object>;
+
+export interface ListingInput {
+  readonly categoryId?: string | undefined;
+  readonly title?: string | undefined;
+  readonly description?: string | undefined;
+  readonly originalLocale?: Locale | undefined;
+  readonly attributes?: Readonly<Record<string, unknown>> | undefined;
+  readonly priceMinor?: number | null | undefined;
+  readonly negotiable?: boolean | undefined;
+  readonly swap?: boolean | undefined;
+  readonly delivery?: readonly DeliveryOption[] | undefined;
+  readonly safePayment?: boolean | undefined;
+  readonly placeId?: string | null | undefined;
+  readonly neighborhood?: string | null | undefined;
+}
+
+export const PAGE_SIZE = 20;
+/** Değişince elle incelemede yeniden onay gerektiren alanlar (serbest metinler dahil). */
+const CONTENT_FIELDS = [
+  'categoryId',
+  'title',
+  'description',
+  'attributes',
+  'placeId',
+  'neighborhood',
+] as const;
+
+const notFound = () => new AppException('listing.errors.notFound', HttpStatus.NOT_FOUND);
+const invalidTransition = () =>
+  new AppException('listing.errors.invalidTransition', HttpStatus.CONFLICT);
+const validation = (fields: readonly FieldIssue[]) =>
+  new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, { fields });
+
+/**
+ * İlanlar (ADR-0012): taslak, yayınlama, inceleme, süre ve yenileme, fiyat geçmişi.
+ * Durum geçişleri koşullu güncellemeyle yapılır (aynı anda iki işlem aynı ilanı bozamaz) ve
+ * `ListingEvent` tablosuna yazılır.
+ */
+@Injectable()
+export class ListingsService {
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly catalog: CatalogService,
+    private readonly places: PlacesService,
+    private readonly users: UsersService,
+    private readonly audit: AuditService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  private rules(market: Market) {
+    return getMarketConfig(market).listing;
+  }
+
+  // --- Oluşturma ve düzenleme --------------------------------------------------------------
+
+  async create(auth: AuthUser, locale: Locale, input: ListingInput & { categoryId: string }) {
+    const market = auth.market;
+    const db = this.databases.db(market);
+    const drafts = await db.listing.count({ where: { sellerId: auth.userId, status: 'DRAFT' } });
+    const { maxDrafts } = this.rules(market);
+    if (drafts >= maxDrafts) {
+      throw new AppException('listing.errors.tooManyDrafts', HttpStatus.CONFLICT, {
+        values: { max: maxDrafts },
+      });
+    }
+    const data = await this.prepare(market, null, {
+      originalLocale: locale,
+      description: '',
+      ...input,
+    });
+    const row = await db.$transaction(async (tx) => {
+      const created = await tx.listing.create({
+        data: {
+          ...data,
+          sellerId: auth.userId,
+          currency: getMarketConfig(market).currency,
+          status: 'DRAFT',
+        } as Prisma.ListingUncheckedCreateInput,
+      });
+      await this.event(tx, created.id, null, 'DRAFT', auth.userId);
+      return created;
+    });
+    return { id: row.id };
+  }
+
+  async update(auth: AuthUser, id: string, input: ListingInput) {
+    const market = auth.market;
+    const db = this.databases.db(market);
+    const listing = await this.owned(auth, id);
+    if (!EDITABLE.includes(listing.status)) throw invalidTransition();
+    const data = await this.prepare(market, listing, input);
+    const content = CONTENT_FIELDS.some((field) => input[field] !== undefined);
+    // Yayındaki ilanın içeriği değişince elle incelemede yeniden onaya düşer; fiyat değişikliği düşmez.
+    const toReview =
+      content &&
+      this.env.LISTING_REVIEW_MODE === 'manual' &&
+      (listing.status === 'ACTIVE' || listing.status === 'PASSIVE');
+    const priceChanged =
+      listing.publishedAt !== null &&
+      data.priceMinor !== undefined &&
+      data.priceMinor !== null &&
+      listing.priceMinor !== null &&
+      data.priceMinor !== listing.priceMinor;
+
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.listing.updateMany({
+        where: { id, status: listing.status, updatedAt: listing.updatedAt },
+        data: { ...data, ...(toReview ? { status: 'PENDING_REVIEW' } : {}) },
+      });
+      if (count === 0) throw invalidTransition();
+      if (toReview) await this.event(tx, id, listing.status, 'PENDING_REVIEW', auth.userId);
+      if (priceChanged) {
+        await tx.listingPriceChange.create({
+          data: {
+            listingId: id,
+            oldPriceMinor: listing.priceMinor!,
+            newPriceMinor: data.priceMinor as bigint,
+          },
+        });
+      }
+    });
+    return { status: toReview ? 'PENDING_REVIEW' : listing.status };
+  }
+
+  /**
+   * Girdiyi normalleştirir ve ilanın durumuna göre doğrular: taslakta yalnızca girilenler,
+   * yayındaki (veya incelemedeki) ilanda birleşmiş kaydın tamamı.
+   */
+  private async prepare(market: Market, current: ListingRow | null, input: ListingInput) {
+    const data: Record<string, unknown> = {};
+    const issues: FieldIssue[] = [];
+    if (input.categoryId !== undefined) data.categoryId = input.categoryId;
+    if (input.title !== undefined) {
+      data.title = normalizeLine(input.title);
+      const length = (data.title as string).length;
+      if (length === 0) issues.push({ field: 'title', code: 'too_small' });
+      if (length > TITLE_MAX) issues.push({ field: 'title', code: 'too_big' });
+    }
+    if (input.description !== undefined) {
+      data.description = normalizeText(input.description);
+      if ((data.description as string).length > DESCRIPTION_MAX) {
+        issues.push({ field: 'description', code: 'too_big' });
+      }
+    }
+    if (input.neighborhood !== undefined) {
+      const value = input.neighborhood === null ? '' : normalizeLine(input.neighborhood);
+      data.neighborhood = value === '' ? null : value;
+      if (value.length > NEIGHBORHOOD_MAX) issues.push({ field: 'neighborhood', code: 'too_big' });
+    }
+    if (input.priceMinor !== undefined) {
+      data.priceMinor = input.priceMinor === null ? null : BigInt(input.priceMinor);
+      if (input.priceMinor !== null && input.priceMinor > this.rules(market).maxPriceMinor) {
+        throw new AppException('listing.errors.priceTooHigh', HttpStatus.BAD_REQUEST, {
+          fields: [{ field: 'priceMinor', code: 'too_big' }],
+        });
+      }
+    }
+    for (const key of ['originalLocale', 'negotiable', 'swap', 'safePayment'] as const) {
+      if (input[key] !== undefined) data[key] = input[key];
+    }
+    if (input.delivery !== undefined) data.delivery = [...new Set(input.delivery)];
+    if (input.placeId !== undefined) {
+      if (input.placeId !== null && !(await this.places.find(market, input.placeId))) {
+        throw new AppException('listing.errors.placeNotFound', HttpStatus.BAD_REQUEST, {
+          fields: [{ field: 'placeId', code: 'invalid_value' }],
+        });
+      }
+      data.placeId = input.placeId;
+    }
+    if (issues.length > 0) throw validation(issues);
+
+    const merged = { ...current, ...data } as ListingRow;
+    const category = await this.catalog.listingCategory(market, 'tr', merged.categoryId);
+    if (input.attributes !== undefined || input.categoryId !== undefined) {
+      // Kategori değişip değer gelmezse eski kategorinin değerleri taşınmaz.
+      const categoryChanged =
+        input.categoryId !== undefined && input.categoryId !== current?.categoryId;
+      const attributes =
+        input.attributes ??
+        (categoryChanged ? {} : (current?.attributes as Record<string, unknown> | undefined));
+      const result = await this.catalog.validate(market, merged.categoryId, attributes ?? {}, {
+        partial: !current || !COMPLETE_REQUIRED.includes(current.status),
+      });
+      if (!result.ok) throw validation(result.issues);
+      data.attributes = result.values;
+    }
+    if (current && COMPLETE_REQUIRED.includes(current.status)) {
+      await this.assertComplete(
+        market,
+        { ...merged, ...data } as ListingRow,
+        category.listingType,
+        category.leaf,
+      );
+    }
+    return data as Partial<Prisma.ListingUncheckedUpdateInput> & { priceMinor?: bigint | null };
+  }
+
+  /** Yayına çıkabilmek için tam kayıt. */
+  private async assertComplete(
+    market: Market,
+    listing: ListingRow,
+    type: ListingType,
+    leaf: boolean,
+  ) {
+    if (!leaf) {
+      throw new AppException('listing.errors.categoryNotLeaf', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'categoryId', code: 'invalid_value' }],
+      });
+    }
+    const issues: FieldIssue[] = [];
+    if (listing.title.length < TITLE_MIN) issues.push({ field: 'title', code: 'too_small' });
+    if (listing.description.length < DESCRIPTION_MIN) {
+      issues.push({ field: 'description', code: 'too_small' });
+    }
+    const attributes = await this.catalog.validate(market, listing.categoryId, listing.attributes);
+    if (!attributes.ok) issues.push(...attributes.issues);
+    issues.push(...deliveryIssues(type, listing.delivery, listing.safePayment));
+    if (priceRequired(type) && (listing.priceMinor === null || listing.priceMinor <= 0n)) {
+      issues.push({ field: 'priceMinor', code: 'invalid_type' });
+    }
+    if (placeRequired(type)) {
+      const place = listing.placeId ? await this.places.find(market, listing.placeId) : undefined;
+      // İl / област yeterli değil: en az ilçe / община.
+      if (!place || place.level < 2) issues.push({ field: 'placeId', code: 'invalid_type' });
+    }
+    if (issues.length > 0) throw validation(issues);
+  }
+
+  // --- Durum geçişleri ---------------------------------------------------------------------
+
+  async transition(
+    auth: AuthUser,
+    id: string,
+    action: 'publish' | 'deactivate' | 'activate' | 'sold' | 'renew',
+  ): Promise<{ status: ListingStatus }> {
+    const market = auth.market;
+    const listing = await this.owned(auth, id);
+    if (!(TRANSITIONS[action] as readonly ListingStatus[]).includes(listing.status)) {
+      throw invalidTransition();
+    }
+    const now = new Date();
+    const rules = this.rules(market);
+    let to: ListingStatus;
+    const data: Prisma.ListingUncheckedUpdateManyInput = {};
+    switch (action) {
+      case 'publish': {
+        const category = await this.catalog.listingCategory(market, 'tr', listing.categoryId);
+        await this.assertComplete(market, listing, category.listingType, category.leaf);
+        to = this.env.LISTING_REVIEW_MODE === 'auto' ? 'ACTIVE' : 'PENDING_REVIEW';
+        data.rejectReason = null;
+        if (to === 'ACTIVE') Object.assign(data, this.activation(listing, rules, now, true));
+        break;
+      }
+      case 'deactivate':
+        to = 'PASSIVE';
+        break;
+      case 'activate':
+        if (!listing.expiresAt || listing.expiresAt <= now) throw invalidTransition();
+        to = 'ACTIVE';
+        break;
+      case 'sold':
+        to = 'SOLD';
+        data.soldAt = now;
+        break;
+      case 'renew': {
+        const check = renewCheck(listing.status, listing.expiresAt, rules, now);
+        if (!check.ok) {
+          throw new AppException(`listing.errors.${check.key}`, HttpStatus.CONFLICT, {
+            values: { days: check.days },
+          });
+        }
+        to = 'ACTIVE';
+        Object.assign(data, this.activation(listing, rules, now, true), {
+          renewCount: { increment: 1 },
+        });
+        break;
+      }
+    }
+    await this.move(market, listing, to, data, auth.userId);
+    return { status: to };
+  }
+
+  /**
+   * Yayına çıkış: ilk yayın tarihi ve bitiş. `fresh` (yayınlama, yenileme) süreyi baştan
+   * başlatır; onayda (düzenlenen ilan) süresi geçmemişse mevcut bitiş korunur.
+   */
+  private activation(listing: ListingRow, rules: ListingRules, now: Date, fresh: boolean) {
+    return {
+      publishedAt: listing.publishedAt ?? now,
+      expiresAt:
+        fresh || !listing.expiresAt || listing.expiresAt <= now
+          ? expiry(rules, now)
+          : listing.expiresAt,
+    };
+  }
+
+  private async move(
+    market: Market,
+    listing: ListingRow,
+    to: ListingStatus,
+    data: Prisma.ListingUncheckedUpdateManyInput,
+    actorId: string | null,
+    reason?: string,
+    after?: (tx: Tx) => Promise<void>,
+  ) {
+    await this.databases.db(market).$transaction(async (tx) => {
+      const { count } = await tx.listing.updateMany({
+        where: { id: listing.id, status: listing.status },
+        data: { ...data, status: to },
+      });
+      if (count === 0) throw invalidTransition();
+      await this.event(tx, listing.id, listing.status, to, actorId, reason);
+      await after?.(tx);
+    });
+  }
+
+  /** Yalnızca taslak silinir; diğerleri kayıt olarak kalır (moderasyon ve uyuşmazlık kanıtı). */
+  async remove(auth: AuthUser, id: string) {
+    const listing = await this.owned(auth, id);
+    if (listing.status !== 'DRAFT') throw invalidTransition();
+    const { count } = await this.databases
+      .db(auth.market)
+      .listing.deleteMany({ where: { id, status: 'DRAFT' } });
+    if (count === 0) throw invalidTransition();
+  }
+
+  // --- Moderasyon (MODERATOR) ---------------------------------------------------------------
+
+  async approve(market: Market, id: string, actor: AuthUser, meta: RequestMeta) {
+    const listing = await this.byId(market, id);
+    if (!(TRANSITIONS.approve as readonly ListingStatus[]).includes(listing.status)) {
+      throw invalidTransition();
+    }
+    const now = new Date();
+    await this.move(
+      market,
+      listing,
+      'ACTIVE',
+      this.activation(listing, this.rules(market), now, false),
+      actor.userId,
+      undefined,
+      (tx) => this.staffAudit(tx, market, AUDIT_ACTIONS.listingApproved, actor, meta, id),
+    );
+  }
+
+  async reject(market: Market, id: string, reason: string, actor: AuthUser, meta: RequestMeta) {
+    const text = normalizeLine(reason);
+    if (text.length === 0) {
+      throw new AppException('listing.errors.rejectReasonRequired', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'reason', code: 'too_small' }],
+      });
+    }
+    const listing = await this.byId(market, id);
+    if (!(TRANSITIONS.reject as readonly ListingStatus[]).includes(listing.status)) {
+      throw invalidTransition();
+    }
+    await this.move(market, listing, 'REJECTED', { rejectReason: text }, actor.userId, text, (tx) =>
+      this.staffAudit(tx, market, AUDIT_ACTIONS.listingRejected, actor, meta, id),
+    );
+  }
+
+  async reviewQueue(market: Market, cursor?: string) {
+    const db = this.databases.db(market);
+    const rows = await db.listing.findMany({
+      where: { status: 'PENDING_REVIEW' },
+      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      take: PAGE_SIZE + 1,
+      ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    return this.page(market, getMarketConfig(market).defaultLocale, rows);
+  }
+
+  // --- Okuma --------------------------------------------------------------------------------
+
+  async mine(auth: AuthUser, locale: Locale, status?: ListingStatus, cursor?: string) {
+    const rows = await this.databases.db(auth.market).listing.findMany({
+      where: { sellerId: auth.userId, ...(status ? { status } : {}) },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: PAGE_SIZE + 1,
+      ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    return this.page(auth.market, locale, rows);
+  }
+
+  private async page(market: Market, locale: Locale, rows: ListingRow[]) {
+    const items = rows.slice(0, PAGE_SIZE);
+    const names = await this.catalog.categoryNames(
+      market,
+      locale,
+      items.map((r) => r.categoryId),
+    );
+    return {
+      items: items.map((r) => ({
+        id: r.id,
+        title: r.title,
+        status: r.status,
+        price: this.price(r.priceMinor, r.currency),
+        category: { id: r.categoryId, name: names.get(r.categoryId) ?? null },
+        publishedAt: r.publishedAt?.toISOString() ?? null,
+        expiresAt: r.expiresAt?.toISOString() ?? null,
+        updatedAt: r.updatedAt.toISOString(),
+        rejectReason: r.rejectReason,
+      })),
+      nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  /** Herkese açık ilan sayfası: yalnızca yayında veya satılmış, satıcısı etkin. */
+  async publicView(market: Market, locale: Locale, id: string) {
+    const listing = await this.byId(market, id);
+    if (!PUBLIC_STATUSES.includes(listing.status)) throw notFound();
+    const seller = await this.databases
+      .db(market)
+      .user.findUnique({ where: { id: listing.sellerId }, select: { status: true } });
+    if (seller?.status !== 'ACTIVE' && seller?.status !== 'RESTRICTED') throw notFound();
+    return this.view(market, locale, listing);
+  }
+
+  /** Sahibinin görünümü: her durumda; düzenleme formu için ham değerlerle. */
+  async ownView(auth: AuthUser, locale: Locale, id: string) {
+    const listing = await this.owned(auth, id);
+    const view = await this.view(auth.market, locale, listing);
+    return {
+      ...view,
+      values: listing.attributes,
+      priceMinor: listing.priceMinor === null ? null : Number(listing.priceMinor),
+      placeId: listing.placeId,
+      expiresAt: listing.expiresAt?.toISOString() ?? null,
+      renewCount: listing.renewCount,
+      rejectReason: listing.rejectReason,
+    };
+  }
+
+  private async view(market: Market, locale: Locale, listing: ListingRow) {
+    const db = this.databases.db(market);
+    const [category, attributes, changes, seller, location] = await Promise.all([
+      this.catalog.listingCategory(market, locale, listing.categoryId),
+      this.catalog.displayAttributes(
+        market,
+        locale,
+        listing.categoryId,
+        listing.attributes as Record<string, unknown>,
+      ),
+      db.listingPriceChange.findMany({
+        where: { listingId: listing.id },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.users.publicProfile(encodeId(market, listing.sellerId)),
+      this.location(market, locale, listing),
+    ]);
+    const previous = previousPrice(changes, this.rules(market), new Date());
+    return {
+      id: listing.id,
+      status: listing.status,
+      title: listing.title,
+      description: listing.description,
+      originalLocale: listing.originalLocale,
+      category: { id: category.id, listingType: category.listingType, path: category.path },
+      attributes,
+      price: this.price(listing.priceMinor, listing.currency),
+      previousPrice:
+        previous === null ? null : { amountMinor: previous, currency: listing.currency },
+      negotiable: listing.negotiable,
+      swap: listing.swap,
+      delivery: listing.delivery,
+      safePayment: listing.safePayment,
+      location,
+      seller,
+      publishedAt: listing.publishedAt?.toISOString() ?? null,
+      updatedAt: listing.updatedAt.toISOString(),
+    };
+  }
+
+  /** Yaklaşık konum: seçilen birimin merkezi; tam adres tutulmaz (KVKK/GDPR). */
+  private async location(market: Market, locale: Locale, listing: ListingRow) {
+    if (!listing.placeId) return null;
+    const [path, point] = await Promise.all([
+      this.places.chain(market, locale, listing.placeId),
+      this.places.coordinates(market, listing.placeId),
+    ]);
+    return { path, neighborhood: listing.neighborhood, approximate: point };
+  }
+
+  private price(priceMinor: bigint | null, currency: string) {
+    return priceMinor === null ? null : { amountMinor: Number(priceMinor), currency };
+  }
+
+  // --- Süre dolumu ------------------------------------------------------------------------
+
+  /** Süresi dolan yayındaki ve pasif ilanları kapatır (BullMQ taraması). */
+  async expireDue(market: Market, now = new Date()): Promise<number> {
+    const db = this.databases.db(market);
+    let total = 0;
+    for (;;) {
+      const due = await db.listing.findMany({
+        where: { status: { in: ['ACTIVE', 'PASSIVE'] }, expiresAt: { lte: now } },
+        select: { id: true, status: true },
+        take: 500,
+      });
+      if (due.length === 0) return total;
+      await db.$transaction(async (tx) => {
+        for (const status of ['ACTIVE', 'PASSIVE'] as const) {
+          const ids = due.filter((d) => d.status === status).map((d) => d.id);
+          if (ids.length === 0) continue;
+          await tx.listing.updateMany({
+            where: { id: { in: ids }, status },
+            data: { status: 'EXPIRED' },
+          });
+          await tx.listingEvent.createMany({
+            data: ids.map((listingId) => ({ listingId, fromStatus: status, toStatus: 'EXPIRED' })),
+          });
+        }
+      });
+      total += due.length;
+    }
+  }
+
+  // --- Yardımcılar --------------------------------------------------------------------------
+
+  private async byId(market: Market, id: string): Promise<ListingRow> {
+    const listing = UUID.test(id)
+      ? await this.databases.db(market).listing.findUnique({ where: { id } })
+      : null;
+    if (!listing) throw notFound();
+    return listing;
+  }
+
+  /** Başkasının ilanı da "bulunamadı" (varlığı sızdırılmaz). */
+  private async owned(auth: AuthUser, id: string): Promise<ListingRow> {
+    const listing = await this.byId(auth.market, id);
+    if (listing.sellerId !== auth.userId) throw notFound();
+    return listing;
+  }
+
+  private async event(
+    tx: Tx,
+    listingId: string,
+    fromStatus: ListingStatus | null,
+    toStatus: ListingStatus,
+    actorId: string | null,
+    reason?: string,
+  ) {
+    await tx.listingEvent.create({
+      data: { listingId, fromStatus, toStatus, actorId, reason: reason ?? null },
+    });
+  }
+
+  private async staffAudit(
+    tx: Tx,
+    market: Market,
+    action: (typeof AUDIT_ACTIONS)['listingApproved' | 'listingRejected'],
+    actor: AuthUser,
+    meta: RequestMeta,
+    targetId: string,
+  ) {
+    await this.audit.record(tx, market, {
+      action,
+      actorId: actor.userId,
+      targetId,
+      meta,
+      ...(actor.market !== market ? { metadata: { actorMarket: actor.market } } : {}),
+    });
+  }
+}

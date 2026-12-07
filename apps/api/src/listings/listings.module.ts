@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { CatalogModule } from '../catalog/catalog.module.js';
+import { PlacesModule } from '../places/places.module.js';
+import { UsersModule } from '../users/users.module.js';
+import { ListingsModerationController } from './listings-moderation.controller.js';
+import { MyListingsController, PublicListingsController } from './listings.controller.js';
+import { ListingsQueue } from './listings.queue.js';
+import { ListingsService } from './listings.service.js';
+
+@Module({
+  imports: [CatalogModule, PlacesModule, UsersModule],
+  controllers: [MyListingsController, PublicListingsController, ListingsModerationController],
+  providers: [ListingsService, ListingsQueue],
+  exports: [ListingsService],
+})
+export class ListingsModule {}

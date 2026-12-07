@@ -39,6 +39,14 @@ export const MARKETS_CONFIG = {
       accountAgePerMonth: 2,
       accountAgeMax: 20,
     },
+    listing: {
+      durationDays: 30,
+      renewWindowDays: 7,
+      expiredRenewDays: 30,
+      priceDropBadgeDays: 14,
+      maxDrafts: 20,
+      maxPriceMinor: 1_000_000_000_000,
+    },
   },
   BG: {
     code: 'BG',
@@ -70,6 +78,14 @@ export const MARKETS_CONFIG = {
       twoFactor: 10,
       accountAgePerMonth: 2,
       accountAgeMax: 20,
+    },
+    listing: {
+      durationDays: 30,
+      renewWindowDays: 7,
+      expiredRenewDays: 30,
+      priceDropBadgeDays: 14,
+      maxDrafts: 20,
+      maxPriceMinor: 100_000_000_000,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

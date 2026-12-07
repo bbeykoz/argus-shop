@@ -94,6 +94,13 @@ export const envSchema = z
     IBAN_VERIFIER: z.enum(['dev']).default('dev'),
     /** Kurumsal belge incelemesi: manual (admin, Faz 8) veya auto (yalnızca geliştirme). */
     BUSINESS_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
+    /**
+     * İlan incelemesi: manual (moderatör onayı) veya auto (doğrudan yayın; otomatik moderasyon
+     * Faz 2d'de gelene kadar yalnızca geliştirme).
+     */
+    LISTING_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
+    /** Süresi dolan ilanları kapatan taramanın aralığı. */
+    LISTING_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),
     /** Tarayıcının belge yüklediği S3 adresi (konteyner içi adres dışarıdan erişilemiyorsa). */
     S3_PUBLIC_ENDPOINT: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
@@ -172,6 +179,7 @@ export const envSchema = z
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],
         ['BUSINESS_REVIEW_MODE', env.BUSINESS_REVIEW_MODE === 'auto'],
+        ['LISTING_REVIEW_MODE', env.LISTING_REVIEW_MODE === 'auto'],
       ] as const;
       for (const [name, isDev] of devOnly) {
         if (isDev) {

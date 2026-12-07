@@ -14,6 +14,9 @@ import { loadTranslations, pick } from './translations.js';
 
 const CACHE_TTL_MS = 60_000;
 
+export type ListingType = 'PHYSICAL' | 'REAL_ESTATE' | 'VEHICLE' | 'SERVICE' | 'JOB' | 'DIGITAL';
+type AttributeValueOut = string | number | boolean | string[];
+
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 interface CategoryRow {
@@ -216,9 +219,14 @@ export class CatalogService {
   }
 
   /** İlan değerlerini kategorinin şemasıyla doğrular (Faz 2b ilanlar bunu kullanır). */
-  async validate(market: Market, categoryId: string, input: unknown): Promise<ValidationResult> {
+  async validate(
+    market: Market,
+    categoryId: string,
+    input: unknown,
+    options: { readonly partial?: boolean } = {},
+  ): Promise<ValidationResult> {
     const schema = await this.effectiveSchema(market, categoryId);
-    return validateAttributes(schema.attributes, schema.options, input);
+    return validateAttributes(schema.attributes, schema.options, input, options);
   }
 
   /** İlan formu için şema: dile göre adlar, birimler ve seçenek etiketleri. */
@@ -258,6 +266,90 @@ export class CatalogService {
           : [],
     }));
     return { categoryId, listingType: schema.listingType, attributes };
+  }
+
+  /** Kategori adları (liste ekranları için), istenen dilde. */
+  async categoryNames(market: Market, locale: Locale, ids: readonly string[]) {
+    const unique = [...new Set(ids)];
+    const locales = this.fallbacks(market, locale);
+    const names = await loadTranslations(this.databases.db(market), 'CATEGORY', unique, locales);
+    return new Map(unique.map((id) => [id, pick(names, id, 'name', locales)]));
+  }
+
+  /** İlan için kategori bilgisi: görünür mü, yaprak mı, ilan tipi ve kökten yaprağa yol. */
+  async listingCategory(market: Market, locale: Locale, categoryId: string) {
+    if (!UUID.test(categoryId)) throw notFound();
+    const rows = await this.visible(market);
+    const row = rows.find((r) => r.id === categoryId);
+    if (!row) throw notFound();
+    const ids = row.path.split('/').filter(Boolean);
+    const locales = this.fallbacks(market, locale);
+    const db = this.databases.db(market);
+    const [names, slugs] = await Promise.all([
+      loadTranslations(db, 'CATEGORY', ids, locales),
+      this.slugs(market, ids, locale),
+    ]);
+    const keyOf = (id: string) => rows.find((r) => r.id === id)?.key ?? id;
+    return {
+      id: row.id,
+      listingType: row.listingType as ListingType,
+      leaf: !rows.some((r) => r.parentId === row.id),
+      path: ids.map((id) => ({
+        id,
+        name: pick(names, id, 'name', locales, keyOf(id)) ?? keyOf(id),
+        slug: slugs.get(id) ?? id,
+      })),
+    };
+  }
+
+  /** İlan sayfası için alan değerleri: dile göre ad, birim ve seçenek etiketi (şema sırasıyla). */
+  async displayAttributes(
+    market: Market,
+    locale: Locale,
+    categoryId: string,
+    values: Readonly<Record<string, unknown>>,
+  ) {
+    const schema = await this.effectiveSchema(market, categoryId);
+    const locales = this.fallbacks(market, locale);
+    const present = schema.attributes.filter((a) => values[a.key] !== undefined);
+    const chosen = new Map<string, OptionRef>();
+    for (const a of present) {
+      const picked = ([] as unknown[]).concat(values[a.key]);
+      for (const option of schema.options.get(a.id) ?? []) {
+        if (picked.includes(option.value)) chosen.set(option.id, option);
+      }
+    }
+    const db = this.databases.db(market);
+    const [attributeText, optionText] = await Promise.all([
+      loadTranslations(
+        db,
+        'ATTRIBUTE',
+        present.map((a) => a.id),
+        locales,
+      ),
+      loadTranslations(db, 'OPTION', [...chosen.keys()], locales),
+    ]);
+    const label = (attributeId: string, value: string) => {
+      const option = (schema.options.get(attributeId) ?? []).find((o) => o.value === value);
+      return option ? (pick(optionText, option.id, 'name', locales, value) ?? value) : value;
+    };
+    return present.map((a) => {
+      const value = values[a.key] as AttributeValueOut;
+      const text =
+        a.type === 'SELECT'
+          ? label(a.id, String(value))
+          : a.type === 'MULTISELECT'
+            ? (value as string[]).map((v) => label(a.id, v)).join(', ')
+            : null;
+      return {
+        key: a.key,
+        type: a.type,
+        name: pick(attributeText, a.id, 'name', locales, a.key) ?? a.key,
+        unit: pick(attributeText, a.id, 'unit', locales),
+        value,
+        label: text,
+      };
+    });
   }
 
   /** Bağımlı alanın seçenekleri (ör. seçilen markanın modelleri). */

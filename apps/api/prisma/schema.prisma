@@ -87,6 +87,7 @@ model User {
   staffMarkets         Market[]    @default([])
 
   profile               Profile?
+  listings              Listing[]
   sessions              Session[]
   oneTimeTokens         OneTimeToken[]
   consents              Consent[]
@@ -367,6 +368,7 @@ model Category {
 
   slugs      CategorySlug[]
   attributes AttributeDefinition[]
+  listings   Listing[]
 
   @@index([parentId, sortOrder])
   @@index([path(ops: raw("text_pattern_ops"))])
@@ -451,4 +453,110 @@ model Translation {
 
   @@unique([entity, entityId, locale, field])
   @@index([entity, locale, field])
+}
+
+// --- Faz 2b: adres ağacı ve ilanlar (ADR-0012) -------------------------------------------
+
+/// Market başına idari birimler. TR: il (1) / ilçe (2). BG: област (1) / община (2) /
+/// населено място (3). Kimlik koddan türetilir (UUIDv5), veri `prisma/data/places-*.csv`.
+model Place {
+  id        String    @id @db.Uuid
+  /// TR: plaka (`34`), ilçe `34-kadikoy`. BG: NSI kodu (`SOF`, `SOF46`) veya EKATTE (`68134`).
+  code      String    @unique @db.VarChar(20)
+  parentId  String?   @db.Uuid
+  parent    Place?    @relation("PlaceTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Place[]   @relation("PlaceTree")
+  level     Int       @db.SmallInt
+  /// Yerel yazım (BG: Kiril)
+  name      String    @db.VarChar(120)
+  /// Latin yazım (BG: resmî transliterasyon; TR: adın kendisi)
+  nameLatin String    @db.VarChar(120)
+  lat       Float?
+  lng       Float?
+  listings  Listing[]
+
+  @@index([parentId, name])
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PASSIVE
+  SOLD
+  EXPIRED
+  REJECTED
+}
+
+enum DeliveryOption {
+  PICKUP
+  SHIPPING
+  DIGITAL
+}
+
+/// İlan. Alan değerleri kategorinin şemasıyla doğrulanır (ADR-0011); konum yalnızca yaklaşık.
+model Listing {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  sellerId       String           @db.Uuid
+  seller         User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  categoryId     String           @db.Uuid
+  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status         ListingStatus    @default(DRAFT)
+  title          String           @db.VarChar(100)
+  description    String           @db.VarChar(5000)
+  /// İlanın yazıldığı dil (diğer dillerde "çeviriyi göster", Faz 4)
+  originalLocale Locale
+  attributes     Json             @default("{}")
+  /// Tam sayı kuruş/cent; iş ilanında boş olabilir
+  priceMinor     BigInt?
+  currency       String           @db.Char(3)
+  negotiable     Boolean          @default(false)
+  swap           Boolean          @default(false)
+  delivery       DeliveryOption[] @default([])
+  /// Satıcı "Güvenli Öde" ile satmak istiyor (ödeme akışı Faz 5)
+  safePayment    Boolean          @default(false)
+  placeId        String?          @db.Uuid
+  place          Place?           @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  /// Mahalle / квартал: serbest metin (lisanslı mahalle verisi gelene kadar)
+  neighborhood   String?          @db.VarChar(100)
+  publishedAt    DateTime?
+  expiresAt      DateTime?
+  soldAt         DateTime?
+  renewCount     Int              @default(0)
+  rejectReason   String?          @db.VarChar(500)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  priceChanges ListingPriceChange[]
+  events       ListingEvent[]
+
+  @@index([sellerId, status, updatedAt])
+  @@index([status, categoryId, publishedAt])
+  @@index([status, expiresAt])
+}
+
+/// Yayındaki ilanın fiyat değişiklikleri ("fiyatı düştü" rozeti, fiyat geçmişi).
+model ListingPriceChange {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  listingId     String   @db.Uuid
+  listing       Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  oldPriceMinor BigInt
+  newPriceMinor BigInt
+  createdAt     DateTime @default(now())
+
+  @@index([listingId, createdAt])
+}
+
+/// Durum geçişleri (kim, ne zaman, neden). Moderasyon ve uyuşmazlıkta kanıt.
+model ListingEvent {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  listingId  String         @db.Uuid
+  listing    Listing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  fromStatus ListingStatus?
+  toStatus   ListingStatus
+  actorId    String?        @db.Uuid
+  reason     String?        @db.VarChar(500)
+  createdAt  DateTime       @default(now())
+
+  @@index([listingId, createdAt])
 }

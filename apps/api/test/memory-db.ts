@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 /**
- * Birim testleri için bellek içi Prisma benzeri veritabanı (katalog ve personel tabloları).
- * Yalnızca servislerin kullandığı alt küme: eşitlik, `in`, `startsWith`, `OR`, bileşik tekil
- * anahtarlar, sıralama, `select`, transaction geri alma. Üretim kodunda kullanılmaz.
+ * Birim testleri için bellek içi Prisma benzeri veritabanı (katalog, personel, adres ve ilan
+ * tabloları). Yalnızca servislerin kullandığı alt küme: eşitlik, `in`, `startsWith`, karşılaştırma,
+ * `OR`, bileşik tekil anahtarlar, sıralama, imleçli sayfalama, `select`, `increment`,
+ * `@updatedAt`, transaction geri alma. Üretim kodunda kullanılmaz.
  */
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
@@ -11,6 +12,8 @@ type Where = Record<string, unknown>;
 interface TableSpec {
   readonly uniques: readonly (readonly string[])[];
   readonly defaults: () => Row;
+  /** `@updatedAt` alanı her güncellemede ilerler. */
+  readonly touch?: boolean;
 }
 
 const now = () => new Date();
@@ -55,13 +58,51 @@ const SPECS: Record<string, TableSpec> = {
     defaults: () => ({ status: 'ACTIVE', staffRoles: [], staffMarkets: [], totpEnabledAt: null }),
   },
   session: { uniques: [['id']], defaults: () => ({ secondFactorAt: null }) },
+  place: { uniques: [['id'], ['code']], defaults: () => ({ lat: null, lng: null }) },
+  listing: {
+    uniques: [['id']],
+    touch: true,
+    defaults: () => ({
+      id: randomUUID(),
+      status: 'DRAFT',
+      attributes: {},
+      priceMinor: null,
+      negotiable: false,
+      swap: false,
+      delivery: [],
+      safePayment: false,
+      placeId: null,
+      neighborhood: null,
+      publishedAt: null,
+      expiresAt: null,
+      soldAt: null,
+      renewCount: 0,
+      rejectReason: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  listingPriceChange: {
+    uniques: [['id']],
+    defaults: () => ({ id: randomUUID(), createdAt: now() }),
+  },
+  listingEvent: {
+    uniques: [['id']],
+    defaults: () => ({ id: randomUUID(), actorId: null, reason: null, createdAt: now() }),
+  },
 };
 
-const OPERATORS = new Set(['in', 'notIn', 'startsWith', 'not', 'equals']);
+const OPERATORS = new Set(['in', 'notIn', 'startsWith', 'not', 'equals', 'lt', 'lte', 'gt', 'gte']);
 const isPlain = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 const same = (a: unknown, b: unknown) =>
   a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b;
+const numeric = (value: unknown) => (value instanceof Date ? value.getTime() : (value as number));
+function compare(value: unknown, op: string, arg: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  const [x, y] = [numeric(value), numeric(arg)];
+  return op === 'lt' ? x < y : op === 'lte' ? x <= y : op === 'gt' ? x > y : x >= y;
+}
 
 function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
@@ -80,6 +121,9 @@ function matches(row: Row, where: Where | undefined): boolean {
           if (op === 'notIn') return !(arg as unknown[]).some((a) => same(a, value));
           if (op === 'startsWith')
             return typeof value === 'string' && value.startsWith(arg as string);
+          if (op === 'lt' || op === 'lte' || op === 'gt' || op === 'gte') {
+            return compare(value, op, arg);
+          }
           if (op === 'not')
             return arg === null ? value !== null && value !== undefined : !same(value, arg);
           return same(value, arg);
@@ -100,7 +144,7 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
       for (const [field, direction] of Object.entries(order)) {
         const x = a[field] as number | string;
         const y = b[field] as number | string;
-        if (x === y) continue;
+        if (same(x, y)) continue;
         const cmp = x < y ? -1 : 1;
         return direction === 'desc' ? -cmp : cmp;
       }
@@ -187,12 +231,19 @@ class Table {
       select?: Record<string, unknown>;
       include?: Record<string, unknown>;
       take?: number;
+      cursor?: Where;
+      skip?: number;
     } = {},
   ) => {
-    const rows = sortRows(
+    let rows = sortRows(
       this.rows.filter((r) => matches(r, args.where)),
       args.orderBy,
-    ).slice(0, args.take ?? Number.POSITIVE_INFINITY);
+    );
+    if (args.cursor) {
+      const at = rows.findIndex((r) => matches(r, args.cursor));
+      rows = at === -1 ? [] : rows.slice(at);
+    }
+    rows = rows.slice(args.skip ?? 0, (args.skip ?? 0) + (args.take ?? Number.POSITIVE_INFINITY));
     return rows.map((row) =>
       args.select ? project(row, args.select) : this.withRelations(row, args),
     );
@@ -235,10 +286,27 @@ class Table {
     return { count };
   };
 
+  /** `{ increment: n }` ve `@updatedAt` uygulanmış yeni değerler. */
+  private changes(row: Row, data: Row): Row {
+    const result: Row = {};
+    for (const [key, value] of Object.entries(clone(data))) {
+      result[key] =
+        isPlain(value) && 'increment' in value
+          ? (row[key] as number) + (value.increment as number)
+          : value;
+    }
+    if (this.spec.touch && !('updatedAt' in data)) {
+      // Aynı milisaniyedeki iki güncelleme de farklı damga alsın (iyimser kilit testleri).
+      const previous = (row.updatedAt as Date | undefined)?.getTime() ?? 0;
+      result.updatedAt = new Date(Math.max(Date.now(), previous + 1));
+    }
+    return result;
+  }
+
   update = async (args: { where: Where; data: Row }) => {
     const row = this.one(args.where);
     if (!row) throw new Error(`${this.name}: kayıt yok`);
-    const next = { ...row, ...clone(args.data) };
+    const next = { ...row, ...this.changes(row, args.data) };
     this.checkUnique(next, row);
     Object.assign(row, next);
     return clone(row);
@@ -246,8 +314,14 @@ class Table {
 
   updateMany = async (args: { where?: Where; data: Row }) => {
     const rows = this.rows.filter((r) => matches(r, args.where));
-    for (const row of rows) Object.assign(row, clone(args.data));
+    for (const row of rows) Object.assign(row, this.changes(row, args.data));
     return { count: rows.length };
+  };
+
+  deleteMany = async (args: { where?: Where } = {}) => {
+    const before = this.rows.length;
+    this.rows = this.rows.filter((r) => !matches(r, args.where));
+    return { count: before - this.rows.length };
   };
 
   upsert = async (args: { where: Where; create: Row; update: Row }) =>
@@ -265,6 +339,10 @@ export class MemoryDb {
   readonly auditLog: Table;
   readonly user: Table;
   readonly session: Table;
+  readonly place: Table;
+  readonly listing: Table;
+  readonly listingPriceChange: Table;
+  readonly listingEvent: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -277,6 +355,10 @@ export class MemoryDb {
     this.auditLog = table('auditLog');
     this.user = table('user');
     this.session = table('session');
+    this.place = table('place');
+    this.listing = table('listing');
+    this.listingPriceChange = table('listingPriceChange');
+    this.listingEvent = table('listingEvent');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -286,6 +368,10 @@ export class MemoryDb {
       this.auditLog,
       this.user,
       this.session,
+      this.place,
+      this.listing,
+      this.listingPriceChange,
+      this.listingEvent,
     ];
   }
 
