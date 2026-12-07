@@ -32,3 +32,7 @@ packages/i18n/src/generated/
 # Proje belgeleri (içerikleri CLAUDE.md ve docs/FAZLAR.md içinde)
 *.docx
 ~$*
+
+# Playwright çıktıları
+test-results/
+playwright-report/

@@ -11,9 +11,31 @@ export const LOCALIZED_PATHS = {
   verifyEmail: { tr: '/e-posta-dogrula', bg: '/potvardi-imeyl', en: '/verify-email' },
   forgotPassword: { tr: '/sifremi-unuttum', bg: '/zabravena-parola', en: '/forgot-password' },
   resetPassword: { tr: '/sifre-sifirla', bg: '/nova-parola', en: '/reset-password' },
+  account: { tr: '/hesabim', bg: '/profil', en: '/account' },
+  accountPhone: { tr: '/hesabim/telefon', bg: '/profil/telefon', en: '/account/phone' },
+  accountSecurity: { tr: '/hesabim/guvenlik', bg: '/profil/sigurnost', en: '/account/security' },
+  accountVerification: {
+    tr: '/hesabim/dogrulama',
+    bg: '/profil/proverka',
+    en: '/account/verification',
+  },
+  accountPrivacy: { tr: '/hesabim/gizlilik', bg: '/profil/poveritelnost', en: '/account/privacy' },
+  userProfile: { tr: '/kullanici/[id]', bg: '/potrebitel/[id]', en: '/user/[id]' },
 } as const satisfies Record<string, Record<Locale, `/${string}`>>;
 
 export type LocalizedPage = keyof typeof LOCALIZED_PATHS;
+
+/**
+ * next-intl `pathnames` tablosu: iç yol (İngilizce) → dile göre yol. Web yönlendirmesi bunu
+ * kullanır; böylece API'nin e-postalardaki bağlantılarıyla aynı kaynaktan beslenir.
+ */
+export type InternalPath = '/' | (typeof LOCALIZED_PATHS)[LocalizedPage]['en'];
+
+export function intlPathnames(): Record<InternalPath, Record<Locale, string>> {
+  const table: Record<string, Record<Locale, string>> = { '/': { tr: '/', bg: '/', en: '/' } };
+  for (const paths of Object.values(LOCALIZED_PATHS)) table[paths.en] = { ...paths };
+  return table as Record<InternalPath, Record<Locale, string>>;
+}
 
 /**
  * Sitedeki bir sayfanın tam adresi: `https://argus.bg/bg/nova-parola#token=...`.

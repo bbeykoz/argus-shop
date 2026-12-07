@@ -1,3 +1,4 @@
+import { intlPathnames } from '@argus/config';
 import { LOCALES } from '@argus/types';
 import { defineRouting } from 'next-intl/routing';
 
@@ -10,4 +11,6 @@ export const routing = defineRouting({
   locales: LOCALES,
   defaultLocale: 'tr',
   localePrefix: 'always',
+  // Dile göre çevrilmiş yollar (/tr/kayit, /bg/registratsiya); API e-postalarıyla aynı tablo.
+  pathnames: intlPathnames(),
 });

@@ -2,17 +2,115 @@
  * Argus tasarım belirteçleri (shadcn/ui değişken adlandırması). Uygulamalar bu dosyayı
  * `@import "@argus/ui/styles.css";` ile alır. Yazı tipi uygulamada next/font ile yüklenir ve
  * Kiril alt kümesini içermek zorundadır (CLAUDE.md 6.2).
+ *
+ * Tema: `data-theme="light" | "dark" | "system"` herhangi bir öğeye konabilir; altındaki her
+ * şey o temayı kullanır. Genel pazar açık, dijital ürün / oyun bölümü koyu açılır (Faz 1e
+ * kararı). Renk değişikliği yalnızca bu dosyada yapılır.
+ *
+ * Palet: lacivert (ana), turkuaz (güven: Güvenli Öde, doğrulama rozetleri), turuncu (fiyat,
+ * fırsat). Kontrast oranları WCAG AA (metin 4.5:1) hedeflenerek seçildi.
  */
 @theme {
-  --color-background: #ffffff;
-  --color-foreground: #0f172a;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #64748b;
-  --color-border: #e2e8f0;
-  --color-primary: #0f766e;
-  --color-primary-foreground: #ffffff;
-  --color-warning: #fef3c7;
-  --color-warning-foreground: #92400e;
-  --color-ring: #14b8a6;
+  --color-background: var(--argus-background);
+  --color-foreground: var(--argus-foreground);
+  --color-card: var(--argus-card);
+  --color-muted: var(--argus-muted);
+  --color-muted-foreground: var(--argus-muted-foreground);
+  --color-border: var(--argus-border);
+  --color-input: var(--argus-input);
+  --color-primary: var(--argus-primary);
+  --color-primary-foreground: var(--argus-primary-foreground);
+  --color-trust: var(--argus-trust);
+  --color-trust-foreground: var(--argus-trust-foreground);
+  --color-trust-muted: var(--argus-trust-muted);
+  --color-accent: var(--argus-accent);
+  --color-accent-foreground: var(--argus-accent-foreground);
+  --color-accent-muted: var(--argus-accent-muted);
+  --color-danger: var(--argus-danger);
+  --color-danger-muted: var(--argus-danger-muted);
+  --color-warning: var(--argus-warning);
+  --color-warning-foreground: var(--argus-warning-foreground);
+  --color-ring: var(--argus-ring);
   --font-sans: var(--font-inter), 'Noto Sans', system-ui, sans-serif;
+}
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --argus-background: #f5f7fb;
+  --argus-foreground: #0b1b33;
+  --argus-card: #ffffff;
+  --argus-muted: #eef2f8;
+  --argus-muted-foreground: #556479;
+  --argus-border: #dfe5ee;
+  --argus-input: #c9d2df;
+  --argus-primary: #14284b;
+  --argus-primary-foreground: #ffffff;
+  --argus-trust: #0f766e;
+  --argus-trust-foreground: #ffffff;
+  --argus-trust-muted: #d5f5ef;
+  --argus-accent: #c2410c;
+  --argus-accent-foreground: #ffffff;
+  --argus-accent-muted: #ffedd5;
+  --argus-danger: #b91c1c;
+  --argus-danger-muted: #fee2e2;
+  --argus-warning: #fef3c7;
+  --argus-warning-foreground: #92400e;
+  --argus-ring: #0d9488;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --argus-background: #0a1020;
+  --argus-foreground: #e6edf7;
+  --argus-card: #121b30;
+  --argus-muted: #18233c;
+  --argus-muted-foreground: #9aa8bf;
+  --argus-border: #24314f;
+  --argus-input: #33426a;
+  --argus-primary: #5b8cff;
+  --argus-primary-foreground: #06101f;
+  --argus-trust: #2dd4bf;
+  --argus-trust-foreground: #042f2b;
+  --argus-trust-muted: #0d3b37;
+  --argus-accent: #fb923c;
+  --argus-accent-foreground: #2a1203;
+  --argus-accent-muted: #3d2210;
+  --argus-danger: #f87171;
+  --argus-danger-muted: #3f1518;
+  --argus-warning: #3a2c0b;
+  --argus-warning-foreground: #fcd34d;
+  --argus-ring: #2dd4bf;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] {
+    color-scheme: dark;
+    --argus-background: #0a1020;
+    --argus-foreground: #e6edf7;
+    --argus-card: #121b30;
+    --argus-muted: #18233c;
+    --argus-muted-foreground: #9aa8bf;
+    --argus-border: #24314f;
+    --argus-input: #33426a;
+    --argus-primary: #5b8cff;
+    --argus-primary-foreground: #06101f;
+    --argus-trust: #2dd4bf;
+    --argus-trust-foreground: #042f2b;
+    --argus-trust-muted: #0d3b37;
+    --argus-accent: #fb923c;
+    --argus-accent-foreground: #2a1203;
+    --argus-accent-muted: #3d2210;
+    --argus-danger: #f87171;
+    --argus-danger-muted: #3f1518;
+    --argus-warning: #3a2c0b;
+    --argus-warning-foreground: #fcd34d;
+    --argus-ring: #2dd4bf;
+  }
+}
+
+/* Tema kapsamı içindeki öğe kendi arka plan ve yazı rengini alır (iç içe kapsamlar için). */
+[data-theme] {
+  background-color: var(--argus-background);
+  color: var(--argus-foreground);
 }

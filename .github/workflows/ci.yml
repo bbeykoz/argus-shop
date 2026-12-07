@@ -81,6 +81,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Playwright tarayıcısı
+        run: pnpm --filter @argus/web exec playwright install --with-deps chromium
+
       - name: Compose dosyasını doğrula
         run: docker compose config --quiet
 
@@ -99,10 +111,12 @@ jobs:
           curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/hello | tee /tmp/bg.json
           grep -q '"currency":"EUR"' /tmp/bg.json
 
-      - name: Web merhaba dünya (TR ve BG)
+      - name: Web ana sayfa (TR ve BG, çevrilmiş yollar)
         run: |
-          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Merhaba dünya'
-          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep -q 'Здравей, свят'
+          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Güvenli Öde'
+          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep -q 'Безопасно плащане'
+          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr/kayit | grep -q 'Üye ol'
+          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg/registratsiya | grep -q 'Регистрация'
           curl -fsS http://localhost:3001/health
 
       - name: Kayıt → doğrulama → giriş (Mailpit üzerinden)
@@ -165,7 +179,7 @@ jobs:
             [ -n "$msg" ] && break
             sleep 1
           done
-          link=$(curl -fsS "http://localhost:8025/api/v1/message/$msg" | jq -r '.Text' | grep -o 'http://localhost:9000/[^[:space:]]*' | head -1)
+          link=$(curl -fsS "http://localhost:8025/api/v1/message/$msg" | jq -r '.Text' | grep -o 'http://s3.localhost:9000/[^[:space:]]*' | head -1)
           curl -fsS "$link" | jq -e '.account.email == "smoke@example.com"'
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/delete -d '{"password":"Smoke-Test-2026"}' \
             | grep -q '"status":"scheduled"'
@@ -174,6 +188,17 @@ jobs:
             http://localhost:4000/v1/auth/login | jq -r '.accessToken')
           curl -fsS -X POST -H "Authorization: Bearer $access" http://localhost:4000/v1/me/delete/cancel
           curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"status":"ACTIVE"'
+
+      - name: Uçtan uca testler (Playwright; TR + BG, kayıt → SMS → profil, 2FA, silme)
+        run: pnpm --filter @argus/web test:e2e
+
+      - name: Playwright raporu
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
 
       - name: Hata olursa loglar
         if: failure()

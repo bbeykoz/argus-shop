@@ -1,0 +1,304 @@
+{
+  "nav": {
+    "home": "Home",
+    "login": "Sign in",
+    "register": "Sign up",
+    "account": "My account",
+    "logout": "Sign out",
+    "skipToContent": "Skip to content",
+    "main": "Main menu",
+    "theme": { "label": "Theme", "light": "Light", "dark": "Dark", "system": "System" }
+  },
+  "footer": {
+    "rights": "© {year} Argus",
+    "safety": "Only pay through Argus. Argus never asks you to pay by bank transfer to an IBAN or through a link outside the site."
+  },
+  "home": {
+    "heroTitle": "Buy, sell and relax with Safe Pay.",
+    "heroBody": "From cars and homes to second-hand items and game codes, everything in one place. Your money waits safely with a licensed payment institution until you receive and approve the item.",
+    "ctaRegister": "Sign up for free",
+    "ctaLogin": "Sign in",
+    "howTitle": "How does Safe Pay work?",
+    "steps": {
+      "pay": {
+        "title": "Pay",
+        "body": "Pay through Argus. The money goes to a held account at a licensed payment institution, not to the seller."
+      },
+      "ship": {
+        "title": "Receive",
+        "body": "The seller ships the item or delivers the digital product instantly. You follow every step."
+      },
+      "release": {
+        "title": "Approve",
+        "body": "Once you check and approve the item, the money is released to the seller. If something is wrong, you open a dispute."
+      }
+    },
+    "categoriesTitle": "Categories",
+    "categoriesSoon": "Listings are coming soon.",
+    "categories": {
+      "vehicles": "Vehicles",
+      "realEstate": "Real estate",
+      "secondHand": "Second-hand and new",
+      "fashion": "Fashion",
+      "parts": "Spare parts",
+      "machinery": "Machinery",
+      "services": "Services",
+      "digital": "E-pins and games"
+    }
+  },
+  "auth": {
+    "register": {
+      "title": "Sign up",
+      "subtitle": "Open your account in a few steps and start trading safely.",
+      "displayName": "Display name",
+      "displayNameHint": "Shown on your profile and listings.",
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least {min} characters.",
+      "acceptTerms": "I have read and accept the terms of use and the privacy notice on the processing of personal data.",
+      "marketing": "I want to receive emails about campaigns and deals (optional).",
+      "submit": "Sign up",
+      "haveAccount": "Already have an account?",
+      "sentTitle": "Check your email",
+      "sentBody": "We sent a verification link to {email}. Click the link to activate your account."
+    },
+    "login": {
+      "title": "Sign in",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "forgot": "Forgot password",
+      "noAccount": "No account yet?"
+    },
+    "mfa": {
+      "title": "Two-factor authentication",
+      "body": "Enter the 6-digit code from your authenticator app or one of your recovery codes.",
+      "code": "Verification code",
+      "submit": "Verify",
+      "back": "Sign in with another account"
+    },
+    "verifyEmail": {
+      "title": "Email verification",
+      "verifying": "Verifying your email address…",
+      "success": "Your email address is verified. You can sign in now.",
+      "missing": "The verification link is incomplete. Open the link in the email again."
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "body": "Enter the email address of your account and we will send you a reset link.",
+      "email": "Email",
+      "submit": "Send link",
+      "sent": "If an account exists for this address, we sent a reset link. Check your email."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "password": "New password",
+      "submit": "Change password",
+      "success": "Your password was changed. For your security, all sessions on all devices were signed out; sign in with your new password.",
+      "missing": "The reset link is incomplete or invalid. Request a new link."
+    }
+  },
+  "account": {
+    "title": "My account",
+    "nav": {
+      "profile": "Profile",
+      "phone": "Phone",
+      "security": "Security",
+      "verification": "Verification",
+      "privacy": "Privacy and data"
+    },
+    "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
+    "cancelDeletion": "Cancel deletion",
+    "deletionCancelled": "Your deletion request was cancelled."
+  },
+  "profile": {
+    "title": "Profile",
+    "displayName": "Display name",
+    "bio": "About me",
+    "bioHint": "Up to 500 characters. Do not share phone numbers, IBANs or links outside the site.",
+    "language": "Language",
+    "save": "Save",
+    "saved": "Your profile was updated.",
+    "avatarTitle": "Profile photo",
+    "avatarChange": "Upload photo",
+    "avatarRemove": "Remove photo",
+    "avatarHint": "JPEG, PNG or WebP · up to {megabytes} MB",
+    "avatarSaved": "Your profile photo was updated.",
+    "avatarRemoved": "Your profile photo was removed.",
+    "trustScore": "Trust score",
+    "trustHint": "Grows as you complete verifications and as your account gets older.",
+    "badges": "Badges",
+    "noBadges": "You have no badges yet.",
+    "viewPublic": "View my public profile",
+    "memberSince": "Member since {date}",
+    "level": "Verification level: {level}"
+  },
+  "phone": {
+    "title": "Phone verification",
+    "body": "You need to verify your phone number by SMS to send messages and buy.",
+    "current": "Your verified number: {phone}",
+    "phone": "Mobile phone",
+    "phoneHint": "+90 5xx xxx xx xx or +359 8x xxx xxxx",
+    "send": "Send code",
+    "sent": "We sent a verification code to {phone}. The code is valid for {minutes} minutes.",
+    "code": "SMS code",
+    "verify": "Verify",
+    "success": "Your phone number is verified.",
+    "change": "Change number"
+  },
+  "security": {
+    "title": "Security",
+    "sessions": "Active sessions",
+    "sessionsBody": "Devices signed in to your account. Sign out any session you do not recognise right away.",
+    "current": "This device",
+    "unknownDevice": "Unknown device",
+    "lastUsed": "Last used: {date}",
+    "revoke": "Sign out session",
+    "revokeAll": "Sign out of all devices",
+    "revoked": "The session was signed out.",
+    "passwordTitle": "Password",
+    "passwordBody": "To change your password we can email you a reset link. All sessions are signed out when the password changes.",
+    "passwordReset": "Send password reset link",
+    "twoFactor": "Two-factor authentication",
+    "twoFactorOn": "On. When you sign in, we also ask for the code from your authenticator app.",
+    "twoFactorOff": "Off. We recommend turning it on to protect your account.",
+    "start": "Turn on two-factor authentication",
+    "scan": "In your authenticator app (Google Authenticator, Microsoft Authenticator, etc.) add a new account and enter the key below, or open the link.",
+    "secret": "Setup key",
+    "openApp": "Open in app",
+    "code": "6-digit code from the app",
+    "enable": "Confirm and turn on",
+    "recoveryTitle": "Your recovery codes",
+    "recoveryBody": "If you cannot reach your phone, you can sign in with these codes. Each code works once. Store them somewhere safe; they will not be shown again.",
+    "disable": "Turn off two-factor authentication",
+    "password": "Password",
+    "disableSubmit": "Turn off",
+    "disabled": "Two-factor authentication was turned off."
+  },
+  "verification": {
+    "title": "Verification",
+    "body": "The higher your verification level, the more you can do on the platform.",
+    "current": "Your current level: {level}",
+    "levels": {
+      "0": "Browsing",
+      "1": "Phone verified: messaging and buying",
+      "2": "ID and IBAN verified: selling and withdrawals",
+      "3": "Business store: open a store and higher limits"
+    },
+    "needsPhone": "Verify your phone number first.",
+    "identity": {
+      "title": "ID verification",
+      "body": "Enter the details exactly as on your ID card. Your date of birth is not stored.",
+      "nationalId": {
+        "TCKN": "Turkish ID number (T.C. kimlik no)",
+        "EGN": "EGN (personal number)"
+      },
+      "firstName": "First name",
+      "lastName": "Last name",
+      "birthDate": "Date of birth",
+      "submit": "Verify my ID",
+      "verified": "Your ID is verified.",
+      "pending": "Your ID verification is being reviewed.",
+      "rejected": "The last attempt could not be verified. Check the details and try again."
+    },
+    "bank": {
+      "title": "Bank account (IBAN)",
+      "body": "Your sales income is paid to this account. The IBAN must be in your own name (or your approved company's name).",
+      "iban": "IBAN",
+      "holder": "Account holder's full name",
+      "add": "Add IBAN",
+      "added": "Your bank account was added.",
+      "default": "Default",
+      "remove": "Remove",
+      "removed": "The bank account was removed.",
+      "empty": "You have no bank account yet.",
+      "needsIdentity": "Verify your ID before adding an IBAN."
+    },
+    "business": {
+      "title": "Business store",
+      "body": "If you sell as a company, add your tax details and a document (tax certificate, trade register).",
+      "taxIdType": "Number type",
+      "types": {
+        "VKN": "Tax ID number (VKN)",
+        "TCKN": "Turkish ID number (sole trader)",
+        "EIK": "EIK (BULSTAT)"
+      },
+      "taxId": "Number",
+      "legalName": "Legal company name",
+      "taxOffice": "Tax office",
+      "vatNumber": "VAT number",
+      "address": "Address",
+      "city": "City",
+      "district": "District",
+      "postalCode": "Postal code",
+      "invoiceEmail": "Invoice email",
+      "save": "Save details",
+      "saved": "Your business details were saved.",
+      "document": "Document",
+      "documentHint": "PDF, JPEG or PNG · up to {megabytes} MB",
+      "submit": "Upload document and submit for review",
+      "submitted": "Your application was submitted.",
+      "status": {
+        "DRAFT": "Draft",
+        "PENDING": "In review",
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "statusLabel": "Status: {status}",
+      "needsIdentity": "Verify your ID before applying as a business."
+    }
+  },
+  "privacy": {
+    "title": "Privacy and data",
+    "consentsTitle": "Consents",
+    "documents": {
+      "TERMS": "Terms of use",
+      "PRIVACY_NOTICE": "Privacy notice",
+      "MARKETING_CONSENT": "Campaign emails"
+    },
+    "accepted": "Accepted · version {version} · {date}",
+    "notAccepted": "Not given",
+    "grant": "Allow",
+    "revoke": "Withdraw consent",
+    "consentSaved": "Your preference was saved.",
+    "exportTitle": "Download my data",
+    "exportBody": "All personal data in your account is prepared as a file; the download link is emailed to you and is valid for {days} days.",
+    "exportRequest": "Request data file",
+    "exportRequested": "We received your request. We will email you when the file is ready.",
+    "history": "My requests",
+    "requestType": { "EXPORT": "Data download", "DELETION": "Account deletion" },
+    "requestStatus": {
+      "PENDING": "Pending",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "FAILED": "Failed"
+    },
+    "deleteTitle": "Delete my account",
+    "deleteBody": "Your account is hidden right away and all your sessions are signed out. You can sign in within {days} days and change your mind; after that your personal data is permanently deleted.",
+    "password": "Password",
+    "code": "Two-factor authentication code",
+    "confirm": "I understand that my account and data will be deleted.",
+    "deleteSubmit": "Delete my account",
+    "deleteScheduled": "We received your deletion request. Your account will be deleted on {date}."
+  },
+  "user": {
+    "memberSince": "Member since {date}",
+    "trustScore": "Trust score",
+    "badges": "Badges",
+    "business": "Business store",
+    "statsSoon": "Sales and reviews will appear here once listings open."
+  },
+  "validation": {
+    "too_small": "This field is too short.",
+    "too_big": "This field is too long.",
+    "invalid_format": "The format is not valid.",
+    "invalid_type": "This field is required.",
+    "invalid_value": "Invalid value.",
+    "default": "Check this field."
+  },
+  "common": {
+    "loading": "Loading…",
+    "required": "required",
+    "optional": "optional"
+  }
+}

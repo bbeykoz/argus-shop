@@ -128,6 +128,23 @@ export const envSchema = z
         }
       }),
     DEFAULT_MARKET: marketSchema.default('TR'),
+    /**
+     * Express `trust proxy`: X-Forwarded-For hangi vekillerden kabul edilir. Sayı (atlama sayısı),
+     * `loopback`, `uniquelocal` veya virgülle ayrılmış CIDR listesi. Boş: hiçbir vekile
+     * güvenme. Web BFF istemci IP'sini bu başlıkla iletir.
+     */
+    TRUST_PROXY: z
+      .string()
+      .default('')
+      .transform((value): boolean | number | string[] => {
+        const trimmed = value.trim();
+        if (trimmed === '') return false;
+        if (/^\d+$/.test(trimmed)) return Number(trimmed);
+        return trimmed
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean);
+      }),
     CORS_ORIGINS: csv,
 
     THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),

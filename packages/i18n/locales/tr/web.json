@@ -1,0 +1,301 @@
+{
+  "nav": {
+    "home": "Ana sayfa",
+    "login": "Giriş yap",
+    "register": "Üye ol",
+    "account": "Hesabım",
+    "logout": "Çıkış yap",
+    "skipToContent": "İçeriğe geç",
+    "main": "Ana menü",
+    "theme": { "label": "Tema", "light": "Açık", "dark": "Koyu", "system": "Sistem" }
+  },
+  "footer": {
+    "rights": "© {year} Argus",
+    "safety": "Ödemelerinizi yalnızca Argus üzerinden yapın. Argus sizden hiçbir zaman IBAN'a havale veya site dışı bağlantıdan ödeme istemez."
+  },
+  "home": {
+    "heroTitle": "Al, sat, Güvenli Öde ile rahat et.",
+    "heroBody": "Araçtan emlağa, ikinci elden e-pine kadar her şey tek yerde. Paran, ürün eline ulaşıp onaylayana kadar lisanslı ödeme kuruluşunda güvende bekler.",
+    "ctaRegister": "Ücretsiz üye ol",
+    "ctaLogin": "Giriş yap",
+    "howTitle": "Güvenli Öde nasıl çalışır?",
+    "steps": {
+      "pay": {
+        "title": "Öde",
+        "body": "Ödemeni Argus üzerinden yap. Para satıcıya değil, lisanslı ödeme kuruluşunda bloke hesaba gider."
+      },
+      "ship": {
+        "title": "Teslim al",
+        "body": "Satıcı ürünü kargolar veya dijital ürünü anında teslim eder. Süreci adım adım izlersin."
+      },
+      "release": {
+        "title": "Onayla",
+        "body": "Ürünü kontrol edip onaylayınca para satıcıya aktarılır. Sorun olursa itiraz edersin."
+      }
+    },
+    "categoriesTitle": "Kategoriler",
+    "categoriesSoon": "İlanlar çok yakında.",
+    "categories": {
+      "vehicles": "Vasıta",
+      "realEstate": "Emlak",
+      "secondHand": "İkinci El ve Sıfır",
+      "fashion": "Moda",
+      "parts": "Yedek Parça",
+      "machinery": "İş Makineleri",
+      "services": "Hizmetler",
+      "digital": "E-pin ve Oyun"
+    }
+  },
+  "auth": {
+    "register": {
+      "title": "Üye ol",
+      "subtitle": "Birkaç adımda hesabını aç, güvenle alışverişe başla.",
+      "displayName": "Görünen ad",
+      "displayNameHint": "Profilinde ve ilanlarında görünür.",
+      "email": "E-posta",
+      "password": "Şifre",
+      "passwordHint": "En az {min} karakter.",
+      "acceptTerms": "Kullanım koşullarını ve kişisel verilerin işlenmesine ilişkin aydınlatma metnini okudum, kabul ediyorum.",
+      "marketing": "Kampanya ve fırsatlardan e-posta ile haberdar olmak istiyorum (isteğe bağlı).",
+      "submit": "Üye ol",
+      "haveAccount": "Zaten üye misin?",
+      "sentTitle": "E-postanı kontrol et",
+      "sentBody": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayarak hesabını etkinleştir."
+    },
+    "login": {
+      "title": "Giriş yap",
+      "email": "E-posta",
+      "password": "Şifre",
+      "submit": "Giriş yap",
+      "forgot": "Şifremi unuttum",
+      "noAccount": "Hesabın yok mu?"
+    },
+    "mfa": {
+      "title": "İki adımlı doğrulama",
+      "body": "Kimlik doğrulama uygulamandaki 6 haneli kodu veya yedek kodlarından birini gir.",
+      "code": "Doğrulama kodu",
+      "submit": "Doğrula",
+      "back": "Başka hesapla giriş yap"
+    },
+    "verifyEmail": {
+      "title": "E-posta doğrulama",
+      "verifying": "E-posta adresin doğrulanıyor…",
+      "success": "E-posta adresin doğrulandı. Artık giriş yapabilirsin.",
+      "missing": "Doğrulama bağlantısı eksik. E-postadaki bağlantıyı yeniden aç."
+    },
+    "forgot": {
+      "title": "Şifremi unuttum",
+      "body": "Hesabına kayıtlı e-posta adresini gir, şifre sıfırlama bağlantısı gönderelim.",
+      "email": "E-posta",
+      "submit": "Bağlantı gönder",
+      "sent": "Bu adrese kayıtlı bir hesap varsa sıfırlama bağlantısı gönderildi. E-postanı kontrol et."
+    },
+    "reset": {
+      "title": "Yeni şifre belirle",
+      "password": "Yeni şifre",
+      "submit": "Şifreyi değiştir",
+      "success": "Şifren değiştirildi. Güvenliğin için tüm cihazlardaki oturumlar kapatıldı; yeni şifrenle giriş yapabilirsin.",
+      "missing": "Sıfırlama bağlantısı eksik veya geçersiz. Yeni bir bağlantı iste."
+    }
+  },
+  "account": {
+    "title": "Hesabım",
+    "nav": {
+      "profile": "Profil",
+      "phone": "Telefon",
+      "security": "Güvenlik",
+      "verification": "Doğrulama",
+      "privacy": "Gizlilik ve veriler"
+    },
+    "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
+    "cancelDeletion": "Silmeyi iptal et",
+    "deletionCancelled": "Silme talebin iptal edildi."
+  },
+  "profile": {
+    "title": "Profil",
+    "displayName": "Görünen ad",
+    "bio": "Hakkımda",
+    "bioHint": "En fazla 500 karakter. Telefon, IBAN veya site dışı bağlantı paylaşma.",
+    "language": "Dil",
+    "save": "Kaydet",
+    "saved": "Profilin güncellendi.",
+    "avatarTitle": "Profil fotoğrafı",
+    "avatarChange": "Fotoğraf yükle",
+    "avatarRemove": "Fotoğrafı kaldır",
+    "avatarHint": "JPEG, PNG veya WebP · en fazla {megabytes} MB",
+    "avatarSaved": "Profil fotoğrafın güncellendi.",
+    "avatarRemoved": "Profil fotoğrafın kaldırıldı.",
+    "trustScore": "Güven puanı",
+    "trustHint": "Doğrulamaları tamamladıkça ve hesabın eskidikçe artar.",
+    "badges": "Rozetler",
+    "noBadges": "Henüz rozetin yok.",
+    "viewPublic": "Herkese açık profilimi gör",
+    "memberSince": "Üyelik: {date}",
+    "level": "Doğrulama seviyesi: {level}"
+  },
+  "phone": {
+    "title": "Telefon doğrulama",
+    "body": "Mesajlaşma ve satın alma için telefon numaranı SMS ile doğrulaman gerekir.",
+    "current": "Doğrulanmış numaran: {phone}",
+    "phone": "Cep telefonu",
+    "phoneHint": "+90 5xx xxx xx xx veya +359 8x xxx xxxx",
+    "send": "Kod gönder",
+    "sent": "Doğrulama kodu {phone} numarasına gönderildi. Kod {minutes} dakika geçerli.",
+    "code": "SMS kodu",
+    "verify": "Doğrula",
+    "success": "Telefon numaran doğrulandı.",
+    "change": "Numarayı değiştir"
+  },
+  "security": {
+    "title": "Güvenlik",
+    "sessions": "Açık oturumlar",
+    "sessionsBody": "Hesabına giriş yapılmış cihazlar. Tanımadığın bir oturumu hemen kapat.",
+    "current": "Bu cihaz",
+    "unknownDevice": "Bilinmeyen cihaz",
+    "lastUsed": "Son kullanım: {date}",
+    "revoke": "Oturumu kapat",
+    "revokeAll": "Tüm cihazlardan çıkış yap",
+    "revoked": "Oturum kapatıldı.",
+    "passwordTitle": "Şifre",
+    "passwordBody": "Şifreni değiştirmek için e-postana sıfırlama bağlantısı gönderebiliriz. Şifre değişince tüm oturumlar kapanır.",
+    "passwordReset": "Şifre sıfırlama bağlantısı gönder",
+    "twoFactor": "İki adımlı doğrulama",
+    "twoFactorOn": "Açık. Girişte şifrenin yanında kimlik doğrulama uygulamandaki kod istenir.",
+    "twoFactorOff": "Kapalı. Hesabını korumak için açmanı öneririz.",
+    "start": "İki adımlı doğrulamayı aç",
+    "scan": "Kimlik doğrulama uygulamanda (Google Authenticator, Microsoft Authenticator vb.) yeni hesap ekle ve aşağıdaki anahtarı gir ya da bağlantıyı aç.",
+    "secret": "Kurulum anahtarı",
+    "openApp": "Uygulamada aç",
+    "code": "Uygulamadaki 6 haneli kod",
+    "enable": "Onayla ve aç",
+    "recoveryTitle": "Yedek kodların",
+    "recoveryBody": "Telefonuna erişemezsen bu kodlarla giriş yapabilirsin. Her kod bir kez kullanılır. Güvenli bir yere kaydet; bir daha gösterilmeyecek.",
+    "disable": "İki adımlı doğrulamayı kapat",
+    "password": "Şifre",
+    "disableSubmit": "Kapat",
+    "disabled": "İki adımlı doğrulama kapatıldı."
+  },
+  "verification": {
+    "title": "Doğrulama",
+    "body": "Doğrulama seviyen arttıkça platformda yapabileceklerin artar.",
+    "current": "Mevcut seviyen: {level}",
+    "levels": {
+      "0": "Göz atma",
+      "1": "Telefon doğrulandı: mesajlaşma ve satın alma",
+      "2": "Kimlik ve IBAN doğrulandı: satış ve para çekme",
+      "3": "Kurumsal mağaza: mağaza açma ve yüksek limit"
+    },
+    "needsPhone": "Önce telefon numaranı doğrula.",
+    "identity": {
+      "title": "Kimlik doğrulama",
+      "body": "Bilgileri kimlik kartındaki gibi gir. Doğum tarihin saklanmaz.",
+      "nationalId": { "TCKN": "T.C. kimlik numarası", "EGN": "ЕГН (kişisel numara)" },
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "birthDate": "Doğum tarihi",
+      "submit": "Kimliğimi doğrula",
+      "verified": "Kimliğin doğrulandı.",
+      "pending": "Kimlik doğrulaman inceleniyor.",
+      "rejected": "Son deneme doğrulanamadı. Bilgileri kontrol edip tekrar dene."
+    },
+    "bank": {
+      "title": "Banka hesabı (IBAN)",
+      "body": "Satış gelirlerin bu hesaba aktarılır. IBAN yalnızca senin adına (veya onaylı şirketinin adına) kayıtlı olabilir.",
+      "iban": "IBAN",
+      "holder": "Hesap sahibinin adı soyadı",
+      "add": "IBAN ekle",
+      "added": "Banka hesabın eklendi.",
+      "default": "Varsayılan",
+      "remove": "Kaldır",
+      "removed": "Banka hesabı kaldırıldı.",
+      "empty": "Kayıtlı banka hesabın yok.",
+      "needsIdentity": "IBAN eklemek için önce kimliğini doğrula."
+    },
+    "business": {
+      "title": "Kurumsal mağaza",
+      "body": "Şirket olarak satış yapıyorsan vergi bilgilerini ve belgeni (vergi levhası, ticaret sicili) ekle.",
+      "taxIdType": "Numara türü",
+      "types": {
+        "VKN": "Vergi kimlik numarası",
+        "TCKN": "T.C. kimlik no (şahıs şirketi)",
+        "EIK": "ЕИК (БУЛСТАТ)"
+      },
+      "taxId": "Numara",
+      "legalName": "Ticari unvan",
+      "taxOffice": "Vergi dairesi",
+      "vatNumber": "KDV numarası",
+      "address": "Adres",
+      "city": "Şehir",
+      "district": "İlçe / semt",
+      "postalCode": "Posta kodu",
+      "invoiceEmail": "Fatura e-postası",
+      "save": "Bilgileri kaydet",
+      "saved": "Kurumsal bilgilerin kaydedildi.",
+      "document": "Belge",
+      "documentHint": "PDF, JPEG veya PNG · en fazla {megabytes} MB",
+      "submit": "Belgeyi yükle ve incelemeye gönder",
+      "submitted": "Başvurun gönderildi.",
+      "status": {
+        "DRAFT": "Taslak",
+        "PENDING": "İncelemede",
+        "APPROVED": "Onaylandı",
+        "REJECTED": "Reddedildi"
+      },
+      "statusLabel": "Durum: {status}",
+      "needsIdentity": "Kurumsal başvuru için önce kimliğini doğrula."
+    }
+  },
+  "privacy": {
+    "title": "Gizlilik ve veriler",
+    "consentsTitle": "Onaylar",
+    "documents": {
+      "TERMS": "Kullanım koşulları",
+      "PRIVACY_NOTICE": "Aydınlatma metni",
+      "MARKETING_CONSENT": "Kampanya e-postaları"
+    },
+    "accepted": "Onaylandı · sürüm {version} · {date}",
+    "notAccepted": "Onay verilmedi",
+    "grant": "İzin ver",
+    "revoke": "İzni geri al",
+    "consentSaved": "Tercihin kaydedildi.",
+    "exportTitle": "Verilerimi indir",
+    "exportBody": "Hesabındaki tüm kişisel verilerin bir dosya olarak hazırlanır; indirme bağlantısı {days} gün geçerli olacak şekilde e-postana gönderilir.",
+    "exportRequest": "Veri dosyası iste",
+    "exportRequested": "Talebin alındı. Dosya hazır olunca e-posta göndereceğiz.",
+    "history": "Taleplerim",
+    "requestType": { "EXPORT": "Veri indirme", "DELETION": "Hesap silme" },
+    "requestStatus": {
+      "PENDING": "Bekliyor",
+      "COMPLETED": "Tamamlandı",
+      "CANCELLED": "İptal edildi",
+      "FAILED": "Başarısız"
+    },
+    "deleteTitle": "Hesabımı sil",
+    "deleteBody": "Hesabın hemen gizlenir ve tüm oturumların kapanır. {days} gün içinde giriş yapıp vazgeçebilirsin; sonra kişisel verilerin kalıcı olarak silinir.",
+    "password": "Şifre",
+    "code": "İki adımlı doğrulama kodu",
+    "confirm": "Hesabımın ve verilerimin silineceğini anladım.",
+    "deleteSubmit": "Hesabımı sil",
+    "deleteScheduled": "Silme talebin alındı. Hesabın {date} tarihinde silinecek."
+  },
+  "user": {
+    "memberSince": "{date} tarihinden beri üye",
+    "trustScore": "Güven puanı",
+    "badges": "Rozetler",
+    "business": "Kurumsal mağaza",
+    "statsSoon": "Satışlar ve değerlendirmeler, ilanlar açıldığında burada görünecek."
+  },
+  "validation": {
+    "too_small": "Bu alan çok kısa.",
+    "too_big": "Bu alan çok uzun.",
+    "invalid_format": "Biçim geçersiz.",
+    "invalid_type": "Bu alan zorunlu.",
+    "invalid_value": "Geçersiz değer.",
+    "default": "Bu alanı kontrol et."
+  },
+  "common": {
+    "loading": "Yükleniyor…",
+    "required": "zorunlu",
+    "optional": "isteğe bağlı"
+  }
+}

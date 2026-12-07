@@ -48,6 +48,8 @@ export default [
               'indexOf',
               'endsWith',
               'startsWith',
+              // Erişilebilirlik özniteliklerine verilen alan kimliği (`@argus/ui`).
+              'fieldAria',
             ],
           },
           'jsx-attributes': {
