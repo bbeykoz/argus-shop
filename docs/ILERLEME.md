@@ -2,7 +2,7 @@
 
 Claude her fazın sonunda bu dosyayı günceller.
 
-- [ ] Faz 0 — Proje iskeleti ve altyapı — **yerelde tamam; "CI yeşil" kriteri ilk push'u bekliyor**
+- [x] Faz 0 — Proje iskeleti ve altyapı
 - [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a, 1b tamam)**
 - [ ] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
@@ -112,13 +112,13 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
 
 ### Kabul kriterleri
 
-| Kriter                                                           | Durum            | Kanıt                                                                                                                                   |
-| ---------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up` ile tüm servisler ayağa kalkıyor             | Sağlandı (yerel) | 8 servis `healthy`; `api-migrate` ve `s3-init` 0 koduyla bitti. `/health/ready`: database, redis, search, storage `up`                  |
-| CI yeşil                                                         | Bekliyor         | `.github/workflows/ci.yml` hazır. Aynı adımlar yerelde önbelleksiz geçti (33/33 turbo görevi). GitHub'a push ve `gh auth login` gerekli |
-| Web ve API "merhaba dünya" yanıtı veriyor                        | Sağlandı         | API `GET /v1/hello` ve web `/tr`, `/bg`, `/en` sayfaları. TR → TRY / Türkçe, BG → EUR / Bulgarca, BG + Türkçe arayüz çalışıyor          |
-| (Bölüm 6) market + locale, i18n altyapısı, çeviri dosyası yapısı | Sağlandı         | `@argus/types`, `@argus/config`, `@argus/i18n`; `locales/{tr,bg,en}/{common,listing,payment,legal}.json`                                |
-| (Bölüm 6) CI'da eksik çeviri kontrolü                            | Sağlandı         | `pnpm i18n:check` (anahtar, boş değer, ICU sözdizimi, argüman adı) + ESLint `i18next/no-literal-string`                                 |
+| Kriter                                                           | Durum            | Kanıt                                                                                                                          |
+| ---------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `docker compose up` ile tüm servisler ayağa kalkıyor             | Sağlandı (yerel) | 8 servis `healthy`; `api-migrate` ve `s3-init` 0 koduyla bitti. `/health/ready`: database, redis, search, storage `up`         |
+| CI yeşil                                                         | Sağlandı         | İlk push (`8dd8fc8`, 07.12.2026): `quality` ve `compose-smoke` işleri yeşil                                                    |
+| Web ve API "merhaba dünya" yanıtı veriyor                        | Sağlandı         | API `GET /v1/hello` ve web `/tr`, `/bg`, `/en` sayfaları. TR → TRY / Türkçe, BG → EUR / Bulgarca, BG + Türkçe arayüz çalışıyor |
+| (Bölüm 6) market + locale, i18n altyapısı, çeviri dosyası yapısı | Sağlandı         | `@argus/types`, `@argus/config`, `@argus/i18n`; `locales/{tr,bg,en}/{common,listing,payment,legal}.json`                       |
+| (Bölüm 6) CI'da eksik çeviri kontrolü                            | Sağlandı         | `pnpm i18n:check` (anahtar, boş değer, ICU sözdizimi, argüman adı) + ESLint `i18next/no-literal-string`                        |
 
 ### Tamamlananlar
 
@@ -135,7 +135,7 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
 
 ### Açık kalan işler
 
-- İlk commit ve GitHub'a push. Ardından `main` dalı koruması: PR zorunlu, `quality` ve `compose-smoke` geçmeden birleştirme yok. `gh auth login` sonrası `gh api` ile kurulabilir; depoda admin yetkisi gerekir.
+- ~~İlk commit, push ve `main` dalı koruması~~ — 07.12.2026'da yapıldı. `main` korumalı: PR zorunlu (onay sayısı 0), `quality` ve `compose-smoke` geçmeden ve dal güncel değilse birleştirme yok, doğrusal geçmiş, zorla push ve dal silme kapalı. Yönetici (repo sahibi) gerekirse korumayı aşabilir.
 - Para ve tarih biçimi kararı (bkz. ADR-0002): CLDR çıktısı `₺1.234,56`, CLAUDE.md örneği `1.234,56 ₺`.
 
 ### Teknik borç
