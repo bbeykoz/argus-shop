@@ -1,0 +1,747 @@
+import type { Locale, Market } from '@argus/types';
+import type { AttributeType } from '../attribute-schema.js';
+import type { ListingType } from '../catalog-admin.service.js';
+
+/**
+ * Başlangıç kataloğu (Faz 2a). Yalnızca eksik kayıtlar eklenir; yönetim panelindeki
+ * değişikliklerin üzerine yazılmaz. Araç marka/model listesi örnektir: lisanslı veri seti
+ * sözleşmeyle gelince CSV içe aktarmayla yüklenecek (proje sahibinin kararı, 07.12.2026).
+ */
+export type Text = Readonly<Record<Locale, string>>;
+
+export interface SeedOption {
+  readonly value: string;
+  readonly label: Text;
+  /** Bağımlı alanda üst seçeneğin değeri */
+  readonly parent?: string;
+}
+
+export interface SeedAttribute {
+  readonly key: string;
+  readonly type: AttributeType;
+  readonly name: Text;
+  readonly required?: boolean;
+  readonly filterable?: boolean;
+  readonly dependsOn?: string;
+  readonly min?: number;
+  readonly max?: number;
+  readonly maxLength?: number;
+  readonly unit?: Text;
+  readonly options?: readonly SeedOption[];
+  /** Yalnızca bu marketlerde (ör. BG'ye özgü винетка) */
+  readonly markets?: readonly Market[];
+}
+
+export interface SeedCategory {
+  readonly key: string;
+  readonly name: Text;
+  readonly listingType?: ListingType;
+  readonly icon?: string;
+  readonly attributes?: readonly SeedAttribute[];
+  readonly children?: readonly SeedCategory[];
+  readonly markets?: readonly Market[];
+  /** Başlangıçta kapalı (ör. hukuki inceleme bekleyen kategori) */
+  readonly disabled?: boolean;
+}
+
+const t = (tr: string, bg: string, en: string): Text => ({ tr, bg, en });
+/** Her dilde aynı yazılan etiket (marka adı, ölçü). */
+const same = (label: string): Text => ({ tr: label, bg: label, en: label });
+const option = (value: string, label: Text, parent?: string): SeedOption =>
+  parent ? { value, label, parent } : { value, label };
+
+const COLORS: SeedOption[] = [
+  option('black', t('Siyah', 'Черен', 'Black')),
+  option('white', t('Beyaz', 'Бял', 'White')),
+  option('gray', t('Gri', 'Сив', 'Gray')),
+  option('silver', t('Gümüş', 'Сребрист', 'Silver')),
+  option('red', t('Kırmızı', 'Червен', 'Red')),
+  option('blue', t('Mavi', 'Син', 'Blue')),
+  option('green', t('Yeşil', 'Зелен', 'Green')),
+  option('yellow', t('Sarı', 'Жълт', 'Yellow')),
+  option('brown', t('Kahverengi', 'Кафяв', 'Brown')),
+  option('beige', t('Bej', 'Бежов', 'Beige')),
+  option('other', t('Diğer', 'Друг', 'Other')),
+];
+
+const color: SeedAttribute = {
+  key: 'color',
+  type: 'SELECT',
+  name: t('Renk', 'Цвят', 'Colour'),
+  filterable: true,
+  options: COLORS,
+};
+
+const condition: SeedAttribute = {
+  key: 'condition',
+  type: 'SELECT',
+  name: t('Durumu', 'Състояние', 'Condition'),
+  required: true,
+  filterable: true,
+  options: [
+    option('new', t('Sıfır', 'Нов', 'New')),
+    option('like-new', t('Sıfır ayarında', 'Като нов', 'Like new')),
+    option('good', t('İyi', 'Добро', 'Good')),
+    option('fair', t('Orta', 'Задоволително', 'Fair')),
+    option('for-parts', t('Parça için', 'За части', 'For parts')),
+  ],
+};
+
+const year = (min: number): SeedAttribute => ({
+  key: 'year',
+  type: 'NUMBER',
+  name: t('Yıl', 'Година', 'Year'),
+  required: true,
+  filterable: true,
+  min,
+  max: 2027,
+});
+
+const CAR_MODELS: Record<string, [string, string][]> = {
+  renault: [
+    ['clio', 'Clio'],
+    ['megane', 'Megane'],
+    ['captur', 'Captur'],
+  ],
+  fiat: [
+    ['egea', 'Egea'],
+    ['doblo', 'Doblo'],
+    ['punto', 'Punto'],
+  ],
+  volkswagen: [
+    ['golf', 'Golf'],
+    ['passat', 'Passat'],
+    ['polo', 'Polo'],
+  ],
+  toyota: [
+    ['corolla', 'Corolla'],
+    ['yaris', 'Yaris'],
+    ['c-hr', 'C-HR'],
+  ],
+  ford: [
+    ['focus', 'Focus'],
+    ['fiesta', 'Fiesta'],
+    ['kuga', 'Kuga'],
+  ],
+  dacia: [
+    ['duster', 'Duster'],
+    ['sandero', 'Sandero'],
+    ['logan', 'Logan'],
+  ],
+  bmw: [
+    ['3-series', '3 Series'],
+    ['5-series', '5 Series'],
+    ['x3', 'X3'],
+  ],
+};
+const BRAND_LABELS: Record<string, string> = {
+  renault: 'Renault',
+  fiat: 'Fiat',
+  volkswagen: 'Volkswagen',
+  toyota: 'Toyota',
+  ford: 'Ford',
+  dacia: 'Dacia',
+  bmw: 'BMW',
+};
+
+const GAMES: SeedOption[] = [
+  option('valorant', same('Valorant')),
+  option('league-of-legends', same('League of Legends')),
+  option('pubg-mobile', same('PUBG Mobile')),
+  option('cs2', same('Counter-Strike 2')),
+  option('metin2', same('Metin2')),
+  option('mobile-legends', same('Mobile Legends')),
+  option('roblox', same('Roblox')),
+  option('other', t('Diğer', 'Друга', 'Other')),
+];
+const game: SeedAttribute = {
+  key: 'game',
+  type: 'SELECT',
+  name: t('Oyun', 'Игра', 'Game'),
+  required: true,
+  filterable: true,
+  options: GAMES,
+};
+const platform: SeedAttribute = {
+  key: 'platform',
+  type: 'SELECT',
+  name: t('Platform', 'Платформа', 'Platform'),
+  required: true,
+  filterable: true,
+  options: [
+    option('steam', same('Steam')),
+    option('google-play', same('Google Play')),
+    option('apple', same('Apple')),
+    option('playstation', same('PlayStation')),
+    option('xbox', same('Xbox')),
+    option('netflix', same('Netflix')),
+    option('spotify', same('Spotify')),
+    option('other', t('Diğer', 'Друга', 'Other')),
+  ],
+};
+const server: SeedAttribute = {
+  key: 'server',
+  type: 'TEXT',
+  name: t('Sunucu', 'Сървър', 'Server'),
+  maxLength: 60,
+};
+
+const clothingSize: SeedAttribute = {
+  key: 'size',
+  type: 'SELECT',
+  name: t('Beden', 'Размер', 'Size'),
+  required: true,
+  filterable: true,
+  options: ['xs', 's', 'm', 'l', 'xl', 'xxl'].map((v) => option(v, same(v.toUpperCase()))),
+};
+
+export const CATALOG: readonly SeedCategory[] = [
+  {
+    key: 'vehicles',
+    name: t('Vasıta', 'Превозни средства', 'Vehicles'),
+    listingType: 'VEHICLE',
+    icon: 'car',
+    attributes: [
+      year(1950),
+      {
+        key: 'km',
+        type: 'NUMBER',
+        name: t('Kilometre', 'Пробег', 'Mileage'),
+        required: true,
+        filterable: true,
+        min: 0,
+        max: 2_000_000,
+        unit: same('km'),
+      },
+      {
+        key: 'fuel',
+        type: 'SELECT',
+        name: t('Yakıt', 'Гориво', 'Fuel'),
+        required: true,
+        filterable: true,
+        options: [
+          option('petrol', t('Benzin', 'Бензин', 'Petrol')),
+          option('diesel', t('Dizel', 'Дизел', 'Diesel')),
+          option('lpg', t('LPG ve benzin', 'Газ и бензин', 'LPG and petrol')),
+          option('hybrid', t('Hibrit', 'Хибрид', 'Hybrid')),
+          option('electric', t('Elektrik', 'Електрически', 'Electric')),
+        ],
+      },
+      color,
+      {
+        key: 'damageRecord',
+        type: 'BOOLEAN',
+        name: t('Hasar kaydı var', 'Има регистрирани щети', 'Has damage record'),
+        filterable: true,
+      },
+      {
+        key: 'vignette',
+        type: 'BOOLEAN',
+        name: t('Geçerli vinyet', 'Валидна винетка', 'Valid vignette'),
+        markets: ['BG'],
+      },
+      {
+        key: 'registered',
+        type: 'BOOLEAN',
+        name: t('Tescilli', 'Регистриран', 'Registered'),
+        markets: ['BG'],
+      },
+    ],
+    children: [
+      {
+        key: 'vehicles.cars',
+        name: t('Otomobil', 'Автомобили', 'Cars'),
+        attributes: [
+          {
+            key: 'brand',
+            type: 'SELECT',
+            name: t('Marka', 'Марка', 'Make'),
+            required: true,
+            filterable: true,
+            options: Object.entries(BRAND_LABELS).map(([v, label]) => option(v, same(label))),
+          },
+          {
+            key: 'model',
+            type: 'SELECT',
+            name: t('Model', 'Модел', 'Model'),
+            required: true,
+            filterable: true,
+            dependsOn: 'brand',
+            options: Object.entries(CAR_MODELS).flatMap(([brand, models]) =>
+              models.map(([v, label]) => option(`${brand}-${v}`, same(label), brand)),
+            ),
+          },
+          {
+            key: 'gear',
+            type: 'SELECT',
+            name: t('Vites', 'Скоростна кутия', 'Gearbox'),
+            required: true,
+            filterable: true,
+            options: [
+              option('manual', t('Manuel', 'Ръчна', 'Manual')),
+              option('automatic', t('Otomatik', 'Автоматична', 'Automatic')),
+              option('semi-automatic', t('Yarı otomatik', 'Полуавтоматична', 'Semi-automatic')),
+            ],
+          },
+          {
+            key: 'body',
+            type: 'SELECT',
+            name: t('Kasa tipi', 'Тип купе', 'Body type'),
+            filterable: true,
+            options: [
+              option('sedan', t('Sedan', 'Седан', 'Saloon')),
+              option('hatchback', t('Hatchback', 'Хечбек', 'Hatchback')),
+              option('station-wagon', t('Station wagon', 'Комби', 'Estate')),
+              option('suv', t('SUV', 'Джип', 'SUV')),
+              option('coupe', t('Coupe', 'Купе', 'Coupé')),
+              option('cabrio', t('Cabrio', 'Кабрио', 'Convertible')),
+              option('mpv', t('MPV', 'Ван', 'MPV')),
+            ],
+          },
+        ],
+      },
+      {
+        key: 'vehicles.motorcycles',
+        name: t('Motosiklet', 'Мотоциклети', 'Motorcycles'),
+        attributes: [
+          {
+            key: 'brand',
+            type: 'SELECT',
+            name: t('Marka', 'Марка', 'Make'),
+            required: true,
+            filterable: true,
+            options: ['Honda', 'Yamaha', 'Kawasaki', 'BMW', 'KTM', 'Suzuki'].map((label) =>
+              option(label.toLowerCase(), same(label)),
+            ),
+          },
+          {
+            key: 'engineCc',
+            type: 'NUMBER',
+            name: t('Motor hacmi', 'Кубатура', 'Engine size'),
+            min: 49,
+            max: 3000,
+            unit: same('cc'),
+            filterable: true,
+          },
+        ],
+      },
+      {
+        key: 'vehicles.commercial',
+        name: t('Ticari Araçlar', 'Бусове и камиони', 'Commercial vehicles'),
+        attributes: [
+          { key: 'brand', type: 'TEXT', name: t('Marka', 'Марка', 'Make'), maxLength: 60 },
+        ],
+      },
+    ],
+  },
+  {
+    key: 'realEstate',
+    name: t('Emlak', 'Имоти', 'Real estate'),
+    listingType: 'REAL_ESTATE',
+    icon: 'home',
+    attributes: [
+      {
+        key: 'area',
+        type: 'NUMBER',
+        name: t('Alan', 'Площ', 'Area'),
+        required: true,
+        filterable: true,
+        min: 1,
+        max: 1_000_000,
+        unit: same('m²'),
+      },
+      {
+        key: 'titleStatus',
+        type: 'SELECT',
+        name: t('Tapu durumu', 'Вид собственост', 'Title deed'),
+        filterable: true,
+        markets: ['TR'],
+        options: [
+          option('condominium', t('Kat mülkiyetli', 'Етажна собственост', 'Condominium')),
+          option(
+            'construction-servitude',
+            t('Kat irtifaklı', 'Право на строеж', 'Construction servitude'),
+          ),
+          option('shared', t('Hisseli tapu', 'Дялова собственост', 'Shared title')),
+          option('detached', t('Müstakil tapulu', 'Самостоятелен акт', 'Detached title')),
+        ],
+      },
+    ],
+    children: [
+      {
+        key: 'realEstate.housing',
+        name: t('Konut', 'Жилищни имоти', 'Housing'),
+        attributes: [
+          {
+            key: 'rooms',
+            type: 'SELECT',
+            name: t('Oda sayısı', 'Брой стаи', 'Rooms'),
+            required: true,
+            filterable: true,
+            options: [
+              option('1-0', t('1+0', 'Едностаен', 'Studio')),
+              option('1-1', t('1+1', 'Двустаен', '1 bedroom')),
+              option('2-1', t('2+1', 'Тристаен', '2 bedrooms')),
+              option('3-1', t('3+1', 'Четиристаен', '3 bedrooms')),
+              option('4-1', t('4+1', 'Многостаен', '4 bedrooms')),
+              option('5-plus', t('5+1 ve üzeri', 'Многостаен (5+ спални)', '5+ bedrooms')),
+            ],
+          },
+          {
+            key: 'buildingAge',
+            type: 'NUMBER',
+            name: t('Bina yaşı', 'Възраст на сградата', 'Building age'),
+            min: 0,
+            max: 300,
+            unit: t('yıl', 'г.', 'years'),
+            filterable: true,
+          },
+          {
+            key: 'floor',
+            type: 'NUMBER',
+            name: t('Bulunduğu kat', 'Етаж', 'Floor'),
+            min: -5,
+            max: 200,
+          },
+          {
+            key: 'heating',
+            type: 'SELECT',
+            name: t('Isıtma', 'Отопление', 'Heating'),
+            filterable: true,
+            options: [
+              option('natural-gas', t('Doğalgaz (kombi)', 'Газ', 'Natural gas')),
+              option('central', t('Merkezi', 'Централно (ТЕЦ)', 'Central heating')),
+              option('electric', t('Elektrik', 'Електричество', 'Electric')),
+              option('air-conditioning', t('Klima', 'Климатик', 'Air conditioning')),
+              option('stove', t('Soba', 'Печка', 'Stove')),
+              option('none', t('Yok', 'Без отопление', 'None')),
+            ],
+          },
+          {
+            key: 'duesMonthly',
+            type: 'NUMBER',
+            name: t('Aidat (aylık)', 'Месечна такса поддръжка', 'Monthly service charge'),
+            min: 0,
+            max: 1_000_000,
+          },
+          {
+            key: 'act16',
+            type: 'BOOLEAN',
+            name: t('İskân (Акт 16)', 'Акт 16', 'Occupancy permit (Act 16)'),
+            filterable: true,
+            markets: ['BG'],
+          },
+        ],
+        children: [
+          { key: 'realEstate.housing.sale', name: t('Satılık', 'Продажби', 'For sale') },
+          { key: 'realEstate.housing.rent', name: t('Kiralık', 'Наеми', 'For rent') },
+        ],
+      },
+      {
+        key: 'realEstate.land',
+        name: t('Arsa', 'Парцели и земя', 'Land'),
+        attributes: [
+          {
+            key: 'zoning',
+            type: 'SELECT',
+            name: t('İmar durumu', 'Предназначение', 'Zoning'),
+            filterable: true,
+            options: [
+              option('residential', t('Konut imarlı', 'Жилищно застрояване', 'Residential')),
+              option('commercial', t('Ticari', 'Търговско', 'Commercial')),
+              option('agricultural', t('Tarla', 'Земеделска земя', 'Agricultural')),
+            ],
+          },
+        ],
+      },
+      {
+        key: 'realEstate.commercial',
+        name: t('İşyeri', 'Търговски имоти', 'Commercial property'),
+      },
+    ],
+  },
+  {
+    key: 'secondHand',
+    name: t('İkinci El ve Sıfır', 'Втора употреба и нови', 'Second-hand & new'),
+    listingType: 'PHYSICAL',
+    icon: 'shopping-bag',
+    attributes: [condition],
+    children: [
+      {
+        key: 'secondHand.electronics',
+        name: t('Elektronik', 'Електроника', 'Electronics'),
+        children: [
+          {
+            key: 'secondHand.electronics.phones',
+            name: t('Cep Telefonu', 'Мобилни телефони', 'Mobile phones'),
+            attributes: [
+              {
+                key: 'brand',
+                type: 'SELECT',
+                name: t('Marka', 'Марка', 'Brand'),
+                required: true,
+                filterable: true,
+                options: [
+                  ...['Apple', 'Samsung', 'Xiaomi', 'Huawei', 'Google'].map((label) =>
+                    option(label.toLowerCase(), same(label)),
+                  ),
+                  option('other', t('Diğer', 'Друга', 'Other')),
+                ],
+              },
+              {
+                key: 'storage',
+                type: 'SELECT',
+                name: t('Depolama', 'Памет', 'Storage'),
+                filterable: true,
+                options: ['64', '128', '256', '512', '1024'].map((gb) =>
+                  option(`${gb}gb`, same(gb === '1024' ? '1 TB' : `${gb} GB`)),
+                ),
+              },
+            ],
+          },
+          {
+            key: 'secondHand.electronics.computers',
+            name: t('Bilgisayar', 'Компютри', 'Computers'),
+            attributes: [
+              { key: 'brand', type: 'TEXT', name: t('Marka', 'Марка', 'Brand'), maxLength: 60 },
+            ],
+          },
+        ],
+      },
+      { key: 'secondHand.home', name: t('Ev ve Yaşam', 'Дом и градина', 'Home & garden') },
+      { key: 'secondHand.hobby', name: t('Hobi ve Oyuncak', 'Хоби и играчки', 'Hobbies & toys') },
+    ],
+  },
+  {
+    key: 'fashion',
+    name: t('Moda', 'Мода', 'Fashion'),
+    listingType: 'PHYSICAL',
+    icon: 'shirt',
+    attributes: [
+      {
+        key: 'condition',
+        type: 'SELECT',
+        name: t('Kullanım durumu', 'Състояние', 'Condition'),
+        required: true,
+        filterable: true,
+        options: [
+          option('with-tag', t('Etiketli', 'С етикет', 'New with tags')),
+          option('barely-used', t('Az kullanılmış', 'Малко ползван', 'Barely used')),
+          option('good', t('İyi', 'Добро', 'Good')),
+        ],
+      },
+      {
+        key: 'brand',
+        type: 'TEXT',
+        name: t('Marka', 'Марка', 'Brand'),
+        filterable: true,
+        maxLength: 60,
+      },
+      color,
+    ],
+    children: [
+      {
+        key: 'fashion.women',
+        name: t('Kadın', 'Дамска мода', 'Women'),
+        attributes: [clothingSize],
+      },
+      { key: 'fashion.men', name: t('Erkek', 'Мъжка мода', 'Men'), attributes: [clothingSize] },
+      { key: 'fashion.kids', name: t('Çocuk', 'Детска мода', 'Kids') },
+      {
+        key: 'fashion.shoes',
+        name: t('Ayakkabı', 'Обувки', 'Shoes'),
+        attributes: [
+          {
+            key: 'size',
+            type: 'SELECT',
+            name: t('Numara', 'Номер', 'Shoe size'),
+            required: true,
+            filterable: true,
+            options: Array.from({ length: 12 }, (_, i) => String(35 + i)).map((v) =>
+              option(v, same(v)),
+            ),
+          },
+        ],
+      },
+      {
+        key: 'fashion.bags',
+        name: t('Çanta ve Aksesuar', 'Чанти и аксесоари', 'Bags & accessories'),
+      },
+    ],
+  },
+  {
+    key: 'parts',
+    name: t('Yedek Parça', 'Авточасти', 'Spare parts'),
+    listingType: 'PHYSICAL',
+    icon: 'wrench',
+    attributes: [condition],
+  },
+  {
+    key: 'machinery',
+    name: t('İş Makineleri', 'Строителна техника', 'Construction machinery'),
+    listingType: 'VEHICLE',
+    icon: 'truck',
+    attributes: [
+      year(1960),
+      {
+        key: 'hours',
+        type: 'NUMBER',
+        name: t('Çalışma saati', 'Моточасове', 'Operating hours'),
+        min: 0,
+        max: 500_000,
+        unit: t('saat', 'ч.', 'h'),
+      },
+    ],
+  },
+  {
+    key: 'services',
+    name: t('Hizmetler', 'Услуги', 'Services'),
+    listingType: 'SERVICE',
+    icon: 'tool',
+  },
+  {
+    key: 'animals',
+    name: t('Hayvanlar Alemi', 'Животни', 'Pets & animals'),
+    listingType: 'PHYSICAL',
+    icon: 'paw',
+  },
+  {
+    key: 'lessons',
+    name: t('Özel Ders', 'Частни уроци', 'Private lessons'),
+    listingType: 'SERVICE',
+    icon: 'book',
+    attributes: [
+      {
+        key: 'subject',
+        type: 'TEXT',
+        name: t('Ders', 'Предмет', 'Subject'),
+        required: true,
+        maxLength: 80,
+      },
+      {
+        key: 'format',
+        type: 'SELECT',
+        name: t('Ders şekli', 'Формат', 'Format'),
+        filterable: true,
+        options: [
+          option('online', t('Online', 'Онлайн', 'Online')),
+          option('in-person', t('Yüz yüze', 'Присъствено', 'In person')),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'jobs',
+    name: t('İş İlanları', 'Работа', 'Jobs'),
+    listingType: 'JOB',
+    icon: 'briefcase',
+    attributes: [
+      {
+        key: 'employmentType',
+        type: 'SELECT',
+        name: t('Çalışma şekli', 'Вид заетост', 'Employment type'),
+        required: true,
+        filterable: true,
+        options: [
+          option('full-time', t('Tam zamanlı', 'Пълно работно време', 'Full-time')),
+          option('part-time', t('Yarı zamanlı', 'Непълно работно време', 'Part-time')),
+          option('freelance', t('Serbest', 'Свободна практика', 'Freelance')),
+          option('internship', t('Staj', 'Стаж', 'Internship')),
+        ],
+      },
+    ],
+  },
+  {
+    key: 'digital',
+    name: t('E-pin ve Oyun', 'Игри и дигитални продукти', 'Games & digital'),
+    listingType: 'DIGITAL',
+    icon: 'gamepad',
+    attributes: [
+      {
+        key: 'deliveryType',
+        type: 'SELECT',
+        name: t('Teslimat', 'Доставка', 'Delivery'),
+        required: true,
+        filterable: true,
+        options: [
+          option(
+            'instant',
+            t(
+              'Anında otomatik teslim',
+              'Моментална автоматична доставка',
+              'Instant automatic delivery',
+            ),
+          ),
+          option(
+            'manual',
+            t('Satıcı teslim eder', 'Ръчна доставка от продавача', 'Delivered by seller'),
+          ),
+        ],
+      },
+    ],
+    children: [
+      {
+        key: 'digital.epin',
+        name: t('E-pin', 'Е-пин кодове', 'E-pins'),
+        attributes: [
+          game,
+          {
+            key: 'denomination',
+            type: 'TEXT',
+            name: t('Paket / tutar', 'Пакет / стойност', 'Package / amount'),
+            required: true,
+            maxLength: 60,
+          },
+        ],
+      },
+      {
+        key: 'digital.gameCurrency',
+        name: t('Oyun Parası', 'Игрова валута', 'Game currency'),
+        attributes: [
+          game,
+          { ...server, required: true },
+          {
+            key: 'amount',
+            type: 'NUMBER',
+            name: t('Miktar', 'Количество', 'Amount'),
+            required: true,
+            min: 1,
+            max: 1_000_000_000_000,
+          },
+        ],
+      },
+      {
+        key: 'digital.gameAccount',
+        name: t('Oyun Hesabı', 'Игрови акаунти', 'Game accounts'),
+        // Oyun şirketlerinin kullanım koşulları hukuken incelenene kadar kapalı (CLAUDE.md Bölüm 4).
+        disabled: true,
+        attributes: [
+          game,
+          server,
+          {
+            key: 'level',
+            type: 'NUMBER',
+            name: t('Seviye', 'Ниво', 'Level'),
+            min: 0,
+            max: 100_000,
+          },
+        ],
+      },
+      {
+        key: 'digital.items',
+        name: t('Item ve Skin', 'Предмети и скинове', 'Items & skins'),
+        attributes: [game, server],
+      },
+      {
+        key: 'digital.giftCards',
+        name: t('Hediye Kartı', 'Карти за подарък', 'Gift cards'),
+        attributes: [platform],
+      },
+      {
+        key: 'digital.subscriptions',
+        name: t('Abonelik', 'Абонаменти', 'Subscriptions'),
+        attributes: [platform],
+      },
+    ],
+  },
+];

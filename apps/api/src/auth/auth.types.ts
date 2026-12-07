@@ -56,6 +56,16 @@ export const AUDIT_ACTIONS = {
   deletionRequested: 'privacy.deletion_requested',
   deletionCancelled: 'privacy.deletion_cancelled',
   accountAnonymized: 'privacy.account_anonymized',
+  categoryCreated: 'catalog.category_created',
+  categoryUpdated: 'catalog.category_updated',
+  categoryArchived: 'catalog.category_archived',
+  attributeCreated: 'catalog.attribute_created',
+  attributeUpdated: 'catalog.attribute_updated',
+  attributeArchived: 'catalog.attribute_archived',
+  optionsChanged: 'catalog.options_changed',
+  catalogSynced: 'catalog.synced',
+  catalogSeeded: 'catalog.seeded',
+  staffRoleGranted: 'staff.role_granted',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

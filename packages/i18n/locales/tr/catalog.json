@@ -1,0 +1,18 @@
+{
+  "errors": {
+    "categoryNotFound": "Kategori bulunamadı.",
+    "attributeNotFound": "Alan bulunamadı.",
+    "optionNotFound": "Seçenek bulunamadı.",
+    "keyTaken": "Bu anahtar başka bir kayıtta kullanılıyor.",
+    "slugTaken": "Bu adres parçası ({locale}) başka bir kategoride kullanılıyor.",
+    "invalidParent": "Kategori kendi altına veya arşivlenmiş bir kategoriye taşınamaz.",
+    "invalidDependsOn": "Bağlı alan, bu kategoride geçerli bir tekli seçim alanı olmalı.",
+    "invalidRange": "En küçük değer en büyük değerden büyük olamaz.",
+    "optionsNotAllowed": "Bu alan tipi seçenek almaz.",
+    "parentOptionRequired": "Bağımlı alanın seçeneği için üst seçenek gerekli.",
+    "invalidCsv": "CSV dosyası okunamadı (satır {line}).",
+    "tooManyRows": "Tek seferde en fazla {max} satır içe aktarılabilir.",
+    "parentMissingInTarget": "Üst kategori hedef markette yok. Önce üst kategoriyi kopyalayın.",
+    "sameMarket": "Kaynak ve hedef market aynı olamaz."
+  }
+}

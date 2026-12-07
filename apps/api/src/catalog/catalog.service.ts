@@ -1,0 +1,295 @@
+import { getMarketConfig } from '@argus/config';
+import type { Locale, Market } from '@argus/types';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AppException } from '../common/app.exception.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import {
+  mergeAttributes,
+  validateAttributes,
+  type AttributeDef,
+  type OptionRef,
+  type ValidationResult,
+} from './attribute-schema.js';
+import { loadTranslations, pick } from './translations.js';
+
+const CACHE_TTL_MS = 60_000;
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+interface CategoryRow {
+  readonly id: string;
+  readonly key: string;
+  readonly parentId: string | null;
+  readonly path: string;
+  readonly depth: number;
+  readonly listingType: string;
+  readonly icon: string | null;
+  readonly sortOrder: number;
+}
+
+export interface CategoryNode {
+  readonly id: string;
+  readonly key: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly listingType: string;
+  readonly icon: string | null;
+  readonly children: CategoryNode[];
+}
+
+export interface PublicAttribute {
+  readonly key: string;
+  readonly type: AttributeDef['type'];
+  readonly name: string;
+  readonly unit: string | null;
+  readonly hint: string | null;
+  readonly required: boolean;
+  readonly filterable: boolean;
+  readonly dependsOn: string | null;
+  readonly min: number | null;
+  readonly max: number | null;
+  readonly maxLength: number | null;
+  /** Bağımlı alanlarda boş: seçenekler üst seçime göre ayrıca istenir. */
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+}
+
+/** Bir kategoride geçerli şema: doğrulama ve form için (ADR-0011). */
+export interface EffectiveSchema {
+  readonly categoryId: string;
+  readonly listingType: string;
+  readonly attributes: readonly AttributeDef[];
+  readonly options: ReadonlyMap<string, readonly OptionRef[]>;
+}
+
+const notFound = () => new AppException('catalog.errors.categoryNotFound', HttpStatus.NOT_FOUND);
+
+/**
+ * Kategori ağacı ve alan şemaları (okuma). Ağaç market başına kısa süre bellekte tutulur;
+ * yönetim değişikliğinde bu süreçteki önbellek hemen, diğer süreçlerde en geç 60 sn'de yenilenir.
+ */
+@Injectable()
+export class CatalogService {
+  private readonly visibleCache = new Map<Market, { at: number; rows: CategoryRow[] }>();
+
+  constructor(private readonly databases: DatabaseRouter) {}
+
+  invalidate(market: Market): void {
+    this.visibleCache.delete(market);
+  }
+
+  /** Görünür kategoriler: arşivlenmemiş, etkin ve tüm üstleri de etkin. */
+  private async visible(market: Market): Promise<CategoryRow[]> {
+    const cached = this.visibleCache.get(market);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) return cached.rows;
+    const rows = await this.databases.db(market).category.findMany({
+      where: { archivedAt: null, enabled: true },
+      select: {
+        id: true,
+        key: true,
+        parentId: true,
+        path: true,
+        depth: true,
+        listingType: true,
+        icon: true,
+        sortOrder: true,
+      },
+      orderBy: [{ depth: 'asc' }, { sortOrder: 'asc' }],
+    });
+    const included = new Set<string>();
+    const result: CategoryRow[] = [];
+    for (const row of rows) {
+      if (row.parentId === null || included.has(row.parentId)) {
+        included.add(row.id);
+        result.push(row);
+      }
+    }
+    this.visibleCache.set(market, { at: Date.now(), rows: result });
+    return result;
+  }
+
+  private fallbacks(market: Market, locale: Locale): Locale[] {
+    return [...new Set<Locale>([locale, getMarketConfig(market).defaultLocale, 'tr'])];
+  }
+
+  private async slugs(market: Market, ids: readonly string[], locale: Locale) {
+    const rows = await this.databases.db(market).categorySlug.findMany({
+      where: { categoryId: { in: [...ids] }, locale },
+      select: { categoryId: true, slug: true },
+    });
+    return new Map(rows.map((row) => [row.categoryId, row.slug]));
+  }
+
+  async tree(market: Market, locale: Locale): Promise<CategoryNode[]> {
+    const rows = await this.visible(market);
+    const ids = rows.map((row) => row.id);
+    const db = this.databases.db(market);
+    const [names, slugs] = await Promise.all([
+      loadTranslations(db, 'CATEGORY', ids, this.fallbacks(market, locale)),
+      this.slugs(market, ids, locale),
+    ]);
+    const locales = this.fallbacks(market, locale);
+    const nodes = new Map<string, CategoryNode>();
+    const roots: CategoryNode[] = [];
+    for (const row of rows) {
+      const node: CategoryNode = {
+        id: row.id,
+        key: row.key,
+        name: pick(names, row.id, 'name', locales, row.key) ?? row.key,
+        slug: slugs.get(row.id) ?? row.id,
+        listingType: row.listingType,
+        icon: row.icon,
+        children: [],
+      };
+      nodes.set(row.id, node);
+      const parent = row.parentId ? nodes.get(row.parentId) : undefined;
+      if (parent) parent.children.push(node);
+      else roots.push(node);
+    }
+    return roots;
+  }
+
+  /** Adres parçasından kategori: ad, üst kategoriler (breadcrumb), alt kategoriler, diğer dillerdeki adresler. */
+  async bySlug(market: Market, locale: Locale, slug: string) {
+    const db = this.databases.db(market);
+    const match = await db.categorySlug.findUnique({
+      where: { locale_slug: { locale, slug } },
+      select: { categoryId: true },
+    });
+    const rows = await this.visible(market);
+    const row = match ? rows.find((r) => r.id === match.categoryId) : undefined;
+    if (!row) throw notFound();
+
+    const ancestorIds = row.path.split('/').filter(Boolean);
+    const childRows = rows.filter((r) => r.parentId === row.id);
+    const ids = [...ancestorIds, ...childRows.map((r) => r.id)];
+    const locales = this.fallbacks(market, locale);
+    const [names, slugs, allSlugs] = await Promise.all([
+      loadTranslations(db, 'CATEGORY', ids, locales),
+      this.slugs(market, ids, locale),
+      db.categorySlug.findMany({
+        where: { categoryId: row.id },
+        select: { locale: true, slug: true },
+      }),
+    ]);
+    const view = (id: string, key: string) => ({
+      id,
+      name: pick(names, id, 'name', locales, key) ?? key,
+      slug: slugs.get(id) ?? id,
+    });
+    const keyOf = (id: string) => rows.find((r) => r.id === id)?.key ?? id;
+    return {
+      ...view(row.id, row.key),
+      key: row.key,
+      listingType: row.listingType,
+      icon: row.icon,
+      breadcrumb: ancestorIds.map((id) => view(id, keyOf(id))),
+      children: childRows.map((child) => view(child.id, child.key)),
+      slugs: Object.fromEntries(allSlugs.map((s) => [s.locale, s.slug])),
+    };
+  }
+
+  /** Kategoride geçerli alanlar ve (bağımsız alanların) seçenekleri; doğrulamanın kaynağı. */
+  async effectiveSchema(market: Market, categoryId: string): Promise<EffectiveSchema> {
+    if (!UUID.test(categoryId)) throw notFound();
+    const row = (await this.visible(market)).find((r) => r.id === categoryId);
+    if (!row) throw notFound();
+    const chain = row.path.split('/').filter(Boolean);
+    const db = this.databases.db(market);
+    const defs = await db.attributeDefinition.findMany({
+      where: { categoryId: { in: chain }, archivedAt: null },
+    });
+    const levels = chain.map((id) => defs.filter((d) => d.categoryId === id) as AttributeDef[]);
+    const attributes = mergeAttributes(levels);
+    const selectable = attributes.filter((a) => a.type === 'SELECT' || a.type === 'MULTISELECT');
+    const optionRows = await db.attributeOption.findMany({
+      where: { attributeId: { in: selectable.map((a) => a.id) }, archivedAt: null },
+      select: { id: true, attributeId: true, value: true, parentOptionId: true },
+      orderBy: [{ sortOrder: 'asc' }, { value: 'asc' }],
+    });
+    const options = new Map<string, OptionRef[]>();
+    for (const option of optionRows) {
+      const list = options.get(option.attributeId) ?? [];
+      list.push(option);
+      options.set(option.attributeId, list);
+    }
+    return { categoryId, listingType: row.listingType, attributes, options };
+  }
+
+  /** İlan değerlerini kategorinin şemasıyla doğrular (Faz 2b ilanlar bunu kullanır). */
+  async validate(market: Market, categoryId: string, input: unknown): Promise<ValidationResult> {
+    const schema = await this.effectiveSchema(market, categoryId);
+    return validateAttributes(schema.attributes, schema.options, input);
+  }
+
+  /** İlan formu için şema: dile göre adlar, birimler ve seçenek etiketleri. */
+  async publicSchema(market: Market, locale: Locale, categoryId: string) {
+    const schema = await this.effectiveSchema(market, categoryId);
+    const db = this.databases.db(market);
+    const locales = this.fallbacks(market, locale);
+    const independent = schema.attributes.filter((a) => a.dependsOn === null);
+    const optionIds = independent.flatMap((a) => (schema.options.get(a.id) ?? []).map((o) => o.id));
+    const [attributeText, optionText] = await Promise.all([
+      loadTranslations(
+        db,
+        'ATTRIBUTE',
+        schema.attributes.map((a) => a.id),
+        locales,
+      ),
+      loadTranslations(db, 'OPTION', optionIds, locales),
+    ]);
+    const attributes: PublicAttribute[] = schema.attributes.map((a) => ({
+      key: a.key,
+      type: a.type,
+      name: pick(attributeText, a.id, 'name', locales, a.key) ?? a.key,
+      unit: pick(attributeText, a.id, 'unit', locales),
+      hint: pick(attributeText, a.id, 'hint', locales),
+      required: a.required,
+      filterable: a.filterable,
+      dependsOn: a.dependsOn,
+      min: a.minValue,
+      max: a.maxValue,
+      maxLength: a.maxLength,
+      options:
+        a.dependsOn === null
+          ? (schema.options.get(a.id) ?? []).map((o) => ({
+              value: o.value,
+              label: pick(optionText, o.id, 'name', locales, o.value) ?? o.value,
+            }))
+          : [],
+    }));
+    return { categoryId, listingType: schema.listingType, attributes };
+  }
+
+  /** Bağımlı alanın seçenekleri (ör. seçilen markanın modelleri). */
+  async dependentOptions(
+    market: Market,
+    locale: Locale,
+    categoryId: string,
+    key: string,
+    parentValue: string,
+  ) {
+    const schema = await this.effectiveSchema(market, categoryId);
+    const attribute = schema.attributes.find((a) => a.key === key && a.dependsOn !== null);
+    const parentDef = schema.attributes.find((a) => a.key === attribute?.dependsOn);
+    const parent = parentDef
+      ? schema.options.get(parentDef.id)?.find((o) => o.value === parentValue)
+      : undefined;
+    if (!attribute || !parent) {
+      throw new AppException('catalog.errors.attributeNotFound', HttpStatus.NOT_FOUND);
+    }
+    const options = (schema.options.get(attribute.id) ?? []).filter(
+      (o) => o.parentOptionId === parent.id,
+    );
+    const locales = this.fallbacks(market, locale);
+    const text = await loadTranslations(
+      this.databases.db(market),
+      'OPTION',
+      options.map((o) => o.id),
+      locales,
+    );
+    return options.map((o) => ({
+      value: o.value,
+      label: pick(text, o.id, 'name', locales, o.value) ?? o.value,
+    }));
+  }
+}

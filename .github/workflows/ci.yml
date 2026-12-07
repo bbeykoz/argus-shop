@@ -111,6 +111,14 @@ jobs:
           curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/hello | tee /tmp/bg.json
           grep -q '"currency":"EUR"' /tmp/bg.json
 
+      - name: Katalog tohumu (TR ve BG, Latin harfli Bulgarca adres)
+        run: |
+          curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/categories | grep -q '"name":"Otomobil"'
+          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories | grep -q '"name":"Автомобили"'
+          cars=$(curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories/slug/avtomobili | jq -r '.id')
+          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/categories/$cars/attributes/model/options?parent=renault" \
+            | grep -q '"value":"renault-clio"'
+
       - name: Web ana sayfa (TR ve BG, çevrilmiş yollar)
         run: |
           curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Güvenli Öde'

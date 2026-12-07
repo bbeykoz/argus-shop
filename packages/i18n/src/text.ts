@@ -82,3 +82,20 @@ export function sameName(a: string, b: string): boolean {
   const left = tokens(a);
   return left.length > 0 && left === tokens(b);
 }
+
+/**
+ * URL parçası: küçük harf, Latin, tireyle ayrılmış (CLAUDE.md 6.2). Bulgarca resmî
+ * transliterasyonla (Автомобили → avtomobili), Türkçe harfler sadeleşerek (Çocuk Giyim →
+ * cocuk-giyim) çevrilir. `&` ve harf olmayanlar tire olur; en fazla `maxLength` karakter.
+ */
+export function slugify(text: string, maxLength = 80): string {
+  const slug = transliterateBg(text)
+    .replace(/[İI]/g, 'i')
+    .replace(/ı/g, 'i')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug.slice(0, maxLength).replace(/-+$/, '');
+}

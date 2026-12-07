@@ -126,12 +126,12 @@ services:
   api:
     build: { context: ., dockerfile: infra/docker/api.Dockerfile }
     depends_on:
-      api-migrate: { condition: service_completed_successfully }
+      api-seed: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       elasticsearch: { condition: service_healthy }
       s3-init: { condition: service_completed_successfully }
       mailpit: { condition: service_healthy }
-    environment:
+    environment: &api-env
       <<: [*app-env, *db-env]
       NODE_ENV: production
       PORT: '4000'
@@ -172,6 +172,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+
+  # Başlangıç kataloğu (kategoriler, alanlar, seçenekler). Yalnızca eksikleri ekler; yönetim
+  # panelindeki değişiklikler korunur (ADR-0010).
+  api-seed:
+    build: { context: ., dockerfile: infra/docker/api.Dockerfile }
+    depends_on:
+      api-migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    environment: *api-env
+    command: ['node', 'dist/cli.js', 'seed-catalog']
+    restart: 'no'
 
   web:
     build: { context: ., dockerfile: infra/docker/next.Dockerfile, args: { APP: web } }
