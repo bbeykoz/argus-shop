@@ -75,6 +75,7 @@ model User {
   sessions        Session[]
   oneTimeTokens   OneTimeToken[]
   consents        Consent[]
+  recoveryCodes   RecoveryCode[]
 
   @@index([createdAt])
 }
@@ -106,6 +107,7 @@ model Session {
   refreshTokens RefreshToken[]
 
   @@index([userId, revokedAt])
+  @@index([userId, createdAt])
 }
 
 model RefreshToken {
@@ -120,6 +122,18 @@ model RefreshToken {
   expiresAt DateTime
 
   @@index([sessionId])
+}
+
+/// İki adımlı doğrulama yedek kodları. Kodun kendisi saklanmaz; marketin anahtarıyla HMAC özeti.
+model RecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, codeHash])
 }
 
 enum OneTimeTokenPurpose {

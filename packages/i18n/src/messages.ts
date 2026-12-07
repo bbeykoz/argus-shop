@@ -2,7 +2,15 @@ import { LOCALES, type Locale } from '@argus/types';
 import { MESSAGES } from './generated/messages.js';
 
 /** Çeviri ad alanları: locales/{tr,bg,en}/{namespace}.json */
-export const NAMESPACES = ['common', 'listing', 'payment', 'legal', 'auth', 'email'] as const;
+export const NAMESPACES = [
+  'common',
+  'listing',
+  'payment',
+  'legal',
+  'auth',
+  'email',
+  'sms',
+] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
 /** Türkçe dosyalar kaynak dildir; diğer diller aynı yapıda olmak zorundadır (i18n:check). */

@@ -1,5 +1,5 @@
 import { getMarketConfig, localizedUrl, type LocalizedPage } from '@argus/config';
-import { formatDate } from '@argus/i18n';
+import { formatDate, formatDateTime } from '@argus/i18n';
 import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
@@ -13,8 +13,11 @@ import type { Profile, User, UserStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { MailService } from '../mail/mail.service.js';
 import { renderEmail, type EmailInput, type EmailTemplate } from '../mail/templates.js';
+import { TotpService, type SecondFactor } from '../mfa/totp.service.js';
 import { AUDIT_ACTIONS, type AuthUser, type TokenPair } from './auth.types.js';
+import { LoginAlertService } from './login-alert.service.js';
 import { LoginGuardService } from './login-guard.service.js';
+import { MfaChallengeService } from './mfa-challenge.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionRevocationService } from './session-revocation.service.js';
 import { TokenService } from './token.service.js';
@@ -38,6 +41,15 @@ export interface LoginInput {
 
 export interface LoginResult extends TokenPair {
   readonly user: { readonly id: string; readonly market: Market; readonly locale: Locale };
+}
+
+/** Parola doğru, iki adımlı doğrulama açık: istemci `POST /v1/auth/login/mfa` çağırır. */
+export interface MfaRequired {
+  readonly mfaRequired: true;
+  readonly mfaToken: string;
+  readonly methods: readonly SecondFactor[];
+  /** saniye */
+  readonly expiresIn: number;
 }
 
 export interface SessionView {
@@ -86,6 +98,9 @@ export class AuthService {
     private readonly revocations: SessionRevocationService,
     private readonly audit: AuditService,
     private readonly mail: MailService,
+    private readonly mfaChallenges: MfaChallengeService,
+    private readonly totp: TotpService,
+    private readonly loginAlert: LoginAlertService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -213,7 +228,11 @@ export class AuthService {
 
   // --- Giriş ve oturumlar ---------------------------------------------------------------
 
-  async login(input: LoginInput, ctx: RequestContext, meta: RequestMeta): Promise<LoginResult> {
+  async login(
+    input: LoginInput,
+    ctx: RequestContext,
+    meta: RequestMeta,
+  ): Promise<LoginResult | MfaRequired> {
     await this.loginGuard.assertAllowed(input.email, meta.ip);
     const found = await this.findUserByEmail(normalizeEmail(input.email), ctx.market);
     const valid = found
@@ -249,13 +268,76 @@ export class AuthService {
         data: { passwordHash: await this.passwords.hash(input.password) },
       });
     }
-    const pair = await this.createSession(db, market, user.id, meta, input.deviceName);
+    if (user.totpEnabledAt) {
+      return {
+        mfaRequired: true,
+        mfaToken: await this.mfaChallenges.create(market, user.id, input.deviceName),
+        methods: ['totp', 'recovery'],
+        expiresIn: this.env.MFA_CHALLENGE_TTL_SECONDS,
+      };
+    }
+    return this.completeLogin(market, user, meta, input.deviceName, 'password');
+  }
+
+  /** İkinci adım: TOTP veya yedek kod. Deneme hakkı bitince yeniden giriş gerekir. */
+  async completeMfa(mfaToken: string, code: string, meta: RequestMeta): Promise<LoginResult> {
+    const expired = () => new AppException('auth.errors.mfaExpired', HttpStatus.UNAUTHORIZED);
+    const challenge = await this.mfaChallenges.attempt(mfaToken);
+    if (!challenge) throw expired();
+    const { market } = challenge;
+    const db = this.databases.db(market);
+    const user = await db.user.findUnique({ where: { id: challenge.userId } });
+    if (!user || !canSignIn(user.status) || !user.totpEnabledAt) throw expired();
+
+    const method = await this.totp.verifySecondFactor(market, user, code);
+    if (!method) {
+      await this.audit.record(db, market, {
+        action: AUDIT_ACTIONS.mfaFailed,
+        targetId: user.id,
+        meta,
+      });
+      throw new AppException('auth.errors.mfaInvalid', HttpStatus.UNAUTHORIZED);
+    }
+    await this.mfaChallenges.finish(mfaToken);
+    if (method === 'recovery') {
+      await this.audit.record(db, market, {
+        action: AUDIT_ACTIONS.recoveryCodeUsed,
+        actorId: user.id,
+        targetId: user.id,
+        meta,
+      });
+    }
+    return this.completeLogin(market, user, meta, challenge.deviceName, method);
+  }
+
+  private async completeLogin(
+    market: Market,
+    user: User,
+    meta: RequestMeta,
+    deviceName: string | undefined,
+    method: 'password' | SecondFactor,
+  ): Promise<LoginResult> {
+    const db = this.databases.db(market);
+    const newDevice = await this.loginAlert.isNewDevice(db, market, user.id, meta);
+    const pair = await this.createSession(db, market, user.id, meta, deviceName);
     await this.audit.record(db, market, {
       action: AUDIT_ACTIONS.login,
       actorId: user.id,
       targetId: user.id,
       meta,
+      metadata: { method, newDevice },
     });
+    if (newDevice) {
+      const now = new Date();
+      this.sendEmail(user.locale, this.pii.decrypt(market, user.emailEnc), 'newSignIn', {
+        name: '',
+        actionUrl: this.siteUrl(market, user.locale, 'forgotPassword'),
+        values: {
+          date: formatDateTime(now, user.locale, getMarketConfig(market).timeZone),
+          device: (meta.userAgent ?? '—').slice(0, 120),
+        },
+      });
+    }
     return {
       ...pair,
       user: { id: encodeId(market, user.id), market, locale: user.locale },

@@ -1,6 +1,6 @@
 import { money } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatNumber } from './format.js';
+import { formatDate, formatDateTime, formatMoney, formatNumber } from './format.js';
 import { createTranslator, MissingTranslationError } from './translate.js';
 
 // Intl çıktısında boşluklar NBSP (U+00A0) / dar NBSP (U+202F) olabilir; karşılaştırma için
@@ -86,5 +86,13 @@ describe('createTranslator', () => {
     expect(() => createTranslator('tr')('common.yok')).toThrow(MissingTranslationError);
     // @ts-expect-error — nesne düğümü metin değildir
     expect(() => createTranslator('tr')('common.market')).toThrow(MissingTranslationError);
+  });
+});
+
+describe('formatDateTime', () => {
+  it('24 saat düzeninde, market saat diliminde', () => {
+    const date = new Date('2026-12-07T13:05:00Z');
+    expect(formatDateTime(date, 'tr', 'Europe/Istanbul')).toBe('07.12.2026 16:05');
+    expect(formatDateTime(date, 'bg', 'Europe/Sofia')).toMatch(/^07\.12\.2026.*15:05/);
   });
 });

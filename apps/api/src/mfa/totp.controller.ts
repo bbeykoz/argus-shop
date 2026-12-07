@@ -1,0 +1,46 @@
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { z } from 'zod';
+import type { AuthUser } from '../auth/auth.types.js';
+import { AuthThrottle, CurrentUser } from '../auth/decorators.js';
+import { PASSWORD_MAX_LENGTH } from '../auth/password.service.js';
+import { Meta, type RequestMeta } from '../common/request-meta.js';
+import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import { TotpService } from './totp.service.js';
+
+const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(20) });
+const disableSchema = z.strictObject({
+  password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+  code: z.string().trim().min(6).max(20),
+});
+
+@AuthThrottle()
+@Controller('v1/me/2fa/totp')
+export class TotpController {
+  constructor(private readonly totp: TotpService) {}
+
+  @Post('setup')
+  @HttpCode(HttpStatus.OK)
+  setup(@CurrentUser() user: AuthUser) {
+    return this.totp.setup(user);
+  }
+
+  @Post('enable')
+  @HttpCode(HttpStatus.OK)
+  enable(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodBodyPipe(codeSchema)) body: z.output<typeof codeSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.totp.enable(user, body.code, meta);
+  }
+
+  @Post('disable')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async disable(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodBodyPipe(disableSchema)) body: z.output<typeof disableSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    await this.totp.disable(user, body.password, body.code, meta);
+  }
+}

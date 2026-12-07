@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { signedUp as signupFlow } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -44,13 +45,7 @@ async function login(host: string, email: string, password = PASSWORD) {
     .send({ email, password, deviceName: 'test' });
 }
 
-async function signedUp(host: string, email: string) {
-  await register(host, email);
-  await verify(email);
-  const res = await login(host, email);
-  expect(res.status).toBe(200);
-  return res.body as { accessToken: string; refreshToken: string; user: { id: string } };
-}
+const signedUp = (host: string, email: string) => signupFlow(h, host, email);
 
 describe('kayıt ve e-posta doğrulama', () => {
   it('kayıt → doğrulama → giriş → profil (TR)', async () => {

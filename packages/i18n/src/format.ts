@@ -47,3 +47,16 @@ export function formatDate(value: Date, locale: Locale, timeZone: string): strin
     timeZone,
   }).format(value);
 }
+
+/** Tarih ve saat: gg.aa.yyyy ss:dd (24 saat), market saat diliminde. */
+export function formatDateTime(value: Date, locale: Locale, timeZone: string): string {
+  return new Intl.DateTimeFormat(FORMAT_LOCALES[locale], {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone,
+  }).format(value);
+}

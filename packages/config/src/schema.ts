@@ -9,6 +9,8 @@ export const marketConfigSchema = z
     supportedLocales: z.array(localeSchema).nonempty(),
     timeZone: z.string().min(1),
     phoneCountryCode: z.string().regex(/^\+\d{1,3}$/),
+    /** Telefon numarası doğrulamasında kullanılan ülke (ISO 3166-1 alfa-2). */
+    phoneRegion: z.string().regex(/^[A-Z]{2}$/),
     ibanCountryCode: z.string().regex(/^[A-Z]{2}$/),
   })
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {

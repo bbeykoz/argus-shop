@@ -2,8 +2,8 @@
 
 Claude her fazın sonunda bu dosyayı günceller.
 
-- [ ] Faz 0 — Proje iskeleti ve altyapı — **yerelde tamam; "CI yeşil" kriteri ilk push'u bekliyor**
-- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a tamam)**
+- [x] Faz 0 — Proje iskeleti ve altyapı
+- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a, 1b tamam)**
 - [ ] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
@@ -23,7 +23,7 @@ taklidi), Google/Apple girişi en sona, web yolları dile göre çevrilmiş (`/t
 | Adım | Kapsam                                                                                                | Durum     |
 | ---- | ----------------------------------------------------------------------------------------------------- | --------- |
 | 1a   | Kayıt, e-posta doğrulama, giriş, JWT + dönen yenileme tokenı, oturumlar, şifre sıfırlama, kaba kuvvet | Tamam     |
-| 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Başlamadı |
+| 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Tamam     |
 | 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Başlamadı |
 | 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Başlamadı |
 | 1e   | Web ekranları (üç dil, çevrilmiş yollar), uçtan uca testler                                           | Başlamadı |
@@ -65,6 +65,28 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
   migration'ı uyguladı. Mailpit üzerinden BG kayıt → Bulgarca doğrulama e-postası → doğrulama →
   giriş → `/v1/me` çalıştı; kullanıcı yalnızca `argus_bg`'de.
 
+### 1b — yapılanlar
+
+- **Telefon doğrulama:** `POST /v1/me/phone` (kod gönder), `POST /v1/me/phone/verify`. Numara
+  `libphonenumber-js` ile E.164'e çevrilir; yalnızca market yapılandırmasındaki ülkelerin
+  (`phoneRegion`: TR, BG) cep numaraları. Doğrulanınca şifreli yazılır, KYC seviyesi en az 1.
+  Numara tüm marketlerde benzersiz.
+- **SMS:** `SmsProvider` adaptörü; `SMS_PROVIDER=dev` SMS'i Mailpit'e gönderir. Üç dilde SMS
+  metni (`sms` ad alanı). Gerçek sağlayıcı hesap açılınca.
+- **TOTP:** `POST /v1/me/2fa/totp/{setup, enable, disable}`, girişte `POST /v1/auth/login/mfa`;
+  10 yedek kod (`RecoveryCode` tablosu, migration `faz1b_recovery_codes`).
+- **Yeni cihaz e-postası** (`email.newSignIn`), `formatDateTime` (`@argus/i18n`).
+- `GET /v1/me` artık `phone` ve `twoFactorEnabled` döner.
+- E-posta, SMS ve denetim servisleri ortak altyapı modülüne taşındı.
+
+### 1b — doğrulama (07.12.2026)
+
+- Birim: API 161 test, kapsam satır %96 / dal %92.
+- Entegrasyon: 20/20 (1a'nın 12'si + 1b'nin 8'i). SMS ile TR/BG numara doğrulama, Bulgarca SMS,
+  yeniden gönderme beklemesi, başka hesaptaki numaranın reddi, 5 hatalı kod; TOTP açma, girişte
+  ikinci adım, aynı kodun tekrar reddi, yedek kodun tek kullanımı, 5 hatalı denemede yeniden
+  giriş, kapatma.
+
 ### Açık kalan işler (Faz 1)
 
 - Yerelde eski `argus` veritabanı artık kullanılmıyor (Faz 0'dan kalma, boş). İstenirse silinebilir.
@@ -79,18 +101,24 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
   kullanılırsa oturum kapanır. Web BFF yenilemeyi tek noktadan yapacak (1e).
 - **E-posta şablonları çeviri dosyasında;** Faz 2'de veritabanı `translations` tablosuna.
 - **Kayıtta kullanım koşulu onayı yalnızca doğrulanıyor;** sürümlü rıza kaydı 1d'de yazılacak.
+- **Gerçek SMS sağlayıcısı yok** (proje sahibinin hesabı açılınca). Üretime çıkmadan zorunlu;
+  env doğrulaması üretimde `dev` sağlayıcıyı reddeder.
+- **Yedek kodları yeniden üretme ucu yok.** Kullanıcı kodları biterse TOTP'yi kapatıp yeniden
+  açmalı. Gerekirse eklenecek.
+- **Yeni cihaz uyarısı yalnızca User-Agent + IP özetine bakıyor;** konum veya cihaz parmak izi
+  yok.
 
 ## Faz 0 — 07.12.2026
 
 ### Kabul kriterleri
 
-| Kriter                                                           | Durum            | Kanıt                                                                                                                                   |
-| ---------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker compose up` ile tüm servisler ayağa kalkıyor             | Sağlandı (yerel) | 8 servis `healthy`; `api-migrate` ve `s3-init` 0 koduyla bitti. `/health/ready`: database, redis, search, storage `up`                  |
-| CI yeşil                                                         | Bekliyor         | `.github/workflows/ci.yml` hazır. Aynı adımlar yerelde önbelleksiz geçti (33/33 turbo görevi). GitHub'a push ve `gh auth login` gerekli |
-| Web ve API "merhaba dünya" yanıtı veriyor                        | Sağlandı         | API `GET /v1/hello` ve web `/tr`, `/bg`, `/en` sayfaları. TR → TRY / Türkçe, BG → EUR / Bulgarca, BG + Türkçe arayüz çalışıyor          |
-| (Bölüm 6) market + locale, i18n altyapısı, çeviri dosyası yapısı | Sağlandı         | `@argus/types`, `@argus/config`, `@argus/i18n`; `locales/{tr,bg,en}/{common,listing,payment,legal}.json`                                |
-| (Bölüm 6) CI'da eksik çeviri kontrolü                            | Sağlandı         | `pnpm i18n:check` (anahtar, boş değer, ICU sözdizimi, argüman adı) + ESLint `i18next/no-literal-string`                                 |
+| Kriter                                                           | Durum            | Kanıt                                                                                                                          |
+| ---------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `docker compose up` ile tüm servisler ayağa kalkıyor             | Sağlandı (yerel) | 8 servis `healthy`; `api-migrate` ve `s3-init` 0 koduyla bitti. `/health/ready`: database, redis, search, storage `up`         |
+| CI yeşil                                                         | Sağlandı         | İlk push (`8dd8fc8`, 07.12.2026): `quality` ve `compose-smoke` işleri yeşil                                                    |
+| Web ve API "merhaba dünya" yanıtı veriyor                        | Sağlandı         | API `GET /v1/hello` ve web `/tr`, `/bg`, `/en` sayfaları. TR → TRY / Türkçe, BG → EUR / Bulgarca, BG + Türkçe arayüz çalışıyor |
+| (Bölüm 6) market + locale, i18n altyapısı, çeviri dosyası yapısı | Sağlandı         | `@argus/types`, `@argus/config`, `@argus/i18n`; `locales/{tr,bg,en}/{common,listing,payment,legal}.json`                       |
+| (Bölüm 6) CI'da eksik çeviri kontrolü                            | Sağlandı         | `pnpm i18n:check` (anahtar, boş değer, ICU sözdizimi, argüman adı) + ESLint `i18next/no-literal-string`                        |
 
 ### Tamamlananlar
 
@@ -107,7 +135,7 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
 
 ### Açık kalan işler
 
-- İlk commit ve GitHub'a push. Ardından `main` dalı koruması: PR zorunlu, `quality` ve `compose-smoke` geçmeden birleştirme yok. `gh auth login` sonrası `gh api` ile kurulabilir; depoda admin yetkisi gerekir.
+- ~~İlk commit, push ve `main` dalı koruması~~ — 07.12.2026'da yapıldı. `main` korumalı: PR zorunlu (onay sayısı 0), `quality` ve `compose-smoke` geçmeden ve dal güncel değilse birleştirme yok, doğrusal geçmiş, zorla push ve dal silme kapalı. Yönetici (repo sahibi) gerekirse korumayı aşabilir.
 - Para ve tarih biçimi kararı (bkz. ADR-0002): CLDR çıktısı `₺1.234,56`, CLAUDE.md örneği `1.234,56 ₺`.
 
 ### Teknik borç

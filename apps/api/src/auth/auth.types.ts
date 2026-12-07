@@ -36,6 +36,13 @@ export const AUDIT_ACTIONS = {
   sessionRevoked: 'auth.session_revoked',
   passwordResetRequested: 'auth.password_reset_requested',
   passwordReset: 'auth.password_reset',
+  phoneCodeSent: 'auth.phone_code_sent',
+  phoneVerified: 'auth.phone_verified',
+  mfaFailed: 'auth.mfa_failed',
+  recoveryCodeUsed: 'auth.recovery_code_used',
+  totpEnabled: 'auth.totp_enabled',
+  totpDisabled: 'auth.totp_disabled',
+  newSignInAlert: 'auth.new_sign_in_alert',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

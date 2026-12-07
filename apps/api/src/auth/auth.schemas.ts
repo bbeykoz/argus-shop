@@ -26,3 +26,9 @@ export const refreshSchema = z.strictObject({ refreshToken: opaqueToken });
 export const tokenSchema = z.strictObject({ token: opaqueToken });
 export const emailSchema = z.strictObject({ email });
 export const resetPasswordSchema = z.strictObject({ token: opaqueToken, password });
+
+export const mfaLoginSchema = z.strictObject({
+  mfaToken: opaqueToken,
+  /** 6 haneli TOTP kodu veya `abcde-23456` biçiminde yedek kod */
+  code: z.string().trim().min(6).max(20),
+});
