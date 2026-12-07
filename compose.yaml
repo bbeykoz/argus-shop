@@ -142,9 +142,11 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: '1025'
       MAIL_FROM: ${MAIL_FROM:-Argus <no-reply@argus.localhost>}
-      # SMS sağlayıcısı bağlanana kadar SMS'ler Mailpit'e e-posta olarak düşer.
+      # Gerçek sağlayıcılar (SMS, kimlik, IBAN) bağlanana kadar geliştirme taklitleri; SMS'ler Mailpit'e düşer.
       SMS_PROVIDER: ${SMS_PROVIDER:-dev}
-      ALLOW_DEV_SMS: 'true'
+      ALLOW_DEV_PROVIDERS: 'true'
+      BUSINESS_REVIEW_MODE: ${BUSINESS_REVIEW_MODE:-auto}
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
       APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Aşağıdaki varsayılan anahtarlar YALNIZCA yerel geliştirme içindir ve herkese açıktır.

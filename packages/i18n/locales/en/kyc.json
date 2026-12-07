@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "levelRequired": "Verification level {level} is required for this action.",
+    "invalidNationalId": "The national ID number or date of birth is invalid.",
+    "underage": "You must be at least {age} years old for this action.",
+    "identityInUse": "This identity is verified on another account.",
+    "identityRejected": "Your identity could not be verified. Enter the details exactly as on your ID card.",
+    "identityAlreadyVerified": "Your identity is already verified.",
+    "tooManyAttempts": "Too many attempts today. Try again tomorrow.",
+    "identityRequired": "Verify your identity first.",
+    "invalidIban": "Enter a valid IBAN from {country}.",
+    "ibanNameMismatch": "The IBAN holder name must match your verified name.",
+    "ibanExists": "This IBAN is already on your account.",
+    "ibanInUse": "This IBAN is registered to another account.",
+    "ibanOwnershipFailed": "The IBAN holder could not be confirmed with the bank.",
+    "bankAccountNotFound": "Bank account not found.",
+    "invalidTaxId": "The tax / company registration number is invalid.",
+    "taxIdMismatch": "For a sole proprietorship, the tax number must be your verified national ID number.",
+    "taxIdInUse": "Another store is registered with this tax number.",
+    "businessLocked": "Business details under review or already approved cannot be changed.",
+    "businessMissing": "Save your business details first.",
+    "documentMissing": "The uploaded document was not found. Upload it again.",
+    "invalidDocument": "The document must be a PDF, JPEG or PNG of at most {megabytes} MB."
+  }
+}

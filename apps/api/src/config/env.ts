@@ -82,8 +82,21 @@ export const envSchema = z
 
     /** SMS sağlayıcısı. `dev`: SMS'i Mailpit'e e-posta olarak gönderir (gerçek SMS yok). */
     SMS_PROVIDER: z.enum(['dev']).default('dev'),
-    /** Üretim modunda `dev` SMS sağlayıcısına izin (yalnızca yerel docker compose için). */
-    ALLOW_DEV_SMS: booleanString.default(false),
+    /**
+     * Üretim modunda geliştirme taklitlerine (SMS, kimlik, IBAN, otomatik kurumsal onay) izin.
+     * Yalnızca yerel docker compose için; gerçek ortamda asla.
+     */
+    ALLOW_DEV_PROVIDERS: booleanString.default(false),
+    /** Kimlik doğrulama sağlayıcısı, market başına (TR: NVİ KPS, BG: KYC sağlayıcısı). */
+    IDENTITY_PROVIDER_TR: z.enum(['dev']).default('dev'),
+    IDENTITY_PROVIDER_BG: z.enum(['dev']).default('dev'),
+    /** IBAN sahibi doğrulama sağlayıcısı (ödeme kuruluşu, Faz 5). */
+    IBAN_VERIFIER: z.enum(['dev']).default('dev'),
+    /** Kurumsal belge incelemesi: manual (admin, Faz 8) veya auto (yalnızca geliştirme). */
+    BUSINESS_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
+    KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),
+    /** Tarayıcının belge yüklediği S3 adresi (konteyner içi adres dışarıdan erişilemiyorsa). */
+    S3_PUBLIC_ENDPOINT: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),
@@ -131,12 +144,24 @@ export const envSchema = z
         message: 'Üretimde CORS_ORIGINS boş olamaz',
       });
     }
-    if (env.NODE_ENV === 'production' && env.SMS_PROVIDER === 'dev' && !env.ALLOW_DEV_SMS) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['SMS_PROVIDER'],
-        message: 'Üretimde gerçek SMS sağlayıcısı gerekli (yerel compose için ALLOW_DEV_SMS=true)',
-      });
+    if (env.NODE_ENV === 'production' && !env.ALLOW_DEV_PROVIDERS) {
+      const devOnly = [
+        ['SMS_PROVIDER', env.SMS_PROVIDER === 'dev'],
+        ['IDENTITY_PROVIDER_TR', env.IDENTITY_PROVIDER_TR === 'dev'],
+        ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
+        ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],
+        ['BUSINESS_REVIEW_MODE', env.BUSINESS_REVIEW_MODE === 'auto'],
+      ] as const;
+      for (const [name, isDev] of devOnly) {
+        if (isDev) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [name],
+            message:
+              'Üretimde geliştirme taklidi kullanılamaz (yerel compose: ALLOW_DEV_PROVIDERS=true)',
+          });
+        }
+      }
     }
     // Aynı anahtarın iki yerde kullanılması bir sızıntının etkisini büyütür.
     const keys = MARKETS.flatMap((m) => [
@@ -160,7 +185,8 @@ export const envSchema = z
 export type Env = z.output<typeof envSchema>;
 export const ENV = Symbol('ENV');
 
-type PerMarketKey = 'DATABASE_URL' | 'APP_BASE_URL' | 'PII_ENC_KEY' | 'PII_HMAC_KEY';
+type PerMarketKey =
+  'DATABASE_URL' | 'APP_BASE_URL' | 'PII_ENC_KEY' | 'PII_HMAC_KEY' | 'IDENTITY_PROVIDER';
 
 /** Market başına ayrılmış bir değişkeni okur; kodda `if (market === 'TR')` dallanması gerekmez. */
 export function perMarket<K extends PerMarketKey>(

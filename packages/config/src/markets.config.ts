@@ -18,6 +18,9 @@ export const MARKETS_CONFIG = {
     phoneCountryCode: '+90',
     phoneRegion: 'TR',
     ibanCountryCode: 'TR',
+    nationalIdType: 'TCKN',
+    businessIdTypes: ['VKN', 'TCKN'],
+    minAge: 18,
   },
   BG: {
     code: 'BG',
@@ -29,5 +32,8 @@ export const MARKETS_CONFIG = {
     phoneCountryCode: '+359',
     phoneRegion: 'BG',
     ibanCountryCode: 'BG',
+    nationalIdType: 'EGN',
+    businessIdTypes: ['EIK'],
+    minAge: 18,
   },
 } as const satisfies Record<string, MarketConfigInput>;

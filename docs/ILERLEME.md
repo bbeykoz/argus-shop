@@ -3,7 +3,7 @@
 Claude her fazın sonunda bu dosyayı günceller.
 
 - [x] Faz 0 — Proje iskeleti ve altyapı
-- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a, 1b tamam)**
+- [ ] Faz 1 — Kullanıcı, kimlik ve güven sistemi — **devam ediyor (1a, 1b, 1c tamam)**
 - [ ] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
@@ -17,14 +17,15 @@ Claude her fazın sonunda bu dosyayı günceller.
 
 Proje sahibinin kararları (07.12.2026): market başına ayrı veritabanı (ADR-0005), kendi kimlik
 modülümüz (ADR-0006), SMS sağlayıcısı hesap açılınca bağlanacak (şimdilik adaptör + geliştirme
-taklidi), Google/Apple girişi en sona, web yolları dile göre çevrilmiş (`/tr/kayit`,
+taklidi), NVİ KPS ve BG KYC sözleşmeleri proje sahibinin şirketiyle yapılacak (şimdilik
+taklit), Google/Apple girişi en sona, web yolları dile göre çevrilmiş (`/tr/kayit`,
 `/bg/registratsiya`, `/en/register`).
 
 | Adım | Kapsam                                                                                                | Durum     |
 | ---- | ----------------------------------------------------------------------------------------------------- | --------- |
 | 1a   | Kayıt, e-posta doğrulama, giriş, JWT + dönen yenileme tokenı, oturumlar, şifre sıfırlama, kaba kuvvet | Tamam     |
 | 1b   | SMS OTP (+90 / +359), TOTP 2FA, şüpheli giriş e-postası                                               | Tamam     |
-| 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Başlamadı |
+| 1c   | KYC seviyeleri, NVİ KPS ve BG KYC adaptörleri, IBAN, kurumsal profil (VKN / EIK)                      | Tamam     |
 | 1d   | Profil, rozetler, güven puanı, KVKK/GDPR rızaları, veri dışa aktarma ve silme                         | Başlamadı |
 | 1e   | Web ekranları (üç dil, çevrilmiş yollar), uçtan uca testler                                           | Başlamadı |
 
@@ -87,10 +88,51 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
   ikinci adım, aynı kodun tekrar reddi, yedek kodun tek kullanımı, 5 hatalı denemede yeniden
   giriş, kapatma.
 
+### 1c — yapılanlar
+
+- **KYC seviyeleri** 0–3 (ADR-0007), `GET /v1/me/kyc` (seviye, kimlik durumu, eksik adımlar),
+  `@RequireKycLevel(n)` + global `RequireKycGuard`.
+- **Kimlik:** `POST /v1/me/kyc/identity` (seviye 1 gerekir). TR: T.C. kimlik no; BG: ЕГН (doğum
+  tarihiyle tutarlılık). Sağlama toplamı, yaş sınırı (`minAge`), günlük deneme sınırı, tüm
+  marketlerde tek hesap. `IdentityProvider` adaptörü market başına; `dev` taklidi soyadı
+  "Reddet" olanı reddeder.
+- **IBAN:** `GET/POST /v1/me/bank-accounts`, `DELETE /v1/me/bank-accounts/:id`. Ülke marketin
+  IBAN ülkesi olmalı; sahip adı doğrulanmış adla veya onaylı şirket unvanıyla eşleşmeli
+  (Kiril↔Latin dahil). Şifreli; listede `TR** **** 1326`. Silmede varsayılan hesap devredilir,
+  seviye yeniden hesaplanır.
+- **Kurumsal profil:** `GET/PUT /v1/me/business`, `POST /v1/me/business/documents/upload-url`,
+  `POST /v1/me/business/submit`. TR: VKN veya şahıs şirketi için kendi T.C. kimlik no; BG: ЕИК.
+  Belgeler imzalı adresle doğrudan S3'e. İnceleme `BUSINESS_REVIEW_MODE` (`manual` varsayılan,
+  compose'da `auto`).
+- **`@argus/i18n` metin araçları:** `transliterateBg` (resmî sistem), `foldForComparison`,
+  `sameName`. `kyc` çeviri ad alanı üç dilde.
+- **Yapılandırma:** market başına `nationalIdType`, `businessIdTypes`, `minAge`. Env:
+  `IDENTITY_PROVIDER_TR/_BG`, `IBAN_VERIFIER`, `BUSINESS_REVIEW_MODE`,
+  `KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY`, `S3_PUBLIC_ENDPOINT`; `ALLOW_DEV_SMS` →
+  `ALLOW_DEV_PROVIDERS` (tüm taklitleri kapsar).
+- Migration `faz1c_kyc`: `IdentityVerification`, `BankAccount`, `BusinessProfile`, `User`
+  kimlik alanları.
+- CI duman testine KYC adımı: kimlik → IBAN → kurumsal bilgi → RustFS'e imzalı yükleme →
+  gönderim → seviye 3.
+
+### 1c — doğrulama (07.12.2026)
+
+- Birim: API 211 test, kapsam satır %96 / dal %93. Turbo `lint typecheck test build
+i18n:check` 33/33.
+- Entegrasyon: 31/31 (1c'nin 11'i). Seviye 1 olmadan kimlik reddi; TR kimlik doğrulama,
+  ikinci hesapta aynı kimliğin reddi; geçersiz no, reşit olmayan, sağlayıcı reddi, günlük sınır;
+  BG ЕГН/doğum tarihi uyuşmazlığı (Bulgarca hata); IBAN ülke/sağlama/ad uyuşmazlığı, başka
+  hesaptaki IBAN; Kiril ad + Latin IBAN sahibi; kurumsal akış ile seviye 3 ve kilit; şahıs
+  şirketi T.C. no denetimi; vergi no benzersizliği; BG ЕИК.
+- `docker compose up --build`: tüm servisler `healthy`; duman testi gerçek RustFS'e imzalı
+  yüklemeyle seviye 3'e ulaştı; onaylı profilde yeni belge adresi 409.
+
 ### Açık kalan işler (Faz 1)
 
 - Yerelde eski `argus` veritabanı artık kullanılmıyor (Faz 0'dan kalma, boş). İstenirse silinebilir.
-- 1b–1e.
+- 1d, 1e.
+- **Kayıtta zorunlu SMS doğrulaması:** FAZLAR.md "Kayıt → SMS doğrulama → giriş" diyor; şu an
+  telefon girişten sonra doğrulanıyor (KYC 1). Proje sahibine sorulacak.
 
 ### Teknik borç (Faz 1)
 
@@ -107,6 +149,19 @@ logout, logout-all, password/forgot, password/reset}`, `GET /v1/auth/sessions`,
   açmalı. Gerekirse eklenecek.
 - **Yeni cihaz uyarısı yalnızca User-Agent + IP özetine bakıyor;** konum veya cihaz parmak izi
   yok.
+- **Gerçek kimlik ve IBAN sağlayıcıları yok** (NVİ KPS, BG KYC, banka sahiplik doğrulaması).
+  Sözleşmeler proje sahibinin şirketiyle; üretimde `dev` reddedilir.
+- **Kurumsal başvuru inceleme ekranı yok** (Faz 8). Üretimde `manual` modda başvurular PENDING
+  kalır.
+- **Yüklenen belgelerde virüs taraması yok;** Faz 2'deki dosya işleme hattına eklenecek.
+  Yüklenip gönderilmeyen belgeler için S3 yaşam döngüsü kuralı yok.
+- **Tek S3 kovası** (TR/BG belgeleri önekle ayrılıyor). GDPR/KVKK veri yerelliği için market
+  başına kova Faz 2'de değerlendirilecek.
+- **Kurumsal adres düz alanlar;** Faz 2'deki market bazlı adres modeline taşınacak.
+- **Silinen kullanıcının kimlik/IBAN özetleri** benzersizlik kısıtında kalır; 1d'deki silme
+  akışı bunları temizleyecek.
+- **IBAN benzersizliği uygulama düzeyinde;** eşzamanlı iki ekleme yarışında aynı IBAN iki hesaba
+  yazılabilir (kısmi benzersiz dizin Prisma'da modellenemiyor). Gerekirse ham SQL dizini.
 
 ## Faz 0 — 07.12.2026
 

@@ -1,0 +1,84 @@
+/**
+ * Bulgarca → Latin transliterasyonu (Bulgaristan Transliterasyon Kanunu, 2009 "streamlined"
+ * sistem). Slug'lar (Faz 2), arama eşleştirmesi (Faz 3) ve ad karşılaştırması (IBAN sahibi)
+ * için ortak (CLAUDE.md 6.2).
+ */
+const BG_TO_LATIN: Readonly<Record<string, string>> = {
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  д: 'd',
+  е: 'e',
+  ж: 'zh',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'h',
+  ц: 'ts',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'sht',
+  ъ: 'a',
+  ь: 'y',
+  ю: 'yu',
+  я: 'ya',
+};
+
+export function transliterateBg(text: string): string {
+  // Kural: kelime sonundaki "ия" → "ia" (София → Sofia). Ülke adı "Bulgaria" kanunda istisnadır.
+  const withEndings = text.replace(/ия(?=$|[^\p{L}])/gu, 'ia').replace(/ИЯ(?=$|[^\p{L}])/gu, 'IA');
+  let out = '';
+  const chars = [...withEndings];
+  for (let i = 0; i < chars.length; i += 1) {
+    const char = chars[i]!;
+    const lower = char.toLowerCase();
+    const latin = BG_TO_LATIN[lower];
+    if (latin === undefined) {
+      out += char;
+      continue;
+    }
+    if (char === lower) {
+      out += latin;
+      continue;
+    }
+    // Büyük harf: sonraki harf de büyükse tamamı büyük (ЖИВКОВ → ZHIVKOV), değilse ilk harf (Жана → Zhana).
+    const next = chars[i + 1];
+    const nextUpper = next !== undefined && next !== next.toLowerCase();
+    out += nextUpper ? latin.toUpperCase() : latin.charAt(0).toUpperCase() + latin.slice(1);
+  }
+  return out;
+}
+
+/**
+ * Ad karşılaştırması için katlama: Kiril → Latin, aksan ve Türkçe karakterler sadeleşir
+ * (Ş→S, ı→I), büyük harf, harf olmayanlar boşluk. Banka kayıtlarındaki "AYSE YILMAZ" ile
+ * "Ayşe Yılmaz" aynı sonucu verir.
+ */
+export function foldForComparison(text: string): string {
+  return transliterateBg(text)
+    .replace(/ı/g, 'i')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+}
+
+/** İki kişi adı aynı kelimelerden mi oluşuyor (sıra ve yazım farkı önemsiz)? */
+export function sameName(a: string, b: string): boolean {
+  const tokens = (s: string) => foldForComparison(s).split(' ').filter(Boolean).sort().join(' ');
+  const left = tokens(a);
+  return left.length > 0 && left === tokens(b);
+}

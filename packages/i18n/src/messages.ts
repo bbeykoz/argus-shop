@@ -10,6 +10,7 @@ export const NAMESPACES = [
   'auth',
   'email',
   'sms',
+  'kyc',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
