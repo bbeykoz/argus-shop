@@ -11,14 +11,17 @@ import { normalizeEmail } from './crypto/normalize.js';
 import { PiiCrypto } from './crypto/pii-crypto.service.js';
 import { DatabaseRouter } from './infra/database-router.js';
 import { InfraModule } from './infra/infra.module.js';
+import { ModerationRulesService } from './moderation/moderation-rules.service.js';
+import { ModerationModule } from './moderation/moderation.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { PlacesService } from './places/places.service.js';
 import type { StaffRole } from './staff/staff.guard.js';
 
 /**
  * Yönetim komutları (HTTP yok). Örnekler:
- *   node dist/cli.js seed [--market TR]          (katalog + adres birimleri)
+ *   node dist/cli.js seed [--market TR]          (katalog + adres birimleri + moderasyon kuralları)
  *   node dist/cli.js seed-catalog [--market TR]
+ *   node dist/cli.js seed-moderation [--market TR]
  *   node dist/cli.js seed-places [--market BG]
  *   node dist/cli.js grant-role --email a@b.c --role CATALOG_ADMIN --markets TR,BG
  *   node dist/cli.js revoke-roles --email a@b.c
@@ -30,7 +33,13 @@ class CliModule {
   static forRoot(env: Env): DynamicModule {
     return {
       module: CliModule,
-      imports: [ConfigModule.forRoot(env), InfraModule, CatalogModule, PlacesModule],
+      imports: [
+        ConfigModule.forRoot(env),
+        InfraModule,
+        CatalogModule,
+        PlacesModule,
+        ModerationModule,
+      ],
     };
   }
 }
@@ -60,6 +69,7 @@ function markets(value: string | undefined): Market[] {
 export interface CliDeps {
   readonly seeder: Pick<CatalogSeeder, 'seed'>;
   readonly places: Pick<PlacesService, 'import'>;
+  readonly moderation: Pick<ModerationRulesService, 'seed'>;
   readonly databases: Pick<DatabaseRouter, 'db'>;
   readonly pii: Pick<PiiCrypto, 'hash'>;
   readonly audit: Pick<AuditService, 'record'>;
@@ -73,17 +83,22 @@ export async function runCommand(
   args: Record<string, string>,
   deps: CliDeps,
 ): Promise<void> {
-  if (command === 'seed' || command === 'seed-catalog' || command === 'seed-places') {
+  const seeds = ['seed', 'seed-catalog', 'seed-places', 'seed-moderation'];
+  if (command !== undefined && seeds.includes(command)) {
     for (const market of markets(args.market)) {
-      if (command !== 'seed-places') {
+      if (command === 'seed' || command === 'seed-catalog') {
         const result = await deps.seeder.seed(market);
         deps.log(
           `${market}: +${result.categories} kategori, +${result.attributes} alan, +${result.options} seçenek`,
         );
       }
-      if (command !== 'seed-catalog') {
+      if (command === 'seed' || command === 'seed-places') {
         const result = await deps.places.import(market);
         deps.log(`${market}: +${result.created} adres birimi (toplam ${result.total})`);
+      }
+      if (command === 'seed' || command === 'seed-moderation') {
+        const created = await deps.moderation.seed(market);
+        deps.log(`${market}: +${created} moderasyon kuralı`);
       }
     }
     return;
@@ -122,7 +137,7 @@ export async function runCommand(
     throw new Error('Etkin kullanıcı bulunamadı.');
   }
   throw new Error(
-    `Bilinmeyen komut: ${command ?? ''} (seed | seed-catalog | seed-places | grant-role | revoke-roles)`,
+    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'grant-role', 'revoke-roles'].join(' | ')})`,
   );
 }
 
@@ -137,6 +152,7 @@ async function main(): Promise<void> {
     await runCommand(command, parseArgs(rest), {
       seeder: app.get(CatalogSeeder),
       places: app.get(PlacesService),
+      moderation: app.get(ModerationRulesService),
       databases: app.get(DatabaseRouter),
       pii: app.get(PiiCrypto),
       audit: app.get(AuditService),

@@ -68,6 +68,11 @@ export const AUDIT_ACTIONS = {
   staffRoleGranted: 'staff.role_granted',
   listingApproved: 'listing.approved',
   listingRejected: 'listing.rejected',
+  listingPhotoRemoved: 'listing.photo_removed',
+  moderationRuleCreated: 'moderation.rule_created',
+  moderationRuleUpdated: 'moderation.rule_updated',
+  moderationRuleDeleted: 'moderation.rule_deleted',
+  moderationRulesSeeded: 'moderation.rules_seeded',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

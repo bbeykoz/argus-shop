@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
 /**
- * Birim testleri için bellek içi Prisma benzeri veritabanı (katalog, personel, adres ve ilan
- * tabloları). Yalnızca servislerin kullandığı alt küme: eşitlik, `in`, `startsWith`, karşılaştırma,
- * `OR`, bileşik tekil anahtarlar, sıralama, imleçli sayfalama, `select`, `increment`,
- * `@updatedAt`, transaction geri alma. Üretim kodunda kullanılmaz.
+ * Birim testleri için bellek içi Prisma benzeri veritabanı (katalog, personel, adres, ilan ve
+ * moderasyon tabloları). Yalnızca servislerin kullandığı alt küme: eşitlik, `in`, `startsWith`,
+ * `contains`, karşılaştırma, `OR`, bileşik tekil anahtarlar, sıralama, imleçli sayfalama,
+ * `select`, `increment`, `@updatedAt`, transaction geri alma. Üretim kodunda kullanılmaz.
  */
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
@@ -77,7 +77,9 @@ const SPECS: Record<string, TableSpec> = {
       expiresAt: null,
       soldAt: null,
       renewCount: 0,
+      rejectCode: null,
       rejectReason: null,
+      openFlags: 0,
       createdAt: now(),
       updatedAt: now(),
     }),
@@ -106,9 +108,47 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['id']],
     defaults: () => ({ id: randomUUID(), actorId: null, reason: null, createdAt: now() }),
   },
+  listingFlag: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: randomUUID(),
+      field: null,
+      photoId: null,
+      ruleId: null,
+      relatedListingId: null,
+      excerpt: null,
+      resolution: null,
+      resolvedAt: null,
+      resolvedById: null,
+      createdAt: now(),
+    }),
+  },
+  moderationRule: {
+    uniques: [['id'], ['folded']],
+    touch: true,
+    defaults: () => ({
+      id: randomUUID(),
+      locale: null,
+      wholeWord: false,
+      active: true,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
 };
 
-const OPERATORS = new Set(['in', 'notIn', 'startsWith', 'not', 'equals', 'lt', 'lte', 'gt', 'gte']);
+const OPERATORS = new Set([
+  'in',
+  'notIn',
+  'startsWith',
+  'contains',
+  'not',
+  'equals',
+  'lt',
+  'lte',
+  'gt',
+  'gte',
+]);
 const isPlain = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
 const same = (a: unknown, b: unknown) =>
@@ -137,6 +177,7 @@ function matches(row: Row, where: Where | undefined): boolean {
           if (op === 'notIn') return !(arg as unknown[]).some((a) => same(a, value));
           if (op === 'startsWith')
             return typeof value === 'string' && value.startsWith(arg as string);
+          if (op === 'contains') return typeof value === 'string' && value.includes(arg as string);
           if (op === 'lt' || op === 'lte' || op === 'gt' || op === 'gte') {
             return compare(value, op, arg);
           }
@@ -334,6 +375,13 @@ class Table {
     return { count: rows.length };
   };
 
+  delete = async (args: { where: Where }) => {
+    const row = this.one(args.where);
+    if (!row) throw new Error(`${this.name}: kayıt yok`);
+    this.rows = this.rows.filter((r) => r !== row);
+    return clone(row);
+  };
+
   deleteMany = async (args: { where?: Where } = {}) => {
     const before = this.rows.length;
     this.rows = this.rows.filter((r) => !matches(r, args.where));
@@ -360,6 +408,8 @@ export class MemoryDb {
   readonly listingPriceChange: Table;
   readonly listingEvent: Table;
   readonly listingPhoto: Table;
+  readonly listingFlag: Table;
+  readonly moderationRule: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -377,6 +427,8 @@ export class MemoryDb {
     this.listingPriceChange = table('listingPriceChange');
     this.listingEvent = table('listingEvent');
     this.listingPhoto = table('listingPhoto');
+    this.listingFlag = table('listingFlag');
+    this.moderationRule = table('moderationRule');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -391,6 +443,8 @@ export class MemoryDb {
       this.listingPriceChange,
       this.listingEvent,
       this.listingPhoto,
+      this.listingFlag,
+      this.moderationRule,
     ];
   }
 

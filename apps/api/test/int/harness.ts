@@ -9,6 +9,7 @@ import { MailService, type OutgoingMail } from '../../src/mail/mail.service.js';
 import { StorageService } from '../../src/storage/storage.service.js';
 import { MemoryStorage } from '../memory-storage.js';
 import { intEnv } from './env.js';
+import { ModerationRulesService } from '../../src/moderation/moderation-rules.service.js';
 
 /** Gönderilen e-postaları yakalar (SMTP yerine). */
 export class CapturingMail {
@@ -79,8 +80,9 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
         await databases
           .db(market)
           .$executeRawUnsafe(
-            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest" CASCADE',
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest", "ModerationRule" CASCADE',
           );
+        app.get(ModerationRulesService).invalidate(market);
       }
       await (await redis.ready()).flushdb();
       mail.sent.length = 0;

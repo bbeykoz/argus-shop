@@ -14,13 +14,33 @@
     "tooManyDrafts": "You can have at most {max} drafts. Delete or publish some of them.",
     "renewNotYet": "A listing can be renewed {days} days before it expires.",
     "renewTooLate": "A listing that expired more than {days} days ago can't be renewed. Publish it again.",
-    "rejectReasonRequired": "Enter a reason for the rejection.",
     "photoTypeInvalid": "The photo must be JPEG, PNG or WebP.",
     "photoTooLarge": "The photo can be at most {max} MB.",
     "tooManyPhotos": "A listing can have at most {max} photos.",
     "photoMissing": "The photo was not uploaded. Try again.",
     "photoNotFound": "Photo not found.",
     "photosRequired": "{min, plural, one {Add at least # photo.} other {Add at least # photos.}}",
-    "photoOrderInvalid": "The order must include every photo of the listing once."
+    "photoOrderInvalid": "The order must include every photo of the listing once.",
+    "contactInfo": "{kind, select, phone {Phone number} iban {IBAN} email {Email address} link {Link} social {Social media account} other {Contact details}} can't be shared in a listing. Buyers reach you through Argus messages, and payment happens only on Argus.",
+    "prohibited": "The listing contains content that can't be sold on the platform ({reason, select, WEAPONS {weapons and ammunition} DRUGS {drugs} PRESCRIPTION_DRUGS {prescription medicine} FAKE_DOCUMENTS {fake documents} COUNTERFEIT {counterfeit goods} PROTECTED_ANIMALS {protected animals} ALCOHOL {alcoholic drinks} HUMAN_ORGANS {human organs and tissue} GAMBLING {gambling and betting} OTHER {other} other {prohibited content}}). Edit the text. If you think this is a mistake, contact support.",
+    "rejectNoteRequired": "Write a note to the seller when rejecting for another reason.",
+    "photosBelowMinimum": "The listing doesn't have enough photos left. It can't be approved; reject it."
+  },
+  "rejectReasons": {
+    "PROHIBITED_ITEM": "Item not allowed on the platform",
+    "CONTACT_INFO": "Contact details in the listing",
+    "MISLEADING": "Misleading or missing information",
+    "WRONG_CATEGORY": "Wrong category",
+    "DUPLICATE": "Duplicate listing",
+    "PHOTO_POLICY": "Photos don't follow the rules",
+    "PRICE": "Unrealistic price",
+    "OTHER": "Other"
+  },
+  "photoFailReasons": {
+    "unsupported_format": "File format not supported.",
+    "unreadable": "The image couldn't be read.",
+    "too_many_pixels": "The image is too large.",
+    "processing_error": "The photo couldn't be processed. Upload it again.",
+    "contact_info": "The photo contains contact details (phone, IBAN, email or link)."
   }
 }

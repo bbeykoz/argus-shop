@@ -6,8 +6,8 @@ import { testEnv } from '../test-env.js';
 import { PlacesService, placeId } from '../places/places.service.js';
 import type { UsersService } from '../users/users.service.js';
 import { PAGE_SIZE, ListingsService } from './listings.service.js';
-import { PhotoProcessor } from './photo-processor.service.js';
 import type { StorageService } from '../storage/storage.service.js';
+import { fakeOcr, moderationParts } from '../../test/moderation-helpers.js';
 
 const t = (tr: string, bg: string, en: string) => ({ tr, bg, en });
 const TREE: SeedCategory[] = [
@@ -31,6 +31,7 @@ const TREE: SeedCategory[] = [
             ],
           },
           { key: 'size', type: 'NUMBER', name: t('Boy', 'Размер', 'Size'), min: 10, max: 30 },
+          { key: 'model', type: 'TEXT', name: t('Model', 'Модел', 'Model'), maxLength: 60 },
         ],
       },
       { key: 'goods.other', name: t('Diğer', 'Други', 'Other') },
@@ -48,7 +49,8 @@ const rules = getMarketConfig('TR').listing;
 const PROVINCE = placeId('TR', '34');
 const DISTRICT = placeId('TR', '34-kadikoy');
 
-async function setup(mode: 'manual' | 'auto' = 'manual') {
+/** `market`: ortam değişkeni yok, market ayarı geçerli. */
+async function setup(mode: 'manual' | 'auto' | 'market' = 'manual') {
   const base = await seededCatalog(TREE);
   const { dbs, databases, catalog, audit } = base;
   await dbs.TR.place.createMany({
@@ -81,6 +83,14 @@ async function setup(mode: 'manual' | 'auto' = 'manual') {
     publicUrl: (key: string) => `http://media.test/${key}`,
     delete: vi.fn(async () => undefined),
   };
+  const parts = await moderationParts(
+    databases,
+    catalog,
+    audit,
+    testEnv({ LISTING_REVIEW_MODE: mode === 'market' ? undefined : mode }),
+    storage as unknown as StorageService,
+    { ocr: fakeOcr() },
+  );
   const service = new ListingsService(
     databases,
     catalog,
@@ -88,8 +98,8 @@ async function setup(mode: 'manual' | 'auto' = 'manual') {
     users as unknown as UsersService,
     audit,
     storage as unknown as StorageService,
-    new PhotoProcessor(databases, storage as unknown as StorageService),
-    testEnv({ LISTING_REVIEW_MODE: mode }),
+    parts.processor,
+    parts.moderation,
   );
   const category = async (key: string) =>
     ((await dbs.TR.category.findUnique({ where: { key } })) as { id: string }).id;
@@ -130,6 +140,7 @@ async function setup(mode: 'manual' | 'auto' = 'manual') {
     service,
     users,
     storage,
+    parts,
     category,
     bike,
     complete,
@@ -319,21 +330,34 @@ describe('ListingsService: yayınlama ve inceleme', () => {
     );
   });
 
-  it('red gerekçesi zorunlu; reddedilen ilan düzeltilip yeniden gönderilir', async () => {
+  it('ret: hazır neden ve not; "diğer" nedeninde not zorunlu; düzeltilip yeniden gönderilir', async () => {
     const { service, published, listing, dbs } = await setup('manual');
     const id = await published();
-    expect((await rejection(service.reject('TR', id, ' \u0007 ', STAFF, meta))).key).toBe(
-      'listing.errors.rejectReasonRequired',
+    const noNote = await rejection(
+      service.reject('TR', id, { code: 'OTHER', note: ' \u0007 ' }, STAFF, meta),
     );
-    await service.reject('TR', id, 'Fotoğraf  yok', STAFF, meta);
-    expect(await listing(id)).toMatchObject({ status: 'REJECTED', rejectReason: 'Fotoğraf yok' });
+    expect(noNote.key).toBe('listing.errors.rejectNoteRequired');
+    expect(noNote.details.fields).toEqual([{ field: 'note', code: 'too_small' }]);
+    await service.reject('TR', id, { code: 'OTHER', note: 'Fotoğraf  yok' }, STAFF, meta);
+    expect(await listing(id)).toMatchObject({
+      status: 'REJECTED',
+      rejectCode: 'OTHER',
+      rejectReason: 'Fotoğraf yok',
+    });
     expect(await dbs.TR.listingEvent.findFirst({ where: { toStatus: 'REJECTED' } })).toMatchObject({
-      reason: 'Fotoğraf yok',
+      reason: 'OTHER: Fotoğraf yok',
       actorId: OTHER_ID,
     });
+    expect(
+      await dbs.TR.auditLog.findFirst({ where: { action: 'listing.rejected' } }),
+    ).toMatchObject({ metadata: { code: 'OTHER', actorMarket: 'BG' } });
     await service.update(ME, id, { description: 'Fotoğraflar eklendi, bakımları yapıldı.' });
     await service.transition(ME, id, 'publish');
-    expect(await listing(id)).toMatchObject({ status: 'PENDING_REVIEW', rejectReason: null });
+    expect(await listing(id)).toMatchObject({
+      status: 'PENDING_REVIEW',
+      rejectCode: null,
+      rejectReason: null,
+    });
     const missing = await rejection(
       service.approve('TR', '0193a5b2-7c1e-7f00-8a00-000000000000', STAFF, meta),
     );
@@ -626,5 +650,167 @@ describe('ListingsService: fotoğraflar', () => {
       `public/listings/tr/${id}/p0-800.webp`,
       `uploads/listings/tr/${id}/u1`,
     ]);
+  });
+});
+
+describe('ListingsService: otomatik moderasyon (ADR-0014)', () => {
+  /** Fotoğraflı, tam taslak (yayınlanmamış). */
+  const draft = async (
+    ctx: Awaited<ReturnType<typeof setup>>,
+    extra: Record<string, unknown> = {},
+  ) => {
+    const { id } = await ctx.service.create(ME, 'tr', { ...ctx.complete, ...extra });
+    await ctx.photo(id);
+    return id;
+  };
+
+  it('inceleme modu market ayarından; ortam değişkeni geçersiz kılar', async () => {
+    const ctx = await setup('market');
+    expect(ctx.parts.moderation.reviewMode('TR')).toBe(rules.reviewMode);
+    expect(ctx.parts.moderation.reviewMode('BG')).toBe(getMarketConfig('BG').listing.reviewMode);
+    expect((await setup('manual')).parts.moderation.reviewMode('TR')).toBe('manual');
+  });
+
+  it('iletişim bilgisi yayını engeller: alan ve tür belirtilir', async () => {
+    const ctx = await setup('auto');
+    const id = await draft(ctx, {
+      description: 'Bakımlı bisiklet, detay için 0532 123 45 67 numarasını arayın.',
+    });
+    const error = await rejection(ctx.service.transition(ME, id, 'publish'));
+    expect(error.key).toBe('listing.errors.contactInfo');
+    expect(error.details.values).toEqual({ kind: 'phone' });
+    expect(error.details.fields).toEqual([{ field: 'description', code: 'contact_info' }]);
+    expect(await ctx.listing(id)).toMatchObject({ status: 'DRAFT' });
+  });
+
+  it('yasaklı ifade engeller; eşleşen ifade söylenmez; metin alanları da taranır', async () => {
+    const ctx = await setup('auto');
+    const id = await draft(ctx, { attributes: { brand: 'trek', size: 18, model: 'K0kain 3000' } });
+    const error = await rejection(ctx.service.transition(ME, id, 'publish'));
+    expect(error.key).toBe('listing.errors.prohibited');
+    expect(error.details.values).toEqual({ reason: 'DRUGS' });
+    expect(error.details.fields).toEqual([{ field: 'attributes.model', code: 'prohibited' }]);
+    expect(JSON.stringify(error.details)).not.toMatch(/kokain/i);
+  });
+
+  it('şüpheli ifade: ilan işaretlenip incelemeye düşer; kuyrukta önce gelir', async () => {
+    const ctx = await setup('auto');
+    const clean = await draft(ctx);
+    await ctx.service.update(ME, clean, {});
+    const flagged = await draft(ctx, { title: 'Trek bisiklet ve boya tabancası' });
+    expect(await ctx.service.transition(ME, flagged, 'publish')).toEqual({
+      status: 'PENDING_REVIEW',
+    });
+    expect(await ctx.service.transition(ME, clean, 'publish')).toEqual({ status: 'ACTIVE' });
+    expect(await ctx.listing(flagged)).toMatchObject({ openFlags: 1, publishedAt: null });
+    expect(await ctx.dbs.TR.listingFlag.findMany({ where: { listingId: flagged } })).toEqual([
+      expect.objectContaining({
+        source: 'TEXT',
+        code: 'WEAPONS',
+        field: 'title',
+        excerpt: 'trek bisiklet ve boya tabancasi',
+        resolvedAt: null,
+      }),
+    ]);
+
+    // Elle gönderilmiş (işaretsiz) bir ilan da kuyrukta: işaretli olan önce.
+    const other = await draft(ctx);
+    await shift(ctx.dbs.TR.listing, other, { status: 'PENDING_REVIEW' });
+    const queue = await ctx.service.reviewQueue('TR');
+    expect(queue.items.map((i) => [i.id, i.openFlags])).toEqual([
+      [flagged, 1],
+      [other, 0],
+    ]);
+    expect(queue.items[0]?.flags).toEqual([{ source: 'TEXT', code: 'WEAPONS' }]);
+    expect(queue.items[0]?.sellerId).toBe(USER_ID);
+    expect((await ctx.service.reviewQueue('TR', { flagged: true })).items).toHaveLength(1);
+    expect((await ctx.service.reviewQueue('TR', { flagged: false })).items[0]?.id).toBe(other);
+  });
+
+  it('onay işaretleri çözer; onaylanan eşleşme aynı alanda yeniden açılmaz', async () => {
+    const ctx = await setup('auto');
+    const id = await draft(ctx, { description: 'Replika değil, faturalı orijinal bisiklet.' });
+    await ctx.service.transition(ME, id, 'publish');
+    await ctx.service.approve('TR', id, STAFF, meta);
+    expect(await ctx.listing(id)).toMatchObject({ status: 'ACTIVE', openFlags: 0 });
+    expect(await ctx.dbs.TR.listingFlag.findFirst({ where: { listingId: id } })).toMatchObject({
+      resolution: 'APPROVED',
+      resolvedById: OTHER_ID,
+    });
+
+    // Aynı eşleşme kalan düzenleme yayında kalır; yeni şüpheli ifade incelemeye düşürür.
+    await ctx.service.update(ME, id, {
+      description: 'Replika değil, faturalı orijinal bisiklet. Kask hediye.',
+    });
+    expect(await ctx.listing(id)).toMatchObject({ status: 'ACTIVE', openFlags: 0 });
+    expect(await ctx.service.update(ME, id, { title: 'Trek bisiklet, tabanca hediye' })).toEqual({
+      status: 'PENDING_REVIEW',
+    });
+    expect(await ctx.listing(id)).toMatchObject({ openFlags: 1 });
+    // Fiyat değişikliği taranmaz ve incelemeye düşürmez.
+    await ctx.service.approve('TR', id, STAFF, meta);
+    expect(await ctx.service.update(ME, id, { priceMinor: 1_100_000 })).toEqual({
+      status: 'ACTIVE',
+    });
+  });
+
+  it('yayındaki ilanın düzenlemesi de taranır ve engellenebilir', async () => {
+    const ctx = await setup('auto');
+    const id = await draft(ctx);
+    await ctx.service.transition(ME, id, 'publish');
+    const error = await rejection(
+      ctx.service.update(ME, id, { neighborhood: 'Moda, www.ucuzbisiklet.com' }),
+    );
+    expect(error.key).toBe('listing.errors.contactInfo');
+    expect(error.details.values).toEqual({ kind: 'link' });
+    expect(await ctx.listing(id)).toMatchObject({ status: 'ACTIVE', neighborhood: null });
+  });
+
+  it('reddedilen ilan otomatik modda da yeniden incelemeye düşer; ret işaretleri çözer', async () => {
+    const ctx = await setup('auto');
+    const id = await draft(ctx, { title: 'Trek bisiklet, replika sele' });
+    await ctx.service.transition(ME, id, 'publish');
+    await ctx.service.reject('TR', id, { code: 'MISLEADING' }, STAFF, meta);
+    expect(await ctx.listing(id)).toMatchObject({
+      status: 'REJECTED',
+      rejectCode: 'MISLEADING',
+      rejectReason: null,
+      openFlags: 0,
+    });
+    expect(await ctx.dbs.TR.listingFlag.findFirst({ where: { listingId: id } })).toMatchObject({
+      resolution: 'REJECTED',
+    });
+    await ctx.service.update(ME, id, { title: 'Trek dağ bisikleti, orijinal sele' });
+    expect(await ctx.service.transition(ME, id, 'publish')).toEqual({ status: 'PENDING_REVIEW' });
+    // Reddedilen eşleşme metinde kalsaydı yeniden açılırdı.
+    expect(await ctx.listing(id)).toMatchObject({ openFlags: 0 });
+  });
+
+  it('onay, en az fotoğrafın altına inen ilanı kabul etmez', async () => {
+    const ctx = await setup('manual');
+    const id = await ctx.published();
+    await ctx.dbs.TR.listingPhoto.deleteMany({ where: { listingId: id } });
+    expect((await rejection(ctx.service.approve('TR', id, STAFF, meta))).key).toBe(
+      'listing.errors.photosBelowMinimum',
+    );
+  });
+
+  it('moderatör görünümü: bütün fotoğraflar, işaretler ve geçmiş', async () => {
+    const ctx = await setup('auto');
+    const id = await draft(ctx, { title: 'Trek bisiklet ve boya tabancası' });
+    await ctx.photo(id, 1, 'FAILED');
+    await ctx.service.transition(ME, id, 'publish');
+    const view = await ctx.service.moderationView('TR', id);
+    expect(view.photos.map((p) => p.status)).toEqual(['READY', 'FAILED']);
+    expect(view.flags).toEqual([
+      expect.objectContaining({
+        source: 'TEXT',
+        code: 'WEAPONS',
+        field: 'title',
+        resolution: null,
+      }),
+    ]);
+    expect(view.events.map((e) => e.toStatus).sort()).toEqual(['DRAFT', 'PENDING_REVIEW']);
+    expect(view).toMatchObject({ sellerId: USER_ID, openFlags: 1, rejectCode: null });
   });
 });

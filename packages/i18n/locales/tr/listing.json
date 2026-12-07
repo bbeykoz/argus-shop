@@ -14,13 +14,33 @@
     "tooManyDrafts": "En fazla {max} taslak ilanınız olabilir. Eskilerini silin veya yayınlayın.",
     "renewNotYet": "İlan, süresinin bitmesine {days} gün kala yenilenebilir.",
     "renewTooLate": "Süresi {days} günden daha önce dolan ilan yenilenemez. Yeniden yayınlayın.",
-    "rejectReasonRequired": "Ret nedeni yazın.",
     "photoTypeInvalid": "Fotoğraf JPEG, PNG veya WebP olmalı.",
     "photoTooLarge": "Fotoğraf en fazla {max} MB olabilir.",
     "tooManyPhotos": "Bir ilanda en fazla {max} fotoğraf olabilir.",
     "photoMissing": "Fotoğraf yüklenmemiş. Yeniden deneyin.",
     "photoNotFound": "Fotoğraf bulunamadı.",
     "photosRequired": "{min, plural, one {En az # fotoğraf ekleyin.} other {En az # fotoğraf ekleyin.}}",
-    "photoOrderInvalid": "Sıralama, ilanın bütün fotoğraflarını bir kez içermeli."
+    "photoOrderInvalid": "Sıralama, ilanın bütün fotoğraflarını bir kez içermeli.",
+    "contactInfo": "{kind, select, phone {Telefon numarası} iban {IBAN} email {E-posta adresi} link {Bağlantı} social {Sosyal medya hesabı} other {İletişim bilgisi}} ilanda paylaşılamaz. Alıcılar size Argus mesajlarıyla ulaşır; ödeme yalnızca Argus'ta yapılır.",
+    "prohibited": "İlan, platformda satışı yasak bir içerik barındırıyor ({reason, select, WEAPONS {silah ve mühimmat} DRUGS {uyuşturucu} PRESCRIPTION_DRUGS {reçeteli ilaç} FAKE_DOCUMENTS {sahte belge} COUNTERFEIT {taklit ürün} PROTECTED_ANIMALS {koruma altındaki hayvanlar} ALCOHOL {alkollü içki} HUMAN_ORGANS {i̇nsan organı ve doku} GAMBLING {kumar ve bahis} OTHER {diğer} other {yasaklı içerik}}). Metni düzeltin. Bir yanlışlık olduğunu düşünüyorsanız destekle iletişime geçin.",
+    "rejectNoteRequired": "Diğer nedeniyle reddederken satıcıya bir not yazın.",
+    "photosBelowMinimum": "İlanda yeterli fotoğraf kalmadı. Onaylanamaz; reddedin."
+  },
+  "rejectReasons": {
+    "PROHIBITED_ITEM": "Platformda satışı yasak ürün",
+    "CONTACT_INFO": "İlanda iletişim bilgisi var",
+    "MISLEADING": "Yanıltıcı veya eksik bilgi",
+    "WRONG_CATEGORY": "Yanlış kategori",
+    "DUPLICATE": "Kopya ilan",
+    "PHOTO_POLICY": "Fotoğraflar kurallara uygun değil",
+    "PRICE": "Gerçekçi olmayan fiyat",
+    "OTHER": "Diğer"
+  },
+  "photoFailReasons": {
+    "unsupported_format": "Dosya biçimi desteklenmiyor.",
+    "unreadable": "Görsel okunamadı.",
+    "too_many_pixels": "Görsel çok büyük.",
+    "processing_error": "Fotoğraf işlenemedi. Yeniden yükleyin.",
+    "contact_info": "Fotoğrafta iletişim bilgisi var (telefon, IBAN, e-posta veya bağlantı)."
   }
 }

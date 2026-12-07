@@ -1,3 +1,4 @@
+import { generate } from 'otplib';
 import request from 'supertest';
 import type { Harness } from './harness.js';
 
@@ -51,4 +52,38 @@ export async function withPhone(
     .send({ code: h.mail.lastSmsCode(phone) })
     .expect(204);
   return session;
+}
+
+/**
+ * Personel oturumu: kayıt (TR), TOTP, rol ve ikinci adımlı giriş. Yönetim uçları 2FA ister.
+ */
+export async function staffSession(
+  h: Harness,
+  email: string,
+  roles: readonly ('MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN')[],
+  markets: readonly ('TR' | 'BG')[],
+): Promise<string> {
+  const http = () => request(h.app.getHttpServer());
+  const plain = await signedUp(h, 'tr.localhost', email);
+  const auth = { Authorization: `Bearer ${plain.accessToken}` };
+  const setup = await http().post('/v1/me/2fa/totp/setup').set(auth).expect(200);
+  const enabled = await http()
+    .post('/v1/me/2fa/totp/enable')
+    .set(auth)
+    .send({ code: await generate({ secret: setup.body.secret }) })
+    .expect(200);
+  await h.databases.db('TR').user.update({
+    where: { id: plain.user.id.replace(/^[a-z]{2}_/, '') },
+    data: { staffRoles: [...roles], staffMarkets: [...markets] },
+  });
+  const first = await http()
+    .post('/v1/auth/login')
+    .set('Host', 'tr.localhost')
+    .send({ email, password: PASSWORD })
+    .expect(200);
+  const second = await http()
+    .post('/v1/auth/login/mfa')
+    .send({ mfaToken: first.body.mfaToken, code: enabled.body.recoveryCodes[0] })
+    .expect(200);
+  return second.body.accessToken as string;
 }

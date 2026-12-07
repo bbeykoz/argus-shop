@@ -1,0 +1,31 @@
+{
+  "reasons": {
+    "WEAPONS": "Weapons and ammunition",
+    "DRUGS": "Drugs",
+    "PRESCRIPTION_DRUGS": "Prescription medicine",
+    "FAKE_DOCUMENTS": "Fake documents",
+    "COUNTERFEIT": "Counterfeit goods",
+    "PROTECTED_ANIMALS": "Protected animals",
+    "ALCOHOL": "Alcoholic drinks",
+    "HUMAN_ORGANS": "Human organs and tissue",
+    "GAMBLING": "Gambling and betting",
+    "OTHER": "Other"
+  },
+  "contactKinds": {
+    "phone": "Phone number",
+    "iban": "IBAN",
+    "email": "Email address",
+    "link": "Link",
+    "social": "Social media account"
+  },
+  "flagSources": {
+    "TEXT": "Listing text",
+    "PHOTO_TEXT": "Text in a photo",
+    "DUPLICATE_PHOTO": "Copy of a photo from another listing"
+  },
+  "errors": {
+    "ruleNotFound": "Rule not found.",
+    "ruleExists": "This rule already exists.",
+    "termTooShort": "The first word of the rule must have at least 2 letters."
+  }
+}

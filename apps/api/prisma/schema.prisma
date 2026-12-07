@@ -496,44 +496,63 @@ enum DeliveryOption {
 
 /// İlan. Alan değerleri kategorinin şemasıyla doğrulanır (ADR-0011); konum yalnızca yaklaşık.
 model Listing {
-  id             String           @id @default(uuid(7)) @db.Uuid
-  sellerId       String           @db.Uuid
-  seller         User             @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-  categoryId     String           @db.Uuid
-  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  status         ListingStatus    @default(DRAFT)
-  title          String           @db.VarChar(100)
-  description    String           @db.VarChar(5000)
+  id             String             @id @default(uuid(7)) @db.Uuid
+  sellerId       String             @db.Uuid
+  seller         User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  categoryId     String             @db.Uuid
+  category       Category           @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  status         ListingStatus      @default(DRAFT)
+  title          String             @db.VarChar(100)
+  description    String             @db.VarChar(5000)
   /// İlanın yazıldığı dil (diğer dillerde "çeviriyi göster", Faz 4)
   originalLocale Locale
-  attributes     Json             @default("{}")
+  attributes     Json               @default("{}")
   /// Tam sayı kuruş/cent; iş ilanında boş olabilir
   priceMinor     BigInt?
-  currency       String           @db.Char(3)
-  negotiable     Boolean          @default(false)
-  swap           Boolean          @default(false)
-  delivery       DeliveryOption[] @default([])
+  currency       String             @db.Char(3)
+  negotiable     Boolean            @default(false)
+  swap           Boolean            @default(false)
+  delivery       DeliveryOption[]   @default([])
   /// Satıcı "Güvenli Öde" ile satmak istiyor (ödeme akışı Faz 5)
-  safePayment    Boolean          @default(false)
-  placeId        String?          @db.Uuid
-  place          Place?           @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  safePayment    Boolean            @default(false)
+  placeId        String?            @db.Uuid
+  place          Place?             @relation(fields: [placeId], references: [id], onDelete: Restrict)
   /// Mahalle / квартал: serbest metin (lisanslı mahalle verisi gelene kadar)
-  neighborhood   String?          @db.VarChar(100)
+  neighborhood   String?            @db.VarChar(100)
   publishedAt    DateTime?
   expiresAt      DateTime?
   soldAt         DateTime?
-  renewCount     Int              @default(0)
-  rejectReason   String?          @db.VarChar(500)
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  renewCount     Int                @default(0)
+  /// Reddetme nedeni (moderatörün seçtiği kod)
+  rejectCode     ListingRejectCode?
+  /// Moderatörün satıcıya notu (OTHER kodunda zorunlu)
+  rejectReason   String?            @db.VarChar(500)
+  /// Çözülmemiş moderasyon işareti sayısı (kuyruk sırası; `ListingFlag` ile aynı işlemde güncellenir)
+  openFlags      Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   priceChanges ListingPriceChange[]
   events       ListingEvent[]
   photos       ListingPhoto[]
+  flags        ListingFlag[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
   @@index([status, expiresAt])
+  @@index([status, openFlags, updatedAt])
+}
+
+/// Moderatörün ilanı reddetme nedeni (satıcıya çevirisiyle gösterilir).
+enum ListingRejectCode {
+  PROHIBITED_ITEM
+  CONTACT_INFO
+  MISLEADING
+  WRONG_CATEGORY
+  DUPLICATE
+  PHOTO_POLICY
+  PRICE
+  OTHER
 }
 
 enum PhotoStatus {
@@ -591,4 +610,84 @@ model ListingEvent {
   createdAt  DateTime       @default(now())
 
   @@index([listingId, createdAt])
+}
+
+// --- Moderasyon (Faz 2d, ADR-0014) ------------------------------------------------------------
+
+enum ModerationAction {
+  /// Yayın engellenir (kullanıcı hatayı görür)
+  BLOCK
+  /// İlan moderatör incelemesine düşer
+  REVIEW
+}
+
+enum ModerationReason {
+  WEAPONS
+  DRUGS
+  PRESCRIPTION_DRUGS
+  FAKE_DOCUMENTS
+  COUNTERFEIT
+  PROTECTED_ANIMALS
+  ALCOHOL
+  HUMAN_ORGANS
+  GAMBLING
+  OTHER
+}
+
+/// Yasaklı veya şüpheli içerik kuralı. Market veritabanındadır: listeler market bazlı ayarlanır.
+model ModerationRule {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  term      String           @db.VarChar(100)
+  /// Katlanmış biçim (eşleştirmedeki normalleştirme); aynı kural iki kez girilemez
+  folded    String           @unique @db.VarChar(200)
+  /// Terimin dili (Türkçe I/İ kuralı); marka adları gibi ortak terimlerde boş
+  locale    Locale?
+  /// Kelimeler tam eşleşir (varsayılan: kelime başı, ekleri de yakalar)
+  wholeWord Boolean          @default(false)
+  action    ModerationAction
+  reason    ModerationReason
+  active    Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([active])
+}
+
+enum ListingFlagSource {
+  /// İlan metni (başlık, açıklama, mahalle, metin alanları)
+  TEXT
+  /// Fotoğraftaki yazı (OCR)
+  PHOTO_TEXT
+  /// Başka satıcının ilanındaki fotoğrafın kopyası
+  DUPLICATE_PHOTO
+}
+
+/// Otomatik moderasyonun işareti: ilan incelemeye düşer, moderatör onaylayınca veya reddedince
+/// çözülür. Çözülmüş işaretler geçmiş olarak kalır.
+model ListingFlag {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  listingId        String            @db.Uuid
+  listing          Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  source           ListingFlagSource
+  /// Kural nedeni (ModerationReason) veya DUPLICATE
+  code             String            @db.VarChar(50)
+  field            String?           @db.VarChar(100)
+  photoId          String?           @db.Uuid
+  ruleId           String?           @db.Uuid
+  /// Kopya fotoğrafın bulunduğu diğer ilan
+  relatedListingId String?           @db.Uuid
+  /// Katlanmış metinden kısa alıntı (moderatör için)
+  excerpt          String?           @db.VarChar(300)
+  /// Moderatörün kararı: onaylanan işaret aynı içerik için yeniden açılmaz, reddedilen açılır
+  resolution       FlagResolution?
+  resolvedAt       DateTime?
+  resolvedById     String?           @db.Uuid
+  createdAt        DateTime          @default(now())
+
+  @@index([listingId, resolvedAt])
+}
+
+enum FlagResolution {
+  APPROVED
+  REJECTED
 }

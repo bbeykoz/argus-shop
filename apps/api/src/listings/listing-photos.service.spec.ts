@@ -1,13 +1,13 @@
 import { getMarketConfig } from '@argus/config';
 import sharp from 'sharp';
 import { seededCatalog } from '../../test/catalog-helpers.js';
-import { OTHER_ID, USER_ID, authFor, rejection } from '../../test/kyc-helpers.js';
+import { OTHER_ID, USER_ID, authFor, meta, rejection } from '../../test/kyc-helpers.js';
 import { MemoryStorage } from '../../test/memory-storage.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { testEnv } from '../test-env.js';
 import { ListingPhotosService, minPhotos } from './listing-photos.service.js';
-import { PhotoProcessor } from './photo-processor.service.js';
 import type { PhotoQueue } from './photo.queue.js';
+import { fakeDuplicates, fakeOcr, moderationParts } from '../../test/moderation-helpers.js';
 
 const ME = authFor('TR');
 const OTHER = { ...ME, userId: OTHER_ID };
@@ -21,9 +21,18 @@ async function jpeg(width = 1200, height = 900) {
 }
 
 async function setup(mode: 'manual' | 'auto' = 'manual', status = 'DRAFT') {
-  const { dbs, databases, catalog } = await seededCatalog();
+  const { dbs, databases, catalog, audit } = await seededCatalog();
   const storage = new MemoryStorage();
-  const processor = new PhotoProcessor(databases, storage as unknown as StorageService);
+  const ocr = fakeOcr();
+  const duplicates = fakeDuplicates();
+  const { processor, moderation } = await moderationParts(
+    databases,
+    catalog,
+    audit,
+    testEnv({ LISTING_REVIEW_MODE: mode }),
+    storage as unknown as StorageService,
+    { ocr, duplicates },
+  );
   const queue = { enqueue: vi.fn(async () => undefined) };
   const service = new ListingPhotosService(
     databases,
@@ -31,7 +40,8 @@ async function setup(mode: 'manual' | 'auto' = 'manual', status = 'DRAFT') {
     catalog,
     processor,
     queue as unknown as PhotoQueue,
-    testEnv({ LISTING_REVIEW_MODE: mode }),
+    moderation,
+    audit,
   );
   const cars = (await dbs.TR.category.findUnique({ where: { key: 'vehicles.cars' } })) as {
     id: string;
@@ -56,7 +66,7 @@ async function setup(mode: 'manual' | 'auto' = 'manual', status = 'DRAFT') {
   };
   const row = async (id: string) =>
     (await dbs.TR.listingPhoto.findUnique({ where: { id } })) as Record<string, unknown>;
-  return { dbs, storage, processor, queue, service, listing, upload, row };
+  return { dbs, storage, processor, queue, service, listing, upload, row, ocr, duplicates };
 }
 
 describe('ListingPhotosService', () => {
@@ -279,5 +289,137 @@ describe('ListingPhotosService', () => {
     });
     expect(await service.requeueStuck('TR')).toBe(1);
     expect(queue.enqueue).toHaveBeenCalledWith('TR', photo.id);
+  });
+});
+
+describe('fotoğraf moderasyonu (ADR-0014)', () => {
+  const RELATED = '0193a5b2-7c1e-7f00-8a00-0000000000aa';
+  const STAFF = { ...authFor('BG'), userId: OTHER_ID };
+  const flags = (ctx: Awaited<ReturnType<typeof setup>>) =>
+    ctx.dbs.TR.listingFlag.findMany({ where: { listingId: ctx.listing.id } });
+  const listingRow = (ctx: Awaited<ReturnType<typeof setup>>) =>
+    ctx.dbs.TR.listing.findUnique({ where: { id: ctx.listing.id } });
+
+  it('fotoğrafta telefon, IBAN veya e-posta: fotoğraf reddedilir, hiçbir dosya yayımlanmaz', async () => {
+    const ctx = await setup('auto');
+    ctx.ocr.text = 'Satılık\nTel: 0532 123 45 67';
+    const { photo } = await ctx.upload();
+    await expect(ctx.processor.process('TR', photo.id)).resolves.toBe('rejected');
+    expect(await ctx.row(photo.id)).toMatchObject({
+      status: 'FAILED',
+      failReason: 'contact_info',
+      uploadKey: null,
+    });
+    expect([...ctx.storage.objects.keys()]).toEqual([]);
+    expect(await flags(ctx)).toEqual([]);
+    expect(ctx.duplicates.find).not.toHaveBeenCalled();
+  });
+
+  it('şüpheli yazı: yayındaki ilan otomatik modda incelemeye düşer', async () => {
+    const ctx = await setup('auto', 'ACTIVE');
+    ctx.ocr.text = 'Temiz replika saat';
+    const { photo, status } = await ctx.upload();
+    expect(status).toBe('ACTIVE');
+    await expect(ctx.processor.process('TR', photo.id)).resolves.toBe('ready');
+    expect(await flags(ctx)).toEqual([
+      expect.objectContaining({
+        source: 'PHOTO_TEXT',
+        code: 'COUNTERFEIT',
+        photoId: photo.id,
+        excerpt: 'temiz replika saat',
+      }),
+    ]);
+    expect(await listingRow(ctx)).toMatchObject({ status: 'PENDING_REVIEW', openFlags: 1 });
+    expect(
+      await ctx.dbs.TR.listingEvent.findFirst({ where: { listingId: ctx.listing.id } }),
+    ).toMatchObject({
+      fromStatus: 'ACTIVE',
+      toStatus: 'PENDING_REVIEW',
+      actorId: null,
+      reason: 'auto_moderation',
+    });
+  });
+
+  it('bağlantı ve kopya fotoğraf yalnızca işaretlenir; taslak taslak kalır', async () => {
+    const ctx = await setup('auto');
+    ctx.ocr.text = 'www.marka.com';
+    ctx.duplicates.find.mockResolvedValueOnce([RELATED]);
+    const { photo } = await ctx.upload();
+    await expect(ctx.processor.process('TR', photo.id)).resolves.toBe('ready');
+    const ready = await ctx.row(photo.id);
+    expect(ctx.duplicates.find).toHaveBeenCalledWith(
+      'TR',
+      { id: photo.id, dHash: ready.dHash },
+      USER_ID,
+    );
+    const found = await flags(ctx);
+    expect(found.map((f) => [f.source, f.code, f.relatedListingId]).sort()).toEqual([
+      ['DUPLICATE_PHOTO', 'DUPLICATE', RELATED],
+      ['PHOTO_TEXT', 'CONTACT_LINK', null],
+    ]);
+    expect(await listingRow(ctx)).toMatchObject({ status: 'DRAFT', openFlags: 2 });
+
+    // Fotoğraf silinince açık işaretleri de kalkar.
+    await ctx.service.remove(ME, ctx.listing.id, photo.id);
+    expect(await flags(ctx)).toEqual([]);
+    expect(await listingRow(ctx)).toMatchObject({ openFlags: 0 });
+  });
+
+  it('elle modda işaret durumu değiştirmez (kayıt zaten incelemeye düşürdü)', async () => {
+    const ctx = await setup('manual', 'ACTIVE');
+    ctx.ocr.text = 'replika';
+    const { photo, status } = await ctx.upload();
+    expect(status).toBe('PENDING_REVIEW');
+    await ctx.processor.process('TR', photo.id);
+    expect(await listingRow(ctx)).toMatchObject({ status: 'PENDING_REVIEW', openFlags: 1 });
+    expect(await ctx.dbs.TR.listingEvent.count({ where: { listingId: ctx.listing.id } })).toBe(1);
+  });
+
+  it('işlenirken silinen fotoğrafın işaretleri yazılmaz', async () => {
+    const ctx = await setup('auto');
+    ctx.ocr.text = 'replika';
+    const { photo } = await ctx.upload();
+    ctx.ocr.read.mockImplementationOnce(async () => {
+      await ctx.dbs.TR.listingPhoto.deleteMany({ where: { id: photo.id } });
+      return 'replika';
+    });
+    await expect(ctx.processor.process('TR', photo.id)).resolves.toBe('skipped');
+    expect(await flags(ctx)).toEqual([]);
+  });
+
+  it('moderatör incelemedeki ilandan fotoğraf kaldırır: dosyalar, işaretler, denetim kaydı', async () => {
+    const ctx = await setup('auto', 'PENDING_REVIEW');
+    ctx.ocr.text = 'replika';
+    const { photo } = await ctx.upload();
+    await ctx.processor.process('TR', photo.id);
+    expect(await listingRow(ctx)).toMatchObject({ openFlags: 1 });
+
+    const bad = '0193a5b2-7c1e-7f00-8a00-000000000000';
+    expect(
+      (await rejection(ctx.service.removeByModerator('TR', bad, photo.id, STAFF, meta))).key,
+    ).toBe('listing.errors.notFound');
+    expect(
+      (await rejection(ctx.service.removeByModerator('TR', ctx.listing.id, bad, STAFF, meta))).key,
+    ).toBe('listing.errors.photoNotFound');
+    await ctx.service.removeByModerator('TR', ctx.listing.id, photo.id, STAFF, meta);
+    expect(await ctx.row(photo.id)).toBeNull();
+    expect([...ctx.storage.objects.keys()]).toEqual([]);
+    expect(await listingRow(ctx)).toMatchObject({ openFlags: 0 });
+    expect(
+      await ctx.dbs.TR.auditLog.findFirst({ where: { action: 'listing.photo_removed' } }),
+    ).toMatchObject({
+      actorId: OTHER_ID,
+      targetId: ctx.listing.id,
+      metadata: { photoId: photo.id, actorMarket: 'BG' },
+    });
+  });
+
+  it('moderatör yalnızca incelemedeki ilandan fotoğraf kaldırır', async () => {
+    const ctx = await setup('auto', 'ACTIVE');
+    const { photo } = await ctx.upload();
+    expect(
+      (await rejection(ctx.service.removeByModerator('TR', ctx.listing.id, photo.id, STAFF, meta)))
+        .key,
+    ).toBe('listing.errors.invalidTransition');
   });
 });

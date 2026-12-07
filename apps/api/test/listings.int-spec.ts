@@ -1,4 +1,3 @@
-import { generate } from 'otplib';
 import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
@@ -6,7 +5,7 @@ import { ListingsService } from '../src/listings/listings.service.js';
 import { PhotoProcessor } from '../src/listings/photo-processor.service.js';
 import sharp from 'sharp';
 import { PlacesService, placeId } from '../src/places/places.service.js';
-import { PASSWORD, signedUp, withPhone } from './int/flows.js';
+import { signedUp, staffSession, withPhone } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -26,7 +25,6 @@ const SOFIA = placeId('BG', '68134');
 let h: Harness;
 const http = () => request(h.app.getHttpServer());
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
-const uuid = (publicId: string) => publicId.replace(/^[a-z]{2}_/, '');
 
 beforeAll(async () => {
   h = await createHarness({ LISTING_REVIEW_MODE: 'manual' });
@@ -98,33 +96,9 @@ async function addPhoto(host: string, auth: Record<string, string>, listingId: s
   return registered.body as { photo: { id: string }; status: string };
 }
 
-/** Kayıt, TOTP, rol ve ikinci adımlı oturum (moderatör). */
-async function moderator(email: string, markets: ('TR' | 'BG')[]) {
-  const plain = await signedUp(h, TR, email);
-  const setup = await http()
-    .post('/v1/me/2fa/totp/setup')
-    .set(bearer(plain.accessToken))
-    .expect(200);
-  const enabled = await http()
-    .post('/v1/me/2fa/totp/enable')
-    .set(bearer(plain.accessToken))
-    .send({ code: await generate({ secret: setup.body.secret }) })
-    .expect(200);
-  await h.databases.db('TR').user.update({
-    where: { id: uuid(plain.user.id) },
-    data: { staffRoles: ['MODERATOR'], staffMarkets: markets },
-  });
-  const first = await http()
-    .post('/v1/auth/login')
-    .set('Host', TR)
-    .send({ email, password: PASSWORD })
-    .expect(200);
-  const second = await http()
-    .post('/v1/auth/login/mfa')
-    .send({ mfaToken: first.body.mfaToken, code: enabled.body.recoveryCodes[0] })
-    .expect(200);
-  return second.body.accessToken as string;
-}
+/** Moderatör oturumu (2FA'lı). */
+const moderator = (email: string, markets: ('TR' | 'BG')[]) =>
+  staffSession(h, email, ['MODERATOR'], markets);
 
 describe('adres birimleri', () => {
   it('TR: 81 il, ilçeler; Türkçe sıralama', async () => {
@@ -268,13 +242,13 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
     const empty = await http()
       .post(`/v1/admin/tr/listings/${listing}/reject`)
       .set(bearer(mod))
-      .send({ reason: '  ' })
+      .send({ code: 'OTHER', note: '  ' })
       .expect(400);
-    expect(empty.body.code).toBe('listing.errors.rejectReasonRequired');
+    expect(empty.body.code).toBe('listing.errors.rejectNoteRequired');
     await http()
       .post(`/v1/admin/tr/listings/${listing}/reject`)
       .set(bearer(mod))
-      .send({ reason: 'Başlıkta "acil" ifadesi kullanılamaz.' })
+      .send({ code: 'MISLEADING', note: 'Başlıkta "acil" ifadesi kullanılamaz.' })
       .expect(204);
     const mine = await http()
       .get('/v1/me/listings')
@@ -285,6 +259,7 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
     expect(mine.body.items).toEqual([
       expect.objectContaining({
         id: listing,
+        rejectCode: 'MISLEADING',
         rejectReason: 'Başlıkta "acil" ifadesi kullanılamaz.',
       }),
     ]);
