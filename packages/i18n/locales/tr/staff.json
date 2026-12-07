@@ -1,0 +1,7 @@
+{
+  "errors": {
+    "forbidden": "Bu işlem için yetkiniz yok.",
+    "secondFactorRequired": "Yönetim işlemleri için iki adımlı doğrulamayla giriş yapın.",
+    "marketForbidden": "Bu marketi yönetme yetkiniz yok."
+  }
+}

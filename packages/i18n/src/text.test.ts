@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldForComparison, sameName, transliterateBg } from './text.js';
+import { foldForComparison, sameName, slugify, transliterateBg } from './text.js';
 
 describe('transliterateBg', () => {
   it('resmî kurallarla Latin harfe çevirir', () => {
@@ -25,5 +25,21 @@ describe('ad karşılaştırması', () => {
     expect(sameName('Ayşe Yılmaz', 'AYSE YILMAZ DEMIR')).toBe(false);
     expect(sameName('Ayşe Yılmaz', 'AYSE')).toBe(false);
     expect(sameName('', '')).toBe(false);
+  });
+});
+
+describe('slugify', () => {
+  it('Türkçe, Bulgarca ve İngilizce', () => {
+    expect(slugify('Çocuk Giyim & Ayakkabı')).toBe('cocuk-giyim-ayakkabi');
+    expect(slugify('İş Makineleri')).toBe('is-makineleri');
+    expect(slugify('Автомобили и джипове')).toBe('avtomobili-i-dzhipove');
+    expect(slugify('Недвижими имоти')).toBe('nedvizhimi-imoti');
+    expect(slugify('  Gift Cards!! ')).toBe('gift-cards');
+  });
+
+  it('boş sonuç ve uzunluk sınırı', () => {
+    expect(slugify('—')).toBe('');
+    expect(slugify('a'.repeat(50) + ' ' + 'b'.repeat(50), 52)).toBe(`${'a'.repeat(50)}-b`);
+    expect(slugify('abc def', 4)).toBe('abc');
   });
 });

@@ -318,6 +318,8 @@ describe('AuthService.login', () => {
       dbs.TR.session.create.mock.calls[0] as unknown as [{ data: Record<string, unknown> }]
     )[0].data;
     expect(session).toMatchObject({ userId: USER_ID, deviceName: 'iPhone', userAgent: 'vitest' });
+    // Parolayla açılan oturum ikinci adımlı sayılmaz (personel uçları için gerekir).
+    expect(session.secondFactorAt).toBeNull();
     expect(session.ipHash).toBe(pii.hash('TR', 'ip', meta.ip));
     expect(loginGuard.recordSuccess).toHaveBeenCalledWith(input.email, meta.ip);
     expect(audit.record).toHaveBeenCalledWith(
@@ -420,7 +422,9 @@ describe('AuthService iki adımlı giriş', () => {
     );
     expect(actions).toEqual(['auth.recovery_code_used', 'auth.login']);
     expect(dbs.TR.session.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ deviceName: 'iPad' }) }),
+      expect.objectContaining({
+        data: expect.objectContaining({ deviceName: 'iPad', secondFactorAt: expect.any(Date) }),
+      }),
     );
   });
 

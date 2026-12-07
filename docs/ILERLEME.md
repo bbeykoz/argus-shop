@@ -13,6 +13,109 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 2 — Kategori ağacı ve ilan motoru — devam ediyor
+
+Proje sahibinin kararları (07.12.2026):
+
+- Katalog her marketin veritabanında aynı kimliklerle durur. Yönetimde "diğer markete kopyala"
+  var (ADR-0010).
+- En az personel rolü şimdi geliyor (2FA zorunlu). Tam yönetim paneli Faz 8'de.
+- Adres verisi açık kaynaktan alınacak: TR il/ilçe/mahalle ve BG EKATTE, lisansları kontrol
+  edilerek. Harita OpenStreetMap + MapLibre ile; üretimde karo sağlayıcısı (ör. MapTiler) ya da
+  kendi sunucumuz.
+- Araç marka/model verisi şimdilik küçük örnek + CSV içe aktarma. Lisanslı tam veri seti sözleşmeyle
+  sonra gelecek.
+
+| Adım | Kapsam                                                                                                    | Durum |
+| ---- | --------------------------------------------------------------------------------------------------------- | ----- |
+| 2a   | Personel rolleri, kategori ağacı, alan tanımları (miras), çeviri tablosu, market görünürlüğü, slug, tohum | Tamam |
+| 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                |       |
+| 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             |       |
+| 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   |       |
+| 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     |       |
+| 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      |       |
+
+### 2a — yapılanlar
+
+- **Veri modeli:** `Category` (materialized path + derinlik, ilan tipi, ikon, sıra, `enabled`,
+  arşiv), `CategorySlug` (dil başına tekil), `AttributeDefinition`, `AttributeOption` (bağımlı
+  seçim için `parentOptionId`), `Translation (entity, entityId, locale, field, value)`.
+  `User.staffRoles` / `staffMarkets`, `Session.secondFactorAt`. Göç: `20261207200000_faz2a_catalog`.
+- **Alan şeması (ADR-0011):** altı tip, zorunlu/filtrelenebilir, sınırlar, birim ve açıklama
+  (üç dil), miras (alttaki aynı anahtar üsttekini ezer), bağımlı seçim (model → marka). Silme
+  yok, arşiv var. Doğrulama `validateAttributes` ile tek yerde (2b'deki ilan kaydı bunu
+  kullanacak).
+- **Herkese açık uçlar:** `GET /v1/categories` (ağaç), `/slug/:slug` (breadcrumb, alt
+  kategoriler, diğer dillerdeki adresler), `/:id/attributes` (form şeması),
+  `/:id/attributes/:key/options?parent=` (bağımlı seçenekler). Dil sırası: istenen dil, market
+  dili, Türkçe.
+- **Yönetim uçları** (`/v1/admin/:market/catalog/...`, CATALOG_ADMIN veya ADMIN, 2FA'lı oturum,
+  market yetkisi):
+  - kategori: listeleme, ekleme, güncelleme, taşıma, arşivleme
+  - alan: listeleme (miras işaretli), ekleme, güncelleme, arşivleme
+  - seçenek: listeleme, ekleme, güncelleme, CSV içe aktarma (`value,parent,tr,bg,en`, en fazla
+    2000 satır)
+  - diğer markete kopyalama (aynı kimlikler, hedefteki görünürlük korunur)
+
+  Her değişiklik denetim kaydına yazılır.
+
+- **Slug:** `slugify` (`@argus/i18n`). Bulgarca resmî transliterasyonla (`avtomobili`), Türkçe
+  İ/ı kuralıyla. Çakışmada önce üst kategorinin adresiyle, sonra sayıyla ayrıştırılır.
+- **Başlangıç kataloğu:** 35 kategori, üç dilde.
+  - Kökler: Vasıta, Emlak, İkinci El, Moda, Yedek Parça, İş Makineleri, Hizmetler, Hayvanlar,
+    Özel Ders, İş İlanları, Dijital.
+  - Markete özgü alanlar: BG'de vinyet, tescil, Akt 16; TR'de tapu durumu.
+  - Örnek veri: 7 marka × 3 model; oyunlar ve platformlar.
+  - Kimlikler addan türetilir (UUIDv5), iki markette aynıdır.
+  - Komut: `node dist/cli.js seed-catalog`. Compose'da `api-seed` servisi her açılışta çalıştırır
+    ve yalnızca eksikleri ekler.
+- **Personel:** `StaffGuard` her istekte rolü, oturumun ikinci adımını ve marketi veritabanından
+  denetler. Rol verme komutları: `node dist/cli.js grant-role --email … --role CATALOG_ADMIN
+--markets TR,BG` ve `revoke-roles`.
+- Çeviri ad alanları `catalog`, `staff` (üç dil). ADR-0010, ADR-0011.
+- **Hata düzeltmeleri:**
+  - Kategori taşımada `substring(path from $n)` parametresi metin olarak bağlanınca Postgres
+    regex sürümüne düşüyordu; `::int` eklendi (entegrasyon testi yakaladı).
+  - Arşivdeki alan farklı tiple canlanabiliyordu; artık reddediliyor.
+
+### 2a — doğrulama (07.12.2026)
+
+- Birim: API 299 test; kapsam satır %97, dal %94. Katalog servisleri bellek içi sahte
+  veritabanıyla (`test/memory-db.ts`) test edildi.
+- Entegrasyon (gerçek Postgres + Redis): 52/52, bunların 13'ü katalog.
+  - tohum ve tekrarı
+  - TR/BG ağaç, BG'de Türkçe arayüz
+  - slug sayfası
+  - şema ve bağımlı seçenekler
+  - doğrulama
+  - personel yetkisi: rol yok → 403; moderatör → 403; 2FA'sız oturum → 403; başka market → 403;
+    yetki geri alınınca hemen 403
+  - kod değişmeden yeni kategori ve alan formda görünür
+  - alan kuralları
+  - CSV içe aktarma (tek işlem)
+  - taşıma ve döngü reddi
+  - markete kopyalama
+- Compose: `api-seed` TR'ye 35 kategori / 49 alan / 194 seçenek, BG'ye 35 / 51 / 190 ekledi;
+  ikinci çalıştırma +0. CI duman testine katalog adımı eklendi (TR "Otomobil", BG "Автомобили",
+  `/slug/avtomobili`, Renault modelleri). Web uçtan uca 6/6.
+
+### Açık kalan işler (Faz 2)
+
+- 2b–2f (yukarıdaki tablo).
+- `/v1/me` personel rollerini döndürmüyor; yönetim uygulaması (2f) için eklenecek.
+- Oyun hesabı kategorisi (`digital.gameAccount`) kapalı geliyor. Oyun şirketlerinin kullanım
+  koşulları hukukçuyla netleşince açılacak (CLAUDE.md Bölüm 4).
+
+### Teknik borç (Faz 2)
+
+- **Görünür ağaç önbelleği süreç içinde (60 sn).** Birden çok API örneğinde diğer örnekler
+  gecikmeli yenilenir. Gerekirse Redis yayın/abone eklenecek.
+- **Markete kopyalamada kaynak ve hedef ayrı veritabanları.** Kaynak okunduktan sonra değişirse
+  hedef eski hâli alır. Yeniden kopyalamak düzeltir.
+- **Seçenek listesi yönetimde en fazla 2000 kayıt döndürüyor** (sayfalama yok). Lisanslı araç
+  verisi gelince sayfalama ve arama eklenecek.
+- **Personelin rol ekranı yok;** roller komut satırından veriliyor (Faz 8).
+
 ## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 
 Proje sahibinin kararları (07.12.2026): market başına ayrı veritabanı (ADR-0005), kendi kimlik

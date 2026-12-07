@@ -13,6 +13,8 @@ export const NAMESPACES = [
   'kyc',
   'profile',
   'web',
+  'catalog',
+  'staff',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

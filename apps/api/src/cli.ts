@@ -1,0 +1,140 @@
+import { MARKETS, isMarket, type Market } from '@argus/types';
+import { type DynamicModule, Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AuditService } from './audit/audit.service.js';
+import { AUDIT_ACTIONS } from './auth/auth.types.js';
+import { CatalogModule } from './catalog/catalog.module.js';
+import { CatalogSeeder } from './catalog/seed/catalog.seeder.js';
+import { ConfigModule } from './config/config.module.js';
+import { parseEnv, type Env } from './config/env.js';
+import { normalizeEmail } from './crypto/normalize.js';
+import { PiiCrypto } from './crypto/pii-crypto.service.js';
+import { DatabaseRouter } from './infra/database-router.js';
+import { InfraModule } from './infra/infra.module.js';
+import type { StaffRole } from './staff/staff.guard.js';
+
+/**
+ * Yönetim komutları (HTTP yok). Örnekler:
+ *   node dist/cli.js seed-catalog [--market TR]
+ *   node dist/cli.js grant-role --email a@b.c --role CATALOG_ADMIN --markets TR,BG
+ *   node dist/cli.js revoke-roles --email a@b.c
+ * Kullanıcı marketi e-postanın kayıtlı olduğu veritabanından bulunur.
+ */
+/* v8 ignore start -- yalnızca main() kullanır. */
+@Module({})
+class CliModule {
+  static forRoot(env: Env): DynamicModule {
+    return { module: CliModule, imports: [ConfigModule.forRoot(env), InfraModule, CatalogModule] };
+  }
+}
+/* v8 ignore stop */
+
+const ROLES: readonly StaffRole[] = ['MODERATOR', 'CATALOG_ADMIN', 'ADMIN'];
+
+export function parseArgs(argv: readonly string[]): Record<string, string> {
+  const args: Record<string, string> = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const name = argv[i];
+    if (name?.startsWith('--')) {
+      args[name.slice(2)] = argv[i + 1] ?? '';
+      i += 1;
+    }
+  }
+  return args;
+}
+
+function markets(value: string | undefined): Market[] {
+  if (!value) return [...MARKETS];
+  const list = value.split(',').map((m) => m.trim().toUpperCase());
+  if (!list.every(isMarket)) throw new Error(`Geçersiz market: ${value}`);
+  return list as Market[];
+}
+
+export interface CliDeps {
+  readonly seeder: Pick<CatalogSeeder, 'seed'>;
+  readonly databases: Pick<DatabaseRouter, 'db'>;
+  readonly pii: Pick<PiiCrypto, 'hash'>;
+  readonly audit: Pick<AuditService, 'record'>;
+  readonly log: (line: string) => void;
+  readonly warn: (line: string) => void;
+}
+
+/** Komutu çalıştırır; hatalı kullanımda hata fırlatır. */
+export async function runCommand(
+  command: string | undefined,
+  args: Record<string, string>,
+  deps: CliDeps,
+): Promise<void> {
+  if (command === 'seed-catalog') {
+    for (const market of markets(args.market)) {
+      const result = await deps.seeder.seed(market);
+      deps.log(
+        `${market}: +${result.categories} kategori, +${result.attributes} alan, +${result.options} seçenek`,
+      );
+    }
+    return;
+  }
+  if (command === 'grant-role' || command === 'revoke-roles') {
+    const email = normalizeEmail(args.email ?? '');
+    const role = args.role as StaffRole;
+    if (command === 'grant-role' && !ROLES.includes(role)) {
+      throw new Error(`Geçersiz rol: ${args.role ?? ''}`);
+    }
+    const granted = command === 'grant-role' ? markets(args.markets) : [];
+    for (const market of MARKETS) {
+      const db = deps.databases.db(market);
+      const user = await db.user.findUnique({
+        where: { emailHash: deps.pii.hash(market, 'email', email) },
+      });
+      if (!user || user.status !== 'ACTIVE') continue;
+      const roles: StaffRole[] =
+        command === 'grant-role' ? [...new Set([...user.staffRoles, role])] : [];
+      const staffMarkets: Market[] =
+        command === 'grant-role' ? [...new Set([...user.staffMarkets, ...granted])] : [];
+      await db.$transaction(async (tx) => {
+        await tx.user.update({ where: { id: user.id }, data: { staffRoles: roles, staffMarkets } });
+        await deps.audit.record(tx, market, {
+          action: AUDIT_ACTIONS.staffRoleGranted,
+          targetId: user.id,
+          metadata: { roles, markets: staffMarkets, via: 'cli' },
+        });
+      });
+      deps.log(`${market}: roller [${roles.join(', ')}], marketler [${staffMarkets.join(', ')}]`);
+      if (user.totpEnabledAt === null && roles.length > 0) {
+        deps.warn('Uyarı: kullanıcının 2FA kapalı; yönetim uçları 2FA ile giriş ister.');
+      }
+      return;
+    }
+    throw new Error('Etkin kullanıcı bulunamadı.');
+  }
+  throw new Error(`Bilinmeyen komut: ${command ?? ''} (seed-catalog | grant-role | revoke-roles)`);
+}
+
+/* v8 ignore start -- süreç girişi: Nest bağlamını kurar, işi runCommand yapar. */
+async function main(): Promise<void> {
+  const [command, ...rest] = process.argv.slice(2);
+  const env = parseEnv({ ...process.env, JOBS_WORKER_ENABLED: 'false' });
+  const app = await NestFactory.createApplicationContext(CliModule.forRoot(env), {
+    logger: ['error', 'warn'],
+  });
+  try {
+    await runCommand(command, parseArgs(rest), {
+      seeder: app.get(CatalogSeeder),
+      databases: app.get(DatabaseRouter),
+      pii: app.get(PiiCrypto),
+      audit: app.get(AuditService),
+      log: (line) => console.log(line),
+      warn: (line) => console.warn(line),
+    });
+  } finally {
+    await app.close();
+  }
+}
+
+if (process.argv[1]?.endsWith('cli.js')) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}
+/* v8 ignore stop */

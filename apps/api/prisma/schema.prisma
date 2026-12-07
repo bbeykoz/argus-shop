@@ -53,44 +53,48 @@ enum UserStatus {
 }
 
 model User {
-  id              String     @id @default(uuid(7)) @db.Uuid
-  market          Market
-  locale          Locale
+  id                   String      @id @default(uuid(7)) @db.Uuid
+  market               Market
+  locale               Locale
   /// HMAC(normalize(email)) — giriş ve benzersizlik araması
-  emailHash       String     @unique
-  emailEnc        String
-  emailVerifiedAt DateTime?
-  passwordHash    String
-  phoneHash       String?    @unique
-  phoneEnc        String?
-  phoneVerifiedAt DateTime?
-  type            UserType   @default(INDIVIDUAL)
+  emailHash            String      @unique
+  emailEnc             String
+  emailVerifiedAt      DateTime?
+  passwordHash         String
+  phoneHash            String?     @unique
+  phoneEnc             String?
+  phoneVerifiedAt      DateTime?
+  type                 UserType    @default(INDIVIDUAL)
   /// 0: göz atma, 1: telefon doğrulandı, 2: kimlik + IBAN, 3: kurumsal belge
-  kycLevel        Int        @default(0) @db.SmallInt
-  status          UserStatus @default(ACTIVE)
-  totpSecretEnc   String?
-  totpEnabledAt   DateTime?
+  kycLevel             Int         @default(0) @db.SmallInt
+  status               UserStatus  @default(ACTIVE)
+  totpSecretEnc        String?
+  totpEnabledAt        DateTime?
   /// Kimlik doğrulama (KYC seviye 2). Kimlik no ve doğrulanmış ad şifreli; özet benzersizlik için.
-  identityVerifiedAt DateTime?
-  nationalIdHash  String?    @unique
-  nationalIdEnc   String?
-  legalNameEnc    String?
+  identityVerifiedAt   DateTime?
+  nationalIdHash       String?     @unique
+  nationalIdEnc        String?
+  legalNameEnc         String?
   /// Silme talebi ve anonimleştirme zamanı (talep + market bekleme süresi).
   deletionRequestedAt  DateTime?
   deletionScheduledFor DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
-  deletedAt       DateTime?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  deletedAt            DateTime?
+  /// Personel rolleri (boş: normal kullanıcı) ve yönetebildiği marketler. Komut satırından verilir
+  /// (`node dist/cli.js grant-role`); personel uçları 2FA'lı oturum ister (ADR-0010).
+  staffRoles           StaffRole[] @default([])
+  staffMarkets         Market[]    @default([])
 
-  profile         Profile?
-  sessions        Session[]
-  oneTimeTokens   OneTimeToken[]
-  consents        Consent[]
-  recoveryCodes   RecoveryCode[]
+  profile               Profile?
+  sessions              Session[]
+  oneTimeTokens         OneTimeToken[]
+  consents              Consent[]
+  recoveryCodes         RecoveryCode[]
   identityVerifications IdentityVerification[]
-  bankAccounts    BankAccount[]
-  business        BusinessProfile?
-  dataRequests    DataRequest[]
+  bankAccounts          BankAccount[]
+  business              BusinessProfile?
+  dataRequests          DataRequest[]
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -107,20 +111,22 @@ model Profile {
 
 /// Bir cihazdaki oturum. Yenileme tokenları bu oturuma bağlı ve her kullanımda yenilenir.
 model Session {
-  id          String         @id @default(uuid(7)) @db.Uuid
-  userId      String         @db.Uuid
-  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deviceName  String?        @db.VarChar(100)
-  userAgent   String?        @db.VarChar(400)
+  id             String         @id @default(uuid(7)) @db.Uuid
+  userId         String         @db.Uuid
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceName     String?        @db.VarChar(100)
+  userAgent      String?        @db.VarChar(400)
   /// HMAC(IP) — ham IP saklanmaz
-  ipHash      String?
-  createdAt   DateTime       @default(now())
-  lastUsedAt  DateTime       @default(now())
-  expiresAt   DateTime
-  revokedAt   DateTime?
+  ipHash         String?
+  /// Oturum ikinci adımla (TOTP veya yedek kod) açıldıysa zamanı
+  secondFactorAt DateTime?
+  createdAt      DateTime       @default(now())
+  lastUsedAt     DateTime       @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
   /// manual | logout_all | password_reset | token_reuse | admin
-  revokeReason String?       @db.VarChar(40)
-  refreshTokens RefreshToken[]
+  revokeReason   String?        @db.VarChar(40)
+  refreshTokens  RefreshToken[]
 
   @@index([userId, revokedAt])
   @@index([userId, createdAt])
@@ -318,4 +324,131 @@ model DataRequest {
 
   @@index([userId, type, createdAt])
   @@index([status, expiresAt])
+}
+
+// --- Faz 2a: personel ve katalog (ADR-0010, ADR-0011) -------------------------------------
+
+enum StaffRole {
+  MODERATOR
+  CATALOG_ADMIN
+  ADMIN
+}
+
+/// İlan tipi: form, doğrulama ve teslimat seçenekleri buna göre değişir.
+enum ListingType {
+  PHYSICAL
+  REAL_ESTATE
+  VEHICLE
+  SERVICE
+  JOB
+  DIGITAL
+}
+
+/// Kategori ağacı her market veritabanında aynı kimliklerle tutulur (ADR-0010). Silinmez,
+/// arşivlenir (ilanların yabancı anahtarı bozulmasın).
+model Category {
+  id          String      @id @db.Uuid
+  /// Koddan ve başlangıç verisinden başvurulan sabit anahtar, ör. `vehicles.cars`
+  key         String      @unique @db.VarChar(100)
+  parentId    String?     @db.Uuid
+  parent      Category?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[]  @relation("CategoryTree")
+  /// Materyalize yol: `/<kök>/<…>/<id>/`; alt ağaç `path LIKE '/…/<id>/%'` ile tek sorguda
+  path        String
+  depth       Int         @db.SmallInt
+  listingType ListingType
+  icon        String?     @db.VarChar(50)
+  sortOrder   Int         @default(0)
+  /// Bu markette görünür mü (market bazlı kategori görünürlüğü, CLAUDE.md 6.1)
+  enabled     Boolean     @default(true)
+  archivedAt  DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  slugs      CategorySlug[]
+  attributes AttributeDefinition[]
+
+  @@index([parentId, sortOrder])
+  @@index([path(ops: raw("text_pattern_ops"))])
+}
+
+/// Dile göre URL parçası; bir dilde tüm kategoriler arasında benzersiz (`/bg/kategoria/avtomobili`).
+model CategorySlug {
+  categoryId String   @db.Uuid
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale     Locale
+  slug       String   @db.VarChar(120)
+
+  @@id([categoryId, locale])
+  @@unique([locale, slug])
+}
+
+enum AttributeType {
+  TEXT
+  NUMBER
+  SELECT
+  MULTISELECT
+  DATE
+  BOOLEAN
+}
+
+/// Kategoriye özel ilan alanı. Alt kategoriler üst kategorilerin alanlarını miras alır; aynı
+/// anahtarla tanımlanan alan üsttekini ezer.
+model AttributeDefinition {
+  id         String        @id @db.Uuid
+  categoryId String        @db.Uuid
+  category   Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  /// İlanın `attributes` JSON'undaki anahtar, ör. `brand`, `km`
+  key        String        @db.VarChar(50)
+  type       AttributeType
+  required   Boolean       @default(false)
+  filterable Boolean       @default(false)
+  /// Bağımlı seçim: üst alanın anahtarı (model → brand)
+  dependsOn  String?       @db.VarChar(50)
+  minValue   Float?
+  maxValue   Float?
+  maxLength  Int?
+  sortOrder  Int           @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  options AttributeOption[]
+
+  @@unique([categoryId, key])
+}
+
+model AttributeOption {
+  id             String              @id @db.Uuid
+  attributeId    String              @db.Uuid
+  attribute      AttributeDefinition @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  /// İlanda saklanan, dilden bağımsız değer, ör. `renault`, `renault-clio`
+  value          String              @db.VarChar(100)
+  /// Bağımlı seçimde üst alandaki seçenek (Clio → Renault)
+  parentOptionId String?             @db.Uuid
+  sortOrder      Int                 @default(0)
+  archivedAt     DateTime?
+
+  @@unique([attributeId, value])
+  @@index([attributeId, parentOptionId])
+}
+
+enum TranslationEntity {
+  CATEGORY
+  ATTRIBUTE
+  OPTION
+}
+
+/// Dile göre metinler (CLAUDE.md 6.2): kategori ve alan adları, birimler, seçenek etiketleri.
+model Translation {
+  id       String            @id @default(uuid(7)) @db.Uuid
+  entity   TranslationEntity
+  entityId String            @db.Uuid
+  locale   Locale
+  /// `name`, `unit`, `hint`
+  field    String            @db.VarChar(30)
+  value    String            @db.VarChar(300)
+
+  @@unique([entity, entityId, locale, field])
+  @@index([entity, locale, field])
 }

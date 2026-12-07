@@ -1,0 +1,186 @@
+import { seededCatalog } from '../../test/catalog-helpers.js';
+import { rejection } from '../../test/kyc-helpers.js';
+import { stableId } from './seed/stable-id.js';
+
+const t = (tr: string, bg: string, en: string) => ({ tr, bg, en });
+const CARS = stableId('category:vehicles.cars');
+
+describe('CatalogSeeder', () => {
+  it('tam katalog iki markete; tekrarı bir şey eklemez, denetim kaydı yazar', async () => {
+    const { dbs, seeder, seeded } = await seededCatalog();
+    expect(seeded.BG.attributes).toBe(seeded.TR.attributes + 2);
+    await expect(seeder.seed('TR')).resolves.toEqual({ categories: 0, attributes: 0, options: 0 });
+    expect(await dbs.TR.auditLog.count({ where: { action: 'catalog.seeded' } })).toBe(2);
+    const cars = await dbs.BG.category.findUnique({ where: { id: CARS } });
+    expect(cars).toMatchObject({ depth: 1, path: `/${stableId('category:vehicles')}/${CARS}/` });
+    const model = await dbs.TR.attributeDefinition.findUnique({
+      where: { id: stableId('attribute:vehicles.cars:model') },
+    });
+    // Formda üst kategorinin alanları önce: derinlik × 100 + sıra.
+    expect(model).toMatchObject({ dependsOn: 'brand', sortOrder: 101 });
+  });
+
+  it('aynı adlı kategoriler üst kategorinin adıyla, sonra sayıyla ayrışır', async () => {
+    const child = (key: string) => ({ key, name: t('Diğer', 'Други', 'Other') });
+    const { dbs } = await seededCatalog([
+      {
+        key: 'a',
+        name: t('A', 'А', 'A'),
+        listingType: 'PHYSICAL',
+        children: [child('a.other'), child('a.other2'), child('a.other3')],
+      },
+    ]);
+    const slugs = await dbs.TR.categorySlug.findMany({ where: { locale: 'bg' } });
+    expect(slugs.map((s) => s.slug).sort()).toEqual(['a', 'a-drugi', 'drugi', 'drugi-2']);
+  });
+
+  it('eksik üst seçenek ve ilan tipsiz kök hata verir', async () => {
+    await expect(
+      seededCatalog([
+        {
+          key: 'x',
+          name: t('X', 'X', 'X'),
+          listingType: 'PHYSICAL',
+          attributes: [
+            { key: 'p', type: 'SELECT', name: t('P', 'P', 'P'), options: [] },
+            {
+              key: 'c',
+              type: 'SELECT',
+              name: t('C', 'C', 'C'),
+              dependsOn: 'p',
+              options: [{ value: 'c1', label: t('1', '1', '1'), parent: 'missing' }],
+            },
+          ],
+        },
+      ]),
+    ).rejects.toThrow('Üst seçenek yok: x.c=c1');
+    await expect(seededCatalog([{ key: 'y', name: t('Y', 'Y', 'Y') }])).rejects.toThrow(
+      'Kök kategoride ilan tipi yok: y',
+    );
+  });
+
+  it('adı slug üretmeyen kategori kimlikten adres alır', async () => {
+    const { dbs } = await seededCatalog([
+      { key: 'sym', name: t('—', '—', '—'), listingType: 'SERVICE' },
+    ]);
+    const slug = await dbs.TR.categorySlug.findFirst({ where: { locale: 'tr' } });
+    expect(slug?.slug).toBe(stableId('category:sym').slice(0, 8));
+  });
+});
+
+describe('CatalogService', () => {
+  type Node = { key: string; name: string; slug: string; children: Node[] };
+  const find = (nodes: Node[], key: string): Node | undefined =>
+    nodes.find((n) => n.key === key) ??
+    nodes.map((n) => find(n.children, key)).find((n) => n !== undefined);
+
+  it('ağaç dile göre; kapalı kategori ve alt ağacı gizli; önbellek ve temizleme', async () => {
+    const { dbs, catalog } = await seededCatalog();
+    const tr = (await catalog.tree('TR', 'tr')) as Node[];
+    expect(find(tr, 'vehicles.cars')).toMatchObject({ name: 'Otomobil', slug: 'otomobil' });
+    expect(find(tr, 'digital.gameAccount')).toBeUndefined();
+    const bg = (await catalog.tree('BG', 'bg')) as Node[];
+    expect(find(bg, 'vehicles.cars')).toMatchObject({ name: 'Автомобили', slug: 'avtomobili' });
+
+    const spy = vi.spyOn(dbs.TR.category, 'findMany');
+    await dbs.TR.category.updateMany({ where: { key: 'vehicles' }, data: { enabled: false } });
+    await catalog.tree('TR', 'tr');
+    expect(spy).not.toHaveBeenCalled();
+    catalog.invalidate('TR');
+    const hidden = (await catalog.tree('TR', 'tr')) as Node[];
+    expect(find(hidden, 'vehicles')).toBeUndefined();
+    expect(find(hidden, 'vehicles.cars')).toBeUndefined();
+  });
+
+  it('çevirisi olmayan dil market diline, o da yoksa anahtara düşer', async () => {
+    const { dbs, catalog } = await seededCatalog();
+    await dbs.BG.translation.updateMany({
+      where: { entity: 'CATEGORY', entityId: CARS, locale: 'en' },
+      data: { value: '' },
+    });
+    const bg = (await catalog.tree('BG', 'en')) as Node[];
+    expect(find(bg, 'vehicles.cars')?.name).toBe('Автомобили');
+    dbs.TR.translation.rows = dbs.TR.translation.rows.filter((r) => r.entityId !== CARS);
+    dbs.TR.categorySlug.rows = dbs.TR.categorySlug.rows.filter((r) => r.categoryId !== CARS);
+    catalog.invalidate('TR');
+    const tr = (await catalog.tree('TR', 'tr')) as Node[];
+    expect(find(tr, 'vehicles.cars')).toMatchObject({ name: 'vehicles.cars', slug: CARS });
+  });
+
+  it('adres parçasıyla sayfa; görünmeyen kategori bulunmaz', async () => {
+    const { catalog } = await seededCatalog();
+    const page = await catalog.bySlug('TR', 'en', 'cars');
+    expect(page).toMatchObject({
+      id: CARS,
+      name: 'Cars',
+      breadcrumb: [{ name: 'Vehicles' }, { name: 'Cars' }],
+      slugs: { tr: 'otomobil', bg: 'avtomobili', en: 'cars' },
+    });
+    const vehicles = await catalog.bySlug('TR', 'tr', 'vasita');
+    expect(vehicles.children.map((c) => c.slug)).toEqual([
+      'otomobil',
+      'motosiklet',
+      'ticari-araclar',
+    ]);
+    for (const slug of ['nope', 'oyun-hesabi']) {
+      expect((await rejection(catalog.bySlug('TR', 'tr', slug))).key).toBe(
+        'catalog.errors.categoryNotFound',
+      );
+    }
+  });
+
+  it('form şeması ve bağımlı seçenekler', async () => {
+    const { catalog } = await seededCatalog();
+    const schema = await catalog.publicSchema('BG', 'bg', CARS);
+    expect(schema.attributes.map((a) => a.key)).toEqual([
+      'year',
+      'km',
+      'fuel',
+      'color',
+      'damageRecord',
+      'vignette',
+      'registered',
+      'brand',
+      'model',
+      'gear',
+      'body',
+    ]);
+    expect(schema.attributes.find((a) => a.key === 'km')).toMatchObject({
+      name: 'Пробег',
+      unit: 'km',
+      hint: null,
+    });
+    await expect(catalog.dependentOptions('TR', 'tr', CARS, 'model', 'bmw')).resolves.toEqual([
+      { value: 'bmw-3-series', label: '3 Series' },
+      { value: 'bmw-5-series', label: '5 Series' },
+      { value: 'bmw-x3', label: 'X3' },
+    ]);
+    for (const [key, parent] of [
+      ['brand', 'bmw'],
+      ['model', 'tesla'],
+      ['nope', 'bmw'],
+    ] as const) {
+      expect((await rejection(catalog.dependentOptions('TR', 'tr', CARS, key, parent))).key).toBe(
+        'catalog.errors.attributeNotFound',
+      );
+    }
+    for (const id of ['x', stableId('category:digital.gameAccount')]) {
+      expect((await rejection(catalog.publicSchema('TR', 'tr', id))).key).toBe(
+        'catalog.errors.categoryNotFound',
+      );
+    }
+  });
+
+  it('ilan değerlerini doğrular', async () => {
+    const { catalog } = await seededCatalog();
+    const epin = stableId('category:digital.epin');
+    await expect(
+      catalog.validate('TR', epin, {
+        deliveryType: 'instant',
+        game: 'valorant',
+        denomination: 'x',
+      }),
+    ).resolves.toMatchObject({ ok: true, values: { game: 'valorant' } });
+    await expect(catalog.validate('TR', epin, {})).resolves.toMatchObject({ ok: false });
+  });
+});

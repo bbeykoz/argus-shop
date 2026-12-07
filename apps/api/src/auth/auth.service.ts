@@ -341,7 +341,14 @@ export class AuthService {
   ): Promise<LoginResult> {
     const db = this.databases.db(market);
     const newDevice = await this.loginAlert.isNewDevice(db, market, user.id, meta);
-    const pair = await this.createSession(db, market, user.id, meta, deviceName);
+    const pair = await this.createSession(
+      db,
+      market,
+      user.id,
+      meta,
+      deviceName,
+      method !== 'password',
+    );
     await this.audit.record(db, market, {
       action: AUDIT_ACTIONS.login,
       actorId: user.id,
@@ -611,6 +618,7 @@ export class AuthService {
     userId: string,
     meta: RequestMeta,
     deviceName: string | undefined,
+    secondFactor: boolean,
   ): Promise<TokenPair> {
     const refresh = this.tokens.newOpaqueToken(market);
     const expiresAt = new Date(Date.now() + this.env.REFRESH_TOKEN_TTL_DAYS * DAY_MS);
@@ -620,6 +628,8 @@ export class AuthService {
         deviceName: deviceName ?? null,
         userAgent: meta.userAgent ?? null,
         ipHash: this.pii.hash(market, 'ip', meta.ip),
+        // Personel uçları yalnızca ikinci adımla açılmış oturumlarda çalışır (ADR-0010).
+        secondFactorAt: secondFactor ? new Date() : null,
         expiresAt,
         refreshTokens: { create: { tokenHash: refresh.hash, expiresAt } },
       },

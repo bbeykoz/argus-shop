@@ -1,0 +1,87 @@
+import type { ExecutionContext } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
+import { rejection } from '../../test/kyc-helpers.js';
+import type { DatabaseRouter } from '../infra/database-router.js';
+import { routeMarket, StaffGuard, type StaffRole } from './staff.guard.js';
+
+const AUTH = { userId: 'u', sessionId: 's', market: 'TR' as const };
+
+function setup(options: {
+  role?: StaffRole;
+  user?: Record<string, unknown> | null;
+  secondFactor?: boolean;
+  params?: Record<string, string>;
+  auth?: typeof AUTH | null;
+}) {
+  const reflector = { getAllAndOverride: vi.fn(() => options.role) } as unknown as Reflector;
+  const user =
+    options.user === null
+      ? null
+      : { status: 'ACTIVE', staffRoles: ['CATALOG_ADMIN'], staffMarkets: ['TR'], ...options.user };
+  const db = {
+    user: { findUnique: vi.fn(async () => user) },
+    session: {
+      findUnique: vi.fn(async () => ({
+        secondFactorAt: options.secondFactor === false ? null : new Date(),
+      })),
+    },
+  };
+  const databases = { db: vi.fn(() => db) } as unknown as DatabaseRouter;
+  const request = {
+    authUser: options.auth === null ? undefined : (options.auth ?? AUTH),
+    params: options.params,
+  };
+  const context = {
+    getHandler: () => undefined,
+    getClass: () => undefined,
+    switchToHttp: () => ({ getRequest: () => request }),
+  } as unknown as ExecutionContext;
+  return { guard: new StaffGuard(reflector, databases), context, db };
+}
+
+describe('routeMarket', () => {
+  it('yol parametresinden market', () => {
+    expect(routeMarket({ market: 'bg' })).toBe('BG');
+    expect(routeMarket({ market: 'xx' })).toBeUndefined();
+    expect(routeMarket(undefined)).toBeUndefined();
+  });
+});
+
+describe('StaffGuard', () => {
+  it('personel ucu değilse veritabanına bakmadan geçer', async () => {
+    const { guard, context, db } = setup({});
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(db.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('oturum yoksa geçmez', async () => {
+    const { guard, context } = setup({ role: 'CATALOG_ADMIN', auth: null });
+    await expect(guard.canActivate(context)).resolves.toBe(false);
+  });
+
+  it('rol, ikinci adım ve market sırasıyla denetlenir', async () => {
+    const ok = setup({ role: 'CATALOG_ADMIN', params: { market: 'tr' } });
+    await expect(ok.guard.canActivate(ok.context)).resolves.toBe(true);
+
+    const admin = setup({
+      role: 'MODERATOR',
+      user: { staffRoles: ['ADMIN'], staffMarkets: ['TR', 'BG'] },
+      params: { market: 'bg' },
+    });
+    await expect(admin.guard.canActivate(admin.context)).resolves.toBe(true);
+
+    const cases: [Parameters<typeof setup>[0], string, number][] = [
+      [{ role: 'MODERATOR' }, 'staff.errors.forbidden', 403],
+      [{ role: 'CATALOG_ADMIN', user: { status: 'SUSPENDED' } }, 'staff.errors.forbidden', 403],
+      [{ role: 'CATALOG_ADMIN', user: null }, 'staff.errors.forbidden', 403],
+      [{ role: 'CATALOG_ADMIN', secondFactor: false }, 'staff.errors.secondFactorRequired', 403],
+      [{ role: 'CATALOG_ADMIN', params: { market: 'bg' } }, 'staff.errors.marketForbidden', 403],
+      [{ role: 'CATALOG_ADMIN', params: { market: 'de' } }, 'common.errors.notFound', 404],
+    ];
+    for (const [options, code, status] of cases) {
+      const { guard, context } = setup(options);
+      const error = await rejection(guard.canActivate(context));
+      expect([error.key, error.getStatus()]).toEqual([code, status]);
+    }
+  });
+});

@@ -16,3 +16,5 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0007](0007-kyc-ve-dogrulama-saglayicilari.md)           | KYC seviyeleri ve doğrulama sağlayıcıları | Kabul edildi |
 | [0008](0008-kisisel-veri-haklari-ve-arka-plan-isleri.md) | Kişisel veri hakları ve arka plan işleri  | Kabul edildi |
 | [0009](0009-web-bff-ve-oturum-cerezleri.md)              | Web BFF, oturum çerezleri ve yükleme      | Kabul edildi |
+| [0010](0010-katalog-ve-personel-yetkileri.md)            | Katalog, market kopyası, personel yetkisi | Kabul edildi |
+| [0011](0011-dinamik-alan-semasi.md)                      | Dinamik alan şeması ve doğrulama          | Kabul edildi |

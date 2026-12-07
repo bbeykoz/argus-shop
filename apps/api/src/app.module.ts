@@ -16,6 +16,8 @@ import { HelloController } from './hello/hello.controller.js';
 import { InfraModule } from './infra/infra.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
+import { StaffGuard } from './staff/staff.guard.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { RedisService } from './infra/redis.service.js';
 import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
 import { PhoneModule } from './phone/phone.module.js';
@@ -84,13 +86,15 @@ export class AppModule implements NestModule {
         PhoneModule,
         KycModule,
         PrivacyModule,
+        CatalogModule,
       ],
       controllers: [HelloController],
       providers: [
-        // Sıra önemli: önce rate limit, sonra kimlik doğrulama, sonra KYC seviyesi.
+        // Sıra önemli: rate limit → kimlik doğrulama → KYC seviyesi → personel yetkisi.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useExisting: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RequireKycGuard },
+        { provide: APP_GUARD, useClass: StaffGuard },
         { provide: APP_FILTER, useClass: AppExceptionFilter },
       ],
     };

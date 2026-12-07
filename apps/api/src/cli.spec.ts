@@ -1,0 +1,98 @@
+import { MemoryDb } from '../test/memory-db.js';
+import { USER_ID } from '../test/kyc-helpers.js';
+import { parseArgs, runCommand, type CliDeps } from './cli.js';
+
+function setup(user: Record<string, unknown> | null, market: 'TR' | 'BG' = 'BG') {
+  const dbs = { TR: new MemoryDb(), BG: new MemoryDb() };
+  if (user) void dbs[market].user.create({ data: { id: USER_ID, emailHash: 'h:a@b.c', ...user } });
+  const log: string[] = [];
+  const warn: string[] = [];
+  const deps: CliDeps = {
+    seeder: { seed: vi.fn(async () => ({ categories: 2, attributes: 3, options: 4 })) },
+    databases: { db: (m: 'TR' | 'BG') => dbs[m] } as unknown as CliDeps['databases'],
+    pii: { hash: (_market: unknown, _kind: unknown, value: string) => `h:${value}` },
+    audit: {
+      record: vi.fn(async (tx: { auditLog: MemoryDb['auditLog'] }, _m, entry) => {
+        await tx.auditLog.create({ data: { action: entry.action, metadata: entry.metadata } });
+      }),
+    } as unknown as CliDeps['audit'],
+    log: (line) => log.push(line),
+    warn: (line) => warn.push(line),
+  };
+  return { dbs, deps, log, warn };
+}
+
+describe('parseArgs', () => {
+  it('--ad değer çiftleri; değersiz son bayrak boş', () => {
+    expect(parseArgs(['--email', 'a@b.c', 'x', '--markets'])).toEqual({
+      email: 'a@b.c',
+      markets: '',
+    });
+  });
+});
+
+describe('runCommand', () => {
+  it('seed-catalog: tüm marketler veya seçilen market', async () => {
+    const { deps, log } = setup(null);
+    await runCommand('seed-catalog', {}, deps);
+    await runCommand('seed-catalog', { market: 'bg' }, deps);
+    expect(log).toEqual([
+      'TR: +2 kategori, +3 alan, +4 seçenek',
+      'BG: +2 kategori, +3 alan, +4 seçenek',
+      'BG: +2 kategori, +3 alan, +4 seçenek',
+    ]);
+    await expect(runCommand('seed-catalog', { market: 'DE' }, deps)).rejects.toThrow(
+      'Geçersiz market: DE',
+    );
+  });
+
+  it('grant-role: kullanıcının marketinde rol ve market ekler, 2FA kapalıysa uyarır', async () => {
+    const { dbs, deps, log, warn } = setup({ staffRoles: ['MODERATOR'], staffMarkets: ['BG'] });
+    await runCommand(
+      'grant-role',
+      { email: ' A@B.C ', role: 'CATALOG_ADMIN', markets: 'tr,bg' },
+      deps,
+    );
+    expect(await dbs.BG.user.findUnique({ where: { id: USER_ID } })).toMatchObject({
+      staffRoles: ['MODERATOR', 'CATALOG_ADMIN'],
+      staffMarkets: ['BG', 'TR'],
+    });
+    expect(log).toEqual(['BG: roller [MODERATOR, CATALOG_ADMIN], marketler [BG, TR]']);
+    expect(warn).toHaveLength(1);
+    expect(
+      await dbs.BG.auditLog.findFirst({ where: { action: 'staff.role_granted' } }),
+    ).toMatchObject({ metadata: { via: 'cli' } });
+  });
+
+  it('revoke-roles: tüm rolleri kaldırır; 2FA açık kullanıcıya uyarı yok', async () => {
+    const { dbs, deps, warn } = setup(
+      { staffRoles: ['ADMIN'], staffMarkets: ['TR'], totpEnabledAt: new Date() },
+      'TR',
+    );
+    await runCommand('grant-role', { email: 'a@b.c', role: 'ADMIN' }, deps);
+    expect(warn).toEqual([]);
+    expect((await dbs.TR.user.findUnique({ where: { id: USER_ID } }))?.staffMarkets).toEqual([
+      'TR',
+      'BG',
+    ]);
+    await runCommand('revoke-roles', { email: 'a@b.c' }, deps);
+    expect(await dbs.TR.user.findUnique({ where: { id: USER_ID } })).toMatchObject({
+      staffRoles: [],
+      staffMarkets: [],
+    });
+  });
+
+  it('hatalar: rol, kullanıcı, komut', async () => {
+    const { deps } = setup({ status: 'SUSPENDED' });
+    await expect(runCommand('grant-role', { email: 'a@b.c', role: 'ROOT' }, deps)).rejects.toThrow(
+      'Geçersiz rol: ROOT',
+    );
+    await expect(runCommand('grant-role', { role: 'ADMIN' }, deps)).rejects.toThrow(
+      'Etkin kullanıcı bulunamadı.',
+    );
+    await expect(runCommand('revoke-roles', { email: 'a@b.c' }, deps)).rejects.toThrow(
+      'Etkin kullanıcı bulunamadı.',
+    );
+    await expect(runCommand(undefined, {}, deps)).rejects.toThrow('Bilinmeyen komut');
+  });
+});

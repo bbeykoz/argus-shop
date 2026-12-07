@@ -1,0 +1,18 @@
+{
+  "errors": {
+    "categoryNotFound": "Category not found.",
+    "attributeNotFound": "Field not found.",
+    "optionNotFound": "Option not found.",
+    "keyTaken": "This key is already used by another record.",
+    "slugTaken": "This URL segment ({locale}) is already used by another category.",
+    "invalidParent": "A category cannot be moved under itself or under an archived category.",
+    "invalidDependsOn": "The parent field must be a valid single-select field in this category.",
+    "invalidRange": "The minimum value cannot be greater than the maximum.",
+    "optionsNotAllowed": "This field type does not take options.",
+    "parentOptionRequired": "An option of a dependent field needs a parent option.",
+    "invalidCsv": "The CSV file could not be read (line {line}).",
+    "tooManyRows": "At most {max} rows can be imported at once.",
+    "parentMissingInTarget": "The parent category does not exist in the target market. Copy it first.",
+    "sameMarket": "Source and target market cannot be the same."
+  }
+}
