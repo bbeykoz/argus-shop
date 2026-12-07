@@ -42,5 +42,19 @@
     "too_many_pixels": "The image is too large.",
     "processing_error": "The photo couldn't be processed. Upload it again.",
     "contact_info": "The photo contains contact details (phone, IBAN, email or link)."
+  },
+  "status": {
+    "DRAFT": "Draft",
+    "PENDING_REVIEW": "Pending review",
+    "ACTIVE": "Live",
+    "PASSIVE": "Offline",
+    "SOLD": "Sold",
+    "EXPIRED": "Expired",
+    "REJECTED": "Rejected"
+  },
+  "delivery": {
+    "PICKUP": "In person",
+    "SHIPPING": "Shipping",
+    "DIGITAL": "Digital delivery"
   }
 }

@@ -21,6 +21,13 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           </span>
         </Link>
         <nav aria-label={t('main')} className="ml-auto flex items-center gap-2">
+          <Link
+            href="/post-listing"
+            className={buttonVariants({ variant: 'trust', size: 'sm' })}
+            data-testid="nav-post-listing"
+          >
+            {t('postListing')}
+          </Link>
           <LocaleSelect />
           <ThemeSelect initial={theme} />
           {me ? (

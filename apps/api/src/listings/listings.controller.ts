@@ -66,6 +66,11 @@ export class MyListingsController {
     return this.listings.mine(user, ctx.locale, status(state), cursor(after));
   }
 
+  @Get('counts')
+  counts(@CurrentUser() user: AuthUser) {
+    return this.listings.counts(user);
+  }
+
   @Post()
   create(
     @CurrentUser() user: AuthUser,

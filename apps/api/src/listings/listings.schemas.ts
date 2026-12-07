@@ -1,19 +1,10 @@
-import { LOCALES } from '@argus/types';
+import { DELIVERY_OPTIONS, LISTING_STATUSES, LOCALES } from '@argus/types';
 import { z } from 'zod';
 import { PHOTO_CONTENT_TYPES } from './listing-photos.js';
 import { DESCRIPTION_MAX, NEIGHBORHOOD_MAX, TITLE_MAX } from './listing-rules.js';
 import { REJECT_CODES } from './listings.service.js';
 
-const DELIVERY = ['PICKUP', 'SHIPPING', 'DIGITAL'] as const;
-export const LISTING_STATUSES = [
-  'DRAFT',
-  'PENDING_REVIEW',
-  'ACTIVE',
-  'PASSIVE',
-  'SOLD',
-  'EXPIRED',
-  'REJECTED',
-] as const;
+export { LISTING_STATUSES };
 
 /** Alan değerleri: en fazla 100 anahtar; değerler kategori şemasıyla ayrıca doğrulanır. */
 const attributes = z
@@ -29,7 +20,7 @@ const fields = {
   priceMinor: z.number().int().min(0).refine(Number.isSafeInteger).nullable(),
   negotiable: z.boolean(),
   swap: z.boolean(),
-  delivery: z.array(z.enum(DELIVERY)).max(DELIVERY.length),
+  delivery: z.array(z.enum(DELIVERY_OPTIONS)).max(DELIVERY_OPTIONS.length),
   safePayment: z.boolean(),
   placeId: z.uuid().nullable(),
   neighborhood: z

@@ -21,3 +21,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0012](0012-ilan-modeli-ve-adres-birimleri.md)           | İlan modeli, durumlar ve adres birimleri  | Kabul edildi |
 | [0013](0013-ilan-fotograflari.md)                        | İlan fotoğrafları: yükleme, işleme, sunum | Kabul edildi |
 | [0014](0014-otomatik-moderasyon.md)                      | Otomatik moderasyon: metin, OCR, kopya    | Kabul edildi |
+| [0015](0015-web-ilan-sihirbazi.md)                       | Web ilan sihirbazı, fotoğraf hazırlığı    | Kabul edildi |

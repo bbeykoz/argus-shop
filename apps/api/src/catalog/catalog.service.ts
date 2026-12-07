@@ -1,5 +1,5 @@
 import { getMarketConfig } from '@argus/config';
-import type { Locale, Market } from '@argus/types';
+import type { ListingType, Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
@@ -14,7 +14,7 @@ import { loadTranslations, pick } from './translations.js';
 
 const CACHE_TTL_MS = 60_000;
 
-export type ListingType = 'PHYSICAL' | 'REAL_ESTATE' | 'VEHICLE' | 'SERVICE' | 'JOB' | 'DIGITAL';
+export type { ListingType } from '@argus/types';
 type AttributeValueOut = string | number | boolean | string[];
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

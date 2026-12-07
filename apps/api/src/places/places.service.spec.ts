@@ -71,6 +71,10 @@ describe('PlacesService', () => {
       'Бистрица',
     ]);
     expect(await service.coordinates('BG', village)).toEqual({ lat: 42.69, lng: 23.32 });
+    // Seçicide birimin kendi merkezi (yoksa boş) döner.
+    const [province] = await service.chain('BG', 'en', village);
+    expect(province).toMatchObject({ lat: 42.69, lng: 23.32 });
+    expect((await service.chain('BG', 'en', village)).at(-1)).toMatchObject({ lat: null });
     expect(await service.coordinates('BG', placeId('BG', 'X'))).toBeNull();
     expect((await rejection(service.chain('BG', 'bg', placeId('BG', 'X')))).key).toBe(
       'listing.errors.placeNotFound',

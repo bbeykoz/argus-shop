@@ -19,6 +19,13 @@ const serverEnvSchema = z.object({
    * sağından bu kadar atlanarak okunur. 0: başlık yok sayılır, yalnızca Next'in eklediği adres.
    */
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /**
+   * Harita stili (MapLibre). Varsayılan: OpenFreeMap (ücretsiz, anahtarsız, OSM verisi). Boş:
+   * harita gösterilmez, yalnızca konum adı yazılır.
+   */
+  MAP_STYLE_URL: z
+    .union([z.url({ protocol: /^https?$/ }), z.literal('')])
+    .default('https://tiles.openfreemap.org/styles/liberty'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -29,6 +36,7 @@ export interface ServerEnv {
   readonly apiUrl: string;
   readonly cookieSecure: boolean;
   readonly trustedProxyHops: number;
+  readonly mapStyleUrl: string | null;
 }
 
 let cached: ServerEnv | undefined;
@@ -47,6 +55,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
         ? parsed.NODE_ENV === 'production'
         : parsed.COOKIE_SECURE === 'true',
     trustedProxyHops: parsed.TRUSTED_PROXY_HOPS,
+    mapStyleUrl: parsed.MAP_STYLE_URL || null,
   };
   if (source === process.env) cached = env;
   return env;

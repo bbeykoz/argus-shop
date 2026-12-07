@@ -589,6 +589,8 @@ describe('ListingsService: okuma', () => {
       publishedAt: null,
     });
     expect((await service.mine(OTHER, 'tr')).items).toEqual([]);
+    expect(await service.counts(ME)).toEqual({ PENDING_REVIEW: 1, DRAFT: PAGE_SIZE });
+    expect(await service.counts(OTHER)).toEqual({});
   });
 });
 

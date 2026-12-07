@@ -1,0 +1,156 @@
+import { expect, test } from '@playwright/test';
+import {
+  accountNav,
+  blockPng,
+  messages,
+  randomDigits,
+  registerAndLogin,
+  uniqueEmail,
+  verifyPhone,
+  WEB,
+} from './support';
+
+const PASSWORD = 'E2e-Test-Parola-2026';
+
+test('TR: kıyafet ilanı sihirbazla (arama, alanlar, fotoğraf, fiyat, konum, teslimat) yayında', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const t = messages('tr');
+  const tListing = messages('tr', 'listing');
+  await registerAndLogin(page, WEB.TR, 'tr', {
+    email: uniqueEmail('e2e-ilan-tr'),
+    password: PASSWORD,
+    displayName: 'Elif',
+  });
+  const subscriber = `532${randomDigits(7)}`;
+  await verifyPhone(page, 'tr', `0${subscriber}`, `+90${subscriber}`);
+
+  // Kategori: arama Türkçe harflerden bağımsız.
+  await page.getByTestId('nav-post-listing').click();
+  await page.getByLabel(t('wizard.category.search'), { exact: true }).fill('kadin moda');
+  await page.getByTestId('category-results').getByRole('button').first().click();
+  await expect(page.getByTestId('chosen-category')).toContainText('Moda › Kadın');
+
+  // Bilgiler: şemadan gelen alanlar (kullanım durumu, beden). Eksik alan istemcide yakalanır.
+  const title = `Az kullanılmış kırmızı elbise ${randomDigits(4)}`;
+  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+  await page
+    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+    .fill('Bir kez giyildi, lekesi ve yırtığı yok. Kargo ile gönderebilirim.');
+  await page.getByTestId('step-next').click();
+  await expect(page.getByText(t('wizard.details.required')).first()).toBeVisible();
+  await page
+    .getByLabel('Kullanım durumu', { exact: true })
+    .selectOption({ label: 'Az kullanılmış' });
+  await page.getByLabel('Beden', { exact: true }).selectOption({ label: 'M' });
+  await page.getByTestId('step-next').click();
+
+  // Fotoğraf: istemcide JPEG'e çevrilir, yüklenir, sunucuda işlenir.
+  await expect(page).toHaveURL(/step=photos/);
+  await page
+    .getByTestId('photo-input')
+    .setInputFiles({ name: 'elbise.png', mimeType: 'image/png', buffer: blockPng() });
+  await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
+    timeout: 30_000,
+  });
+  await page.getByTestId('step-next').click();
+
+  // Fiyat Türkçe biçimiyle.
+  await expect(page).toHaveURL(/step=price/);
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('1.250,50');
+  await page.getByLabel(t('wizard.price.negotiable'), { exact: true }).check();
+  await page.getByTestId('step-next').click();
+
+  // Konum: il → ilçe, mahalle serbest metin.
+  await expect(page).toHaveURL(/step=location/);
+  await page.getByLabel(t('wizard.location.levels.TR.1'), { exact: true }).selectOption({
+    label: 'İstanbul',
+  });
+  const district = page.getByLabel(t('wizard.location.levels.TR.2'), { exact: true });
+  await expect(district.locator('option', { hasText: 'Kadıköy' })).toHaveCount(1);
+  await district.selectOption({ label: 'Kadıköy' });
+  await page.getByLabel(t('wizard.location.neighborhood'), { exact: true }).fill('Moda');
+  await page.getByTestId('step-next').click();
+
+  // Teslimat ve Güvenli Öde.
+  await expect(page).toHaveURL(/step=delivery/);
+  await page.getByLabel(tListing('delivery.SHIPPING'), { exact: true }).check();
+  await page.getByTestId('safe-payment').check();
+  await page.getByTestId('step-next').click();
+
+  // Önizleme ve yayın (otomatik moderasyon: temiz ilan doğrudan yayına çıkar).
+  await expect(page).toHaveURL(/step=preview/);
+  await expect(page.getByTestId('preview-title')).toHaveText(title);
+  await expect(page.getByTestId('preview-price')).toContainText('1.250,50');
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('published-notice')).toHaveText(t('myListings.published.active'));
+  expect(new URL(page.url()).pathname).toBe('/tr/hesabim/ilanlar');
+  const row = page.getByTestId('my-listings').locator('li').first();
+  await expect(row.getByTestId('my-listing-title')).toHaveText(title);
+  await expect(row).toHaveAttribute('data-status', 'ACTIVE');
+
+  // Yayından kaldır ve yeniden yayına al.
+  await row.getByTestId('action-deactivate').click();
+  await expect(row).toHaveAttribute('data-status', 'PASSIVE');
+  await row.getByTestId('action-activate').click();
+  await expect(row).toHaveAttribute('data-status', 'ACTIVE');
+});
+
+test('BG: е-пин без снимки; публикуване след потвърждение на телефона', async ({ page }) => {
+  test.setTimeout(120_000);
+  const t = messages('bg');
+  await registerAndLogin(page, WEB.BG, 'bg', {
+    email: uniqueEmail('e2e-ilan-bg'),
+    password: PASSWORD,
+    displayName: 'Мария',
+  });
+
+  // Kategori: ağaçta gezinme.
+  await page.getByTestId('nav-post-listing').click();
+  await page
+    .getByTestId('category-level')
+    .getByRole('button', { name: 'Игри и дигитални продукти' })
+    .click();
+  await page.getByTestId('category-level').getByRole('button', { name: 'Е-пин кодове' }).click();
+
+  const title = `Valorant е-пин код ${randomDigits(4)}`;
+  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+  await page
+    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+    .fill('Моментална доставка на кода след плащане през платформата.');
+  await page
+    .getByLabel('Доставка', { exact: true })
+    .selectOption({ label: 'Моментална автоматична доставка' });
+  await page.getByLabel('Игра', { exact: true }).selectOption({ label: 'Valorant' });
+  await page.getByLabel('Пакет / стойност', { exact: true }).fill('1000 VP');
+  await page.getByTestId('step-next').click();
+
+  // Dijital üründe fotoğraf zorunlu değil, konum adımı yok.
+  await expect(page).toHaveURL(/step=photos/);
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=price/);
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('12,50');
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=delivery/);
+  await page.getByTestId('step-next').click();
+
+  // Telefon doğrulanmadan yayın yok.
+  await expect(page).toHaveURL(/step=preview/);
+  await expect(page.getByTestId('preview-price')).toContainText('12,50');
+  await expect(page.getByTestId('publish-needs-phone')).toBeVisible();
+  await expect(page.getByTestId('publish')).toBeDisabled();
+  await page.getByRole('link', { name: t('wizard.publish.verifyPhone') }).click();
+  const subscriber = `88${randomDigits(7)}`;
+  await verifyPhone(page, 'bg', `0${subscriber}`, `+359${subscriber}`);
+
+  // Taslak İlanlarım'da; yayın önizlemeden.
+  await accountNav(page, 'bg', 'listings').click();
+  const row = page.getByTestId('my-listings').locator('li').first();
+  await expect(row).toHaveAttribute('data-status', 'DRAFT');
+  await row.getByRole('link', { name: t('myListings.actions.publish') }).click();
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('published-notice')).toBeVisible();
+  await expect(row.getByTestId('my-listing-title')).toHaveText(title);
+  await expect(row).toHaveAttribute('data-status', 'ACTIVE');
+});

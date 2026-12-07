@@ -28,6 +28,9 @@ export interface PlaceView {
   readonly code: string;
   readonly level: number;
   readonly name: string;
+  /** Birimin merkezi (haritada yaklaşık konum); bilinmiyorsa boş. */
+  readonly lat: number | null;
+  readonly lng: number | null;
 }
 
 export const placeId = (market: Market, code: string) => stableId(`place:${market}:${code}`);
@@ -64,6 +67,8 @@ export class PlacesService {
       code: row.code,
       level: row.level,
       name: locale === 'bg' ? row.name : row.nameLatin,
+      lat: row.lat,
+      lng: row.lng,
     };
   }
 
