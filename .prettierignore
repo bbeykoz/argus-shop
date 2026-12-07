@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+.next
+.expo
+.turbo
+pnpm-lock.yaml
+apps/api/src/generated
+*.docx
+CLAUDE.md
+docs/FAZLAR.md
+docs/TAKIP-PROMPTLARI.md

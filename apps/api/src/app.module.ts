@@ -1,0 +1,94 @@
+import { randomUUID } from 'node:crypto';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { SentryModule } from '@sentry/nestjs/setup';
+import { LoggerModule } from 'nestjs-pino';
+import { AuthModule } from './auth/auth.module.js';
+import { AUTH_THROTTLE } from './auth/decorators.js';
+import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
+import { AppExceptionFilter } from './common/app-exception.filter.js';
+import { ConfigModule } from './config/config.module.js';
+import type { Env } from './config/env.js';
+import { RequestContextMiddleware } from './context/request-context.middleware.js';
+import { HealthModule } from './health/health.module.js';
+import { HelloController } from './hello/hello.controller.js';
+import { InfraModule } from './infra/infra.module.js';
+import { RedisService } from './infra/redis.service.js';
+import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
+import { UsersModule } from './users/users.module.js';
+
+const REQUEST_ID_HEADER = 'x-request-id';
+const SAFE_REQUEST_ID = /^[\w-]{8,64}$/;
+
+@Module({})
+export class AppModule implements NestModule {
+  static forRoot(env: Env) {
+    return {
+      module: AppModule,
+      imports: [
+        SentryModule.forRoot(),
+        ConfigModule.forRoot(env),
+        LoggerModule.forRoot({
+          pinoHttp: {
+            level: env.LOG_LEVEL,
+            ...(env.LOG_PRETTY ? { transport: { target: 'pino-pretty' } } : {}),
+            // Gelen istek kimliğini yalnızca güvenli biçimdeyse kabul et (log enjeksiyonuna karşı).
+            genReqId: (req, res) => {
+              const incoming = req.headers[REQUEST_ID_HEADER];
+              const id =
+                typeof incoming === 'string' && SAFE_REQUEST_ID.test(incoming)
+                  ? incoming
+                  : randomUUID();
+              res.setHeader(REQUEST_ID_HEADER, id);
+              return id;
+            },
+            redact: {
+              paths: [
+                'req.headers.authorization',
+                'req.headers.cookie',
+                'res.headers["set-cookie"]',
+              ],
+              // İstek gövdeleri loglanmaz (pino-http varsayılanı); parola/token loga düşmez.
+              censor: '[GİZLİ]',
+            },
+            autoLogging: { ignore: (req) => req.url?.startsWith('/health') ?? false },
+          },
+        }),
+        InfraModule,
+        ThrottlerModule.forRootAsync({
+          inject: [RedisService],
+          useFactory: (redis: RedisService) => ({
+            storage: new RedisThrottlerStorage(redis),
+            throttlers: [
+              { name: 'default', ttl: env.THROTTLE_TTL_MS, limit: env.THROTTLE_LIMIT },
+              {
+                name: 'auth',
+                ttl: env.AUTH_THROTTLE_TTL_MS,
+                limit: env.AUTH_THROTTLE_LIMIT,
+                // Yalnızca @AuthThrottle() işaretli uçlarda.
+                skipIf: (context) =>
+                  !Reflect.getMetadata(AUTH_THROTTLE, context.getClass()) &&
+                  !Reflect.getMetadata(AUTH_THROTTLE, context.getHandler()),
+              },
+            ],
+          }),
+        }),
+        HealthModule,
+        AuthModule,
+        UsersModule,
+      ],
+      controllers: [HelloController],
+      providers: [
+        // Sıra önemli: önce rate limit, sonra kimlik doğrulama.
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_GUARD, useExisting: JwtAuthGuard },
+        { provide: APP_FILTER, useClass: AppExceptionFilter },
+      ],
+    };
+  }
+
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestContextMiddleware).forRoutes('*path');
+  }
+}

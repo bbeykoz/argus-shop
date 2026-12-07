@@ -1,0 +1,41 @@
+import type { Market, PublicId } from '@argus/types';
+
+/** Doğrulanmış erişim tokenından gelen kimlik. */
+export interface AuthUser {
+  /** Veritabanı kimliği (UUIDv7) */
+  readonly userId: string;
+  readonly publicId: PublicId;
+  /** Kullanıcının verisinin bulunduğu market (veritabanı) */
+  readonly market: Market;
+  readonly sessionId: string;
+}
+
+export interface TokenPair {
+  readonly tokenType: 'Bearer';
+  readonly accessToken: string;
+  /** saniye */
+  readonly expiresIn: number;
+  readonly refreshToken: string;
+  readonly refreshTokenExpiresAt: string;
+}
+
+export interface RequestWithAuth {
+  authUser?: AuthUser;
+}
+
+export const AUDIT_ACTIONS = {
+  register: 'auth.register',
+  registerExisting: 'auth.register_existing',
+  emailVerified: 'auth.email_verified',
+  login: 'auth.login',
+  loginFailed: 'auth.login_failed',
+  loginBlocked: 'auth.login_blocked',
+  refreshReuse: 'auth.refresh_reuse',
+  logout: 'auth.logout',
+  logoutAll: 'auth.logout_all',
+  sessionRevoked: 'auth.session_revoked',
+  passwordResetRequested: 'auth.password_reset_requested',
+  passwordReset: 'auth.password_reset',
+} as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

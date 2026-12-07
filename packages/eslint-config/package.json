@@ -1,0 +1,29 @@
+{
+  "name": "@argus/eslint-config",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Paylaşılan ESLint (flat config) kuralları",
+  "type": "module",
+  "exports": {
+    "./base": "./base.js",
+    "./react": "./react.js"
+  },
+  "files": [
+    "base.js",
+    "react.js"
+  ],
+  "peerDependencies": {
+    "eslint": "^10.0.0"
+  },
+  "dependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-i18next": "^6.1.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.5.0",
+    "typescript-eslint": "^8.74.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.16.0"
+  }
+}

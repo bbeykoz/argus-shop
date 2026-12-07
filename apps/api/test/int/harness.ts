@@ -1,0 +1,70 @@
+import { MARKETS } from '@argus/types';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import { configureApp } from '../../src/app.factory.js';
+import { AppModule } from '../../src/app.module.js';
+import { DatabaseRouter } from '../../src/infra/database-router.js';
+import { RedisService } from '../../src/infra/redis.service.js';
+import { MailService, type OutgoingMail } from '../../src/mail/mail.service.js';
+import { intEnv } from './env.js';
+
+/** Gönderilen e-postaları yakalar (SMTP yerine). */
+export class CapturingMail {
+  readonly sent: OutgoingMail[] = [];
+  sendInBackground(mail: OutgoingMail): void {
+    this.sent.push(mail);
+  }
+  async idle(): Promise<void> {}
+  async onModuleDestroy(): Promise<void> {}
+
+  /** Son e-postadaki `#token=` değerini çıkarır. */
+  lastToken(to: string): string {
+    const mail = this.sent.filter((m) => m.to === to).at(-1);
+    const token = mail?.text.match(/#token=([\w.-]+)/)?.[1];
+    if (!token) throw new Error(`${to} için token içeren e-posta yok`);
+    return decodeURIComponent(token);
+  }
+}
+
+export interface Harness {
+  readonly app: NestExpressApplication;
+  readonly mail: CapturingMail;
+  readonly databases: DatabaseRouter;
+  readonly redis: RedisService;
+  reset(): Promise<void>;
+  close(): Promise<void>;
+}
+
+export async function createHarness(overrides: Record<string, string> = {}): Promise<Harness> {
+  const env = intEnv(overrides);
+  const mail = new CapturingMail();
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
+    .overrideProvider(MailService)
+    .useValue(mail)
+    .compile();
+  const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>(), env);
+  await app.init();
+  const databases = app.get(DatabaseRouter);
+  const redis = app.get(RedisService);
+
+  return {
+    app,
+    mail,
+    databases,
+    redis,
+    async reset() {
+      for (const market of MARKETS) {
+        await databases
+          .db(market)
+          .$executeRawUnsafe(
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "Consent", "LegalDocument", "AuditLog", "Profile" CASCADE',
+          );
+      }
+      await (await redis.ready()).flushdb();
+      mail.sent.length = 0;
+    },
+    async close() {
+      await app.close();
+    },
+  };
+}

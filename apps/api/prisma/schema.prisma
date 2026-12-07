@@ -1,0 +1,190 @@
+// Argus veritabanı şeması. Aynı şema her marketin kendi veritabanına uygulanır (ADR-0005):
+// TR verisi DATABASE_URL_TR, BG verisi DATABASE_URL_BG. Bir veritabanındaki tüm kayıtlar tek
+// markete aittir; yine de raporlama ve güvenlik kontrolü için `market` sütunu tutulur.
+//
+// Kurallar:
+// - Birincil anahtarlar UUIDv7; dışarıda `tr_<uuid>` / `bg_<uuid>` olarak görünür.
+// - Kişisel veriler (e-posta, telefon, kimlik no, IBAN, TOTP sırrı) AES-256-GCM ile şifreli
+//   (`*Enc`); arama/benzersizlik için HMAC özeti (`*Hash`). Bkz. apps/api/src/crypto.
+// - Tutarlar BIGINT `amountMinor` + `currency` (CLAUDE.md 6.1).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Market {
+  TR
+  BG
+}
+
+enum Locale {
+  tr
+  bg
+  en
+}
+
+enum Currency {
+  TRY
+  EUR
+}
+
+enum UserType {
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum UserStatus {
+  ACTIVE
+  RESTRICTED
+  SUSPENDED
+  DELETED
+}
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  market          Market
+  locale          Locale
+  /// HMAC(normalize(email)) — giriş ve benzersizlik araması
+  emailHash       String     @unique
+  emailEnc        String
+  emailVerifiedAt DateTime?
+  passwordHash    String
+  phoneHash       String?    @unique
+  phoneEnc        String?
+  phoneVerifiedAt DateTime?
+  type            UserType   @default(INDIVIDUAL)
+  /// 0: göz atma, 1: telefon doğrulandı, 2: kimlik + IBAN, 3: kurumsal belge
+  kycLevel        Int        @default(0) @db.SmallInt
+  status          UserStatus @default(ACTIVE)
+  totpSecretEnc   String?
+  totpEnabledAt   DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  deletedAt       DateTime?
+
+  profile         Profile?
+  sessions        Session[]
+  oneTimeTokens   OneTimeToken[]
+  consents        Consent[]
+
+  @@index([createdAt])
+}
+
+model Profile {
+  userId      String   @id @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String   @db.VarChar(50)
+  bio         String?  @db.VarChar(500)
+  avatarKey   String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// Bir cihazdaki oturum. Yenileme tokenları bu oturuma bağlı ve her kullanımda yenilenir.
+model Session {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  userId      String         @db.Uuid
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceName  String?        @db.VarChar(100)
+  userAgent   String?        @db.VarChar(400)
+  /// HMAC(IP) — ham IP saklanmaz
+  ipHash      String?
+  createdAt   DateTime       @default(now())
+  lastUsedAt  DateTime       @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  /// manual | logout_all | password_reset | token_reuse | admin
+  revokeReason String?       @db.VarChar(40)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  sessionId String    @db.Uuid
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// SHA-256(token) — token 256 bit rastgele olduğu için tuzsuz özet yeterli
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  /// Kullanıldıysa (yenilendiyse) dolu. Kullanılmış token tekrar gelirse oturum iptal edilir.
+  usedAt    DateTime?
+  expiresAt DateTime
+
+  @@index([sessionId])
+}
+
+enum OneTimeTokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+model OneTimeToken {
+  id        String              @id @default(uuid(7)) @db.Uuid
+  userId    String              @db.Uuid
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   OneTimeTokenPurpose
+  tokenHash String              @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  @@index([userId, purpose])
+}
+
+enum LegalDocumentType {
+  TERMS
+  PRIVACY_NOTICE
+  MARKETING_CONSENT
+}
+
+/// Yasal metin sürümleri. Metnin kendisi Faz 9'da; şimdilik sürüm kaydı ve rıza bağlantısı.
+model LegalDocument {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  type        LegalDocumentType
+  version     String            @db.VarChar(20)
+  locale      Locale
+  publishedAt DateTime          @default(now())
+  consents    Consent[]
+
+  @@unique([type, version, locale])
+}
+
+/// Yalnızca ekleme yapılır: geri alma da yeni bir satırdır (granted = false). Zaman damgalı
+/// açık rıza kaydı (KVKK / GDPR).
+model Consent {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  userId     String        @db.Uuid
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId String        @db.Uuid
+  document   LegalDocument @relation(fields: [documentId], references: [id])
+  granted    Boolean
+  ipHash     String?
+  userAgent  String?       @db.VarChar(400)
+  createdAt  DateTime      @default(now())
+
+  @@index([userId, documentId, createdAt])
+}
+
+/// Denetim kaydı: kim, ne zaman, ne yaptı (CLAUDE.md 1.4, 5651 log saklama).
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  actorId   String?  @db.Uuid
+  action    String   @db.VarChar(60)
+  targetId  String?  @db.Uuid
+  ipHash    String?
+  userAgent String?  @db.VarChar(400)
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}

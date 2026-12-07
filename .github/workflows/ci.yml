@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  quality:
+    name: Lint, tip kontrolü, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Entegrasyon testleri için (iki market veritabanı aynı sunucuda oluşturulur).
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: argus
+          POSTGRES_PASSWORD: argus-dev-password
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U argus" --health-interval 5s --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:8.8.5-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Biçim (Prettier)
+        run: pnpm format:check
+
+      - name: Lint (sabit metin kuralı dahil)
+        run: pnpm turbo run lint
+
+      - name: Tip kontrolü
+        run: pnpm turbo run typecheck
+
+      - name: Eksik çeviri kontrolü (i18n:check)
+        run: pnpm turbo run i18n:check
+
+      - name: Birim + e2e testleri (kapsam eşiği %80)
+        run: pnpm turbo run test
+
+      - name: Entegrasyon testleri (PostgreSQL TR/BG + Redis)
+        run: pnpm turbo run test:int
+
+      - name: Build
+        run: pnpm turbo run build
+
+  compose-smoke:
+    name: docker compose duman testi
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: quality
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Compose dosyasını doğrula
+        run: docker compose config --quiet
+
+      - name: Tüm servisleri ayağa kaldır
+        run: docker compose up --build -d --wait --wait-timeout 600
+
+      - name: API sağlık ve hazırlık
+        run: |
+          curl -fsS http://localhost:4000/health
+          curl -fsS http://localhost:4000/health/ready
+
+      - name: API merhaba dünya (TR ve BG)
+        run: |
+          curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/hello | tee /tmp/tr.json
+          grep -q '"currency":"TRY"' /tmp/tr.json
+          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/hello | tee /tmp/bg.json
+          grep -q '"currency":"EUR"' /tmp/bg.json
+
+      - name: Web merhaba dünya (TR ve BG)
+        run: |
+          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Merhaba dünya'
+          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep -q 'Здравей, свят'
+          curl -fsS http://localhost:3001/health
+
+      - name: Kayıt → doğrulama → giriş (Mailpit üzerinden)
+        run: |
+          curl -fsS -X POST -H 'Host: tr.localhost' -H 'Content-Type: application/json' \
+            -d '{"email":"smoke@example.com","password":"Smoke-Test-2026","displayName":"Smoke","acceptTerms":true}' \
+            http://localhost:4000/v1/auth/register
+          sleep 2
+          id=$(curl -fsS 'http://localhost:8025/api/v1/messages' | jq -r '.messages[0].ID')
+          token=$(curl -fsS "http://localhost:8025/api/v1/message/$id" | jq -r '.Text' | grep -o 'token=[A-Za-z0-9._-]*' | head -1 | cut -d= -f2)
+          curl -fsS -X POST -H 'Content-Type: application/json' -d "{\"token\":\"$token\"}" \
+            http://localhost:4000/v1/auth/verify-email
+          access=$(curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d '{"email":"smoke@example.com","password":"Smoke-Test-2026"}' \
+            http://localhost:4000/v1/auth/login | jq -r '.accessToken')
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"emailVerified":true'
+
+      - name: Hata olursa loglar
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Temizle
+        if: always()
+        run: docker compose down -v

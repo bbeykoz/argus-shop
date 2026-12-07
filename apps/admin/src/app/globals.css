@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import '@argus/ui/styles.css';
+
+/* Paylaşılan bileşenlerin sınıflarını da tara. */
+@source '../../../../packages/ui/src';

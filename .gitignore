@@ -1,0 +1,34 @@
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.next/
+out/
+.expo/
+web-build/
+*.tsbuildinfo
+next-env.d.ts
+
+.env
+.env.*
+!.env.example
+
+.DS_Store
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Prisma generated client
+apps/api/src/generated/
+
+# Expo native folders are generated (CNG)
+apps/mobile/ios/
+apps/mobile/android/
+
+# i18n mesaj modülü (scripts/generate-messages.mjs üretir)
+packages/i18n/src/generated/
+
+# Proje belgeleri (içerikleri CLAUDE.md ve docs/FAZLAR.md içinde)
+*.docx
+~$*

@@ -1,0 +1,37 @@
+{
+  "appName": "Argus",
+  "tagline": "Pay safely, buy and sell with peace of mind.",
+  "hello": "Hello world! Welcome to the {market} market.",
+  "listingCount": "{count, plural, =0 {No listings yet} one {# listing} other {# listings}}",
+  "samplePrice": "Sample price",
+  "today": "Today",
+  "market": {
+    "label": "Market",
+    "TR": "Turkey",
+    "BG": "Bulgaria"
+  },
+  "language": {
+    "label": "Language",
+    "tr": "Türkçe",
+    "bg": "Български",
+    "en": "English"
+  },
+  "currencyLabel": "Currency: {currency}",
+  "admin": {
+    "title": "Argus Admin",
+    "marketSelector": "Select market",
+    "selectedMarket": "Selected market: {market}",
+    "currency": "Currency",
+    "defaultLanguage": "Default language",
+    "timeZone": "Time zone",
+    "supportedLanguages": "Supported languages",
+    "authPending": "Authorization will be added in Phase 8. Do not expose this panel to the internet."
+  },
+  "errors": {
+    "validation": "The submitted data is invalid.",
+    "tooManyRequests": "Too many requests. Please try again shortly.",
+    "unavailable": "The service is temporarily unavailable. Please try again.",
+    "unauthorized": "You need to sign in to do this.",
+    "notFound": "The requested record was not found."
+  }
+}

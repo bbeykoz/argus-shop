@@ -1,0 +1,30 @@
+import { parseEnv, type Env } from './config/env.js';
+
+/** Testler için geçerli, gizli bilgi içermeyen örnek ortam. */
+export const TEST_ENV_SOURCE = {
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'silent',
+  DATABASE_URL_TR: 'postgresql://argus:argus@localhost:5432/argus_tr',
+  DATABASE_URL_BG: 'postgresql://argus:argus@localhost:5432/argus_bg',
+  REDIS_URL: 'redis://localhost:6379',
+  ELASTICSEARCH_URL: 'http://localhost:9200',
+  S3_ENDPOINT: 'http://localhost:9000',
+  S3_BUCKET: 'argus-media',
+  S3_ACCESS_KEY: 'argus-dev',
+  S3_SECRET_KEY: 'argus-dev-secret',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: '1025',
+  MARKET_HOSTS: 'tr.localhost=TR,bg.localhost=BG,argus.bg=BG',
+  APP_BASE_URL_TR: 'http://tr.localhost:3000',
+  APP_BASE_URL_BG: 'http://bg.localhost:3000',
+  // Yalnızca test anahtarları (her biri farklı 32 bayt).
+  PII_ENC_KEY_TR: Buffer.alloc(32, 1).toString('base64'),
+  PII_ENC_KEY_BG: Buffer.alloc(32, 2).toString('base64'),
+  PII_HMAC_KEY_TR: Buffer.alloc(32, 3).toString('base64'),
+  PII_HMAC_KEY_BG: Buffer.alloc(32, 4).toString('base64'),
+  JWT_ACCESS_SECRET: 'test-only-jwt-secret-0123456789abcdef',
+} satisfies Record<string, string>;
+
+export function testEnv(overrides: Record<string, string | undefined> = {}): Env {
+  return parseEnv({ ...TEST_ENV_SOURCE, ...overrides });
+}

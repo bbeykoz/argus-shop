@@ -1,0 +1,31 @@
+import type { MarketConfigInput } from './schema.js';
+
+/**
+ * Market'e özgü ayarlar. Uygulama kodu bu değerleri doğrudan kullanmaz; `getMarketConfig()`
+ * üzerinden, şemayla doğrulanmış hâliyle okur. Faz 8'de bu tablo veritabanına ve admin
+ * panelindeki market seçiciye taşınacak (bkz. docs/adr/0002-market-ve-locale-modeli.md).
+ *
+ * Alan adları burada tutulmaz: ortama göre değiştiği için `MARKET_HOSTS` ortam değişkeninden
+ * okunur.
+ */
+export const MARKETS_CONFIG = {
+  TR: {
+    code: 'TR',
+    currency: 'TRY',
+    defaultLocale: 'tr',
+    supportedLocales: ['tr', 'en', 'bg'],
+    timeZone: 'Europe/Istanbul',
+    phoneCountryCode: '+90',
+    ibanCountryCode: 'TR',
+  },
+  BG: {
+    code: 'BG',
+    currency: 'EUR',
+    defaultLocale: 'bg',
+    // BG marketinde Türkçe arayüz tam desteklenir (CLAUDE.md 6.2).
+    supportedLocales: ['bg', 'tr', 'en'],
+    timeZone: 'Europe/Sofia',
+    phoneCountryCode: '+359',
+    ibanCountryCode: 'BG',
+  },
+} as const satisfies Record<string, MarketConfigInput>;

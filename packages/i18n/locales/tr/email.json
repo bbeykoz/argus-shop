@@ -1,0 +1,26 @@
+{
+  "greeting": "Merhaba {name},",
+  "ignore": "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
+  "footer": "Bu e-postayı Argus hesabınızla ilgili bir işlem nedeniyle aldınız.",
+  "linkFallback": "Düğme çalışmazsa bu adresi tarayıcınıza yapıştırın:",
+  "verify": {
+    "subject": "E-posta adresinizi doğrulayın",
+    "body": "Argus hesabınızı etkinleştirmek için e-posta adresinizi doğrulayın. Bağlantı {hours} saat geçerlidir.",
+    "action": "E-postamı doğrula"
+  },
+  "accountExists": {
+    "subject": "Argus hesabınız zaten var",
+    "body": "Bu e-posta adresiyle yeni bir kayıt denendi. Bu adresle açılmış bir hesabınız zaten var. Giriş yapabilir veya şifrenizi sıfırlayabilirsiniz.",
+    "action": "Şifremi sıfırla"
+  },
+  "passwordReset": {
+    "subject": "Şifre sıfırlama isteği",
+    "body": "Şifrenizi sıfırlamak için aşağıdaki bağlantıyı kullanın. Bağlantı {minutes} dakika geçerlidir.",
+    "action": "Yeni şifre belirle"
+  },
+  "passwordChanged": {
+    "subject": "Şifreniz değiştirildi",
+    "body": "Argus hesabınızın şifresi {date} tarihinde değiştirildi. Güvenliğiniz için tüm cihazlardaki oturumlar kapatıldı.",
+    "warning": "Bu değişikliği siz yapmadıysanız hemen destek ekibimizle iletişime geçin."
+  }
+}

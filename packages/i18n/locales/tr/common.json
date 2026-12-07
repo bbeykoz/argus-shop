@@ -1,0 +1,37 @@
+{
+  "appName": "Argus",
+  "tagline": "Güvenli öde, rahat al, rahat sat.",
+  "hello": "Merhaba dünya! {market} pazarına hoş geldin.",
+  "listingCount": "{count, plural, =0 {Henüz ilan yok} one {# ilan} other {# ilan}}",
+  "samplePrice": "Örnek fiyat",
+  "today": "Bugün",
+  "market": {
+    "label": "Pazar",
+    "TR": "Türkiye",
+    "BG": "Bulgaristan"
+  },
+  "language": {
+    "label": "Dil",
+    "tr": "Türkçe",
+    "bg": "Български",
+    "en": "English"
+  },
+  "currencyLabel": "Para birimi: {currency}",
+  "admin": {
+    "title": "Argus Yönetim",
+    "marketSelector": "Market seç",
+    "selectedMarket": "Seçili market: {market}",
+    "currency": "Para birimi",
+    "defaultLanguage": "Varsayılan dil",
+    "timeZone": "Saat dilimi",
+    "supportedLanguages": "Desteklenen diller",
+    "authPending": "Yetkilendirme Faz 8'de eklenecek. Bu paneli internete açmayın."
+  },
+  "errors": {
+    "validation": "Gönderilen bilgiler geçersiz.",
+    "tooManyRequests": "Çok fazla istek gönderildi. Lütfen biraz sonra tekrar deneyin.",
+    "unavailable": "Hizmet geçici olarak kullanılamıyor. Lütfen tekrar deneyin.",
+    "unauthorized": "Bu işlem için giriş yapmalısınız.",
+    "notFound": "Aradığınız kayıt bulunamadı."
+  }
+}

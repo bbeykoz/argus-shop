@@ -1,0 +1,15 @@
+# Mimari karar kayıtları (ADR)
+
+Her önemli teknik karar burada numaralı bir dosya olarak kaydedilir. Karar değişirse eski kayıt
+silinmez; durumu "Yerini aldı: ADR-XXXX" olarak güncellenir ve yeni bir kayıt yazılır.
+
+Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
+
+| No                                            | Başlık                           | Durum        |
+| --------------------------------------------- | -------------------------------- | ------------ |
+| [0001](0001-monorepo-ve-arac-zinciri.md)      | Monorepo ve araç zinciri         | Kabul edildi |
+| [0002](0002-market-ve-locale-modeli.md)       | Market ve locale modeli          | Kabul edildi |
+| [0003](0003-arama-motoru-elasticsearch.md)    | Arama motoru: Elasticsearch      | Kabul edildi |
+| [0004](0004-s3-uyumlu-yerel-depolama.md)      | Yerel S3 uyumlu depolama: RustFS | Kabul edildi |
+| [0005](0005-market-basina-ayri-veritabani.md) | Market başına ayrı veritabanı    | Kabul edildi |
+| [0006](0006-kimlik-dogrulama.md)              | Kimlik doğrulama ve oturumlar    | Kabul edildi |

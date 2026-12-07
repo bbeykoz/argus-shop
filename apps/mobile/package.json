@@ -1,0 +1,35 @@
+{
+  "name": "@argus/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Argus mobil uygulaması (Expo / React Native)",
+  "main": "index.ts",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "build": "expo export --platform android --output-dir dist",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@argus/config": "workspace:*",
+    "@argus/i18n": "workspace:*",
+    "@argus/types": "workspace:*",
+    "expo": "~58.1.1",
+    "expo-localization": "~58.0.5",
+    "expo-status-bar": "~58.0.5",
+    "i18next": "^27.2.11",
+    "i18next-icu": "^2.7.1",
+    "intl-messageformat": "^12.2.1",
+    "react": "19.3.0",
+    "react-i18next": "^18.0.3",
+    "react-native": "0.88.1"
+  },
+  "devDependencies": {
+    "@argus/eslint-config": "workspace:*",
+    "@types/react": "~19.3.0",
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.3"
+  }
+}

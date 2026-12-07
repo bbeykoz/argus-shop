@@ -1,0 +1,40 @@
+{
+  "name": "@argus/i18n",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Çeviri dosyaları (ICU MessageFormat), Intl biçimlendiricileri ve eksik çeviri kontrolü",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./locales/*": "./locales/*"
+  },
+  "files": [
+    "dist",
+    "locales"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "i18n:check": "node dist/check/cli.js",
+    "generate": "node scripts/generate-messages.mjs",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput"
+  },
+  "dependencies": {
+    "@argus/types": "workspace:*",
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "intl-messageformat": "^12.2.1"
+  },
+  "devDependencies": {
+    "@argus/eslint-config": "workspace:*",
+    "@types/node": "^24.10.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

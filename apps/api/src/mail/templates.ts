@@ -1,0 +1,72 @@
+import { createTranslator, type MessageKey, type TranslateValues } from '@argus/i18n';
+import type { Locale } from '@argus/types';
+
+export type EmailTemplate = 'verify' | 'accountExists' | 'passwordReset' | 'passwordChanged';
+
+export interface RenderedEmail {
+  readonly subject: string;
+  readonly text: string;
+  readonly html: string;
+}
+
+export interface EmailInput {
+  readonly name: string;
+  readonly actionUrl?: string;
+  readonly values?: TranslateValues;
+}
+
+const ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c);
+}
+
+/**
+ * Basit, erişilebilir e-posta şablonu. Metinler çeviri dosyalarından (`email.*`) gelir; Faz 2'de
+ * veritabanındaki çeviri tablosuna taşınacak (CLAUDE.md 6.2).
+ */
+export function renderEmail(
+  locale: Locale,
+  template: EmailTemplate,
+  input: EmailInput,
+): RenderedEmail {
+  const t = createTranslator(locale);
+  const key = (part: string) => `email.${template}.${part}` as MessageKey;
+  const values = input.values ?? {};
+  const subject = t(key('subject'));
+  const greeting = t('email.greeting', { name: input.name });
+  const body = t(key('body'), values);
+  const warning = template === 'passwordChanged' ? t('email.passwordChanged.warning') : undefined;
+  const action = input.actionUrl ? t(key('action')) : undefined;
+  const closing = template === 'passwordChanged' ? undefined : t('email.ignore');
+  const footer = t('email.footer');
+
+  const textParts = [greeting, body];
+  if (action && input.actionUrl) textParts.push(`${action}: ${input.actionUrl}`);
+  if (warning) textParts.push(warning);
+  if (closing) textParts.push(closing);
+  textParts.push('—', footer);
+
+  const p = (text: string) => `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`;
+  const html = [
+    `<!doctype html><html lang="${locale}"><body style="font-family:Inter,'Noto Sans',Arial,sans-serif;color:#111;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">`,
+    p(greeting),
+    p(body),
+    action && input.actionUrl
+      ? `<p style="margin:24px 0"><a href="${escapeHtml(input.actionUrl)}" style="background:#111;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">${escapeHtml(action)}</a></p>` +
+        `<p style="margin:0 0 16px;font-size:13px;color:#555">${escapeHtml(t('email.linkFallback'))}<br>${escapeHtml(input.actionUrl)}</p>`
+      : '',
+    warning ? `<p style="margin:0 0 16px;font-weight:600">${escapeHtml(warning)}</p>` : '',
+    closing ? p(closing) : '',
+    `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"><p style="font-size:12px;color:#777">${escapeHtml(footer)}</p>`,
+    '</body></html>',
+  ].join('');
+
+  return { subject, text: textParts.join('\n\n'), html };
+}

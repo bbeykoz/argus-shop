@@ -1,0 +1,62 @@
+import { EnvValidationError, parseEnv, perMarket } from './env.js';
+import { TEST_ENV_SOURCE, testEnv } from '../test-env.js';
+
+describe('parseEnv', () => {
+  it('geçerli ortamı varsayılanlarla çözer', () => {
+    const env = testEnv();
+    expect(env.PORT).toBe(4000);
+    expect(env.DEFAULT_MARKET).toBe('TR');
+    expect(env.MARKET_HOSTS.get('bg.localhost')).toBe('BG');
+    expect(env.CORS_ORIGINS).toEqual([]);
+    expect(env.SENTRY_DSN).toBe('');
+    expect(env.LOG_PRETTY).toBe(false);
+  });
+
+  it('CSV ve boolean değerleri dönüştürür', () => {
+    const env = testEnv({ CORS_ORIGINS: 'http://a.test, http://b.test ,', LOG_PRETTY: '1' });
+    expect(env.CORS_ORIGINS).toEqual(['http://a.test', 'http://b.test']);
+    expect(env.LOG_PRETTY).toBe(true);
+  });
+
+  it('eksik zorunlu değişkenleri listeler ve değerleri sızdırmaz', () => {
+    const { DATABASE_URL_BG: _omit, ...rest } = TEST_ENV_SOURCE;
+    try {
+      parseEnv({ ...rest, S3_SECRET_KEY: 'kisa' });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(EnvValidationError);
+      const message = (error as Error).message;
+      expect(message).toMatch(/DATABASE_URL_BG/);
+      expect(message).toMatch(/S3_SECRET_KEY/);
+      expect(message).not.toContain('kisa');
+    }
+  });
+
+  it('yanlış protokolü reddeder', () => {
+    expect(() => testEnv({ DATABASE_URL_TR: 'mysql://x@localhost/db' })).toThrow(/DATABASE_URL_TR/);
+  });
+
+  it('anahtar uzunluğunu ve tekrarını denetler', () => {
+    expect(() => testEnv({ PII_ENC_KEY_TR: 'a2lzYQ==' })).toThrow(/PII_ENC_KEY_TR/);
+    expect(() => testEnv({ PII_HMAC_KEY_BG: TEST_ENV_SOURCE.PII_ENC_KEY_TR })).toThrow(
+      /PII_HMAC_KEY_BG: Anahtarlar birbirinden farklı/,
+    );
+  });
+
+  it('perMarket market değişkenini seçer', () => {
+    const env = testEnv();
+    expect(perMarket(env, 'DATABASE_URL', 'BG')).toBe(TEST_ENV_SOURCE.DATABASE_URL_BG);
+    expect(perMarket(env, 'PII_ENC_KEY', 'TR')).toHaveLength(32);
+  });
+
+  it('hatalı MARKET_HOSTS biçimini reddeder', () => {
+    expect(() => testEnv({ MARKET_HOSTS: 'tr.localhost' })).toThrow(/MARKET_HOSTS/);
+  });
+
+  it('üretimde CORS_ORIGINS zorunlu', () => {
+    expect(() => testEnv({ NODE_ENV: 'production' })).toThrow(/CORS_ORIGINS/);
+    expect(testEnv({ NODE_ENV: 'production', CORS_ORIGINS: 'https://argus.com.tr' }).NODE_ENV).toBe(
+      'production',
+    );
+  });
+});

@@ -1,0 +1,18 @@
+/*
+ * Argus tasarım belirteçleri (shadcn/ui değişken adlandırması). Uygulamalar bu dosyayı
+ * `@import "@argus/ui/styles.css";` ile alır. Yazı tipi uygulamada next/font ile yüklenir ve
+ * Kiril alt kümesini içermek zorundadır (CLAUDE.md 6.2).
+ */
+@theme {
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-border: #e2e8f0;
+  --color-primary: #0f766e;
+  --color-primary-foreground: #ffffff;
+  --color-warning: #fef3c7;
+  --color-warning-foreground: #92400e;
+  --color-ring: #14b8a6;
+  --font-sans: var(--font-inter), 'Noto Sans', system-ui, sans-serif;
+}

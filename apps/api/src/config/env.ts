@@ -1,0 +1,169 @@
+import { parseMarketHosts, type MarketHostMap } from '@argus/config';
+import { marketSchema, MARKETS, type Market } from '@argus/types';
+import { z } from 'zod';
+
+const booleanString = z
+  .enum(['true', 'false', '1', '0'])
+  .transform((v) => v === 'true' || v === '1');
+
+const csv = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+
+const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
+
+/** Base64 ile kodlanmış 32 baytlık anahtar (AES-256 / HMAC-SHA256). `openssl rand -base64 32` */
+const key32 = z.string().transform((value, ctx) => {
+  const bytes = Buffer.from(value, 'base64');
+  if (bytes.length !== 32) {
+    ctx.addIssue({ code: 'custom', message: '32 baytlık base64 anahtar olmalı' });
+    return z.NEVER;
+  }
+  return bytes;
+});
+
+/**
+ * API ortam değişkenleri. Uygulama açılışta bu şemayla doğrular; hata varsa başlamaz.
+ * Gizli değerler yalnızca ortam değişkeni / secret manager'dan gelir (CLAUDE.md 1.4).
+ * Değişkenlerin açıklamaları ve örnek değerleri kök dizindeki `.env.example` dosyasındadır.
+ */
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    LOG_PRETTY: booleanString.default(false),
+
+    /** Market başına ayrı veritabanı (ADR-0005). */
+    DATABASE_URL_TR: postgresUrl,
+    DATABASE_URL_BG: postgresUrl,
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    ELASTICSEARCH_URL: z.url({ protocol: /^https?$/ }),
+
+    S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
+    S3_REGION: z.string().min(1).default('eu-central-1'),
+    S3_BUCKET: z.string().min(3),
+    S3_ACCESS_KEY: z.string().min(3),
+    S3_SECRET_KEY: z.string().min(8),
+    /** S3 uyumlu sunucunun kimlik doğrulamasız sağlık yolu (RustFS: /health, MinIO: /minio/health/live). */
+    S3_HEALTH_PATH: z.string().startsWith('/').default('/health'),
+
+    SMTP_HOST: z.string().min(1),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
+    SMTP_SECURE: booleanString.default(false),
+    SMTP_USER: z.string().default(''),
+    SMTP_PASS: z.string().default(''),
+    MAIL_FROM: z.string().min(3).default('Argus <no-reply@argus.localhost>'),
+
+    /** E-postadaki bağlantıların kökü (web sitesi), market başına. */
+    APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }),
+    APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }),
+
+    /** Kişisel veri şifreleme (AES-256-GCM) ve arama özeti (HMAC) anahtarları, market başına. */
+    PII_ENC_KEY_TR: key32,
+    PII_ENC_KEY_BG: key32,
+    PII_HMAC_KEY_TR: key32,
+    PII_HMAC_KEY_BG: key32,
+
+    JWT_ACCESS_SECRET: z.string().min(32),
+    JWT_ISSUER: z.string().min(1).default('argus-api'),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3_600).default(900),
+    REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    EMAIL_VERIFY_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(48),
+    PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(240).default(30),
+
+    /** Kaba kuvvet koruması: pencere içinde bu kadar hatalı girişten sonra kilit. */
+    LOGIN_MAX_FAILURES_ACCOUNT: z.coerce.number().int().positive().default(5),
+    LOGIN_MAX_FAILURES_IP: z.coerce.number().int().positive().default(30),
+    LOGIN_LOCK_SECONDS: z.coerce.number().int().positive().default(900),
+
+    MARKET_HOSTS: z
+      .string()
+      .min(1)
+      .transform((value, ctx): MarketHostMap => {
+        try {
+          return parseMarketHosts(value);
+        } catch (error) {
+          ctx.addIssue({ code: 'custom', message: (error as Error).message });
+          return z.NEVER;
+        }
+      }),
+    DEFAULT_MARKET: marketSchema.default('TR'),
+    CORS_ORIGINS: csv,
+
+    THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+    THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
+    /** Kimlik uçları (`@AuthThrottle`): IP başına pencere ve sınır. */
+    AUTH_THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+    AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
+
+    SENTRY_DSN: z.union([z.url(), z.literal('')]).default(''),
+    SENTRY_ENVIRONMENT: z.string().default('development'),
+    SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && env.CORS_ORIGINS.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CORS_ORIGINS'],
+        message: 'Üretimde CORS_ORIGINS boş olamaz',
+      });
+    }
+    // Aynı anahtarın iki yerde kullanılması bir sızıntının etkisini büyütür.
+    const keys = MARKETS.flatMap((m) => [
+      [`PII_ENC_KEY_${m}`, env[`PII_ENC_KEY_${m}`]] as const,
+      [`PII_HMAC_KEY_${m}`, env[`PII_HMAC_KEY_${m}`]] as const,
+    ]);
+    const seen = new Set<string>();
+    for (const [name, key] of keys) {
+      const encoded = key.toString('base64');
+      if (seen.has(encoded)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [name],
+          message: 'Anahtarlar birbirinden farklı olmalı',
+        });
+      }
+      seen.add(encoded);
+    }
+  });
+
+export type Env = z.output<typeof envSchema>;
+export const ENV = Symbol('ENV');
+
+type PerMarketKey = 'DATABASE_URL' | 'APP_BASE_URL' | 'PII_ENC_KEY' | 'PII_HMAC_KEY';
+
+/** Market başına ayrılmış bir değişkeni okur; kodda `if (market === 'TR')` dallanması gerekmez. */
+export function perMarket<K extends PerMarketKey>(
+  env: Env,
+  key: K,
+  market: Market,
+): Env[`${K}_${Market}`] {
+  return (env as Record<string, unknown>)[`${key}_${market}`] as Env[`${K}_${Market}`];
+}
+
+export class EnvValidationError extends Error {
+  constructor(public readonly issues: string[]) {
+    super(`Ortam değişkenleri geçersiz:\n${issues.map((i) => `  - ${i}`).join('\n')}`);
+    this.name = 'EnvValidationError';
+  }
+}
+
+/** Ortam değişkenlerini doğrular. Hata mesajlarında değerler değil yalnızca alan adları yer alır. */
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    throw new EnvValidationError(
+      result.error.issues.map((issue) => `${issue.path.join('.') || '(kök)'}: ${issue.message}`),
+    );
+  }
+  return result.data;
+}
