@@ -33,6 +33,7 @@ function service() {
     reviewQueue: vi.fn(async () => ({ items: [], nextCursor: null })),
     approve: vi.fn(async () => undefined),
     reject: vi.fn(async () => undefined),
+    moderationView: vi.fn(async () => ({})),
   };
 }
 
@@ -89,16 +90,29 @@ describe('ilan uçları', () => {
 
   it('moderasyon uçları MODERATOR ister ve marketi yoldan alır', async () => {
     const s = service();
-    const c = new ListingsModerationController(s as unknown as ListingsService);
+    const p = { removeByModerator: vi.fn(async () => undefined) };
+    const c = new ListingsModerationController(
+      s as unknown as ListingsService,
+      p as unknown as ListingPhotosService,
+    );
     expect(Reflect.getMetadata(STAFF_ROLE, ListingsModerationController)).toBe('MODERATOR');
-    await c.queue('bg', 'cur');
-    await c.queue('tr', 5);
-    expect(s.reviewQueue).toHaveBeenNthCalledWith(1, 'BG', 'cur');
-    expect(s.reviewQueue).toHaveBeenNthCalledWith(2, 'TR', undefined);
+    await c.queue('bg', 'cur', 'true');
+    await c.queue('tr', 5, 'false');
+    await c.queue('tr', undefined, 'x');
+    expect(s.reviewQueue).toHaveBeenNthCalledWith(1, 'BG', { cursor: 'cur', flagged: true });
+    expect(s.reviewQueue).toHaveBeenNthCalledWith(2, 'TR', { cursor: undefined, flagged: false });
+    expect(s.reviewQueue).toHaveBeenNthCalledWith(3, 'TR', {
+      cursor: undefined,
+      flagged: undefined,
+    });
+    await c.view('bg', ID);
+    expect(s.moderationView).toHaveBeenCalledWith('BG', ID);
     await c.approve('bg', ID, user, meta);
     expect(s.approve).toHaveBeenCalledWith('BG', ID, user, meta);
-    await c.reject('tr', ID, { reason: 'Uygunsuz' }, user, meta);
-    expect(s.reject).toHaveBeenCalledWith('TR', ID, 'Uygunsuz', user, meta);
+    await c.reject('tr', ID, { code: 'PRICE' }, user, meta);
+    expect(s.reject).toHaveBeenCalledWith('TR', ID, { code: 'PRICE' }, user, meta);
+    await c.removePhoto('tr', ID, 'p1', user, meta);
+    expect(p.removeByModerator).toHaveBeenCalledWith('TR', ID, 'p1', user, meta);
   });
 });
 
@@ -143,7 +157,9 @@ describe('ilan şemaları', () => {
       { field: 'attributes', code: 'too_big' },
     ]);
     expect(parse(listingUpdateSchema, { priceMinor: null, placeId: null })).toEqual([]);
-    expect(parse(rejectSchema, { reason: 'r'.repeat(1001) })).toHaveLength(1);
+    expect(parse(rejectSchema, { code: 'OTHER', note: 'r'.repeat(501) })).toHaveLength(1);
+    expect(parse(rejectSchema, { code: 'NOPE' })).toHaveLength(1);
+    expect(parse(rejectSchema, { code: 'PRICE' })).toEqual([]);
     expect(parse(photoUploadSchema, { contentType: 'image/heic', size: 1 })).toHaveLength(1);
     expect(parse(photoOrderSchema, { ids: [] })).toHaveLength(1);
     expect(parse(photoRegisterSchema, { key: 'k' })).toEqual([]);

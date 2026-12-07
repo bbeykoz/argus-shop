@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { AuthUser } from '../auth/auth.types.js';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
-import { ENV, type Env } from '../config/env.js';
+import type { RequestMeta } from '../common/request-meta.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { StorageService } from '../storage/storage.service.js';
+import { ListingModeration } from './listing-moderation.service.js';
 import { COMPLETE_REQUIRED, EDITABLE, type ListingStatus } from './listing-rules.js';
 import {
   PHOTO_CONTENT_TYPES,
@@ -42,7 +45,8 @@ export class ListingPhotosService {
     private readonly catalog: CatalogService,
     private readonly processor: PhotoProcessor,
     private readonly queue: PhotoQueue,
-    @Inject(ENV) private readonly env: Env,
+    private readonly moderation: ListingModeration,
+    private readonly audit: AuditService,
   ) {}
 
   private rules(market: Market) {
@@ -60,7 +64,8 @@ export class ListingPhotosService {
 
   /**
    * Yüklenen dosyayı ilana bağlar ve işleme kuyruğuna alır. Elle inceleme modunda yayındaki
-   * veya pasif ilana yeni fotoğraf eklenince ilan yeniden incelemeye düşer.
+   * veya pasif ilana yeni fotoğraf eklenince ilan yeniden incelemeye düşer. Otomatik modda
+   * işleyici fotoğrafı tarar; işaret çıkarsa ilanı incelemeye o düşürür.
    */
   async register(auth: AuthUser, listingId: string, key: string) {
     const market = auth.market;
@@ -77,7 +82,7 @@ export class ListingPhotosService {
 
     const db = this.databases.db(market);
     const toReview =
-      this.env.LISTING_REVIEW_MODE === 'manual' &&
+      this.moderation.reviewMode(market) === 'manual' &&
       (listing.status === 'ACTIVE' || listing.status === 'PASSIVE');
     const photo = await db.$transaction(async (tx) => {
       // İlan satırı kilitlenir: aynı anda gelen kayıtlar sınırı aşamaz, durum değişmişse çakışma.
@@ -139,8 +144,58 @@ export class ListingPhotosService {
         });
       }
     }
-    const { count } = await db.listingPhoto.deleteMany({ where: { id: photo.id } });
-    if (count === 0) throw photoNotFound();
+    await this.delete(market, photo);
+  }
+
+  /**
+   * Moderatör, incelemedeki ilandan kurala aykırı fotoğrafı kaldırır (dosyalarıyla). En az
+   * fotoğraf sınırı burada denetlenmez: ilan sınırın altına inerse onaylanamaz, reddedilir.
+   */
+  async removeByModerator(
+    market: Market,
+    listingId: string,
+    photoId: string,
+    actor: AuthUser,
+    meta: RequestMeta,
+  ) {
+    const db = this.databases.db(market);
+    const listing = UUID.test(listingId)
+      ? await db.listing.findUnique({ where: { id: listingId } })
+      : null;
+    if (!listing) throw notFound();
+    if (listing.status !== 'PENDING_REVIEW') throw invalidTransition();
+    const photo = UUID.test(photoId)
+      ? ((await db.listingPhoto.findFirst({
+          where: { id: photoId, listingId: listing.id },
+        })) as PhotoRow | null)
+      : null;
+    if (!photo) throw photoNotFound();
+    await this.delete(market, photo, async (tx) => {
+      await this.audit.record(tx, market, {
+        action: AUDIT_ACTIONS.listingPhotoRemoved,
+        actorId: actor.userId,
+        targetId: listing.id,
+        meta,
+        metadata: {
+          photoId: photo.id,
+          ...(actor.market !== market ? { actorMarket: actor.market } : {}),
+        },
+      });
+    });
+  }
+
+  /** Fotoğraf satırı, açık işaretleri ve dosyaları. */
+  private async delete(
+    market: Market,
+    photo: PhotoRow,
+    after?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ) {
+    await this.databases.db(market).$transaction(async (tx) => {
+      const { count } = await tx.listingPhoto.deleteMany({ where: { id: photo.id } });
+      if (count === 0) throw photoNotFound();
+      await this.moderation.removePhotoFlags(tx, photo.listingId, photo.id);
+      await after?.(tx);
+    });
     await this.processor.removeFiles(photoFiles(photo));
   }
 

@@ -95,10 +95,12 @@ export const envSchema = z
     /** Kurumsal belge incelemesi: manual (admin, Faz 8) veya auto (yalnızca geliştirme). */
     BUSINESS_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
     /**
-     * İlan incelemesi: manual (moderatör onayı) veya auto (doğrudan yayın; otomatik moderasyon
-     * Faz 2d'de gelene kadar yalnızca geliştirme).
+     * İlan inceleme modunu bütün marketlerde geçersiz kılar (test ve acil durum). Boşsa market
+     * ayarı (`markets.config.ts → listing.reviewMode`) geçerlidir.
      */
-    LISTING_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
+    LISTING_REVIEW_MODE: z.enum(['manual', 'auto']).optional(),
+    /** Fotoğraf yazılarının okunması (OCR, tesseract.js). Kapalıysa fotoğraf metni taranmaz. */
+    OCR_ENABLED: booleanString.default(true),
     /** Süresi dolan ilanları kapatan taramanın aralığı. */
     LISTING_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),
@@ -186,7 +188,6 @@ export const envSchema = z
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],
         ['BUSINESS_REVIEW_MODE', env.BUSINESS_REVIEW_MODE === 'auto'],
-        ['LISTING_REVIEW_MODE', env.LISTING_REVIEW_MODE === 'auto'],
       ] as const;
       for (const [name, isDev] of devOnly) {
         if (isDev) {

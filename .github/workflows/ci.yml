@@ -192,6 +192,29 @@ jobs:
           large=$(echo "$view" | jq -r '.photos[0].large')
           curl -fsS -D - -o /tmp/large.webp "$large" | grep -qi 'content-type: image/webp'
           docker compose exec -T api node -e "import('sharp').then(async ({default: s}) => { const m = await s(require('fs').readFileSync(0)).metadata(); if (m.exif || m.format !== 'webp') process.exit(1); })" < /tmp/large.webp
+          echo "listing=$listing" >> "$GITHUB_ENV"
+
+      - name: Otomatik moderasyon (metinde telefon engellenir; fotoğraftaki telefon OCR ile reddedilir)
+        run: |
+          auth=(-H "Authorization: Bearer $access" -H 'Content-Type: application/json' -H 'Host: tr.localhost')
+          code=$(curl -sS -X PATCH "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing" \
+            -d '{"description":"Bakımları yapıldı. Bilgi için 0532 765 43 21 numarasını arayın."}' | jq -r '.code')
+          test "$code" = listing.errors.contactInfo
+          size=$(wc -c < apps/api/test/fixtures/ocr-phone.png | tr -d ' ')
+          ticket=$(curl -fsS -X POST "${auth[@]}" -d "{\"contentType\":\"image/png\",\"size\":$size}" \
+            "http://localhost:4000/v1/me/listings/$listing/photos/upload-url")
+          curl -fsS -X PUT -H 'Content-Type: image/png' --data-binary @apps/api/test/fixtures/ocr-phone.png \
+            "$(echo "$ticket" | jq -r '.uploadUrl')"
+          photo=$(curl -fsS -X POST "${auth[@]}" -d "{\"key\":$(echo "$ticket" | jq '.key')}" \
+            "http://localhost:4000/v1/me/listings/$listing/photos" | jq -r '.photo.id')
+          for i in $(seq 1 60); do
+            state=$(curl -fsS "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing" \
+              | jq -r --arg p "$photo" '.photos[] | select(.id == $p) | "\(.status) \(.failReason)"')
+            [ "${state%% *}" != PROCESSING ] && break
+            sleep 1
+          done
+          test "$state" = "FAILED contact_info"
+          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/listings/$listing" | jq -e '.status == "ACTIVE"'
 
       - name: KYC — kimlik, IBAN, kurumsal belge (RustFS'e imzalı yükleme)
         run: |

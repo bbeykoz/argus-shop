@@ -1,0 +1,31 @@
+{
+  "reasons": {
+    "WEAPONS": "Silah ve mühimmat",
+    "DRUGS": "Uyuşturucu",
+    "PRESCRIPTION_DRUGS": "Reçeteli ilaç",
+    "FAKE_DOCUMENTS": "Sahte belge",
+    "COUNTERFEIT": "Taklit ürün",
+    "PROTECTED_ANIMALS": "Koruma altındaki hayvanlar",
+    "ALCOHOL": "Alkollü içki",
+    "HUMAN_ORGANS": "İnsan organı ve doku",
+    "GAMBLING": "Kumar ve bahis",
+    "OTHER": "Diğer"
+  },
+  "contactKinds": {
+    "phone": "Telefon numarası",
+    "iban": "IBAN",
+    "email": "E-posta adresi",
+    "link": "Bağlantı",
+    "social": "Sosyal medya hesabı"
+  },
+  "flagSources": {
+    "TEXT": "İlan metni",
+    "PHOTO_TEXT": "Fotoğraftaki yazı",
+    "DUPLICATE_PHOTO": "Başka ilandaki fotoğrafın kopyası"
+  },
+  "errors": {
+    "ruleNotFound": "Kural bulunamadı.",
+    "ruleExists": "Bu kural zaten var.",
+    "termTooShort": "Kuralın ilk kelimesi en az 2 harf olmalı."
+  }
+}

@@ -2,6 +2,7 @@ import { LOCALES } from '@argus/types';
 import { z } from 'zod';
 import { PHOTO_CONTENT_TYPES } from './listing-photos.js';
 import { DESCRIPTION_MAX, NEIGHBORHOOD_MAX, TITLE_MAX } from './listing-rules.js';
+import { REJECT_CODES } from './listings.service.js';
 
 const DELIVERY = ['PICKUP', 'SHIPPING', 'DIGITAL'] as const;
 export const LISTING_STATUSES = [
@@ -46,7 +47,11 @@ export const listingUpdateSchema = listing
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: 'argus.too_small' });
 
-export const rejectSchema = z.strictObject({ reason: z.string().max(1000) });
+export const rejectSchema = z.strictObject({
+  code: z.enum(REJECT_CODES),
+  /** Satıcıya not; OTHER nedeninde zorunlu (serviste denetlenir). */
+  note: z.string().max(500).optional(),
+});
 
 export const photoUploadSchema = z.strictObject({
   contentType: z.enum(PHOTO_CONTENT_TYPES),

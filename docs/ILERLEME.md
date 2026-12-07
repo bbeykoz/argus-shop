@@ -32,13 +32,17 @@ Proje sahibinin kararları (07.12.2026):
   fotoğraf fiziksel ürün, araç ve emlakta.
 - Adres: TR il/ilçe ve BG област/община/yerleşim yeri şimdi yüklenir; mahalle / квартал lisanslı
   veri gelene kadar serbest metin. İnceleme biçimi ayarla: yerelde otomatik, üretimde elle.
+- Moderasyon (2d): OCR yerelde (tesseract.js), fotoğraf dışarı gönderilmez. İlan metnindeki veya
+  fotoğraftaki iletişim bilgisi yayını engeller. İnceleme modu market ayarı; üretimde `auto`
+  (temiz ilan doğrudan yayında, işaretli ilan moderatöre). Başlangıç yasaklı listesini Claude
+  hazırladı; avukat incelemesinden sonra yayına alınacak.
 
 | Adım | Kapsam                                                                                                    | Durum |
 | ---- | --------------------------------------------------------------------------------------------------------- | ----- |
 | 2a   | Personel rolleri, kategori ağacı, alan tanımları (miras), çeviri tablosu, market görünürlüğü, slug, tohum | Tamam |
 | 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                | Tamam |
 | 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             | Tamam |
-| 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   |       |
+| 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   | Tamam |
 | 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     |       |
 | 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      |       |
 
@@ -200,10 +204,58 @@ Proje sahibinin kararları (07.12.2026):
   `Cache-Control: immutable`; yükleme önekine anonim erişim 403. CI duman testi artık fotoğraf
   yükleyip işlenmesini bekliyor, yayından sonra WebP'de EXIF olmadığını denetliyor.
 
+### 2d — yapılanlar
+
+- **Tarayıcı (ADR-0014, `src/moderation`):** üç dilde katlama (Türkçe I/İ yalnızca `tr`,
+  Kiril transliterasyon ve karışık yazımda görsel benzerler, rakam taklitleri, `s.i.l.a.h`,
+  tekrarlı harf), kelime başı ve tam kelime eşleşmesi. İletişim bilgisi: TR/BG/uluslararası
+  telefon, IBAN (mod-97), e-posta (`(at)`, `et`, `маймунка`), bağlantı, sosyal medya adı.
+  Tarih, fiyat, kilometre, beden ve IMEI telefon sayılmıyor.
+- **Kurallar:** `ModerationRule` market veritabanında (eylem `BLOCK`/`REVIEW`, neden, dil, tam
+  kelime, etkin). Başlangıç listesi 160 kural, 9 neden, üç dil. CLI `seed` ve `seed-moderation`
+  yalnızca eksikleri ekler. Yönetim (ADMIN): liste, ekle, düzenle, sil, metin üzerinde dene.
+- **İlan akışı:** yayında ve yayındaki ilanın metin düzenlemesinde tarama. İletişim bilgisi ve
+  `BLOCK` 400 döner: alan ve tür/neden söylenir, eşleşen ifade söylenmez. `REVIEW` →
+  `ListingFlag` ve inceleme. Reddedilip yeniden gönderilen ilan her zaman incelemeye düşer.
+  Onaylanan eşleşme yeniden açılmaz. `Listing.openFlags` kuyruk sırası için.
+- **Fotoğraf:** yerel OCR (tesseract.js 7, tur/bul/eng verisi npm'den, internetsiz). Telefon,
+  IBAN veya e-posta varsa fotoğraf `FAILED` (`contact_info`). Bağlantı, şüpheli yazı ve başka
+  satıcının fotoğrafının kopyası (dHash, Hamming ≤ 4) işaret olur. Otomatik modda yayındaki ilan
+  incelemeye düşer.
+- **Kuyruk:** işaretli ilanlar önce, `flagged` süzgeci, işaret özetleri. Moderatör görünümü
+  (bütün fotoğraflar, işaretler, geçmiş). Moderatör incelemedeki ilandan fotoğraf kaldırır
+  (dosyalar silinir, denetim kaydı). Onay en az fotoğraf sınırını denetler. Ret hazır nedenle
+  (`rejectCode`, 8 kod) ve notla; `OTHER` kodunda not zorunlu.
+- **İnceleme modu:** market ayarı `listing.reviewMode` (iki markette `auto`).
+  `LISTING_REVIEW_MODE` isteğe bağlı geçersiz kılma oldu, üretim yasağı kalktı.
+- **Veri modeli:** `ModerationRule`, `ListingFlag` (kaynak, neden, alan, fotoğraf, kural, ilgili
+  ilan, alıntı, karar), `Listing.rejectCode` ve `openFlags`. Göç:
+  `20261208090000_faz2d_moderation` (eski retler `OTHER` koduna geçer).
+- Yeni ortam değişkeni: `OCR_ENABLED`. Çeviri: `moderation` ad alanı (nedenler, iletişim
+  türleri, işaret kaynakları, hatalar), `listing.errors.contactInfo/prohibited` (ICU select),
+  `listing.rejectReasons`, `listing.photoFailReasons`. ADR-0014.
+
+### 2d — doğrulama (07.12.2026)
+
+- Birim: API 460 test; kapsam satır %98, dal %93,9. Tarayıcı için 60 vaka: telefon biçimleri ve
+  telefon olmayan sayı dizileri, IBAN, e-posta yazımları, bağlantılar, Kiril ve karışık yazım.
+  Gerçek tesseract ile OCR (fikstür görsel), bozuk görselde işçinin yenilenmesi.
+- Entegrasyon (gerçek Postgres + Redis): 66/66. Yeni senaryolar:
+  - market ayarıyla otomatik yayın
+  - metinde telefon ve gizlenmiş yasaklı ifade engeli (Türkçe ve İngilizce ileti)
+  - şüpheli ifade → kuyruk → moderatör görünümü → onay
+  - gerçek OCR ile fotoğraftaki telefonun reddi ve şüpheli yazının işaretlenmesi
+  - gerçek Hamming sorgusuyla kopya fotoğraf (yeniden sıkıştırılmış ve küçültülmüş);
+    moderatörün fotoğrafı kaldırması, onayın reddi, hazır nedenle ret
+  - kural yönetimi (yalnızca ADMIN), deneme ucu, kapatılan kuralın yayına etkisi
+- Compose: `api-seed` iki markete 160'ar kural ekledi. Alpine imajında OCR çalışıyor:
+  fotoğraftaki telefon 1 saniye içinde `contact_info` ile reddedildi. API 222 MB bellek.
+  CI duman testine moderasyon adımı eklendi. Playwright 6/6.
+
 ### Açık kalan işler (Faz 2)
 
-- 2d–2f (yukarıdaki tablo).
-- Kopya fotoğraf karşılaştırması (dHash) ve moderasyonda fotoğraf kaldırma 2d'de.
+- 2e–2f (yukarıdaki tablo).
+- **Yasaklı listenin hukuki incelemesi** (TR ve BG avukatı). Liste yönetimden değiştirilebilir.
 - HEIC → JPEG dönüşümü istemcide: web sihirbazı 2e'de, mobil Faz 9'da.
 - Satıcının diğer ilanları ve mağaza sayfası 2e'de (herkese açık liste ucu yok).
 - `SOLD` geçişi şimdilik satıcının beyanı; Faz 5'te Güvenli Öde siparişinden de tetiklenecek.
@@ -230,7 +282,13 @@ Proje sahibinin kararları (07.12.2026):
 - **Yarım kalan yüklemeler** (adres alınmış, bildirilmemiş) `uploads/` önekinde kalıyor.
   Üretimde depoya 1 günlük yaşam döngüsü kuralı konulacak.
 - **İncelemedeki ve reddedilmiş ilanların fotoğrafları adresi bilenlere açık** (adresler tahmin
-  edilemez ama gizli değil). Moderasyonda kaldırma 2d'de.
+  edilemez ama gizli değil). Moderatör kurala aykırı fotoğrafı kaldırabiliyor (2d).
+- **Kopya fotoğraf sorgusu bütün hazır fotoğrafları tarıyor** (Hamming uzaklığı dizinlenemez).
+  Büyük hacimde özet parçalarına göre aday seçimi gerekir (Faz 3).
+- **Moderasyon kural önbelleği süreç içinde (60 sn)**; çok örnekte değişiklik en geç 60 sn'de
+  yayılır.
+- **OCR yalnızca 800 px görseli okuyor**; çok küçük yazı kaçabilir. Rakamları yazıyla
+  (sıfır beş üç iki…) yazılmış telefonlar yakalanmıyor.
 
 ## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 

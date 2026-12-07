@@ -50,6 +50,12 @@ export const listingRulesSchema = z.object({
       z.number().int().min(0).max(50),
     ),
   }),
+  /**
+   * İlan incelemesi (ADR-0014). `auto`: temiz ilan doğrudan yayına çıkar, otomatik moderasyonun
+   * işaretlediği ilan moderatöre düşer. `manual`: her yayın ve içerik değişikliği moderatör onayı
+   * bekler (ör. yeni açılan bir markette veya saldırı döneminde).
+   */
+  reviewMode: z.enum(['manual', 'auto']),
 });
 
 export const marketConfigSchema = z

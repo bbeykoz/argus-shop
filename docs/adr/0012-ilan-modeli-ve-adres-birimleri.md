@@ -79,14 +79,15 @@ Proje sahibinin kararları (07.12.2026):
 
 ### İnceleme biçimi
 
+> 2d'de değişti: inceleme modu market ayarı oldu (`listing.reviewMode`, iki markette `auto`) ve
+> otomatik moderasyon eklendi. Güncel kural ADR-0014'tedir. Aşağıdaki metin 2b kararıdır.
+
 `LISTING_REVIEW_MODE`:
 
 - `manual` (varsayılan, üretim): yayın ve yayındaki ilanın içerik değişikliği (kategori, başlık,
   açıklama, alanlar, konum, mahalle) incelemeye düşer. Fiyat, pazarlık, takas, teslim ve Güvenli
   Öde değişikliği ilanı yayında bırakır.
 - `auto`: geliştirme ortamı için. Üretimde yalnızca `ALLOW_DEV_PROVIDERS=true` ile açılır.
-
-Otomatik moderasyon (yasaklı kelime, IBAN/telefon tespiti) 2d'de bu akışın önüne eklenecek.
 
 ### Süre ve fiyat geçmişi
 

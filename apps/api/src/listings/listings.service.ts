@@ -1,12 +1,11 @@
 import { getMarketConfig, type ListingRules } from '@argus/config';
 import { encodeId, type Locale, type Market } from '@argus/types';
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import { ENV, type Env } from '../config/env.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PlacesService } from '../places/places.service.js';
@@ -33,6 +32,7 @@ import {
   type DeliveryOption,
   type ListingStatus,
 } from './listing-rules.js';
+import { ListingModeration, type TextHit } from './listing-moderation.service.js';
 import { minPhotos } from './listing-photos.service.js';
 import {
   ownPhotoView,
@@ -62,6 +62,19 @@ export interface ListingInput {
 }
 
 export const PAGE_SIZE = 20;
+/** Moderatörün seçtiği ret nedenleri (satıcıya çevirisiyle gösterilir). */
+export const REJECT_CODES = [
+  'PROHIBITED_ITEM',
+  'CONTACT_INFO',
+  'MISLEADING',
+  'WRONG_CATEGORY',
+  'DUPLICATE',
+  'PHOTO_POLICY',
+  'PRICE',
+  'OTHER',
+] as const;
+export type RejectCode = (typeof REJECT_CODES)[number];
+const LIVE: readonly ListingStatus[] = ['ACTIVE', 'PASSIVE'];
 /** Değişince elle incelemede yeniden onay gerektiren alanlar (serbest metinler dahil). */
 const CONTENT_FIELDS = [
   'categoryId',
@@ -93,7 +106,7 @@ export class ListingsService {
     private readonly audit: AuditService,
     private readonly storage: StorageService,
     private readonly processor: PhotoProcessor,
-    @Inject(ENV) private readonly env: Env,
+    private readonly moderation: ListingModeration,
   ) {}
 
   private rules(market: Market) {
@@ -139,11 +152,12 @@ export class ListingsService {
     if (!EDITABLE.includes(listing.status)) throw invalidTransition();
     const data = await this.prepare(market, listing, input);
     const content = CONTENT_FIELDS.some((field) => input[field] !== undefined);
-    // Yayındaki ilanın içeriği değişince elle incelemede yeniden onaya düşer; fiyat değişikliği düşmez.
-    const toReview =
-      content &&
-      this.env.LISTING_REVIEW_MODE === 'manual' &&
-      (listing.status === 'ACTIVE' || listing.status === 'PASSIVE');
+    // Yayındaki, pasif veya incelemedeki ilanın değişen metni taranır (taslak yayında taranır).
+    const scanned = content && COMPLETE_REQUIRED.includes(listing.status);
+    const hits = scanned
+      ? await this.moderation.scan(market, { ...listing, ...data } as ListingRow)
+      : [];
+    const manual = this.moderation.reviewMode(market) === 'manual';
     const priceChanged =
       listing.publishedAt !== null &&
       data.priceMinor !== undefined &&
@@ -151,13 +165,20 @@ export class ListingsService {
       listing.priceMinor !== null &&
       data.priceMinor !== listing.priceMinor;
 
-    await db.$transaction(async (tx) => {
+    const status = await db.$transaction(async (tx) => {
       const { count } = await tx.listing.updateMany({
         where: { id, status: listing.status, updatedAt: listing.updatedAt },
-        data: { ...data, ...(toReview ? { status: 'PENDING_REVIEW' } : {}) },
+        data,
       });
       if (count === 0) throw invalidTransition();
-      if (toReview) await this.event(tx, id, listing.status, 'PENDING_REVIEW', auth.userId);
+      const open = scanned ? await this.moderation.syncTextFlags(tx, id, hits) : 0;
+      // Yayındaki ilanın içeriği değişince elle incelemede her zaman, otomatikte işaret varsa
+      // yeniden onaya düşer. Fiyat değişikliği düşürmez.
+      const toReview = content && LIVE.includes(listing.status) && (manual || open > 0);
+      if (toReview) {
+        await tx.listing.updateMany({ where: { id }, data: { status: 'PENDING_REVIEW' } });
+        await this.event(tx, id, listing.status, 'PENDING_REVIEW', auth.userId);
+      }
       if (priceChanged) {
         await tx.listingPriceChange.create({
           data: {
@@ -167,8 +188,9 @@ export class ListingsService {
           },
         });
       }
+      return toReview ? 'PENDING_REVIEW' : listing.status;
     });
-    return { status: toReview ? 'PENDING_REVIEW' : listing.status };
+    return { status };
   }
 
   /**
@@ -297,17 +319,15 @@ export class ListingsService {
     }
     const now = new Date();
     const rules = this.rules(market);
+    if (action === 'publish') {
+      const category = await this.catalog.listingCategory(market, 'tr', listing.categoryId);
+      await this.assertComplete(market, listing, category.listingType, category.leaf);
+      const hits = await this.moderation.scan(market, listing);
+      return { status: await this.publish(market, listing, hits, auth.userId, now) };
+    }
     let to: ListingStatus;
     const data: Prisma.ListingUncheckedUpdateManyInput = {};
     switch (action) {
-      case 'publish': {
-        const category = await this.catalog.listingCategory(market, 'tr', listing.categoryId);
-        await this.assertComplete(market, listing, category.listingType, category.leaf);
-        to = this.env.LISTING_REVIEW_MODE === 'auto' ? 'ACTIVE' : 'PENDING_REVIEW';
-        data.rejectReason = null;
-        if (to === 'ACTIVE') Object.assign(data, this.activation(listing, rules, now, true));
-        break;
-      }
       case 'deactivate':
         to = 'PASSIVE';
         break;
@@ -335,6 +355,38 @@ export class ListingsService {
     }
     await this.move(market, listing, to, data, auth.userId);
     return { status: to };
+  }
+
+  /**
+   * Yayınlama (ADR-0014). Otomatik modda temiz ilan doğrudan yayına çıkar; işaretli ilan
+   * (metin veya fotoğraf) ve reddedilip yeniden gönderilen ilan moderatöre düşer. Elle modda
+   * her yayın moderatöre düşer.
+   */
+  private async publish(
+    market: Market,
+    listing: ListingRow,
+    hits: readonly TextHit[],
+    actorId: string,
+    now: Date,
+  ): Promise<ListingStatus> {
+    const auto = this.moderation.reviewMode(market) === 'auto';
+    return this.databases.db(market).$transaction(async (tx) => {
+      const open = await this.moderation.syncTextFlags(tx, listing.id, hits);
+      const to: ListingStatus =
+        auto && open === 0 && listing.status !== 'REJECTED' ? 'ACTIVE' : 'PENDING_REVIEW';
+      const { count } = await tx.listing.updateMany({
+        where: { id: listing.id, status: listing.status },
+        data: {
+          status: to,
+          rejectCode: null,
+          rejectReason: null,
+          ...(to === 'ACTIVE' ? this.activation(listing, this.rules(market), now, true) : {}),
+        },
+      });
+      if (count === 0) throw invalidTransition();
+      await this.event(tx, listing.id, listing.status, to, actorId);
+      return to;
+    });
   }
 
   /**
@@ -389,6 +441,15 @@ export class ListingsService {
     if (!(TRANSITIONS.approve as readonly ListingStatus[]).includes(listing.status)) {
       throw invalidTransition();
     }
+    // Moderatör fotoğraf kaldırdıysa ilan yayın koşulunun altında kalmış olabilir.
+    const category = await this.catalog.listingCategory(market, 'tr', listing.categoryId);
+    const min = minPhotos(market, category.listingType);
+    const ready = await this.databases
+      .db(market)
+      .listingPhoto.count({ where: { listingId: id, status: 'READY' } });
+    if (ready < min) {
+      throw new AppException('listing.errors.photosBelowMinimum', HttpStatus.CONFLICT);
+    }
     const now = new Date();
     await this.move(
       market,
@@ -397,35 +458,133 @@ export class ListingsService {
       this.activation(listing, this.rules(market), now, false),
       actor.userId,
       undefined,
-      (tx) => this.staffAudit(tx, market, AUDIT_ACTIONS.listingApproved, actor, meta, id),
+      async (tx) => {
+        await this.moderation.resolveAll(tx, id, 'APPROVED', actor.userId);
+        await this.staffAudit(tx, market, AUDIT_ACTIONS.listingApproved, actor, meta, id);
+      },
     );
   }
 
-  async reject(market: Market, id: string, reason: string, actor: AuthUser, meta: RequestMeta) {
-    const text = normalizeLine(reason);
-    if (text.length === 0) {
-      throw new AppException('listing.errors.rejectReasonRequired', HttpStatus.BAD_REQUEST, {
-        fields: [{ field: 'reason', code: 'too_small' }],
+  /** Ret: hazır neden ve not (OTHER nedeninde not zorunlu). */
+  async reject(
+    market: Market,
+    id: string,
+    input: { readonly code: RejectCode; readonly note?: string | undefined },
+    actor: AuthUser,
+    meta: RequestMeta,
+  ) {
+    const note = normalizeLine(input.note ?? '');
+    if (input.code === 'OTHER' && note.length === 0) {
+      throw new AppException('listing.errors.rejectNoteRequired', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'note', code: 'too_small' }],
       });
     }
     const listing = await this.byId(market, id);
     if (!(TRANSITIONS.reject as readonly ListingStatus[]).includes(listing.status)) {
       throw invalidTransition();
     }
-    await this.move(market, listing, 'REJECTED', { rejectReason: text }, actor.userId, text, (tx) =>
-      this.staffAudit(tx, market, AUDIT_ACTIONS.listingRejected, actor, meta, id),
+    const reason = (note ? `${input.code}: ${note}` : input.code).slice(0, 500);
+    await this.move(
+      market,
+      listing,
+      'REJECTED',
+      { rejectCode: input.code, rejectReason: note || null },
+      actor.userId,
+      reason,
+      async (tx) => {
+        await this.moderation.resolveAll(tx, id, 'REJECTED', actor.userId);
+        await this.staffAudit(tx, market, AUDIT_ACTIONS.listingRejected, actor, meta, id, {
+          code: input.code,
+        });
+      },
     );
   }
 
-  async reviewQueue(market: Market, cursor?: string) {
+  /** İnceleme kuyruğu: işaretli ilanlar önce, sonra en eski bekleyen. */
+  async reviewQueue(
+    market: Market,
+    filter: { readonly cursor?: string | undefined; readonly flagged?: boolean | undefined } = {},
+  ) {
     const db = this.databases.db(market);
     const rows = await db.listing.findMany({
-      where: { status: 'PENDING_REVIEW' },
-      orderBy: [{ updatedAt: 'asc' }, { id: 'asc' }],
+      where: {
+        status: 'PENDING_REVIEW',
+        ...(filter.flagged === true ? { openFlags: { gt: 0 } } : {}),
+        ...(filter.flagged === false ? { openFlags: 0 } : {}),
+      },
+      orderBy: [{ openFlags: 'desc' }, { updatedAt: 'asc' }, { id: 'asc' }],
       take: PAGE_SIZE + 1,
-      ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
+      ...(filter.cursor && UUID.test(filter.cursor)
+        ? { cursor: { id: filter.cursor }, skip: 1 }
+        : {}),
     });
-    return this.page(market, getMarketConfig(market).defaultLocale, rows);
+    const page = await this.page(market, getMarketConfig(market).defaultLocale, rows);
+    const flags = await db.listingFlag.findMany({
+      where: { listingId: { in: page.items.map((i) => i.id) }, resolvedAt: null },
+      select: { listingId: true, source: true, code: true },
+    });
+    return {
+      ...page,
+      items: page.items.map((item, index) => ({
+        ...item,
+        sellerId: rows[index]!.sellerId,
+        openFlags: rows[index]!.openFlags,
+        flags: [
+          ...new Map(
+            flags
+              .filter((f) => f.listingId === item.id)
+              .map((f) => [`${f.source}|${f.code}`, { source: f.source, code: f.code }]),
+          ).values(),
+        ],
+      })),
+    };
+  }
+
+  /** Moderatörün ilan görünümü: bütün fotoğraflar, işaretler ve durum geçmişi. */
+  async moderationView(market: Market, id: string) {
+    const listing = await this.byId(market, id);
+    const db = this.databases.db(market);
+    const [view, photos, flags, events] = await Promise.all([
+      this.view(market, getMarketConfig(market).defaultLocale, listing),
+      this.photos(market, id, false),
+      db.listingFlag.findMany({
+        where: { listingId: id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      }),
+      db.listingEvent.findMany({
+        where: { listingId: id },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: 50,
+      }),
+    ]);
+    return {
+      ...view,
+      photos: photos.map((p) => ownPhotoView(this.storage, p)),
+      sellerId: listing.sellerId,
+      openFlags: listing.openFlags,
+      rejectCode: listing.rejectCode,
+      rejectReason: listing.rejectReason,
+      flags: flags.map((f) => ({
+        id: f.id,
+        source: f.source,
+        code: f.code,
+        field: f.field,
+        photoId: f.photoId,
+        ruleId: f.ruleId,
+        relatedListingId: f.relatedListingId,
+        excerpt: f.excerpt,
+        resolution: f.resolution,
+        resolvedAt: f.resolvedAt?.toISOString() ?? null,
+        createdAt: f.createdAt.toISOString(),
+      })),
+      events: events.map((e) => ({
+        fromStatus: e.fromStatus,
+        toStatus: e.toStatus,
+        actorId: e.actorId,
+        reason: e.reason,
+        createdAt: e.createdAt.toISOString(),
+      })),
+    };
   }
 
   // --- Okuma --------------------------------------------------------------------------------
@@ -464,6 +623,7 @@ export class ListingsService {
         publishedAt: r.publishedAt?.toISOString() ?? null,
         expiresAt: r.expiresAt?.toISOString() ?? null,
         updatedAt: r.updatedAt.toISOString(),
+        rejectCode: r.rejectCode,
         rejectReason: r.rejectReason,
       })),
       nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
@@ -519,6 +679,7 @@ export class ListingsService {
       placeId: listing.placeId,
       expiresAt: listing.expiresAt?.toISOString() ?? null,
       renewCount: listing.renewCount,
+      rejectCode: listing.rejectCode,
       rejectReason: listing.rejectReason,
     };
   }
@@ -646,13 +807,18 @@ export class ListingsService {
     actor: AuthUser,
     meta: RequestMeta,
     targetId: string,
+    metadata: Record<string, string> = {},
   ) {
+    const details = {
+      ...metadata,
+      ...(actor.market !== market ? { actorMarket: actor.market } : {}),
+    };
     await this.audit.record(tx, market, {
       action,
       actorId: actor.userId,
       targetId,
       meta,
-      ...(actor.market !== market ? { metadata: { actorMarket: actor.market } } : {}),
+      ...(Object.keys(details).length > 0 ? { metadata: details } : {}),
     });
   }
 }

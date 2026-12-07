@@ -51,6 +51,7 @@ export const MARKETS_CONFIG = {
         maxBytes: 15 * 1024 * 1024,
         minByType: { PHYSICAL: 1, VEHICLE: 1, REAL_ESTATE: 1 },
       },
+      reviewMode: 'auto',
     },
   },
   BG: {
@@ -96,6 +97,7 @@ export const MARKETS_CONFIG = {
         maxBytes: 15 * 1024 * 1024,
         minByType: { PHYSICAL: 1, VEHICLE: 1, REAL_ESTATE: 1 },
       },
+      reviewMode: 'auto',
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;
