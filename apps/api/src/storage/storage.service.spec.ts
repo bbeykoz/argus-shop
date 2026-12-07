@@ -41,4 +41,37 @@ describe('StorageService', () => {
     send.mockRejectedValueOnce(new Error('network'));
     await expect(service.head('a')).rejects.toThrow('network');
   });
+
+  it('publicUrl: yalnızca public/ öneki; CDN adresi verilirse o kullanılır', () => {
+    expect(setup().service.publicUrl('public/a.webp')).toBe(
+      'http://localhost:9000/argus-media/public/a.webp',
+    );
+    const cdn = setup({ MEDIA_PUBLIC_URL: 'https://cdn.argus.test/media/' }).service;
+    expect(cdn.publicUrl('public/a.webp')).toBe('https://cdn.argus.test/media/public/a.webp');
+    expect(() => cdn.publicUrl('uploads/a')).toThrow('Herkese açık olmayan');
+  });
+
+  it('get: boyut sınırını aşan veya gövdesiz nesneyi reddeder', async () => {
+    const { service, send } = setup();
+    const body = (bytes: number[]) => ({
+      transformToByteArray: async () => new Uint8Array(bytes),
+    });
+    send.mockResolvedValueOnce({ ContentLength: 3, Body: body([1, 2, 3]) });
+    await expect(service.get('a', 10)).resolves.toEqual(new Uint8Array([1, 2, 3]));
+    send.mockResolvedValueOnce({ ContentLength: 11, Body: body([]) });
+    await expect(service.get('a', 10)).rejects.toThrow('çok büyük');
+    send.mockResolvedValueOnce({ Body: body(Array.from({ length: 11 }, () => 0)) });
+    await expect(service.get('a', 10)).rejects.toThrow('okunamadı');
+    send.mockResolvedValueOnce({});
+    await expect(service.get('a', 10)).rejects.toThrow('okunamadı');
+  });
+
+  it('put: önbellek başlığı isteğe bağlı', async () => {
+    const { service, send } = setup();
+    await service.put('public/a.webp', new Uint8Array([1]), 'image/webp', 'public, max-age=1');
+    await service.put('exports/a.json', '{}', 'application/json');
+    const inputs = send.mock.calls.map((c) => (c[0] as { input: Record<string, unknown> }).input);
+    expect(inputs[0]).toMatchObject({ CacheControl: 'public, max-age=1' });
+    expect(inputs[1]).not.toHaveProperty('CacheControl');
+  });
 });

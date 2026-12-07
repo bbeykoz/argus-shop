@@ -86,6 +86,22 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['id']],
     defaults: () => ({ id: randomUUID(), createdAt: now() }),
   },
+  listingPhoto: {
+    uniques: [['id']],
+    touch: true,
+    defaults: () => ({
+      id: randomUUID(),
+      status: 'PROCESSING',
+      uploadKey: null,
+      publicKey: null,
+      width: null,
+      height: null,
+      dHash: null,
+      failReason: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
   listingEvent: {
     uniques: [['id']],
     defaults: () => ({ id: randomUUID(), actorId: null, reason: null, createdAt: now() }),
@@ -343,6 +359,7 @@ export class MemoryDb {
   readonly listing: Table;
   readonly listingPriceChange: Table;
   readonly listingEvent: Table;
+  readonly listingPhoto: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -359,6 +376,7 @@ export class MemoryDb {
     this.listing = table('listing');
     this.listingPriceChange = table('listingPriceChange');
     this.listingEvent = table('listingEvent');
+    this.listingPhoto = table('listingPhoto');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -372,6 +390,7 @@ export class MemoryDb {
       this.listing,
       this.listingPriceChange,
       this.listingEvent,
+      this.listingPhoto,
     ];
   }
 

@@ -1,4 +1,4 @@
-import { MARKETS } from '@argus/types';
+import { MARKETS, type Market } from '@argus/types';
 import {
   Inject,
   Injectable,
@@ -9,12 +9,14 @@ import {
 import { type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
+import { ListingPhotosService } from './listing-photos.service.js';
 import { ListingsService } from './listings.service.js';
 
 export const LISTINGS_QUEUE = 'listings';
 
 /**
- * İlan bakım işleri: süresi dolan ilanları periyodik olarak EXPIRED'a çeker. Yalnızca
+ * İlan bakım işleri: süresi dolan ilanları EXPIRED'a çeker, takılan fotoğrafları yeniden
+ * kuyruğa alır. Yalnızca
  * `JOBS_WORKER_ENABLED=true` olan süreçte çalışır; zamanlayıcı kimliği sabit olduğundan birden
  * fazla süreç aynı işi çoğaltmaz.
  */
@@ -28,6 +30,7 @@ export class ListingsQueue implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly listings: ListingsService,
+    private readonly photos: ListingPhotosService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -49,6 +52,11 @@ export class ListingsQueue implements OnApplicationBootstrap, OnModuleDestroy {
       { every: this.env.LISTING_SWEEP_INTERVAL_MINUTES * 60_000 },
       { name: 'expire' },
     );
+    await this.queue.upsertJobScheduler(
+      'listings-photos-requeue',
+      { every: this.env.LISTING_SWEEP_INTERVAL_MINUTES * 60_000 },
+      { name: 'requeuePhotos' },
+    );
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -59,13 +67,19 @@ export class ListingsQueue implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** Her market kendi veritabanında taranır; bir marketin hatası diğerini durdurmaz. */
   async handle(job: Pick<Job, 'name'>): Promise<Record<string, number>> {
-    if (job.name !== 'expire') throw new Error(`Bilinmeyen iş: ${job.name}`);
+    const task =
+      job.name === 'expire'
+        ? (market: Market, now: Date) => this.listings.expireDue(market, now)
+        : job.name === 'requeuePhotos'
+          ? (market: Market, now: Date) => this.photos.requeueStuck(market, now)
+          : undefined;
+    if (!task) throw new Error(`Bilinmeyen iş: ${job.name}`);
     const result: Record<string, number> = {};
     const now = new Date();
     const failures: string[] = [];
     for (const market of MARKETS) {
       try {
-        result[market] = await this.listings.expireDue(market, now);
+        result[market] = await task(market, now);
       } catch (error) {
         failures.push(`${market}: ${(error as Error).message}`);
       }

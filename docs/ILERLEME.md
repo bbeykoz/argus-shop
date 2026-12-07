@@ -27,6 +27,9 @@ Proje sahibinin kararları (07.12.2026):
   sonra gelecek.
 - Kayıtlı her kullanıcı ilan verebilir; yayın için doğrulanmış telefon (KYC 1) yeter. Personel
   rolleri yalnızca katalog içindir.
+- Fotoğraf: HEIC istemcide JPEG'e çevrilir; filigran sağ alt köşede (vitrin küçük resmi
+  filigransız); elle incelemede yeni fotoğraf ilanı yeniden onaya düşürür; yayın için en az 1
+  fotoğraf fiziksel ürün, araç ve emlakta.
 - Adres: TR il/ilçe ve BG област/община/yerleşim yeri şimdi yüklenir; mahalle / квартал lisanslı
   veri gelene kadar serbest metin. İnceleme biçimi ayarla: yerelde otomatik, üretimde elle.
 
@@ -34,7 +37,7 @@ Proje sahibinin kararları (07.12.2026):
 | ---- | --------------------------------------------------------------------------------------------------------- | ----- |
 | 2a   | Personel rolleri, kategori ağacı, alan tanımları (miras), çeviri tablosu, market görünürlüğü, slug, tohum | Tamam |
 | 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                | Tamam |
-| 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             |       |
+| 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             | Tamam |
 | 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   |       |
 | 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     |       |
 | 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      |       |
@@ -158,9 +161,50 @@ Proje sahibinin kararları (07.12.2026):
   ilan → yayın → herkese açık sayfa akışı denendi. CI duman testine adres ve ilan adımları
   eklendi; veri indirme dosyasında ilan denetleniyor.
 
+### 2c — yapılanlar
+
+- **Akış (ADR-0013):** süreli imzalı yükleme adresi (tür, boyut, adet denetimi) → tarayıcıdan
+  depoya doğrudan yükleme → bildirim (anahtar, nesne, tür ve boyut denetimi; ilan satırı
+  kilitlenir) → BullMQ kuyruğu → `PhotoProcessor` (sharp).
+- **İşleme:** biçim baytlardan (JPEG, PNG, WebP), 50 MP sınırı, yön düzeltme, bütün meta veriler
+  (EXIF, GPS, XMP, ICC) atılır, 320 / 800 / 1600 px WebP, 800 ve 1600'e yazı tipi gerektirmeyen
+  vektör filigran, dHash, orijinal silinir. Okunamayan görsel `FAILED` (nedenli); depo hatası 3
+  deneme sonra `FAILED`. Takılan fotoğraflar bakım taramasında yeniden kuyruğa alınır.
+- **Sunum:** kova özel; yalnızca `public/` öneki herkese okunur (kova politikası, `s3-init`).
+  Dosyalar `immutable` önbellekli. Adres tabanı `MEDIA_PUBLIC_URL` (üretimde CDN).
+- **Veri modeli:** `ListingPhoto` (durum, sıra, yükleme ve herkese açık anahtar, boyutlar,
+  dHash, hata nedeni). Göç: `20261207220000_faz2c_photos`.
+- **Uçlar:** `POST /v1/me/listings/:id/photos/upload-url`, `POST …/photos`,
+  `PUT …/photos/order`, `DELETE …/photos/:photoId`. İlan görünümünde `photos`, satıcı
+  görünümünde durumlarıyla; listelerde `cover`.
+- **Kurallar (market ayarı `listing.photos`):** en fazla 20, en büyük 15 MB, yayın için en az
+  fotoğraf ilan tipine göre (yalnızca hazır olanlar sayılır). Yayındaki ilan en az fotoğrafın
+  altına inemez. Elle incelemede yeni fotoğraf yeniden incelemeye düşürür.
+- **Kişisel veri:** taslak silme ve hesap anonimleştirme fotoğraf dosyalarını da siliyor; veri
+  indirme dosyasında ilan başına fotoğraf sayısı.
+- Yeni ortam değişkenleri: `MEDIA_PUBLIC_URL`, `PHOTO_WORKER_CONCURRENCY` (`.env.example`).
+  Çeviri: `listing.errors.photo*` (üç dil, ICU çoğul). ADR-0013.
+
+### 2c — doğrulama (07.12.2026)
+
+- Birim: API 369 test; kapsam satır %97,8, dal %93,9. Gerçek sharp ile: yön, meta veri
+  temizliği (konumlu örnek JPEG), boyutlar, filigranın yalnızca büyük boyutlarda olması, dHash
+  yakınlığı, bozuk / desteklenmeyen / 56 MP dosya reddi.
+- Entegrasyon (gerçek Postgres + Redis, bellek içi depo): 61/61. Yeni senaryolar:
+  - yükleme → işleme → herkese açık WebP (EXIF yok, orijinal silinmiş)
+  - sıralama, vitrin, yayın, onay, herkese açık görünüm
+  - silme; son fotoğraf silinemez (Türkçe ileti)
+  - yeni fotoğrafla yeniden inceleme
+  - BG'de HEIC ve 16 MB reddi (Bulgarca ileti), başkasının ilanı 404, metin dosyası `FAILED`
+- Compose (RustFS + API işçisi): imzalı PUT → işleme → 1600 WebP herkese açık 200,
+  `Cache-Control: immutable`; yükleme önekine anonim erişim 403. CI duman testi artık fotoğraf
+  yükleyip işlenmesini bekliyor, yayından sonra WebP'de EXIF olmadığını denetliyor.
+
 ### Açık kalan işler (Faz 2)
 
-- 2c–2f (yukarıdaki tablo).
+- 2d–2f (yukarıdaki tablo).
+- Kopya fotoğraf karşılaştırması (dHash) ve moderasyonda fotoğraf kaldırma 2d'de.
+- HEIC → JPEG dönüşümü istemcide: web sihirbazı 2e'de, mobil Faz 9'da.
 - Satıcının diğer ilanları ve mağaza sayfası 2e'de (herkese açık liste ucu yok).
 - `SOLD` geçişi şimdilik satıcının beyanı; Faz 5'te Güvenli Öde siparişinden de tetiklenecek.
 - `/v1/me` personel rollerini döndürmüyor; yönetim uygulaması (2f) için eklenecek.
@@ -183,6 +227,10 @@ Proje sahibinin kararları (07.12.2026):
   (`text_pattern_ops` Prisma şemasında ifade edilemiyor). Zararsız; göç dosyası elle
   temizlenebilir.
 - **Adres önbelleği süreç içinde ve süresiz.** Veri tohumla değişince API yeniden başlatılmalı.
+- **Yarım kalan yüklemeler** (adres alınmış, bildirilmemiş) `uploads/` önekinde kalıyor.
+  Üretimde depoya 1 günlük yaşam döngüsü kuralı konulacak.
+- **İncelemedeki ve reddedilmiş ilanların fotoğrafları adresi bilenlere açık** (adresler tahmin
+  edilemez ama gizli değil). Moderasyonda kaldırma 2d'de.
 
 ## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 

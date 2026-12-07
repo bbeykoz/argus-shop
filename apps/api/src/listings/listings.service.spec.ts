@@ -6,6 +6,8 @@ import { testEnv } from '../test-env.js';
 import { PlacesService, placeId } from '../places/places.service.js';
 import type { UsersService } from '../users/users.service.js';
 import { PAGE_SIZE, ListingsService } from './listings.service.js';
+import { PhotoProcessor } from './photo-processor.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 
 const t = (tr: string, bg: string, en: string) => ({ tr, bg, en });
 const TREE: SeedCategory[] = [
@@ -75,12 +77,18 @@ async function setup(mode: 'manual' | 'auto' = 'manual') {
     await dbs.TR.user.create({ data: { id, emailHash: `h:${id}` } });
   }
   const users = { publicProfile: vi.fn(async (id: string) => ({ id, displayName: 'Ali' })) };
+  const storage = {
+    publicUrl: (key: string) => `http://media.test/${key}`,
+    delete: vi.fn(async () => undefined),
+  };
   const service = new ListingsService(
     databases,
     catalog,
     new PlacesService(databases),
     users as unknown as UsersService,
     audit,
+    storage as unknown as StorageService,
+    new PhotoProcessor(databases, storage as unknown as StorageService),
     testEnv({ LISTING_REVIEW_MODE: mode }),
   );
   const category = async (key: string) =>
@@ -97,13 +105,38 @@ async function setup(mode: 'manual' | 'auto' = 'manual') {
   };
   const listing = async (id: string) =>
     (await dbs.TR.listing.findUnique({ where: { id } })) as Record<string, unknown>;
-  /** Taslak oluşturur ve yayınlar (manuel modda incelemeye düşer). */
+  /** İşlenmiş (veya verilen durumda) fotoğraf ekler. */
+  const photo = async (listingId: string, sortOrder = 0, status = 'READY') =>
+    (await dbs.TR.listingPhoto.create({
+      data: {
+        listingId,
+        sortOrder,
+        status,
+        publicKey: status === 'READY' ? `public/listings/tr/${listingId}/p${sortOrder}` : null,
+        uploadKey: status === 'READY' ? null : `uploads/listings/tr/${listingId}/u${sortOrder}`,
+        width: status === 'READY' ? 1600 : null,
+        height: status === 'READY' ? 1200 : null,
+      },
+    })) as { id: string };
+  /** Taslak oluşturur, fotoğraf ekler ve yayınlar (manuel modda incelemeye düşer). */
   const published = async () => {
     const { id } = await service.create(ME, 'tr', complete);
+    await photo(id);
     await service.transition(ME, id, 'publish');
     return id;
   };
-  return { ...base, service, users, category, bike, complete, listing, published };
+  return {
+    ...base,
+    service,
+    users,
+    storage,
+    category,
+    bike,
+    complete,
+    listing,
+    photo,
+    published,
+  };
 }
 
 const shift = async (
@@ -243,12 +276,14 @@ describe('ListingsService: yayınlama ve inceleme', () => {
       'delivery',
       'priceMinor',
       'placeId',
+      'photos',
     ]);
   });
 
   it('il düzeyinde konum yetmez, ara kategoride ilan verilmez', async () => {
-    const { service, complete, category } = await setup();
+    const { service, complete, category, photo } = await setup();
     const { id } = await service.create(ME, 'tr', { ...complete, placeId: PROVINCE });
+    await photo(id);
     const place = await rejection(service.transition(ME, id, 'publish'));
     expect(place.details.fields).toEqual([{ field: 'placeId', code: 'invalid_type' }]);
     await service.update(ME, id, { categoryId: await category('goods') });
@@ -530,5 +565,66 @@ describe('ListingsService: okuma', () => {
       publishedAt: null,
     });
     expect((await service.mine(OTHER, 'tr')).items).toEqual([]);
+  });
+});
+
+describe('ListingsService: fotoğraflar', () => {
+  it('yayın için hazır fotoğraf gerekir; işlenmekte olan sayılmaz', async () => {
+    const { service, complete, photo } = await setup('auto');
+    const { id } = await service.create(ME, 'tr', complete);
+    await photo(id, 0, 'PROCESSING');
+    const error = await rejection(service.transition(ME, id, 'publish'));
+    expect(error.details.fields).toEqual([{ field: 'photos', code: 'too_small' }]);
+    await photo(id, 1);
+    await expect(service.transition(ME, id, 'publish')).resolves.toEqual({ status: 'ACTIVE' });
+  });
+
+  it('görünümler: sıralı hazır fotoğraflar, sahibine durumlar, listede vitrin', async () => {
+    const { service, complete, photo } = await setup('auto');
+    const { id } = await service.create(ME, 'tr', complete);
+    const second = await photo(id, 1);
+    const first = await photo(id, 0);
+    const failed = await photo(id, 2, 'FAILED');
+    await service.transition(ME, id, 'publish');
+
+    const view = await service.publicView('TR', 'tr', id);
+    expect(view.photos).toEqual([
+      {
+        id: first.id,
+        thumb: `http://media.test/public/listings/tr/${id}/p0-320.webp`,
+        medium: `http://media.test/public/listings/tr/${id}/p0-800.webp`,
+        large: `http://media.test/public/listings/tr/${id}/p0-1600.webp`,
+        width: 1600,
+        height: 1200,
+      },
+      expect.objectContaining({ id: second.id }),
+    ]);
+    const own = await service.ownView(ME, 'tr', id);
+    expect(own.photos.map((p) => [p.id, p.status])).toEqual([
+      [first.id, 'READY'],
+      [second.id, 'READY'],
+      [failed.id, 'FAILED'],
+    ]);
+    const { items } = await service.mine(ME, 'tr');
+    expect(items[0]?.cover).toBe(`http://media.test/public/listings/tr/${id}/p0-320.webp`);
+    const { id: bare } = await service.create(ME, 'tr', {
+      categoryId: complete.categoryId,
+      title: 'x',
+    });
+    expect((await service.mine(ME, 'tr')).items.find((i) => i.id === bare)?.cover).toBeNull();
+  });
+
+  it('taslak silinince fotoğraf dosyaları da silinir', async () => {
+    const { service, bike, photo, storage } = await setup();
+    const { id } = await service.create(ME, 'tr', { categoryId: bike, title: 'Bisiklet' });
+    await photo(id, 0);
+    await photo(id, 1, 'PROCESSING');
+    await service.remove(ME, id);
+    expect(storage.delete.mock.calls.map((c) => (c as unknown as [string])[0]).sort()).toEqual([
+      `public/listings/tr/${id}/p0-1600.webp`,
+      `public/listings/tr/${id}/p0-320.webp`,
+      `public/listings/tr/${id}/p0-800.webp`,
+      `uploads/listings/tr/${id}/u1`,
+    ]);
   });
 });

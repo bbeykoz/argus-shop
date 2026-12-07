@@ -26,6 +26,8 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     publishedAt: at,
     expiresAt: at,
     soldAt: null,
+    _count: { photos: 1 },
+    photos: [{ uploadKey: null, publicKey: 'public/listings/bg/l1/p1' }],
   };
   return {
     id: USER_ID,
@@ -83,7 +85,17 @@ function fullUser(overrides: Record<string, unknown> = {}) {
         fileKey: 'exports/bg/u/old.json',
       },
     ],
-    listings: [listing, { ...listing, id: 'l2', status: 'DRAFT', priceMinor: null }],
+    listings: [
+      listing,
+      {
+        ...listing,
+        id: 'l2',
+        status: 'DRAFT',
+        priceMinor: null,
+        _count: { photos: 1 },
+        photos: [{ uploadKey: 'uploads/listings/bg/l2/u1', publicKey: null }],
+      },
+    ],
     ...overrides,
   };
 }
@@ -165,6 +177,7 @@ describe('PrivacyJobs.processExport', () => {
       expect.objectContaining({
         title: 'Колело за продан',
         price: { amountMinor: 25000, currency: 'EUR' },
+        photos: 1,
       }),
       expect.objectContaining({ price: null }),
     ]);
@@ -247,6 +260,10 @@ describe('PrivacyJobs.anonymize', () => {
       'avatars/bg/u/a.png',
       'kyc/business/bg/u/d.pdf',
       'exports/bg/u/old.json',
+      'public/listings/bg/l1/p1-320.webp',
+      'public/listings/bg/l1/p1-800.webp',
+      'public/listings/bg/l1/p1-1600.webp',
+      'uploads/listings/bg/l2/u1',
     ]);
     const sent = (mail.sendInBackground.mock.calls[0] as unknown as [{ to: string }])[0];
     expect(sent.to).toBe('ivan@example.bg');

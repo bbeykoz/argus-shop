@@ -104,6 +104,13 @@ export const envSchema = z
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),
     /** Tarayıcının belge yüklediği S3 adresi (konteyner içi adres dışarıdan erişilemiyorsa). */
     S3_PUBLIC_ENDPOINT: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+    /**
+     * Herkese açık medyanın (`public/` öneki) taban adresi; üretimde CDN. Boşsa
+     * `<S3_PUBLIC_ENDPOINT veya S3_ENDPOINT>/<S3_BUCKET>` kullanılır.
+     */
+    MEDIA_PUBLIC_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+    /** Aynı anda işlenen fotoğraf sayısı (CPU yükü). */
+    PHOTO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
     /** Bu süreç arka plan işlerini (BullMQ worker) çalıştırsın mı. Testlerde kapalı. */
     JOBS_WORKER_ENABLED: booleanString.default(true),
     /** Silme ve süresi dolan dışa aktarma dosyaları için tarama aralığı. */

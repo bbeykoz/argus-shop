@@ -6,7 +6,8 @@ import { AppModule } from '../../src/app.module.js';
 import { DatabaseRouter } from '../../src/infra/database-router.js';
 import { RedisService } from '../../src/infra/redis.service.js';
 import { MailService, type OutgoingMail } from '../../src/mail/mail.service.js';
-import { StorageService, type UploadTicket } from '../../src/storage/storage.service.js';
+import { StorageService } from '../../src/storage/storage.service.js';
+import { MemoryStorage } from '../memory-storage.js';
 import { intEnv } from './env.js';
 
 /** Gönderilen e-postaları yakalar (SMTP yerine). */
@@ -42,36 +43,6 @@ export class CapturingMail {
  * Bellek içi depolama: CI'da S3 yok. Gerçek RustFS'e imzalı yükleme compose duman testinde
  * denenir.
  */
-export class MemoryStorage {
-  readonly objects = new Map<string, { contentType: string; size: number }>();
-  createUpload(key: string, contentType: string, contentLength: number): Promise<UploadTicket> {
-    return Promise.resolve({
-      key,
-      uploadUrl: `http://storage.test/${key}`,
-      headers: { 'Content-Type': contentType, 'Content-Length': String(contentLength) },
-      expiresIn: 600,
-    });
-  }
-  head(key: string): Promise<{ contentType: string; size: number } | undefined> {
-    return Promise.resolve(this.objects.get(key));
-  }
-  readonly bodies = new Map<string, string>();
-  put(key: string, body: string, contentType: string): Promise<void> {
-    this.objects.set(key, { contentType, size: Buffer.byteLength(body) });
-    this.bodies.set(key, body);
-    return Promise.resolve();
-  }
-  delete(key: string): Promise<void> {
-    this.objects.delete(key);
-    this.bodies.delete(key);
-    return Promise.resolve();
-  }
-  createDownload(key: string, expiresIn: number): Promise<string> {
-    return Promise.resolve(`http://storage.test/${key}?expires=${expiresIn}`);
-  }
-  onModuleDestroy(): void {}
-}
-
 export interface Harness {
   readonly app: NestExpressApplication;
   readonly mail: CapturingMail;
@@ -115,6 +86,7 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
       mail.sent.length = 0;
       storage.objects.clear();
       storage.bodies.clear();
+      storage.binaries.clear();
     },
     async close() {
       await app.close();

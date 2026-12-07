@@ -34,6 +34,22 @@ export const listingRulesSchema = z.object({
   maxDrafts: z.number().int().min(1).max(1000),
   /** Fiyat üst sınırı (kuruş/cent). */
   maxPriceMinor: z.number().int().positive().refine(Number.isSafeInteger),
+  /** Fotoğraf kuralları (ADR-0013). */
+  photos: z.object({
+    /** İlan başına en fazla fotoğraf. */
+    max: z.number().int().min(1).max(50),
+    /** Yüklenen dosyanın en büyük boyutu (bayt). */
+    maxBytes: z
+      .number()
+      .int()
+      .min(100_000)
+      .max(50 * 1024 * 1024),
+    /** Yayın için ilan tipine göre en az fotoğraf; verilmeyen tipte 0. */
+    minByType: z.partialRecord(
+      z.enum(['PHYSICAL', 'REAL_ESTATE', 'VEHICLE', 'SERVICE', 'JOB', 'DIGITAL']),
+      z.number().int().min(0).max(50),
+    ),
+  }),
 });
 
 export const marketConfigSchema = z

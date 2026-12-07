@@ -14,6 +14,13 @@
     "tooManyDrafts": "En fazla {max} taslak ilanınız olabilir. Eskilerini silin veya yayınlayın.",
     "renewNotYet": "İlan, süresinin bitmesine {days} gün kala yenilenebilir.",
     "renewTooLate": "Süresi {days} günden daha önce dolan ilan yenilenemez. Yeniden yayınlayın.",
-    "rejectReasonRequired": "Ret nedeni yazın."
+    "rejectReasonRequired": "Ret nedeni yazın.",
+    "photoTypeInvalid": "Fotoğraf JPEG, PNG veya WebP olmalı.",
+    "photoTooLarge": "Fotoğraf en fazla {max} MB olabilir.",
+    "tooManyPhotos": "Bir ilanda en fazla {max} fotoğraf olabilir.",
+    "photoMissing": "Fotoğraf yüklenmemiş. Yeniden deneyin.",
+    "photoNotFound": "Fotoğraf bulunamadı.",
+    "photosRequired": "{min, plural, one {En az # fotoğraf ekleyin.} other {En az # fotoğraf ekleyin.}}",
+    "photoOrderInvalid": "Sıralama, ilanın bütün fotoğraflarını bir kez içermeli."
   }
 }

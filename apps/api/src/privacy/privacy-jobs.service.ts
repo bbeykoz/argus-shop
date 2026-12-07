@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS } from '../auth/auth.types.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { photoFiles } from '../listings/listing-photos.js';
 import { MailService } from '../mail/mail.service.js';
 import { renderEmail } from '../mail/templates.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -52,7 +53,10 @@ export class PrivacyJobs {
         business: true,
         identityVerifications: { orderBy: { createdAt: 'asc' } },
         dataRequests: { orderBy: { createdAt: 'asc' } },
-        listings: { orderBy: { createdAt: 'asc' } },
+        listings: {
+          orderBy: { createdAt: 'asc' },
+          include: { _count: { select: { photos: true } } },
+        },
       },
     });
     const activity = await db.auditLog.findMany({
@@ -160,6 +164,7 @@ export class PrivacyJobs {
         publishedAt: l.publishedAt,
         expiresAt: l.expiresAt,
         soldAt: l.soldAt,
+        photos: l._count.photos,
       })),
       activity: activity.map((a) => ({
         action: a.action,
@@ -218,7 +223,12 @@ export class PrivacyJobs {
     const db = this.databases.db(market);
     const user = await db.user.findUnique({
       where: { id: userId },
-      include: { profile: true, business: true, dataRequests: true },
+      include: {
+        profile: true,
+        business: true,
+        dataRequests: true,
+        listings: { select: { photos: { select: { uploadKey: true, publicKey: true } } } },
+      },
     });
     if (!user || user.status !== 'PENDING_DELETION') return false;
 
@@ -227,6 +237,7 @@ export class PrivacyJobs {
       user.profile?.avatarKey,
       ...(user.business?.documentKeys ?? []),
       ...user.dataRequests.map((r) => r.fileKey),
+      ...user.listings.flatMap((l) => l.photos.flatMap(photoFiles)),
     ].filter((key): key is string => Boolean(key));
 
     await db.$transaction(async (tx) => {
