@@ -2,7 +2,15 @@ import { createTranslator, type MessageKey, type TranslateValues } from '@argus/
 import type { Locale } from '@argus/types';
 
 export type EmailTemplate =
-  'verify' | 'accountExists' | 'passwordReset' | 'passwordChanged' | 'newSignIn';
+  | 'verify'
+  | 'accountExists'
+  | 'passwordReset'
+  | 'passwordChanged'
+  | 'newSignIn'
+  | 'dataExportReady'
+  | 'accountDeletionScheduled'
+  | 'accountDeletionCancelled'
+  | 'accountDeleted';
 
 /** Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı. */
 const PARTS: Record<EmailTemplate, { readonly warning: boolean; readonly ignore: boolean }> = {
@@ -11,6 +19,10 @@ const PARTS: Record<EmailTemplate, { readonly warning: boolean; readonly ignore:
   passwordReset: { warning: false, ignore: true },
   passwordChanged: { warning: true, ignore: false },
   newSignIn: { warning: true, ignore: false },
+  dataExportReady: { warning: false, ignore: false },
+  accountDeletionScheduled: { warning: true, ignore: false },
+  accountDeletionCancelled: { warning: false, ignore: false },
+  accountDeleted: { warning: false, ignore: false },
 };
 
 export interface RenderedEmail {

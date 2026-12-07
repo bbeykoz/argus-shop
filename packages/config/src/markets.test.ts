@@ -42,6 +42,12 @@ describe('market yapılandırması', () => {
     expect(() => loadMarketConfigs(broken)).toThrow(/saat dilimi/);
   });
 
+  it("güven puanı ağırlıklarının toplamı 100'ü geçemez", () => {
+    const trustWeights = { ...MARKETS_CONFIG.TR.trustWeights, identityVerified: 60 };
+    const broken = { ...MARKETS_CONFIG, TR: { ...MARKETS_CONFIG.TR, trustWeights } };
+    expect(() => loadMarketConfigs(broken)).toThrow(/Güven puanı/);
+  });
+
   it('anahtar ile code uyuşmazlığını reddeder', () => {
     const broken = { ...MARKETS_CONFIG, TR: { ...MARKETS_CONFIG.BG } };
     expect(() => loadMarketConfigs(broken)).toThrow(/uyuşmuyor/);

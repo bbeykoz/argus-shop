@@ -97,6 +97,10 @@ export const envSchema = z
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),
     /** Tarayıcının belge yüklediği S3 adresi (konteyner içi adres dışarıdan erişilemiyorsa). */
     S3_PUBLIC_ENDPOINT: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+    /** Bu süreç arka plan işlerini (BullMQ worker) çalıştırsın mı. Testlerde kapalı. */
+    JOBS_WORKER_ENABLED: booleanString.default(true),
+    /** Silme ve süresi dolan dışa aktarma dosyaları için tarama aralığı. */
+    PRIVACY_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),

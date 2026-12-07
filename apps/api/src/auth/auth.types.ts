@@ -48,6 +48,14 @@ export const AUDIT_ACTIONS = {
   bankAccountRemoved: 'kyc.bank_account_removed',
   businessSaved: 'kyc.business_saved',
   businessSubmitted: 'kyc.business_submitted',
+  profileUpdated: 'profile.updated',
+  avatarChanged: 'profile.avatar_changed',
+  consentChanged: 'privacy.consent_changed',
+  dataExportRequested: 'privacy.data_export_requested',
+  dataExportCompleted: 'privacy.data_export_completed',
+  deletionRequested: 'privacy.deletion_requested',
+  deletionCancelled: 'privacy.deletion_cancelled',
+  accountAnonymized: 'privacy.account_anonymized',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

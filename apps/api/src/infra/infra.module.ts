@@ -5,6 +5,7 @@ import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { DevSmsProvider } from '../sms/dev-sms.provider.js';
 import { SmsProvider } from '../sms/sms.provider.js';
+import { StorageService } from '../storage/storage.service.js';
 import { DatabaseRouter } from './database-router.js';
 import { RedisService } from './redis.service.js';
 
@@ -13,7 +14,10 @@ const SMS_PROVIDERS: Record<Env['SMS_PROVIDER'], (mail: MailService) => SmsProvi
   dev: (mail) => new DevSmsProvider(mail),
 };
 
-/** Uygulama genelinde paylaşılan altyapı: veritabanları, Redis, şifreleme, e-posta, SMS, denetim. */
+/**
+ * Uygulama genelinde paylaşılan altyapı: veritabanları, Redis, şifreleme, e-posta, SMS, dosya
+ * depolama, denetim.
+ */
 @Global()
 @Module({
   providers: [
@@ -22,12 +26,21 @@ const SMS_PROVIDERS: Record<Env['SMS_PROVIDER'], (mail: MailService) => SmsProvi
     PiiCrypto,
     MailService,
     AuditService,
+    StorageService,
     {
       provide: SmsProvider,
       inject: [ENV, MailService],
       useFactory: (env: Env, mail: MailService) => SMS_PROVIDERS[env.SMS_PROVIDER](mail),
     },
   ],
-  exports: [DatabaseRouter, RedisService, PiiCrypto, MailService, AuditService, SmsProvider],
+  exports: [
+    DatabaseRouter,
+    RedisService,
+    PiiCrypto,
+    MailService,
+    AuditService,
+    SmsProvider,
+    StorageService,
+  ],
 })
 export class InfraModule {}

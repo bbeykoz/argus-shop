@@ -1,6 +1,25 @@
 import { currencySchema, localeSchema, marketSchema } from '@argus/types';
 import { z } from 'zod';
 
+/** Yasal metin sürümü: `2026-12-07` gibi yayın tarihi veya `v1.2`. */
+const legalVersion = z.string().regex(/^[\w.-]{1,20}$/);
+
+/**
+ * Güven puanı ağırlıkları (0–100 arası puana katkı). Faz 5 ve 7'de satış, puan, uyuşmazlık ve
+ * şikâyet ağırlıkları eklenecek.
+ */
+export const trustWeightsSchema = z.object({
+  emailVerified: z.number().int().min(0).max(100),
+  phoneVerified: z.number().int().min(0).max(100),
+  identityVerified: z.number().int().min(0).max(100),
+  bankAccount: z.number().int().min(0).max(100),
+  business: z.number().int().min(0).max(100),
+  twoFactor: z.number().int().min(0).max(100),
+  /** Her tam ay üyelik için puan; üst sınır `accountAgeMax`. */
+  accountAgePerMonth: z.number().int().min(0).max(100),
+  accountAgeMax: z.number().int().min(0).max(100),
+});
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -18,11 +37,36 @@ export const marketConfigSchema = z
     businessIdTypes: z.array(z.enum(['VKN', 'TCKN', 'EIK'])).nonempty(),
     /** Kimlik doğrulama (satış, para çekme) için alt yaş sınırı. */
     minAge: z.number().int().min(16).max(21),
+    /** Kayıtta ve rıza ekranında kullanılan yasal metin sürümleri (metinler Faz 9'da). */
+    legalDocuments: z.object({
+      TERMS: legalVersion,
+      PRIVACY_NOTICE: legalVersion,
+      MARKETING_CONSENT: legalVersion,
+    }),
+    /** Hesap silme talebinden sonra kişisel verilerin anonimleştirilmesine kadar geçen süre. */
+    accountDeletionGraceDays: z.number().int().min(0).max(90),
+    /** Veri dışa aktarma dosyasının indirme bağlantısı ömrü (S3 imzası en fazla 7 gün). */
+    dataExportLinkDays: z.number().int().min(1).max(7),
+    /** "Yeni üye" rozetinin gösterildiği süre. */
+    newMemberDays: z.number().int().min(0).max(365),
+    trustWeights: trustWeightsSchema,
   })
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',
     path: ['defaultLocale'],
   })
+  .refine(
+    (c) =>
+      c.trustWeights.emailVerified +
+        c.trustWeights.phoneVerified +
+        c.trustWeights.identityVerified +
+        c.trustWeights.bankAccount +
+        c.trustWeights.business +
+        c.trustWeights.twoFactor +
+        c.trustWeights.accountAgeMax <=
+      100,
+    { message: "Güven puanı ağırlıklarının toplamı 100'ü geçemez", path: ['trustWeights'] },
+  )
   .refine(
     (c) => {
       try {
@@ -37,3 +81,4 @@ export const marketConfigSchema = z
 
 export type MarketConfigInput = z.input<typeof marketConfigSchema>;
 export type MarketConfig = z.output<typeof marketConfigSchema>;
+export type TrustWeights = z.output<typeof trustWeightsSchema>;

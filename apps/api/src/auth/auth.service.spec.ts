@@ -45,6 +45,8 @@ function fakeDb() {
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
     auditLog: { create: vi.fn(async () => ({})) },
+    legalDocument: { upsert: vi.fn(async () => ({ id: 'doc' })) },
+    consent: { create: vi.fn(async () => ({})) },
     $transaction: vi.fn(async (arg: unknown): Promise<unknown> =>
       typeof arg === 'function'
         ? (arg as (tx: unknown) => unknown)(db)
@@ -137,6 +139,16 @@ const past = () => new Date(Date.now() - 60_000);
 describe('AuthService.register', () => {
   const input = { email: ' Ali@Example.com ', password: 'dogru-parola-123', displayName: 'Ali' };
 
+  it('pazarlama izni verildiyse üçüncü rıza kaydı', async () => {
+    const { service, dbs } = setup();
+    await service.register(
+      { ...input, marketingOptIn: true },
+      { market: 'TR', locale: 'tr' },
+      meta,
+    );
+    expect(dbs.TR.consent.create).toHaveBeenCalledTimes(3);
+  });
+
   it('yeni kullanıcıyı isteğin marketinde, şifreli e-postayla oluşturur ve doğrulama gönderir', async () => {
     const { service, dbs, mail, audit } = setup();
     await service.register(input, { market: 'BG', locale: 'tr' }, meta);
@@ -153,6 +165,13 @@ describe('AuthService.register', () => {
     });
     expect(pii.decrypt('BG', data.emailEnc as string)).toBe('ali@example.com');
     expect(dbs.TR.user.create).not.toHaveBeenCalled();
+    // Koşullar ve aydınlatma metni; pazarlama izni verilmedi.
+    expect(dbs.BG.consent.create).toHaveBeenCalledTimes(2);
+    expect(dbs.BG.legalDocument.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { type_version_locale: { type: 'TERMS', version: '2026-12-07', locale: 'tr' } },
+      }),
+    );
     expect(audit.record).toHaveBeenCalledWith(
       dbs.BG,
       'BG',

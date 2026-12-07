@@ -24,6 +24,6 @@ import { TokenService } from './token.service.js';
     LoginAlertService,
     TotpService,
   ],
-  exports: [TokenService, SessionRevocationService, JwtAuthGuard, PasswordService],
+  exports: [TokenService, SessionRevocationService, JwtAuthGuard, PasswordService, TotpService],
 })
 export class AuthModule {}

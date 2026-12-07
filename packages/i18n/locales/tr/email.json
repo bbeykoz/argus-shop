@@ -28,5 +28,24 @@
     "body": "Argus hesabınıza {date} tarihinde daha önce görmediğimiz bir cihaz veya ağdan giriş yapıldı. Cihaz: {device}",
     "warning": "Bu giriş size ait değilse hemen şifrenizi değiştirin. Şifre değişince tüm cihazlardaki oturumlar kapanır.",
     "action": "Şifremi değiştir"
+  },
+  "dataExportReady": {
+    "subject": "Verileriniz indirilmeye hazır",
+    "body": "İstediğiniz Argus hesap verileriniz hazırlandı. İndirme bağlantısı {days} gün geçerlidir; sonra dosya silinir.",
+    "action": "Verilerimi indir"
+  },
+  "accountDeletionScheduled": {
+    "subject": "Hesap silme talebiniz alındı",
+    "body": "Argus hesabınız {date} tarihinde kalıcı olarak silinecek. Bu tarihe kadar giriş yapıp talebinizi iptal edebilirsiniz. Tüm cihazlardaki oturumlar kapatıldı.",
+    "warning": "Bu talebi siz yapmadıysanız hemen giriş yapıp iptal edin ve şifrenizi değiştirin.",
+    "action": "Giriş yap"
+  },
+  "accountDeletionCancelled": {
+    "subject": "Hesap silme talebiniz iptal edildi",
+    "body": "Argus hesabınızın silinmesi iptal edildi. Hesabınızı kullanmaya devam edebilirsiniz."
+  },
+  "accountDeleted": {
+    "subject": "Hesabınız silindi",
+    "body": "Argus hesabınız ve kişisel verileriniz silindi. Yasal saklama yükümlülüğü olan kayıtlar, süresi dolana kadar kimliğinizle ilişkilendirilmeden saklanır."
   }
 }

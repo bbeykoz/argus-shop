@@ -12,6 +12,7 @@ import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { Profile, User, UserStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { MailService } from '../mail/mail.service.js';
+import { recordConsents } from '../privacy/consents.js';
 import { renderEmail, type EmailInput, type EmailTemplate } from '../mail/templates.js';
 import { TotpService, type SecondFactor } from '../mfa/totp.service.js';
 import { AUDIT_ACTIONS, type AuthUser, type TokenPair } from './auth.types.js';
@@ -31,6 +32,8 @@ export interface RegisterInput {
   readonly password: string;
   readonly displayName: string;
   readonly locale?: Locale | undefined;
+  /** Ticari elektronik ileti / pazarlama izni (isteğe bağlı, varsayılan kapalı). */
+  readonly marketingOptIn?: boolean | undefined;
 }
 
 export interface LoginInput {
@@ -65,7 +68,8 @@ type UserWithProfile = User & { profile: Profile | null };
 
 /** Giriş yapabilen durumlar. RESTRICTED: giriş var, bazı işlemler (ilerideki fazlarda) kısıtlı. */
 function canSignIn(status: UserStatus): boolean {
-  return status === 'ACTIVE' || status === 'RESTRICTED';
+  // Silme bekleyen hesap giriş yapabilir: talebini iptal edebilmesi için (Faz 1d).
+  return status === 'ACTIVE' || status === 'RESTRICTED' || status === 'PENDING_DELETION';
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -149,6 +153,24 @@ export class AuthService {
             },
           },
         });
+        // Kullanım koşulları onayı ve aydınlatma metninin okunduğu, sürümüyle kaydedilir.
+        await recordConsents(
+          tx,
+          {
+            market,
+            userId: user.id,
+            locale,
+            ipHash: this.pii.hash(market, 'ip', meta.ip),
+            userAgent: meta.userAgent ?? null,
+          },
+          [
+            { type: 'TERMS', granted: true },
+            { type: 'PRIVACY_NOTICE', granted: true },
+            ...(input.marketingOptIn
+              ? [{ type: 'MARKETING_CONSENT' as const, granted: true }]
+              : []),
+          ],
+        );
         await this.audit.record(tx, market, {
           action: AUDIT_ACTIONS.register,
           actorId: user.id,

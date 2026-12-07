@@ -10,8 +10,9 @@ export const registerSchema = z.strictObject({
   email,
   password,
   displayName: z.string().trim().min(2).max(50),
-  /** Kullanım koşulları onayı zorunlu. Rıza kayıtları (sürümlü) Faz 1d'de. */
+  /** Kullanım koşulları ve aydınlatma metni onayı zorunlu; sürümüyle `Consent` tablosuna yazılır. */
   acceptTerms: z.literal(true),
+  marketingOptIn: z.boolean().optional(),
   locale: z.enum(LOCALES).optional(),
 });
 

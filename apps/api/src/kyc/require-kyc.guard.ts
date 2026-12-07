@@ -32,8 +32,11 @@ export class RequireKycGuard implements CanActivate {
     if (!auth) return false;
     const user = await this.databases.db(auth.market).user.findUnique({
       where: { id: auth.userId },
-      select: { kycLevel: true },
+      select: { kycLevel: true, status: true },
     });
+    if (user?.status === 'PENDING_DELETION') {
+      throw new AppException('profile.errors.deletionPending', HttpStatus.FORBIDDEN);
+    }
     if (!user || user.kycLevel < required) {
       throw new AppException('kyc.errors.levelRequired', HttpStatus.FORBIDDEN, {
         values: { level: required },

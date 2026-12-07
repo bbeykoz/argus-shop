@@ -1,0 +1,300 @@
+import { getMarketConfig } from '@argus/config';
+import { encodeId, MARKETS, type Market } from '@argus/types';
+import { Injectable, Logger } from '@nestjs/common';
+import { AuditService } from '../audit/audit.service.js';
+import { AUDIT_ACTIONS } from '../auth/auth.types.js';
+import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { MailService } from '../mail/mail.service.js';
+import { renderEmail } from '../mail/templates.js';
+import { StorageService } from '../storage/storage.service.js';
+
+const DAY_MS = 86_400_000;
+/** Bir taramada en fazla bu kadar hesap anonimleştirilir; kalanlar sonraki taramada. */
+const SWEEP_BATCH = 100;
+/** Dışa aktarma dosyasında en fazla bu kadar etkinlik kaydı. */
+const MAX_ACTIVITY = 1000;
+
+export interface SweepResult {
+  readonly anonymized: number;
+  readonly expiredExports: number;
+}
+
+/**
+ * KVKK md. 11 / GDPR md. 15, 17, 20 işleri: veri dışa aktarma dosyası üretimi, bekleme süresi
+ * dolan hesapların anonimleştirilmesi ve süresi dolan dışa aktarma dosyalarının silinmesi.
+ * Her iş tekrar çalıştırılabilir (idempotent): durum `PENDING` değilse hiçbir şey yapmaz.
+ */
+@Injectable()
+export class PrivacyJobs {
+  private readonly logger = new Logger(PrivacyJobs.name);
+
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly pii: PiiCrypto,
+    private readonly storage: StorageService,
+    private readonly mail: MailService,
+    private readonly audit: AuditService,
+  ) {}
+
+  async processExport(market: Market, requestId: string): Promise<void> {
+    const db = this.databases.db(market);
+    const request = await db.dataRequest.findUnique({ where: { id: requestId } });
+    if (!request || request.type !== 'EXPORT' || request.status !== 'PENDING') return;
+
+    const user = await db.user.findUniqueOrThrow({
+      where: { id: request.userId },
+      include: {
+        profile: true,
+        sessions: { orderBy: { createdAt: 'asc' } },
+        consents: { include: { document: true }, orderBy: { createdAt: 'asc' } },
+        bankAccounts: { orderBy: { createdAt: 'asc' } },
+        business: true,
+        identityVerifications: { orderBy: { createdAt: 'asc' } },
+        dataRequests: { orderBy: { createdAt: 'asc' } },
+      },
+    });
+    const activity = await db.auditLog.findMany({
+      where: { actorId: user.id },
+      orderBy: { createdAt: 'desc' },
+      take: MAX_ACTIVITY,
+    });
+    const decrypt = (value: string | null) => (value ? this.pii.decrypt(market, value) : null);
+    const now = new Date();
+
+    // Alan adları sabit ve İngilizce: dosya makinece okunabilir (GDPR md. 20 taşınabilirlik).
+    const document = {
+      format: 'argus-data-export/1',
+      exportedAt: now.toISOString(),
+      account: {
+        id: encodeId(market, user.id),
+        market,
+        locale: user.locale,
+        email: decrypt(user.emailEnc),
+        emailVerifiedAt: user.emailVerifiedAt,
+        phone: decrypt(user.phoneEnc),
+        phoneVerifiedAt: user.phoneVerifiedAt,
+        type: user.type,
+        kycLevel: user.kycLevel,
+        status: user.status,
+        twoFactorEnabled: user.totpEnabledAt !== null,
+        createdAt: user.createdAt,
+        identity: user.identityVerifiedAt
+          ? {
+              verifiedAt: user.identityVerifiedAt,
+              nationalId: decrypt(user.nationalIdEnc),
+              legalName: decrypt(user.legalNameEnc),
+            }
+          : null,
+      },
+      profile: user.profile && {
+        displayName: user.profile.displayName,
+        bio: user.profile.bio,
+        hasAvatar: user.profile.avatarKey !== null,
+      },
+      sessions: user.sessions.map((s) => ({
+        deviceName: s.deviceName,
+        userAgent: s.userAgent,
+        createdAt: s.createdAt,
+        lastUsedAt: s.lastUsedAt,
+        revokedAt: s.revokedAt,
+      })),
+      consents: user.consents.map((c) => ({
+        document: c.document.type,
+        version: c.document.version,
+        locale: c.document.locale,
+        granted: c.granted,
+        at: c.createdAt,
+      })),
+      bankAccounts: user.bankAccounts.map((b) => ({
+        iban: decrypt(b.ibanEnc),
+        holderName: decrypt(b.holderNameEnc),
+        isDefault: b.isDefault,
+        createdAt: b.createdAt,
+        deletedAt: b.deletedAt,
+      })),
+      business: user.business && {
+        taxIdType: user.business.taxIdType,
+        taxId: decrypt(user.business.taxIdEnc),
+        legalName: user.business.legalName,
+        taxOffice: user.business.taxOffice,
+        vatNumber: user.business.vatNumber,
+        addressLine: user.business.addressLine,
+        city: user.business.city,
+        district: user.business.district,
+        postalCode: user.business.postalCode,
+        invoiceEmail: user.business.invoiceEmail,
+        status: user.business.status,
+        documents: user.business.documentKeys.length,
+        submittedAt: user.business.submittedAt,
+      },
+      identityVerifications: user.identityVerifications.map((v) => ({
+        provider: v.provider,
+        status: v.status,
+        createdAt: v.createdAt,
+        decidedAt: v.decidedAt,
+      })),
+      dataRequests: user.dataRequests.map((r) => ({
+        type: r.type,
+        status: r.status,
+        createdAt: r.createdAt,
+        completedAt: r.completedAt,
+      })),
+      activity: activity.map((a) => ({
+        action: a.action,
+        at: a.createdAt,
+        userAgent: a.userAgent,
+      })),
+    };
+
+    const config = getMarketConfig(market);
+    const key = `exports/${market.toLowerCase()}/${user.id}/${request.id}.json`;
+    await this.storage.put(
+      key,
+      JSON.stringify(document, null, 2),
+      'application/json; charset=utf-8',
+    );
+    const expiresAt = new Date(now.getTime() + config.dataExportLinkDays * DAY_MS);
+    const url = await this.storage.createDownload(
+      key,
+      config.dataExportLinkDays * 86_400,
+      `argus-${now.toISOString().slice(0, 10)}.json`,
+    );
+    await db.$transaction(async (tx) => {
+      await tx.dataRequest.update({
+        where: { id: request.id },
+        data: { status: 'COMPLETED', fileKey: key, expiresAt, completedAt: now },
+      });
+      await this.audit.record(tx, market, {
+        action: AUDIT_ACTIONS.dataExportCompleted,
+        targetId: user.id,
+        metadata: { requestId: request.id },
+      });
+    });
+    this.mail.sendInBackground({
+      to: this.pii.decrypt(market, user.emailEnc),
+      ...renderEmail(user.locale, 'dataExportReady', {
+        name: user.profile?.displayName ?? '',
+        actionUrl: url,
+        values: { days: config.dataExportLinkDays },
+      }),
+    });
+  }
+
+  /** Tüm denemeler başarısız olunca talebi `FAILED` işaretler (kullanıcı yeniden isteyebilir). */
+  async markExportFailed(market: Market, requestId: string): Promise<void> {
+    await this.databases.db(market).dataRequest.updateMany({
+      where: { id: requestId, status: 'PENDING' },
+      data: { status: 'FAILED', completedAt: new Date() },
+    });
+  }
+
+  /**
+   * Hesabı anonimleştirir (geri alınamaz). Kişisel veriler ve dosyalar silinir. Rıza kayıtları
+   * (ispat yükümlülüğü) ve denetim kayıtları (5651) kişisel veri içermeden kalır.
+   */
+  async anonymize(market: Market, userId: string, now = new Date()): Promise<boolean> {
+    const db = this.databases.db(market);
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      include: { profile: true, business: true, dataRequests: true },
+    });
+    if (!user || user.status !== 'PENDING_DELETION') return false;
+
+    const email = this.pii.decrypt(market, user.emailEnc);
+    const files = [
+      user.profile?.avatarKey,
+      ...(user.business?.documentKeys ?? []),
+      ...user.dataRequests.map((r) => r.fileKey),
+    ].filter((key): key is string => Boolean(key));
+
+    await db.$transaction(async (tx) => {
+      const where = { userId };
+      await tx.session.deleteMany({ where });
+      await tx.oneTimeToken.deleteMany({ where });
+      await tx.recoveryCode.deleteMany({ where });
+      await tx.bankAccount.deleteMany({ where });
+      await tx.businessProfile.deleteMany({ where });
+      await tx.identityVerification.deleteMany({ where });
+      await tx.profile.deleteMany({ where });
+      await tx.dataRequest.updateMany({
+        where: { userId, type: 'EXPORT' },
+        data: { fileKey: null },
+      });
+      await tx.dataRequest.updateMany({
+        where: { userId, type: 'DELETION', status: 'PENDING' },
+        data: { status: 'COMPLETED', completedAt: now },
+      });
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          status: 'DELETED',
+          deletedAt: now,
+          deletionScheduledFor: null,
+          // Benzersiz alanlar serbest kalır: aynı e-posta/telefon/kimlik yeniden kullanılabilir.
+          emailHash: `deleted:${userId}`,
+          emailEnc: '',
+          emailVerifiedAt: null,
+          passwordHash: '',
+          phoneHash: null,
+          phoneEnc: null,
+          phoneVerifiedAt: null,
+          totpSecretEnc: null,
+          totpEnabledAt: null,
+          identityVerifiedAt: null,
+          nationalIdHash: null,
+          nationalIdEnc: null,
+          legalNameEnc: null,
+          kycLevel: 0,
+        },
+      });
+      await this.audit.record(tx, market, {
+        action: AUDIT_ACTIONS.accountAnonymized,
+        targetId: userId,
+        metadata: { files: files.length },
+      });
+    });
+
+    for (const key of files) {
+      try {
+        await this.storage.delete(key);
+      } catch (error) {
+        this.logger.error(`Dosya silinemedi (${key}): ${String(error)}`);
+      }
+    }
+    this.mail.sendInBackground({
+      to: email,
+      ...renderEmail(user.locale, 'accountDeleted', { name: user.profile?.displayName ?? '' }),
+    });
+    return true;
+  }
+
+  /** Periyodik tarama: bekleme süresi dolan hesaplar ve süresi dolan dışa aktarma dosyaları. */
+  async sweep(now = new Date()): Promise<SweepResult> {
+    let anonymized = 0;
+    let expiredExports = 0;
+    for (const market of MARKETS) {
+      const db = this.databases.db(market);
+      const due = await db.user.findMany({
+        where: { status: 'PENDING_DELETION', deletionScheduledFor: { lte: now } },
+        select: { id: true },
+        take: SWEEP_BATCH,
+      });
+      for (const { id } of due) {
+        if (await this.anonymize(market, id, now)) anonymized++;
+      }
+
+      const expired = await db.dataRequest.findMany({
+        where: { type: 'EXPORT', fileKey: { not: null }, expiresAt: { lte: now } },
+        select: { id: true, fileKey: true },
+        take: SWEEP_BATCH,
+      });
+      for (const request of expired) {
+        await this.storage.delete(request.fileKey!);
+        await db.dataRequest.update({ where: { id: request.id }, data: { fileKey: null } });
+        expiredExports++;
+      }
+    }
+    return { anonymized, expiredExports };
+  }
+}
