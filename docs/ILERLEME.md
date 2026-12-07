@@ -36,6 +36,11 @@ Proje sahibinin kararları (07.12.2026):
   fotoğraftaki iletişim bilgisi yayını engeller. İnceleme modu market ayarı; üretimde `auto`
   (temiz ilan doğrudan yayında, işaretli ilan moderatöre). Başlangıç yasaklı listesini Claude
   hazırladı; avukat incelemesinden sonra yayına alınacak.
+- Web (2e, 08.12.2026): harita MapLibre + OpenFreeMap, sürükle-bırak `@dnd-kit`, HEIC istemcide
+  ve yalnızca gerektiğinde yüklenen çözücüyle. Fiyat düşüş bildirimi Faz 4'e kadar e-postayla
+  (günde en fazla bir özet). Kayıtlı aramada "yeni eşleşme" bildirimi Faz 3–4'te. Şikâyet 2e'de
+  yalnızca giriş yapmış kullanıcıdan; girişsiz DSA bildirimi Faz 7'de. 2e iki PR: 2e-1 sihirbaz
+  ve İlanlarım, 2e-2 detay sayfası, favoriler, kayıtlı aramalar, şikâyet.
 
 | Adım | Kapsam                                                                                                    | Durum |
 | ---- | --------------------------------------------------------------------------------------------------------- | ----- |
@@ -43,7 +48,7 @@ Proje sahibinin kararları (07.12.2026):
 | 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                | Tamam |
 | 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             | Tamam |
 | 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   | Tamam |
-| 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     |       |
+| 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     | 2e-1  |
 | 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      |       |
 
 ### 2a — yapılanlar
@@ -252,12 +257,58 @@ Proje sahibinin kararları (07.12.2026):
   fotoğraftaki telefon 1 saniye içinde `contact_info` ile reddedildi. API 222 MB bellek.
   CI duman testine moderasyon adımı eklendi. Playwright 6/6.
 
+### 2e-1 — yapılanlar (web ilan sihirbazı ve İlanlarım, ADR-0015)
+
+- **Sihirbaz** (`/tr/ilan-ver`, `/bg/publikuvay-obyava`, `/en/post-listing`): kategori → bilgiler
+  → fotoğraflar → fiyat → konum → teslimat ve Güvenli Öde → önizleme ve yayın. Taslak bilgiler
+  adımında açılır; her adım taslağa kaydedilir, yarıda kalan ilan İlanlarım'da durur. Dijital
+  üründe konum adımı yok. Yayındaki ilan aynı sihirbazla düzenlenir.
+- **Kategori:** Türkçe harf, büyük/küçük harf ve Kiril/Latin yazımdan bağımsız arama
+  (`avtomobili` = `Автомобили`) ve ağaçta gezinme. Kategori değişince kategoriye özel değerler
+  silinir.
+- **Alanlar şemadan:** altı tip, birim, ipucu, zorunlu işareti; bağımlı seçim (model ← marka).
+  Yeni kategori ve alan kod değişmeden formda görünür.
+- **Fotoğraflar:** istemcide HEIC dönüşümü, en uzun kenar 2560 px JPEG (EXIF/GPS silinir), aynı
+  anda iki yükleme, işlenme durumunun yoklanması, işlenemeyen fotoğrafın nedeni, sürükle-bırak
+  ve klavyeyle sıralama (üç dilde ekran okuyucu duyuruları), vitrin rozeti.
+- **Fiyat:** dilin biçimiyle giriş (`1.250,50`, `1 250,50`), para birimi markete göre. Pazarlık
+  ve takas (iş ilanında yok).
+- **Konum:** kademeli il/ilçe (BG: област/община/населено място), mahalle serbest metin,
+  MapLibre haritada 1,5 km'lik yaklaşık daire. Harita yalnızca bu adımda yüklenir.
+- **Yayın:** önizleme; telefon doğrulanmadıysa doğrulama bağlantısı; engellenen yayında eksikler
+  düzeltileceği adımın bağlantısıyla.
+- **İlanlarım** (`/hesabim/ilanlar`): durum sekmeleri ve sayıları, kapak, fiyat, bitiş tarihi,
+  ret nedeni; düzenle, yayınla, yenile, yayından kaldır, yeniden yayına al, satıldı, taslağı
+  sil. Başlıkta "İlan ver" düğmesi.
+- **API:** `GET /v1/me/listings/counts`; `GET /v1/places` birimin merkez koordinatını da
+  döner. İlan kuralları (teslimat, Güvenli Öde, zorunluluklar, uzunluklar) `@argus/types`
+  paketine taşındı; API ve web aynı kuralları kullanır.
+- **Paylaşılan paketler:** `parseAmountInput`, `formatAmountInput`, `currencySymbol`
+  (`@argus/i18n`); istemci için mesajsız `@argus/i18n/client` girişi.
+- Üç dilde yaklaşık 150 yeni çeviri anahtarı; ilan durumları ve teslimat adları `listing`
+  ad alanında.
+
+### 2e-1 — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 33/33 görev yeşil.
+- Web birim testleri 40 (kapsam satır %99,4, dal %97,1). Fiyat ayrıştırıcısı için ayrı testler.
+- API birim 460, entegrasyon 66/66.
+- Playwright 8/8 (compose yığınına karşı). Yeni iki senaryo:
+  - TR: arama ile kategori, eksik alan uyarısı, şemadan alanlar, fotoğraf yükleme ve işlenme,
+    `1.250,50` fiyat, İstanbul/Kadıköy, kargo ve Güvenli Öde, önizleme, yayın, yayından kaldırma
+    ve yeniden yayına alma.
+  - BG: ağaçta gezinerek e-pin, fotoğrafsız dijital ilan, `12,50 €`, telefon doğrulanmadan yayın
+    engeli, doğrulamadan sonra İlanlarım'dan yayın.
+- Harita başsız Chromium'da çiziliyor. İlk denemede MapLibre işçisi yüklenmedi; işçi ayrı statik
+  dosya olarak verildi (ADR-0015).
+
 ### Açık kalan işler (Faz 2)
 
-- 2e–2f (yukarıdaki tablo).
+- 2e-2 (ilan detay sayfası, favoriler, kayıtlı aramalar, şikâyet) ve 2f (yukarıdaki tablo).
 - **Yasaklı listenin hukuki incelemesi** (TR ve BG avukatı). Liste yönetimden değiştirilebilir.
-- HEIC → JPEG dönüşümü istemcide: web sihirbazı 2e'de, mobil Faz 9'da.
-- Satıcının diğer ilanları ve mağaza sayfası 2e'de (herkese açık liste ucu yok).
+- HEIC → JPEG dönüşümü mobilde Faz 9'da (web 2e-1'de tamam).
+- `heic-to` (LGPL-3.0) için üçüncü taraf lisansları sayfası yayından önce eklenmeli.
+- Satıcının diğer ilanları 2e-2'de; mağaza sayfası Faz 8'de (kurumsal üyelik).
 - `SOLD` geçişi şimdilik satıcının beyanı; Faz 5'te Güvenli Öde siparişinden de tetiklenecek.
 - `/v1/me` personel rollerini döndürmüyor; yönetim uygulaması (2f) için eklenecek.
 - Oyun hesabı kategorisi (`digital.gameAccount`) kapalı geliyor. Oyun şirketlerinin kullanım
@@ -289,6 +340,15 @@ Proje sahibinin kararları (07.12.2026):
   yayılır.
 - **OCR yalnızca 800 px görseli okuyor**; çok küçük yazı kaçabilir. Rakamları yazıyla
   (sıfır beş üç iki…) yazılmış telefonlar yakalanmıyor.
+- **Fotoğraflar web sunucusundan geçiyor** (BFF, ADR-0009). Trafik büyürse depoda CORS açılıp
+  tarayıcıdan imzalı adrese doğrudan yüklemeye geçilebilir.
+- **OpenFreeMap'in hizmet garantisi yok.** Üretimde kendi karo sunucusu veya ücretli sağlayıcı;
+  değişiklik yalnızca `MAP_STYLE_URL`.
+- **Turbopack MapLibre'nin kullanılmayan `dist` dosyalarını da çıkarıyor** (~5 MB statik dosya,
+  indirilmiyor). MapLibre yükseltmesinde yeniden bakılmalı.
+- **İlanlarım'daki geçiş kuralları web'de tekrar yazıldı** (`lib/listing-actions.ts`: yenileme
+  penceresi, hangi durumda hangi düğme). Düzenlenebilir durumlar ortak; API durum makinesi
+  değişirse web de güncellenmeli.
 
 ## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 

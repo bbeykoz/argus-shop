@@ -599,6 +599,16 @@ export class ListingsService {
     return this.page(auth.market, locale, rows);
   }
 
+  /** Durumlara göre ilan sayıları (İlanlarım sekmeleri). */
+  async counts(auth: AuthUser): Promise<Partial<Record<ListingStatus, number>>> {
+    const rows = await this.databases.db(auth.market).listing.groupBy({
+      by: ['status'],
+      where: { sellerId: auth.userId },
+      _count: { _all: true },
+    });
+    return Object.fromEntries(rows.map((row) => [row.status, row._count._all]));
+  }
+
   private async page(market: Market, locale: Locale, rows: ListingRow[]) {
     const items = rows.slice(0, PAGE_SIZE);
     const [names, covers] = await Promise.all([

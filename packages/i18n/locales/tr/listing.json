@@ -42,5 +42,19 @@
     "too_many_pixels": "Görsel çok büyük.",
     "processing_error": "Fotoğraf işlenemedi. Yeniden yükleyin.",
     "contact_info": "Fotoğrafta iletişim bilgisi var (telefon, IBAN, e-posta veya bağlantı)."
+  },
+  "status": {
+    "DRAFT": "Taslak",
+    "PENDING_REVIEW": "Onay bekliyor",
+    "ACTIVE": "Yayında",
+    "PASSIVE": "Pasif",
+    "SOLD": "Satıldı",
+    "EXPIRED": "Süresi doldu",
+    "REJECTED": "Reddedildi"
+  },
+  "delivery": {
+    "PICKUP": "Elden teslim",
+    "SHIPPING": "Kargo",
+    "DIGITAL": "Dijital teslimat"
   }
 }

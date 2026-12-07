@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { expect, type Page } from '@playwright/test';
 
 export const WEB = {
@@ -125,4 +126,63 @@ export function totp(secretBase32: string, now = Date.now()): string {
   const offset = (hmac[hmac.length - 1] ?? 0) & 0xf;
   const value = hmac.readUInt32BE(offset) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, '0');
+}
+
+/** Hesap sayfasının yan menüsü (başlıktaki "Hesabım" bağlantısıyla karışmasın). */
+export function accountNav(page: Page, locale: 'tr' | 'bg', item: string) {
+  const t = messages(locale);
+  return page
+    .getByRole('navigation', { name: t('account.title') })
+    .getByRole('link', { name: t(`account.nav.${item}`), exact: true });
+}
+
+export async function verifyPhone(page: Page, locale: 'tr' | 'bg', local: string, e164: string) {
+  const t = messages(locale);
+  await accountNav(page, locale, 'phone').click();
+  await page.getByLabel(t('phone.phone'), { exact: true }).fill(local);
+  await page.getByRole('button', { name: t('phone.send') }).click();
+  // Geliştirme SMS sağlayıcısı mesajı Mailpit'e <numara>@sms.argus.localhost olarak bırakır.
+  const sms = await lastMessageTo(`${e164.replace('+', '')}@sms.argus.localhost`);
+  const code = sms.match(/\b(\d{6})\b/)?.[1] ?? '';
+  await page.getByLabel(t('phone.code'), { exact: true }).fill(code);
+  await page.getByRole('button', { name: t('phone.verify') }).click();
+  // Sayfa yeniden çizilir ve doğrulanmış numara gösterilir.
+  await expect(page.getByTestId('phone-verified')).toContainText(e164);
+}
+
+/**
+ * Rastgele renkli 8×8 bloktan oluşan PNG. Her çağrıda farklıdır: kopya fotoğraf tespiti
+ * (dHash) önceki test koşularının ilanlarıyla eşleştirmez; düz bloklar OCR'a yazı vermez.
+ */
+export function blockPng(width = 640, height = 480): Buffer {
+  const colors = Array.from({ length: 64 }, () =>
+    Array.from({ length: 3 }, () => Math.floor(Math.random() * 256)),
+  );
+  const row = width * 3 + 1;
+  const raw = Buffer.alloc(row * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const color = colors[Math.floor((y * 8) / height) * 8 + Math.floor((x * 8) / width)]!;
+      raw.set(color, y * row + 1 + x * 3);
+    }
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bit derinliği
+  header[9] = 2; // RGB
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }

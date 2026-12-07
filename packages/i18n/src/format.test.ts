@@ -1,6 +1,14 @@
 import { money } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime, formatMoney, formatNumber } from './format.js';
+import {
+  currencySymbol,
+  formatAmountInput,
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+  parseAmountInput,
+} from './format.js';
 import { createTranslator, MissingTranslationError } from './translate.js';
 
 // Intl çıktısında boşluklar NBSP (U+00A0) / dar NBSP (U+202F) olabilir; karşılaştırma için
@@ -94,5 +102,52 @@ describe('formatDateTime', () => {
     const date = new Date('2026-12-07T13:05:00Z');
     expect(formatDateTime(date, 'tr', 'Europe/Istanbul')).toBe('07.12.2026 16:05');
     expect(formatDateTime(date, 'bg', 'Europe/Sofia')).toMatch(/^07\.12\.2026.*15:05/);
+  });
+});
+
+describe('tutar girişi', () => {
+  it('dilin ayırıcılarıyla en küçük birime çevirir', () => {
+    expect(parseAmountInput('1.250,50', 'TRY', 'tr')).toBe(125_050);
+    expect(parseAmountInput('1250', 'TRY', 'tr')).toBe(125_000);
+    expect(parseAmountInput('₺ 1.250', 'TRY', 'tr')).toBe(125_000);
+    expect(parseAmountInput('1.250.000 TL', 'TRY', 'tr')).toBe(125_000_000);
+    expect(parseAmountInput('1 250,5 €', 'EUR', 'bg')).toBe(125_050);
+    expect(parseAmountInput('1\u00A0250,50', 'EUR', 'bg')).toBe(125_050);
+    expect(parseAmountInput('1,250.50', 'EUR', 'en')).toBe(125_050);
+    expect(parseAmountInput('0,05', 'TRY', 'tr')).toBe(5);
+  });
+
+  it('diğer ayırıcı tek ve kısa kuyrukla gelirse ondalıktır', () => {
+    expect(parseAmountInput('12.50', 'TRY', 'tr')).toBe(1250);
+    expect(parseAmountInput('12,5', 'EUR', 'en')).toBe(1250);
+    // Üç basamaklı kuyruk binlik ayırıcıdır.
+    expect(parseAmountInput('1.250', 'TRY', 'tr')).toBe(125_000);
+    expect(parseAmountInput('1,250', 'EUR', 'en')).toBe(125_000);
+  });
+
+  it('anlaşılmayan girişi reddeder', () => {
+    for (const text of [
+      '',
+      'abc',
+      '-5',
+      '12,345',
+      '1.25.0',
+      '1,2,3',
+      ',50',
+      '1.2345,6',
+      '12,5,0',
+    ]) {
+      expect(parseAmountInput(text, 'TRY', 'tr'), text).toBeNull();
+    }
+    expect(parseAmountInput('9'.repeat(20), 'TRY', 'tr')).toBeNull();
+  });
+
+  it('alanı doldurma ve sembol', () => {
+    const plainText = (s: string) => s.replace(/[\u00A0\u202F]/g, ' ');
+    expect(formatAmountInput(125_000, 'TRY', 'tr')).toBe('1.250');
+    expect(formatAmountInput(125_050, 'TRY', 'tr')).toBe('1.250,50');
+    expect(plainText(formatAmountInput(1_234_550, 'EUR', 'bg'))).toBe('12 345,50');
+    expect(currencySymbol('TRY', 'tr')).toBe('₺');
+    expect(currencySymbol('EUR', 'bg')).toBe('€');
   });
 });

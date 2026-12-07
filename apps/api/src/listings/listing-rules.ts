@@ -1,16 +1,26 @@
 import type { ListingRules } from '@argus/config';
-import type { ListingType } from '../catalog/catalog.service.js';
+import {
+  allowedDelivery,
+  deliveryRequired,
+  EDITABLE_STATUSES,
+  safePaymentAllowed,
+  type DeliveryOption,
+  type ListingStatus,
+  type ListingType,
+} from '@argus/types';
 import type { FieldIssue } from '../common/app.exception.js';
 
-export type ListingStatus =
-  'DRAFT' | 'PENDING_REVIEW' | 'ACTIVE' | 'PASSIVE' | 'SOLD' | 'EXPIRED' | 'REJECTED';
-export type DeliveryOption = 'PICKUP' | 'SHIPPING' | 'DIGITAL';
-
-export const TITLE_MIN = 10;
-export const TITLE_MAX = 100;
-export const DESCRIPTION_MIN = 20;
-export const DESCRIPTION_MAX = 5000;
-export const NEIGHBORHOOD_MAX = 100;
+export {
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
+  NEIGHBORHOOD_MAX,
+  TITLE_MAX,
+  TITLE_MIN,
+  placeRequired,
+  priceRequired,
+  type DeliveryOption,
+  type ListingStatus,
+} from '@argus/types';
 
 const DAY_MS = 86_400_000;
 
@@ -26,14 +36,8 @@ export const TRANSITIONS = {
   reject: ['PENDING_REVIEW', 'ACTIVE'],
 } as const satisfies Record<string, readonly ListingStatus[]>;
 
-/** İçeriği düzenlenebilen durumlar. Satılmış ve süresi dolmuş ilan düzenlenmez. */
-export const EDITABLE: readonly ListingStatus[] = [
-  'DRAFT',
-  'PENDING_REVIEW',
-  'ACTIVE',
-  'PASSIVE',
-  'REJECTED',
-];
+/** İçeriği düzenlenebilen durumlar (`@argus/types`, web ile ortak). */
+export const EDITABLE: readonly ListingStatus[] = EDITABLE_STATUSES;
 /** Bu durumlarda kayıt tam doğrulanır (yayındaki ilan eksik alanla kalamaz). */
 export const COMPLETE_REQUIRED: readonly ListingStatus[] = ['PENDING_REVIEW', 'ACTIVE', 'PASSIVE'];
 /** Bulunduğu markette herkese görünen durumlar. */
@@ -61,7 +65,7 @@ export function normalizeText(text: string): string {
 }
 
 /**
- * Teslimat ve Güvenli Öde kuralları ilan tipine göre:
+ * Teslimat ve Güvenli Öde kuralları ilan tipine göre (`@argus/types`, web sihirbazıyla ortak):
  * dijital → yalnızca dijital teslim; fiziksel ürün → elden ve/veya kargo; diğerleri dijital
  * olamaz. Güvenli Öde (Faz 5) fiziksel ürün, araç ve dijitalde.
  */
@@ -71,25 +75,17 @@ export function deliveryIssues(
   safePayment: boolean,
 ): FieldIssue[] {
   const issues: FieldIssue[] = [];
-  const digital = delivery.includes('DIGITAL');
-  if (type === 'DIGITAL') {
-    if (delivery.length !== 1 || !digital)
-      issues.push({ field: 'delivery', code: 'invalid_value' });
-  } else if (digital) {
+  const allowed = allowedDelivery(type);
+  if (delivery.some((option) => !allowed.includes(option))) {
     issues.push({ field: 'delivery', code: 'invalid_value' });
-  } else if (type === 'PHYSICAL' && delivery.length === 0) {
-    issues.push({ field: 'delivery', code: 'too_small' });
+  } else if (deliveryRequired(type) && delivery.length === 0) {
+    issues.push({ field: 'delivery', code: type === 'DIGITAL' ? 'invalid_value' : 'too_small' });
   }
-  if (safePayment && !['PHYSICAL', 'VEHICLE', 'DIGITAL'].includes(type)) {
+  if (safePayment && !safePaymentAllowed(type)) {
     issues.push({ field: 'safePayment', code: 'invalid_value' });
   }
   return issues;
 }
-
-/** İş ilanında fiyat (maaş) isteğe bağlı; diğerlerinde zorunlu. */
-export const priceRequired = (type: ListingType) => type !== 'JOB';
-/** Dijital üründe konum gerekmez. */
-export const placeRequired = (type: ListingType) => type !== 'DIGITAL';
 
 export type RenewCheck =
   | { readonly ok: true }

@@ -7,7 +7,13 @@
     "logout": "Sign out",
     "skipToContent": "Skip to content",
     "main": "Main menu",
-    "theme": { "label": "Theme", "light": "Light", "dark": "Dark", "system": "System" }
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "postListing": "Post a listing"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -102,6 +108,7 @@
     "title": "My account",
     "nav": {
       "profile": "Profile",
+      "listings": "My listings",
       "phone": "Phone",
       "security": "Security",
       "verification": "Verification",
@@ -266,7 +273,10 @@
     "exportRequest": "Request data file",
     "exportRequested": "We received your request. We will email you when the file is ready.",
     "history": "My requests",
-    "requestType": { "EXPORT": "Data download", "DELETION": "Account deletion" },
+    "requestType": {
+      "EXPORT": "Data download",
+      "DELETION": "Account deletion"
+    },
     "requestStatus": {
       "PENDING": "Pending",
       "COMPLETED": "Completed",
@@ -300,5 +310,186 @@
     "loading": "Loading…",
     "required": "required",
     "optional": "optional"
+  },
+  "wizard": {
+    "title": "Post a listing",
+    "editTitle": "Edit listing",
+    "progress": "Step {current} of {total}",
+    "stepsLabel": "Listing steps",
+    "steps": {
+      "category": "Category",
+      "details": "Details",
+      "photos": "Photos",
+      "price": "Price",
+      "location": "Location",
+      "delivery": "Delivery",
+      "preview": "Preview"
+    },
+    "liveNotice": "Each saved step updates the listing right away. Changing the title, description, photos or location may send the listing back for review.",
+    "rejected": "The listing was rejected: {reason}. You can fix it and publish again.",
+    "back": "Back",
+    "next": "Save and continue",
+    "category": {
+      "search": "Search categories",
+      "searchHint": "E.g. car, shoes, e-pin",
+      "changeWarning": "Changing the category removes the category-specific details.",
+      "noResults": "No category found. Try another word.",
+      "trail": "Category path",
+      "all": "All categories",
+      "chosen": "Category: {path}",
+      "change": "Change"
+    },
+    "details": {
+      "unit": "Unit: {unit}",
+      "optional": "{name} (optional)",
+      "choose": "Select",
+      "yes": "Yes",
+      "no": "No",
+      "titleLength": "The title must be {min}–{max} characters.",
+      "descriptionLength": "The description must be {min}–{max} characters.",
+      "required": "This field is required.",
+      "titleLabel": "Listing title",
+      "titleHint": "{count} / {max} characters. Describe the item briefly; do not add phone numbers or links.",
+      "descriptionLabel": "Description",
+      "descriptionHint": "{count} / {max} characters. Describe the condition, any defects and delivery.",
+      "languageLabel": "Listing language",
+      "languageHint": "Users of other languages can view a translation on request.",
+      "attributesTitle": "Category details"
+    },
+    "photos": {
+      "title": "Photos",
+      "hint": "Up to {max} photos. Drag to reorder; the first photo is the cover photo.",
+      "minimum": "{min, plural, one {At least # photo is required.} other {At least # photos are required.}}",
+      "add": "Add photos",
+      "listLabel": "Listing photos",
+      "preparing": "Preparing…",
+      "uploading": "Uploading…",
+      "processing": "Processing…",
+      "unreadable": "The photo could not be read.",
+      "failed": "The photo could not be uploaded. Try again.",
+      "limit": "You can add up to {max} photos; the rest were not added.",
+      "wait": "Wait until the uploads finish.",
+      "dismiss": "Dismiss",
+      "empty": "No photos yet. Clear, bright photos sell faster.",
+      "handle": "Photo {position}; drag or press space to reorder",
+      "cover": "Cover",
+      "remove": "Delete photo {position}",
+      "removeShort": "Delete",
+      "dnd": {
+        "instructions": "Press space to pick up the photo, move it with the arrow keys and press space again to drop it. Press Escape to cancel.",
+        "picked": "Picked up photo {position}.",
+        "over": "Photo is over position {position}.",
+        "dropped": "Photo dropped at position {position}.",
+        "cancelled": "Reordering cancelled."
+      }
+    },
+    "price": {
+      "label": "Price",
+      "labelOptional": "Price / salary (optional)",
+      "hint": "Use the decimal separator for cents.",
+      "invalid": "Enter the price as a number.",
+      "required": "Enter a price.",
+      "negotiable": "Negotiable",
+      "swap": "Open to swaps"
+    },
+    "location": {
+      "levels": {
+        "TR": {
+          "1": "Province",
+          "2": "District",
+          "3": "Settlement"
+        },
+        "BG": {
+          "1": "Province (oblast)",
+          "2": "Municipality (obshtina)",
+          "3": "Settlement"
+        }
+      },
+      "choose": "Select",
+      "required": "Select a location down to at least the district level.",
+      "neighborhood": "Neighbourhood (optional)",
+      "neighborhoodHint": "Do not enter a street or house number; listings show only an approximate location.",
+      "mapLabel": "Approximate location: {place}",
+      "approximate": "The map shows an approximate area, not an exact address."
+    },
+    "delivery": {
+      "title": "Delivery",
+      "hint": {
+        "physical": "How can you hand the item over to the buyer?",
+        "digital": "Digital products are delivered through the platform."
+      },
+      "required": "Select at least one delivery option.",
+      "safeTitle": "Sell with Safe Pay",
+      "safeBody": "The buyer pays through Argus; the money waits at a licensed payment institution and reaches you once the buyer confirms the item. The commission is shown clearly at checkout."
+    },
+    "publish": {
+      "hint": "Check the preview before publishing.",
+      "publish": "Publish listing",
+      "republish": "Publish again",
+      "needsPhone": "You need to verify your phone number to publish a listing.",
+      "verifyPhone": "Verify phone",
+      "savedLive": "Your changes are saved.",
+      "done": "Back to my listings"
+    },
+    "fields": {
+      "categoryId": "Category",
+      "title": "Title",
+      "description": "Description",
+      "photos": "Photos",
+      "priceMinor": "Price",
+      "placeId": "Location",
+      "neighborhood": "Neighbourhood",
+      "delivery": "Delivery",
+      "safePayment": "Safe Pay",
+      "attributes": "Category details",
+      "other": "Other details"
+    }
+  },
+  "listing": {
+    "yes": "Yes",
+    "no": "No",
+    "photoAlt": "{title}, photo {index}",
+    "noPhotos": "No photos",
+    "noPrice": "No price given",
+    "safePayment": "Safe Pay",
+    "negotiable": "Negotiable",
+    "swap": "Open to swaps",
+    "description": "Description",
+    "location": "Location: {place}"
+  },
+  "myListings": {
+    "title": "My listings",
+    "description": "Manage your listings: edit, renew or mark them as sold.",
+    "published": {
+      "active": "Your listing is live.",
+      "review": "Your listing was sent for review. It goes live once approved."
+    },
+    "tabs": "Listing status",
+    "tab": "{label} ({count})",
+    "all": "All",
+    "new": "Post a new listing",
+    "empty": "No listings in this section.",
+    "expires": "Expires: {date}",
+    "updated": "Last changed: {date}",
+    "rejected": "Rejection reason: {reason}.",
+    "more": "Show more",
+    "actions": {
+      "edit": "Edit",
+      "publish": "Publish",
+      "renew": "Renew",
+      "deactivate": "Take offline",
+      "activate": "Put back online",
+      "sold": "Mark as sold",
+      "delete": "Delete draft",
+      "confirmDelete": "Delete this draft permanently?"
+    },
+    "done": {
+      "publish": "The listing was published again.",
+      "renew": "The listing was renewed.",
+      "deactivate": "The listing was taken offline.",
+      "activate": "The listing is online again.",
+      "sold": "The listing was marked as sold.",
+      "delete": "The draft was deleted."
+    }
   }
 }

@@ -43,6 +43,9 @@ describe('serverEnv', () => {
     expect(env.defaultMarket).toBe('TR');
     expect(env.marketHosts.get('bg.localhost')).toBe('BG');
     expect(env.trustForwardedHost).toBe(false);
+    expect(env.mapStyleUrl).toMatch(/^https:\/\/tiles\.openfreemap\.org\//);
+    expect(serverEnv({ MAP_STYLE_URL: '' }).mapStyleUrl).toBeNull();
+    expect(() => serverEnv({ MAP_STYLE_URL: 'javascript:alert(1)' })).toThrow();
   });
 
   it('hatalı değeri reddeder', () => {

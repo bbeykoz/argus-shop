@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  lastMessageTo,
+  accountNav,
   messages,
   randomDigits,
   registerAndLogin,
   totp,
   uniqueEmail,
+  verifyPhone,
   WEB,
 } from './support';
 
@@ -14,28 +15,6 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
-
-/** Hesap sayfasının yan menüsü (başlıktaki "Hesabım" bağlantısıyla karışmasın). */
-function accountNav(page: Page, locale: 'tr' | 'bg', item: string) {
-  const t = messages(locale);
-  return page
-    .getByRole('navigation', { name: t('account.title') })
-    .getByRole('link', { name: t(`account.nav.${item}`), exact: true });
-}
-
-async function verifyPhone(page: Page, locale: 'tr' | 'bg', local: string, e164: string) {
-  const t = messages(locale);
-  await accountNav(page, locale, 'phone').click();
-  await page.getByLabel(t('phone.phone'), { exact: true }).fill(local);
-  await page.getByRole('button', { name: t('phone.send') }).click();
-  // Geliştirme SMS sağlayıcısı mesajı Mailpit'e <numara>@sms.argus.localhost olarak bırakır.
-  const sms = await lastMessageTo(`${e164.replace('+', '')}@sms.argus.localhost`);
-  const code = sms.match(/\b(\d{6})\b/)?.[1] ?? '';
-  await page.getByLabel(t('phone.code'), { exact: true }).fill(code);
-  await page.getByRole('button', { name: t('phone.verify') }).click();
-  // Sayfa yeniden çizilir ve doğrulanmış numara gösterilir.
-  await expect(page.getByTestId('phone-verified')).toContainText(e164);
-}
 
 async function editProfile(page: Page, locale: 'tr' | 'bg', displayName: string, bio: string) {
   const t = messages(locale);

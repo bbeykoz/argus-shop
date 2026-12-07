@@ -117,11 +117,14 @@ describe('adres birimleri', () => {
       .set('Host', TR)
       .expect(200);
     expect(districts.body).toHaveLength(39);
+    // Haritadaki yaklaşık konum için birimin merkezi de gelir.
     expect(districts.body).toContainEqual({
       id: KADIKOY,
       code: '34-kadikoy',
       level: 2,
       name: 'Kadıköy',
+      lat: expect.any(Number),
+      lng: expect.any(Number),
     });
   });
 
@@ -263,6 +266,8 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
         rejectReason: 'Başlıkta "acil" ifadesi kullanılamaz.',
       }),
     ]);
+    const counts = await http().get('/v1/me/listings/counts').set('Host', TR).set(me).expect(200);
+    expect(counts.body).toMatchObject({ REJECTED: 1 });
 
     await http()
       .patch(`/v1/me/listings/${listing}`)

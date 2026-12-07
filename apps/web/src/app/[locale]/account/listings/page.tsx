@@ -1,0 +1,155 @@
+import { formatMoney } from '@argus/i18n';
+import { LISTING_STATUSES, type ListingStatus } from '@argus/types';
+import { Alert, Badge, buttonVariants, cn } from '@argus/ui';
+import { getTranslations } from 'next-intl/server';
+import { MyListingActions } from '../../../../components/listing/my-listing-actions';
+import { Section } from '../../../../components/page-shell';
+import { Link } from '../../../../i18n/navigation';
+import { listingActions } from '../../../../lib/listing-actions';
+import { isUuid, type ListingSummary, type Page } from '../../../../lib/listing-api';
+import { api } from '../../../../server/api';
+import { pageContext } from '../../../../server/context';
+import { requireUser } from '../../../../server/require-user';
+
+const TONES: Partial<Record<ListingStatus, 'trust' | 'accent' | 'primary'>> = {
+  ACTIVE: 'trust',
+  PENDING_REVIEW: 'accent',
+  REJECTED: 'accent',
+};
+
+const isStatus = (value: unknown): value is ListingStatus =>
+  (LISTING_STATUSES as readonly unknown[]).includes(value);
+
+/** İlanlarım: durum sekmeleri, ilan satırları ve işlemler. */
+export default async function MyListingsPage({
+  searchParams,
+}: PageProps<'/[locale]/account/listings'>) {
+  await requireUser('/account/listings');
+  const query = await searchParams;
+  const status = isStatus(query.status) ? query.status : undefined;
+  const cursor = isUuid(query.cursor) ? query.cursor : undefined;
+  const published = isStatus(query.published) ? query.published : undefined;
+  const t = await getTranslations('web.myListings');
+  const tStatus = await getTranslations('listing.status');
+  const tReject = await getTranslations('listing.rejectReasons');
+  const { locale, config, date } = await pageContext();
+
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (cursor) params.set('cursor', cursor);
+  const [list, counts] = await Promise.all([
+    api<Page<ListingSummary>>(`/v1/me/listings?${params.toString()}`),
+    api<Partial<Record<ListingStatus, number>>>('/v1/me/listings/counts'),
+  ]);
+  const items = list.ok ? list.data.items : [];
+  const total = counts.ok ? Object.values(counts.data).reduce((a, b) => a + (b ?? 0), 0) : 0;
+  const now = new Date();
+  const tabs = [undefined, ...LISTING_STATUSES.filter((s) => counts.ok && counts.data[s])];
+
+  return (
+    <Section title={t('title')} description={t('description')}>
+      {published ? (
+        <Alert tone="success" data-testid="published-notice">
+          {published === 'ACTIVE' ? t('published.active') : t('published.review')}
+        </Alert>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label={t('tabs')} className="flex flex-wrap gap-1">
+          {tabs.map((tab) => {
+            const active = tab === status;
+            return (
+              <Link
+                key={tab ?? 'all'}
+                href={{ pathname: '/account/listings', query: tab ? { status: tab } : {} }}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'rounded-full px-3 py-1 text-sm',
+                  active ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/70',
+                )}
+              >
+                {tab
+                  ? t('tab', {
+                      label: tStatus(tab),
+                      count: counts.ok ? (counts.data[tab] ?? 0) : 0,
+                    })
+                  : t('tab', { label: t('all'), count: total })}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link href="/post-listing" className={buttonVariants({ size: 'sm' })}>
+          {t('new')}
+        </Link>
+      </div>
+      {!list.ok ? <Alert tone="danger">{list.error.message}</Alert> : null}
+      {list.ok && items.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground" data-testid="no-listings">
+          {t('empty')}
+        </p>
+      ) : null}
+      <ul className="flex flex-col divide-y divide-border" data-testid="my-listings">
+        {items.map((item) => (
+          <li
+            key={item.id}
+            className="flex flex-col gap-3 py-4 sm:flex-row"
+            data-status={item.status}
+          >
+            {item.cover ? (
+              // Depodaki 320 px küçük görsel.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={item.cover}
+                alt=""
+                width={112}
+                height={112}
+                loading="lazy"
+                className="h-28 w-28 shrink-0 rounded-md bg-muted object-cover"
+              />
+            ) : (
+              <div aria-hidden className="h-28 w-28 shrink-0 rounded-md bg-muted" />
+            )}
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={TONES[item.status] ?? 'neutral'}>{tStatus(item.status)}</Badge>
+                <span className="text-xs text-muted-foreground">{item.category.name}</span>
+              </div>
+              <p className="truncate font-semibold" data-testid="my-listing-title">
+                {item.title}
+              </p>
+              {item.price ? (
+                <p className="font-semibold text-accent">{formatMoney(item.price, locale)}</p>
+              ) : null}
+              <p className="text-xs text-muted-foreground">
+                {item.expiresAt
+                  ? t('expires', { date: date(item.expiresAt) })
+                  : t('updated', { date: date(item.updatedAt) })}
+              </p>
+              {item.status === 'REJECTED' && item.rejectCode ? (
+                <p className="text-xs text-danger">
+                  {t('rejected', { reason: tReject(item.rejectCode) })}
+                  {item.rejectReason ? ` ${item.rejectReason}` : null}
+                </p>
+              ) : null}
+            </div>
+            <MyListingActions
+              id={item.id}
+              status={item.status}
+              actions={listingActions(item, config.listing, now)}
+            />
+          </li>
+        ))}
+      </ul>
+      {list.ok && list.data.nextCursor ? (
+        <Link
+          href={{
+            pathname: '/account/listings',
+            query: { ...(status ? { status } : {}), cursor: list.data.nextCursor },
+          }}
+          className={buttonVariants({ variant: 'outline', className: 'self-center' })}
+        >
+          {t('more')}
+        </Link>
+      ) : null}
+    </Section>
+  );
+}

@@ -25,6 +25,7 @@ function service() {
   return {
     publicView: vi.fn(async () => ({})),
     mine: vi.fn(async () => ({ items: [], nextCursor: null })),
+    counts: vi.fn(async () => ({})),
     create: vi.fn(async () => ({ id: ID })),
     ownView: vi.fn(async () => ({})),
     update: vi.fn(async () => ({ status: 'DRAFT' })),
@@ -69,6 +70,8 @@ describe('ilan uçları', () => {
     await c.mine(user, ctx, 'nope', ['x']);
     expect(s.mine).toHaveBeenNthCalledWith(1, user, 'bg', 'ACTIVE', 'cur');
     expect(s.mine).toHaveBeenNthCalledWith(2, user, 'bg', undefined, undefined);
+    await c.counts(user);
+    expect(s.counts).toHaveBeenCalledWith(user);
     await c.create(user, ctx, { categoryId: ID, title: 'Bisiklet' });
     expect(s.create).toHaveBeenCalledWith(user, 'bg', { categoryId: ID, title: 'Bisiklet' });
     await c.own(user, ctx, ID);

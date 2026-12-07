@@ -20,7 +20,14 @@ export const LOCALIZED_PATHS = {
     en: '/account/verification',
   },
   accountPrivacy: { tr: '/hesabim/gizlilik', bg: '/profil/poveritelnost', en: '/account/privacy' },
+  accountListings: { tr: '/hesabim/ilanlar', bg: '/profil/obyavi', en: '/account/listings' },
   userProfile: { tr: '/kullanici/[id]', bg: '/potrebitel/[id]', en: '/user/[id]' },
+  postListing: { tr: '/ilan-ver', bg: '/publikuvay-obyava', en: '/post-listing' },
+  editListing: {
+    tr: '/ilan-ver/[id]',
+    bg: '/publikuvay-obyava/[id]',
+    en: '/post-listing/[id]',
+  },
 } as const satisfies Record<string, Record<Locale, `/${string}`>>;
 
 export type LocalizedPage = keyof typeof LOCALIZED_PATHS;

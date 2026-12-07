@@ -7,7 +7,13 @@
     "logout": "Çıkış yap",
     "skipToContent": "İçeriğe geç",
     "main": "Ana menü",
-    "theme": { "label": "Tema", "light": "Açık", "dark": "Koyu", "system": "Sistem" }
+    "theme": {
+      "label": "Tema",
+      "light": "Açık",
+      "dark": "Koyu",
+      "system": "Sistem"
+    },
+    "postListing": "İlan ver"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -102,6 +108,7 @@
     "title": "Hesabım",
     "nav": {
       "profile": "Profil",
+      "listings": "İlanlarım",
       "phone": "Telefon",
       "security": "Güvenlik",
       "verification": "Doğrulama",
@@ -189,7 +196,10 @@
     "identity": {
       "title": "Kimlik doğrulama",
       "body": "Bilgileri kimlik kartındaki gibi gir. Doğum tarihin saklanmaz.",
-      "nationalId": { "TCKN": "T.C. kimlik numarası", "EGN": "ЕГН (kişisel numara)" },
+      "nationalId": {
+        "TCKN": "T.C. kimlik numarası",
+        "EGN": "ЕГН (kişisel numara)"
+      },
       "firstName": "Ad",
       "lastName": "Soyad",
       "birthDate": "Doğum tarihi",
@@ -263,7 +273,10 @@
     "exportRequest": "Veri dosyası iste",
     "exportRequested": "Talebin alındı. Dosya hazır olunca e-posta göndereceğiz.",
     "history": "Taleplerim",
-    "requestType": { "EXPORT": "Veri indirme", "DELETION": "Hesap silme" },
+    "requestType": {
+      "EXPORT": "Veri indirme",
+      "DELETION": "Hesap silme"
+    },
     "requestStatus": {
       "PENDING": "Bekliyor",
       "COMPLETED": "Tamamlandı",
@@ -297,5 +310,186 @@
     "loading": "Yükleniyor…",
     "required": "zorunlu",
     "optional": "isteğe bağlı"
+  },
+  "wizard": {
+    "title": "İlan ver",
+    "editTitle": "İlanı düzenle",
+    "progress": "Adım {current} / {total}",
+    "stepsLabel": "İlan verme adımları",
+    "steps": {
+      "category": "Kategori",
+      "details": "Bilgiler",
+      "photos": "Fotoğraflar",
+      "price": "Fiyat",
+      "location": "Konum",
+      "delivery": "Teslimat",
+      "preview": "Önizleme"
+    },
+    "liveNotice": "Her adım kaydedildiğinde değişiklik ilana hemen yansır. Başlık, açıklama, fotoğraf veya konum değişikliği ilanı yeniden incelemeye gönderebilir.",
+    "rejected": "İlan reddedildi: {reason}. Düzeltip yeniden yayınlayabilirsiniz.",
+    "back": "Geri",
+    "next": "Kaydet ve devam et",
+    "category": {
+      "search": "Kategori ara",
+      "searchHint": "Ör. otomobil, ayakkabı, e-pin",
+      "changeWarning": "Kategoriyi değiştirirseniz kategoriye özel bilgiler silinir.",
+      "noResults": "Kategori bulunamadı. Başka bir kelime deneyin.",
+      "trail": "Kategori yolu",
+      "all": "Tüm kategoriler",
+      "chosen": "Kategori: {path}",
+      "change": "Değiştir"
+    },
+    "details": {
+      "unit": "Birim: {unit}",
+      "optional": "{name} (isteğe bağlı)",
+      "choose": "Seçin",
+      "yes": "Evet",
+      "no": "Hayır",
+      "titleLength": "Başlık {min}–{max} karakter olmalı.",
+      "descriptionLength": "Açıklama {min}–{max} karakter olmalı.",
+      "required": "Bu alan zorunlu.",
+      "titleLabel": "İlan başlığı",
+      "titleHint": "{count} / {max} karakter. Ürünü kısaca anlatın; telefon veya bağlantı yazmayın.",
+      "descriptionLabel": "Açıklama",
+      "descriptionHint": "{count} / {max} karakter. Durumunu, kusurlarını ve teslimat bilgisini yazın.",
+      "languageLabel": "İlanın dili",
+      "languageHint": "Diğer dillerdeki kullanıcılar çeviriyi isteğe bağlı görür.",
+      "attributesTitle": "Kategori bilgileri"
+    },
+    "photos": {
+      "title": "Fotoğraflar",
+      "hint": "En fazla {max} fotoğraf. Sürükleyerek sıralayın; ilk fotoğraf vitrin fotoğrafıdır.",
+      "minimum": "{min, plural, one {En az # fotoğraf gerekli.} other {En az # fotoğraf gerekli.}}",
+      "add": "Fotoğraf ekle",
+      "listLabel": "İlan fotoğrafları",
+      "preparing": "Hazırlanıyor…",
+      "uploading": "Yükleniyor…",
+      "processing": "İşleniyor…",
+      "unreadable": "Fotoğraf okunamadı.",
+      "failed": "Fotoğraf yüklenemedi. Yeniden deneyin.",
+      "limit": "En fazla {max} fotoğraf eklenebilir; fazlası eklenmedi.",
+      "wait": "Yüklemeler bitene kadar bekleyin.",
+      "dismiss": "Kapat",
+      "empty": "Henüz fotoğraf yok. Net ve aydınlık fotoğraflar daha hızlı satar.",
+      "handle": "{position}. fotoğraf; sıralamak için sürükleyin veya boşluk tuşuna basın",
+      "cover": "Vitrin",
+      "remove": "{position}. fotoğrafı sil",
+      "removeShort": "Sil",
+      "dnd": {
+        "instructions": "Fotoğrafı tutmak için boşluk tuşuna basın, ok tuşlarıyla taşıyın, bırakmak için yine boşluk tuşuna basın. Vazgeçmek için Escape.",
+        "picked": "{position}. fotoğraf tutuldu.",
+        "over": "Fotoğraf {position}. sıranın üzerinde.",
+        "dropped": "Fotoğraf {position}. sıraya bırakıldı.",
+        "cancelled": "Sıralama iptal edildi."
+      }
+    },
+    "price": {
+      "label": "Fiyat",
+      "labelOptional": "Fiyat / ücret (isteğe bağlı)",
+      "hint": "Kuruş için virgül kullanın, ör. 1.250,50",
+      "invalid": "Fiyatı anlaşılır bir sayı olarak yazın, ör. 1.250,50",
+      "required": "Fiyat girin.",
+      "negotiable": "Pazarlık payı var",
+      "swap": "Takas olur"
+    },
+    "location": {
+      "levels": {
+        "TR": {
+          "1": "İl",
+          "2": "İlçe",
+          "3": "Yerleşim"
+        },
+        "BG": {
+          "1": "Bölge (област)",
+          "2": "Belediye (община)",
+          "3": "Yerleşim yeri"
+        }
+      },
+      "choose": "Seçin",
+      "required": "En az ilçe düzeyinde konum seçin.",
+      "neighborhood": "Mahalle (isteğe bağlı)",
+      "neighborhoodHint": "Sokak veya kapı numarası yazmayın; ilanda yalnızca yaklaşık konum gösterilir.",
+      "mapLabel": "Yaklaşık konum: {place}",
+      "approximate": "Haritada kesin adres değil, yaklaşık alan gösterilir."
+    },
+    "delivery": {
+      "title": "Teslimat",
+      "hint": {
+        "physical": "Alıcıya nasıl teslim edebilirsiniz?",
+        "digital": "Dijital ürünler platform üzerinden teslim edilir."
+      },
+      "required": "En az bir teslimat seçeneği seçin.",
+      "safeTitle": "Güvenli Öde ile satış",
+      "safeBody": "Alıcı ödemeyi Argus üzerinden yapar; para lisanslı ödeme kuruluşunda bekler ve alıcı ürünü onaylayınca hesabınıza geçer. Komisyon ödeme adımında açıkça gösterilir."
+    },
+    "publish": {
+      "hint": "Yayınlamadan önce önizlemeyi kontrol edin.",
+      "publish": "İlanı yayınla",
+      "republish": "Yeniden yayınla",
+      "needsPhone": "İlan yayınlamak için telefon numaranızı doğrulamalısınız.",
+      "verifyPhone": "Telefonu doğrula",
+      "savedLive": "Değişiklikleriniz kaydedildi.",
+      "done": "İlanlarıma dön"
+    },
+    "fields": {
+      "categoryId": "Kategori",
+      "title": "Başlık",
+      "description": "Açıklama",
+      "photos": "Fotoğraflar",
+      "priceMinor": "Fiyat",
+      "placeId": "Konum",
+      "neighborhood": "Mahalle",
+      "delivery": "Teslimat",
+      "safePayment": "Güvenli Öde",
+      "attributes": "Kategori bilgileri",
+      "other": "Diğer bilgiler"
+    }
+  },
+  "listing": {
+    "yes": "Evet",
+    "no": "Hayır",
+    "photoAlt": "{title}, fotoğraf {index}",
+    "noPhotos": "Fotoğraf yok",
+    "noPrice": "Fiyat belirtilmemiş",
+    "safePayment": "Güvenli Öde",
+    "negotiable": "Pazarlık payı var",
+    "swap": "Takas olur",
+    "description": "Açıklama",
+    "location": "Konum: {place}"
+  },
+  "myListings": {
+    "title": "İlanlarım",
+    "description": "İlanlarınızı yönetin: düzenleyin, yenileyin, satıldı olarak işaretleyin.",
+    "published": {
+      "active": "İlanınız yayında.",
+      "review": "İlanınız incelemeye gönderildi. Onaylanınca yayına çıkar."
+    },
+    "tabs": "İlan durumu",
+    "tab": "{label} ({count})",
+    "all": "Tümü",
+    "new": "Yeni ilan ver",
+    "empty": "Bu bölümde ilan yok.",
+    "expires": "Bitiş: {date}",
+    "updated": "Son değişiklik: {date}",
+    "rejected": "Ret nedeni: {reason}.",
+    "more": "Daha fazla göster",
+    "actions": {
+      "edit": "Düzenle",
+      "publish": "Yayınla",
+      "renew": "Yenile",
+      "deactivate": "Yayından kaldır",
+      "activate": "Yeniden yayına al",
+      "sold": "Satıldı",
+      "delete": "Taslağı sil",
+      "confirmDelete": "Taslak kalıcı olarak silinsin mi?"
+    },
+    "done": {
+      "publish": "İlan yeniden yayınlandı.",
+      "renew": "İlan yenilendi.",
+      "deactivate": "İlan yayından kaldırıldı.",
+      "activate": "İlan yeniden yayında.",
+      "sold": "İlan satıldı olarak işaretlendi.",
+      "delete": "Taslak silindi."
+    }
   }
 }
