@@ -1,0 +1,169 @@
+import type { Locale } from '@argus/types';
+import { cache } from 'react';
+import { getPathname } from '../i18n/navigation';
+import type { CategoryPage, SearchResult } from '../lib/listing-api';
+import {
+  apiAttributeFilters,
+  decodeSearch,
+  encodeSearch,
+  type FilterAttribute,
+  type QueryInput,
+  type SearchState,
+} from '../lib/search-url';
+import type { ApiResult } from './api';
+import { pageContext } from './context';
+import { loadCategoryPage, loadCategorySchema } from './listings';
+import {
+  categoryTrailById,
+  filterAttributes,
+  loadSearch,
+  placeFromForm,
+  resolveCategoryPath,
+  sameQuery,
+} from './search';
+
+/** Bir kategori yolunun (kök adres parçaları) sayfa adresi. */
+export function categoryPathname(
+  locale: Locale,
+  path: readonly string[],
+  query?: Record<string, string | string[]>,
+): string {
+  return getPathname({
+    href: { pathname: '/[...path]', params: { path: [...path] }, ...(query ? { query } : {}) },
+    locale,
+  });
+}
+
+export function searchPathname(locale: Locale, query?: Record<string, string | string[]>): string {
+  return getPathname({ href: { pathname: '/search', ...(query ? { query } : {}) }, locale });
+}
+
+export type CategorySearch =
+  | { readonly kind: 'notFound' }
+  | { readonly kind: 'redirect'; readonly href: string }
+  | {
+      readonly kind: 'ok';
+      readonly category: CategoryPage;
+      readonly attributes: readonly FilterAttribute[];
+      readonly state: SearchState;
+      /** Kategorinin kendi yolu (marka ve model hariç). */
+      readonly basePath: readonly string[];
+      /** Sayfanın düzgün yolu ve sorgusu. */
+      readonly path: readonly string[];
+      readonly query: Record<string, string | string[]>;
+      readonly result: ApiResult<SearchResult>;
+      /** Durumdan sayfa adresi (süzgeç bağlantıları, sayfalar). */
+      readonly hrefFor: (state: SearchState) => string;
+    };
+
+/** Formdan gelen il/ilçe seçimini tek `place` parametresine indirir. */
+async function normalizePlace(query: QueryInput): Promise<QueryInput> {
+  if (query.district === undefined) return query;
+  const place = await placeFromForm(query);
+  const { district: _district, place: _place, ...rest } = query;
+  return { ...rest, ...(place ? { place } : {}) };
+}
+
+/**
+ * Kategori sayfasının verisi (sayfa ve üst bilgi ortak, istek başına bir kez). Adres düzgün
+ * değilse yönlendirme döner: boş parametreler, tek marka sorguda, eski kategori yolu.
+ */
+export const loadCategorySearch = cache(
+  async (joinedPath: string, queryJson: string): Promise<CategorySearch> => {
+    const { locale, config } = await pageContext();
+    const query = JSON.parse(queryJson) as QueryInput;
+    const resolved = await resolveCategoryPath(joinedPath);
+    if (!resolved) return { kind: 'notFound' };
+    const category = await loadCategoryPage(resolved.trail.at(-1)!.slug);
+    if (!category) return { kind: 'notFound' };
+    const attributes = filterAttributes(await loadCategorySchema(category.id));
+    const state = decodeSearch({
+      query: await normalizePlace(query),
+      segments: resolved.rest,
+      categoryId: category.id,
+      attributes,
+      currency: config.currency,
+      locale,
+    });
+    if (!state) return { kind: 'notFound' };
+
+    const basePath = category.paths[locale] ?? resolved.trail.map((n) => n.slug);
+    const hrefFor = (next: SearchState) => {
+      const encoded = encodeSearch(next, { attributes, currency: config.currency, locale });
+      return categoryPathname(locale, [...basePath, ...encoded.segments], encoded.query);
+    };
+    const encoded = encodeSearch(state, { attributes, currency: config.currency, locale });
+    const path = [...basePath, ...encoded.segments];
+    if (path.join('/') !== joinedPath || !sameQuery(query, encoded.query)) {
+      return { kind: 'redirect', href: hrefFor(state) };
+    }
+    return {
+      kind: 'ok',
+      category,
+      attributes,
+      state,
+      basePath,
+      path,
+      query: encoded.query,
+      result: await loadSearch(state),
+      hrefFor,
+    };
+  },
+);
+
+export type SearchPage =
+  | { readonly kind: 'redirect'; readonly href: string }
+  | {
+      readonly kind: 'ok';
+      readonly state: SearchState;
+      readonly query: Record<string, string | string[]>;
+      readonly result: ApiResult<SearchResult>;
+      readonly hrefFor: (state: SearchState) => string;
+    };
+
+/**
+ * Arama sayfası (`/tr/arama?q=`). `category` parametresiyle gelinirse (kayıtlı arama, başlıktaki
+ * kutu) kategori sayfasına yönlendirir; API adlı alan süzgeçleri (`a.brand`) orada dile göre
+ * adlandırılır.
+ */
+export const loadSearchPage = cache(async (queryJson: string): Promise<SearchPage> => {
+  const { locale, config } = await pageContext();
+  const query = await normalizePlace(JSON.parse(queryJson) as QueryInput);
+  const generic = decodeSearch({ query, currency: config.currency, locale })!;
+  const categoryParam = typeof query.category === 'string' ? query.category : undefined;
+  const trail = categoryParam ? await categoryTrailById(categoryParam) : [];
+  if (trail.length > 0) {
+    const category = await loadCategoryPage(trail.at(-1)!.slug);
+    if (category) {
+      const attributes = filterAttributes(await loadCategorySchema(category.id));
+      const known = new Set(attributes.map((a) => a.key));
+      const state: SearchState = {
+        ...generic,
+        categoryId: category.id,
+        attributes: Object.fromEntries(
+          Object.entries(apiAttributeFilters(query)).filter(([key]) => known.has(key)),
+        ),
+      };
+      const encoded = encodeSearch(state, { attributes, currency: config.currency, locale });
+      const basePath = category.paths[locale] ?? trail.map((n) => n.slug);
+      return {
+        kind: 'redirect',
+        href: categoryPathname(locale, [...basePath, ...encoded.segments], encoded.query),
+      };
+    }
+  }
+
+  const hrefFor = (next: SearchState) =>
+    searchPathname(locale, encodeSearch(next, { currency: config.currency, locale }).query);
+  const encoded = encodeSearch(generic, { currency: config.currency, locale });
+  if (!sameQuery(JSON.parse(queryJson) as QueryInput, encoded.query)) {
+    return { kind: 'redirect', href: hrefFor(generic) };
+  }
+  return {
+    kind: 'ok',
+    state: generic,
+    query: encoded.query,
+    result: await loadSearch(generic),
+    hrefFor,
+  };
+});

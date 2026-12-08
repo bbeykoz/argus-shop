@@ -115,6 +115,11 @@ describe('CatalogService', () => {
       name: 'Cars',
       breadcrumb: [{ name: 'Vehicles' }, { name: 'Cars' }],
       slugs: { tr: 'otomobil', bg: 'avtomobili', en: 'cars' },
+      paths: {
+        tr: ['vasita', 'otomobil'],
+        bg: ['prevozni-sredstva', 'avtomobili'],
+        en: ['vehicles', 'cars'],
+      },
     });
     const vehicles = await catalog.bySlug('TR', 'tr', 'vasita');
     expect(vehicles.children.map((c) => c.slug)).toEqual([

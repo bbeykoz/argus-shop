@@ -123,6 +123,34 @@ describe('kayıtlı arama uçları ve şemaları', () => {
     expect(
       savedSearchCreateSchema.safeParse({ name: 'a', filters: { priceMin: 1.5 } }).success,
     ).toBe(false);
+    expect(
+      savedSearchCreateSchema.parse({
+        name: 'a',
+        filters: {
+          q: ' clio ',
+          safePay: true,
+          sort: 'recommended',
+          attributes: { brand: { values: ['renault'] }, km: { max: 100_000 } },
+        },
+      }).filters,
+    ).toEqual({
+      q: 'clio',
+      safePay: true,
+      sort: 'recommended',
+      attributes: { brand: { values: ['renault'] }, km: { max: 100_000 } },
+    });
+    for (const filters of [
+      { sort: 'nearest' },
+      { safePay: false },
+      { attributes: { '1x': { values: ['a'] } } },
+      { attributes: { brand: { values: [] } } },
+      { attributes: Object.fromEntries(Array.from({ length: 31 }, (_, i) => [`k${i}`, {}])) },
+    ]) {
+      expect(savedSearchCreateSchema.safeParse({ name: 'a', filters }).success).toBe(false);
+    }
+    expect(
+      savedSearchCreateSchema.safeParse({ name: 'a', filters: { priceMin: 1.5 } }).success,
+    ).toBe(false);
     expect(savedSearchUpdateSchema.safeParse({}).success).toBe(false);
   });
 });

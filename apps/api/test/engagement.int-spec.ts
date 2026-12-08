@@ -14,13 +14,10 @@ import { createHarness, type Harness } from './int/harness.js';
  */
 const TR = 'tr.localhost';
 const BG = 'bg.localhost';
-const FASHION = stableId('category:fashion');
 const SHOES = stableId('category:fashion.shoes');
 const MEN = stableId('category:fashion.men');
-const CARS = stableId('category:vehicles.cars');
 const ISTANBUL = placeId('TR', '34');
 const KADIKOY = placeId('TR', '34-kadikoy');
-const ANKARA = placeId('TR', '06');
 
 let h: Harness;
 const http = () => request(h.app.getHttpServer());
@@ -75,55 +72,6 @@ async function listing(
 }
 
 describe('herkese açık listeler', () => {
-  it('kategori alt ağacı, yer, fiyat aralığı ve sıralama; yalnızca yayındaki ilanlar', async () => {
-    const seller = await signedUp(h, TR, 'satici@example.com');
-    const shoes = await listing(seller, { title: 'Kırmızı koşu ayakkabısı', priceMinor: 50_000 });
-    const shirt = await listing(seller, {
-      categoryId: MEN,
-      priceMinor: 20_000,
-      placeId: ANKARA,
-    });
-    const car = await listing(seller, { categoryId: CARS, priceMinor: 90_000_000 });
-    await listing(seller, { status: 'PASSIVE' });
-    await listing(seller, { status: 'DRAFT' });
-
-    const all = await http().get('/v1/listings').set('Host', TR).expect(200);
-    expect(all.body.items.map((i: { id: string }) => i.id)).toEqual([car, shirt, shoes]);
-    expect(all.body.items[2]).toMatchObject({
-      slug: 'kirmizi-kosu-ayakkabisi',
-      price: { amountMinor: 50_000, currency: 'TRY' },
-      place: ['Kadıköy', 'İstanbul'],
-      cover: null,
-    });
-
-    const fashion = await http()
-      .get('/v1/listings')
-      .query({ category: FASHION, sort: 'priceAsc' })
-      .set('Host', TR)
-      .expect(200);
-    expect(fashion.body.items.map((i: { id: string }) => i.id)).toEqual([shirt, shoes]);
-
-    const istanbul = await http()
-      .get('/v1/listings')
-      .query({ place: ISTANBUL, priceMax: 100_000 })
-      .set('Host', TR)
-      .expect(200);
-    expect(istanbul.body.items.map((i: { id: string }) => i.id)).toEqual([shoes]);
-
-    const bad = await http()
-      .get('/v1/listings')
-      .query({ priceMin: '-1', sort: 'random' })
-      .set('Host', TR)
-      .expect(400);
-    expect(bad.body.fields.map((f: { field: string }) => f.field).sort()).toEqual([
-      'priceMin',
-      'sort',
-    ]);
-    // Diğer marketin ilanları bu markette listelenmez.
-    const bg = await http().get('/v1/listings').set('Host', BG).expect(200);
-    expect(bg.body.items).toEqual([]);
-  });
-
   it('ilan sayfasında slug; benzer ilanlar ve satıcının ilanları', async () => {
     const seller = await signedUp(h, TR, 'satici@example.com');
     const other = await signedUp(h, TR, 'diger@example.com');
@@ -312,7 +260,7 @@ describe('kayıtlı aramalar', () => {
       .post('/v1/me/saved-searches')
       .set('Host', TR)
       .set(me)
-      .send({ name: 'x', filters: { q: 'drop table' } })
+      .send({ name: 'x', filters: { where: 'drop table' } })
       .expect(400);
     expect(bad.body.fields[0].field).toBe('filters');
 

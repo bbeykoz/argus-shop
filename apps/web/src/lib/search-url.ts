@@ -1,0 +1,371 @@
+import type { Currency, Locale } from '@argus/types';
+import {
+  formatAmountInput,
+  formatNumberInput,
+  parseAmountInput,
+  parseNumberInput,
+  slugify,
+} from '@argus/i18n/client';
+import { isUuid, type AttributeType } from './listing-api';
+
+/**
+ * Arama ve kategori sayfası adresleri (ADR-0021).
+ *
+ * - Kategori yolu kökte: `/tr/vasita/otomobil`. Tek seçilen marka ve modeli yola eklenir:
+ *   `/tr/vasita/otomobil/renault/clio`.
+ * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
+ *   dilden bağımsız seçenek anahtarlarıdır.
+ * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
+ *   `photos`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
+ */
+
+export const SORTS = ['recommended', 'newest', 'priceAsc', 'priceDesc', 'nearest'] as const;
+export type Sort = (typeof SORTS)[number];
+export const SINCE = ['24h', '7d', '30d'] as const;
+export type Since = (typeof SINCE)[number];
+export const VIEWS = ['gallery', 'list'] as const;
+export type View = (typeof VIEWS)[number];
+/** API ile aynı sınır: daha derin sayfa yok (ADR-0020). */
+export const PAGE_MAX = 200;
+
+export interface AttributeFilter {
+  readonly values?: readonly string[];
+  readonly min?: number;
+  readonly max?: number;
+}
+
+/** Sayfanın arama durumu (API adlarıyla; tutarlar kuruş/cent). */
+export interface SearchState {
+  readonly q?: string;
+  readonly categoryId?: string;
+  readonly placeId?: string;
+  readonly priceMin?: number;
+  readonly priceMax?: number;
+  readonly safePay?: true;
+  /** `true` yalnızca kurumsal, `false` yalnızca bireysel satıcı. */
+  readonly business?: boolean;
+  readonly photos?: true;
+  readonly since?: Since;
+  readonly sort?: Sort;
+  readonly page?: number;
+  readonly view?: View;
+  /** `false`: sorgudaki yer adı süzgece çevrilmez. */
+  readonly interpret?: false;
+  readonly attributes: Readonly<Record<string, AttributeFilter>>;
+}
+
+/** Süzgeci olan kategori alanı (kategori şemasından). */
+export interface FilterAttribute {
+  readonly key: string;
+  readonly type: AttributeType;
+  readonly name: string;
+  readonly dependsOn: string | null;
+}
+
+/** Adres çubuğundaki sorgu: `?a=1&a=2` tekrar eden parametreleri dizi olarak taşır. */
+export type QueryInput = Readonly<Record<string, string | readonly string[] | undefined>>;
+export type QueryOutput = Record<string, string | string[]>;
+
+const GENERIC = [
+  'q',
+  'place',
+  'min',
+  'max',
+  'safe',
+  'photos',
+  'seller',
+  'since',
+  'sort',
+  'page',
+  'view',
+  'interpret',
+  'category',
+] as const;
+const VALUE = /^[a-z0-9][a-z0-9-]{0,99}$/;
+const SELECTABLE: readonly AttributeType[] = ['SELECT', 'MULTISELECT'];
+
+const list = (value: string | readonly string[] | undefined): string[] =>
+  (typeof value === 'string' ? [value] : (value ?? []))
+    .flatMap((v) => v.split(','))
+    .map((v) => v.trim())
+    .filter(Boolean);
+/** Tek değerli parametre (virgül bölünmez: `250.000,50` bir tutardır). */
+const one = (value: string | readonly string[] | undefined): string | undefined =>
+  (typeof value === 'string' ? value : value?.[0])?.trim() || undefined;
+
+/**
+ * Alanın adresteki adı: o dildeki adından (`Yıl` → `yil`, `Hasar kaydı var` →
+ * `hasar_kaydi_var`). Genel bir parametreyle veya başka bir alanla çakışırsa alan anahtarı.
+ */
+export function paramNames(attributes: readonly FilterAttribute[]): ReadonlyMap<string, string> {
+  const taken = new Set<string>(GENERIC);
+  const result = new Map<string, string>();
+  const keys = new Set(attributes.map((a) => a.key.toLowerCase()));
+  for (const attribute of attributes) {
+    const name = slugify(attribute.name, 40).replace(/-/g, '_');
+    const usable = name !== '' && !taken.has(name) && !keys.has(name.replace(/_(min|max)$/, ''));
+    const param = usable ? name : attribute.key;
+    taken.add(param);
+    result.set(attribute.key, param);
+  }
+  return result;
+}
+
+/** Yola yazılan alanlar: bağımlısı olan ilk seçimli alan ve bağımlısı (marka → model). */
+export function pathAttributes(
+  attributes: readonly FilterAttribute[],
+): readonly [FilterAttribute, FilterAttribute] | null {
+  for (const parent of attributes) {
+    if (parent.type !== 'SELECT' || parent.dependsOn !== null) continue;
+    const child = attributes.find((a) => a.dependsOn === parent.key && a.type === 'SELECT');
+    if (child) return [parent, child];
+  }
+  return null;
+}
+
+interface DecodeInput {
+  readonly query: QueryInput;
+  /** Kategori yolundan sonraki parçalar (marka, model). */
+  readonly segments?: readonly string[];
+  readonly categoryId?: string;
+  readonly attributes?: readonly FilterAttribute[];
+  readonly currency: Currency;
+  readonly locale: Locale;
+}
+
+/** Adresten durum. Geçersiz değer yok sayılır; çözülemeyen yol parçası için null. */
+export function decodeSearch(input: DecodeInput): SearchState | null {
+  const { query, currency, locale } = input;
+  const attributes = input.attributes ?? [];
+  const names = paramNames(attributes);
+  const amount = (value: string | undefined) => {
+    if (!value) return undefined;
+    const minor = parseAmountInput(value, currency, locale);
+    return minor === null || minor < 0 ? undefined : minor;
+  };
+  const number = (value: string | undefined) => {
+    if (!value) return undefined;
+    return parseNumberInput(value, locale) ?? undefined;
+  };
+
+  const filters: Record<string, AttributeFilter> = {};
+  for (const attribute of attributes) {
+    const name = names.get(attribute.key)!;
+    if (SELECTABLE.includes(attribute.type)) {
+      const values = [...new Set(list(query[name]).filter((v) => VALUE.test(v)))].slice(0, 50);
+      if (values.length > 0) filters[attribute.key] = { values };
+    } else if (attribute.type === 'BOOLEAN') {
+      const value = one(query[name]);
+      if (value === '1' || value === '0') {
+        filters[attribute.key] = { values: [value === '1' ? 'true' : 'false'] };
+      }
+    } else if (attribute.type === 'NUMBER') {
+      const min = number(one(query[`${name}_min`]));
+      const max = number(one(query[`${name}_max`]));
+      if (min !== undefined || max !== undefined) {
+        filters[attribute.key] = {
+          ...(min !== undefined ? { min } : {}),
+          ...(max !== undefined ? { max } : {}),
+        };
+      }
+    }
+  }
+
+  const segments = input.segments ?? [];
+  if (segments.length > 0) {
+    const path = pathAttributes(attributes);
+    if (!path || segments.length > 2 || !segments.every((s) => VALUE.test(s))) return null;
+    const [parent, child] = path;
+    filters[parent.key] = { values: [segments[0]!] };
+    if (segments[1]) filters[child.key] = { values: [`${segments[0]}-${segments[1]}`] };
+  }
+
+  const q = one(query.q)?.slice(0, 200);
+  const place = one(query.place);
+  const priceMin = amount(one(query.min));
+  const priceMax = amount(one(query.max));
+  const seller = one(query.seller);
+  const since = one(query.since);
+  const sort = one(query.sort);
+  const page = Number(one(query.page));
+  const view = one(query.view);
+  return {
+    ...(q ? { q } : {}),
+    ...(input.categoryId ? { categoryId: input.categoryId } : {}),
+    ...(isUuid(place) ? { placeId: place } : {}),
+    ...(priceMin !== undefined ? { priceMin } : {}),
+    ...(priceMax !== undefined ? { priceMax } : {}),
+    ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
+    ...(one(query.photos) === '1' ? { photos: true as const } : {}),
+    ...(seller === 'business' || seller === 'individual'
+      ? { business: seller === 'business' }
+      : {}),
+    ...((SINCE as readonly unknown[]).includes(since) ? { since: since as Since } : {}),
+    ...((SORTS as readonly unknown[]).includes(sort) ? { sort: sort as Sort } : {}),
+    ...(Number.isInteger(page) && page > 1 && page <= PAGE_MAX ? { page } : {}),
+    ...(view === 'list' ? { view: 'list' as const } : {}),
+    ...(one(query.interpret) === '0' ? { interpret: false as const } : {}),
+    attributes: filters,
+  };
+}
+
+/** Durumdan adres: yol parçaları (marka, model) ve sorgu. */
+export function encodeSearch(
+  state: SearchState,
+  options: {
+    readonly attributes?: readonly FilterAttribute[];
+    readonly currency: Currency;
+    readonly locale: Locale;
+  },
+): { readonly segments: string[]; readonly query: QueryOutput } {
+  const { currency, locale } = options;
+  const attributes = options.attributes ?? [];
+  const names = paramNames(attributes);
+  const segments: string[] = [];
+  const inPath = new Set<string>();
+  const path = pathAttributes(attributes);
+  if (path) {
+    const [parent, child] = path;
+    const brands = state.attributes[parent.key]?.values ?? [];
+    const models = state.attributes[child.key]?.values ?? [];
+    if (brands.length === 1 && VALUE.test(brands[0]!)) {
+      segments.push(brands[0]!);
+      inPath.add(parent.key);
+      const prefix = `${brands[0]}-`;
+      if (models.length === 1 && models[0]!.startsWith(prefix)) {
+        segments.push(models[0]!.slice(prefix.length));
+        inPath.add(child.key);
+      }
+    }
+  }
+
+  const query: QueryOutput = {};
+  if (state.q) query.q = state.q;
+  if (state.placeId) query.place = state.placeId;
+  if (state.priceMin !== undefined) query.min = formatAmountInput(state.priceMin, currency, locale);
+  if (state.priceMax !== undefined) query.max = formatAmountInput(state.priceMax, currency, locale);
+  if (state.safePay) query.safe = '1';
+  if (state.photos) query.photos = '1';
+  if (state.business !== undefined) query.seller = state.business ? 'business' : 'individual';
+  if (state.since) query.since = state.since;
+  for (const attribute of attributes) {
+    const filter = state.attributes[attribute.key];
+    if (!filter || inPath.has(attribute.key)) continue;
+    const name = names.get(attribute.key)!;
+    if (SELECTABLE.includes(attribute.type) && filter.values?.length) {
+      query[name] = filter.values.length === 1 ? filter.values[0]! : [...filter.values];
+    } else if (attribute.type === 'BOOLEAN' && filter.values?.[0]) {
+      query[name] = filter.values[0] === 'true' ? '1' : '0';
+    } else if (attribute.type === 'NUMBER') {
+      if (filter.min !== undefined) query[`${name}_min`] = formatNumberInput(filter.min, locale);
+      if (filter.max !== undefined) query[`${name}_max`] = formatNumberInput(filter.max, locale);
+    }
+  }
+  if (state.sort) query.sort = state.sort;
+  if (state.view === 'list') query.view = 'list';
+  if (state.interpret === false) query.interpret = '0';
+  if (state.page && state.page > 1) query.page = String(state.page);
+  return { segments, query };
+}
+
+/** Arama API'sinin sorgusu (`/v1/search?...`, ADR-0020). */
+export function apiQuery(state: SearchState, size: number): URLSearchParams {
+  const query = new URLSearchParams();
+  const set = (key: string, value: string | number | undefined) => {
+    if (value !== undefined) query.set(key, String(value));
+  };
+  set('q', state.q);
+  set('category', state.categoryId);
+  set('place', state.placeId);
+  set('priceMin', state.priceMin);
+  set('priceMax', state.priceMax);
+  if (state.safePay) set('safePay', 'true');
+  if (state.photos) set('photos', 'true');
+  if (state.business !== undefined) set('business', String(state.business));
+  set('since', state.since);
+  // Yakınlık konum ister; yer seçili değilse yok sayılır.
+  if (state.sort && (state.sort !== 'nearest' || state.placeId)) set('sort', state.sort);
+  set('page', state.page);
+  set('size', size);
+  if (state.interpret === false) set('interpret', 'false');
+  if (state.categoryId) {
+    for (const [key, filter] of Object.entries(state.attributes)) {
+      if (filter.values?.length) set(`a.${key}`, filter.values.join(','));
+      set(`a.${key}.min`, filter.min);
+      set(`a.${key}.max`, filter.max);
+    }
+  }
+  return query;
+}
+
+/** Kayıtlı aramanın süzgeçleri (API `savedSearchFiltersSchema`): sayfa, görünüm, tarih hariç. */
+export interface SavedFilters {
+  readonly q?: string;
+  readonly placeId?: string;
+  readonly priceMin?: number;
+  readonly priceMax?: number;
+  readonly safePay?: true;
+  readonly business?: boolean;
+  readonly photos?: true;
+  readonly sort?: Exclude<Sort, 'nearest'>;
+  readonly attributes?: Readonly<Record<string, AttributeFilter>>;
+}
+
+export function savedFilters(state: SearchState): SavedFilters {
+  const attributes = Object.fromEntries(
+    Object.entries(state.attributes).filter(
+      ([, f]) => f.values?.length || f.min !== undefined || f.max !== undefined,
+    ),
+  );
+  return {
+    ...(state.q ? { q: state.q } : {}),
+    ...(state.placeId ? { placeId: state.placeId } : {}),
+    ...(state.priceMin !== undefined ? { priceMin: state.priceMin } : {}),
+    ...(state.priceMax !== undefined ? { priceMax: state.priceMax } : {}),
+    ...(state.safePay ? { safePay: true as const } : {}),
+    ...(state.business !== undefined ? { business: state.business } : {}),
+    ...(state.photos ? { photos: true as const } : {}),
+    ...(state.sort && state.sort !== 'nearest' ? { sort: state.sort } : {}),
+    ...(state.categoryId && Object.keys(attributes).length > 0 ? { attributes } : {}),
+  };
+}
+
+/**
+ * Kayıtlı aramayı açan adres: arama sayfası, API adlarıyla (`category`, `a.brand`). Arama sayfası
+ * kategori varsa kategori sayfasının adresine yönlendirir; alan adları orada dile göre çözülür.
+ */
+export function savedSearchQuery(
+  categoryId: string | null,
+  filters: SavedFilters,
+  currency: Currency,
+  locale: Locale,
+): QueryOutput {
+  const { segments: _, query } = encodeSearch({ ...filters, attributes: {} }, { currency, locale });
+  if (categoryId) query.category = categoryId;
+  for (const [key, filter] of Object.entries(filters.attributes ?? {})) {
+    if (filter.values?.length) query[`a.${key}`] = filter.values.join(',');
+    if (filter.min !== undefined) query[`a.${key}.min`] = String(filter.min);
+    if (filter.max !== undefined) query[`a.${key}.max`] = String(filter.max);
+  }
+  return query;
+}
+
+/** Arama sayfasına gelen API adlı alan süzgeçleri (`a.brand=x`, `a.km.max=5`). */
+export function apiAttributeFilters(query: QueryInput): Record<string, AttributeFilter> {
+  const result: Record<string, { values?: string[]; min?: number; max?: number }> = {};
+  for (const [name, raw] of Object.entries(query)) {
+    const match = /^a\.([a-zA-Z][a-zA-Z0-9_]{0,49})(?:\.(min|max))?$/.exec(name);
+    if (!match) continue;
+    const [, key, bound] = match as unknown as [string, string, 'min' | 'max' | undefined];
+    const filter = (result[key] ??= {});
+    if (bound) {
+      const value = Number(one(raw));
+      if (Number.isFinite(value)) filter[bound] = value;
+    } else {
+      const values = list(raw).filter((v) => VALUE.test(v) || v === 'true' || v === 'false');
+      if (values.length > 0) filter.values = values.slice(0, 50);
+    }
+  }
+  return result;
+}

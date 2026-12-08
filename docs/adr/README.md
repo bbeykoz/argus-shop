@@ -27,3 +27,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0018](0018-moderasyon-ekranlari.md)                     | İnceleme, şikâyet, kural ekranları; sayı girişi | Kabul edildi |
 | [0019](0019-arama-dizini-ve-senkron.md)                  | Arama dizini, analizörler ve outbox senkronu    | Kabul edildi |
 | [0020](0020-arama-api.md)                                | Arama API'si, sorgu yorumu ve süzgeç sayımları  | Kabul edildi |
+| [0021](0021-arama-sayfalari-ve-adresler.md)              | Arama ve kategori sayfaları, adres yapısı       | Kabul edildi |

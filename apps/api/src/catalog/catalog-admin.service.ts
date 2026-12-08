@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { reservedSegments } from '@argus/config';
 import { slugify } from '@argus/i18n';
 import { LOCALES, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -260,7 +261,10 @@ export class CatalogAdminService {
       const given = explicit[locale];
       const name = names[locale];
       if (given === undefined && name === undefined) continue;
+      const reserved = reservedSegments(locale);
       const taken = async (slug: string) => {
+        // Sabit sayfa yolu (`/tr/arama`) kategori adresi olamaz: kategoriler kökte (Faz 3c).
+        if (reserved.includes(slug)) return true;
         const row = await tx.categorySlug.findUnique({
           where: { locale_slug: { locale, slug } },
           select: { categoryId: true },

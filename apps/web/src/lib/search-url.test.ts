@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest';
+import {
+  apiAttributeFilters,
+  apiQuery,
+  decodeSearch,
+  encodeSearch,
+  paramNames,
+  pathAttributes,
+  savedFilters,
+  savedSearchQuery,
+  type FilterAttribute,
+  type SearchState,
+} from './search-url';
+
+const CAT = '0b6c2a5e-3f1d-4c3b-9a7e-1f2d3c4b5a69';
+const PLACE = '1b6c2a5e-3f1d-4c3b-9a7e-1f2d3c4b5a69';
+
+const TR: readonly FilterAttribute[] = [
+  { key: 'year', type: 'NUMBER', name: 'Yıl', dependsOn: null },
+  { key: 'km', type: 'NUMBER', name: 'Kilometre', dependsOn: null },
+  { key: 'fuel', type: 'SELECT', name: 'Yakıt', dependsOn: null },
+  { key: 'damageRecord', type: 'BOOLEAN', name: 'Hasar kaydı var', dependsOn: null },
+  { key: 'brand', type: 'SELECT', name: 'Marka', dependsOn: null },
+  { key: 'model', type: 'SELECT', name: 'Model', dependsOn: 'brand' },
+  { key: 'extras', type: 'MULTISELECT', name: 'Donanım', dependsOn: null },
+];
+const BG: readonly FilterAttribute[] = [
+  { key: 'year', type: 'NUMBER', name: 'Година', dependsOn: null },
+  { key: 'brand', type: 'SELECT', name: 'Марка', dependsOn: null },
+  { key: 'model', type: 'SELECT', name: 'Модел', dependsOn: 'brand' },
+];
+const tr = { currency: 'TRY' as const, locale: 'tr' as const };
+
+describe('paramNames', () => {
+  it('dildeki addan; çakışmada anahtar', () => {
+    expect(Object.fromEntries(paramNames(TR))).toEqual({
+      year: 'yil',
+      km: 'kilometre',
+      fuel: 'yakit',
+      damageRecord: 'hasar_kaydi_var',
+      brand: 'marka',
+      model: 'model',
+      extras: 'donanim',
+    });
+    expect(paramNames(BG).get('year')).toBe('godina');
+    const clash: FilterAttribute[] = [
+      { key: 'a', type: 'SELECT', name: 'Sort', dependsOn: null },
+      { key: 'b', type: 'SELECT', name: 'Renk', dependsOn: null },
+      { key: 'c', type: 'SELECT', name: 'Renk', dependsOn: null },
+      { key: 'd', type: 'SELECT', name: '—', dependsOn: null },
+      { key: 'e', type: 'SELECT', name: 'B min', dependsOn: null },
+    ];
+    expect(Object.fromEntries(paramNames(clash))).toEqual({
+      a: 'a',
+      b: 'renk',
+      c: 'c',
+      d: 'd',
+      e: 'e',
+    });
+  });
+
+  it('yol alanları: bağımlısı olan seçimli alan', () => {
+    expect(pathAttributes(TR)?.map((a) => a.key)).toEqual(['brand', 'model']);
+    expect(pathAttributes(TR.filter((a) => a.key !== 'model'))).toBeNull();
+  });
+});
+
+describe('decodeSearch / encodeSearch', () => {
+  it('kategori sayfası: yol parçaları, alanlar, genel parametreler', () => {
+    const state = decodeSearch({
+      query: {
+        q: ' temiz ',
+        place: PLACE,
+        min: '100.000',
+        max: '250.000,50',
+        safe: '1',
+        photos: '1',
+        seller: 'business',
+        since: '7d',
+        sort: 'priceAsc',
+        page: '3',
+        view: 'list',
+        interpret: '0',
+        yil_min: '2018',
+        kilometre_max: '100.000',
+        yakit: ['diesel', 'lpg,DIESEL', 'diesel'],
+        hasar_kaydi_var: '0',
+        donanim: 'abs',
+      },
+      segments: ['renault', 'clio'],
+      categoryId: CAT,
+      attributes: TR,
+      ...tr,
+    });
+    expect(state).toEqual({
+      q: 'temiz',
+      categoryId: CAT,
+      placeId: PLACE,
+      priceMin: 10_000_000,
+      priceMax: 25_000_050,
+      safePay: true,
+      photos: true,
+      business: true,
+      since: '7d',
+      sort: 'priceAsc',
+      page: 3,
+      view: 'list',
+      interpret: false,
+      attributes: {
+        year: { min: 2018 },
+        km: { max: 100_000 },
+        fuel: { values: ['diesel', 'lpg'] },
+        damageRecord: { values: ['false'] },
+        extras: { values: ['abs'] },
+        brand: { values: ['renault'] },
+        model: { values: ['renault-clio'] },
+      },
+    } satisfies SearchState);
+    const encoded = encodeSearch(state!, { attributes: TR, ...tr });
+    expect(encoded).toEqual({
+      segments: ['renault', 'clio'],
+      query: {
+        q: 'temiz',
+        place: PLACE,
+        min: '100.000',
+        max: '250.000,50',
+        safe: '1',
+        photos: '1',
+        seller: 'business',
+        since: '7d',
+        yil_min: '2018',
+        kilometre_max: '100000',
+        yakit: ['diesel', 'lpg'],
+        hasar_kaydi_var: '0',
+        donanim: 'abs',
+        sort: 'priceAsc',
+        view: 'list',
+        interpret: '0',
+        page: '3',
+      },
+    });
+  });
+
+  it('marka sorguda tekse yola taşınır; birden çoksa sorguda kalır', () => {
+    const one = decodeSearch({
+      query: { marka: 'renault', model: 'renault-clio' },
+      attributes: TR,
+      ...tr,
+    });
+    expect(encodeSearch(one!, { attributes: TR, ...tr })).toEqual({
+      segments: ['renault', 'clio'],
+      query: {},
+    });
+    const many = decodeSearch({ query: { marka: 'renault,bmw' }, attributes: TR, ...tr });
+    expect(encodeSearch(many!, { attributes: TR, ...tr })).toEqual({
+      segments: [],
+      query: { marka: ['renault', 'bmw'] },
+    });
+    // Önekli olmayan model değeri yola yazılmaz.
+    const odd = decodeSearch({
+      query: { marka: 'renault', model: 'clio' },
+      attributes: TR,
+      ...tr,
+    });
+    expect(encodeSearch(odd!, { attributes: TR, ...tr })).toEqual({
+      segments: ['renault'],
+      query: { model: 'clio' },
+    });
+  });
+
+  it('geçersiz değerler yok sayılır; çözülemeyen yol null', () => {
+    expect(
+      decodeSearch({
+        query: {
+          place: 'x',
+          min: 'abc',
+          max: '-5',
+          safe: 'true',
+          seller: 'x',
+          since: '1y',
+          sort: 'random',
+          page: '201',
+          view: 'x',
+          yil_min: 'abc',
+          yakit: '<script>',
+          hasar_kaydi_var: 'evet',
+          bilinmeyen: '1',
+        },
+        attributes: TR,
+        ...tr,
+      }),
+    ).toEqual({ attributes: {} });
+    expect(decodeSearch({ query: { page: '1' }, ...tr })).toEqual({ attributes: {} });
+    expect(decodeSearch({ query: {}, segments: ['renault'], ...tr })).toBeNull();
+    expect(
+      decodeSearch({ query: {}, segments: ['a', 'b', 'c'], attributes: TR, ...tr }),
+    ).toBeNull();
+    expect(decodeSearch({ query: {}, segments: ['Renault'], attributes: TR, ...tr })).toBeNull();
+  });
+
+  it('Bulgarca: alan adları Latin harfle, avro biçimi', () => {
+    const state = decodeSearch({
+      query: { godina_min: '2015', min: '1 500,50' },
+      segments: ['bmw'],
+      attributes: BG,
+      currency: 'EUR',
+      locale: 'bg',
+    });
+    expect(state).toEqual({
+      priceMin: 150_050,
+      attributes: { year: { min: 2015 }, brand: { values: ['bmw'] } },
+    });
+    expect(encodeSearch(state!, { attributes: BG, currency: 'EUR', locale: 'bg' }).query).toEqual({
+      min: '1500,50',
+      godina_min: '2015',
+    });
+  });
+});
+
+describe('apiQuery', () => {
+  it('API adlarıyla; alan süzgeci yalnızca kategoriyle; konumsuz yakınlık yok sayılır', () => {
+    const state: SearchState = {
+      q: 'clio',
+      categoryId: CAT,
+      priceMax: 500,
+      safePay: true,
+      business: false,
+      photos: true,
+      since: '24h',
+      sort: 'nearest',
+      page: 2,
+      interpret: false,
+      attributes: { brand: { values: ['renault', 'bmw'] }, km: { min: 1, max: 9 } },
+    };
+    expect(Object.fromEntries(apiQuery(state, 24))).toEqual({
+      q: 'clio',
+      category: CAT,
+      priceMax: '500',
+      safePay: 'true',
+      photos: 'true',
+      business: 'false',
+      since: '24h',
+      page: '2',
+      size: '24',
+      interpret: 'false',
+      'a.brand': 'renault,bmw',
+      'a.km.min': '1',
+      'a.km.max': '9',
+    });
+    expect(apiQuery({ placeId: PLACE, sort: 'nearest', attributes: {} }, 24).get('sort')).toBe(
+      'nearest',
+    );
+    expect(apiQuery({ attributes: { brand: { values: ['x'] } } }, 24).has('a.brand')).toBe(false);
+  });
+});
+
+describe('kayıtlı arama', () => {
+  it('durumdan süzgeçler ve süzgeçlerden açılış adresi', () => {
+    const state: SearchState = {
+      q: 'clio',
+      categoryId: CAT,
+      placeId: PLACE,
+      priceMin: 100,
+      safePay: true,
+      business: true,
+      photos: true,
+      since: '7d',
+      sort: 'nearest',
+      page: 3,
+      view: 'list',
+      attributes: { brand: { values: ['renault'] }, km: { max: 5 }, fuel: {} },
+    };
+    const filters = savedFilters(state);
+    expect(filters).toEqual({
+      q: 'clio',
+      placeId: PLACE,
+      priceMin: 100,
+      safePay: true,
+      business: true,
+      photos: true,
+      attributes: { brand: { values: ['renault'] }, km: { max: 5 } },
+    });
+    expect(savedFilters({ sort: 'newest', attributes: { brand: { values: ['x'] } } })).toEqual({
+      sort: 'newest',
+    });
+    const query = savedSearchQuery(CAT, filters, 'TRY', 'tr');
+    expect(query).toEqual({
+      q: 'clio',
+      place: PLACE,
+      min: '1',
+      safe: '1',
+      photos: '1',
+      seller: 'business',
+      category: CAT,
+      'a.brand': 'renault',
+      'a.km.max': '5',
+    });
+    expect(apiAttributeFilters(query)).toEqual({
+      brand: { values: ['renault'] },
+      km: { max: 5 },
+    });
+    expect(
+      apiAttributeFilters({ 'a.x': '<b>', 'a.y.min': 'abc', 'a.b': 'true', other: '1' }),
+    ).toEqual({ x: {}, y: {}, b: { values: ['true'] } });
+    expect(savedSearchQuery(null, {}, 'TRY', 'tr')).toEqual({});
+  });
+});

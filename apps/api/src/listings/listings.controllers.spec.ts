@@ -11,7 +11,6 @@ import {
   SellerListingsController,
 } from './listings.controller.js';
 import {
-  browseQuerySchema,
   listingCreateSchema,
   listingUpdateSchema,
   photoOrderSchema,
@@ -29,7 +28,6 @@ const ctx = { market: 'TR', locale: 'bg' } as const;
 function service() {
   return {
     publicView: vi.fn(async () => ({})),
-    browse: vi.fn(async () => ({ items: [], nextCursor: null })),
     similar: vi.fn(async () => []),
     bySeller: vi.fn(async () => ({ items: [], nextCursor: null })),
     mine: vi.fn(async () => ({ items: [], nextCursor: null })),
@@ -54,15 +52,9 @@ describe('ilan uçları', () => {
     expect(Reflect.getMetadata(IS_PUBLIC, PublicListingsController)).toBe(true);
   });
 
-  it('herkese açık listeler: sorgu adları servis filtrelerine çevrilir', async () => {
+  it('herkese açık listeler: benzer ilanlar ve satıcının ilanları', async () => {
     const s = service();
     const c = new PublicListingsController(s as unknown as ListingsService);
-    const query = browseQuerySchema.parse({ category: ID, place: ID, priceMax: '500', cursor: ID });
-    expect(query).toEqual({ categoryId: ID, placeId: ID, priceMax: 500, cursor: ID });
-    expect(browseQuerySchema.parse({})).toEqual({});
-    expect(browseQuerySchema.safeParse({ q: 'x' }).success).toBe(false);
-    await c.browse(ctx, query);
-    expect(s.browse).toHaveBeenCalledWith('TR', 'bg', query);
     await c.similar(ctx, ID);
     expect(s.similar).toHaveBeenCalledWith('TR', 'bg', ID);
     const seller = new SellerListingsController(s as unknown as ListingsService);

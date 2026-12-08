@@ -79,6 +79,29 @@ describe('CatalogAdminService kategoriler', () => {
         ),
       ),
     ).toBe('catalog.errors.slugTaken');
+    // Sabit sayfa yolu kategori adresi olamaz (kategoriler kökte).
+    expect(
+      await keyOf(
+        admin.createCategory(
+          'TR',
+          { key: 'z', listingType: 'SERVICE', names: names('Z'), slugs: { tr: 'arama' } },
+          actor,
+          meta,
+        ),
+      ),
+    ).toBe('catalog.errors.slugTaken');
+    const { id: search } = await admin.createCategory(
+      'TR',
+      { key: 'search', listingType: 'SERVICE', names: names('Arama') },
+      actor,
+      meta,
+    );
+    const searchSlugs = await dbs.TR.categorySlug.findMany({ where: { categoryId: search } });
+    expect(Object.fromEntries(searchSlugs.map((s) => [s.locale, s.slug]))).toEqual({
+      tr: 'arama-2',
+      bg: 'arama',
+      en: 'arama',
+    });
     expect(
       await keyOf(admin.createCategory('TR', { key: 'root', names: names('Kök') }, actor, meta)),
     ).toBe('common.errors.validation');

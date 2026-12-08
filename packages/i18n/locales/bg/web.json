@@ -13,7 +13,9 @@
       "dark": "Тъмна",
       "system": "Системна"
     },
-    "postListing": "Публикувай обява"
+    "postListing": "Публикувай обява",
+    "search": "Търси",
+    "searchPlaceholder": "Търсете продукт, марка или място"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -558,24 +560,71 @@
     "close": "Затвори",
     "sent": "Благодарим ви. Сигналът е получен и ще бъде прегледан."
   },
-  "category": {
-    "metaDescription": "Обяви в {name}: купувай и продавай със Сигурно плащане в Argus.",
+  "search": {
+    "metaTitle": "Търсене: „{query}“",
+    "metaDescription": "Обяви в {name}: купувайте и продавайте с безопасно плащане в Argus.",
+    "title": "Резултати от търсенето",
+    "titleFor": "Резултати за „{query}“",
+    "query": "Какво търсите?",
+    "queryPlaceholder": "Продукт, марка, модел или място",
+    "submit": "Търси",
+    "total": "{count, plural, =0 {Няма обяви} one {# обява} other {# обяви}}",
+    "totalMore": "{count}+ обяви",
+    "interpreted": "„{place}“ е приложено като филтър по местоположение.",
+    "interpretedRemove": "Търси като дума",
     "breadcrumb": "Път на категорията",
-    "subcategories": "Подкатегории",
+    "categories": "Категории",
+    "allCategories": "Всички категории",
     "filters": "Филтри",
     "place": "Област",
     "anyPlace": "Всички области",
-    "priceMin": "От ({symbol})",
-    "priceMax": "До ({symbol})",
+    "district": "Община",
+    "anyDistrict": "Всички общини",
+    "price": "Цена ({symbol})",
+    "min": "От",
+    "max": "До",
+    "rangeLabel": "{name}: {bound}",
+    "any": "Без значение",
+    "yes": "Да",
+    "no": "Не",
+    "safePay": "Със „Сигурно плащане“",
+    "photos": "Само със снимки",
+    "seller": "Продавач",
+    "sellers": {
+      "any": "Всички",
+      "individual": "Частно лице",
+      "business": "Фирма"
+    },
+    "since": "Дата на обявата",
+    "sinces": {
+      "any": "Всички",
+      "24h": "Последните 24 часа",
+      "7d": "Последните 7 дни",
+      "30d": "Последните 30 дни"
+    },
     "sort": "Подреждане",
     "sorts": {
+      "recommended": "Препоръчани",
       "newest": "Най-нови",
-      "priceAsc": "Цена (възходяща)",
-      "priceDesc": "Цена (низходяща)"
+      "priceAsc": "Цена (възходящо)",
+      "priceDesc": "Цена (низходящо)",
+      "nearest": "Най-близки"
+    },
+    "views": {
+      "label": "Изглед",
+      "gallery": "Галерия",
+      "list": "Списък"
     },
     "apply": "Приложи",
+    "clear": "Изчисти филтрите",
+    "more": "Още ({count})",
     "results": "Обяви",
-    "empty": "Няма обяви, отговарящи на тези филтри.",
-    "more": "Още обяви"
+    "empty": "Няма обяви, които отговарят на търсенето.",
+    "emptyHint": "Намалете филтрите или опитайте с други думи.",
+    "pagination": "Страници",
+    "previous": "Предишна",
+    "next": "Следваща",
+    "page": "Страница {page}",
+    "filteredTitle": "{filter} – {category}"
   }
 }

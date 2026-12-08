@@ -122,7 +122,10 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
             <li key={category.id} className="flex gap-1">
               {index > 0 ? <span aria-hidden>›</span> : null}
               <Link
-                href={{ pathname: '/category/[slug]', params: { slug: category.slug } }}
+                href={{
+                  pathname: '/[...path]',
+                  params: { path: listing.category.path.slice(0, index + 1).map((c) => c.slug) },
+                }}
                 className="hover:underline"
               >
                 {category.name}

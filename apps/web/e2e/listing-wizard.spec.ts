@@ -6,6 +6,7 @@ import {
   randomDigits,
   registerAndLogin,
   uniqueEmail,
+  untilIndexed,
   verifyPhone,
   WEB,
 } from './support';
@@ -236,4 +237,41 @@ test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında
   for (const value of ['Renault', 'Clio', 'Dizel', 'Manuel', '2019']) {
     await expect(page.getByText(value, { exact: true }).first()).toBeVisible();
   }
+
+  // Kategori sayfası (Faz 3c): kökte adres, süzgeçler, tek marka ve model yolda.
+  await page
+    .getByRole('navigation', { name: t('listingPage.breadcrumb') })
+    .getByRole('link', { name: 'Otomobil' })
+    .click();
+  await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil`);
+  const card = () => page.getByTestId('search-results').getByText(title);
+  await untilIndexed(page, card);
+  const filters = page.getByTestId('search-filters');
+  await filters
+    .getByTestId('facet-marka')
+    .getByLabel(/^Renault/)
+    .check();
+  await filters.getByLabel(`Kilometre (km): ${t('search.max')}`, { exact: true }).fill('100.000');
+  await filters.getByRole('button', { name: t('search.apply') }).click();
+  await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil/renault?kilometre_max=100000`);
+  await expect(page.getByTestId('category-title')).toHaveText('Renault');
+  await expect(card()).toBeVisible();
+  await filters.getByTestId('facet-model').getByLabel(/^Clio/).check();
+  await filters.getByRole('button', { name: t('search.apply') }).click();
+  await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil/renault/clio?kilometre_max=100000`);
+  await expect(page).toHaveTitle(/^Renault Clio – Otomobil/);
+  await expect(card()).toBeVisible();
+  await page.getByTestId('view-list').click();
+  await expect(page).toHaveURL(/view=list/);
+  await expect(card()).toBeVisible();
+
+  // Başlıktaki arama: yer adları süzgece çevrilir, kalan kelimeler aranır.
+  const digits = title.split(' ').at(-1)!;
+  const search = page.getByTestId('header-search');
+  await search.getByRole('searchbox').fill(`istanbul kadıköy clio ${digits}`);
+  await search.getByRole('button').click();
+  await expect(page).toHaveURL(/\/tr\/arama\?q=/);
+  await expect(page.getByTestId('search-interpreted')).toContainText('Kadıköy, İstanbul');
+  await expect(card()).toBeVisible();
+  await expect(page.getByTestId('search-total')).toHaveText('1 ilan');
 });

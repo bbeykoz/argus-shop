@@ -1,0 +1,128 @@
+import { formatNumber } from '@argus/i18n';
+import type { Locale } from '@argus/types';
+import { Card } from '@argus/ui';
+import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
+import { getPathname } from '../../i18n/navigation';
+import type { SearchResult } from '../../lib/listing-api';
+import { savedFilters, type FilterAttribute, type SearchState } from '../../lib/search-url';
+import type { ApiResult } from '../../server/api';
+import { pageContext } from '../../server/context';
+import { loadFavoriteIds } from '../../server/listings';
+import { loadPlaceFilter } from '../../server/search';
+import { currentUser } from '../../server/session';
+import { FavoriteButton } from '../listing/favorite-button';
+import { SaveSearchForm } from '../listing/save-search-form';
+import { FilterPanel } from './filter-panel';
+import { SearchResults } from './search-results';
+
+export interface CategoryLink {
+  readonly id: string;
+  readonly name: string;
+  readonly href: string;
+  readonly count: number;
+}
+
+/**
+ * Arama ve kategori sayfasının ortak gövdesi: solda kategoriler, süzgeçler ve "aramayı kaydet";
+ * sağda sonuçlar. Sayfalar başlığı, adresleri ve kategori bağlantılarını verir.
+ */
+export async function SearchShell({
+  heading,
+  categories,
+  state,
+  attributes,
+  result,
+  hrefFor,
+  action,
+  clearHref,
+  here,
+  saveName,
+}: {
+  readonly heading: ReactNode;
+  readonly categories: readonly CategoryLink[];
+  readonly state: SearchState;
+  readonly attributes: readonly FilterAttribute[];
+  readonly result: ApiResult<SearchResult>;
+  readonly hrefFor: (state: SearchState) => string;
+  /** Süzgeç formunun gönderildiği adres (marka ve model yolu hariç). */
+  readonly action: string;
+  readonly clearHref: string;
+  /** Bu sayfanın adresi (girişten sonra dönüş). */
+  readonly here: string;
+  readonly saveName: string;
+}) {
+  const t = await getTranslations('web.search');
+  const { locale, config } = await pageContext();
+  const items = result.ok ? result.data.items : [];
+  const [me, favorites, places] = await Promise.all([
+    currentUser(),
+    loadFavoriteIds(items.map((i) => i.id)),
+    loadPlaceFilter(state.placeId),
+  ]);
+  const login = me
+    ? undefined
+    : `${getPathname({ href: '/login', locale })}?next=${encodeURIComponent(here)}`;
+  // Diğer marketin kullanıcısı bu marketin ilanını favoriye ekleyemez (Faz 2e).
+  const canFavorite = !me || me.market === config.code;
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
+      {heading}
+      <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
+        <aside className="flex flex-col gap-4">
+          {categories.length > 0 ? (
+            <Card className="flex flex-col gap-2">
+              <h2 className="font-semibold">{t('categories')}</h2>
+              <ul className="flex flex-col gap-1 text-sm" data-testid="search-categories">
+                {categories.map((category) => (
+                  <li key={category.id}>
+                    <a href={category.href} className="flex justify-between gap-2 hover:underline">
+                      <span className="truncate">{category.name}</span>
+                      <span className="text-muted-foreground">
+                        {formatNumber(category.count, locale as Locale)}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+          <FilterPanel
+            action={action}
+            clearHref={clearHref}
+            state={state}
+            attributes={attributes}
+            facets={result.ok ? result.data.facets : null}
+            places={places}
+            currency={config.currency}
+            locale={locale}
+          />
+          <SaveSearchForm
+            categoryId={state.categoryId ?? null}
+            filters={savedFilters(state)}
+            defaultName={saveName}
+            loginHref={login}
+          />
+        </aside>
+        <section aria-label={t('results')}>
+          <SearchResults
+            result={result}
+            state={state}
+            hrefFor={hrefFor}
+            locale={locale}
+            action={(card) =>
+              canFavorite ? (
+                <FavoriteButton
+                  listingId={card.id}
+                  initial={favorites.has(card.id)}
+                  loginHref={login}
+                />
+              ) : null
+            }
+          />
+        </section>
+      </div>
+    </div>
+  );
+}

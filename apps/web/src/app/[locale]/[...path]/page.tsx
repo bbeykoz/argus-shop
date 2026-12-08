@@ -1,0 +1,135 @@
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { notFound, redirect } from 'next/navigation';
+import { SearchShell } from '../../../components/search/search-shell';
+import { serverEnv } from '../../../env';
+import { alternateLanguages } from '../../../lib/listing-seo';
+import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/search-url';
+import { pageContext } from '../../../server/context';
+import {
+  categoryPathname,
+  loadCategorySearch,
+  type CategorySearch,
+} from '../../../server/search-pages';
+
+type Props = PageProps<'/[locale]/[...path]'>;
+
+async function load({ params, searchParams }: Props) {
+  const { path } = await params;
+  return loadCategorySearch(path.join('/'), JSON.stringify(await searchParams));
+}
+
+type Loaded = Extract<CategorySearch, { kind: 'ok' }>;
+
+/** Yoldaki marka ve model etiketleri (sayım sonucundan; yoksa değer). */
+function pathLabels(data: Loaded): string[] {
+  const path = pathAttributes(data.attributes);
+  const count = data.path.length - data.basePath.length;
+  if (!path || count === 0) return [];
+  const facets = data.result.ok ? data.result.data.facets.attributes : [];
+  return path.slice(0, count).map((attribute) => {
+    const value = data.state.attributes[attribute.key]?.values?.[0] ?? '';
+    const facet = facets.find((f) => f.key === attribute.key);
+    const bucket =
+      facet && 'buckets' in facet ? facet.buckets.find((b) => b.value === value) : null;
+    return bucket?.label ?? value;
+  });
+}
+
+/**
+ * Yalnızca kategori, marka, model ve sayfa numarası dizine girer; diğer süzgeçli adresler
+ * `noindex, follow` (sonsuz süzgeç birleşimi dizini şişirmesin).
+ */
+const indexable = (query: Record<string, unknown>) =>
+  Object.keys(query).every((key) => key === 'page');
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const data = await load(props);
+  if (data.kind !== 'ok') return {};
+  const { market, locale, config } = await pageContext();
+  const t = await getTranslations('web.search');
+  const base = serverEnv().siteUrls[market];
+  const labels = pathLabels(data);
+  const name = data.category.name;
+  const title =
+    labels.length > 0 ? t('filteredTitle', { filter: labels.join(' '), category: name }) : name;
+  const page = typeof data.query.page === 'string' ? { page: data.query.page } : undefined;
+  const extra = data.path.slice(data.basePath.length);
+  const pathFor = (l: typeof locale) => {
+    const localized = data.category.paths[l];
+    return localized ? categoryPathname(l, [...localized, ...extra]) : null;
+  };
+  return {
+    title,
+    description: t('metaDescription', { name: labels.length > 0 ? title : name }),
+    alternates: {
+      canonical: `${base}${categoryPathname(locale, data.path, page)}`,
+      ...(indexable(data.query)
+        ? { languages: alternateLanguages(base, config.defaultLocale, pathFor) }
+        : {}),
+    },
+    ...(indexable(data.query) ? {} : { robots: { index: false, follow: true } }),
+  };
+}
+
+/**
+ * Kategori sayfası (Faz 3c, ADR-0021): kökte kategori yolu, tek seçili marka ve model yolda.
+ * İlanlar arama motorundan; süzgeçler kategorinin alanlarından.
+ */
+export default async function CategorySearchPage(props: Props) {
+  const data = await load(props);
+  if (data.kind === 'notFound') notFound();
+  if (data.kind === 'redirect') redirect(data.href);
+  const { locale, config } = await pageContext();
+  const t = await getTranslations('web.search');
+  const { category, state, basePath, result, hrefFor } = data;
+  const labels = pathLabels(data);
+
+  // Alt kategoriye geçerken metin ve genel süzgeçler kalır; alan süzgeçleri ve sayfa düşer.
+  const { page: _page, view: _view, categoryId: _category, ...generic } = state;
+  const keep: SearchState = { ...generic, attributes: {} };
+  const keepQuery = encodeSearch(keep, { currency: config.currency, locale }).query;
+  const categories = (result.ok ? result.data.facets.categories : []).map((child) => ({
+    id: child.id,
+    name: child.name,
+    count: child.count,
+    href: categoryPathname(locale, [...basePath, child.slug], keepQuery),
+  }));
+  const breadcrumbPath = (index: number) => basePath.slice(0, index + 1);
+
+  return (
+    <SearchShell
+      heading={
+        <div className="flex flex-col gap-2">
+          <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground">
+            <ol className="flex flex-wrap gap-1">
+              {category.breadcrumb.map((crumb, index) => (
+                <li key={crumb.id} className="flex gap-1">
+                  {index > 0 ? <span aria-hidden>›</span> : null}
+                  <a
+                    href={categoryPathname(locale, breadcrumbPath(index))}
+                    className="hover:underline"
+                  >
+                    {crumb.name}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <h1 className="text-3xl font-bold" data-testid="category-title">
+            {labels.length > 0 ? labels.join(' ') : category.name}
+          </h1>
+        </div>
+      }
+      categories={categories}
+      state={state}
+      attributes={data.attributes}
+      result={result}
+      hrefFor={hrefFor}
+      action={categoryPathname(locale, basePath)}
+      clearHref={categoryPathname(locale, basePath, state.q ? { q: state.q } : undefined)}
+      here={hrefFor(state)}
+      saveName={labels.length > 0 ? `${labels.join(' ')} – ${category.name}` : category.name}
+    />
+  );
+}

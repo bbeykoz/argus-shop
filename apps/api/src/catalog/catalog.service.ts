@@ -82,6 +82,21 @@ export interface EffectiveSchema {
   readonly options: ReadonlyMap<string, readonly OptionRef[]>;
 }
 
+/** Dile göre kökten yol: her düzeyin adres parçası; bir düzeyin parçası eksikse o dil yok. */
+function chainPaths(
+  chain: readonly string[],
+  slugs: readonly { categoryId: string; locale: string; slug: string }[],
+): Partial<Record<Locale, string[]>> {
+  const result: Partial<Record<Locale, string[]>> = {};
+  for (const locale of new Set(slugs.map((s) => s.locale)) as Set<Locale>) {
+    const path = chain.map(
+      (id) => slugs.find((s) => s.categoryId === id && s.locale === locale)?.slug,
+    );
+    if (path.every((slug) => slug !== undefined)) result[locale] = path as string[];
+  }
+  return result;
+}
+
 const notFound = () => new AppException('catalog.errors.categoryNotFound', HttpStatus.NOT_FOUND);
 
 /**
@@ -169,7 +184,10 @@ export class CatalogService {
     return roots;
   }
 
-  /** Adres parçasından kategori: ad, üst kategoriler (breadcrumb), alt kategoriler, diğer dillerdeki adresler. */
+  /**
+   * Adres parçasından kategori: ad, üst kategoriler (breadcrumb), alt kategoriler, diğer
+   * dillerdeki adres parçası (`slugs`) ve kökten tam yol (`paths`, sayfa adresi ve hreflang).
+   */
   async bySlug(market: Market, locale: Locale, slug: string) {
     const db = this.databases.db(market);
     const match = await db.categorySlug.findUnique({
@@ -188,8 +206,8 @@ export class CatalogService {
       loadTranslations(db, 'CATEGORY', ids, locales),
       this.slugs(market, ids, locale),
       db.categorySlug.findMany({
-        where: { categoryId: row.id },
-        select: { locale: true, slug: true },
+        where: { categoryId: { in: ancestorIds } },
+        select: { categoryId: true, locale: true, slug: true },
       }),
     ]);
     const view = (id: string, key: string) => ({
@@ -205,7 +223,10 @@ export class CatalogService {
       icon: row.icon,
       breadcrumb: ancestorIds.map((id) => view(id, keyOf(id))),
       children: childRows.map((child) => view(child.id, child.key)),
-      slugs: Object.fromEntries(allSlugs.map((s) => [s.locale, s.slug])),
+      slugs: Object.fromEntries(
+        allSlugs.filter((s) => s.categoryId === row.id).map((s) => [s.locale, s.slug]),
+      ),
+      paths: chainPaths(ancestorIds, allSlugs),
     };
   }
 

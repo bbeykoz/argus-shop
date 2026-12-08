@@ -69,7 +69,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
             <li key={category.id}>
               {/* Dijital bölüm itemci düzenini koyu temayla izler (tasarım kararı, 1e). */}
               <Link
-                href={{ pathname: '/category/[slug]', params: { slug: category.slug } }}
+                href={{ pathname: '/[...path]', params: { path: [category.slug] } }}
                 className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Card

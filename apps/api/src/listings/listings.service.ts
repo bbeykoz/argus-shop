@@ -43,7 +43,6 @@ import {
   type PhotoRow,
 } from './listing-photos.js';
 import { PhotoProcessor } from './photo-processor.service.js';
-import type { BrowseFilters } from './listings.schemas.js';
 
 type Tx = Prisma.TransactionClient;
 type ListingRow = Prisma.ListingGetPayload<object>;
@@ -673,57 +672,6 @@ export class ListingsService {
   }
 
   // --- Herkese açık listeler -----------------------------------------------------------------
-
-  /**
-   * Kategori sayfası (Faz 3'te arama motoruna taşınır): kategori ve alt kategorileri, yer ve alt
-   * birimleri, fiyat aralığı. Yalnızca yayındaki ilanlar.
-   */
-  async browse(
-    market: Market,
-    locale: Locale,
-    filter: BrowseFilters & { readonly categoryId?: string; readonly cursor?: string },
-  ) {
-    const [categories, places] = await Promise.all([
-      filter.categoryId ? this.catalog.subtree(market, filter.categoryId) : undefined,
-      filter.placeId ? this.places.descendants(market, filter.placeId) : undefined,
-    ]);
-    // Görünmeyen kategori veya bilinmeyen yer: boş sonuç (sayfa 404'ü kategori uç noktasından).
-    if (categories === null || places === null) return { items: [], nextCursor: null };
-    const price =
-      filter.priceMin !== undefined || filter.priceMax !== undefined
-        ? {
-            priceMinor: {
-              ...(filter.priceMin !== undefined ? { gte: BigInt(filter.priceMin) } : {}),
-              ...(filter.priceMax !== undefined ? { lte: BigInt(filter.priceMax) } : {}),
-            },
-          }
-        : {};
-    const orderBy: Prisma.ListingOrderByWithRelationInput[] =
-      filter.sort === 'priceAsc'
-        ? [{ priceMinor: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }]
-        : filter.sort === 'priceDesc'
-          ? [{ priceMinor: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }]
-          : [{ publishedAt: 'desc' }, { id: 'desc' }];
-    const rows = await this.databases.db(market).listing.findMany({
-      where: {
-        status: 'ACTIVE',
-        seller: VISIBLE_SELLER,
-        ...(categories ? { categoryId: { in: categories } } : {}),
-        ...(places ? { placeId: { in: places } } : {}),
-        ...price,
-      },
-      orderBy,
-      take: PAGE_SIZE + 1,
-      ...(filter.cursor && UUID.test(filter.cursor)
-        ? { cursor: { id: filter.cursor }, skip: 1 }
-        : {}),
-    });
-    const items = await this.cards(market, locale, rows.slice(0, PAGE_SIZE));
-    return {
-      items,
-      nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
-    };
-  }
 
   /** İlan sayfasındaki benzer ilanlar: aynı kategoride yayındaki en yeni ilanlar. */
   async similar(market: Market, locale: Locale, id: string) {

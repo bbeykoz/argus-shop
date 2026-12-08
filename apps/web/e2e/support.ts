@@ -31,6 +31,17 @@ export function messages(locale: 'tr' | 'bg' | 'en', namespace = 'web') {
   };
 }
 
+/**
+ * Arama dizini veritabanının ~1 sn gerisindedir (ADR-0019): sayfa, öğe görünene kadar yeniden
+ * yüklenir.
+ */
+export async function untilIndexed(page: Page, visible: () => ReturnType<Page['getByText']>) {
+  await expect(async () => {
+    await page.reload();
+    await expect(visible()).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 export function uniqueEmail(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
 }
