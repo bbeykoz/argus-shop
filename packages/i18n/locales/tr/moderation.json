@@ -21,7 +21,8 @@
   "flagSources": {
     "TEXT": "İlan metni",
     "PHOTO_TEXT": "Fotoğraftaki yazı",
-    "DUPLICATE_PHOTO": "Başka ilandaki fotoğrafın kopyası"
+    "DUPLICATE_PHOTO": "Başka ilandaki fotoğrafın kopyası",
+    "REPORT": "Şikâyet"
   },
   "errors": {
     "ruleNotFound": "Kural bulunamadı.",

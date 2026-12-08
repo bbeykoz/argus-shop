@@ -21,7 +21,8 @@
   "flagSources": {
     "TEXT": "Listing text",
     "PHOTO_TEXT": "Text in a photo",
-    "DUPLICATE_PHOTO": "Copy of a photo from another listing"
+    "DUPLICATE_PHOTO": "Copy of a photo from another listing",
+    "REPORT": "User reports"
   },
   "errors": {
     "ruleNotFound": "Rule not found.",

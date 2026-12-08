@@ -24,3 +24,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0015](0015-web-ilan-sihirbazi.md)                       | Web ilan sihirbazı, fotoğraf hazırlığı          | Kabul edildi |
 | [0016](0016-ilan-sayfasi-favoriler-sikayet.md)           | İlan sayfası, favoriler, kayıtlı arama, şikâyet | Kabul edildi |
 | [0017](0017-yonetim-paneli-oturumu.md)                   | Yönetim paneli oturumu ve katalog ekranları     | Kabul edildi |
+| [0018](0018-moderasyon-ekranlari.md)                     | İnceleme, şikâyet, kural ekranları; sayı girişi | Kabul edildi |

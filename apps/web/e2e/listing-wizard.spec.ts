@@ -154,3 +154,86 @@ test('BG: е-пин без снимки; публикуване след пот�
   await expect(row.getByTestId('my-listing-title')).toHaveText(title);
   await expect(row).toHaveAttribute('data-status', 'ACTIVE');
 });
+
+test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında ve sayfada', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const t = messages('tr');
+  const tListing = messages('tr', 'listing');
+  await registerAndLogin(page, WEB.TR, 'tr', {
+    email: uniqueEmail('e2e-arac-tr'),
+    password: PASSWORD,
+    displayName: 'Murat',
+  });
+  const subscriber = `535${randomDigits(7)}`;
+  await verifyPhone(page, 'tr', `0${subscriber}`, `+90${subscriber}`);
+
+  await page.getByTestId('nav-post-listing').click();
+  const levels = page.getByTestId('category-level');
+  await levels.getByRole('button', { name: 'Vasıta', exact: true }).click();
+  await levels.getByRole('button', { name: 'Otomobil', exact: true }).click();
+  await expect(page.getByTestId('chosen-category')).toContainText('Vasıta › Otomobil');
+
+  const title = `Sahibinden temiz Renault Clio ${randomDigits(4)}`;
+  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+  await page
+    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+    .fill('Bakımları yetkili serviste yapıldı, değişen parça yok. Takas düşünmüyorum.');
+
+  // Model listesi markaya bağlı: marka seçilmeden model seçenekleri gelmez.
+  const model = page.getByLabel('Model', { exact: true });
+  await expect(model.locator('option', { hasText: 'Clio' })).toHaveCount(0);
+  await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
+  await expect(model.locator('option', { hasText: 'Clio' })).toHaveCount(1);
+  await expect(model.locator('option', { hasText: 'Golf' })).toHaveCount(0);
+  await model.selectOption({ label: 'Clio' });
+
+  // Yıl aralık dışı: istemci uyarır.
+  await page.getByLabel('Yıl', { exact: true }).fill('1900');
+  await page.getByLabel('Kilometre', { exact: true }).fill('84.500');
+  await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });
+  await page.getByLabel('Vites', { exact: true }).selectOption({ label: 'Manuel' });
+  await page.getByTestId('step-next').click();
+  await expect(page).not.toHaveURL(/step=photos/);
+  await page.getByLabel('Yıl', { exact: true }).fill('2019');
+  await page.getByTestId('step-next').click();
+
+  await expect(page).toHaveURL(/step=photos/);
+  await page
+    .getByTestId('photo-input')
+    .setInputFiles({ name: 'clio.png', mimeType: 'image/png', buffer: blockPng() });
+  await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
+    timeout: 30_000,
+  });
+  await page.getByTestId('step-next').click();
+
+  await expect(page).toHaveURL(/step=price/);
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('925.000');
+  await page.getByTestId('step-next').click();
+
+  await expect(page).toHaveURL(/step=location/);
+  await page.getByLabel(t('wizard.location.levels.TR.1'), { exact: true }).selectOption({
+    label: 'İstanbul',
+  });
+  const district = page.getByLabel(t('wizard.location.levels.TR.2'), { exact: true });
+  await expect(district.locator('option', { hasText: 'Kadıköy' })).toHaveCount(1);
+  await district.selectOption({ label: 'Kadıköy' });
+  await page.getByTestId('step-next').click();
+
+  await expect(page).toHaveURL(/step=delivery/);
+  await page.getByLabel(tListing('delivery.PICKUP'), { exact: true }).check();
+  await page.getByTestId('step-next').click();
+
+  await expect(page).toHaveURL(/step=preview/);
+  await expect(page.getByTestId('preview-price')).toContainText('925.000');
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('published-notice')).toHaveText(t('myListings.published.active'));
+
+  // İlan sayfası: araç alanları seçenek etiketleriyle görünür.
+  await page.getByTestId('my-listings').getByRole('link', { name: title }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  for (const value of ['Renault', 'Clio', 'Dizel', 'Manuel', '2019']) {
+    await expect(page.getByText(value, { exact: true }).first()).toBeVisible();
+  }
+});

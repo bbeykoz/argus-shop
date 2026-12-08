@@ -171,5 +171,132 @@
     "unit": "Birim: {unit}",
     "yesNo": "Evet / Hayır",
     "choices": "Seçin ({count, plural, other {# seçenek}})"
+  },
+  "moderation": {
+    "title": "İnceleme kuyruğu",
+    "body": "Yayından önce incelenmesi gereken ilanlar. İşaretli ilanlar önce gelir.",
+    "filterLabel": "Süzgeç",
+    "filters": {
+      "all": "Tümü",
+      "flagged": "İşaretli",
+      "clean": "İşaretsiz"
+    },
+    "empty": "İncelenecek ilan yok.",
+    "next": "Sonraki sayfa",
+    "updatedAt": "Son değişiklik: {date}",
+    "flagCount": "{count, plural, =0 {işaret yok} other {# işaret}}",
+    "flagCodes": {
+      "CONTACT_LINK": "Fotoğrafta iletişim bilgisi",
+      "DUPLICATE": "Başka ilanla aynı fotoğraf",
+      "REPORTS": "Şikâyet eşiği aşıldı"
+    },
+    "detail": {
+      "back": "Kuyruğa dön",
+      "status": "Durum",
+      "price": "Fiyat",
+      "noPrice": "Fiyat yok",
+      "category": "Kategori",
+      "location": "Konum",
+      "seller": "Satıcı",
+      "trust": "Güven puanı: {score}",
+      "description": "Açıklama",
+      "attributes": "Özellikler",
+      "photos": "Fotoğraflar",
+      "noPhotos": "Fotoğraf yok.",
+      "photoFailed": "İşlenemedi",
+      "photoProcessing": "İşleniyor",
+      "removePhoto": "Kaldır",
+      "flags": "İşaretler",
+      "noFlags": "İşaret yok.",
+      "field": "Alan: {field}",
+      "related": "Aynı fotoğraflı ilan",
+      "open": "Açık",
+      "resolutions": {
+        "APPROVED": "Uygun bulundu",
+        "REJECTED": "Reddedildi"
+      },
+      "history": "Geçmiş",
+      "noHistory": "Kayıt yok.",
+      "actors": {
+        "seller": "Satıcı",
+        "staff": "Personel",
+        "system": "Sistem"
+      },
+      "publicPage": "Sitede aç"
+    },
+    "decision": {
+      "title": "Karar",
+      "approve": "Onayla ve yayınla",
+      "approved": "İlan onaylandı.",
+      "reject": "Reddet",
+      "code": "Ret nedeni",
+      "note": "Satıcıya not",
+      "noteHint": "\"Diğer\" seçilirse zorunlu. Satıcı bu notu görür.",
+      "rejected": "İlan reddedildi.",
+      "none": "Bu ilan şu durumda karar beklemiyor."
+    }
+  },
+  "reports": {
+    "title": "Şikâyetler",
+    "body": "Açık şikâyeti olan ilanlar; en çok şikâyet alan önce gelir.",
+    "empty": "Açık şikâyet yok.",
+    "count": "{count, plural, other {# açık şikâyet}}",
+    "lastAt": "Son şikâyet: {date}",
+    "next": "Sonraki sayfa",
+    "previous": "Önceki sayfa",
+    "review": "İncele",
+    "section": "Şikâyetler",
+    "none": "Bu ilan için şikâyet yok.",
+    "statuses": {
+      "OPEN": "Açık",
+      "ACTIONED": "İşlem yapıldı",
+      "DISMISSED": "Uygun bulundu"
+    },
+    "dismiss": "İlan uygun: şikâyetleri kapat",
+    "dismissHint": "İlan yayında kalır, açık şikâyetler kapanır.",
+    "action": "İşlem yapıldı olarak kapat",
+    "actionHint": "İlanı başka yolla düzelttiyseniz kullanın (ör. fotoğraf kaldırdınız). İlanı reddetmek şikâyetleri zaten kapatır.",
+    "resolved": "{count, plural, other {# şikâyet kapatıldı.}}"
+  },
+  "rules": {
+    "title": "Moderasyon kuralları",
+    "body": "İlan metninde ve fotoğraftaki yazıda aranan kelimeler. \"Engelle\" ilanın gönderilmesini durdurur, \"İncelemeye al\" ilanı kuyruğa düşürür.",
+    "term": "Kelime",
+    "termHint": "Kelime veya kelime grubu. Büyük/küçük harf ve aksanlardan bağımsız aranır.",
+    "locale": "Dil",
+    "allLocales": "Tüm diller",
+    "wholeWord": "Yalnızca tam kelime",
+    "action": "İşlem",
+    "actions": {
+      "BLOCK": "Engelle",
+      "REVIEW": "İncelemeye al"
+    },
+    "reason": "Neden",
+    "active": "Etkin",
+    "inactive": "Kapalı",
+    "state": "Durum",
+    "any": "Tümü",
+    "search": "Ara",
+    "filter": "Süz",
+    "empty": "Kural bulunamadı.",
+    "next": "Sonraki sayfa",
+    "new": "Yeni kural",
+    "create": "Kuralı ekle",
+    "created": "Kural eklendi.",
+    "edit": "Düzenle",
+    "save": "Kaydet",
+    "saved": "Değişiklikler kaydedildi.",
+    "delete": "Sil",
+    "deleted": "Kural silindi.",
+    "test": {
+      "title": "Metni dene",
+      "body": "Kuralları bir metin üzerinde dener. Metin kaydedilmez.",
+      "text": "Metin",
+      "locale": "Metnin dili",
+      "submit": "Dene",
+      "clean": "Eşleşme yok.",
+      "contacts": "İletişim bilgisi bulundu: {kinds}",
+      "matches": "Eşleşen kurallar"
+    }
   }
 }
