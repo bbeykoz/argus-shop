@@ -17,6 +17,7 @@ import { InfraModule } from './infra/infra.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { KycModule } from './kyc/kyc.module.js';
@@ -100,6 +101,7 @@ export class AppModule implements NestModule {
         FavoritesModule,
         SavedSearchesModule,
         ReportsModule,
+        RealtimeModule,
         MessagingModule,
       ],
       controllers: [HelloController],

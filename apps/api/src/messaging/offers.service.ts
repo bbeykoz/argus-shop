@@ -78,19 +78,20 @@ export class OffersService {
             expiresAt: new Date(now.getTime() + config.messaging.offerHours * 3_600_000),
           },
         });
-        await this.conversations.append(
+        const message = await this.conversations.append(
           located,
           { kind: 'OFFER', side: located.side, offerId: created.id },
           tx,
         );
-        return created;
+        return { created, message };
       })
       .catch((error: unknown) => {
         // Aynı anda iki teklif: kısmi benzersiz dizin ikinciyi keser.
         if ((error as { code?: unknown } | null)?.code === 'P2002') throw conflict('offerPending');
         throw error;
       });
-    return offerView(located, offer, now);
+    this.conversations.publishMessage(located, { ...offer.message, offer: offer.created });
+    return offerView(located, offer.created, now);
   }
 
   /** Bekleyen teklifi kabul: yalnızca alıcı taraf (teklifi yapmayan), ilan yayındayken. */
@@ -119,7 +120,7 @@ export class OffersService {
     if (status !== 'REJECTED') await this.conversations.assertCanSend(auth);
     if (status === 'ACCEPTED') await this.conversations.assertNotBlocked(located);
     const db = this.databases.db(located.market);
-    const updated = await db.$transaction(async (tx) => {
+    const { updated, message } = await db.$transaction(async (tx) => {
       const pending = await this.pending(tx, located, now);
       if (pending?.id !== offer.id) throw conflict('offerClosed');
       if (status === 'ACCEPTED') {
@@ -133,7 +134,7 @@ export class OffersService {
         where: { id: offer.id },
         data: { status, respondedAt: now },
       });
-      await this.conversations.append(
+      const appended = await this.conversations.append(
         located,
         {
           kind: 'SYSTEM',
@@ -143,8 +144,9 @@ export class OffersService {
         },
         tx,
       );
-      return row;
+      return { updated: row, message: appended };
     });
+    this.conversations.publishMessage(located, { ...message, offer: updated });
     return {
       offer: offerView(located, updated, now),
       // Alıcı kabul ettiyse veya satıcı alıcının teklifini kabul ettiyse alıcı ödemeye gider.

@@ -1,5 +1,13 @@
 import { getMarketConfig, type MessageWarning } from '@argus/config';
-import { decodeId, encodeId, MARKETS, type Locale, type Market } from '@argus/types';
+import {
+  decodeId,
+  encodeId,
+  MARKETS,
+  SERVER_EVENTS,
+  type Locale,
+  type Market,
+  type ReadEvent,
+} from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
@@ -7,6 +15,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { normalizeText } from '../listings/listing-rules.js';
 import { ListingsService } from '../listings/listings.service.js';
+import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import { BlocksService } from './blocks.service.js';
 import {
   conversationNotFound,
@@ -28,7 +37,7 @@ export const PREVIEW_MAX = 140;
 
 type Tx = Prisma.TransactionClient;
 type ConversationRow = Prisma.ConversationGetPayload<object>;
-type MessageRow = Prisma.MessageGetPayload<{ include: { offer: true } }>;
+export type MessageRow = Prisma.MessageGetPayload<{ include: { offer: true } }>;
 
 export interface MessageInput {
   readonly kind: 'TEXT' | 'OFFER' | 'SYSTEM' | 'PHOTO';
@@ -65,6 +74,7 @@ export class ConversationsService {
     private readonly listings: ListingsService,
     private readonly blocks: BlocksService,
     private readonly fraud: MessagingFraudService,
+    private readonly realtime: RealtimePublisher,
   ) {}
 
   // --- Erişim ---------------------------------------------------------------------------------
@@ -176,6 +186,21 @@ export class ConversationsService {
     return this.messageView(located, { ...message, offer: null });
   }
 
+  /**
+   * Yeni iletiyi iki tarafın bütün bağlantılarına duyurur (ADR-0026). İşlem kaydedildikten sonra
+   * çağrılır. Görünüm her tarafın kendi bakışıyladır (`fromMe`).
+   */
+  publishMessage(located: Pick<Located, 'market' | 'conversation'>, row: MessageRow): void {
+    const conversationId = encodeId(located.market, located.conversation.id);
+    for (const side of ['SELLER', 'BUYER'] as const) {
+      const party = partyOf(located.market, located.conversation, side);
+      this.realtime.toUser(encodeId(party.market, party.userId), SERVER_EVENTS.message, {
+        conversationId,
+        message: this.messageView({ market: located.market, side }, row),
+      });
+    }
+  }
+
   /** Metin iletisi: dolandırıcılık taraması, uyarılar iletiyle saklanır; ihlal sayılır. */
   private async appendText(auth: AuthUser, located: Located, body: string) {
     const warnings = this.fraud.scan(body);
@@ -191,6 +216,7 @@ export class ConversationsService {
       message.id,
       warnings,
     );
+    this.publishMessage(located, { ...message, offer: null });
     return message;
   }
 
@@ -299,16 +325,21 @@ export class ConversationsService {
     };
   }
 
-  /** Karşı tarafın iletilerini okundu sayar (okundu bilgisi). */
-  async read(auth: AuthUser, publicId: string): Promise<void> {
+  /** Karşı tarafın iletilerini okundu sayar; okundu bilgisi iki tarafa da duyurulur. */
+  async read(auth: AuthUser, publicId: string, now = new Date()): Promise<void> {
     const located = await this.locate(auth, publicId);
     await this.databases.db(located.market).conversation.update({
       where: { id: located.conversation.id },
-      data:
-        located.side === 'SELLER'
-          ? { sellerLastReadAt: new Date() }
-          : { buyerLastReadAt: new Date() },
+      data: located.side === 'SELLER' ? { sellerLastReadAt: now } : { buyerLastReadAt: now },
     });
+    const them = partyOf(located.market, located.conversation, otherSide(located.side));
+    const event = (by: ReadEvent['by']): ReadEvent => ({
+      conversationId: encodeId(located.market, located.conversation.id),
+      by,
+      at: now.toISOString(),
+    });
+    this.realtime.toUser(encodeId(them.market, them.userId), SERVER_EVENTS.read, event('them'));
+    this.realtime.toUser(auth.publicId, SERVER_EVENTS.read, event('me'));
   }
 
   /** Tek sohbetin başlığı: ilan, karşı taraf, engel durumu. */

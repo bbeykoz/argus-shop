@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 import { RedisService } from '../infra/redis.service.js';
+import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 
 const PREFIX = 'sess:revoked:';
 
@@ -18,10 +19,13 @@ export class SessionRevocationService {
   constructor(
     private readonly redis: RedisService,
     @Inject(ENV) private readonly env: Env,
+    private readonly realtime: RealtimePublisher,
   ) {}
 
   async revoke(sessionIds: readonly string[]): Promise<void> {
     if (sessionIds.length === 0) return;
+    // Gerçek zamanlı bağlantılar bilet anında doğrulanır; iptalde hemen kesilir (ADR-0026).
+    this.realtime.disconnectSessions(sessionIds);
     try {
       const client = await this.redis.ready();
       const pipeline = client.pipeline();
