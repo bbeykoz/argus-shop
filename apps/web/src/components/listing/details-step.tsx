@@ -12,7 +12,7 @@ import { Card, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from '../../i18n/navigation';
-import type { FormState } from '../../lib/form-state';
+import type { FormState } from '@argus/bff';
 import type { CategorySchema, OptionView, OwnListing } from '../../lib/listing-api';
 import {
   attributeFormValues,

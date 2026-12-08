@@ -4,7 +4,7 @@ import type { Locale } from '@argus/types';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
-import { raw, text, type FormState } from '../../lib/form-state';
+import { raw, text, type FormState } from '@argus/bff';
 import { api } from '../api';
 import { failure, refreshPages, success } from '../form';
 import { clearSession, currentUser } from '../session';

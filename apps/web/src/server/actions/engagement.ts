@@ -4,7 +4,7 @@ import type { Currency, Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
 import { parseBrowseParams } from '../../lib/browse';
-import { text, type FormState } from '../../lib/form-state';
+import { text, type FormState } from '@argus/bff';
 import { isUuid } from '../../lib/listing-api';
 import { api } from '../api';
 import { failure, success } from '../form';

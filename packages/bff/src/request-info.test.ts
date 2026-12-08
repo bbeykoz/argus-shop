@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clientIp, needsRefresh, tokenExpiry } from './request-info';
+import { clientIp, needsRefresh, tokenExpiry } from './request-info.js';
 
 const headers = (value?: string) => ({
   get: (name: string) => (name === 'x-forwarded-for' ? (value ?? null) : null),

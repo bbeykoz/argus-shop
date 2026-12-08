@@ -157,8 +157,10 @@ services:
       S3_PUBLIC_ENDPOINT: http://s3.localhost:9000
       # İstemci IP'si yalnızca konteyner ağındaki vekilden (web) okunur (ADR-0009).
       TRUST_PROXY: uniquelocal
-      # Yerelde tüm tarayıcı ve E2E istekleri tek IP'den gelir; üretim varsayılanı 10/dk.
+      # Yerelde tüm tarayıcı ve E2E istekleri tek IP'den gelir (web ve panel aynı ağ geçidi).
+      # Üretim varsayılanları: giriş 10/dk, genel 120/dk.
       AUTH_THROTTLE_LIMIT: ${AUTH_THROTTLE_LIMIT:-100}
+      THROTTLE_LIMIT: ${THROTTLE_LIMIT:-1200}
       APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Aşağıdaki varsayılan anahtarlar YALNIZCA yerel geliştirme içindir ve herkese açıktır.
@@ -210,10 +212,18 @@ services:
 
   admin:
     build: { context: ., dockerfile: infra/docker/next.Dockerfile, args: { APP: admin } }
-    # Yetkilendirme Faz 8'de gelene kadar yalnızca yerel erişim.
+    depends_on:
+      api: { condition: service_healthy }
+    # Personel girişi 2FA zorunlu (ADR-0017). Üretimde ayrı alt alan adı; yerelde yalnızca
+    # bu makineden erişim.
     ports: ['127.0.0.1:3001:3000']
     environment:
+      <<: *app-env
       PORT: '3000'
+      API_INTERNAL_URL: http://api:4000
+      APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
+      APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
+      COOKIE_SECURE: 'false'
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
       interval: 10s

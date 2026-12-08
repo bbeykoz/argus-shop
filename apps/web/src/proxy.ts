@@ -1,3 +1,4 @@
+import { clientIp, needsRefresh, refreshTokens } from '@argus/bff';
 import { getMarketConfig } from '@argus/config';
 import { MARKETS, type Market } from '@argus/types';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -5,8 +6,6 @@ import createMiddleware from 'next-intl/middleware';
 import { serverEnv } from './env';
 import { routing } from './i18n/routing';
 import { resolveRequestMarket } from './lib/market';
-import { refreshTokens } from './lib/refresh';
-import { clientIp, needsRefresh } from './lib/request-info';
 import { clearedSessionCookies, cookieNames, sessionCookies } from './lib/session-cookies';
 
 /**

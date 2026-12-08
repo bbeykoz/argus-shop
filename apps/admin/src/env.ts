@@ -1,0 +1,51 @@
+import { marketSchema, type Market } from '@argus/types';
+import { z } from 'zod';
+
+const serverEnvSchema = z.object({
+  /** Yönetim panelinin API'ye eriştiği iç adres (BFF; tarayıcı API'ye doğrudan gitmez). */
+  API_INTERNAL_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
+  /**
+   * Girişte e-postanın önce aranacağı market. Giriş her iki marketin veritabanına bakar
+   * (ADR-0005); bu yalnızca sıradır.
+   */
+  DEFAULT_MARKET: marketSchema.default('TR'),
+  /** Oturum çerezleri yalnızca HTTPS'te (`__Host-` önekiyle). Üretimde zorunlu. */
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  /** Önümüzdeki güvenilen vekil sayısı (bkz. web, ADR-0009). */
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /** Sitenin market başına kök adresi: ilan bağlantıları ve 2FA ayar sayfası. */
+  APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }).default('http://tr.localhost:3000'),
+  APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+});
+
+export interface ServerEnv {
+  readonly apiUrl: string;
+  readonly defaultMarket: Market;
+  readonly cookieSecure: boolean;
+  readonly trustedProxyHops: number;
+  readonly siteUrls: Readonly<Record<Market, string>>;
+}
+
+let cached: ServerEnv | undefined;
+
+/** Sunucu ortam değişkenlerini ilk kullanımda doğrular ve önbelleğe alır. */
+export function serverEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
+  if (cached && source === process.env) return cached;
+  const parsed = serverEnvSchema.parse(source);
+  const env = {
+    apiUrl: parsed.API_INTERNAL_URL.replace(/\/$/, ''),
+    defaultMarket: parsed.DEFAULT_MARKET,
+    cookieSecure:
+      parsed.COOKIE_SECURE === undefined
+        ? parsed.NODE_ENV === 'production'
+        : parsed.COOKIE_SECURE === 'true',
+    trustedProxyHops: parsed.TRUSTED_PROXY_HOPS,
+    siteUrls: {
+      TR: parsed.APP_BASE_URL_TR.replace(/\/$/, ''),
+      BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
+    },
+  };
+  if (source === process.env) cached = env;
+  return env;
+}

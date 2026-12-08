@@ -5,7 +5,7 @@ import { Alert, Button, buttonVariants, Card } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Link, useRouter } from '../../i18n/navigation';
-import type { FormState } from '../../lib/form-state';
+import type { FormState } from '@argus/bff';
 import { stepForField, type WizardStep } from '../../lib/listing-wizard';
 import { publishListingAction, type ListingResult } from '../../server/actions/listings';
 import type { StepContext } from './step-nav';

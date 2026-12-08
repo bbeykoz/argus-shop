@@ -9,27 +9,32 @@
     "build": "next build",
     "start": "next start --port 3001",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run --coverage"
   },
   "dependencies": {
+    "@argus/bff": "workspace:*",
     "@argus/config": "workspace:*",
     "@argus/i18n": "workspace:*",
     "@argus/types": "workspace:*",
+    "@argus/ui": "workspace:*",
     "next": "16.5.0",
     "next-intl": "^4.16.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "@argus/ui": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@argus/eslint-config": "workspace:*",
+    "@next/eslint-plugin-next": "16.5.0",
     "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^24.10.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
-    "@next/eslint-plugin-next": "16.5.0",
     "tailwindcss": "4.3.5",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

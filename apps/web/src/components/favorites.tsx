@@ -3,7 +3,7 @@
 import { Button, Label, Select } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState, useTransition } from 'react';
-import { IDLE, type FormState } from '../lib/form-state';
+import { IDLE, type FormState } from '@argus/bff';
 import type { FavoriteList } from '../lib/listing-api';
 import {
   createFavoriteListAction,

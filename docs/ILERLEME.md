@@ -362,10 +362,61 @@ Proje sahibinin kararları (07.12.2026):
   - favorilerde bildirimi kapatma ve çıkarma;
   - kategori sayfasında sıralama ve aramayı kaydetme, kayıtlı aramadan geri dönüş.
 
+### 2f-1 — yapılanlar (yönetim paneli oturumu ve katalog ekranları, ADR-0017)
+
+- **Ortak BFF paketi `@argus/bff`:** oturum çerezleri, token yenileme, istemci IP'si, form
+  durumu. Web bu pakete taşındı; davranış değişmedi.
+- **`/v1/me`** artık `staffRoles` ve `staffMarkets` döndürüyor. Etkin olmayan hesapta ikisi boş
+  dizi.
+- **Panel girişi:**
+  - e-posta ve şifre, sonra TOTP veya yedek kod;
+  - 2FA kapalı hesabın oturumu hemen kapatılır, sitedeki Güvenlik sayfasının bağlantısı
+    gösterilir;
+  - personel olmayan hesaba çerez yazılmaz;
+  - ayrı çerezler (`argus_admin_*`, `SameSite=Strict`), oturum yenileme proxy'de.
+- **Panel iskeleti:**
+  - adres `/<dil>/<market>/<bölüm>`;
+  - market seçici yalnızca yönetilen marketleri gösterir;
+  - menü role göre çizilir;
+  - "erişim yok" sayfası, dil seçici, çıkış.
+- **Katalog (CATALOG_ADMIN):**
+  - kategori ağacı ve yeni kategori formu;
+  - kategori düzenleme: üç dilde ad ve adres parçası, taşıma, ilan tipi, görünürlük;
+  - alanlar (üst kategoriden gelenler işaretli) ve yeni alan formu;
+  - form önizlemesi; diğer markete kopyalama; arşivleme (onaylı);
+  - alan sayfası: bilgiler, seçenek ekleme, düzenleme, arşivleme, üst seçeneğe göre süzme, CSV
+    içe aktarma.
+- **Compose:** admin servisi API'ye bağlandı (`API_INTERNAL_URL`, site adresleri). Yalnızca
+  `127.0.0.1:3001`.
+- **Çeviri:** yeni `admin` ad alanı, üç dilde yaklaşık 150 anahtar. Eski `common.admin`
+  kaldırıldı.
+- **Marka terimi birleştirildi:** BG "Сигурно плащане", EN "Safe Pay".
+
+### 2f-1 — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil.
+- Birim testleri:
+  - API 482 (kapsam satır %97,1);
+  - web 31 (%98,8; oturum testleri pakete taşındı);
+  - panel 13 (%98,7);
+  - `@argus/bff` 17 (%100).
+- API entegrasyon 72/72. `/v1/me` personel alanları moderatör oturumuyla sınanıyor.
+- Playwright 11/11. Yeni senaryolar:
+  - 2FA kapalı hesap panele giremez, Güvenlik sayfası bağlantısı gösterilir;
+  - siteden kayıt, telefon ve 2FA; komutla CATALOG_ADMIN rolü; panelde şifre ve TOTP;
+  - yetkisiz market "erişim yok" gösterir;
+  - yeni ana kategori (üç dilde ad);
+  - zorunlu tekli seçim alanı: bir seçenek elle, bir seçenek CSV ile;
+  - isteğe bağlı sayı alanı (aralık, birim); form önizlemesi;
+  - aynı kullanıcı web sihirbazında yeni kategoriyi seçer: alanlar şemadan gelir, birim
+    görünür; fotoğraf, fiyat, konum, teslimat; ilan yayında ve alan değeri ilan sayfasında.
+- Yerel compose'ta genel istek sınırı 1200/dk'ya çıkarıldı. Bütün E2E istekleri tek IP'den
+  geldiği için 120/dk aşılıyor, `/v1/me` 429 dönüyordu. Üretim varsayılanı değişmedi.
+
 ### Açık kalan işler (Faz 2)
 
-- 2f: yönetim paneli (kategori/alan düzenleyici, moderasyon ve şikâyet kuyruğu arayüzü), uçtan uca
-  kabul testi.
+- 2f-2: moderasyon ve şikâyet kuyruğu ekranları, moderasyon kuralları ekranı, araç ilanı uçtan
+  uca testi; Faz 2 kapanışı.
 - **Yasaklı listenin hukuki incelemesi** (TR ve BG avukatı). Liste yönetimden değiştirilebilir.
 - HEIC → JPEG dönüşümü mobilde Faz 9'da (web 2e-1'de tamam).
 - `heic-to` (LGPL-3.0) için üçüncü taraf lisansları sayfası yayından önce eklenmeli.
@@ -374,7 +425,6 @@ Proje sahibinin kararları (07.12.2026):
 - Dil bazlı site haritaları Faz 3'te; ilan ve kategori adresleri hazır.
 - Girişsiz DSA bildirimi ve şikâyet sonucunun bildirene iletilmesi Faz 7'de.
 - `SOLD` geçişi şimdilik satıcının beyanı; Faz 5'te Güvenli Öde siparişinden de tetiklenecek.
-- `/v1/me` personel rollerini döndürmüyor; yönetim uygulaması (2f) için eklenecek.
 - Oyun hesabı kategorisi (`digital.gameAccount`) kapalı geliyor. Oyun şirketlerinin kullanım
   koşulları hukukçuyla netleşince açılacak (CLAUDE.md Bölüm 4).
 
@@ -417,9 +467,13 @@ Proje sahibinin kararları (07.12.2026):
 - **Fiyat özeti e-postası süreç içi gönderimle gidiyor** (MailService, Faz 4'te outbox).
   Bildirilen fiyat önce kaydedildiği için çökme anında o günkü e-posta kaybolabilir ama tekrar
   gitmez.
-- **BG ana sayfa başlığında "Безопасно плащане", diğer metinlerde "Сигурно плащане"** (1e'den
-  kalma). EN'de de "Secure Pay" (3 yer) ile "Safe Pay" (11 yer) karışık. Marka terimi tek
-  biçime getirilmeli.
+- **Panel form önizlemesi web sihirbazının bileşenini kullanmıyor** (ADR-0017). İki uygulama
+  ayrı; kural değişirse (ör. yeni alan tipi) önizleme de güncellenmeli.
+- **`/v1/me` 429 veya 503 dönerse web ve panel kullanıcıyı giriş sayfasına gönderiyor**
+  (`currentUser` her hatada `null`). Oturum geçerli olduğu hâlde çıkış yapılmış görünür. Hata
+  sayfası ile oturumsuzluk ayrılmalı.
+- **Panelde bir alanın birimi veya açıklaması boşaltılamıyor** (API en az 1 karakter istiyor).
+  Değiştirilebilir ama silinemez.
 - **Benzer ilanlarda ve kategori sayfasında kullanıcının kendi ilanının kalbi görünüyor**
   (kart satıcı kimliği taşımıyor). Basınca API reddeder ve kalp geri döner.
 - **İlanlarım'daki geçiş kuralları web'de tekrar yazıldı** (`lib/listing-actions.ts`: yenileme

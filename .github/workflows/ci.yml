@@ -130,7 +130,7 @@ jobs:
       - name: Web ana sayfa (TR ve BG, çevrilmiş yollar)
         run: |
           curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Güvenli Öde'
-          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep -q 'Безопасно плащане'
+          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep -q 'Сигурно плащане'
           curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr/kayit | grep -q 'Üye ol'
           curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg/registratsiya | grep -q 'Регистрация'
           curl -fsS http://localhost:3001/health

@@ -3,7 +3,7 @@
 import { Alert, Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { IDLE, type FormState } from '../lib/form-state';
+import { IDLE, type FormState } from '@argus/bff';
 import {
   sendPasswordResetAction,
   totpDisableAction,

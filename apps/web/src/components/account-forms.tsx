@@ -4,7 +4,7 @@ import { LOCALES, type Locale } from '@argus/types';
 import { Avatar, Button, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { IDLE, type FormState } from '../lib/form-state';
+import { IDLE, type FormState } from '@argus/bff';
 import { LIMITS } from '../lib/limits';
 import {
   removeAvatarAction,

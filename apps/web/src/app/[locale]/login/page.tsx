@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { LoginForm, MfaForm } from '../../../components/auth-forms';
 import { AuthShell } from '../../../components/page-shell';
 import { getPathname } from '../../../i18n/navigation';
-import { safeNext } from '../../../lib/form-state';
+import { safeNext } from '@argus/bff';
 import { pageContext } from '../../../server/context';
 import { currentUser, mfaChallenge } from '../../../server/session';
 

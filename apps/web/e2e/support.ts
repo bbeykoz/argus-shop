@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
@@ -7,6 +8,8 @@ export const WEB = {
   TR: process.env.E2E_WEB_TR ?? 'http://tr.localhost:3000',
   BG: process.env.E2E_WEB_BG ?? 'http://bg.localhost:3000',
 } as const;
+/** Yönetim paneli (tek alan adı; market adreste: /tr/bg/catalog). */
+export const ADMIN = process.env.E2E_ADMIN ?? 'http://localhost:3001';
 const MAILPIT = process.env.E2E_MAILPIT ?? 'http://localhost:8025';
 
 type Messages = Record<string, unknown>;
@@ -126,6 +129,46 @@ export function totp(secretBase32: string, now = Date.now()): string {
   const offset = (hmac[hmac.length - 1] ?? 0) & 0xf;
   const value = hmac.readUInt32BE(offset) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, '0');
+}
+
+/**
+ * Sitedeki Güvenlik sayfasından 2FA'yı açar; TOTP sırrını döner. Hesabım sayfasından başlar.
+ */
+export async function enableTwoFactor(page: Page, locale: 'tr' | 'bg'): Promise<string> {
+  const t = messages(locale);
+  await accountNav(page, locale, 'security').click();
+  await page.getByRole('button', { name: t('security.start') }).click();
+  const secret = (await page.getByTestId('totp-secret').textContent())?.trim() ?? '';
+  await page.getByLabel(t('security.code'), { exact: true }).fill(totp(secret));
+  await page.getByRole('button', { name: t('security.enable') }).click();
+  await expect(page.getByTestId('recovery-codes').getByRole('listitem').first()).toBeVisible();
+  return secret;
+}
+
+/**
+ * Personel rolü verir: API konteynerindeki yönetim komutuyla (ADR-0010). Compose yığını bu
+ * makinede çalışıyor olmalı (yerelde ve CI'da öyle).
+ */
+export function grantRole(email: string, role: string, markets: string): void {
+  execFileSync(
+    'docker',
+    [
+      'compose',
+      'exec',
+      '-T',
+      'api',
+      'node',
+      'dist/cli.js',
+      'grant-role',
+      '--email',
+      email,
+      '--role',
+      role,
+      '--markets',
+      markets,
+    ],
+    { cwd: new URL('../../../', import.meta.url).pathname, stdio: 'pipe' },
+  );
 }
 
 /** Hesap sayfasının yan menüsü (başlıktaki "Hesabım" bağlantısıyla karışmasın). */

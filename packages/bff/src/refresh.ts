@@ -1,4 +1,4 @@
-import type { TokenPair } from './session-cookies';
+import type { TokenPair } from './session-cookies.js';
 
 const DEDUPE_MS = 10_000;
 /** `invalid`: token geçersiz (oturumu kapat). `unavailable`: API'ye ulaşılamadı (çerezleri koru). */

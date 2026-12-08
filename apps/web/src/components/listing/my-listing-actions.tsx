@@ -4,7 +4,7 @@ import { Button, buttonVariants } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { Link } from '../../i18n/navigation';
-import { IDLE } from '../../lib/form-state';
+import { IDLE } from '@argus/bff';
 import type { ListingAction } from '../../lib/listing-actions';
 import { listingTransitionAction, type TransitionName } from '../../server/actions/listings';
 
