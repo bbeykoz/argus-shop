@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname, Link } from '../i18n/navigation';
 import type { Theme } from '../lib/theme';
 import { logoutAction } from '../server/actions/auth';
+import { loadUnread } from '../server/messaging';
 import { currentUser } from '../server/session';
 import { LocaleSelect } from './locale-select';
 import { ThemeSelect } from './theme-select';
@@ -11,6 +12,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const t = await getTranslations('web.nav');
   const tCommon = await getTranslations('common');
   const me = await currentUser();
+  const unread = me ? await loadUnread() : 0;
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
     <header className="border-b border-border bg-card">
@@ -52,6 +54,22 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           <ThemeSelect initial={theme} />
           {me ? (
             <>
+              <Link
+                href="/messages"
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                data-testid="nav-messages"
+              >
+                <span>{t('messages')}</span>
+                {unread > 0 ? (
+                  <span
+                    className="rounded-full bg-danger px-1.5 text-xs font-bold text-white"
+                    data-testid="nav-unread"
+                  >
+                    <span aria-hidden>{unread}</span>
+                    <span className="sr-only">{t('unread', { count: unread })}</span>
+                  </span>
+                ) : null}
+              </Link>
               <Link
                 href="/account"
                 className={buttonVariants({ variant: 'ghost', size: 'sm' })}

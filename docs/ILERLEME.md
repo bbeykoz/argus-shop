@@ -30,8 +30,8 @@ Proje sahibinin kararları (08.12.2026):
 | ---- | ---------------------------------------------------------------------------------------------- | ----- |
 | 4a   | API: sohbet, mesaj, teklif, engelleme, mesaj şikâyeti; pazarlar arası katılımcı                | Tamam |
 | 4b   | Dolandırıcılık tespiti (IBAN, telefon, e-posta, WhatsApp/Telegram, ödeme linki), kısıtlama     | Tamam |
-| 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           |       | Tamam |
-| 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti |       |
+| 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           | Tamam |
+| 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti | Tamam |
 | 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         |       |
 | 4f   | Yönetim: mesaj şikâyeti kuyruğu; E2E (< 1 sn, IBAN uyarısı, teklif → ödeme), kapanış           |       |
 
@@ -61,6 +61,41 @@ Proje sahibinin kararları (08.12.2026):
   - karşı teklif → kabul → ödeme sayfası (yalnızca alıcı);
   - engel iletiyi durdurur, kaldırılınca açılır; şikâyet bir kez.
 
+### 4d — yapılanlar (web mesajlaşma ve mesaj fotoğrafları, ADR-0027)
+
+- Sayfalar: gelen kutusu `/mesajlar`, sohbet `/mesajlar/[id]`, ödeme iskeleti `/odeme/[offerId]`
+  (bg `/saobshteniya`, `/plashtane`; en `/messages`, `/checkout`). Dış bağlantı ara sayfası
+  yerelleştirildi (`/dis-baglanti`, `/vanshna-vrazka`, `/external-link`).
+- Sohbet ekranı:
+  - gerçek zamanlı iletiler, yeniden bağlanınca kaçanlar REST'ten alınır; eski iletiler sayfalı;
+  - çevrimiçi / son görülme, yazıyor, "görüldü";
+  - role göre hazır cevaplar; Enter ile gönderme;
+  - teklif kartı (kabul, ret, karşı teklif, geri çekme); alıcı kabulde ödeme sayfasına gider;
+  - dolandırıcılık uyarı bandı; bağlantılar ara sayfadan açılır;
+  - engelleme ve şikâyet.
+- Ödeme sayfası iskeleti: ilan, satıcı, kilitli tutar. Güvenli Öde düğmesi Faz 5'e kadar kapalı.
+- Üst menüde okunmamış sayısı; ilan sayfasında "Satıcıya yaz".
+- Mesaj fotoğrafı (API):
+  - `POST /v1/conversations/:id/photos/uploads` ve `POST /v1/conversations/:id/photos`;
+  - 320 ve 1600 px WebP, EXIF silinir, filigran yok; özel anahtar, 15 dakikalık imzalı adres;
+  - OCR metni dolandırıcılık taramasından geçer.
+- Metinler `web.messages.*` ve `messaging.*` altında üç dilde.
+
+### 4d — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim 625, web 60 test.
+- Playwright `messaging.spec.ts` (compose yığını, BG satıcı ve alıcı): satıcıya yaz → okunmamış
+  rozeti → gelen kutusu → çevrimiçi → IBAN'lı ileti 1 sn içinde ve uyarı bandıyla → görüldü →
+  10,00 € teklif → kabul → ödeme sayfasında `10,00 €` ve kapalı ödeme düğmesi.
+- Ekran görüntüleri gözle denetlendi (gelen kutusu, sohbet, ödeme; Bulgarca).
+
+### 4d — teknik borç
+
+- Mesaj fotoğrafı işleme ve OCR istek içinde; yük artarsa BullMQ işine taşınmalı.
+- Sohbet silinince fotoğraf dosyaları depoda kalır; KVKK silme ve dışa aktarma ile 4f'de.
+- Engel durumu izleme başlangıcında okunur; izleme sırasında konan engel yeniden bağlanmaya
+  kadar çevrimiçi durumunu göstermeye devam edebilir.
+
 ### 4c — yapılanlar (gerçek zamanlı kanal, ADR-0026)
 
 - Socket.IO, API'nin HTTP sunucusunda çalışır.
@@ -78,7 +113,7 @@ Proje sahibinin kararları (08.12.2026):
   - örnek başına sayaç ve 90 sn ömürlü Redis anahtarı;
   - son bağlantı kapanınca bütün örneklere sorulur;
   - son görülme 30 gün tutulur.
-- Web: `realtimeTicketAction` (BFF) ve `REALTIME_PUBLIC_URL` ortam değişkeni. Arayüz 4d'de.
+- Web: `realtimeTicketAction` (BFF) ve `REALTIME_PUBLIC_URL` ortam değişkeni.
 
 ### 4c — doğrulama (08.12.2026)
 

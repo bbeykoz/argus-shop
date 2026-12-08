@@ -89,7 +89,16 @@ export class MessagingGateway implements OnApplicationBootstrap, OnApplicationSh
     const pub = new Redis(this.env.REDIS_URL, { maxRetriesPerRequest: null });
     const sub = pub.duplicate();
     for (const client of [pub, sub]) {
-      client.on('error', (error) => this.logger.warn(`Realtime Redis: ${String(error)}`));
+      // Redis yokken ioredis sürekli yeniden dener: kesinti başına tek uyarı.
+      let reported = false;
+      client.on('error', (error) => {
+        if (reported) return;
+        reported = true;
+        this.logger.warn(`Realtime Redis: ${String(error)}`);
+      });
+      client.on('ready', () => {
+        reported = false;
+      });
     }
     this.redisClients = [pub, sub];
     io.adapter(createAdapter(pub, sub));
@@ -105,7 +114,7 @@ export class MessagingGateway implements OnApplicationBootstrap, OnApplicationSh
     this.presence.start();
   }
 
-  async onApplicationShutdown(): Promise<void> {
+  onApplicationShutdown(): void {
     const io = this.io;
     if (!io) return;
     this.io = null;
@@ -113,7 +122,8 @@ export class MessagingGateway implements OnApplicationBootstrap, OnApplicationSh
     // HTTP sunucusunu Nest kapatır; burada yalnızca bağlantılar ve Redis.
     io.disconnectSockets(true);
     io.engine.close();
-    await Promise.all(this.redisClients.map((c) => c.quit().catch(() => undefined)));
+    // `quit` Redis erişilemezken bekler; kapanışta bağlantı hemen bırakılır.
+    for (const client of this.redisClients) client.disconnect();
   }
 
   /**

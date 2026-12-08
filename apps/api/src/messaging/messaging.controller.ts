@@ -25,6 +25,8 @@ import {
   startConversationSchema,
 } from './messaging.schemas.js';
 import { OffersService } from './offers.service.js';
+import { MessagePhotosService } from './message-photos.service.js';
+import { photoRegisterSchema, photoUploadSchema } from '../listings/listings.schemas.js';
 
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
@@ -38,6 +40,7 @@ export class ConversationsController {
     private readonly conversations: ConversationsService,
     private readonly offers: OffersService,
     private readonly reports: MessageReportsService,
+    private readonly photos: MessagePhotosService,
   ) {}
 
   @Get()
@@ -90,6 +93,28 @@ export class ConversationsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async read(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     await this.conversations.read(user, id);
+  }
+
+  /** Mesaj fotoğrafı için süreli, imzalı yükleme adresi. */
+  @Post(':id/photos/uploads')
+  @AuthThrottle()
+  photoUpload(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(photoUploadSchema)) body: z.output<typeof photoUploadSchema>,
+  ) {
+    return this.photos.createUpload(user, id, body.contentType, body.size);
+  }
+
+  /** Yüklenen fotoğrafı işler ve ileti olarak gönderir. */
+  @Post(':id/photos')
+  @AuthThrottle()
+  photo(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(photoRegisterSchema)) body: z.output<typeof photoRegisterSchema>,
+  ) {
+    return this.photos.send(user, id, body.key);
   }
 
   @Post(':id/offers')

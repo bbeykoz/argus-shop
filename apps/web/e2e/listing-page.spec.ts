@@ -1,59 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   accountNav,
   messages,
+  PASSWORD,
   randomDigits,
+  publishEpin,
   registerAndLogin,
   uniqueEmail,
   untilIndexed,
-  verifyPhone,
   WEB,
 } from './support';
-
-const PASSWORD = 'E2e-Test-Parola-2026';
-
-/** Telefonu doğrulanmış BG satıcısı bir e-pin ilanı yayınlar; ilan sayfasının adresini döner. */
-async function publishEpin(page: Page, title: string): Promise<string> {
-  const t = messages('bg');
-  await registerAndLogin(page, WEB.BG, 'bg', {
-    email: uniqueEmail('e2e-satici-bg'),
-    password: PASSWORD,
-    displayName: 'Георги',
-  });
-  const subscriber = `88${randomDigits(7)}`;
-  await verifyPhone(page, 'bg', `0${subscriber}`, `+359${subscriber}`);
-
-  await page.getByTestId('nav-post-listing').click();
-  await page
-    .getByTestId('category-level')
-    .getByRole('button', { name: 'Игри и дигитални продукти' })
-    .click();
-  await page.getByTestId('category-level').getByRole('button', { name: 'Е-пин кодове' }).click();
-  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
-  await page
-    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
-    .fill('Моментална доставка на кода след плащане през платформата.');
-  await page
-    .getByLabel('Доставка', { exact: true })
-    .selectOption({ label: 'Моментална автоматична доставка' });
-  await page.getByLabel('Игра', { exact: true }).selectOption({ label: 'Valorant' });
-  await page.getByLabel('Пакет / стойност', { exact: true }).fill('1000 VP');
-  await page.getByTestId('step-next').click();
-  await expect(page).toHaveURL(/step=photos/);
-  await page.getByTestId('step-next').click();
-  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('12,50');
-  await page.getByTestId('step-next').click();
-  await expect(page).toHaveURL(/step=delivery/);
-  await page.getByTestId('safe-payment').check();
-  await page.getByTestId('step-next').click();
-  await page.getByTestId('publish').click();
-  await expect(page.getByTestId('published-notice')).toBeVisible();
-
-  // İlanlarım'daki başlık ilan sayfasına götürür.
-  await page.getByTestId('my-listings').getByRole('link', { name: title }).click();
-  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  return page.url();
-}
 
 test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ page, browser }) => {
   test.setTimeout(180_000);

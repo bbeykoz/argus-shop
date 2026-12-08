@@ -16,7 +16,8 @@
     "tooManyBlocks": "You have reached the block limit.",
     "reportNoteRequired": "Please describe your report briefly.",
     "alreadyReported": "You already have an open report for this conversation.",
-    "restrictedTemporary": "Your account can't send messages for now because off-platform contact and payment requests were repeated. The restriction ends in {hours, plural, one {# hour} other {# hours}}."
+    "restrictedTemporary": "Your account can't send messages for now because off-platform contact and payment requests were repeated. The restriction ends in {hours, plural, one {# hour} other {# hours}}.",
+    "photoInvalid": "The photo couldn't be read. Send a JPEG, PNG or WebP image."
   },
   "warnings": {
     "iban": "This message contains an IBAN. Don't pay in advance by bank transfer.",

@@ -33,3 +33,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0024](0024-mesajlasma-modeli.md)                           | Mesajlaşma modeli, teklifler ve engelleme         | Kabul edildi |
 | [0025](0025-mesaj-dolandiricilik-onleme.md)                 | Mesajlarda dolandırıcılık önleme                  | Kabul edildi |
 | [0026](0026-gercek-zamanli-kanal.md)                        | Gerçek zamanlı kanal: Socket.IO, bilet, çevrimiçi | Kabul edildi |
+| [0027](0027-mesaj-fotograflari-ve-web-mesajlasma.md)        | Mesaj fotoğrafları ve web mesajlaşma arayüzü      | Kabul edildi |

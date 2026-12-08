@@ -90,7 +90,7 @@ export class OffersService {
         if ((error as { code?: unknown } | null)?.code === 'P2002') throw conflict('offerPending');
         throw error;
       });
-    this.conversations.publishMessage(located, { ...offer.message, offer: offer.created });
+    await this.conversations.publishMessage(located, { ...offer.message, offer: offer.created });
     return offerView(located, offer.created, now);
   }
 
@@ -146,7 +146,7 @@ export class OffersService {
       );
       return { updated: row, message: appended };
     });
-    this.conversations.publishMessage(located, { ...message, offer: updated });
+    await this.conversations.publishMessage(located, { ...message, offer: updated });
     return {
       offer: offerView(located, updated, now),
       // Alıcı kabul ettiyse veya satıcı alıcının teklifini kabul ettiyse alıcı ödemeye gider.

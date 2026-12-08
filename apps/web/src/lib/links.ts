@@ -1,4 +1,5 @@
-import type { MarketHostMap } from '@argus/config';
+import { LOCALIZED_PATHS } from '@argus/config';
+import type { Locale } from '@argus/types';
 
 /** Ara sayfaya taşınabilecek en uzun bağlantı (sorgu dizesi sınırı). */
 export const OUTBOUND_URL_MAX = 2048;
@@ -22,22 +23,20 @@ export function parseOutbound(raw: string | null | undefined): URL | null {
   return url;
 }
 
-/** Platformun kendi alan adı veya alt alan adı mı (`MARKET_HOSTS`). */
-export function isPlatformUrl(url: URL, hosts: MarketHostMap): boolean {
+/** Platformun kendi alan adı veya alt alan adı mı (`MARKET_HOSTS` anahtarları). */
+export function isPlatformUrl(url: URL, hosts: readonly string[]): boolean {
   const host = url.hostname.toLowerCase().replace(/\.$/, '');
-  for (const platform of hosts.keys()) {
-    if (host === platform || host.endsWith(`.${platform}`)) return true;
-  }
-  return false;
+  return hosts.some((platform) => host === platform || host.endsWith(`.${platform}`));
 }
 
 /**
  * Kullanıcı içeriğindeki bağlantının adresi (CLAUDE.md 1.3, Faz 4): platform bağlantısı
- * doğrudan açılır, diğerleri uyarı veren ara sayfadan (`/{locale}/external-link`) geçer.
+ * doğrudan açılır, diğerleri uyarı veren ara sayfadan (`externalLink`) geçer.
  */
-export function outboundHref(raw: string, locale: string, hosts: MarketHostMap): string | null {
+export function outboundHref(raw: string, locale: Locale, hosts: readonly string[]): string | null {
   const url = parseOutbound(raw);
   if (!url) return null;
   if (isPlatformUrl(url, hosts)) return url.toString();
-  return `/${locale}/external-link?${new URLSearchParams({ url: url.toString() }).toString()}`;
+  const page = LOCALIZED_PATHS.externalLink[locale];
+  return `/${locale}${page}?${new URLSearchParams({ url: url.toString() }).toString()}`;
 }

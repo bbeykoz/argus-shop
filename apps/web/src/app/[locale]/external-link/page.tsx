@@ -26,7 +26,7 @@ export default async function OutboundPage({ searchParams }: Props) {
   const raw = (await searchParams)['url'];
   const url = parseOutbound(typeof raw === 'string' ? raw : null);
   const env = serverEnv();
-  if (url && isPlatformUrl(url, env.marketHosts)) redirect(url.toString());
+  if (url && isPlatformUrl(url, [...env.marketHosts.keys()])) redirect(url.toString());
   const host = (await headers()).get('host')?.replace(/:\d+$/, '') ?? '';
 
   return (
