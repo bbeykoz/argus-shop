@@ -102,6 +102,57 @@ export const messagingSchema = z.object({
   }),
 });
 
+/**
+ * Bildirim merkezi (Faz 4e, ADR-0028). Tür: tek olay (ör. teklif kabul edildi); kategori:
+ * kullanıcının tercih ettiği grup. Kanal tercihleri kategori × kanal olarak tutulur.
+ */
+export const NOTIFICATION_CHANNELS = ['inApp', 'email', 'sms', 'push'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+export const NOTIFICATION_CATEGORIES = [
+  'messages',
+  'offers',
+  'priceDrops',
+  'savedSearches',
+  'security',
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+export const NOTIFICATION_TYPES = {
+  messageNew: 'messages',
+  offerReceived: 'offers',
+  offerCountered: 'offers',
+  offerAccepted: 'offers',
+  offerRejected: 'offers',
+  priceDrop: 'priceDrops',
+  savedSearch: 'savedSearches',
+  newSignIn: 'security',
+  passwordChanged: 'security',
+} as const satisfies Record<string, NotificationCategory>;
+export type NotificationType = keyof typeof NOTIFICATION_TYPES;
+
+const channelList = z.array(z.enum(NOTIFICATION_CHANNELS));
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+export const notificationsSchema = z.object({
+  /**
+   * Kategori başına: seçilebilir kanallar, varsayılan açık olanlar ve kullanıcının
+   * kapatamadıkları (`locked`; ör. güvenlik bildirimleri).
+   */
+  categories: z.record(
+    z.enum(NOTIFICATION_CATEGORIES),
+    z.object({ available: channelList, defaults: channelList, locked: channelList }),
+  ),
+  /** Yeni mesaj e-postası: ileti bu kadar dakika okunmazsa gider (sohbet başına bir kez). */
+  messageEmailDelayMinutes: z.number().int().min(0).max(1440),
+  /** Kullanıcı başına günde en fazla SMS bildirimi (doğrulama kodları hariç). */
+  smsDailyLimit: z.number().int().min(0).max(100),
+  /** Sessiz saatler (market saatiyle): SMS ve push bu aralıkta ertelenir. */
+  quietHours: z.object({ start: clockTime, end: clockTime }),
+  /** Uygulama içi bildirimlerin saklama süresi. */
+  retentionDays: z.number().int().min(7).max(365),
+});
+
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
 export const paymentsSchema = z.object({
   enabled: z.boolean(),
@@ -140,7 +191,20 @@ export const marketConfigSchema = z
     listing: listingRulesSchema,
     payments: paymentsSchema,
     messaging: messagingSchema,
+    notifications: notificationsSchema,
   })
+  .refine(
+    (c) =>
+      Object.values(c.notifications.categories).every(
+        (n) =>
+          n.defaults.every((ch) => n.available.includes(ch)) &&
+          n.locked.every((ch) => n.defaults.includes(ch)),
+      ),
+    {
+      message: 'Bildirim varsayılanları seçilebilir kanallarda, kilitliler varsayılanlarda olmalı',
+      path: ['notifications'],
+    },
+  )
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',
     path: ['defaultLocale'],

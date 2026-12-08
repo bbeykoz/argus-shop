@@ -424,6 +424,7 @@ describe('kayıtlı arama özeti (Faz 3d)', () => {
     const digest = h.app.get(SavedSearchDigestService);
     const now = new Date(Date.UTC(2026, 11, 2, 5));
     expect(await digest.digest('TR', now)).toBe(1);
+    await h.deliverNotifications();
     const mail = h.mail.sent.at(-1)!;
     expect(mail.to).toBe('ayse@example.com');
     expect(mail.text).toContain('Clio: 1 yeni ilan');

@@ -12,7 +12,12 @@ export type EmailTemplate =
   | 'accountDeletionCancelled'
   | 'accountDeleted'
   | 'priceDrops'
-  | 'savedSearches';
+  | 'savedSearches'
+  | 'messageNew'
+  | 'offerReceived'
+  | 'offerCountered'
+  | 'offerAccepted'
+  | 'offerRejected';
 
 /**
  * Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı ve
@@ -35,6 +40,11 @@ const PARTS: Record<EmailTemplate, Parts> = {
   accountDeleted: { warning: false, ignore: false },
   priceDrops: { warning: false, ignore: false, note: true },
   savedSearches: { warning: false, ignore: false, note: true },
+  messageNew: { warning: false, ignore: false, note: true },
+  offerReceived: { warning: false, ignore: false, note: true },
+  offerCountered: { warning: false, ignore: false, note: true },
+  offerAccepted: { warning: false, ignore: false, note: true },
+  offerRejected: { warning: false, ignore: false, note: true },
 };
 
 export interface RenderedEmail {
@@ -75,7 +85,7 @@ export function renderEmail(
   const t = createTranslator(locale);
   const key = (part: string) => `email.${template}.${part}` as MessageKey;
   const values = input.values ?? {};
-  const subject = t(key('subject'));
+  const subject = t(key('subject'), values);
   const greeting = t('email.greeting', { name: input.name });
   const body = t(key('body'), values);
   const warning = PARTS[template].warning ? t(key('warning')) : undefined;

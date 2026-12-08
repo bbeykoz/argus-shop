@@ -1,7 +1,6 @@
 import { testEnv } from '../test-env.js';
-import type { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
-import type { MailService } from '../mail/mail.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { PriceDropQueue } from './price-drops.queue.js';
 import { PriceDropService, type PriceDropRow } from './price-drops.service.js';
 
@@ -14,19 +13,18 @@ function setup(rows: PriceDropRow[]) {
     favorite: { update: vi.fn((args: unknown) => args) },
     user: {
       findMany: vi.fn(async () => [
-        { id: 'u1', locale: 'bg', emailEnc: 'enc:ivan@x.bg', profile: { displayName: 'Иван' } },
-        { id: 'u2', locale: 'en', emailEnc: 'enc:ann@x.bg', profile: null },
+        { id: 'u1', locale: 'bg' },
+        { id: 'u2', locale: 'en' },
       ]),
     },
   };
-  const mail = { sendInBackground: vi.fn() };
+  const notifications = { notifySafely: vi.fn(async () => undefined) };
   const service = new PriceDropService(
     testEnv(),
     { db: () => db } as unknown as DatabaseRouter,
-    { decrypt: (_m: unknown, value: string) => value.slice(4) } as unknown as PiiCrypto,
-    mail as unknown as MailService,
+    notifications as unknown as NotificationsService,
   );
-  return { db, mail, service };
+  return { db, notifications, service };
 }
 
 const drop = (userId: string, favoriteId: string, title: string): PriceDropRow => ({
@@ -40,8 +38,8 @@ const drop = (userId: string, favoriteId: string, title: string): PriceDropRow =
 });
 
 describe('PriceDropService', () => {
-  it('kullanıcı başına tek e-posta; bildirilen fiyat önce kaydedilir', async () => {
-    const { db, mail, service } = setup([
+  it('kullanıcı başına tek bildirim; bildirilen fiyat önce kaydedilir', async () => {
+    const { db, notifications, service } = setup([
       drop('u1', 'f1', 'Колело'),
       drop('u1', 'f2', 'Каска'),
       drop('u2', 'f3', 'Helmet'),
@@ -52,22 +50,24 @@ describe('PriceDropService', () => {
       data: { notifiedPriceMinor: 20_000n },
     });
     expect(db.$transaction).toHaveBeenCalledTimes(2);
-    const [first, second] = mail.sendInBackground.mock.calls.map(
-      (c) => (c as unknown as [{ to: string; text: string }])[0],
-    );
-    expect(first!.to).toBe('ivan@x.bg');
-    expect(first!.text).toContain('2 обяви от любимите ви поевтиняха');
-    expect(first!.text).toMatch(/Колело: 250,00\s€ → 200,00\s€/);
-    expect(first!.text).toContain(`/bg/obyava/kolelo-${LISTING}`);
-    expect(first!.text).toContain('/bg/profil/lyubimi');
-    expect(second!.text).toContain('One listing in your favorites dropped in price');
+    type Call = [
+      { market: string; userId: string },
+      { type: string; data: { count: number; items: { text: string; url: string }[] } },
+    ];
+    const [first, second] = notifications.notifySafely.mock.calls as unknown as Call[];
+    expect(first![0]).toEqual({ market: 'BG', userId: 'u1' });
+    expect(first![1].type).toBe('priceDrop');
+    expect(first![1].data.count).toBe(2);
+    expect(first![1].data.items[0]!.text).toMatch(/Колело: 250,00\s€ → 200,00\s€/);
+    expect(first![1].data.items[0]!.url).toContain(`/bg/obyava/kolelo-${LISTING}`);
+    expect(second![1].data.items[0]!.text).toMatch(/^Helmet: €250\.00 → €200\.00$/);
   });
 
   it('düşüş yoksa kullanıcı sorgusu yapılmaz', async () => {
-    const { db, mail, service } = setup([]);
+    const { db, notifications, service } = setup([]);
     expect(await service.digest('TR')).toBe(0);
     expect(db.user.findMany).not.toHaveBeenCalled();
-    expect(mail.sendInBackground).not.toHaveBeenCalled();
+    expect(notifications.notifySafely).not.toHaveBeenCalled();
   });
 });
 

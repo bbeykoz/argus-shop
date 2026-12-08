@@ -105,6 +105,9 @@ model User {
   sellerConversations   Conversation[]
   blocks                UserBlock[]
   messagingStrikes      MessagingStrike[]
+  notifications         Notification[]
+  notificationPrefs     NotificationPreference[]
+  pushDevices           PushDevice[]
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -977,4 +980,89 @@ model MessageReport {
   createdAt      DateTime            @default(now())
 
   @@index([status, createdAt])
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+  PUSH
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  SKIPPED
+  FAILED
+}
+
+enum PushPlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+/// Bildirim (Faz 4e, ADR-0028). Alıcının kendi marketinde tutulur. Metin saklanmaz: tür ve
+/// değerlerden okunurken kullanıcının dilinde üretilir. `inApp` false ise zil listesinde
+/// görünmez (ör. yeni mesaj; gelen kutusu rozeti yeterli).
+model Notification {
+  id         String                 @id @default(uuid(7)) @db.Uuid
+  userId     String                 @db.Uuid
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String                 @db.VarChar(40)
+  data       Json
+  inApp      Boolean
+  readAt     DateTime?
+  createdAt  DateTime               @default(now())
+  deliveries NotificationDelivery[]
+
+  @@index([userId, inApp, createdAt])
+  @@index([createdAt])
+}
+
+/// Kanal başına gönderim (outbox). İş kimliği bu kaydın kimliğidir: tekrar çalışan iş ikinci
+/// kez göndermez. `groupKey` aynı sohbet için tekrar e-posta/push gitmesini önler.
+model NotificationDelivery {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  notificationId String              @db.Uuid
+  notification   Notification        @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  userId         String              @db.Uuid
+  channel        NotificationChannel
+  groupKey       String?             @db.VarChar(80)
+  status         DeliveryStatus      @default(PENDING)
+  dueAt          DateTime
+  attempts       Int                 @default(0)
+  sentAt         DateTime?
+  /// Atlama veya hata nedeni (kişisel veri içermez)
+  reason         String?             @db.VarChar(200)
+  createdAt      DateTime            @default(now())
+
+  @@index([status, dueAt])
+  @@index([userId, channel, groupKey, createdAt])
+}
+
+/// Kullanıcının varsayılandan farklı kanal tercihi (kategori × kanal).
+model NotificationPreference {
+  userId    String              @db.Uuid
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category  String              @db.VarChar(30)
+  channel   NotificationChannel
+  enabled   Boolean
+  updatedAt DateTime            @updatedAt
+
+  @@id([userId, category, channel])
+}
+
+/// Push cihazı (FCM/APNs tokenı şifreli; tekillik özetle). Mobil uygulama Faz 9'da.
+model PushDevice {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  userId     String       @db.Uuid
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   PushPlatform
+  tokenHash  String       @unique
+  tokenEnc   String
+  createdAt  DateTime     @default(now())
+  lastSeenAt DateTime     @default(now())
+
+  @@index([userId])
 }

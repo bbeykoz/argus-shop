@@ -18,6 +18,7 @@ export const NAMESPACES = [
   'moderation',
   'admin',
   'messaging',
+  'notifications',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

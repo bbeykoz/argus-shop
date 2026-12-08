@@ -1,0 +1,100 @@
+{
+  "types": {
+    "messageNew": {
+      "title": "Yeni mesaj",
+      "body": "{from}, \"{listingTitle}\" ilanı hakkında size mesaj gönderdi."
+    },
+    "offerReceived": {
+      "title": "Yeni teklif",
+      "body": "{from}, \"{listingTitle}\" için {amount} teklif etti."
+    },
+    "offerCountered": {
+      "title": "Karşı teklif",
+      "body": "{from}, \"{listingTitle}\" için {amount} karşı teklif verdi."
+    },
+    "offerAccepted": {
+      "title": "Teklif kabul edildi",
+      "body": "\"{listingTitle}\" için {amount} tutarındaki teklif kabul edildi."
+    },
+    "offerRejected": {
+      "title": "Teklif reddedildi",
+      "body": "\"{listingTitle}\" için {amount} tutarındaki teklif reddedildi."
+    },
+    "priceDrop": {
+      "title": "Favorilerinizde fiyat düştü",
+      "body": "{count, plural, one {Favorilerinizdeki bir ilanın} other {Favorilerinizdeki # ilanın}} fiyatı düştü."
+    },
+    "savedSearch": {
+      "title": "Kayıtlı aramalarınızda yeni ilanlar",
+      "body": "{count, plural, one {Kayıtlı bir aramanızda} other {Kayıtlı # aramanızda}} yeni ilan var."
+    },
+    "newSignIn": {
+      "title": "Yeni cihazdan giriş",
+      "body": "Hesabınıza yeni bir cihazdan giriş yapıldı ({device}). Siz değilseniz şifrenizi hemen değiştirin."
+    },
+    "passwordChanged": {
+      "title": "Şifreniz değiştirildi",
+      "body": "Şifreniz değiştirildi ve tüm cihazlardaki oturumlar kapatıldı."
+    }
+  },
+  "sms": {
+    "offerReceived": "Argus: \"{listingTitle}\" için {amount} teklif geldi. {url}",
+    "offerCountered": "Argus: \"{listingTitle}\" için {amount} karşı teklif geldi. {url}",
+    "offerAccepted": "Argus: \"{listingTitle}\" için {amount} teklif kabul edildi. {url}",
+    "offerRejected": "Argus: \"{listingTitle}\" için {amount} teklif reddedildi. {url}"
+  },
+  "categories": {
+    "messages": {
+      "label": "Mesajlar",
+      "hint": "E-posta, mesaj 15 dakika okunmazsa sohbet başına bir kez gider."
+    },
+    "offers": {
+      "label": "Teklifler",
+      "hint": "Yeni teklif, karşı teklif, kabul ve ret."
+    },
+    "priceDrops": {
+      "label": "Fiyat düşüşleri",
+      "hint": "Favorilerinizdeki ilanlar için günlük özet."
+    },
+    "savedSearches": {
+      "label": "Kayıtlı aramalar",
+      "hint": "Kayıtlı aramalarınızdaki yeni ilanlar için günlük özet."
+    },
+    "security": {
+      "label": "Güvenlik",
+      "hint": "Yeni cihazdan giriş ve şifre değişikliği. Kapatılamaz."
+    }
+  },
+  "channels": {
+    "inApp": "Uygulama içi",
+    "email": "E-posta",
+    "sms": "SMS",
+    "push": "Anlık bildirim"
+  },
+  "page": {
+    "title": "Bildirimler",
+    "empty": "Henüz bildiriminiz yok.",
+    "markAllRead": "Tümünü okundu yap",
+    "unread": "Okunmadı",
+    "more": "Daha eski bildirimler",
+    "settings": "Bildirim ayarları",
+    "bell": "{count, plural, =0 {Bildirimler} one {Bildirimler, # okunmamış} other {Bildirimler, # okunmamış}}"
+  },
+  "settings": {
+    "title": "Bildirim ayarları",
+    "intro": "Hangi bildirimi hangi kanaldan almak istediğinizi seçin.",
+    "quietHours": "SMS ve anlık bildirimler {start}–{end} arasında gönderilmez; sabah iletilir.",
+    "smsLimit": "Günde en fazla {count, plural, one {# SMS} other {# SMS}} gönderilir.",
+    "needsEmail": "E-posta bildirimleri için e-posta adresinizi doğrulayın.",
+    "needsPhone": "SMS bildirimleri için telefon numaranızı doğrulayın.",
+    "pushLater": "Anlık bildirimler mobil uygulamayla gelecek.",
+    "saved": "Kaydedildi.",
+    "category": "Bildirim"
+  },
+  "errors": {
+    "notFound": "Bildirim bulunamadı.",
+    "channelUnavailable": "Bu bildirim bu kanaldan gönderilemez.",
+    "channelLocked": "Bu bildirim kapatılamaz.",
+    "deviceNotFound": "Cihaz bulunamadı."
+  }
+}

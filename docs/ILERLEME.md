@@ -26,13 +26,19 @@ Proje sahibinin kararları (08.12.2026):
 - Teklif kabul edilince alıcı ödeme sayfası iskeletine gider: kilitli tutar, ilan, komisyon
   önizlemesi. Güvenli Öde Faz 5'te açılır.
 
+Proje sahibinin kararları (09.12.2026, bildirimler):
+
+- Yeni mesaj e-postası: ileti 15 dakika okunmazsa, sohbet okunana kadar sohbet başına bir kez.
+- SMS yalnızca teklif bildirimlerinde, varsayılan kapalı; günlük üst sınır (market ayarı).
+- SMS ve push 22:00–08:00 arasında sabaha ertelenir; e-posta ve uygulama içi etkilenmez.
+
 | Adım | Kapsam                                                                                         | Durum |
 | ---- | ---------------------------------------------------------------------------------------------- | ----- |
 | 4a   | API: sohbet, mesaj, teklif, engelleme, mesaj şikâyeti; pazarlar arası katılımcı                | Tamam |
 | 4b   | Dolandırıcılık tespiti (IBAN, telefon, e-posta, WhatsApp/Telegram, ödeme linki), kısıtlama     | Tamam |
 | 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           | Tamam |
 | 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti | Tamam |
-| 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         |       |
+| 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         | Tamam |
 | 4f   | Yönetim: mesaj şikâyeti kuyruğu; E2E (< 1 sn, IBAN uyarısı, teklif → ödeme), kapanış           |       |
 
 ### 4a — yapılanlar (mesajlaşma API'si, ADR-0024)
@@ -60,6 +66,55 @@ Proje sahibinin kararları (08.12.2026):
   - eş zamanlı iki teklif: biri 201, diğeri 409;
   - karşı teklif → kabul → ödeme sayfası (yalnızca alıcı);
   - engel iletiyi durdurur, kaldırılınca açılır; şikâyet bir kez.
+
+### 4e — yapılanlar (bildirim merkezi, ADR-0028)
+
+- Tablolar: `Notification`, `NotificationDelivery` (outbox), `NotificationPreference`,
+  `PushDevice` (`20261211090000_faz4e_notifications`). Bildirim alıcının marketinde tutulur.
+- Kategoriler: mesajlar, teklifler, fiyat düşüşleri, kayıtlı aramalar, güvenlik. Kanallar,
+  varsayılanlar, kilitli kanallar, gecikme, SMS sınırı, sessiz saatler ve 90 günlük saklama
+  market ayarında (`notifications`).
+- Gönderim: BullMQ `notifications` kuyruğu.
+  - Yalnızca `PENDING` kayıt gönderilir; 6 deneme, sonra `FAILED`.
+  - 5 dakikalık tarama kaybolan işleri yeniden kuyruğa koyar; günlük temizlik.
+  - Sohbet okunduysa e-posta, SMS ve push atlanır.
+- Mesaj ve teklif bildirimleri `publishMessage` içinden üretilir. Mesaj metni e-postaya ve push'a
+  girmez.
+- Fiyat düşüşü ve kayıtlı arama özetleri bildirim merkezine taşındı: uygulama içi kayıt ve
+  tercihe göre e-posta veya push.
+- Güvenlik: yeni cihazdan giriş ve şifre değişikliği zilde de görünür. E-postaları kapatılamaz.
+- İşlem e-postaları artık BullMQ `mail` kuyruğundan, yeniden denemeyle gider (Faz 1 teknik borcu
+  kapandı).
+- Push: `PushProvider` adaptörü, `dev` taklidi, cihaz kaydı uçları. FCM/APNs Faz 9'da.
+- API: `GET /v1/notifications`, `GET /v1/notifications/unread`,
+  `POST /v1/notifications/:id/read`, `POST /v1/notifications/read-all`,
+  `GET|PUT /v1/notifications/preferences`, `POST /v1/devices`, `DELETE /v1/devices/:id`.
+- Web:
+  - üst menüde zil ve canlı sayaç;
+  - bildirim listesi (`/bildirimler`) ve tercih tablosu (`/hesabim/bildirimler`);
+  - zil ve sohbet ekranı sekme başına tek soketi paylaşır.
+- Metinler üç dilde: `notifications` ad alanı ve `email` şablonları.
+
+### 4e — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim 650, web 62 test.
+- API entegrasyon (`notifications.int-spec.ts`):
+  - BG alıcının mesajı TR satıcıya 15 dakika gecikmeli tek e-posta; okununca atlanır;
+  - teklif zile düşer, okundu, tercih kaydı, kilitli kanal 400;
+  - push cihazı kaydı ve silme.
+- Özet testleri (`engagement`, `search-api`) bildirim gönderimi üzerinden geçiyor.
+- Playwright `notifications.spec.ts`: alıcının teklifi satıcının zilinde yenilemeden görünür,
+  bildirim sohbete götürür ve okunur, teklif e-postası kapatılır ve kalıcıdır, güvenlik
+  e-postası kilitli. `messaging.spec.ts` paylaşılan soketle yine geçiyor.
+- Compose yığınında worker teklif e-postalarını Mailpit'e gönderdi.
+
+### 4e — teknik borç
+
+- Gönderim "en az bir kez": worker gönderip durumu yazmadan çökerse tekrar gidebilir.
+- Kuyruktaki işlem e-postası gönderilene kadar Redis'te düz metin.
+- HTTP sunucusu olmayan süreçte (CLI) canlı yayın yok; `@socket.io/redis-emitter` ile çözülebilir.
+- Üst menü kalabalık: dar ekranda arama kutusu çok küçülüyor; mobil menü Faz 9'da.
+- `search.int-spec` bir kez compose yükü altında zaman aşımına uğradı; tek başına 9/9 geçti.
 
 ### 4d — yapılanlar (web mesajlaşma ve mesaj fotoğrafları, ADR-0027)
 

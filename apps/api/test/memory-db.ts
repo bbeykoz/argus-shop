@@ -200,6 +200,35 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
     }),
   },
+  profile: {
+    uniques: [['userId']],
+    defaults: () => ({ bio: null, avatarKey: null, updatedAt: now() }),
+  },
+  notification: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), readAt: null, createdAt: now() }),
+  },
+  notificationDelivery: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: orderedId(),
+      groupKey: null,
+      status: 'PENDING',
+      attempts: 0,
+      sentAt: null,
+      reason: null,
+      createdAt: now(),
+    }),
+  },
+  notificationPreference: {
+    uniques: [['userId', 'category', 'channel']],
+    touch: true,
+    defaults: () => ({ updatedAt: now() }),
+  },
+  pushDevice: {
+    uniques: [['id'], ['tokenHash']],
+    defaults: () => ({ id: orderedId(), createdAt: now(), lastSeenAt: now() }),
+  },
   moderationRule: {
     uniques: [['id'], ['folded']],
     touch: true,
@@ -537,6 +566,11 @@ export class MemoryDb {
   readonly userBlock: Table;
   readonly messageReport: Table;
   readonly messagingStrike: Table;
+  readonly profile: Table;
+  readonly notification: Table;
+  readonly notificationDelivery: Table;
+  readonly notificationPreference: Table;
+  readonly pushDevice: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -563,6 +597,11 @@ export class MemoryDb {
     this.userBlock = table('userBlock');
     this.messageReport = table('messageReport');
     this.messagingStrike = table('messagingStrike');
+    this.profile = table('profile');
+    this.notification = table('notification');
+    this.notificationDelivery = table('notificationDelivery');
+    this.notificationPreference = table('notificationPreference');
+    this.pushDevice = table('pushDevice');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -586,6 +625,11 @@ export class MemoryDb {
       this.userBlock,
       this.messageReport,
       this.messagingStrike,
+      this.profile,
+      this.notification,
+      this.notificationDelivery,
+      this.notificationPreference,
+      this.pushDevice,
     ];
   }
 

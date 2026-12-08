@@ -22,6 +22,11 @@ export const LOCALIZED_PATHS = {
   accountPrivacy: { tr: '/hesabim/gizlilik', bg: '/profil/poveritelnost', en: '/account/privacy' },
   accountListings: { tr: '/hesabim/ilanlar', bg: '/profil/obyavi', en: '/account/listings' },
   accountFavorites: { tr: '/hesabim/favoriler', bg: '/profil/lyubimi', en: '/account/favorites' },
+  accountNotifications: {
+    tr: '/hesabim/bildirimler',
+    bg: '/profil/izvestiya',
+    en: '/account/notifications',
+  },
   accountSavedSearches: {
     tr: '/hesabim/aramalar',
     bg: '/profil/tarseniya',
@@ -38,6 +43,7 @@ export const LOCALIZED_PATHS = {
     bg: '/publikuvay-obyava/[id]',
     en: '/post-listing/[id]',
   },
+  notifications: { tr: '/bildirimler', bg: '/izvestiya', en: '/notifications' },
   messages: { tr: '/mesajlar', bg: '/saobshteniya', en: '/messages' },
   conversation: { tr: '/mesajlar/[id]', bg: '/saobshteniya/[id]', en: '/messages/[id]' },
   /** Kabul edilen teklifin ödeme sayfası (Güvenli Öde Faz 5'te). */

@@ -25,6 +25,7 @@ export const TEST_ENV_SOURCE = {
   JWT_ACCESS_SECRET: 'test-only-jwt-secret-0123456789abcdef',
   // Testler işleri doğrudan çağırır; arka plan worker'ı açılmaz.
   JOBS_WORKER_ENABLED: 'false',
+  MAIL_QUEUE_ENABLED: 'false',
 } satisfies Record<string, string>;
 
 export function testEnv(overrides: Record<string, string | undefined> = {}): Env {

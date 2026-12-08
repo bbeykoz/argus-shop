@@ -8,6 +8,7 @@ import { ConversationsService } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
 import { MessagePhotosService } from './message-photos.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import { MessagingNotifier } from './messaging-notifier.service.js';
 import { MessagingGateway } from './messaging.gateway.js';
 import {
   BlocksController,
@@ -28,6 +29,7 @@ import { OffersService } from './offers.service.js';
     MessagingFraudService,
     MessagingGateway,
     MessagePhotosService,
+    MessagingNotifier,
   ],
   exports: [ConversationsService, BlocksService],
 })

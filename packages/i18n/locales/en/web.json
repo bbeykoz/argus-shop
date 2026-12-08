@@ -116,7 +116,8 @@
       "verification": "Verification",
       "privacy": "Privacy and data",
       "favorites": "Favorites",
-      "savedSearches": "Saved searches"
+      "savedSearches": "Saved searches",
+      "notifications": "Notifications"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",

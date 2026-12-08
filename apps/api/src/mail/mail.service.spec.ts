@@ -1,7 +1,30 @@
-const { sendMail, close, transportOptions } = vi.hoisted(() => ({
+const { sendMail, close, transportOptions, queueAdd, workers } = vi.hoisted(() => ({
   sendMail: vi.fn(async (_mail: unknown) => ({})),
   close: vi.fn(),
   transportOptions: [] as unknown[],
+  queueAdd: vi.fn(async (_name: string, _data: unknown): Promise<unknown> => ({})),
+  workers: [] as { processor: (job: { data: unknown }) => Promise<unknown> }[],
+}));
+
+vi.mock('bullmq', () => ({
+  Queue: class {
+    add = queueAdd;
+    close = vi.fn(async () => undefined);
+  },
+  Worker: class {
+    constructor(_name: string, processor: (job: { data: unknown }) => Promise<unknown>) {
+      workers.push({ processor });
+    }
+    on = vi.fn();
+    close = vi.fn(async () => undefined);
+  },
+}));
+
+vi.mock('ioredis', () => ({
+  Redis: class {
+    on = vi.fn();
+    quit = vi.fn(async () => 'OK');
+  },
 }));
 
 vi.mock('nodemailer', () => ({
@@ -39,5 +62,28 @@ describe('MailService', () => {
     service.sendInBackground(mail);
     await expect(service.onModuleDestroy()).resolves.toBeUndefined();
     expect(close).toHaveBeenCalled();
+  });
+
+  it('kuyruk açıkken e-posta kuyruğa yazılır; worker gönderir', async () => {
+    const env = testEnv({ MAIL_QUEUE_ENABLED: 'true', JOBS_WORKER_ENABLED: 'true' });
+    const service = new MailService(env);
+    service.onApplicationBootstrap();
+    sendMail.mockClear();
+    service.sendInBackground(mail);
+    await service.idle();
+    expect(queueAdd).toHaveBeenCalledWith('send', mail);
+    expect(sendMail).not.toHaveBeenCalled();
+    await workers.at(-1)!.processor({ data: mail });
+    expect(sendMail).toHaveBeenCalledWith({ from: 'Argus <no-reply@argus.localhost>', ...mail });
+    await service.onModuleDestroy();
+  });
+
+  it('kuyruğa yazılamazsa doğrudan gönderir', async () => {
+    const service = new MailService(testEnv({ MAIL_QUEUE_ENABLED: 'true' }));
+    sendMail.mockClear();
+    queueAdd.mockRejectedValueOnce(new Error('redis down'));
+    service.sendInBackground(mail);
+    await service.idle();
+    expect(sendMail).toHaveBeenCalledTimes(1);
   });
 });

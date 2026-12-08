@@ -221,6 +221,7 @@ describe('favoriler', () => {
     const drops = h.app.get(PriceDropService);
     h.mail.sent.length = 0;
     expect(await drops.digest('TR')).toBe(1);
+    await h.deliverNotifications();
     expect(h.mail.sent.map((m) => m.to)).toEqual(['alici@example.com']);
     const mail = h.mail.sent[0]!;
     expect(mail.subject).toBe('Favorilerinizde fiyat düştü');

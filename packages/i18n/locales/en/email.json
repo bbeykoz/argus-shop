@@ -61,5 +61,35 @@
     "action": "Open my saved searches",
     "note": "You can turn these emails off for each search on the saved searches page. We send at most one summary a day.",
     "item": "{name}: {count, plural, one {# new listing} other {# new listings}}"
+  },
+  "messageNew": {
+    "subject": "You have a new message",
+    "body": "{from} sent you a message about \"{listingTitle}\". You can read it on Argus.",
+    "action": "Open message",
+    "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "offerReceived": {
+    "subject": "New offer: {amount}",
+    "body": "{from} offered {amount} for \"{listingTitle}\".",
+    "action": "View offer",
+    "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "offerCountered": {
+    "subject": "Counter-offer: {amount}",
+    "body": "{from} made a counter-offer of {amount} for \"{listingTitle}\".",
+    "action": "View offer",
+    "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "offerAccepted": {
+    "subject": "Offer accepted",
+    "body": "The offer of {amount} for \"{listingTitle}\" was accepted.",
+    "action": "Open conversation",
+    "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "offerRejected": {
+    "subject": "Offer declined",
+    "body": "The offer of {amount} for \"{listingTitle}\" was declined.",
+    "action": "Open conversation",
+    "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   }
 }

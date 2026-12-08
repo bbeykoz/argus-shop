@@ -11,6 +11,7 @@ import { normalizeEmail } from '../crypto/normalize.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { Profile, User, UserStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { recordConsents } from '../privacy/consents.js';
 import { renderEmail, type EmailInput, type EmailTemplate } from '../mail/templates.js';
@@ -106,6 +107,7 @@ export class AuthService {
     private readonly totp: TotpService,
     private readonly loginAlert: LoginAlertService,
     @Inject(ENV) private readonly env: Env,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // --- Kayıt ve e-posta doğrulama -------------------------------------------------------
@@ -366,6 +368,10 @@ export class AuthService {
           device: (meta.userAgent ?? '—').slice(0, 120),
         },
       });
+      await this.notifications.notifySafely(
+        { market, userId: user.id },
+        { type: 'newSignIn', data: { device: (meta.userAgent ?? '—').slice(0, 120) }, now },
+      );
     }
     return {
       ...pair,
@@ -584,6 +590,10 @@ export class AuthService {
       name: user.profile?.displayName ?? '',
       values: { date: formatDate(now, user.locale, getMarketConfig(market).timeZone) },
     });
+    await this.notifications.notifySafely(
+      { market, userId: user.id },
+      { type: 'passwordChanged', data: {}, now },
+    );
   }
 
   // --- Yardımcılar ----------------------------------------------------------------------

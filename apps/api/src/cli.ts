@@ -14,6 +14,8 @@ import { DatabaseRouter } from './infra/database-router.js';
 import { InfraModule } from './infra/infra.module.js';
 import { ModerationRulesService } from './moderation/moderation-rules.service.js';
 import { ModerationModule } from './moderation/moderation.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { PlacesService } from './places/places.service.js';
 import { SavedSearchDigestService } from './saved-searches/saved-search-digest.service.js';
@@ -47,6 +49,9 @@ class CliModule {
         PlacesModule,
         ModerationModule,
         SearchModule,
+        // Özet komutları bildirim üretir; CLI'da Socket.IO sunucusu yok, canlı yayın atlanır.
+        RealtimeModule,
+        NotificationsModule,
       ],
       providers: [PriceDropService, SavedSearchDigestService],
     };

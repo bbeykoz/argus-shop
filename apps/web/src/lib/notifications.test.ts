@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import type { NotificationView } from '@argus/types';
+import { mergeNotifications, notificationHref } from './notifications';
+
+const view = (id: string, createdAt: string): NotificationView => ({
+  id,
+  type: 'priceDrop',
+  category: 'priceDrops',
+  values: { count: 1 },
+  amount: null,
+  target: { page: 'accountFavorites' },
+  readAt: null,
+  createdAt,
+});
+
+describe('notificationHref', () => {
+  it('sohbet, hesap sayfaları ve bilinmeyen sayfa', () => {
+    expect(notificationHref({ page: 'conversation', params: { id: 'tr_1' } })).toEqual({
+      pathname: '/messages/[id]',
+      params: { id: 'tr_1' },
+    });
+    expect(notificationHref({ page: 'accountFavorites' })).toBe('/account/favorites');
+    expect(notificationHref({ page: 'accountSavedSearches' })).toBe('/account/saved-searches');
+    expect(notificationHref({ page: 'accountSecurity' })).toBe('/account/security');
+    expect(notificationHref({ page: 'nope' })).toBe('/account');
+  });
+});
+
+describe('mergeNotifications', () => {
+  it('kimliğe göre tekil, yeniden eskiye', () => {
+    const a = view('tr_a', '2026-12-09T10:00:00Z');
+    const b = view('tr_b', '2026-12-09T11:00:00Z');
+    const c = view('tr_c', '2026-12-09T09:00:00Z');
+    expect(mergeNotifications([a, c], [b, { ...a, readAt: 'x' }]).map((n) => n.id)).toEqual([
+      'tr_b',
+      'tr_a',
+      'tr_c',
+    ]);
+    expect(mergeNotifications([a], [{ ...a, readAt: 'x' }])[0]!.readAt).toBe('x');
+  });
+});

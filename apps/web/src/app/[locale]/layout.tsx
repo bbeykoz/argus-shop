@@ -19,7 +19,15 @@ const inter = Inter({
 });
 
 /** İstemci bileşenlerine yalnızca ihtiyaç duydukları çeviriler gider. */
-const CLIENT_NAMESPACES = ['common', 'web', 'profile', 'listing', 'payment', 'messaging'] as const;
+const CLIENT_NAMESPACES = [
+  'common',
+  'web',
+  'profile',
+  'listing',
+  'payment',
+  'messaging',
+  'notifications',
+] as const;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
