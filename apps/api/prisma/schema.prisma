@@ -100,6 +100,8 @@ model User {
   favoriteLists         FavoriteList[]
   savedSearches         SavedSearch[]
   listingReports        ListingReport[]
+  sellerConversations   Conversation[]
+  blocks                UserBlock[]
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -536,12 +538,14 @@ model Listing {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
-  priceChanges ListingPriceChange[]
-  events       ListingEvent[]
-  photos       ListingPhoto[]
-  flags        ListingFlag[]
-  favorites    Favorite[]
-  reports      ListingReport[]
+  priceChanges  ListingPriceChange[]
+  events        ListingEvent[]
+  photos        ListingPhoto[]
+  flags         ListingFlag[]
+  favorites     Favorite[]
+  reports       ListingReport[]
+  conversations Conversation[]
+  offers        Offer[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -811,4 +815,148 @@ model SearchOutbox {
   processedAt DateTime?
 
   @@index([processedAt, id])
+}
+
+// --- Faz 4a: mesajlaşma (ADR-0024) --------------------------------------------------------------
+
+/// Sohbetteki taraf. Gönderen kimliği taraftan çıkar (satıcı ilanın sahibi, alıcı sohbeti açan).
+enum ConversationSide {
+  SELLER
+  BUYER
+}
+
+enum MessageKind {
+  TEXT
+  PHOTO
+  OFFER
+  /// Teklif kabulü, engelleme, ilan satıldı gibi olaylar (gönderen yok)
+  SYSTEM
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  /// Karşı taraf yeni tutar önerdi
+  COUNTERED
+  /// Gönderen geri çekti
+  WITHDRAWN
+  EXPIRED
+}
+
+enum MessageReportReason {
+  FRAUD
+  SPAM
+  HARASSMENT
+  OFF_PLATFORM_PAYMENT
+  OTHER
+}
+
+enum MessageReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+/// İlana bağlı sohbet; ilanın marketinin veritabanında durur. Alıcı başka marketten olabilir
+/// (pazarlar arası mesajlaşma): o yüzden alıcı yabancı anahtarsız "market + kimlik" çiftidir.
+/// Bir alıcının bir ilana tek sohbeti olur.
+model Conversation {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  listingId        String            @db.Uuid
+  listing          Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  sellerId         String            @db.Uuid
+  seller           User              @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  buyerMarket      Market
+  buyerId          String            @db.Uuid
+  lastMessageAt    DateTime          @default(now())
+  lastKind         MessageKind?
+  /// Son metin iletisinin kısa özeti (gelen kutusu)
+  lastPreview      String            @default("") @db.VarChar(140)
+  lastSide         ConversationSide?
+  sellerLastReadAt DateTime?
+  buyerLastReadAt  DateTime?
+  createdAt        DateTime          @default(now())
+
+  messages Message[]
+  offers   Offer[]
+  reports  MessageReport[]
+
+  @@unique([listingId, buyerMarket, buyerId])
+  @@index([sellerId, lastMessageAt])
+  @@index([buyerMarket, buyerId, lastMessageAt])
+}
+
+model Message {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  conversationId String            @db.Uuid
+  conversation   Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  /// Sistem iletisinde boş
+  side           ConversationSide?
+  kind           MessageKind
+  body           String?           @db.VarChar(2000)
+  /// Fotoğraf iletisi (Faz 4d)
+  photoKey       String?           @db.VarChar(300)
+  offerId        String?           @db.Uuid
+  offer          Offer?            @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  /// Sistem iletisinin çeviri anahtarı ve değerleri (ör. teklif kabul edildi)
+  systemCode     String?           @db.VarChar(60)
+  /// Dolandırıcılık tarayıcısının bulguları (Faz 4b): uyarı bandı için kodlar
+  warnings       String[]          @default([])
+  createdAt      DateTime          @default(now())
+
+  @@index([conversationId, createdAt, id])
+}
+
+/// Fiyat teklifi. Sohbette bekleyen en fazla bir teklif olur; karşı teklif öncekini kapatır.
+model Offer {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  conversationId String           @db.Uuid
+  conversation   Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  listingId      String           @db.Uuid
+  listing        Listing          @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  side           ConversationSide
+  amountMinor    BigInt
+  currency       String           @db.Char(3)
+  status         OfferStatus      @default(PENDING)
+  /// Karşı teklifte yanıtlanan teklif
+  previousId     String?          @db.Uuid
+  expiresAt      DateTime
+  respondedAt    DateTime?
+  createdAt      DateTime         @default(now())
+
+  messages Message[]
+
+  @@index([conversationId, status])
+  @@index([listingId, status])
+}
+
+/// Engelleme engelleyenin marketinde tutulur; engellenen başka marketten olabilir.
+model UserBlock {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  blockerId     String   @db.Uuid
+  blocker       User     @relation(fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedMarket Market
+  blockedId     String   @db.Uuid
+  createdAt     DateTime @default(now())
+
+  @@unique([blockerId, blockedMarket, blockedId])
+}
+
+/// Sohbet şikâyeti (moderatör kuyruğu Faz 4f). Şikâyet eden sohbetteki taraftır. Bir tarafın
+/// sohbette tek açık şikâyeti olur (kısmi benzersiz dizin, migration'da).
+model MessageReport {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  conversationId String              @db.Uuid
+  conversation   Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  messageId      String?             @db.Uuid
+  side           ConversationSide
+  reason         MessageReportReason
+  note           String?             @db.VarChar(1000)
+  status         MessageReportStatus @default(OPEN)
+  handledById    String?             @db.Uuid
+  handledAt      DateTime?
+  createdAt      DateTime            @default(now())
+
+  @@index([status, createdAt])
 }

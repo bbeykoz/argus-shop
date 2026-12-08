@@ -17,6 +17,10 @@ interface TableSpec {
 }
 
 const now = () => new Date();
+let sequence = 0;
+/** Zamana göre sıralı kimlik (UUIDv7 gibi): aynı milisaniyedeki kayıtlar da sıralı. */
+const orderedId = () =>
+  `0193a5b2-7c1e-7f00-8a00-${(0xa00000000000 + (sequence += 1)).toString(16)}`;
 const SPECS: Record<string, TableSpec> = {
   category: {
     uniques: [['id'], ['key']],
@@ -134,6 +138,58 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
     }),
   },
+  conversation: {
+    uniques: [['id'], ['listingId', 'buyerMarket', 'buyerId']],
+    defaults: () => ({
+      id: orderedId(),
+      lastMessageAt: now(),
+      lastKind: null,
+      lastPreview: '',
+      lastSide: null,
+      sellerLastReadAt: null,
+      buyerLastReadAt: null,
+      createdAt: now(),
+    }),
+  },
+  message: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: orderedId(),
+      side: null,
+      body: null,
+      photoKey: null,
+      offerId: null,
+      systemCode: null,
+      warnings: [],
+      createdAt: now(),
+    }),
+  },
+  offer: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: orderedId(),
+      status: 'PENDING',
+      previousId: null,
+      respondedAt: null,
+      createdAt: now(),
+    }),
+  },
+  userBlock: {
+    uniques: [['id'], ['blockerId', 'blockedMarket', 'blockedId']],
+    defaults: () => ({ id: randomUUID(), createdAt: now() }),
+  },
+  messageReport: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: randomUUID(),
+      messageId: null,
+      note: null,
+      status: 'OPEN',
+      handledById: null,
+      handledAt: null,
+      createdAt: now(),
+    }),
+  },
   moderationRule: {
     uniques: [['id'], ['folded']],
     touch: true,
@@ -223,6 +279,12 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
 
 const clone = <T>(value: T): T => structuredClone(value);
 
+/** İlişki alanı: tablo adı ve yabancı anahtar (`select`/`include` içinde iç içe okuma). */
+const RELATIONS: Record<string, Record<string, readonly [string, string]>> = {
+  listing: { seller: ['user', 'sellerId'] },
+  message: { offer: ['offer', 'offerId'] },
+};
+
 function project(row: Row, select: Record<string, unknown> | undefined): Row {
   if (!select) return clone(row);
   return Object.fromEntries(
@@ -258,10 +320,33 @@ class Table {
     }
   }
 
+  /** `select` içinde ilişki alanı (ör. `seller: { select: { status: true } }`). */
+  private select(row: Row, select: Record<string, unknown> | undefined): Row {
+    const result = project(row, select);
+    for (const [key, on] of Object.entries(select ?? {})) {
+      if (on === true) continue;
+      result[key] = this.related(row, key, (on as { select?: Record<string, unknown> }).select);
+    }
+    return result;
+  }
+
+  private related(row: Row, key: string, select?: Record<string, unknown>): Row | null {
+    const relation = RELATIONS[this.name]?.[key];
+    if (!relation) throw new Error(`${this.name}.${key}: ilişki tanımsız`);
+    const [table, foreignKey] = relation;
+    const target = (this.db as unknown as Record<string, Table>)[table]!.rows.find(
+      (r) => r.id === row[foreignKey],
+    );
+    return target ? project(target, select) : null;
+  }
+
   private withRelations(row: Row, args: { include?: Record<string, unknown> }): Row {
     const result = clone(row);
     const include = args.include;
     if (!include) return result;
+    for (const key of Object.keys(RELATIONS[this.name] ?? {})) {
+      if (include[key]) result[key] = this.related(row, key);
+    }
     if (include.slugs) {
       const select = (include.slugs as { select?: Record<string, unknown> }).select;
       result.slugs = this.db.categorySlug.rows
@@ -281,15 +366,29 @@ class Table {
 
   findUnique = async (args: { where: Where; select?: Record<string, unknown> }) => {
     const row = this.one(args.where);
-    return row ? project(row, args.select) : null;
+    return row ? this.select(row, args.select) : null;
   };
 
-  findFirst = async (args: { where?: Where; orderBy?: unknown } = {}) => {
+  findUniqueOrThrow = async (args: { where: Where; select?: Record<string, unknown> }) => {
+    const row = await this.findUnique(args);
+    if (!row) throw new Error(`${this.name}: kayıt yok`);
+    return row;
+  };
+
+  findFirst = async (
+    args: { where?: Where; orderBy?: unknown; select?: Record<string, unknown> } = {},
+  ) => {
     const row = sortRows(
       this.rows.filter((r) => matches(r, args.where)),
       args.orderBy,
     )[0];
-    return row ? clone(row) : null;
+    return row ? this.select(row, args.select) : null;
+  };
+
+  findFirstOrThrow = async (args: { where?: Where; orderBy?: unknown } = {}) => {
+    const row = await this.findFirst(args);
+    if (!row) throw new Error(`${this.name}: kayıt yok`);
+    return row;
   };
 
   findMany = async (
@@ -313,7 +412,7 @@ class Table {
     }
     rows = rows.slice(args.skip ?? 0, (args.skip ?? 0) + (args.take ?? Number.POSITIVE_INFINITY));
     return rows.map((row) =>
-      args.select ? project(row, args.select) : this.withRelations(row, args),
+      args.select ? this.select(row, args.select) : this.withRelations(row, args),
     );
   };
 
@@ -422,6 +521,11 @@ export class MemoryDb {
   readonly listingFlag: Table;
   readonly listingReport: Table;
   readonly moderationRule: Table;
+  readonly conversation: Table;
+  readonly message: Table;
+  readonly offer: Table;
+  readonly userBlock: Table;
+  readonly messageReport: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -442,6 +546,11 @@ export class MemoryDb {
     this.listingFlag = table('listingFlag');
     this.listingReport = table('listingReport');
     this.moderationRule = table('moderationRule');
+    this.conversation = table('conversation');
+    this.message = table('message');
+    this.offer = table('offer');
+    this.userBlock = table('userBlock');
+    this.messageReport = table('messageReport');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -459,6 +568,11 @@ export class MemoryDb {
       this.listingFlag,
       this.listingReport,
       this.moderationRule,
+      this.conversation,
+      this.message,
+      this.offer,
+      this.userBlock,
+      this.messageReport,
     ];
   }
 

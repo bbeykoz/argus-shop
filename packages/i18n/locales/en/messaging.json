@@ -1,0 +1,20 @@
+{
+  "errors": {
+    "conversationNotFound": "Conversation not found.",
+    "restricted": "Your account can't send messages. Please contact support.",
+    "phoneRequired": "Verify your phone number before sending messages.",
+    "blocked": "You can't message this user.",
+    "ownListing": "You can't message your own listing.",
+    "tooManyConversations": "You started too many new conversations in a short time. Please try again later.",
+    "offerNotFound": "Offer not found.",
+    "offerPending": "You already have a pending offer. Withdraw it before making a new one.",
+    "offerClosed": "This offer is no longer valid.",
+    "listingUnavailable": "The listing is no longer active.",
+    "offersSameMarket": "You can't make offers on listings in another country; you can only send messages.",
+    "userNotFound": "User not found.",
+    "blockSelf": "You can't block yourself.",
+    "tooManyBlocks": "You have reached the block limit.",
+    "reportNoteRequired": "Please describe your report briefly.",
+    "alreadyReported": "You already have an open report for this conversation."
+  }
+}

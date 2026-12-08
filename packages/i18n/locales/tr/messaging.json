@@ -1,0 +1,20 @@
+{
+  "errors": {
+    "conversationNotFound": "Sohbet bulunamadı.",
+    "restricted": "Hesabınız mesaj gönderemiyor. Destek ekibiyle iletişime geçin.",
+    "phoneRequired": "Mesaj göndermek için önce telefon numaranızı doğrulayın.",
+    "blocked": "Bu kullanıcıyla mesajlaşamazsınız.",
+    "ownListing": "Kendi ilanınıza mesaj gönderemezsiniz.",
+    "tooManyConversations": "Kısa sürede çok fazla yeni sohbet başlattınız. Biraz sonra tekrar deneyin.",
+    "offerNotFound": "Teklif bulunamadı.",
+    "offerPending": "Bekleyen bir teklifiniz var. Yenisi için önce onu geri çekin.",
+    "offerClosed": "Bu teklif artık geçerli değil.",
+    "listingUnavailable": "İlan artık yayında değil.",
+    "offersSameMarket": "Başka ülkedeki ilanlara teklif verilemez; yalnızca mesajlaşabilirsiniz.",
+    "userNotFound": "Kullanıcı bulunamadı.",
+    "blockSelf": "Kendinizi engelleyemezsiniz.",
+    "tooManyBlocks": "Engelleme sınırına ulaştınız.",
+    "reportNoteRequired": "Lütfen şikâyetinizi kısaca açıklayın.",
+    "alreadyReported": "Bu sohbet için açık bir şikâyetiniz zaten var."
+  }
+}
