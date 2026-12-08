@@ -27,6 +27,8 @@ export interface QueryPlan {
   readonly attributes: readonly FacetAttribute[];
   /** Sayısı istenecek alt kategoriler (kategori yoksa kök kategoriler). */
   readonly childCategories: readonly string[];
+  /** Yalnızca bu andan sonra yayınlananlar (kayıtlı arama özeti; herkese açık parametre değil). */
+  readonly publishedAfter?: Date;
 }
 
 export interface BuiltQuery {
@@ -186,6 +188,9 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
   if (params.business !== undefined) filters.push({ term: { sellerBusiness: params.business } });
   if (params.photos) filters.push({ range: { photoCount: { gte: 1 } } });
   if (params.since) filters.push({ range: { publishedAt: { gte: `now-${params.since}/m` } } });
+  if (plan.publishedAfter) {
+    filters.push({ range: { publishedAt: { gt: plan.publishedAfter.toISOString() } } });
+  }
   return filters;
 }
 

@@ -83,6 +83,12 @@ describe('buildSearchQuery', () => {
       { range: { photoCount: { gte: 1 } } },
       { range: { publishedAt: { gte: 'now-24h/m' } } },
     ]);
+    const after = buildSearchQuery(
+      plan({}, { publishedAfter: new Date('2026-12-01T09:00:00.000Z') }),
+    );
+    expect((after.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([
+      { range: { publishedAt: { gt: '2026-12-01T09:00:00.000Z' } } },
+    ]);
     // `safePay=false` ve `photos=false` süzgeç değildir.
     const off = buildSearchQuery(plan({ safePay: 'false', photos: 'false' }));
     expect((off.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([]);

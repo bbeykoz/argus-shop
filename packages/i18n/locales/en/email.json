@@ -54,5 +54,12 @@
     "action": "Open my favorites",
     "note": "You can turn these emails off per listing on your favorites page. We send at most one digest a day.",
     "item": "{title}: {old} → {new}"
+  },
+  "savedSearches": {
+    "subject": "New listings in your saved searches",
+    "body": "{count, plural, one {One of your saved searches has} other {# of your saved searches have}} new listings:",
+    "action": "Open my saved searches",
+    "note": "You can turn these emails off for each search on the saved searches page. We send at most one summary a day.",
+    "item": "{name}: {count, plural, one {# new listing} other {# new listings}}"
   }
 }

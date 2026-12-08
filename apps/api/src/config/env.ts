@@ -136,6 +136,11 @@ export const envSchema = z
       .string()
       .regex(/^[\d*/,-]+( [\d*/,-]+){4}$/)
       .default('0 9 * * *'),
+    /** Kayıtlı arama "yeni ilan" özetinin saati (cron, marketin kendi saat diliminde). */
+    SAVED_SEARCH_DIGEST_CRON: z
+      .string()
+      .regex(/^[\d*/,-]+( [\d*/,-]+){4}$/)
+      .default('0 8 * * *'),
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),

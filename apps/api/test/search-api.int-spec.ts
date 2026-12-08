@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from '@elastic/elasticsearch';
 import request from 'supertest';
+import { PiiCrypto } from '../src/crypto/pii-crypto.service.js';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { PlacesService, placeId } from '../src/places/places.service.js';
+import { SavedSearchDigestService } from '../src/saved-searches/saved-search-digest.service.js';
 import { SearchIndexService } from '../src/search/search-index.service.js';
 import { SearchIndexer } from '../src/search/search-indexer.service.js';
 import { createHarness, type Harness } from './int/harness.js';
@@ -87,6 +89,7 @@ async function listing(data: {
   priceMinor?: bigint;
   safePayment?: boolean;
   sellerId?: string;
+  publishedAt?: Date;
 }) {
   minutes += 1;
   const created = await db().listing.create({
@@ -327,5 +330,105 @@ describe('öneriler ve hatalar', () => {
     await search({ place: randomUUID() }, 404);
     await search({ category: randomUUID() }, 404);
     await search({ cursor: 'bozuk' }, 400);
+  });
+});
+
+describe('site haritası (Faz 3d)', () => {
+  it('kategoriler dillere göre kökten yol; gizli kategori yok', async () => {
+    const body = (await get('/v1/sitemap/categories')) as { id: string; paths: object }[];
+    expect(body.find((c) => c.id === CARS)?.paths).toEqual({
+      tr: ['vasita', 'otomobil'],
+      bg: ['prevozni-sredstva', 'avtomobili'],
+      en: ['vehicles', 'cars'],
+    });
+    expect(body.find((c) => c.id === VEHICLES)).toBeDefined();
+  });
+
+  it('ilanlar marketin saat dilimindeki yayın gününe göre; gün dosyası', async () => {
+    // 20:30 UTC İstanbul'da 23:30 (aynı gün), 21:30 UTC ertesi gün 00:30.
+    const late = await listing({
+      categoryId: CARS,
+      title: 'Gece ilanı',
+      publishedAt: new Date(Date.UTC(2026, 10, 30, 20, 30)),
+    });
+    const early = await listing({
+      categoryId: CARS,
+      title: 'Sabah İlanı',
+      publishedAt: new Date(Date.UTC(2026, 10, 30, 21, 30)),
+    });
+    await sync();
+    const days = (await get('/v1/sitemap/listings')) as { day: string; count: number }[];
+    expect(days.map(({ day, count }) => ({ day, count }))).toEqual([
+      { day: '2026-11-30', count: 1 },
+      { day: '2026-12-01', count: 1 },
+    ]);
+    expect(await get('/v1/sitemap/listings/2026-11-30/1')).toEqual([
+      { id: late, slug: 'gece-ilani', updatedAt: expect.any(String) },
+    ]);
+    const next = (await get('/v1/sitemap/listings/2026-12-01/1')) as { id: string; slug: string }[];
+    expect(next.map((l) => [l.id, l.slug])).toEqual([[early, 'sabah-ilani']]);
+    expect(await get('/v1/sitemap/listings/2026-12-01/2')).toEqual([]);
+    await get('/v1/sitemap/listings/2026-12-1/1', {}, 404);
+    await get('/v1/sitemap/listings/2026-12-01/x', {}, 400);
+  });
+});
+
+describe('kayıtlı arama özeti (Faz 3d)', () => {
+  it('son özetten sonra yayınlanan eşleşen ilanlar e-postada; ikinci tarama boş', async () => {
+    const user = await db().user.create({
+      data: {
+        market: 'TR',
+        locale: 'tr',
+        emailHash: `hash-${randomUUID()}`,
+        emailEnc: h.app.get(PiiCrypto).encrypt('TR', 'ayse@example.com'),
+        passwordHash: 'hash',
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const since = new Date(Date.UTC(2026, 11, 1, 0, 30));
+    await db().savedSearch.create({
+      data: {
+        userId: user.id,
+        name: 'Clio',
+        categoryId: CARS,
+        filters: { q: 'clio' },
+        createdAt: since,
+      },
+    });
+    await db().savedSearch.create({
+      data: {
+        userId: user.id,
+        name: 'Sessiz',
+        filters: { q: 'clio' },
+        notify: false,
+        createdAt: since,
+      },
+    });
+    await listing({
+      categoryId: CARS,
+      title: 'Eski Clio',
+      publishedAt: new Date(Date.UTC(2026, 11, 1, 0, 10)),
+    });
+    await listing({
+      categoryId: CARS,
+      title: 'Yeni Clio',
+      publishedAt: new Date(Date.UTC(2026, 11, 1, 1, 0)),
+    });
+    await listing({
+      categoryId: CARS,
+      title: 'Yeni Megane',
+      publishedAt: new Date(Date.UTC(2026, 11, 1, 1, 0)),
+    });
+    await sync();
+    const digest = h.app.get(SavedSearchDigestService);
+    const now = new Date(Date.UTC(2026, 11, 2, 5));
+    expect(await digest.digest('TR', now)).toBe(1);
+    const mail = h.mail.sent.at(-1)!;
+    expect(mail.to).toBe('ayse@example.com');
+    expect(mail.text).toContain('Clio: 1 yeni ilan');
+    expect(mail.text).not.toContain('Sessiz');
+    expect(mail.text).toContain(`/tr/arama?q=clio&category=${CARS}`);
+    expect(await digest.digest('TR', new Date(Date.UTC(2026, 11, 3, 5)))).toBe(0);
   });
 });

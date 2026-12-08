@@ -16,6 +16,7 @@ import { ModerationRulesService } from './moderation/moderation-rules.service.js
 import { ModerationModule } from './moderation/moderation.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { PlacesService } from './places/places.service.js';
+import { SavedSearchDigestService } from './saved-searches/saved-search-digest.service.js';
 import { SearchIndexer } from './search/search-indexer.service.js';
 import { SearchModule } from './search/search.module.js';
 import type { StaffRole } from './staff/staff.guard.js';
@@ -29,6 +30,7 @@ import type { StaffRole } from './staff/staff.guard.js';
  *   node dist/cli.js grant-role --email a@b.c --role CATALOG_ADMIN --markets TR,BG
  *   node dist/cli.js revoke-roles --email a@b.c
  *   node dist/cli.js price-drops [--market TR]     (fiyat düşüşü özetini hemen gönderir)
+ *   node dist/cli.js saved-searches [--market TR]  (kayıtlı arama özetini hemen gönderir)
  *   node dist/cli.js search-reindex [--market TR]  (arama dizinini yeniden kurar, ADR-0019)
  * Kullanıcı marketi e-postanın kayıtlı olduğu veritabanından bulunur.
  */
@@ -46,7 +48,7 @@ class CliModule {
         ModerationModule,
         SearchModule,
       ],
-      providers: [PriceDropService],
+      providers: [PriceDropService, SavedSearchDigestService],
     };
   }
 }
@@ -78,6 +80,7 @@ export interface CliDeps {
   readonly places: Pick<PlacesService, 'import'>;
   readonly moderation: Pick<ModerationRulesService, 'seed'>;
   readonly priceDrops: Pick<PriceDropService, 'digest'>;
+  readonly savedSearches: Pick<SavedSearchDigestService, 'digest'>;
   readonly search: Pick<SearchIndexer, 'reindex'>;
   readonly databases: Pick<DatabaseRouter, 'db'>;
   readonly pii: Pick<PiiCrypto, 'hash'>;
@@ -115,6 +118,12 @@ export async function runCommand(
   if (command === 'price-drops') {
     for (const market of markets(args.market)) {
       deps.log(`${market}: ${await deps.priceDrops.digest(market)} fiyat düşüşü e-postası`);
+    }
+    return;
+  }
+  if (command === 'saved-searches') {
+    for (const market of markets(args.market)) {
+      deps.log(`${market}: ${await deps.savedSearches.digest(market)} kayıtlı arama e-postası`);
     }
     return;
   }
@@ -160,7 +169,7 @@ export async function runCommand(
     throw new Error('Etkin kullanıcı bulunamadı.');
   }
   throw new Error(
-    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'search-reindex', 'grant-role', 'revoke-roles'].join(' | ')})`,
+    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'saved-searches', 'search-reindex', 'grant-role', 'revoke-roles'].join(' | ')})`,
   );
 }
 
@@ -177,6 +186,7 @@ async function main(): Promise<void> {
       places: app.get(PlacesService),
       moderation: app.get(ModerationRulesService),
       priceDrops: app.get(PriceDropService),
+      savedSearches: app.get(SavedSearchDigestService),
       search: app.get(SearchIndexer),
       databases: app.get(DatabaseRouter),
       pii: app.get(PiiCrypto),

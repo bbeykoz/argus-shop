@@ -72,7 +72,15 @@ export class SearchService {
     private readonly storage: StorageService,
   ) {}
 
-  async search(market: Market, locale: Locale, params: SearchParams) {
+  /**
+   * `publishedAfter`: yalnızca bu andan sonra yayınlananlar (kayıtlı arama özeti, sunucu içi).
+   */
+  async search(
+    market: Market,
+    locale: Locale,
+    params: SearchParams,
+    options: { readonly publishedAfter?: Date } = {},
+  ) {
     const [facets, children] = await Promise.all([
       params.category ? this.catalog.facetSchema(market, locale, params.category) : null,
       this.catalog.children(market, locale, params.category ?? null),
@@ -101,6 +109,7 @@ export class SearchService {
       origin,
       attributes: facets?.attributes ?? [],
       childCategories: children.map((c) => c.id),
+      ...(options.publishedAfter ? { publishedAfter: options.publishedAfter } : {}),
     };
     const built = this.build(plan);
     const response = await this.run(market, built);

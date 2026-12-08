@@ -54,5 +54,12 @@
     "action": "Favorilerimi aç",
     "note": "Bu e-postaları favoriler sayfasında ilan bazında kapatabilirsiniz. Günde en fazla bir özet gönderilir.",
     "item": "{title}: {old} → {new}"
+  },
+  "savedSearches": {
+    "subject": "Kayıtlı aramalarınızda yeni ilanlar",
+    "body": "{count, plural, one {Kayıtlı bir aramanızda} other {Kayıtlı # aramanızda}} yeni ilan var:",
+    "action": "Kayıtlı aramalarımı aç",
+    "note": "Bu e-postaları kayıtlı aramalar sayfasında arama bazında kapatabilirsiniz. Günde en fazla bir özet gönderilir.",
+    "item": "{name}: {count, plural, one {# yeni ilan} other {# yeni ilan}}"
   }
 }

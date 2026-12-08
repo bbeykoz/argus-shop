@@ -231,6 +231,21 @@ export class CatalogService {
   }
 
   /** Kategoride geçerli alanlar ve (bağımsız alanların) seçenekleri; doğrulamanın kaynağı. */
+  /** Site haritası: görünür her kategorinin dillere göre kökten adres yolu (Faz 3d). */
+  async sitemap(
+    market: Market,
+  ): Promise<{ id: string; paths: Partial<Record<Locale, string[]>> }[]> {
+    const rows = await this.visible(market);
+    const slugs = await this.databases.db(market).categorySlug.findMany({
+      where: { categoryId: { in: rows.map((r) => r.id) } },
+      select: { categoryId: true, locale: true, slug: true },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      paths: chainPaths(row.path.split('/').filter(Boolean), slugs),
+    }));
+  }
+
   async effectiveSchema(market: Market, categoryId: string): Promise<EffectiveSchema> {
     if (!UUID.test(categoryId)) throw notFound();
     const row = (await this.visible(market)).find((r) => r.id === categoryId);

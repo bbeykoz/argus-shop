@@ -1,20 +1,34 @@
-import { buttonVariants, Card } from '@argus/ui';
+import { Button, buttonVariants, Card, Input } from '@argus/ui';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Link } from '../../i18n/navigation';
+import { CardGrid, ListingCard } from '../../components/listing/listing-card';
+import { RecentlyViewed } from '../../components/listing/recently-viewed';
+import { getPathname, Link } from '../../i18n/navigation';
 import { routing } from '../../i18n/routing';
+import type { SearchResult } from '../../lib/listing-api';
+import { api } from '../../server/api';
+import { pageContext } from '../../server/context';
 import { loadCategoryTree } from '../../server/listings';
 import { currentUser } from '../../server/session';
 
 const STEPS = ['pay', 'ship', 'release'] as const;
+
+/** Ana sayfada son eklenen ilan sayısı (iki satır). */
+const LATEST_COUNT = 8;
 
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations('web.home');
-  const [me, categories] = await Promise.all([currentUser(), loadCategoryTree()]);
+  const [me, categories, latest, { market }] = await Promise.all([
+    currentUser(),
+    loadCategoryTree(),
+    api<SearchResult>(`/v1/search?sort=newest&size=${LATEST_COUNT}`, { auth: false }),
+    pageContext(),
+  ]);
+  const searchPath = getPathname({ href: '/search', locale });
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-10">
@@ -24,6 +38,29 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
             {t('heroTitle')}
           </h1>
           <p className="max-w-xl text-base opacity-90">{t('heroBody')}</p>
+          <form
+            method="get"
+            action={searchPath}
+            role="search"
+            className="flex max-w-xl gap-2"
+            data-testid="home-search"
+          >
+            <label htmlFor="home-q" className="sr-only">
+              {t('searchLabel')}
+            </label>
+            <Input
+              id="home-q"
+              name="q"
+              type="search"
+              maxLength={200}
+              required
+              placeholder={t('searchPlaceholder')}
+              className="h-11 bg-background text-foreground"
+            />
+            <Button type="submit" variant="trust" size="lg">
+              {t('searchSubmit')}
+            </Button>
+          </form>
           {me ? null : (
             <div className="flex flex-wrap gap-3">
               <Link href="/register" className={buttonVariants({ variant: 'trust', size: 'lg' })}>
@@ -82,6 +119,30 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <RecentlyViewed market={market} locale={locale} />
+
+      <section aria-labelledby="latest" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="latest" className="text-2xl font-bold">
+            {t('latestTitle')}
+          </h2>
+          <Link href="/search" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+            {t('latestAll')}
+          </Link>
+        </div>
+        {latest.ok && latest.data.items.length > 0 ? (
+          <CardGrid testId="home-latest">
+            {latest.data.items.map((card) => (
+              <li key={card.id}>
+                <ListingCard card={card} locale={locale} />
+              </li>
+            ))}
+          </CardGrid>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t('latestEmpty')}</p>
+        )}
       </section>
     </div>
   );

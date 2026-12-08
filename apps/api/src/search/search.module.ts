@@ -6,15 +6,17 @@ import { SearchIndexer } from './search-indexer.service.js';
 import { SearchSourceLoader } from './search-source.js';
 import { SearchController } from './search.controller.js';
 import { SearchService } from './search.service.js';
+import { SitemapController } from './sitemap.controller.js';
+import { SitemapService } from './sitemap.service.js';
 
 /**
  * Arama: Elasticsearch dizini, outbox senkronu, yeniden dizinleme (ADR-0019) ve herkese açık
- * arama uç noktaları (ADR-0020).
+ * arama uç noktaları (ADR-0020), site haritası kaynağı (ADR-0022).
  */
 @Module({
   imports: [CatalogModule, PlacesModule],
-  controllers: [SearchController],
-  providers: [SearchIndexService, SearchSourceLoader, SearchIndexer, SearchService],
+  controllers: [SearchController, SitemapController],
+  providers: [SearchIndexService, SearchSourceLoader, SearchIndexer, SearchService, SitemapService],
   exports: [SearchIndexService, SearchIndexer, SearchService],
 })
 export class SearchModule {}

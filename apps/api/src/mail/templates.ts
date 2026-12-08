@@ -11,7 +11,8 @@ export type EmailTemplate =
   | 'accountDeletionScheduled'
   | 'accountDeletionCancelled'
   | 'accountDeleted'
-  | 'priceDrops';
+  | 'priceDrops'
+  | 'savedSearches';
 
 /**
  * Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı ve
@@ -33,6 +34,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   accountDeletionCancelled: { warning: false, ignore: false },
   accountDeleted: { warning: false, ignore: false },
   priceDrops: { warning: false, ignore: false, note: true },
+  savedSearches: { warning: false, ignore: false, note: true },
 };
 
 export interface RenderedEmail {

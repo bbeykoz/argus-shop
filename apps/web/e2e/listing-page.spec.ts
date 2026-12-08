@@ -158,5 +158,29 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   await buyer.getByTestId('saved-search-open').click();
   await expect(buyer).toHaveURL(categoryUrl);
   await expect(buyer.getByTestId('category-title')).toHaveText('Е-пин кодове');
+
+  // Ana sayfa: son gezilenler (yalnızca tarayıcıda), son eklenenler ve arama kutusu.
+  await buyer.goto(`${WEB.BG}/bg`);
+  await expect(buyer.getByTestId('recently-viewed').getByText(title)).toBeVisible();
+  await expect(buyer.getByTestId('home-latest')).toBeVisible();
+  await buyer.getByTestId('home-search').getByRole('searchbox').fill(title);
+  await buyer.getByTestId('home-search').getByRole('button').click();
+  await expect(buyer.getByTestId('search-results').getByText(title)).toBeVisible();
+  await buyer.goto(`${WEB.BG}/bg`);
+  await buyer.getByRole('button', { name: t('home.recentClear') }).click();
+  await expect(buyer.getByTestId('recently-viewed')).toHaveCount(0);
+
+  // Site haritası: robots.txt dizini gösterir; dizindeki son gün dosyasında ilan var.
+  const robots = await (await buyer.request.get(`${WEB.BG}/robots.txt`)).text();
+  expect(robots).toMatch(/^Sitemap: .+\/sitemap\.xml$/m);
+  expect(robots).toContain('Disallow: /bg/profil');
+  const index = await (await buyer.request.get(`${WEB.BG}/sitemap.xml`)).text();
+  expect(index).toContain('/sitemaps/bg/categories.xml');
+  const files = [...index.matchAll(/<loc>[^<]*(\/sitemaps\/bg\/listings-[\d-]+\.xml)<\/loc>/g)];
+  const day = await buyer.request.get(`${WEB.BG}${files.at(-1)![1]}`);
+  expect(day.headers()['content-type']).toContain('application/xml');
+  const dayXml = await day.text();
+  expect(dayXml).toContain(`<loc>${new URL(url).origin}${new URL(url).pathname}</loc>`);
+  expect(dayXml).toContain('hreflang="x-default"');
   await buyerContext.close();
 });

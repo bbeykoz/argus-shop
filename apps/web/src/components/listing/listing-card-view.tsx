@@ -1,0 +1,99 @@
+import { formatMoney } from '@argus/i18n';
+import { listingSlugParam, type Locale } from '@argus/types';
+import { Badge } from '@argus/ui';
+import type { ReactNode } from 'react';
+import { Link } from '../../i18n/navigation';
+import type { ListingCard as Card } from '../../lib/listing-api';
+
+export interface ListingCardViewProps {
+  readonly card: Card;
+  readonly locale: Locale;
+  readonly action?: ReactNode;
+  /** `row`: liste görünümü (küçük resim solda). */
+  readonly layout?: 'card' | 'row';
+  readonly labels: {
+    readonly noPrice: string;
+    readonly sold: string;
+    readonly safePayment: string;
+  };
+}
+
+/**
+ * Vitrin kartının görünümü: sunucu (`ListingCard`) ve istemci (son gezilenler) bileşenleri
+ * ortak kullanır; metinler dışarıdan gelir.
+ */
+export function ListingCardView({
+  card,
+  locale,
+  action,
+  layout = 'card',
+  labels,
+}: ListingCardViewProps) {
+  const row = layout === 'row';
+  return (
+    <article
+      className={
+        row
+          ? 'relative flex h-full overflow-hidden rounded-xl border border-border bg-card'
+          : 'relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card'
+      }
+    >
+      <Link
+        href={{
+          pathname: '/listing/[slug]',
+          params: { slug: listingSlugParam(card.slug, card.id) },
+        }}
+        className={
+          row
+            ? 'flex flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            : 'flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        }
+        data-testid="listing-card"
+      >
+        {card.cover ? (
+          // Depodaki 320 px küçük görsel.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={card.cover}
+            alt=""
+            width={320}
+            height={240}
+            loading="lazy"
+            className={
+              row
+                ? 'aspect-[4/3] w-32 shrink-0 bg-muted object-cover sm:w-48'
+                : 'aspect-[4/3] w-full bg-muted object-cover'
+            }
+          />
+        ) : (
+          <div
+            aria-hidden
+            className={
+              row ? 'aspect-[4/3] w-32 shrink-0 bg-muted sm:w-48' : 'aspect-[4/3] w-full bg-muted'
+            }
+          />
+        )}
+        <div
+          className={
+            row ? 'flex min-w-0 flex-1 flex-col gap-1 p-3 pr-12' : 'flex flex-1 flex-col gap-1 p-3'
+          }
+        >
+          <h3 className="line-clamp-2 text-sm font-medium">{card.title}</h3>
+          {card.price ? (
+            <p className="font-bold text-accent">{formatMoney(card.price, locale)}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">{labels.noPrice}</p>
+          )}
+          {card.place.length > 0 ? (
+            <p className="truncate text-xs text-muted-foreground">{card.place.join(', ')}</p>
+          ) : null}
+          <div className="mt-auto flex flex-wrap gap-1 pt-1">
+            {card.status === 'SOLD' ? <Badge tone="accent">{labels.sold}</Badge> : null}
+            {card.safePayment ? <Badge tone="trust">{labels.safePayment}</Badge> : null}
+          </div>
+        </div>
+      </Link>
+      {action ? <div className="absolute right-2 top-2">{action}</div> : null}
+    </article>
+  );
+}

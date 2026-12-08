@@ -743,7 +743,7 @@ model SavedSearch {
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   name           String    @db.VarChar(80)
   categoryId     String?   @db.Uuid
-  /// Doğrulanmış filtreler (fiyat aralığı, yer); şema `listing-browse` ile aynı
+  /// Doğrulanmış süzgeçler; şema `saved-searches.schemas.ts` (arama API adlarıyla)
   filters        Json      @default("{}")
   notify         Boolean   @default(true)
   lastNotifiedAt DateTime?
