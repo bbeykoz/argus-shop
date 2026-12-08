@@ -201,6 +201,8 @@ services:
       PORT: '3000'
       # Web, API'ye konteyner ağından gider (BFF); tarayıcı API'ye doğrudan gitmez.
       API_INTERNAL_URL: http://api:4000
+      # Tarayıcının gerçek zamanlı kanal için bağlandığı API adresi (bilet BFF'den alınır).
+      REALTIME_PUBLIC_URL: ${REALTIME_PUBLIC_URL:-http://localhost:4000}
       # Canonical, hreflang ve paylaşım bağlantılarının kökü (API e-postalarıyla aynı).
       APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}

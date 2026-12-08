@@ -32,6 +32,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@sentry/nestjs": "^11.23.0",
+    "@socket.io/redis-adapter": "^8.3.0",
     "@tesseract.js-data/bul": "1.0.0",
     "@tesseract.js-data/eng": "1.0.0",
     "@tesseract.js-data/tur": "1.0.0",
@@ -51,6 +52,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "sharp": "^0.35.6",
+    "socket.io": "^4.8.4",
     "tesseract.js": "7.0.0",
     "zod": "^4.6.7"
   },
@@ -67,6 +69,7 @@
     "eslint": "^10.16.0",
     "pino-pretty": "^13.2.0",
     "prisma": "^7.10.1",
+    "socket.io-client": "^4.8.4",
     "supertest": "^7.3.2",
     "typescript": "~6.0.3",
     "vite": "^8.4.1",

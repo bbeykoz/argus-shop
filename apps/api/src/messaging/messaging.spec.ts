@@ -20,6 +20,7 @@ import {
 } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import type { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import { OffersService } from './offers.service.js';
 import { testEnv } from '../test-env.js';
 
@@ -85,12 +86,14 @@ async function setup() {
   };
   const blocks = new BlocksService(databases, users as unknown as UsersService);
   const env = testEnv();
+  const realtime = { toUser: vi.fn() };
   const fraud = new MessagingFraudService(databases, new AuditService(new PiiCrypto(env)), env);
   const conversations = new ConversationsService(
     databases,
     listings as unknown as ListingsService,
     blocks,
     fraud,
+    realtime as unknown as RealtimePublisher,
   );
   const offers = new OffersService(
     databases,
@@ -99,12 +102,67 @@ async function setup() {
     blocks,
   );
   const reports = new MessageReportsService(databases, conversations);
-  return { dbs, users, blocks, conversations, offers, reports, fraud };
+  return { dbs, users, blocks, conversations, offers, reports, fraud, realtime };
 }
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 const open = async (s: Setup, who = buyer, text = 'Merhaba, hâlâ satılık mı?') =>
   (await s.conversations.start(who, 'TR', { listingId: LISTING, text })).id;
+
+describe('gerçek zamanlı yayın (ADR-0026)', () => {
+  it('yeni ileti iki tarafa kendi bakışıyla, okundu bilgisi iki tarafa duyurulur', async () => {
+    const s = await setup();
+    const conversationId = await open(s, bgBuyer, 'Здравейте');
+    const calls = s.realtime.toUser.mock.calls as [string, string, Record<string, unknown>][];
+    expect(calls.map(([to, event]) => [to, event])).toEqual([
+      [encodeId('TR', SELLER), 'message:new'],
+      [encodeId('BG', BG_BUYER), 'message:new'],
+    ]);
+    expect(calls[0]![2]).toMatchObject({ conversationId, message: { fromMe: false } });
+    expect(calls[1]![2]).toMatchObject({ conversationId, message: { fromMe: true } });
+
+    s.realtime.toUser.mockClear();
+    const at = new Date('2026-12-09T10:00:00Z');
+    await s.conversations.read(seller, conversationId, at);
+    expect(s.realtime.toUser.mock.calls).toEqual([
+      [
+        encodeId('BG', BG_BUYER),
+        'conversation:read',
+        { conversationId, by: 'them', at: at.toISOString() },
+      ],
+      [
+        encodeId('TR', SELLER),
+        'conversation:read',
+        { conversationId, by: 'me', at: at.toISOString() },
+      ],
+    ]);
+  });
+
+  it('teklif ve yanıtı teklif kartıyla yayınlanır', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    s.realtime.toUser.mockClear();
+    const offer = await s.offers.make(buyer, conversationId, 900_000);
+    const made = s.realtime.toUser.mock.calls as [
+      string,
+      string,
+      { message: { kind: string; offer: { id: string } } },
+    ][];
+    expect(made).toHaveLength(2);
+    expect(made[0]![2].message).toMatchObject({ kind: 'OFFER', offer: { id: offer.id } });
+    s.realtime.toUser.mockClear();
+    await s.offers.accept(seller, offer.id);
+    const accepted = s.realtime.toUser.mock.calls as [
+      string,
+      string,
+      { message: { kind: string; offer: { status: string } } },
+    ][];
+    expect(accepted[0]![2].message).toMatchObject({
+      kind: 'SYSTEM',
+      offer: { status: 'ACCEPTED' },
+    });
+  });
+});
 
 describe('dolandırıcılık önleme (ADR-0025)', () => {
   const IBAN = 'TR33 0006 1005 1978 6457 8413 26';

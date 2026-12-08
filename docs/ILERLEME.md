@@ -30,7 +30,7 @@ Proje sahibinin kararları (08.12.2026):
 | ---- | ---------------------------------------------------------------------------------------------- | ----- |
 | 4a   | API: sohbet, mesaj, teklif, engelleme, mesaj şikâyeti; pazarlar arası katılımcı                | Tamam |
 | 4b   | Dolandırıcılık tespiti (IBAN, telefon, e-posta, WhatsApp/Telegram, ödeme linki), kısıtlama     | Tamam |
-| 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           |       |
+| 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           |       | Tamam |
 | 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti |       |
 | 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         |       |
 | 4f   | Yönetim: mesaj şikâyeti kuyruğu; E2E (< 1 sn, IBAN uyarısı, teklif → ödeme), kapanış           |       |
@@ -60,6 +60,34 @@ Proje sahibinin kararları (08.12.2026):
   - eş zamanlı iki teklif: biri 201, diğeri 409;
   - karşı teklif → kabul → ödeme sayfası (yalnızca alıcı);
   - engel iletiyi durdurur, kaldırılınca açılır; şikâyet bir kez.
+
+### 4c — yapılanlar (gerçek zamanlı kanal, ADR-0026)
+
+- Socket.IO, API'nin HTTP sunucusunda çalışır.
+  - Yol `/v1/realtime/socket`, yalnızca WebSocket.
+  - Redis adaptörü olayları bütün API örneklerine dağıtır.
+- Bilet: `POST /v1/realtime/tickets`.
+  - 60 sn geçerli, tek kullanımlık (`GETDEL`). Redis'te yalnızca SHA-256 özeti tutulur.
+  - Bağlanırken oturum iptali ve Origin (`CORS_ORIGINS`) denetlenir.
+  - Çıkış yapılınca o oturumun bağlantısı hemen kesilir.
+- Olaylar `@argus/types` içinde (`realtime.ts`):
+  - `message:new`: iki tarafa, her tarafın kendi bakışıyla; teklif ve sistem iletileri dahil;
+  - `conversation:read`, `typing` (2 sn sınırı), `presence`;
+  - `conversation:watch`/`unwatch`: yalnızca sohbetin tarafları; engel varsa durum paylaşılmaz.
+- Çevrimiçi durumu:
+  - örnek başına sayaç ve 90 sn ömürlü Redis anahtarı;
+  - son bağlantı kapanınca bütün örneklere sorulur;
+  - son görülme 30 gün tutulur.
+- Web: `realtimeTicketAction` (BFF) ve `REALTIME_PUBLIC_URL` ortam değişkeni. Arayüz 4d'de.
+
+### 4c — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. API birim 621, web 55 test.
+- API entegrasyon 99/99. Yeni `realtime.int-spec.ts` testleri:
+  - bilet tek kullanımlık;
+  - TR satıcı ile BG alıcı arasında 20 ileti: medyan 4,3 ms, p95 5,1 ms (kabul kriteri < 1 sn);
+  - yazıyor, okundu, teklif kartı ve çevrimdışı/son görülme olayları;
+  - çıkışta bağlantı kesilir.
 
 ### 4b — yapılanlar (dolandırıcılık önleme, ADR-0025)
 

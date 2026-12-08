@@ -12,6 +12,11 @@ const serverEnvSchema = z.object({
     .transform((v) => v === 'true'),
   /** Web sunucusunun API'ye eriştiği iç adres (BFF; tarayıcı API'ye doğrudan gitmez). */
   API_INTERNAL_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
+  /**
+   * Tarayıcının gerçek zamanlı kanala (Socket.IO) bağlandığı API adresi. Tarayıcı token görmez:
+   * bağlanmak için BFF'den 60 sn'lik tek kullanımlık bilet alır (ADR-0026).
+   */
+  REALTIME_PUBLIC_URL: z.url({ protocol: /^https?$/ }).default('http://localhost:4000'),
   /** Oturum çerezleri yalnızca HTTPS'te (`__Host-` önekiyle). Üretimde zorunlu. */
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
   /**
@@ -37,6 +42,7 @@ export interface ServerEnv {
   readonly defaultMarket: Market;
   readonly trustForwardedHost: boolean;
   readonly apiUrl: string;
+  readonly realtimeUrl: string;
   readonly cookieSecure: boolean;
   readonly trustedProxyHops: number;
   readonly mapStyleUrl: string | null;
@@ -54,6 +60,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
     defaultMarket: parsed.DEFAULT_MARKET,
     trustForwardedHost: parsed.TRUST_FORWARDED_HOST,
     apiUrl: parsed.API_INTERNAL_URL.replace(/\/$/, ''),
+    realtimeUrl: parsed.REALTIME_PUBLIC_URL.replace(/\/$/, ''),
     cookieSecure:
       parsed.COOKIE_SECURE === undefined
         ? parsed.NODE_ENV === 'production'

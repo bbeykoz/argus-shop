@@ -5,18 +5,21 @@ function setup() {
   const pipeline = { set: vi.fn(), exec: vi.fn(async () => []) };
   const client = { pipeline: vi.fn(() => pipeline), exists: vi.fn(async () => 0) };
   const redis = { ready: vi.fn(async () => client) };
+  const realtime = { disconnectSessions: vi.fn() };
   return {
-    service: new SessionRevocationService(redis as never, testEnv()),
+    service: new SessionRevocationService(redis as never, testEnv(), realtime as never),
     pipeline,
     client,
     redis,
+    realtime,
   };
 }
 
 describe('SessionRevocationService', () => {
   it('iptal edilen oturumları erişim tokenı ömrü kadar işaretler', async () => {
-    const { service, pipeline, client } = setup();
+    const { service, pipeline, client, realtime } = setup();
     await service.revoke(['s1', 's2']);
+    expect(realtime.disconnectSessions).toHaveBeenCalledWith(['s1', 's2']);
     expect(pipeline.set).toHaveBeenCalledWith('sess:revoked:s1', '1', 'EX', 900);
     expect(pipeline.set).toHaveBeenCalledWith('sess:revoked:s2', '1', 'EX', 900);
     await service.revoke([]);

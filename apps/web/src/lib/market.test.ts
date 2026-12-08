@@ -56,3 +56,12 @@ describe('serverEnv', () => {
     expect(serverEnv()).toBe(serverEnv());
   });
 });
+
+describe('serverEnv realtimeUrl', () => {
+  it('gerçek zamanlı adres sondaki eğik çizgisiz', () => {
+    expect(serverEnv({}).realtimeUrl).toBe('http://localhost:4000');
+    expect(serverEnv({ REALTIME_PUBLIC_URL: 'https://api.argus.bg/' }).realtimeUrl).toBe(
+      'https://api.argus.bg',
+    );
+  });
+});
