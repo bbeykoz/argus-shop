@@ -14,20 +14,34 @@ export async function ListingCard({
   card,
   locale,
   action,
+  layout = 'card',
 }: {
   readonly card: Card;
   readonly locale: Locale;
   readonly action?: ReactNode;
+  /** `row`: liste görünümü (küçük resim solda). */
+  readonly layout?: 'card' | 'row';
 }) {
   const t = await getTranslations('web.listing');
+  const row = layout === 'row';
   return (
-    <article className="relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card">
+    <article
+      className={
+        row
+          ? 'relative flex h-full overflow-hidden rounded-xl border border-border bg-card'
+          : 'relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card'
+      }
+    >
       <Link
         href={{
           pathname: '/listing/[slug]',
           params: { slug: listingSlugParam(card.slug, card.id) },
         }}
-        className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={
+          row
+            ? 'flex flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            : 'flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        }
         data-testid="listing-card"
       >
         {card.cover ? (
@@ -39,12 +53,25 @@ export async function ListingCard({
             width={320}
             height={240}
             loading="lazy"
-            className="aspect-[4/3] w-full bg-muted object-cover"
+            className={
+              row
+                ? 'aspect-[4/3] w-32 shrink-0 bg-muted object-cover sm:w-48'
+                : 'aspect-[4/3] w-full bg-muted object-cover'
+            }
           />
         ) : (
-          <div aria-hidden className="aspect-[4/3] w-full bg-muted" />
+          <div
+            aria-hidden
+            className={
+              row ? 'aspect-[4/3] w-32 shrink-0 bg-muted sm:w-48' : 'aspect-[4/3] w-full bg-muted'
+            }
+          />
         )}
-        <div className="flex flex-1 flex-col gap-1 p-3">
+        <div
+          className={
+            row ? 'flex min-w-0 flex-1 flex-col gap-1 p-3 pr-12' : 'flex flex-1 flex-col gap-1 p-3'
+          }
+        >
           <h3 className="line-clamp-2 text-sm font-medium">{card.title}</h3>
           {card.price ? (
             <p className="font-bold text-accent">{formatMoney(card.price, locale)}</p>

@@ -50,33 +50,3 @@ export const photoUploadSchema = z.strictObject({
 });
 export const photoRegisterSchema = z.strictObject({ key: z.string().min(1).max(200) });
 export const photoOrderSchema = z.strictObject({ ids: z.array(z.uuid()).min(1).max(50) });
-
-export const BROWSE_SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
-export type BrowseSort = (typeof BROWSE_SORTS)[number];
-
-/** Liste filtreleri (kategori sayfası ve kayıtlı arama ortak). Tutarlar kuruş/cent. */
-const amount = z.coerce.number().int().min(0).refine(Number.isSafeInteger);
-export const browseFiltersSchema = z.strictObject({
-  placeId: z.uuid().optional(),
-  priceMin: amount.optional(),
-  priceMax: amount.optional(),
-  sort: z.enum(BROWSE_SORTS).optional(),
-});
-export type BrowseFilters = z.output<typeof browseFiltersSchema>;
-
-/** Sorgu dizesi: `?category=&place=&priceMin=&priceMax=&sort=&cursor=`. */
-export const browseQuerySchema = z
-  .strictObject({
-    category: z.uuid().optional(),
-    place: z.uuid().optional(),
-    priceMin: amount.optional(),
-    priceMax: amount.optional(),
-    sort: z.enum(BROWSE_SORTS).optional(),
-    cursor: z.uuid().optional(),
-  })
-  .transform(({ category, place, cursor, ...rest }) => ({
-    ...rest,
-    ...(category ? { categoryId: category } : {}),
-    ...(place ? { placeId: place } : {}),
-    ...(cursor ? { cursor } : {}),
-  }));

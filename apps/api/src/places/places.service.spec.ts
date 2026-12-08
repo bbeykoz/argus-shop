@@ -163,4 +163,14 @@ describe('PlacesController', () => {
     expect(() => controller.children(ctx, ['a'] as unknown as string)).toThrow();
     expect(service.children).toHaveBeenCalledTimes(2);
   });
+
+  it('birimin kökten yolu; geçersiz kimlik 404', async () => {
+    const service = { chain: vi.fn(async () => []) };
+    const controller = new PlacesController(service as unknown as PlacesService);
+    const ctx = { market: 'TR', locale: 'tr' } as const;
+    await controller.chain(ctx, placeId('TR', '34'));
+    expect(service.chain).toHaveBeenCalledWith('TR', 'tr', placeId('TR', '34'));
+    expect(() => controller.chain(ctx, 'x')).toThrow('listing.errors.placeNotFound');
+    expect(service.chain).toHaveBeenCalledTimes(1);
+  });
 });

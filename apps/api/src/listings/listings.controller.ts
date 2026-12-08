@@ -21,7 +21,6 @@ import type { ListingStatus } from './listing-rules.js';
 import { ListingPhotosService } from './listing-photos.service.js';
 import {
   LISTING_STATUSES,
-  browseQuerySchema,
   listingCreateSchema,
   listingUpdateSchema,
   photoOrderSchema,
@@ -39,14 +38,6 @@ const cursor = (value: unknown) => (typeof value === 'string' ? value : undefine
 @Controller('v1/listings')
 export class PublicListingsController {
   constructor(private readonly listings: ListingsService) {}
-
-  @Get()
-  browse(
-    @Ctx() ctx: RequestContext,
-    @Query(new ZodBodyPipe(browseQuerySchema)) query: z.output<typeof browseQuerySchema>,
-  ) {
-    return this.listings.browse(ctx.market, ctx.locale, query);
-  }
 
   @Get(':id')
   view(@Ctx() ctx: RequestContext, @Param('id') id: string) {

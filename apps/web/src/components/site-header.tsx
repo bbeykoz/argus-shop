@@ -1,6 +1,6 @@
-import { Avatar, Button, buttonVariants, LogoMark } from '@argus/ui';
-import { getTranslations } from 'next-intl/server';
-import { Link } from '../i18n/navigation';
+import { Avatar, Button, buttonVariants, Input, LogoMark } from '@argus/ui';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { getPathname, Link } from '../i18n/navigation';
 import type { Theme } from '../lib/theme';
 import { logoutAction } from '../server/actions/auth';
 import { currentUser } from '../server/session';
@@ -11,6 +11,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const t = await getTranslations('web.nav');
   const tCommon = await getTranslations('common');
   const me = await currentUser();
+  const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
     <header className="border-b border-border bg-card">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
@@ -20,6 +21,25 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
             {tCommon('appName')}
           </span>
         </Link>
+        <form
+          method="get"
+          action={searchAction}
+          role="search"
+          className="ml-2 hidden max-w-md flex-1 gap-2 md:flex"
+          data-testid="header-search"
+        >
+          <Input
+            name="q"
+            type="search"
+            aria-label={t('search')}
+            placeholder={t('searchPlaceholder')}
+            maxLength={200}
+            className="h-9"
+          />
+          <Button type="submit" size="sm" variant="outline">
+            {t('search')}
+          </Button>
+        </form>
         <nav aria-label={t('main')} className="ml-auto flex items-center gap-2">
           <Link
             href="/post-listing"

@@ -1,4 +1,5 @@
 import { LOCALES, type Market } from '@argus/types';
+import { reservedSegments } from '@argus/config';
 import { slugify } from '@argus/i18n';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
@@ -193,9 +194,9 @@ export class CatalogSeeder {
       const candidates = [base, ...(parentSlug ? [`${parentSlug}-${base}`] : [])];
       for (let n = 2; ;) {
         const slug = candidates.shift() ?? `${base}-${n++}`;
-        const taken = await tx.categorySlug.findUnique({
-          where: { locale_slug: { locale, slug } },
-        });
+        const taken =
+          reservedSegments(locale).includes(slug) ||
+          (await tx.categorySlug.findUnique({ where: { locale_slug: { locale, slug } } }));
         if (!taken) {
           await tx.categorySlug.create({ data: { categoryId, locale, slug } });
           break;

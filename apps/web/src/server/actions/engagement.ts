@@ -1,11 +1,10 @@
 'use server';
 
-import type { Currency, Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
-import { parseBrowseParams } from '../../lib/browse';
 import { text, type FormState } from '@argus/bff';
 import { isUuid } from '../../lib/listing-api';
+import type { SavedFilters } from '../../lib/search-url';
 import { api } from '../api';
 import { failure, success } from '../form';
 
@@ -84,28 +83,20 @@ async function messageFor(key: 'notifySaved' | 'listCreated'): Promise<string> {
  * Kategori sayfasındaki "Aramayı kaydet": filtreler sayfanın adres çubuğundaki biçimle gelir
  * (gizli alanlar), API biçimine burada çevrilir.
  */
+/**
+ * "Aramayı kaydet": sayfanın arama durumundan çıkarılan süzgeçler (`savedFilters`) bir adla
+ * kaydedilir. Süzgeçler istemciden gelir; API şemasıyla doğrulanır.
+ */
 export async function saveSearchAction(
-  context: {
-    readonly categoryId: string | null;
-    readonly currency: Currency;
-    readonly locale: Locale;
-  },
+  context: { readonly categoryId: string | null; readonly filters: SavedFilters },
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
   if (context.categoryId && !isUuid(context.categoryId)) return invalid();
   const name = text(form, 'name') ?? '';
-  const params = Object.fromEntries(
-    ['place', 'min', 'max', 'sort'].map((key) => [key, text(form, key)]),
-  );
-  const { cursor: _cursor, ...filters } = parseBrowseParams(
-    params,
-    context.currency,
-    context.locale,
-  );
   const result = await api('/v1/me/saved-searches', {
     method: 'POST',
-    body: { name, categoryId: context.categoryId, filters },
+    body: { name, categoryId: context.categoryId, filters: context.filters },
   });
   if (!result.ok) return failure(result.error, { name });
   revalidatePath('/[locale]/account/saved-searches', 'page');

@@ -28,7 +28,9 @@ export const LOCALIZED_PATHS = {
     en: '/account/saved-searches',
   },
   listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },
+  /** Faz 2 kategori adresi; Faz 3c'den beri kök adrese (`/tr/vasita/otomobil`) 308 ile yönlenir. */
   category: { tr: '/kategori/[slug]', bg: '/kategoria/[slug]', en: '/category/[slug]' },
+  search: { tr: '/arama', bg: '/tarsene', en: '/search' },
   userProfile: { tr: '/kullanici/[id]', bg: '/potrebitel/[id]', en: '/user/[id]' },
   postListing: { tr: '/ilan-ver', bg: '/publikuvay-obyava', en: '/post-listing' },
   editListing: {
@@ -44,12 +46,27 @@ export type LocalizedPage = keyof typeof LOCALIZED_PATHS;
  * next-intl `pathnames` tablosu: iç yol (İngilizce) → dile göre yol. Web yönlendirmesi bunu
  * kullanır; böylece API'nin e-postalardaki bağlantılarıyla aynı kaynaktan beslenir.
  */
-export type InternalPath = '/' | (typeof LOCALIZED_PATHS)[LocalizedPage]['en'];
+export type InternalPath = '/' | '/[...path]' | (typeof LOCALIZED_PATHS)[LocalizedPage]['en'];
+
+/**
+ * Kategori sayfaları kökte, kategori adres parçalarından oluşur (`/tr/vasita/otomobil/renault`).
+ * Sabit sayfalar önceliklidir; eşleşmeyen yol kategori sayfasına düşer (Faz 3 kararı).
+ */
+const CATEGORY_PATH = '/[...path]';
 
 export function intlPathnames(): Record<InternalPath, Record<Locale, string>> {
-  const table: Record<string, Record<Locale, string>> = { '/': { tr: '/', bg: '/', en: '/' } };
+  const table: Record<string, Record<Locale, string>> = {
+    '/': { tr: '/', bg: '/', en: '/' },
+    [CATEGORY_PATH]: { tr: CATEGORY_PATH, bg: CATEGORY_PATH, en: CATEGORY_PATH },
+  };
   for (const paths of Object.values(LOCALIZED_PATHS)) table[paths.en] = { ...paths };
   return table as Record<InternalPath, Record<Locale, string>>;
+}
+
+/** Sabit sayfaların ilk yol parçaları: kök kategori adres parçası bunlardan biri olamaz. */
+export function reservedSegments(locale: Locale): string[] {
+  const first = Object.values(LOCALIZED_PATHS).map((paths) => paths[locale].split('/')[1]!);
+  return [...new Set(first)];
 }
 
 /**

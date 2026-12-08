@@ -1,4 +1,5 @@
 import type { Currency, DeliveryOption, ListingStatus, ListingType, Locale } from '@argus/types';
+import type { SavedFilters } from './search-url';
 
 /** API yanıtlarının web tarafındaki biçimi (yalnızca kullanılan alanlar). */
 
@@ -31,6 +32,7 @@ export interface PublicAttribute {
   readonly unit: string | null;
   readonly hint: string | null;
   readonly required: boolean;
+  readonly filterable: boolean;
   readonly dependsOn: string | null;
   readonly min: number | null;
   readonly max: number | null;
@@ -155,23 +157,12 @@ export interface FavoriteList {
   readonly count: number;
 }
 
-export const BROWSE_SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
-export type BrowseSort = (typeof BROWSE_SORTS)[number];
-
-/** Liste filtreleri (API adlarıyla; tutarlar kuruş/cent). */
-export interface BrowseFilters {
-  readonly placeId?: string;
-  readonly priceMin?: number;
-  readonly priceMax?: number;
-  readonly sort?: BrowseSort;
-}
-
 export interface SavedSearch {
   readonly id: string;
   readonly name: string;
   readonly categoryId: string | null;
   readonly category: { readonly id: string; readonly name: string; readonly slug: string } | null;
-  readonly filters: BrowseFilters;
+  readonly filters: SavedFilters;
   readonly notify: boolean;
   readonly createdAt: string;
 }
@@ -193,9 +184,55 @@ export interface CategoryPage {
     readonly name: string;
     readonly slug: string;
   }[];
-  /** Diğer dillerdeki adres parçaları (hreflang). */
+  /** Diğer dillerdeki adres parçaları. */
   readonly slugs: Partial<Record<Locale, string>>;
+  /** Dile göre kökten tam yol (sayfa adresi ve hreflang). */
+  readonly paths: Partial<Record<Locale, readonly string[]>>;
 }
+
+/** Arama yanıtı (`/v1/search`, ADR-0020). */
+export interface SearchResult {
+  readonly total: { readonly value: number; readonly exact: boolean };
+  readonly items: readonly ListingCard[];
+  readonly page: number | null;
+  readonly size: number;
+  readonly nextCursor: string | null;
+  /** Sorgudaki yer adı süzgece çevrildiyse: yer ve kalan metin. */
+  readonly interpreted: {
+    readonly placeId: string;
+    readonly text: string;
+    readonly place: readonly string[];
+  } | null;
+  readonly facets: {
+    readonly categories: readonly {
+      readonly id: string;
+      readonly name: string;
+      readonly slug: string;
+      readonly count: number;
+    }[];
+    readonly price: { readonly min: number | null; readonly max: number | null };
+    readonly attributes: readonly FacetView[];
+  };
+}
+
+interface FacetBase {
+  readonly key: string;
+  readonly type: AttributeType;
+  readonly name: string;
+  readonly unit: string | null;
+  readonly dependsOn: string | null;
+}
+
+/** Süzgeç sayımı: seçimli alanda değer sayıları, sayı alanında aralık. */
+export type FacetView =
+  | (FacetBase & {
+      readonly buckets: readonly {
+        readonly value: string;
+        readonly label: string | null;
+        readonly count: number;
+      }[];
+    })
+  | (FacetBase & { readonly min: number | null; readonly max: number | null });
 
 /** Sahibinin görünümü: düzenleme formu için ham değerlerle. */
 export interface OwnListing extends Omit<ListingView, 'photos'> {

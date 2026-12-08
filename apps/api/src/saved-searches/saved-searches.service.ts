@@ -5,7 +5,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { browseFiltersSchema, type BrowseFilters } from '../listings/listings.schemas.js';
+import { savedSearchFiltersSchema, type SavedSearchFilters } from './saved-searches.schemas.js';
 
 const notFound = () =>
   new AppException('listing.savedSearches.errors.notFound', HttpStatus.NOT_FOUND);
@@ -13,13 +13,13 @@ const notFound = () =>
 export interface SavedSearchInput {
   readonly name: string;
   readonly categoryId?: string | null | undefined;
-  readonly filters: BrowseFilters;
+  readonly filters: SavedSearchFilters;
   readonly notify?: boolean | undefined;
 }
 
 /**
- * Kayıtlı aramalar (Faz 2e). Şimdilik kategori ve filtreler kaydedilir; "yeni ilan" bildirimi
- * arama motoru ve bildirim altyapısıyla gelir (Faz 3/4).
+ * Kayıtlı aramalar (Faz 2e; süzgeçler Faz 3c'de arama API'siyle genişledi). "Yeni ilan" e-posta
+ * özeti Faz 3d'de, uygulama içi bildirim Faz 4'te.
  */
 @Injectable()
 export class SavedSearchesService {
@@ -43,7 +43,7 @@ export class SavedSearchesService {
     }
     return {
       items: rows.map((r) => {
-        const filters = browseFiltersSchema.safeParse(r.filters);
+        const filters = savedSearchFiltersSchema.safeParse(r.filters);
         return {
           id: r.id,
           name: r.name,

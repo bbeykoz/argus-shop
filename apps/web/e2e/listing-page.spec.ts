@@ -5,6 +5,7 @@ import {
   randomDigits,
   registerAndLogin,
   uniqueEmail,
+  untilIndexed,
   verifyPhone,
   WEB,
 } from './support';
@@ -140,19 +141,22 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
     .getByRole('link', { name: 'Е-пин кодове' })
     .click();
   await expect(buyer.getByTestId('category-title')).toHaveText('Е-пин кодове');
-  await expect(buyer.getByTestId('browse-results').getByText(title)).toBeVisible();
-  const filters = buyer.getByTestId('browse-filters');
-  await filters.getByLabel(t('category.sort'), { exact: true }).selectOption('priceAsc');
-  await filters.getByRole('button', { name: t('category.apply') }).click();
-  await expect(buyer).toHaveURL(/sort=priceAsc/);
+  await untilIndexed(buyer, () => buyer.getByTestId('search-results').getByText(title));
+  const filters = buyer.getByTestId('search-filters');
+  await filters.getByLabel(t('search.sort'), { exact: true }).selectOption('priceAsc');
+  await filters.getByRole('button', { name: t('search.apply') }).click();
+  // Boş süzgeçler adresten atılır; kategori yolu kökte.
+  await expect(buyer).toHaveURL(/\/bg\/[a-z0-9-]+\/[a-z0-9-]+\?sort=priceAsc$/);
   await buyer.getByTestId('save-search').locator('summary').click();
   await buyer.getByLabel(t('savedSearches.name'), { exact: true }).fill('Евтини кодове');
   await buyer.getByRole('button', { name: t('savedSearches.submit') }).click();
   await expect(buyer.getByText(t('savedSearches.saved'))).toBeVisible();
+  const categoryUrl = buyer.url();
 
   await buyer.goto(`${WEB.BG}/bg/profil/tarseniya`);
   await expect(buyer.getByTestId('saved-search-name')).toHaveText('Евтини кодове');
   await buyer.getByTestId('saved-search-open').click();
-  await expect(buyer).toHaveURL(/\/bg\/kategoria\/.+sort=priceAsc/);
+  await expect(buyer).toHaveURL(categoryUrl);
+  await expect(buyer.getByTestId('category-title')).toHaveText('Е-пин кодове');
   await buyerContext.close();
 });

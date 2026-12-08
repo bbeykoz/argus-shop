@@ -30,7 +30,7 @@ Proje sahibinin kararları (08.12.2026):
 | ---- | ------------------------------------------------------------------------------------------------- | ----- |
 | 3a   | ICU'lu Elasticsearch, market başına dizin, analizörler, outbox tetikleyicileri, yeniden dizinleme | Tamam |
 | 3b   | Arama API'si: metin, filtreler, fasetler, konum, sıralama, öneri, doğal sorgu                     | Tamam |
-| 3c   | Web: arama ve kategori sayfaları, SEO adresleri, filtre paneli, liste/galeri                      |       |
+| 3c   | Web: arama ve kategori sayfaları, SEO adresleri, filtre paneli, liste/galeri                      | Tamam |
 | 3d   | Ana sayfa, son bakılanlar, site haritaları, kayıtlı arama e-postası                               |       |
 | 3e   | 1 milyon ilanla performans ölçümü, uçtan uca testler, kapanış                                     |       |
 
@@ -119,11 +119,53 @@ Proje sahibinin kararları (08.12.2026):
   - sayfa numarası ve imleç aynı sırayı verir; metinli sorguda imleç;
   - kategori ve başlık önerisi; 400 ve 404 hataları.
 
+### 3c — yapılanlar (arama ve kategori sayfaları, ADR-0021)
+
+- **Adresler:**
+  - kategori sayfası kökte: `/tr/vasita/otomobil`;
+  - tek seçilen marka ve model yolda: `/tr/vasita/otomobil/renault/clio`;
+  - kategori alanı parametreleri dildeki adla: `?yil_min=2018`, `?godina_min=2018`;
+  - eski `/tr/kategori/...` adresi 308 ile yönlenir;
+  - sabit sayfa yolları (`arama`, `ilan` gibi) kategori adresi olamaz.
+- **Arama sayfası:** `/tr/arama`, `/bg/tarsene`, `/en/search`. Başlıkta arama kutusu var.
+- **Süzgeç paneli** JavaScript'siz GET formudur:
+  - metin, il ve ilçe, fiyat;
+  - kategori alanları sayılarıyla (model, marka seçilince görünür);
+  - Güvenli Öde, fotoğraflı, satıcı tipi, ilan tarihi, sıralama.
+- **Sonuçlar:** toplam, galeri/liste görünümü, sorgu yorumu notu ("kelime olarak ara"), sayfa
+  numaraları.
+- **SEO:**
+  - kategori, marka ve model adresleri dizine girer; diğer süzgeçli adresler ve arama sayfası
+    `noindex, follow`;
+  - hreflang her dilin kategori yolundan üretilir.
+- **Kayıtlı arama:** süzgeçler genişledi (metin, alanlar, anahtarlar). Açılış adresi arama
+  sayfasıdır; oradan kategori sayfasına yönlenir.
+- **API:**
+  - kategori uç noktası dile göre kökten yolu verir (`paths`);
+  - `GET /v1/places/:id/chain` eklendi;
+  - Postgres liste uç noktası (`GET /v1/listings`) kaldırıldı.
+
+### 3c — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. Prettier temiz.
+- API birim testleri 539. Web birim testleri 37; adres kodlayıcısı için 8 yeni test
+  (`lib/search-url.test.ts`).
+- API entegrasyon 88/88. Postgres liste testi kaldırıldı; aynı davranış arama API'si
+  testlerinde.
+- Playwright 14/14, compose yığınına karşı:
+  - otomobil ilanı kategori sayfasında; marka ve km süzgeci `/tr/vasita/otomobil/renault?kilometre_max=100000`
+    adresine, model seçimi `/renault/clio` yoluna gider; sayfa başlığı "Renault Clio – Otomobil";
+  - liste görünümü;
+  - başlıktaki aramada "istanbul kadıköy clio" yer süzgecine çevrilir, tek ilan bulunur;
+  - BG kayıtlı arama: sıralamayla kaydedilir, açılınca aynı kategori adresine döner.
+- Elle: `/tr/kategori/otomobil` 308 ile `/tr/vasita/otomobil` adresine; boş parametreli arama
+  adresi düzgün adrese yönlenir; bilinmeyen kök yol 404.
+
 ### Açık kalan işler (Faz 3)
 
-- 3c–3e (tablo).
-- Web kategori sayfası 3c'de arama API'sine taşınacak; eski `GET /v1/listings` listesi o zaman
-  kalkacak.
+- 3d–3e (tablo).
+- Arama kutusunda yazarken öneri listesi (API hazır: `/v1/search/suggest`), anında güncellenen
+  süzgeçler ve mobilde açılır süzgeç paneli.
 
 ### Teknik borç (Faz 3)
 
@@ -137,6 +179,10 @@ Proje sahibinin kararları (08.12.2026):
 - **Alan sayımı en çok 100 değer.** Daha çok markalı kategoride az ilanlı markalar sayım
   listesinde görünmez; süzgeç yine çalışır.
 - **Tarih tipli alanlarda süzgeç yok.**
+- **Model listesi yalnızca sonuçlarda geçen değerlerden gelir.** Sonucu olmayan model
+  seçilemez (ADR-0021).
+- **Alan adı çevirisi değişirse adresteki parametre adı da değişir.** Eski adresteki o süzgeç
+  yok sayılır.
 
 ## Faz 2 — Kategori ağacı ve ilan motoru — 08.12.2026
 

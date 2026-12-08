@@ -1,6 +1,6 @@
 import { LOCALES } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { intlPathnames, LOCALIZED_PATHS, localizedUrl } from './paths.config.js';
+import { intlPathnames, LOCALIZED_PATHS, localizedUrl, reservedSegments } from './paths.config.js';
 
 describe('LOCALIZED_PATHS', () => {
   it('her sayfanın her dilde ASCII, küçük harfli ve benzersiz yolu var', () => {
@@ -37,5 +37,17 @@ describe('intlPathnames', () => {
       en: '/account/privacy',
     });
     expect(table['/user/[id]']?.bg).toBe('/potrebitel/[id]');
+    expect(table['/search']).toEqual({ tr: '/arama', bg: '/tarsene', en: '/search' });
+    expect(table['/[...path]']).toEqual({ tr: '/[...path]', bg: '/[...path]', en: '/[...path]' });
+  });
+});
+
+describe('reservedSegments', () => {
+  it('sabit sayfaların ilk yol parçaları (kök kategori adresi bunlarla çakışamaz)', () => {
+    expect(reservedSegments('tr')).toEqual(
+      expect.arrayContaining(['arama', 'ilan', 'kategori', 'hesabim', 'giris', 'ilan-ver']),
+    );
+    expect(reservedSegments('bg')).toContain('tarsene');
+    expect(new Set(reservedSegments('en')).size).toBe(reservedSegments('en').length);
   });
 });

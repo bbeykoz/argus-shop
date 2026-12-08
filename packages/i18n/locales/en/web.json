@@ -13,7 +13,9 @@
       "dark": "Dark",
       "system": "System"
     },
-    "postListing": "Post a listing"
+    "postListing": "Post a listing",
+    "search": "Search",
+    "searchPlaceholder": "Search items, makes or places"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -558,24 +560,71 @@
     "close": "Close",
     "sent": "Thank you. Your report has been received and will be reviewed."
   },
-  "category": {
-    "metaDescription": "{name} listings: buy and sell with Safe Pay on Argus.",
+  "search": {
+    "metaTitle": "Search: “{query}”",
+    "metaDescription": "{name} listings: buy and sell with Argus secure payment.",
+    "title": "Search results",
+    "titleFor": "Results for “{query}”",
+    "query": "What are you looking for?",
+    "queryPlaceholder": "Item, make, model or place",
+    "submit": "Search",
+    "total": "{count, plural, =0 {No listings} one {# listing} other {# listings}}",
+    "totalMore": "{count}+ listings",
+    "interpreted": "“{place}” was applied as a location filter.",
+    "interpretedRemove": "Search as a word",
     "breadcrumb": "Category path",
-    "subcategories": "Subcategories",
+    "categories": "Categories",
+    "allCategories": "All categories",
     "filters": "Filters",
-    "place": "Region",
-    "anyPlace": "All regions",
-    "priceMin": "Min ({symbol})",
-    "priceMax": "Max ({symbol})",
+    "place": "Province",
+    "anyPlace": "All provinces",
+    "district": "District",
+    "anyDistrict": "All districts",
+    "price": "Price ({symbol})",
+    "min": "Min",
+    "max": "Max",
+    "rangeLabel": "{name}: {bound}",
+    "any": "Any",
+    "yes": "Yes",
+    "no": "No",
+    "safePay": "Sold with Secure Pay",
+    "photos": "With photos only",
+    "seller": "Seller",
+    "sellers": {
+      "any": "All",
+      "individual": "Private",
+      "business": "Business"
+    },
+    "since": "Listed",
+    "sinces": {
+      "any": "Any time",
+      "24h": "Last 24 hours",
+      "7d": "Last 7 days",
+      "30d": "Last 30 days"
+    },
     "sort": "Sort by",
     "sorts": {
+      "recommended": "Recommended",
       "newest": "Newest",
       "priceAsc": "Price (low to high)",
-      "priceDesc": "Price (high to low)"
+      "priceDesc": "Price (high to low)",
+      "nearest": "Nearest"
+    },
+    "views": {
+      "label": "View",
+      "gallery": "Gallery",
+      "list": "List"
     },
     "apply": "Apply",
+    "clear": "Clear filters",
+    "more": "More ({count})",
     "results": "Listings",
-    "empty": "No listings match these filters.",
-    "more": "More listings"
+    "empty": "No listings match this search.",
+    "emptyHint": "Remove some filters or try other words.",
+    "pagination": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page}",
+    "filteredTitle": "{filter} – {category}"
   }
 }

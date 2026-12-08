@@ -13,7 +13,9 @@
       "dark": "Koyu",
       "system": "Sistem"
     },
-    "postListing": "İlan ver"
+    "postListing": "İlan ver",
+    "search": "Ara",
+    "searchPlaceholder": "Ürün, marka veya yer ara"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -558,24 +560,71 @@
     "close": "Kapat",
     "sent": "Teşekkürler. Şikâyetiniz alındı ve incelenecek."
   },
-  "category": {
+  "search": {
+    "metaTitle": "“{query}” araması",
     "metaDescription": "{name} ilanları: Argus güvenli ödeme ile al, sat.",
+    "title": "Arama sonuçları",
+    "titleFor": "“{query}” için sonuçlar",
+    "query": "Ne arıyorsunuz?",
+    "queryPlaceholder": "Ürün, marka, model veya yer",
+    "submit": "Ara",
+    "total": "{count, plural, =0 {İlan yok} one {# ilan} other {# ilan}}",
+    "totalMore": "{count}+ ilan",
+    "interpreted": "“{place}” konum süzgeci olarak uygulandı.",
+    "interpretedRemove": "Kelime olarak ara",
     "breadcrumb": "Kategori yolu",
-    "subcategories": "Alt kategoriler",
+    "categories": "Kategoriler",
+    "allCategories": "Tüm kategoriler",
     "filters": "Filtreler",
     "place": "İl",
     "anyPlace": "Tüm iller",
-    "priceMin": "En az ({symbol})",
-    "priceMax": "En çok ({symbol})",
+    "district": "İlçe",
+    "anyDistrict": "Tüm ilçeler",
+    "price": "Fiyat ({symbol})",
+    "min": "En az",
+    "max": "En çok",
+    "rangeLabel": "{name}: {bound}",
+    "any": "Fark etmez",
+    "yes": "Evet",
+    "no": "Hayır",
+    "safePay": "Güvenli Öde ile satılanlar",
+    "photos": "Yalnızca fotoğraflı",
+    "seller": "Satıcı",
+    "sellers": {
+      "any": "Tümü",
+      "individual": "Bireysel",
+      "business": "Kurumsal"
+    },
+    "since": "İlan tarihi",
+    "sinces": {
+      "any": "Tümü",
+      "24h": "Son 24 saat",
+      "7d": "Son 7 gün",
+      "30d": "Son 30 gün"
+    },
     "sort": "Sıralama",
     "sorts": {
+      "recommended": "Önerilen",
       "newest": "En yeni",
       "priceAsc": "Fiyat (artan)",
-      "priceDesc": "Fiyat (azalan)"
+      "priceDesc": "Fiyat (azalan)",
+      "nearest": "En yakın"
+    },
+    "views": {
+      "label": "Görünüm",
+      "gallery": "Galeri",
+      "list": "Liste"
     },
     "apply": "Uygula",
+    "clear": "Filtreleri temizle",
+    "more": "Diğerleri ({count})",
     "results": "İlanlar",
-    "empty": "Bu filtrelere uyan ilan yok.",
-    "more": "Daha fazla ilan"
+    "empty": "Bu aramaya uyan ilan yok.",
+    "emptyHint": "Filtreleri azaltın veya başka kelimeler deneyin.",
+    "pagination": "Sayfalar",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "page": "Sayfa {page}",
+    "filteredTitle": "{filter} – {category}"
   }
 }

@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { SavedSearchControls } from '../../../../components/favorites';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
-import { browseHref } from '../../../../lib/browse';
+import { savedSearchQuery } from '../../../../lib/search-url';
 import type { SavedSearch } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
@@ -15,7 +15,7 @@ import { requireUser } from '../../../../server/require-user';
 export default async function SavedSearchesPage() {
   await requireUser('/account/saved-searches');
   const t = await getTranslations('web.savedSearches');
-  const tCategory = await getTranslations('web.category');
+  const tSearch = await getTranslations('web.search');
   const { locale, config } = await pageContext();
   const [result, places] = await Promise.all([
     api<{ items: SavedSearch[] }>('/v1/me/saved-searches'),
@@ -38,6 +38,7 @@ export default async function SavedSearchesPage() {
           const { filters } = search;
           const summary = [
             search.category?.name,
+            filters.q ? `“${filters.q}”` : undefined,
             filters.placeId ? placeName.get(filters.placeId) : undefined,
             filters.priceMin !== undefined
               ? t('from', { price: money(filters.priceMin) })
@@ -45,7 +46,8 @@ export default async function SavedSearchesPage() {
             filters.priceMax !== undefined
               ? t('to', { price: money(filters.priceMax) })
               : undefined,
-            filters.sort ? tCategory(`sorts.${filters.sort}`) : undefined,
+            filters.safePay ? tSearch('safePay') : undefined,
+            filters.sort ? tSearch(`sorts.${filters.sort}`) : undefined,
           ].filter(Boolean);
           return (
             <li key={search.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start">
@@ -54,12 +56,11 @@ export default async function SavedSearchesPage() {
                   {search.name}
                 </p>
                 <p className="text-xs text-muted-foreground">{summary.join(' · ')}</p>
-                {search.category ? (
+                {search.category || !search.categoryId ? (
                   <Link
                     href={{
-                      pathname: '/category/[slug]',
-                      params: { slug: search.category.slug },
-                      query: browseHref(filters, config.currency, locale),
+                      pathname: '/search',
+                      query: savedSearchQuery(search.categoryId, filters, config.currency, locale),
                     }}
                     className={buttonVariants({
                       variant: 'link',
