@@ -5,7 +5,7 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 0 — Proje iskeleti ve altyapı
 - [x] Faz 1 — Kullanıcı, kimlik ve güven sistemi (Google/Apple girişi proje sahibinin kararıyla en sona)
 - [x] Faz 2 — Kategori ağacı ve ilan motoru
-- [ ] Faz 3 — Arama, filtreleme ve keşif
+- [x] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
 - [ ] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
 - [ ] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
@@ -13,7 +13,7 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 3 — Arama, filtreleme ve keşif — devam ediyor
+## Faz 3 — Arama, filtreleme ve keşif — 08.12.2026
 
 Proje sahibinin kararları (08.12.2026):
 
@@ -32,7 +32,7 @@ Proje sahibinin kararları (08.12.2026):
 | 3b   | Arama API'si: metin, filtreler, fasetler, konum, sıralama, öneri, doğal sorgu                     | Tamam |
 | 3c   | Web: arama ve kategori sayfaları, SEO adresleri, filtre paneli, liste/galeri                      | Tamam |
 | 3d   | Ana sayfa, son bakılanlar, site haritaları, kayıtlı arama e-postası                               | Tamam |
-| 3e   | 1 milyon ilanla performans ölçümü, uçtan uca testler, kapanış                                     |       |
+| 3e   | 1 milyon ilanla performans ölçümü, uçtan uca testler, kapanış                                     | Tamam |
 
 ### 3a — yapılanlar (arama dizini ve senkron, ADR-0019)
 
@@ -195,9 +195,47 @@ Proje sahibinin kararları (08.12.2026):
   - `robots.txt`, `sitemap.xml` ve son gün dosyasında ilanın adresi.
 - Elle: `/sitemaps/xx/categories.xml` 404; `cli.js saved-searches` compose içinde çalıştı.
 
+### 3e — yapılanlar (performans ölçümü, ADR-0023)
+
+- Ölçüm aracı `src/bench/search-bench.ts`:
+  - 1 milyon sentetik ilanı ayrı dizine (`argus-bench-listings-tr`) yükler. Belgeler gerçek
+    katalog ve adres verisinden, `buildDocument` ile kurulur;
+  - 14 sorguyu arama servisiyle ölçer ve p50/p95/p99 tablosu yazar; hedef aşılırsa çıkış
+    kodu 1;
+  - `SEARCH_INDEX_PREFIX` `argus-bench` ile başlamazsa çalışmaz (canlı dizin korunur).
+- Compose'da Elasticsearch heap'i `ES_JAVA_OPTS` ile değiştirilebilir (varsayılan 512 MB).
+
+### 3e — doğrulama (08.12.2026)
+
+- 1.000.000 belge (1,02 GiB), yükleme 71 sn. Heap 1,5 GB, Colima 4 CPU / 6 GiB.
+- 4 eş zamanlı istek, sorgu başına 200 tekrar: genel p50 21,8 ms, **p95 67,4 ms**, p99
+  100,6 ms. En yavaş sorgu (otomobil 20. sayfa) p95 104 ms. Tablo ADR-0023'te.
+- 8 eş zamanlı istek: genel p95 103 ms, en yavaş sorgu p95 127 ms.
+- "İstanbul Kadıköy 2+1 kiralık": 22 sonuç. Dizinde doğrudan sayımla eşleşen ilan sayısı da 22.
+- Ölçüm dizini silindi; Colima kapatıldı.
+- `pnpm lint typecheck test build i18n:check` yeşil; ölçüm yardımcılarına 8 birim testi.
+
+### Faz 3 kabul kriterleri
+
+- [x] 1 milyon test ilanında süzgeçli arama p95 < 300 ms (ölçülen: genel 67 ms, en yavaş
+      sorgu 104 ms; ADR-0023).
+- [x] "İstanbul Kadıköy 2+1 kiralık" gibi doğal sorgular doğru sonuç veriyor
+      (`test/search-api.int-spec.ts`, 1 milyon ilanda 22/22).
+- [x] Outbox ile olay tabanlı senkron; Türkçe ve Bulgarca analizör, eş anlamlılar, yazım hatası
+      toleransı, öneri (ADR-0019, ADR-0020).
+- [x] Kategoriye özel süzgeçler, fiyat, konum ve yakınlık, Güvenli Öde, kurumsal, fotoğraflı,
+      ilan tarihi; sıralamalar; liste ve galeri; SEO adresleri, kanonik etiketler, site haritası
+      (ADR-0021, ADR-0022).
+- [x] Ana sayfa: arama, kategoriler, son eklenenler, son gezilenler (ADR-0022).
+- [x] Bölüm 6: Bulgarca analizör, Latin↔Kiril eşleştirmesi ("telefon" = "телефон"), hreflang,
+      dil bazlı site haritaları.
+
 ### Açık kalan işler (Faz 3)
 
-- 3e (tablo).
+- Ana sayfada kişiselleştirilmiş vitrin ve "yakınındaki ilanlar": konum izni ve kişisel
+  sinyal gerektirir. Bildirim ve kullanıcı tercihleriyle Faz 4'te ele alınacak; vitrin
+  (doping) Faz 8'de.
+- Mobilde sonsuz kaydırma: API imleci hazır (`cursor`), uygulama Faz 9'da.
 - Arama kutusunda yazarken öneri listesi (API hazır: `/v1/search/suggest`), anında güncellenen
   süzgeçler ve mobilde açılır süzgeç paneli.
 
@@ -207,7 +245,10 @@ Proje sahibinin kararları (08.12.2026):
   arşivi, adres verisi). Eski değerler dizinde kalır; gerekirse `search-reindex`.
 - **Silinen belgenin izi 60 sn tutuluyor** (`index.gc_deletes`). Bu süreden uzun takılan bir
   işçinin eski yazması silinmiş belgeyi geri getirebilir; sonraki değişiklik düzeltir.
-- **Yeniden dizinleme kilidi 1 saat.** 1 milyon ilanda süre 3e'de ölçülecek.
+- **Yeniden dizinleme kilidi 1 saat.** Ölçüm sentetik yükleme yolunu ölçtü (1 milyon belge
+  71 sn); veritabanından yeniden dizinleme Faz 9 yük testinde ölçülecek (ADR-0023).
+- **Geniş sonuçlu sorgularda süzgeç sayımı en pahalı kısım** (p95 ~90–104 ms). Gerekirse
+  sayım önbelleği (ADR-0023).
 - **Alt birim adı tek başına süzgeç olmaz** ("Kadıköy" metin olarak aranır). Sonuç kaybolmaz;
   sayımlar süzgeç kadar keskin değildir (ADR-0020).
 - **Alan sayımı en çok 100 değer.** Daha çok markalı kategoride az ilanlı markalar sayım
@@ -220,7 +261,7 @@ Proje sahibinin kararları (08.12.2026):
 - **Kayıtlı arama özetinde zaman e-postadan önce ilerler.** Gönderim başarısız olursa o günün
   bildirimi kaybolur (ADR-0022).
 - **Özet taraması arama başına bir arama sorgusu yapar.** Çok sayıda kayıtlı aramada
-  `msearch` ile toplu sorguya geçilmeli (3e ölçümünde bakılacak).
+  `msearch` ile toplu sorguya geçilmeli; Faz 4 bildirim altyapısında ele alınacak.
 
 ## Faz 2 — Kategori ağacı ve ilan motoru — 08.12.2026
 
