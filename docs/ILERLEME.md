@@ -48,7 +48,7 @@ Proje sahibinin kararları (07.12.2026):
 | 2b   | İlan modeli ve durumları, JSONB doğrulama, TR/BG adres modeli, süre/yenileme/fiyat geçmişi                | Tamam |
 | 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             | Tamam |
 | 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   | Tamam |
-| 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     | 2e-1  |
+| 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     | Tamam |
 | 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      |       |
 
 ### 2a — yapılanlar
@@ -302,13 +302,77 @@ Proje sahibinin kararları (07.12.2026):
 - Harita başsız Chromium'da çiziliyor. İlk denemede MapLibre işçisi yüklenmedi; işçi ayrı statik
   dosya olarak verildi (ADR-0015).
 
+### 2e-2 — yapılanlar (ilan sayfası, favoriler, kayıtlı aramalar, şikâyet, ADR-0016)
+
+- **İlan sayfası** (`/tr/ilan/<slug>-<id>`, `/bg/obyava/…`, `/en/listing/…`), SSR:
+  - galeri (ok tuşlarıyla gezinme), bilgiler, satıcı kartı, yaklaşık konum haritası, benzer
+    ilanlar;
+  - favori, paylaş (cihaz menüsü veya panoya kopyalama), şikâyet penceresi;
+  - satılan ilanda uyarı; satıcıya "İlanı düzenle" bağlantısı.
+- **SEO:**
+  - canonical ve hreflang (`tr`, `bg`, `en`, `x-default`), Open Graph;
+  - schema.org Product/Offer; JSON-LD kaçışlı;
+  - başlık değişince eski adres kanonik adrese 308 ile yönlenir.
+- **Güvenli Öde ile Satın Al:** yalnızca satıcı istemişse, aynı markette ve `payments.enabled`
+  açıkken. Şimdilik kapalı; yerine "çok yakında" notu gösteriliyor.
+- **Kategori sayfası** (`/tr/kategori/<slug>`): alt kategoriler, il/oblast, fiyat aralığı
+  (yerel biçimle), sıralama, sayfalama, "Aramayı kaydet". Ana sayfadaki kategori kartları
+  veritabanındaki ağaçtan gelir ve bu sayfaya bağlanır.
+- **Favoriler** (`/hesabim/favoriler`):
+  - kalp düğmesi (hemen döner, hata olursa geri alınır; girişsiz kullanıcıyı girişe ve sonra
+    sayfaya geri götürür);
+  - listeler, listeye taşıma, ilan başına ve toplu fiyat düşüşü e-postası, yayından kalkan ilan
+    uyarısı.
+- **Fiyat düşüşü özeti:** her market kendi saat diliminde günde bir kez, kullanıcı başına tek
+  e-posta, üç dilde şablon. `node dist/cli.js price-drops` elle çalıştırır.
+- **Kayıtlı aramalar** (`/hesabim/aramalar`): özet (kategori, il, fiyat, sıralama), aramaya
+  dön, bildirim tercihi, sil.
+- **Şikâyet:**
+  - yedi hazır neden; "Diğer"de açıklama zorunlu;
+  - kullanıcı başına ilana tek açık şikâyet;
+  - eşikte (TR/BG 3) `REPORT` işareti; ilan yayında kalır;
+  - moderatör uç noktaları: kuyruk, ilan geçmişi, karar; ret açık şikâyetleri kapatır.
+- **Profil sayfası:** satıcının yayındaki ilanları, sayfalı.
+- **İlanlarım:** yayındaki ve satılan ilanın başlığı ilan sayfasına bağlanır.
+- **Market ayarları:** `listing.reportThreshold`, `maxFavoriteLists`, `maxSavedSearches`,
+  `payments.enabled`. Web'e `APP_BASE_URL_TR/BG` eklendi (canonical, paylaşım).
+- **KVKK/GDPR:** favoriler, listeler, kayıtlı aramalar ve şikâyetler veri dışa aktarma
+  dosyasında. Anonimleştirmede silinirler.
+- Üç dilde yaklaşık 120 yeni çeviri anahtarı.
+
+### 2e-2 — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 33/33 görev yeşil.
+- API birim 481 (kapsam satır %97,1; yeni modüller %90 üzeri), entegrasyon 72/72. Yeni
+  entegrasyon dosyası (`engagement.int-spec.ts`) şunları sınar:
+  - liste filtreleri ve market ayrımı;
+  - benzer ilanlar ve satıcı ilanları (askıya alınan satıcı gizlenir);
+  - favori akışı;
+  - fiyat özeti (tek e-posta, tekrar yok, yükselip düşünce);
+  - kayıtlı arama doğrulaması;
+  - şikâyet eşiği, moderatör kararı, retle kapanma.
+- Web birim 47 (kapsam satır %99,6). SEO, filtre ve Güvenli Öde görünürlük kuralları ayrıca
+  sınanıyor.
+- Playwright 9/9. Yeni BG senaryosu:
+  - e-pin yayını → İlanlarım'dan ilan sayfası;
+  - canonical, hreflang, OG ve JSON-LD;
+  - slugsız adresin yönlenmesi;
+  - girişsiz kalbin girişe götürmesi;
+  - alıcının favorisi, açıklamasız "Diğer" şikâyetinin reddi ve açıklamayla gönderimi;
+  - favorilerde bildirimi kapatma ve çıkarma;
+  - kategori sayfasında sıralama ve aramayı kaydetme, kayıtlı aramadan geri dönüş.
+
 ### Açık kalan işler (Faz 2)
 
-- 2e-2 (ilan detay sayfası, favoriler, kayıtlı aramalar, şikâyet) ve 2f (yukarıdaki tablo).
+- 2f: yönetim paneli (kategori/alan düzenleyici, moderasyon ve şikâyet kuyruğu arayüzü), uçtan uca
+  kabul testi.
 - **Yasaklı listenin hukuki incelemesi** (TR ve BG avukatı). Liste yönetimden değiştirilebilir.
 - HEIC → JPEG dönüşümü mobilde Faz 9'da (web 2e-1'de tamam).
 - `heic-to` (LGPL-3.0) için üçüncü taraf lisansları sayfası yayından önce eklenmeli.
-- Satıcının diğer ilanları 2e-2'de; mağaza sayfası Faz 8'de (kurumsal üyelik).
+- Mağaza sayfası Faz 8'de (kurumsal üyelik). Satıcının ilanları profilde (2e-2).
+- Kayıtlı aramada "yeni ilan" bildirimi Faz 3/4'te (arama motoru ve bildirim altyapısı).
+- Dil bazlı site haritaları Faz 3'te; ilan ve kategori adresleri hazır.
+- Girişsiz DSA bildirimi ve şikâyet sonucunun bildirene iletilmesi Faz 7'de.
 - `SOLD` geçişi şimdilik satıcının beyanı; Faz 5'te Güvenli Öde siparişinden de tetiklenecek.
 - `/v1/me` personel rollerini döndürmüyor; yönetim uygulaması (2f) için eklenecek.
 - Oyun hesabı kategorisi (`digital.gameAccount`) kapalı geliyor. Oyun şirketlerinin kullanım
@@ -346,6 +410,18 @@ Proje sahibinin kararları (07.12.2026):
   değişiklik yalnızca `MAP_STYLE_URL`.
 - **Turbopack MapLibre'nin kullanılmayan `dist` dosyalarını da çıkarıyor** (~5 MB statik dosya,
   indirilmiyor). MapLibre yükseltmesinde yeniden bakılmalı.
+- **Kategori sayfası Postgres'ten listeleniyor** (yer filtresi alt birim kimliklerini `IN`
+  listesiyle veriyor; TR'de il başına en fazla ~40 kimlik). Faz 3'te arama motoruna taşınacak.
+- **Kart başına yer adı süreç içi adres önbelleğinden okunuyor**; sorgu yok ama kart sayısı
+  kadar zincir yürüyüşü var. Sorun değil, Faz 3'te dizine yazılacak.
+- **Fiyat özeti e-postası süreç içi gönderimle gidiyor** (MailService, Faz 4'te outbox).
+  Bildirilen fiyat önce kaydedildiği için çökme anında o günkü e-posta kaybolabilir ama tekrar
+  gitmez.
+- **BG ana sayfa başlığında "Безопасно плащане", diğer metinlerde "Сигурно плащане"** (1e'den
+  kalma). EN'de de "Secure Pay" (3 yer) ile "Safe Pay" (11 yer) karışık. Marka terimi tek
+  biçime getirilmeli.
+- **Benzer ilanlarda ve kategori sayfasında kullanıcının kendi ilanının kalbi görünüyor**
+  (kart satıcı kimliği taşımıyor). Basınca API reddeder ve kalp geri döner.
 - **İlanlarım'daki geçiş kuralları web'de tekrar yazıldı** (`lib/listing-actions.ts`: yenileme
   penceresi, hangi durumda hangi düğme). Düzenlenebilir durumlar ortak; API durum makinesi
   değişirse web de güncellenmeli.

@@ -2,6 +2,7 @@ import { formatMoney, formatNumber } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Badge, Card } from '@argus/ui';
 import { getLocale, getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import type { DisplayAttribute, ListingView, PhotoView } from '../../lib/listing-api';
 
 /** Alan değerinin metni: seçenek etiketi, sayı (birimle), evet/hayır, tarih. */
@@ -24,18 +25,24 @@ function attributeText(
 
 /**
  * İlanın içerik görünümü: fotoğraflar, başlık, fiyat, alanlar, açıklama, konum ve teslimat.
- * Sihirbazın önizlemesi; ilan detay sayfası (2e-2) aynı parçaları kullanır. Açıklama düz metin
- * olarak çizilir (HTML yorumlanmaz).
+ * Sihirbazın önizlemesi; ilan sayfası galeriyi (`media`) kendisi verir ve başlık `h1` olur.
+ * Açıklama düz metin olarak çizilir (HTML yorumlanmaz).
  */
 export async function ListingPreview({
   listing,
   photos,
   date,
+  media,
+  page = false,
 }: {
-  readonly listing: Omit<ListingView, 'seller'>;
+  readonly listing: Omit<ListingView, 'seller' | 'slug'>;
   readonly photos: readonly PhotoView[];
   readonly date: (value: string) => string;
+  readonly media?: ReactNode;
+  /** İlan sayfası: başlık sayfanın ana başlığıdır. */
+  readonly page?: boolean;
 }) {
+  const Heading = page ? 'h1' : 'h2';
   const t = await getTranslations('web.listing');
   const tDelivery = await getTranslations('listing.delivery');
   const locale = (await getLocale()) as Locale;
@@ -44,7 +51,8 @@ export async function ListingPreview({
 
   return (
     <Card className="flex flex-col gap-6" data-testid="listing-preview">
-      {cover ? (
+      {media ?? null}
+      {media ? null : cover ? (
         <div className="flex flex-col gap-2">
           {/* Depodaki işlenmiş görseller (WebP, boyutlu); next/image optimizasyonu gerekmez. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,12 +90,15 @@ export async function ListingPreview({
       )}
 
       <div className="flex flex-col gap-2">
-        <p className="text-xs text-muted-foreground">
-          {listing.category.path.map((c) => c.name).join(' › ')}
-        </p>
-        <h2 className="text-2xl font-bold" data-testid="preview-title">
+        {/* İlan sayfasında kategori yolu sayfanın üstündeki gezinme çubuğundadır. */}
+        {page ? null : (
+          <p className="text-xs text-muted-foreground">
+            {listing.category.path.map((c) => c.name).join(' › ')}
+          </p>
+        )}
+        <Heading className="text-2xl font-bold" data-testid="preview-title">
           {listing.title}
-        </h2>
+        </Heading>
         <div className="flex flex-wrap items-baseline gap-3">
           {listing.price ? (
             <p className="text-2xl font-bold text-accent" data-testid="preview-price">

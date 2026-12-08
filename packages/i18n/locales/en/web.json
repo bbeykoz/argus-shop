@@ -39,18 +39,7 @@
         "body": "Once you check and approve the item, the money is released to the seller. If something is wrong, you open a dispute."
       }
     },
-    "categoriesTitle": "Categories",
-    "categoriesSoon": "Listings are coming soon.",
-    "categories": {
-      "vehicles": "Vehicles",
-      "realEstate": "Real estate",
-      "secondHand": "Second-hand and new",
-      "fashion": "Fashion",
-      "parts": "Spare parts",
-      "machinery": "Machinery",
-      "services": "Services",
-      "digital": "E-pins and games"
-    }
+    "categoriesTitle": "Categories"
   },
   "auth": {
     "register": {
@@ -112,7 +101,9 @@
       "phone": "Phone",
       "security": "Security",
       "verification": "Verification",
-      "privacy": "Privacy and data"
+      "privacy": "Privacy and data",
+      "favorites": "Favorites",
+      "savedSearches": "Saved searches"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -296,7 +287,10 @@
     "trustScore": "Trust score",
     "badges": "Badges",
     "business": "Business store",
-    "statsSoon": "Sales and reviews will appear here once listings open."
+    "statsSoon": "Sales and reviews will appear here once selling with Safe Pay starts.",
+    "listings": "Listings",
+    "noListings": "No active listings.",
+    "moreListings": "More listings"
   },
   "validation": {
     "too_small": "This field is too short.",
@@ -455,7 +449,9 @@
     "negotiable": "Negotiable",
     "swap": "Open to swaps",
     "description": "Description",
-    "location": "Location: {place}"
+    "location": "Location: {place}",
+    "sold": "Sold",
+    "gallery": "Photo gallery"
   },
   "myListings": {
     "title": "My listings",
@@ -491,5 +487,95 @@
       "sold": "The listing was marked as sold.",
       "delete": "The draft was deleted."
     }
+  },
+  "listingPage": {
+    "breadcrumb": "Category path",
+    "sold": "This listing has been sold. Browse similar listings below.",
+    "safePay": "Buy with Safe Pay",
+    "safePaySoon": "The seller wants to sell with Safe Pay. Safe Pay launches very soon.",
+    "safePayOtherMarket": "Safe Pay is available only between a buyer and seller in the same country.",
+    "edit": "Edit listing",
+    "share": "Share",
+    "linkCopied": "Link copied.",
+    "published": "Published: {date}",
+    "safetyTip": "Pay only through Argus. Never trust requests to pay by IBAN, phone or an outside link.",
+    "seller": "Seller",
+    "sellerListings": "Seller's other listings",
+    "mapLabel": "Approximate location of the listing",
+    "approximate": "The location is approximate; the exact address is not shown.",
+    "similar": "Similar listings"
+  },
+  "favorites": {
+    "title": "Favorites",
+    "description": "Listings you like. When a price drops, we email you at most once a day.",
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "loginToSave": "Log in to save favorites",
+    "all": "All",
+    "noList": "No list",
+    "tab": "{label} ({count})",
+    "lists": "Favorites lists",
+    "newList": "New list name",
+    "createList": "Create list",
+    "listCreated": "List created.",
+    "deleteList": "Delete this list",
+    "confirmDeleteList": "Delete the list? Its listings stay in your favorites.",
+    "moveTo": "List",
+    "notify": "Email me when the price drops",
+    "notifyAll": "Price drop emails (all favorites):",
+    "notifyOn": "Turn on",
+    "notifyOff": "Turn off",
+    "notifySaved": "Your preference has been saved.",
+    "empty": "You have no favorites yet. Add listings with the heart button.",
+    "unavailable": "This listing is no longer active.",
+    "priceAtSave": "When added: {price}",
+    "more": "More"
+  },
+  "savedSearches": {
+    "title": "Saved searches",
+    "description": "Return to saved categories and filters in one click. New listing alerts are coming soon.",
+    "save": "Save search",
+    "name": "Search name",
+    "submit": "Save",
+    "saved": "Search saved. Find it under Account › Saved searches.",
+    "notify": "Tell me about new listings",
+    "delete": "Delete",
+    "open": "Open search",
+    "empty": "You have no saved searches. Add one with \"Save search\" on a category page.",
+    "from": "from {price}",
+    "to": "up to {price}",
+    "categoryGone": "This category is no longer used."
+  },
+  "report": {
+    "open": "Report listing",
+    "title": "Report listing",
+    "intro": "Our team reviews your report. The seller does not see who reported.",
+    "reason": "Reason",
+    "note": "Description",
+    "noteHint": "Required for \"Other\". Up to 1000 characters.",
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "close": "Close",
+    "sent": "Thank you. Your report has been received and will be reviewed."
+  },
+  "category": {
+    "metaDescription": "{name} listings: buy and sell with Safe Pay on Argus.",
+    "breadcrumb": "Category path",
+    "subcategories": "Subcategories",
+    "filters": "Filters",
+    "place": "Region",
+    "anyPlace": "All regions",
+    "priceMin": "Min ({symbol})",
+    "priceMax": "Max ({symbol})",
+    "sort": "Sort by",
+    "sorts": {
+      "newest": "Newest",
+      "priceAsc": "Price (low to high)",
+      "priceDesc": "Price (high to low)"
+    },
+    "apply": "Apply",
+    "results": "Listings",
+    "empty": "No listings match these filters.",
+    "more": "More listings"
   }
 }

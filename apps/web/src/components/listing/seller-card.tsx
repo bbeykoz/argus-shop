@@ -1,0 +1,55 @@
+import { Avatar, Badge, Card } from '@argus/ui';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '../../i18n/navigation';
+import type { SellerView } from '../../lib/listing-api';
+
+/** İlan sayfasındaki satıcı kartı: güven puanı, rozetler ve diğer ilanlarına bağlantı. */
+export async function SellerCard({
+  seller,
+  date,
+}: {
+  readonly seller: SellerView;
+  readonly date: (value: string) => string;
+}) {
+  const t = await getTranslations('web.listingPage');
+  const tUser = await getTranslations('web.user');
+  const tBadges = await getTranslations('profile.badges');
+  const profile = { pathname: '/user/[id]', params: { id: seller.id } } as const;
+  return (
+    <Card className="flex flex-col gap-3" data-testid="seller-card">
+      <h2 className="text-sm font-semibold text-muted-foreground">{t('seller')}</h2>
+      <div className="flex items-center gap-3">
+        <Avatar name={seller.displayName} src={seller.avatarUrl} size={48} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Link href={profile} className="truncate font-semibold hover:underline">
+            {seller.displayName}
+          </Link>
+          <p className="text-xs text-muted-foreground">
+            {tUser('memberSince', { date: date(seller.memberSince) })}
+          </p>
+        </div>
+        <div className="flex flex-col items-center rounded-lg bg-trust-muted px-3 py-1">
+          <span className="text-lg font-bold text-trust">{seller.trustScore}</span>
+          <span className="text-[10px] font-medium">{tUser('trustScore')}</span>
+        </div>
+      </div>
+      {seller.type === 'BUSINESS' || seller.badges.length > 0 ? (
+        <ul className="flex flex-wrap gap-1">
+          {seller.type === 'BUSINESS' ? (
+            <li>
+              <Badge tone="primary">{tUser('business')}</Badge>
+            </li>
+          ) : null}
+          {seller.badges.map((badge) => (
+            <li key={badge}>
+              <Badge tone={badge === 'newMember' ? 'accent' : 'trust'}>{tBadges(badge)}</Badge>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link href={profile} className="text-sm font-medium text-primary hover:underline">
+        {t('sellerListings')}
+      </Link>
+    </Card>
+  );
+}

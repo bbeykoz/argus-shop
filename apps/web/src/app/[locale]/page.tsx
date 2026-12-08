@@ -4,26 +4,17 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Link } from '../../i18n/navigation';
 import { routing } from '../../i18n/routing';
+import { loadCategoryTree } from '../../server/listings';
 import { currentUser } from '../../server/session';
 
 const STEPS = ['pay', 'ship', 'release'] as const;
-const CATEGORIES = [
-  'vehicles',
-  'realEstate',
-  'secondHand',
-  'fashion',
-  'parts',
-  'machinery',
-  'services',
-  'digital',
-] as const;
 
 export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations('web.home');
-  const me = await currentUser();
+  const [me, categories] = await Promise.all([currentUser(), loadCategoryTree()]);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-14 px-4 py-10">
@@ -70,22 +61,24 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
       </section>
 
       <section aria-labelledby="categories" className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="categories" className="text-2xl font-bold">
-            {t('categoriesTitle')}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t('categoriesSoon')}</p>
-        </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {CATEGORIES.map((category) => (
-            <li key={category}>
+        <h2 id="categories" className="text-2xl font-bold">
+          {t('categoriesTitle')}
+        </h2>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="home-categories">
+          {categories.map((category) => (
+            <li key={category.id}>
               {/* Dijital bölüm itemci düzenini koyu temayla izler (tasarım kararı, 1e). */}
-              <Card
-                data-theme={category === 'digital' ? 'dark' : undefined}
-                className="flex h-24 items-end p-4 font-semibold"
+              <Link
+                href={{ pathname: '/category/[slug]', params: { slug: category.slug } }}
+                className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {t(`categories.${category}`)}
-              </Card>
+                <Card
+                  data-theme={category.key === 'digital' ? 'dark' : undefined}
+                  className="flex h-24 items-end p-4 font-semibold hover:border-primary"
+                >
+                  {category.name}
+                </Card>
+              </Link>
             </li>
           ))}
         </ul>

@@ -91,6 +91,8 @@ export interface SellerView {
 
 export interface ListingView {
   readonly id: string;
+  /** Başlıktan üretilen adres parçası (adres: `slug-id`). */
+  readonly slug: string;
   readonly status: ListingStatus;
   readonly title: string;
   readonly description: string;
@@ -115,6 +117,84 @@ export interface ListingView {
   readonly seller: SellerView;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
+}
+
+/** Herkese açık ilan sayfası: yalnızca hazır fotoğraflar. */
+export interface PublicListing extends ListingView {
+  readonly photos: readonly PhotoView[];
+}
+
+/** Vitrin kartı (liste, benzer ilanlar, favoriler, profil). */
+export interface ListingCard {
+  readonly id: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly status: ListingStatus;
+  readonly price: MoneyView | null;
+  readonly cover: string | null;
+  /** En alttaki iki yer adı, alttan üste (ör. Kadıköy, İstanbul). */
+  readonly place: readonly string[];
+  readonly safePayment: boolean;
+  readonly publishedAt: string | null;
+}
+
+export interface FavoriteItem {
+  readonly id: string;
+  readonly listingId: string;
+  readonly listId: string | null;
+  readonly notify: boolean;
+  readonly createdAt: string;
+  readonly priceAtSave: MoneyView | null;
+  /** Yayından kalkan ilanda boş. */
+  readonly listing: ListingCard | null;
+}
+
+export interface FavoriteList {
+  readonly id: string;
+  readonly name: string;
+  readonly count: number;
+}
+
+export const BROWSE_SORTS = ['newest', 'priceAsc', 'priceDesc'] as const;
+export type BrowseSort = (typeof BROWSE_SORTS)[number];
+
+/** Liste filtreleri (API adlarıyla; tutarlar kuruş/cent). */
+export interface BrowseFilters {
+  readonly placeId?: string;
+  readonly priceMin?: number;
+  readonly priceMax?: number;
+  readonly sort?: BrowseSort;
+}
+
+export interface SavedSearch {
+  readonly id: string;
+  readonly name: string;
+  readonly categoryId: string | null;
+  readonly category: { readonly id: string; readonly name: string; readonly slug: string } | null;
+  readonly filters: BrowseFilters;
+  readonly notify: boolean;
+  readonly createdAt: string;
+}
+
+/** Kategori sayfası başlığı (`/v1/categories/slug/:slug`). */
+export interface CategoryPage {
+  readonly id: string;
+  readonly key: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly listingType: ListingType;
+  readonly breadcrumb: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly slug: string;
+  }[];
+  readonly children: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly slug: string;
+  }[];
+  /** Diğer dillerdeki adres parçaları (hreflang). */
+  readonly slugs: Partial<Record<Locale, string>>;
 }
 
 /** Sahibinin görünümü: düzenleme formu için ham değerlerle. */

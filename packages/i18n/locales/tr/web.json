@@ -39,18 +39,7 @@
         "body": "Ürünü kontrol edip onaylayınca para satıcıya aktarılır. Sorun olursa itiraz edersin."
       }
     },
-    "categoriesTitle": "Kategoriler",
-    "categoriesSoon": "İlanlar çok yakında.",
-    "categories": {
-      "vehicles": "Vasıta",
-      "realEstate": "Emlak",
-      "secondHand": "İkinci El ve Sıfır",
-      "fashion": "Moda",
-      "parts": "Yedek Parça",
-      "machinery": "İş Makineleri",
-      "services": "Hizmetler",
-      "digital": "E-pin ve Oyun"
-    }
+    "categoriesTitle": "Kategoriler"
   },
   "auth": {
     "register": {
@@ -112,7 +101,9 @@
       "phone": "Telefon",
       "security": "Güvenlik",
       "verification": "Doğrulama",
-      "privacy": "Gizlilik ve veriler"
+      "privacy": "Gizlilik ve veriler",
+      "favorites": "Favoriler",
+      "savedSearches": "Kayıtlı aramalar"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -296,7 +287,10 @@
     "trustScore": "Güven puanı",
     "badges": "Rozetler",
     "business": "Kurumsal mağaza",
-    "statsSoon": "Satışlar ve değerlendirmeler, ilanlar açıldığında burada görünecek."
+    "statsSoon": "Satışlar ve değerlendirmeler, Güvenli Öde ile satış başladığında burada görünecek.",
+    "listings": "İlanları",
+    "noListings": "Yayında ilanı yok.",
+    "moreListings": "Daha fazla ilan"
   },
   "validation": {
     "too_small": "Bu alan çok kısa.",
@@ -455,7 +449,9 @@
     "negotiable": "Pazarlık payı var",
     "swap": "Takas olur",
     "description": "Açıklama",
-    "location": "Konum: {place}"
+    "location": "Konum: {place}",
+    "sold": "Satıldı",
+    "gallery": "Fotoğraf galerisi"
   },
   "myListings": {
     "title": "İlanlarım",
@@ -491,5 +487,95 @@
       "sold": "İlan satıldı olarak işaretlendi.",
       "delete": "Taslak silindi."
     }
+  },
+  "listingPage": {
+    "breadcrumb": "Kategori yolu",
+    "sold": "Bu ilan satıldı. Benzer ilanlara aşağıdan göz atabilirsiniz.",
+    "safePay": "Güvenli Öde ile Satın Al",
+    "safePaySoon": "Satıcı Güvenli Öde ile satmak istiyor. Güvenli ödeme çok yakında açılıyor.",
+    "safePayOtherMarket": "Güvenli Öde yalnızca aynı ülkedeki alıcı ve satıcı arasında kullanılabilir.",
+    "edit": "İlanı düzenle",
+    "share": "Paylaş",
+    "linkCopied": "Bağlantı kopyalandı.",
+    "published": "Yayın tarihi: {date}",
+    "safetyTip": "Ödemeyi yalnızca Argus üzerinden yapın. IBAN, telefon veya harici bağlantıyla ödeme isteyenlere itibar etmeyin.",
+    "seller": "Satıcı",
+    "sellerListings": "Satıcının diğer ilanları",
+    "mapLabel": "İlanın yaklaşık konumu",
+    "approximate": "Konum yaklaşıktır; tam adres paylaşılmaz.",
+    "similar": "Benzer ilanlar"
+  },
+  "favorites": {
+    "title": "Favorilerim",
+    "description": "Beğendiğiniz ilanlar. Fiyatı düşünce size günde en fazla bir e-posta göndeririz.",
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden çıkar",
+    "loginToSave": "Favorilere eklemek için giriş yapın",
+    "all": "Tümü",
+    "noList": "Listesiz",
+    "tab": "{label} ({count})",
+    "lists": "Favori listeleri",
+    "newList": "Yeni liste adı",
+    "createList": "Liste oluştur",
+    "listCreated": "Liste oluşturuldu.",
+    "deleteList": "Bu listeyi sil",
+    "confirmDeleteList": "Liste silinsin mi? İçindeki ilanlar favorilerinizde kalır.",
+    "moveTo": "Liste",
+    "notify": "Fiyat düşünce e-posta gönder",
+    "notifyAll": "Fiyat düşüşü e-postaları (tüm favoriler):",
+    "notifyOn": "Aç",
+    "notifyOff": "Kapat",
+    "notifySaved": "Bildirim tercihiniz kaydedildi.",
+    "empty": "Henüz favori ilanınız yok. İlanlardaki kalp düğmesiyle ekleyebilirsiniz.",
+    "unavailable": "Bu ilan artık yayında değil.",
+    "priceAtSave": "Eklediğinizde: {price}",
+    "more": "Daha fazla"
+  },
+  "savedSearches": {
+    "title": "Kayıtlı aramalarım",
+    "description": "Kaydettiğiniz kategori ve filtrelere tek tıkla dönün. Yeni ilan bildirimleri yakında.",
+    "save": "Aramayı kaydet",
+    "name": "Arama adı",
+    "submit": "Kaydet",
+    "saved": "Arama kaydedildi. Hesabım › Kayıtlı aramalar sayfasından ulaşabilirsiniz.",
+    "notify": "Yeni ilan çıkınca haber ver",
+    "delete": "Sil",
+    "open": "Aramaya git",
+    "empty": "Kayıtlı aramanız yok. Bir kategori sayfasında \"Aramayı kaydet\" ile ekleyebilirsiniz.",
+    "from": "en az {price}",
+    "to": "en çok {price}",
+    "categoryGone": "Bu kategori artık kullanılmıyor."
+  },
+  "report": {
+    "open": "İlanı şikâyet et",
+    "title": "İlanı şikâyet et",
+    "intro": "Şikâyetiniz ekibimizce incelenir. Satıcıya kimliğiniz gösterilmez.",
+    "reason": "Neden",
+    "note": "Açıklama",
+    "noteHint": "\"Diğer\" seçildiyse zorunlu. En fazla 1000 karakter.",
+    "submit": "Şikâyet gönder",
+    "cancel": "Vazgeç",
+    "close": "Kapat",
+    "sent": "Teşekkürler. Şikâyetiniz alındı ve incelenecek."
+  },
+  "category": {
+    "metaDescription": "{name} ilanları: Argus güvenli ödeme ile al, sat.",
+    "breadcrumb": "Kategori yolu",
+    "subcategories": "Alt kategoriler",
+    "filters": "Filtreler",
+    "place": "İl",
+    "anyPlace": "Tüm iller",
+    "priceMin": "En az ({symbol})",
+    "priceMax": "En çok ({symbol})",
+    "sort": "Sıralama",
+    "sorts": {
+      "newest": "En yeni",
+      "priceAsc": "Fiyat (artan)",
+      "priceDesc": "Fiyat (azalan)"
+    },
+    "apply": "Uygula",
+    "results": "İlanlar",
+    "empty": "Bu filtrelere uyan ilan yok.",
+    "more": "Daha fazla ilan"
   }
 }
