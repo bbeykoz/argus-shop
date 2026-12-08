@@ -29,3 +29,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0020](0020-arama-api.md)                                   | Arama API'si, sorgu yorumu ve süzgeç sayımları  | Kabul edildi |
 | [0021](0021-arama-sayfalari-ve-adresler.md)                 | Arama ve kategori sayfaları, adres yapısı       | Kabul edildi |
 | [0022](0022-ana-sayfa-site-haritasi-kayitli-arama-ozeti.md) | Ana sayfa, site haritaları, kayıtlı arama özeti | Kabul edildi |
+| [0023](0023-arama-performans-olcumu.md)                     | Arama performans ölçümü (1 milyon ilan)         | Kabul edildi |

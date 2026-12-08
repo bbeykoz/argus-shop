@@ -37,7 +37,14 @@ export default [
     },
   },
   {
-    files: ['**/*.test.ts', '**/*.spec.ts', '**/*.e2e-spec.ts', '**/scripts/**', '**/cli.ts'],
+    files: [
+      '**/*.test.ts',
+      '**/*.spec.ts',
+      '**/*.e2e-spec.ts',
+      '**/scripts/**',
+      '**/cli.ts',
+      '**/bench/search-bench.ts',
+    ],
     rules: { 'no-console': 'off' },
   },
   prettier,
