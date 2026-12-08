@@ -134,6 +134,19 @@ describe('CatalogService', () => {
     }
   });
 
+  it('site haritası: görünür kategoriler ve dillere göre kökten yolları', async () => {
+    const { catalog } = await seededCatalog();
+    const entries = await catalog.sitemap('TR');
+    expect(entries.find((e) => e.id === CARS)?.paths).toEqual({
+      tr: ['vasita', 'otomobil'],
+      bg: ['prevozni-sredstva', 'avtomobili'],
+      en: ['vehicles', 'cars'],
+    });
+    const vehicles = (await catalog.tree('TR', 'tr')).find((n) => n.key === 'vehicles')!;
+    expect(entries.find((e) => e.id === vehicles.id)?.paths.tr).toEqual(['vasita']);
+    expect(entries.length).toBeGreaterThan(10);
+  });
+
   it('form şeması ve bağımlı seçenekler', async () => {
     const { catalog } = await seededCatalog();
     const schema = await catalog.publicSchema('BG', 'bg', CARS);

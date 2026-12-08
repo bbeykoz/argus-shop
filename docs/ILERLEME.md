@@ -31,7 +31,7 @@ Proje sahibinin kararları (08.12.2026):
 | 3a   | ICU'lu Elasticsearch, market başına dizin, analizörler, outbox tetikleyicileri, yeniden dizinleme | Tamam |
 | 3b   | Arama API'si: metin, filtreler, fasetler, konum, sıralama, öneri, doğal sorgu                     | Tamam |
 | 3c   | Web: arama ve kategori sayfaları, SEO adresleri, filtre paneli, liste/galeri                      | Tamam |
-| 3d   | Ana sayfa, son bakılanlar, site haritaları, kayıtlı arama e-postası                               |       |
+| 3d   | Ana sayfa, son bakılanlar, site haritaları, kayıtlı arama e-postası                               | Tamam |
 | 3e   | 1 milyon ilanla performans ölçümü, uçtan uca testler, kapanış                                     |       |
 
 ### 3a — yapılanlar (arama dizini ve senkron, ADR-0019)
@@ -161,9 +161,43 @@ Proje sahibinin kararları (08.12.2026):
 - Elle: `/tr/kategori/otomobil` 308 ile `/tr/vasita/otomobil` adresine; boş parametreli arama
   adresi düzgün adrese yönlenir; bilinmeyen kök yol 404.
 
+### 3d — yapılanlar (ana sayfa, site haritaları, kayıtlı arama özeti, ADR-0022)
+
+- **Kayıtlı arama özeti:**
+  - günde bir e-posta (`SAVED_SEARCH_DIGEST_CRON`, marketin saat diliminde);
+  - her arama, son özetten sonra yayınlanan ilanlarla arama API'sinde yeniden çalışır;
+  - yeni ilanı olan aramalar sayılarıyla listelenir; bağlantı arama sayfasına gider;
+  - e-posta şablonu üç dilde; elle çalıştırma `cli.js saved-searches`;
+  - arama API'sine iç kullanım için `publishedAfter` süzgeci eklendi.
+- **Site haritaları:**
+  - API: `GET /v1/sitemap/categories`, `GET /v1/sitemap/listings`,
+    `GET /v1/sitemap/listings/:day/:page`. İlanlar arama dizininden, yayın gününe göre;
+  - web: `/sitemap.xml` (dizin), `/sitemaps/{dil}/categories.xml`,
+    `/sitemaps/{dil}/listings-{gün}-{sayfa}.xml`; her adreste hreflang ve `x-default`;
+  - `/robots.txt`: sitemap adresi; giriş, hesap ve ilan verme yolları kapalı.
+- **Ana sayfa:**
+  - arama kutusu, son eklenen 8 ilan;
+  - son gezilenler: yalnızca tarayıcıda, market başına en çok 12 ilan, "Listeyi temizle".
+- Kart görünümü ortak bileşene ayrıldı (`ListingCardView`).
+
+### 3d — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil.
+- API birim testleri 553 (özet servisi, kuyruk, CLI, sitemap servisi, katalog sitemap). Web
+  birim testleri 45 (sitemap XML, son gezilenler).
+- API entegrasyon 91/91, gerçek Elasticsearch ile:
+  - sitemap günleri İstanbul saatine göre (20:30 UTC aynı gün, 21:30 UTC ertesi gün);
+  - özet yalnızca son özetten sonraki eşleşen ilanı sayar; bildirimi kapalı arama atlanır;
+    ikinci tarama boş.
+- Playwright 14/14, compose yığınına karşı. BG ilan akışına eklendi:
+  - ana sayfada son gezilen ilan ve son eklenenler; arama kutusundan ilan bulunur; liste
+    temizlenir;
+  - `robots.txt`, `sitemap.xml` ve son gün dosyasında ilanın adresi.
+- Elle: `/sitemaps/xx/categories.xml` 404; `cli.js saved-searches` compose içinde çalıştı.
+
 ### Açık kalan işler (Faz 3)
 
-- 3d–3e (tablo).
+- 3e (tablo).
 - Arama kutusunda yazarken öneri listesi (API hazır: `/v1/search/suggest`), anında güncellenen
   süzgeçler ve mobilde açılır süzgeç paneli.
 
@@ -183,6 +217,10 @@ Proje sahibinin kararları (08.12.2026):
   seçilemez (ADR-0021).
 - **Alan adı çevirisi değişirse adresteki parametre adı da değişir.** Eski adresteki o süzgeç
   yok sayılır.
+- **Kayıtlı arama özetinde zaman e-postadan önce ilerler.** Gönderim başarısız olursa o günün
+  bildirimi kaybolur (ADR-0022).
+- **Özet taraması arama başına bir arama sorgusu yapar.** Çok sayıda kayıtlı aramada
+  `msearch` ile toplu sorguya geçilmeli (3e ölçümünde bakılacak).
 
 ## Faz 2 — Kategori ağacı ve ilan motoru — 08.12.2026
 

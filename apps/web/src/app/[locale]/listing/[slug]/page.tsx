@@ -8,6 +8,7 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
 import { ListingMap } from '../../../../components/listing/listing-map';
 import { ListingPreview } from '../../../../components/listing/listing-preview';
+import { RecentlyViewedTracker } from '../../../../components/listing/recently-viewed';
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ShareButton } from '../../../../components/listing/share-button';
@@ -116,6 +117,25 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           __html: serializeJsonLd(listingJsonLd(listing, listing.photos, url)),
         }}
       />
+      {listing.status === 'ACTIVE' || listing.status === 'SOLD' ? (
+        <RecentlyViewedTracker
+          market={market}
+          card={{
+            id: listing.id,
+            slug: listing.slug,
+            title: listing.title,
+            status: listing.status,
+            price: listing.price,
+            cover: listing.photos[0]?.thumb ?? null,
+            place: (listing.location?.path ?? [])
+              .slice(-2)
+              .reverse()
+              .map((p) => p.name),
+            safePayment: listing.safePayment,
+            publishedAt: listing.publishedAt,
+          }}
+        />
+      ) : null}
       <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground">
         <ol className="flex flex-wrap gap-1">
           {listing.category.path.map((category, index) => (

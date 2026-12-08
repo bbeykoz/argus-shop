@@ -41,7 +41,16 @@
         "body": "Once you check and approve the item, the money is released to the seller. If something is wrong, you open a dispute."
       }
     },
-    "categoriesTitle": "Categories"
+    "categoriesTitle": "Categories",
+    "searchLabel": "Search listings",
+    "searchPlaceholder": "What are you looking for? E.g. Clio Istanbul",
+    "searchSubmit": "Search",
+    "latestTitle": "Latest listings",
+    "latestAll": "See all",
+    "latestEmpty": "No listings published yet.",
+    "recentTitle": "Recently viewed",
+    "recentClear": "Clear list",
+    "recentNote": "This list is kept only in this browser."
   },
   "auth": {
     "register": {

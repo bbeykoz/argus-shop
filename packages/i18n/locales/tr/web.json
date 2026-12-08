@@ -41,7 +41,16 @@
         "body": "Ürünü kontrol edip onaylayınca para satıcıya aktarılır. Sorun olursa itiraz edersin."
       }
     },
-    "categoriesTitle": "Kategoriler"
+    "categoriesTitle": "Kategoriler",
+    "searchLabel": "İlanlarda ara",
+    "searchPlaceholder": "Ne arıyorsun? Ör. Clio Kadıköy",
+    "searchSubmit": "Ara",
+    "latestTitle": "Son eklenen ilanlar",
+    "latestAll": "Tümünü gör",
+    "latestEmpty": "Henüz yayında ilan yok.",
+    "recentTitle": "Son gezdiğin ilanlar",
+    "recentClear": "Listeyi temizle",
+    "recentNote": "Bu liste yalnızca bu tarayıcıda tutulur."
   },
   "auth": {
     "register": {

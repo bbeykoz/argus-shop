@@ -1,0 +1,58 @@
+import { getMarketConfig, LOCALIZED_PATHS, type MarketConfig } from '@argus/config';
+import type { Locale, Market } from '@argus/types';
+import { serverEnv } from '../env';
+import { resolveRequestMarket } from '../lib/market';
+
+/** Arama motoru dosyaları bir saat önbellekte kalır (yeni ilan ertesi taramada görünür). */
+export const SITEMAP_CACHE = 'public, max-age=3600, s-maxage=3600';
+
+/** Dizine girmemesi gereken sayfalar (giriş, hesap, form). Önekler alt sayfaları da kapsar. */
+const PRIVATE_PAGES = [
+  'register',
+  'login',
+  'verifyEmail',
+  'forgotPassword',
+  'resetPassword',
+  'account',
+  'postListing',
+] as const;
+
+export interface SitemapContext {
+  readonly market: Market;
+  readonly config: MarketConfig;
+  readonly baseUrl: string;
+  readonly locales: readonly Locale[];
+}
+
+/** Route handler bağlamı: market alan adından; dil listesi market ayarından. */
+export function sitemapContext(request: Request): SitemapContext {
+  const env = serverEnv();
+  const market = resolveRequestMarket(request.headers, env);
+  const config = getMarketConfig(market);
+  return { market, config, baseUrl: env.siteUrls[market], locales: config.supportedLocales };
+}
+
+export function privatePaths(locales: readonly Locale[]): string[] {
+  return locales.flatMap((locale) =>
+    PRIVATE_PAGES.map((page) => `/${locale}${LOCALIZED_PATHS[page][locale]}`),
+  );
+}
+
+/** API'den site haritası verisi (oturumsuz; market başlığıyla). Hata null döner. */
+export async function sitemapApi<T>(market: Market, path: string): Promise<T | null> {
+  try {
+    const response = await fetch(`${serverEnv().apiUrl}/v1/sitemap${path}`, {
+      headers: { 'X-Argus-Market': market },
+      cache: 'no-store',
+    });
+    return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function xmlResponse(body: string): Response {
+  return new Response(body, {
+    headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': SITEMAP_CACHE },
+  });
+}
