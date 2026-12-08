@@ -96,6 +96,20 @@ function fullUser(overrides: Record<string, unknown> = {}) {
         photos: [{ uploadKey: 'uploads/listings/bg/l2/u1', publicKey: null }],
       },
     ],
+    favoriteLists: [{ id: 'fl1', name: 'Колела', createdAt: at }],
+    favorites: [{ listingId: 'l9', listId: 'fl1', notify: true, createdAt: at }],
+    savedSearches: [
+      {
+        name: 'Колела',
+        categoryId: 'c1',
+        filters: { priceMax: 50000 },
+        notify: true,
+        createdAt: at,
+      },
+    ],
+    listingReports: [
+      { listingId: 'l8', reason: 'FRAUD', note: null, status: 'OPEN', createdAt: at },
+    ],
     ...overrides,
   };
 }
@@ -135,6 +149,10 @@ function setup(
       identityVerification: { deleteMany: vi.fn() },
       profile: { deleteMany: vi.fn() },
       listing: { deleteMany: vi.fn() },
+      favorite: { deleteMany: vi.fn() },
+      favoriteList: { deleteMany: vi.fn() },
+      savedSearch: { deleteMany: vi.fn() },
+      listingReport: { deleteMany: vi.fn() },
       $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
     };
     return db;
@@ -186,6 +204,10 @@ describe('PrivacyJobs.processExport', () => {
       holderName: 'IVAN PETROV',
     });
     expect(file.business).toMatchObject({ taxId: '121775454', documents: 1 });
+    expect(file.favorites).toEqual([expect.objectContaining({ listingId: 'l9', listId: 'fl1' })]);
+    expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
+    expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
+    expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.profile).toEqual({ displayName: 'Иван', bio: null, hasAvatar: true });
     expect(storage.createDownload).toHaveBeenCalledWith(
       key,
@@ -252,10 +274,19 @@ describe('PrivacyJobs.anonymize', () => {
         kycLevel: 0,
       }),
     });
-    for (const table of ['session', 'bankAccount', 'businessProfile', 'profile'] as const) {
+    for (const table of [
+      'session',
+      'bankAccount',
+      'businessProfile',
+      'profile',
+      'favorite',
+      'favoriteList',
+      'savedSearch',
+    ] as const) {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
+    expect(db.listingReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
     expect(storage.delete.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual([
       'avatars/bg/u/a.png',
       'kyc/business/bg/u/d.pdf',

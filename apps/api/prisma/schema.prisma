@@ -96,6 +96,10 @@ model User {
   bankAccounts          BankAccount[]
   business              BusinessProfile?
   dataRequests          DataRequest[]
+  favorites             Favorite[]
+  favoriteLists         FavoriteList[]
+  savedSearches         SavedSearch[]
+  listingReports        ListingReport[]
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -536,6 +540,8 @@ model Listing {
   events       ListingEvent[]
   photos       ListingPhoto[]
   flags        ListingFlag[]
+  favorites    Favorite[]
+  reports      ListingReport[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -660,6 +666,8 @@ enum ListingFlagSource {
   PHOTO_TEXT
   /// Başka satıcının ilanındaki fotoğrafın kopyası
   DUPLICATE_PHOTO
+  /// Kullanıcı şikâyetleri eşiği aştı (`listing.reportThreshold`)
+  REPORT
 }
 
 /// Otomatik moderasyonun işareti: ilan incelemeye düşer, moderatör onaylayınca veya reddedince
@@ -690,4 +698,91 @@ model ListingFlag {
 enum FlagResolution {
   APPROVED
   REJECTED
+}
+
+// --- Favoriler, kayıtlı aramalar, şikâyetler (Faz 2e, ADR-0016) ------------------------------------
+
+/// Kullanıcının favori listesi (ör. "Araba bakıyorum"). Liste silinince favoriler listesiz kalır.
+model FavoriteList {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @db.Uuid
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String     @db.VarChar(60)
+  createdAt DateTime   @default(now())
+  favorites Favorite[]
+
+  @@unique([userId, name])
+}
+
+/// Favori ilan. Fiyat düşüşü özeti `notifiedPriceMinor` (yoksa `priceAtSave`) ile karşılaştırır.
+model Favorite {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  userId             String        @db.Uuid
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId          String        @db.Uuid
+  listing            Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listId             String?       @db.Uuid
+  list               FavoriteList? @relation(fields: [listId], references: [id], onDelete: SetNull)
+  /// Eklendiği andaki fiyat (kuruş/cent)
+  priceAtSave        BigInt?
+  /// Son bildirilen fiyat; aynı düşüş iki kez bildirilmez
+  notifiedPriceMinor BigInt?
+  /// Fiyat düşüşü e-postası (günlük özet)
+  notify             Boolean       @default(true)
+  createdAt          DateTime      @default(now())
+
+  @@unique([userId, listingId])
+  @@index([listingId])
+  @@index([userId, createdAt])
+}
+
+/// Kayıtlı arama: kategori ve filtreler. "Yeni ilan" bildirimi Faz 3/4'te.
+model SavedSearch {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String    @db.VarChar(80)
+  categoryId     String?   @db.Uuid
+  /// Doğrulanmış filtreler (fiyat aralığı, yer); şema `listing-browse` ile aynı
+  filters        Json      @default("{}")
+  notify         Boolean   @default(true)
+  lastNotifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum ListingReportReason {
+  PROHIBITED
+  FRAUD
+  WRONG_CATEGORY
+  DUPLICATE
+  OFFENSIVE
+  IP_INFRINGEMENT
+  OTHER
+}
+
+enum ListingReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+/// Kullanıcı şikâyeti. Bir kullanıcının aynı ilana tek açık şikâyeti olur (kısmi benzersiz dizin,
+/// migration'da). Açık şikâyet sayısı eşiğe ulaşınca ilan REPORT işaretiyle kuyruğa düşer.
+model ListingReport {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  listingId   String              @db.Uuid
+  listing     Listing             @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reporterId  String              @db.Uuid
+  reporter    User                @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason      ListingReportReason
+  note        String?             @db.VarChar(1000)
+  status      ListingReportStatus @default(OPEN)
+  handledById String?             @db.Uuid
+  handledAt   DateTime?
+  createdAt   DateTime            @default(now())
+
+  @@index([status, createdAt])
+  @@index([listingId, status])
 }

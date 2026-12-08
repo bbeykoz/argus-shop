@@ -123,6 +123,17 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
     }),
   },
+  listingReport: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: randomUUID(),
+      note: null,
+      status: 'OPEN',
+      handledById: null,
+      handledAt: null,
+      createdAt: now(),
+    }),
+  },
   moderationRule: {
     uniques: [['id'], ['folded']],
     touch: true,
@@ -409,6 +420,7 @@ export class MemoryDb {
   readonly listingEvent: Table;
   readonly listingPhoto: Table;
   readonly listingFlag: Table;
+  readonly listingReport: Table;
   readonly moderationRule: Table;
   private readonly tables: Table[];
 
@@ -428,6 +440,7 @@ export class MemoryDb {
     this.listingEvent = table('listingEvent');
     this.listingPhoto = table('listingPhoto');
     this.listingFlag = table('listingFlag');
+    this.listingReport = table('listingReport');
     this.moderationRule = table('moderationRule');
     this.tables = [
       this.category,
@@ -444,6 +457,7 @@ export class MemoryDb {
       this.listingEvent,
       this.listingPhoto,
       this.listingFlag,
+      this.listingReport,
       this.moderationRule,
     ];
   }

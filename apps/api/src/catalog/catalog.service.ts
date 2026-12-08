@@ -276,6 +276,15 @@ export class CatalogService {
     return new Map(unique.map((id) => [id, pick(names, id, 'name', locales)]));
   }
 
+  /** Görünür kategori ve bütün görünür alt kategorileri (kategori sayfası listesi); yoksa null. */
+  async subtree(market: Market, categoryId: string): Promise<string[] | null> {
+    if (!UUID.test(categoryId)) return null;
+    const rows = await this.visible(market);
+    const row = rows.find((r) => r.id === categoryId);
+    if (!row) return null;
+    return rows.filter((r) => r.path.startsWith(row.path)).map((r) => r.id);
+  }
+
   /** İlan için kategori bilgisi: görünür mü, yaprak mı, ilan tipi ve kökten yaprağa yol. */
   async listingCategory(market: Market, locale: Locale, categoryId: string) {
     if (!UUID.test(categoryId)) throw notFound();

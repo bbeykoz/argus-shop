@@ -7,7 +7,7 @@ describe('LOCALIZED_PATHS', () => {
     for (const locale of LOCALES) {
       const paths = Object.values(LOCALIZED_PATHS).map((p) => p[locale]);
       expect(new Set(paths).size).toBe(paths.length);
-      for (const path of paths) expect(path).toMatch(/^(\/([a-z0-9-]+|\[id\]))+$/);
+      for (const path of paths) expect(path).toMatch(/^(\/([a-z0-9-]+|\[(id|slug)\]))+$/);
     }
   });
 });
@@ -20,6 +20,10 @@ describe('localizedUrl', () => {
     expect(localizedUrl('https://argus.com.tr', 'tr', 'login')).toBe(
       'https://argus.com.tr/tr/giris',
     );
+    expect(localizedUrl('https://argus.bg', 'bg', 'listing', undefined, { slug: 'kolelo-1' })).toBe(
+      'https://argus.bg/bg/obyava/kolelo-1',
+    );
+    expect(() => localizedUrl('https://argus.bg', 'bg', 'listing')).toThrow(RangeError);
   });
 });
 

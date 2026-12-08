@@ -56,3 +56,16 @@ export function applyBasisPoints(value: Money, basisPoints: number): Money {
   const rounded = sign * Math.floor((Math.abs(product) + 5_000) / 10_000);
   return money(rounded, value.currency);
 }
+
+/**
+ * Makine okunur ondalık tutar (`1234.50`): schema.org `price` ve dışa aktarım içindir.
+ * Ekranda gösterim için `formatMoney` kullanılır.
+ */
+export function decimalAmount(value: Money): string {
+  const digits: number = MINOR_UNIT_DIGITS[value.currency];
+  const sign = value.amountMinor < 0 ? '-' : '';
+  const text = String(Math.abs(value.amountMinor)).padStart(digits + 1, '0');
+  return digits === 0
+    ? `${sign}${text}`
+    : `${sign}${text.slice(0, -digits)}.${text.slice(-digits)}`;
+}

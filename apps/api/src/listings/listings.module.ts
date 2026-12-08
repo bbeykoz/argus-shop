@@ -6,7 +6,11 @@ import { UsersModule } from '../users/users.module.js';
 import { DuplicatePhotoFinder } from './duplicate-photos.js';
 import { ListingModeration } from './listing-moderation.service.js';
 import { ListingsModerationController } from './listings-moderation.controller.js';
-import { MyListingsController, PublicListingsController } from './listings.controller.js';
+import {
+  MyListingsController,
+  PublicListingsController,
+  SellerListingsController,
+} from './listings.controller.js';
 import { ListingPhotosService } from './listing-photos.service.js';
 import { ListingsQueue } from './listings.queue.js';
 import { PhotoProcessor } from './photo-processor.service.js';
@@ -15,7 +19,12 @@ import { ListingsService } from './listings.service.js';
 
 @Module({
   imports: [CatalogModule, PlacesModule, UsersModule, ModerationModule],
-  controllers: [MyListingsController, PublicListingsController, ListingsModerationController],
+  controllers: [
+    MyListingsController,
+    PublicListingsController,
+    SellerListingsController,
+    ListingsModerationController,
+  ],
   providers: [
     ListingsService,
     ListingsQueue,

@@ -47,5 +47,12 @@
   "accountDeleted": {
     "subject": "Hesabınız silindi",
     "body": "Argus hesabınız ve kişisel verileriniz silindi. Yasal saklama yükümlülüğü olan kayıtlar, süresi dolana kadar kimliğinizle ilişkilendirilmeden saklanır."
+  },
+  "priceDrops": {
+    "subject": "Favorilerinizde fiyat düştü",
+    "body": "Favorilerinize eklediğiniz {count, plural, one {bir ilanın} other {# ilanın}} fiyatı düştü:",
+    "action": "Favorilerimi aç",
+    "note": "Bu e-postaları favoriler sayfasında ilan bazında kapatabilirsiniz. Günde en fazla bir özet gönderilir.",
+    "item": "{title}: {old} → {new}"
   }
 }

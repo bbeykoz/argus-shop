@@ -26,6 +26,9 @@ const serverEnvSchema = z.object({
   MAP_STYLE_URL: z
     .union([z.url({ protocol: /^https?$/ }), z.literal('')])
     .default('https://tiles.openfreemap.org/styles/liberty'),
+  /** Sitenin market başına kök adresi: canonical, hreflang ve paylaşım bağlantıları. */
+  APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }).default('http://tr.localhost:3000'),
+  APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -37,6 +40,7 @@ export interface ServerEnv {
   readonly cookieSecure: boolean;
   readonly trustedProxyHops: number;
   readonly mapStyleUrl: string | null;
+  readonly siteUrls: Readonly<Record<Market, string>>;
 }
 
 let cached: ServerEnv | undefined;
@@ -56,6 +60,10 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
         : parsed.COOKIE_SECURE === 'true',
     trustedProxyHops: parsed.TRUSTED_PROXY_HOPS,
     mapStyleUrl: parsed.MAP_STYLE_URL || null,
+    siteUrls: {
+      TR: parsed.APP_BASE_URL_TR.replace(/\/$/, ''),
+      BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
+    },
   };
   if (source === process.env) cached = env;
   return env;

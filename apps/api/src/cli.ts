@@ -8,6 +8,7 @@ import { CatalogSeeder } from './catalog/seed/catalog.seeder.js';
 import { ConfigModule } from './config/config.module.js';
 import { parseEnv, type Env } from './config/env.js';
 import { normalizeEmail } from './crypto/normalize.js';
+import { PriceDropService } from './favorites/price-drops.service.js';
 import { PiiCrypto } from './crypto/pii-crypto.service.js';
 import { DatabaseRouter } from './infra/database-router.js';
 import { InfraModule } from './infra/infra.module.js';
@@ -25,6 +26,7 @@ import type { StaffRole } from './staff/staff.guard.js';
  *   node dist/cli.js seed-places [--market BG]
  *   node dist/cli.js grant-role --email a@b.c --role CATALOG_ADMIN --markets TR,BG
  *   node dist/cli.js revoke-roles --email a@b.c
+ *   node dist/cli.js price-drops [--market TR]     (fiyat düşüşü özetini hemen gönderir)
  * Kullanıcı marketi e-postanın kayıtlı olduğu veritabanından bulunur.
  */
 /* v8 ignore start -- yalnızca main() kullanır. */
@@ -40,6 +42,7 @@ class CliModule {
         PlacesModule,
         ModerationModule,
       ],
+      providers: [PriceDropService],
     };
   }
 }
@@ -70,6 +73,7 @@ export interface CliDeps {
   readonly seeder: Pick<CatalogSeeder, 'seed'>;
   readonly places: Pick<PlacesService, 'import'>;
   readonly moderation: Pick<ModerationRulesService, 'seed'>;
+  readonly priceDrops: Pick<PriceDropService, 'digest'>;
   readonly databases: Pick<DatabaseRouter, 'db'>;
   readonly pii: Pick<PiiCrypto, 'hash'>;
   readonly audit: Pick<AuditService, 'record'>;
@@ -100,6 +104,12 @@ export async function runCommand(
         const created = await deps.moderation.seed(market);
         deps.log(`${market}: +${created} moderasyon kuralı`);
       }
+    }
+    return;
+  }
+  if (command === 'price-drops') {
+    for (const market of markets(args.market)) {
+      deps.log(`${market}: ${await deps.priceDrops.digest(market)} fiyat düşüşü e-postası`);
     }
     return;
   }
@@ -137,7 +147,7 @@ export async function runCommand(
     throw new Error('Etkin kullanıcı bulunamadı.');
   }
   throw new Error(
-    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'grant-role', 'revoke-roles'].join(' | ')})`,
+    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'grant-role', 'revoke-roles'].join(' | ')})`,
   );
 }
 
@@ -153,6 +163,7 @@ async function main(): Promise<void> {
       seeder: app.get(CatalogSeeder),
       places: app.get(PlacesService),
       moderation: app.get(ModerationRulesService),
+      priceDrops: app.get(PriceDropService),
       databases: app.get(DatabaseRouter),
       pii: app.get(PiiCrypto),
       audit: app.get(AuditService),

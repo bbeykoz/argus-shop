@@ -47,5 +47,12 @@
   "accountDeleted": {
     "subject": "Your account was deleted",
     "body": "Your Argus account and personal data have been deleted. Records we are legally required to keep are stored without being linked to your identity until their retention period ends."
+  },
+  "priceDrops": {
+    "subject": "Price drops in your favorites",
+    "body": "{count, plural, one {One listing} other {# listings}} in your favorites dropped in price:",
+    "action": "Open my favorites",
+    "note": "You can turn these emails off per listing on your favorites page. We send at most one digest a day.",
+    "item": "{title}: {old} → {new}"
   }
 }

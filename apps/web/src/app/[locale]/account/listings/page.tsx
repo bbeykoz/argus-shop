@@ -1,5 +1,5 @@
-import { formatMoney } from '@argus/i18n';
-import { LISTING_STATUSES, type ListingStatus } from '@argus/types';
+import { formatMoney, slugify } from '@argus/i18n';
+import { LISTING_STATUSES, listingSlugParam, type ListingStatus } from '@argus/types';
 import { Alert, Badge, buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { MyListingActions } from '../../../../components/listing/my-listing-actions';
@@ -113,9 +113,22 @@ export default async function MyListingsPage({
                 <Badge tone={TONES[item.status] ?? 'neutral'}>{tStatus(item.status)}</Badge>
                 <span className="text-xs text-muted-foreground">{item.category.name}</span>
               </div>
-              <p className="truncate font-semibold" data-testid="my-listing-title">
-                {item.title}
-              </p>
+              {item.status === 'ACTIVE' || item.status === 'SOLD' ? (
+                <Link
+                  href={{
+                    pathname: '/listing/[slug]',
+                    params: { slug: listingSlugParam(slugify(item.title), item.id) },
+                  }}
+                  className="truncate font-semibold hover:underline"
+                  data-testid="my-listing-title"
+                >
+                  {item.title}
+                </Link>
+              ) : (
+                <p className="truncate font-semibold" data-testid="my-listing-title">
+                  {item.title}
+                </p>
+              )}
               {item.price ? (
                 <p className="font-semibold text-accent">{formatMoney(item.price, locale)}</p>
               ) : null}

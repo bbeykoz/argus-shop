@@ -196,6 +196,9 @@ services:
       PORT: '3000'
       # Web, API'ye konteyner ağından gider (BFF); tarayıcı API'ye doğrudan gitmez.
       API_INTERNAL_URL: http://api:4000
+      # Canonical, hreflang ve paylaşım bağlantılarının kökü (API e-postalarıyla aynı).
+      APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
+      APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Yerelde HTTP: `__Host-`/Secure çerezler yalnızca HTTPS'te. Üretimde true (varsayılan).
       COOKIE_SECURE: 'false'
     ports: ['127.0.0.1:3000:3000']

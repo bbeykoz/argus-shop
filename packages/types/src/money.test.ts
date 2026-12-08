@@ -3,6 +3,7 @@ import {
   addMoney,
   applyBasisPoints,
   CurrencyMismatchError,
+  decimalAmount,
   money,
   subtractMoney,
 } from './money.js';
@@ -63,5 +64,13 @@ describe('applyBasisPoints', () => {
     expect(() => applyBasisPoints(money(Number.MAX_SAFE_INTEGER, 'EUR'), 10_000)).toThrow(
       RangeError,
     );
+  });
+});
+
+describe('decimalAmount', () => {
+  it('kuruşu ondalık metne çevirir', () => {
+    expect(decimalAmount({ amountMinor: 123450, currency: 'TRY' })).toBe('1234.50');
+    expect(decimalAmount({ amountMinor: 5, currency: 'EUR' })).toBe('0.05');
+    expect(decimalAmount({ amountMinor: -120, currency: 'EUR' })).toBe('-1.20');
   });
 });

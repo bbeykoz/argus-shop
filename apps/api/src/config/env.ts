@@ -117,6 +117,11 @@ export const envSchema = z
     JOBS_WORKER_ENABLED: booleanString.default(true),
     /** Silme ve süresi dolan dışa aktarma dosyaları için tarama aralığı. */
     PRIVACY_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+    /** Favori fiyat düşüşü özetinin saati (cron, marketin kendi saat diliminde). */
+    PRICE_DROP_DIGEST_CRON: z
+      .string()
+      .regex(/^[\d*/,-]+( [\d*/,-]+){4}$/)
+      .default('0 9 * * *'),
     OTP_TTL_SECONDS: z.coerce.number().int().min(60).max(900).default(300),
     OTP_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(5),
     OTP_RESEND_SECONDS: z.coerce.number().int().min(10).max(600).default(60),

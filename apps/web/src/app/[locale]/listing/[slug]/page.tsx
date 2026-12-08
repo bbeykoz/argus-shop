@@ -1,0 +1,239 @@
+import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
+import { Alert, buttonVariants, Card } from '@argus/ui';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { FavoriteButton } from '../../../../components/listing/favorite-button';
+import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
+import { ListingGallery } from '../../../../components/listing/listing-gallery';
+import { ListingMap } from '../../../../components/listing/listing-map';
+import { ListingPreview } from '../../../../components/listing/listing-preview';
+import { ReportDialog } from '../../../../components/listing/report-dialog';
+import { SellerCard } from '../../../../components/listing/seller-card';
+import { ShareButton } from '../../../../components/listing/share-button';
+import { serverEnv } from '../../../../env';
+import { getPathname, Link } from '../../../../i18n/navigation';
+import {
+  alternateLanguages,
+  canSafePay,
+  listingJsonLd,
+  metaDescription,
+  serializeJsonLd,
+} from '../../../../lib/listing-seo';
+import { pageContext } from '../../../../server/context';
+import { loadFavoriteIds, loadPublicListing, loadSimilar } from '../../../../server/listings';
+import { currentUser } from '../../../../server/session';
+
+const listingHref = (slug: string) => ({ pathname: '/listing/[slug]' as const, params: { slug } });
+
+async function load(param: string) {
+  const id = listingIdFromParam(param);
+  return id ? loadPublicListing(id) : null;
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<'/[locale]/listing/[slug]'>): Promise<Metadata> {
+  const { slug } = await params;
+  const listing = await load(slug);
+  if (!listing) return {};
+  const { market, locale, config } = await pageContext();
+  const base = serverEnv().siteUrls[market];
+  const canonicalSlug = listingSlugParam(listing.slug, listing.id);
+  const path = (l: Locale) => getPathname({ href: listingHref(canonicalSlug), locale: l });
+  const url = `${base}${path(locale)}`;
+  const description = metaDescription(listing.description);
+  const image = listing.photos[0];
+  return {
+    title: listing.title,
+    description,
+    alternates: {
+      canonical: url,
+      languages: alternateLanguages(base, config.defaultLocale, path),
+    },
+    openGraph: {
+      type: 'website',
+      url,
+      title: listing.title,
+      description,
+      locale,
+      ...(image
+        ? { images: [{ url: image.large, width: image.width, height: image.height }] }
+        : {}),
+    },
+  };
+}
+
+/**
+ * İlan sayfası (SSR): galeri, bilgiler, satıcı, yaklaşık konum, benzer ilanlar; favori, paylaş,
+ * şikâyet. "Güvenli Öde ile Satın Al" yalnızca aynı markette ve ödeme altyapısı açıkken.
+ */
+export default async function ListingPage({ params }: PageProps<'/[locale]/listing/[slug]'>) {
+  const { slug } = await params;
+  const listing = await load(slug);
+  if (!listing) notFound();
+  const { market, locale, config, date } = await pageContext();
+  const canonicalSlug = listingSlugParam(listing.slug, listing.id);
+  // Başlık değişince eski adres yenisine kalıcı yönlenir (tek canonical adres).
+  if (slug !== canonicalSlug) {
+    permanentRedirect(getPathname({ href: listingHref(canonicalSlug), locale }));
+  }
+
+  const t = await getTranslations('web.listingPage');
+  const me = await currentUser();
+  const [similar, favorites] = await Promise.all([
+    loadSimilar(listing.id),
+    loadFavoriteIds([listing.id]),
+  ]);
+  const similarFavorites = await loadFavoriteIds(similar.map((c) => c.id));
+  const isOwner = me?.id === listing.seller.id;
+  const base = serverEnv().siteUrls[market];
+  const url = `${base}${getPathname({ href: listingHref(canonicalSlug), locale })}`;
+  const login = me
+    ? undefined
+    : `${getPathname({ href: '/login', locale })}?next=${encodeURIComponent(
+        getPathname({ href: listingHref(canonicalSlug), locale }),
+      )}`;
+  // Kullanıcı başka marketteyse favori ve şikâyet kendi marketinin veritabanında yapılamaz.
+  const sameMarket = !me || me.market === market;
+  const safePay = canSafePay({
+    safePayment: listing.safePayment,
+    status: listing.status,
+    paymentsEnabled: config.payments.enabled,
+    listingMarket: market,
+    viewerMarket: me?.market ?? market,
+    isOwner,
+  });
+  const point = listing.location?.approximate;
+  const mapStyle = serverEnv().mapStyleUrl;
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
+      <script
+        type="application/ld+json"
+        // Kaçışlı JSON: ilan metni betik bloğunu kapatamaz.
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(listingJsonLd(listing, listing.photos, url)),
+        }}
+      />
+      <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground">
+        <ol className="flex flex-wrap gap-1">
+          {listing.category.path.map((category, index) => (
+            <li key={category.id} className="flex gap-1">
+              {index > 0 ? <span aria-hidden>›</span> : null}
+              <Link
+                href={{ pathname: '/category/[slug]', params: { slug: category.slug } }}
+                className="hover:underline"
+              >
+                {category.name}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      {listing.status === 'SOLD' ? (
+        <Alert tone="warning" data-testid="sold-banner">
+          {t('sold')}
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <ListingPreview
+          listing={listing}
+          photos={listing.photos}
+          date={date}
+          page
+          media={<ListingGallery photos={listing.photos} title={listing.title} />}
+        />
+        <aside className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-3" data-testid="listing-actions">
+            {safePay ? (
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'trust', size: 'lg' })}
+                data-testid="safe-pay"
+              >
+                {t('safePay')}
+              </button>
+            ) : null}
+            {listing.safePayment && !safePay && !isOwner ? (
+              <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
+                {config.payments.enabled ? t('safePayOtherMarket') : t('safePaySoon')}
+              </p>
+            ) : null}
+            {isOwner ? (
+              <Link
+                href={{ pathname: '/post-listing/[id]', params: { id: listing.id } }}
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="owner-edit"
+              >
+                {t('edit')}
+              </Link>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {!isOwner && sameMarket ? (
+                <FavoriteButton
+                  listingId={listing.id}
+                  initial={favorites.has(listing.id)}
+                  loginHref={login}
+                />
+              ) : null}
+              <ShareButton url={url} title={listing.title} />
+            </div>
+            {listing.publishedAt ? (
+              <p className="text-xs text-muted-foreground">
+                {t('published', { date: date(listing.publishedAt) })}
+              </p>
+            ) : null}
+            <p className="text-xs text-muted-foreground">{t('safetyTip')}</p>
+            {!isOwner && sameMarket ? (
+              <div className="self-start">
+                <ReportDialog listingId={listing.id} loginHref={login} />
+              </div>
+            ) : null}
+          </Card>
+          <SellerCard seller={listing.seller} date={date} />
+          {point && mapStyle ? (
+            <Card className="flex flex-col gap-2 p-3">
+              <ListingMap
+                lat={point.lat}
+                lng={point.lng}
+                styleUrl={mapStyle}
+                label={t('mapLabel')}
+              />
+              <p className="text-xs text-muted-foreground">{t('approximate')}</p>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
+
+      {similar.length > 0 ? (
+        <section aria-labelledby="similar" className="flex flex-col gap-3">
+          <h2 id="similar" className="text-xl font-bold">
+            {t('similar')}
+          </h2>
+          <CardGrid testId="similar-listings">
+            {similar.map((card) => (
+              <li key={card.id}>
+                <ListingCard
+                  card={card}
+                  locale={locale}
+                  action={
+                    sameMarket ? (
+                      <FavoriteButton
+                        listingId={card.id}
+                        initial={similarFavorites.has(card.id)}
+                        loginHref={login}
+                      />
+                    ) : null
+                  }
+                />
+              </li>
+            ))}
+          </CardGrid>
+        </section>
+      ) : null}
+    </div>
+  );
+}
