@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { _resetRefreshCache, refreshTokens } from './refresh';
+import { _resetRefreshCache, refreshTokens } from './refresh.js';
 
 const pair = { accessToken: 'a', expiresIn: 900, refreshToken: 'r2', refreshTokenExpiresAt: 'x' };
 

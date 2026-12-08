@@ -23,6 +23,8 @@ function userRow(overrides: Record<string, unknown> = {}) {
     kycLevel: 1,
     status: 'ACTIVE',
     deletionScheduledFor: null,
+    staffRoles: [],
+    staffMarkets: [],
     profile: { displayName: 'Ayşe', bio: null, avatarKey: null },
     createdAt,
     ...overrides,
@@ -87,9 +89,19 @@ describe('UsersService.me', () => {
       avatarUrl: null,
       deletionScheduledFor: null,
       badges: ['phoneVerified'],
+      staffRoles: [],
+      staffMarkets: [],
     });
     expect(me.trustScore).toBeGreaterThanOrEqual(25);
     expect(databases.db).toHaveBeenCalledWith('BG');
+  });
+
+  it('personel rolleri ve marketleri; etkin olmayan hesapta boş', async () => {
+    const staff = { staffRoles: ['CATALOG_ADMIN'], staffMarkets: ['TR', 'BG'] };
+    await expect(setup(userRow(staff)).service.me(auth)).resolves.toMatchObject(staff);
+    await expect(
+      setup(userRow({ ...staff, status: 'SUSPENDED' })).service.me(auth),
+    ).resolves.toMatchObject({ staffRoles: [], staffMarkets: [] });
   });
 
   it('telefonsuz, profilsiz ve silme bekleyen hesap', async () => {

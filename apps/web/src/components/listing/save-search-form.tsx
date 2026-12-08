@@ -5,7 +5,7 @@ import { buttonVariants } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { Link } from '../../i18n/navigation';
-import { IDLE } from '../../lib/form-state';
+import { IDLE } from '@argus/bff';
 import { saveSearchAction } from '../../server/actions/engagement';
 import { FormAlert, SubmitButton, TextField } from '../form-parts';
 

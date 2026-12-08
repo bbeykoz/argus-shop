@@ -3,7 +3,7 @@
 import { Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { IDLE, type FormState } from '../lib/form-state';
+import { IDLE, type FormState } from '@argus/bff';
 import { deleteAccountAction, requestExportAction } from '../server/actions/privacy';
 import { Checkbox } from './auth-forms';
 import { FormAlert, SubmitButton, TextField } from './form-parts';

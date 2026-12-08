@@ -3,7 +3,7 @@
 import { Alert, Button, Field, fieldAria, Input, type ButtonProps } from '@argus/ui';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { useFormStatus } from 'react-dom';
-import type { FormState } from '../lib/form-state';
+import type { FormState } from '@argus/bff';
 
 /** Gönderim sürerken kilitlenen düğme (çift gönderimi önler). */
 export function SubmitButton({ children, disabled, ...props }: Omit<ButtonProps, 'type'>) {

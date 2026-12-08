@@ -23,3 +23,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0014](0014-otomatik-moderasyon.md)                      | Otomatik moderasyon: metin, OCR, kopya          | Kabul edildi |
 | [0015](0015-web-ilan-sihirbazi.md)                       | Web ilan sihirbazı, fotoğraf hazırlığı          | Kabul edildi |
 | [0016](0016-ilan-sayfasi-favoriler-sikayet.md)           | İlan sayfası, favoriler, kayıtlı arama, şikâyet | Kabul edildi |
+| [0017](0017-yonetim-paneli-oturumu.md)                   | Yönetim paneli oturumu ve katalog ekranları     | Kabul edildi |

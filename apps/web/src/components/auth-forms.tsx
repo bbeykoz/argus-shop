@@ -4,7 +4,7 @@ import { Alert, buttonVariants, Label } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useState } from 'react';
 import { Link } from '../i18n/navigation';
-import { IDLE, type FormState } from '../lib/form-state';
+import { IDLE, type FormState } from '@argus/bff';
 import { LIMITS } from '../lib/limits';
 import {
   cancelMfaAction,

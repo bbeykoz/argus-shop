@@ -378,6 +378,11 @@ describe('şikâyetler', () => {
     const mod = {
       Authorization: `Bearer ${await staffSession(h, 'mod@example.com', ['MODERATOR'], ['TR'])}`,
     };
+    // Yönetim paneli menüsü rolleri ve marketleri /v1/me'den okur.
+    expect((await http().get('/v1/me').set(mod).expect(200)).body).toMatchObject({
+      staffRoles: ['MODERATOR'],
+      staffMarkets: ['TR'],
+    });
     const queue = await http().get('/v1/admin/tr/reports').set(mod).expect(200);
     expect(queue.body.items).toEqual([
       expect.objectContaining({

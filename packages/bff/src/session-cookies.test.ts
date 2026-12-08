@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { clearedSessionCookies, cookieNames, mfaCookie, sessionCookies } from './session-cookies';
+import { sessionCookieKit } from './session-cookies.js';
+
+const { clearedSessionCookies, cookieNames, mfaCookie, sessionCookies } = sessionCookieKit({
+  prefix: 'argus',
+  sameSite: 'lax',
+});
 
 const pair = {
   accessToken: 'at',
@@ -44,5 +49,12 @@ describe('oturum çerezleri', () => {
       clearedSessionCookies(false).every((c) => c.value === '' && c.options.maxAge === 0),
     ).toBe(true);
     expect(mfaCookie('m', 300, false)).toMatchObject({ name: 'argus_mfa', value: 'm' });
+  });
+
+  it('uygulamaya özgü önek ve SameSite; geçersiz önek reddedilir', () => {
+    const admin = sessionCookieKit({ prefix: 'argus_admin', sameSite: 'strict' });
+    expect(admin.cookieNames(true).refresh).toBe('__Host-argus_admin_rt');
+    expect(admin.mfaCookie('m', 300, false).options.sameSite).toBe('strict');
+    expect(() => sessionCookieKit({ prefix: 'Bad;', sameSite: 'lax' })).toThrow();
   });
 });

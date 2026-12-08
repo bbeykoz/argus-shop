@@ -17,16 +17,6 @@
     "en": "English"
   },
   "currencyLabel": "Para birimi: {currency}",
-  "admin": {
-    "title": "Argus Yönetim",
-    "marketSelector": "Market seç",
-    "selectedMarket": "Seçili market: {market}",
-    "currency": "Para birimi",
-    "defaultLanguage": "Varsayılan dil",
-    "timeZone": "Saat dilimi",
-    "supportedLanguages": "Desteklenen diller",
-    "authPending": "Yetkilendirme Faz 8'de eklenecek. Bu paneli internete açmayın."
-  },
   "errors": {
     "validation": "Gönderilen bilgiler geçersiz.",
     "tooManyRequests": "Çok fazla istek gönderildi. Lütfen biraz sonra tekrar deneyin.",

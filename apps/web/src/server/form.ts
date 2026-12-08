@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
-import { errorState, type FormState } from '../lib/form-state';
+import { errorState, type FormState } from '@argus/bff';
 import type { ApiError } from './api';
 
 /** API hatasını, alan hataları isteğin dilinde çevrilmiş form durumuna çevirir. */

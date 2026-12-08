@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { errorState, raw, safeNext, text } from './form-state';
+import { errorState, raw, safeNext, text } from './form-state.js';
 
 describe('errorState', () => {
   it('alan hatalarını çevirir, bilinmeyen kodu varsayılana düşürür, ilk hatayı tutar', () => {

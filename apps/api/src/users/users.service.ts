@@ -70,6 +70,10 @@ export class UsersService {
       avatarUrl: await this.avatarUrl(user.profile?.avatarKey),
       badges: computeBadges(facts, config.newMemberDays, now),
       trustScore: computeTrustScore(facts, config.trustWeights, now),
+      // Yönetim paneli menüsü ve market seçici için (ADR-0017). Yetki yine her istekte
+      // StaffGuard'da veritabanından denetlenir; bu alanlar yalnızca arayüz içindir.
+      staffRoles: user.status === 'ACTIVE' ? user.staffRoles : [],
+      staffMarkets: user.status === 'ACTIVE' ? user.staffMarkets : [],
       createdAt: user.createdAt,
     };
   }

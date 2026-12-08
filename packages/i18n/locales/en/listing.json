@@ -1,6 +1,6 @@
 {
   "title": "Listings",
-  "secureCheckoutBadge": "Available with Secure Pay",
+  "secureCheckoutBadge": "Available with Safe Pay",
   "errors": {
     "notFound": "Listing not found.",
     "invalidTransition": "This action isn't possible while the listing is in its current state.",

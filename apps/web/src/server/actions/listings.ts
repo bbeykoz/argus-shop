@@ -3,7 +3,7 @@
 import type { DeliveryOption, ListingStatus, Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
-import type { FormState } from '../../lib/form-state';
+import type { FormState } from '@argus/bff';
 import {
   isUuid,
   type CategorySchema,

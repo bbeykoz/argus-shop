@@ -1,7 +1,7 @@
 'use server';
 
 import { getTranslations } from 'next-intl/server';
-import { text, type FormState } from '../../lib/form-state';
+import { text, type FormState } from '@argus/bff';
 import { api } from '../api';
 import { failure, refreshPages, success } from '../form';
 import { fileField, uploadFile } from '../upload';

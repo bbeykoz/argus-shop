@@ -17,16 +17,6 @@
     "en": "English"
   },
   "currencyLabel": "Валута: {currency}",
-  "admin": {
-    "title": "Argus Администрация",
-    "marketSelector": "Избери пазар",
-    "selectedMarket": "Избран пазар: {market}",
-    "currency": "Валута",
-    "defaultLanguage": "Език по подразбиране",
-    "timeZone": "Часова зона",
-    "supportedLanguages": "Поддържани езици",
-    "authPending": "Удостоверяването ще бъде добавено във Фаза 8. Не публикувайте този панел в интернет."
-  },
   "errors": {
     "validation": "Изпратените данни са невалидни.",
     "tooManyRequests": "Изпратени са твърде много заявки. Моля, опитайте отново след малко.",
