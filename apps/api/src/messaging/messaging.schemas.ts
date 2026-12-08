@@ -40,3 +40,8 @@ export const messageReportSchema = z.strictObject({
 });
 
 export type MessageReportInput = z.output<typeof messageReportSchema>;
+
+/** Moderatör kararı (Faz 4f): reddet veya şikâyet edilen tarafı süreli kısıtla. */
+export const messageReportResolveSchema = z.strictObject({
+  decision: z.enum(['DISMISS', 'RESTRICT']),
+});

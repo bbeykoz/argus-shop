@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  counterpartName,
   lastReadMine,
   linkSegments,
   mergeMessages,
@@ -28,6 +29,7 @@ const message = (id: string, at: string, extra: Partial<MessageView> = {}): Mess
   systemCode: null,
   warnings: [],
   photo: null,
+  redacted: false,
   createdAt: at,
   ...extra,
 });
@@ -99,5 +101,14 @@ describe('linkSegments', () => {
     expect(linkSegments('javascript:alert(1)', 'bg', hosts)).toEqual([
       { type: 'text', text: 'javascript:alert(1)' },
     ]);
+  });
+});
+
+describe('counterpartName', () => {
+  const base = { id: 'x', market: 'TR' as const, avatarUrl: null };
+  it('silinmiş veya adsız karşı taraf null', () => {
+    expect(counterpartName({ ...base, displayName: 'Ayşe', available: true })).toBe('Ayşe');
+    expect(counterpartName({ ...base, displayName: '', available: false })).toBeNull();
+    expect(counterpartName({ ...base, displayName: 'Ayşe', available: false })).toBeNull();
   });
 });

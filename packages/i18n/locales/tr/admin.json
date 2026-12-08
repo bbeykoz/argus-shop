@@ -5,7 +5,8 @@
     "home": "Özet",
     "catalog": "Katalog",
     "moderation": "İnceleme",
-    "reports": "Şikâyetler",
+    "reports": "İlan şikâyetleri",
+    "messageReports": "Mesaj şikâyetleri",
     "rules": "Kurallar",
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç"
@@ -257,6 +258,58 @@
     "action": "İşlem yapıldı olarak kapat",
     "actionHint": "İlanı başka yolla düzelttiyseniz kullanın (ör. fotoğraf kaldırdınız). İlanı reddetmek şikâyetleri zaten kapatır.",
     "resolved": "{count, plural, other {# şikâyet kapatıldı.}}"
+  },
+  "messageReports": {
+    "title": "Mesaj şikâyetleri",
+    "body": "Kullanıcıların sohbetlerden gönderdiği şikâyetler; en eski önce gelir.",
+    "empty": "Açık mesaj şikâyeti yok.",
+    "crossMarket": "Pazarlar arası sohbet",
+    "hasMessage": "İleti seçili",
+    "listingGone": "İlan kaldırıldı",
+    "reporter": {
+      "BUYER": "Alıcı şikâyet etti",
+      "SELLER": "Satıcı şikâyet etti"
+    },
+    "side": {
+      "BUYER": "Alıcı",
+      "SELLER": "Satıcı"
+    },
+    "back": "Mesaj şikâyetleri",
+    "detailTitle": "Mesaj şikâyeti",
+    "auditNotice": "Bu yazışmayı açmanız denetim kaydına yazıldı.",
+    "conversation": "Sohbet",
+    "noMessages": "Sohbette ileti yok.",
+    "system": "Sistem",
+    "reportedMessage": "Şikâyet edilen ileti",
+    "offer": "Teklif: {amount} ({status})",
+    "deletedUser": "Silinmiş kullanıcı",
+    "reason": "Neden",
+    "note": "Açıklama",
+    "noNote": "Açıklama yok",
+    "reporterLabel": "Şikâyet eden",
+    "reportedLabel": "Şikâyet edilen",
+    "listing": "İlan",
+    "createdAt": "Şikâyet tarihi",
+    "decision": "Karar",
+    "dismiss": "Reddet",
+    "dismissHint": "Kural ihlali yok; şikâyet kapanır, kimse kısıtlanmaz.",
+    "restrict": "Kısıtla",
+    "restrictHint": "Şikâyet edilen hesap market ayarındaki süre boyunca mesaj ve teklif gönderemez. Süresiz kısıtlama veya askı ezilmez.",
+    "dismissed": "Şikâyet reddedildi.",
+    "restricted": "Hesap kısıtlandı, şikâyet kapandı.",
+    "statuses": {
+      "OPEN": "Açık",
+      "ACTIONED": "Kısıtlandı",
+      "DISMISSED": "Reddedildi"
+    },
+    "warnings": {
+      "iban": "IBAN",
+      "phone": "Telefon",
+      "email": "E-posta",
+      "social": "Sosyal medya",
+      "messenger": "Mesajlaşma uygulaması",
+      "paymentLink": "Ödeme bağlantısı"
+    }
   },
   "rules": {
     "title": "Moderasyon kuralları",

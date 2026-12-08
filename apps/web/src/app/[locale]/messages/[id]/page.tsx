@@ -11,6 +11,7 @@ import { Link } from '../../../../i18n/navigation';
 import { pageContext } from '../../../../server/context';
 import { loadConversation, loadMessages } from '../../../../server/messaging';
 import { requireUser } from '../../../../server/require-user';
+import { counterpartName } from '../../../../lib/messaging';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.messages');
@@ -26,7 +27,7 @@ export default async function ConversationPage({ params }: PageProps<'/[locale]/
   const page = await loadMessages(id);
   const t = await getTranslations('web.messages');
   const { locale, config } = await pageContext();
-  const name = detail.counterpart.displayName ?? t('deletedUser');
+  const name = counterpartName(detail.counterpart) ?? t('deletedUser');
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-6">

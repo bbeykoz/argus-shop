@@ -147,8 +147,61 @@ function setup(
       bankAccount: { deleteMany: vi.fn() },
       businessProfile: { deleteMany: vi.fn() },
       identityVerification: { deleteMany: vi.fn() },
-      profile: { deleteMany: vi.fn() },
-      listing: { deleteMany: vi.fn() },
+      profile: {
+        deleteMany: vi.fn(),
+        findUnique: vi.fn(async () => ({ displayName: 'Мария' })),
+      },
+      listing: { deleteMany: vi.fn(), findUnique: vi.fn(async () => ({ title: 'Колело' })) },
+      conversation: {
+        findMany: vi.fn(async (args: { where: { OR?: unknown[] } }) =>
+          // Dışa aktarma sorgusu (OR) BG'de alıcı olarak bir sohbet bulur.
+          user && args.where.OR
+            ? [
+                {
+                  id: '0193a5b2-7c1e-7f00-8a00-0000000000c1',
+                  listingId: 'l7',
+                  sellerId: 's1',
+                  buyerMarket: 'BG',
+                  buyerId: USER_ID,
+                  createdAt: new Date('2026-12-02T00:00:00Z'),
+                },
+              ]
+            : [],
+        ),
+        deleteMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      message: {
+        findMany: vi.fn(async () => [
+          {
+            createdAt: new Date('2026-12-02T00:00:00Z'),
+            side: 'BUYER',
+            kind: 'TEXT',
+            body: 'Здравей',
+            photoKey: null,
+            offer: null,
+            systemCode: null,
+          },
+        ]),
+        deleteMany: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      offer: { deleteMany: vi.fn() },
+      messageReport: { deleteMany: vi.fn(), updateMany: vi.fn() },
+      messagingStrike: { deleteMany: vi.fn() },
+      userBlock: { deleteMany: vi.fn() },
+      notification: {
+        deleteMany: vi.fn(),
+        findMany: vi.fn(async () => [
+          { type: 'offerReceived', data: { amount: 1 }, readAt: null, createdAt: new Date() },
+        ]),
+      },
+      notificationDelivery: { deleteMany: vi.fn() },
+      notificationPreference: {
+        deleteMany: vi.fn(),
+        findMany: vi.fn(async () => [{ category: 'offers', channel: 'SMS', enabled: true }]),
+      },
+      pushDevice: { deleteMany: vi.fn() },
       favorite: { deleteMany: vi.fn() },
       favoriteList: { deleteMany: vi.fn() },
       savedSearch: { deleteMany: vi.fn() },
@@ -209,6 +262,19 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.profile).toEqual({ displayName: 'Иван', bio: null, hasAvatar: true });
+    expect(file.conversations).toEqual([
+      expect.objectContaining({
+        market: 'BG',
+        role: 'BUYER',
+        listingTitle: 'Колело',
+        counterpart: 'Мария',
+        messages: [expect.objectContaining({ fromMe: true, text: 'Здравей' })],
+      }),
+    ]);
+    expect(file.notifications[0]).toMatchObject({ type: 'offerReceived' });
+    expect(file.notificationPreferences).toEqual([
+      { category: 'offers', channel: 'SMS', enabled: true },
+    ]);
     expect(storage.createDownload).toHaveBeenCalledWith(
       key,
       604_800,
@@ -287,6 +353,20 @@ describe('PrivacyJobs.anonymize', () => {
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
     expect(db.listingReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
+    for (const table of [
+      'messagingStrike',
+      'notification',
+      'notificationDelivery',
+      'notificationPreference',
+      'pushDevice',
+    ] as const) {
+      expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
+    }
+    expect(db.userBlock.deleteMany).toHaveBeenCalledWith({ where: { blockerId: USER_ID } });
+    expect(db.conversation.findMany).toHaveBeenCalledWith({
+      where: { sellerId: USER_ID },
+      select: { id: true },
+    });
     expect(storage.delete.mock.calls.map((c) => (c as unknown as [string])[0])).toEqual([
       'avatars/bg/u/a.png',
       'kyc/business/bg/u/d.pdf',

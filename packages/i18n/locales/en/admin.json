@@ -5,7 +5,8 @@
     "home": "Overview",
     "catalog": "Catalog",
     "moderation": "Review",
-    "reports": "Reports",
+    "reports": "Listing reports",
+    "messageReports": "Message reports",
     "rules": "Rules",
     "logout": "Sign out",
     "skip": "Skip to content"
@@ -257,6 +258,58 @@
     "action": "Close as actioned",
     "actionHint": "Use this if you fixed the listing another way (e.g. removed a photo). Rejecting the listing already closes its reports.",
     "resolved": "{count, plural, one {# report closed.} other {# reports closed.}}"
+  },
+  "messageReports": {
+    "title": "Message reports",
+    "body": "Reports users sent from conversations; oldest first.",
+    "empty": "No open message reports.",
+    "crossMarket": "Cross-market conversation",
+    "hasMessage": "Message selected",
+    "listingGone": "Listing removed",
+    "reporter": {
+      "BUYER": "Reported by buyer",
+      "SELLER": "Reported by seller"
+    },
+    "side": {
+      "BUYER": "Buyer",
+      "SELLER": "Seller"
+    },
+    "back": "Message reports",
+    "detailTitle": "Message report",
+    "auditNotice": "Opening this conversation was recorded in the audit log.",
+    "conversation": "Conversation",
+    "noMessages": "No messages in this conversation.",
+    "system": "System",
+    "reportedMessage": "Reported message",
+    "offer": "Offer: {amount} ({status})",
+    "deletedUser": "Deleted user",
+    "reason": "Reason",
+    "note": "Description",
+    "noNote": "No description",
+    "reporterLabel": "Reported by",
+    "reportedLabel": "Reported user",
+    "listing": "Listing",
+    "createdAt": "Reported on",
+    "decision": "Decision",
+    "dismiss": "Dismiss",
+    "dismissHint": "No rule broken; the report closes and nobody is restricted.",
+    "restrict": "Restrict",
+    "restrictHint": "The reported account cannot send messages or offers for the period set for the market. An indefinite restriction or suspension is not overridden.",
+    "dismissed": "Report dismissed.",
+    "restricted": "Account restricted, report closed.",
+    "statuses": {
+      "OPEN": "Open",
+      "ACTIONED": "Restricted",
+      "DISMISSED": "Dismissed"
+    },
+    "warnings": {
+      "iban": "IBAN",
+      "phone": "Phone",
+      "email": "Email",
+      "social": "Social media",
+      "messenger": "Messaging app",
+      "paymentLink": "Payment link"
+    }
   },
   "rules": {
     "title": "Moderation rules",

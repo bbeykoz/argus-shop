@@ -110,7 +110,13 @@ async function setup() {
     listings as unknown as ListingsService,
     blocks,
   );
-  const reports = new MessageReportsService(databases, conversations);
+  const reports = new MessageReportsService(
+    databases,
+    conversations,
+    blocks,
+    fraud,
+    new AuditService(new PiiCrypto(env)),
+  );
   return {
     dbs,
     users,
@@ -664,6 +670,120 @@ describe('MessageReportsService', () => {
     expect((await rejection(s.reports.report(buyer, conversationId, { reason: 'SPAM' }))).key).toBe(
       'messaging.errors.alreadyReported',
     );
+  });
+});
+
+describe('MessageReportsService: moderatör (ADR-0029)', () => {
+  const MODERATOR = id(50);
+  const moderator = auth('TR', MODERATOR);
+  const meta = { ip: '127.0.0.1', userAgent: 'vitest' };
+
+  async function reported(s: Setup) {
+    const conversationId = await open(s);
+    const theirs = (await s.conversations.send(seller, conversationId, { text: 'IBAN at' })).id;
+    await s.reports.report(buyer, conversationId, {
+      reason: 'OFF_PLATFORM_PAYMENT',
+      messageId: theirs,
+    });
+    const queue = await s.reports.queue('TR');
+    return { conversationId, theirs, reportId: queue.items[0]!.id };
+  }
+
+  it('kuyruk açık şikâyetleri ilan başlığıyla verir; inceleme denetime yazılır', async () => {
+    const s = await setup();
+    const { theirs, reportId } = await reported(s);
+    const queue = await s.reports.queue('TR');
+    expect(queue).toMatchObject({
+      nextPage: null,
+      items: [
+        {
+          reason: 'OFF_PLATFORM_PAYMENT',
+          reporterSide: 'BUYER',
+          hasMessage: true,
+          listingTitle: 'Trek bisiklet',
+          crossMarket: false,
+        },
+      ],
+    });
+    expect((await s.reports.queue('BG')).items).toHaveLength(0);
+    const detail = await s.reports.detail('TR', reportId, moderator, meta);
+    expect(detail.reportedMessageId).toBe(theirs);
+    expect(detail.listing).toMatchObject({ title: 'Trek bisiklet', status: 'ACTIVE' });
+    expect(detail.messages.map((m) => [m.body, m.fromMe])).toEqual([
+      ['Merhaba, hâlâ satılık mı?', true],
+      ['IBAN at', false],
+    ]);
+    expect(s.dbs.TR.auditLog.rows.at(-1)).toMatchObject({
+      action: 'messaging.report_viewed',
+      actorId: MODERATOR,
+    });
+  });
+
+  it('bozuk, başka marketin veya bilinmeyen kimlik 404', async () => {
+    const s = await setup();
+    const { reportId } = await reported(s);
+    for (const [market, publicId] of [
+      ['TR', 'bozuk'],
+      ['BG', reportId],
+      ['TR', encodeId('TR', id(77))],
+    ] as const) {
+      expect((await rejection(s.reports.detail(market, publicId, moderator, meta))).key).toBe(
+        'common.errors.notFound',
+      );
+    }
+  });
+
+  it('reddet: şikâyet kapanır, kimse kısıtlanmaz; ikinci karar 409', async () => {
+    const s = await setup();
+    const { reportId } = await reported(s);
+    expect(await s.reports.resolve('TR', reportId, 'DISMISS', moderator, meta)).toEqual({
+      status: 'DISMISSED',
+      restrictedUntil: null,
+    });
+    expect(s.dbs.TR.messageReport.rows[0]).toMatchObject({
+      status: 'DISMISSED',
+      handledById: MODERATOR,
+    });
+    expect((await s.dbs.TR.user.findUnique({ where: { id: SELLER } }))?.status).toBe('ACTIVE');
+    expect((await s.reports.queue('TR')).items).toHaveLength(0);
+    const again = await rejection(s.reports.resolve('TR', reportId, 'RESTRICT', moderator, meta));
+    expect([again.key, again.getStatus()]).toEqual(['messaging.errors.reportClosed', 409]);
+  });
+
+  it('kısıtla: şikâyet edilen taraf market süresince kısıtlanır', async () => {
+    const s = await setup();
+    const { reportId } = await reported(s);
+    const now = new Date('2026-12-09T10:00:00Z');
+    const hours = getMarketConfig('TR').messaging.fraud.restrictHours;
+    const until = new Date(now.getTime() + hours * 3_600_000);
+    expect(await s.reports.resolve('TR', reportId, 'RESTRICT', moderator, meta, now)).toEqual({
+      status: 'ACTIONED',
+      restrictedUntil: until.toISOString(),
+    });
+    expect(await s.dbs.TR.user.findUnique({ where: { id: SELLER } })).toMatchObject({
+      status: 'RESTRICTED',
+      restrictedUntil: until,
+    });
+    expect((await s.dbs.TR.user.findUnique({ where: { id: BUYER } }))?.status).toBe('ACTIVE');
+    expect(
+      s.dbs.TR.auditLog.rows.filter((r) => r.action === 'messaging.restricted').at(-1),
+    ).toMatchObject({ actorId: MODERATOR, targetId: SELLER });
+  });
+
+  it('süresiz kısıtlama veya askı kısa kısıtlamayla ezilmez', async () => {
+    const s = await setup();
+    const { reportId } = await reported(s);
+    await s.dbs.TR.user.update({
+      where: { id: SELLER },
+      data: { status: 'RESTRICTED', restrictedUntil: null },
+    });
+    expect(
+      (await s.reports.resolve('TR', reportId, 'RESTRICT', moderator, meta)).restrictedUntil,
+    ).toBeNull();
+    expect(await s.dbs.TR.user.findUnique({ where: { id: SELLER } })).toMatchObject({
+      status: 'RESTRICTED',
+      restrictedUntil: null,
+    });
   });
 });
 

@@ -650,6 +650,7 @@
     "unread": "{count, plural, one {# yeni} other {# yeni}}",
     "listingGone": "İlan kaldırıldı",
     "deletedUser": "Silinmiş kullanıcı",
+    "redacted": "Bu ileti silindi",
     "otherMarket": "Başka ülkedeki ilan",
     "more": "Daha eski sohbetler",
     "back": "Mesajlar",

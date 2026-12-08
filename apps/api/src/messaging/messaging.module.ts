@@ -13,6 +13,7 @@ import { MessagingGateway } from './messaging.gateway.js';
 import {
   BlocksController,
   ConversationsController,
+  MessageReportsModerationController,
   OffersController,
 } from './messaging.controller.js';
 import { OffersService } from './offers.service.js';
@@ -20,7 +21,12 @@ import { OffersService } from './offers.service.js';
 /** Mesajlaşma: sohbet, ileti, teklif, engelleme, sohbet şikâyeti (Faz 4, ADR-0024). */
 @Module({
   imports: [ListingsModule, UsersModule, AuthModule, ModerationModule],
-  controllers: [ConversationsController, OffersController, BlocksController],
+  controllers: [
+    ConversationsController,
+    OffersController,
+    BlocksController,
+    MessageReportsModerationController,
+  ],
   providers: [
     ConversationsService,
     OffersService,

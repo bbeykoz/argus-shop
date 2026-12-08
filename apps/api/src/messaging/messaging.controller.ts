@@ -17,8 +17,12 @@ import { Ctx, type RequestContext } from '../context/request-context.js';
 import { BlocksService } from './blocks.service.js';
 import { ConversationsService } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
+import type { Market } from '@argus/types';
+import { Meta, type RequestMeta } from '../common/request-meta.js';
+import { RequireStaff } from '../staff/staff.guard.js';
 import {
   blockSchema,
+  messageReportResolveSchema,
   messageReportSchema,
   offerSchema,
   sendMessageSchema,
@@ -190,5 +194,46 @@ export class BlocksController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async unblock(@CurrentUser() user: AuthUser, @Param('userId') userId: string) {
     await this.blocks.unblock(user, userId);
+  }
+}
+
+const marketOf = (value: string) => value.toUpperCase() as Market;
+const pageOf = (value: unknown) => {
+  const number = typeof value === 'string' ? Number(value) : 0;
+  return Number.isInteger(number) && number >= 0 && number < 1000 ? number : 0;
+};
+
+/** Mesaj şikâyeti kuyruğu (Faz 4f, ADR-0029): moderatör, yalnızca yetkili olduğu market. */
+@RequireStaff('MODERATOR')
+@Controller('v1/admin/:market/message-reports')
+export class MessageReportsModerationController {
+  constructor(private readonly reports: MessageReportsService) {}
+
+  @Get()
+  queue(@Param('market') market: string, @Query('page') page: unknown) {
+    return this.reports.queue(marketOf(market), pageOf(page));
+  }
+
+  @Get(':id')
+  detail(
+    @Param('market') market: string,
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.reports.detail(marketOf(market), id, user, meta);
+  }
+
+  @Post(':id/resolve')
+  @HttpCode(HttpStatus.OK)
+  resolve(
+    @Param('market') market: string,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(messageReportResolveSchema))
+    body: z.output<typeof messageReportResolveSchema>,
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.reports.resolve(marketOf(market), id, body.decision, user, meta);
   }
 }

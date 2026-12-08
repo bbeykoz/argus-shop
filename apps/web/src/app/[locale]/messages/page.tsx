@@ -2,7 +2,7 @@ import { Avatar, Badge, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../../i18n/navigation';
-import type { ConversationSummary } from '../../../lib/messaging';
+import { counterpartName, type ConversationSummary } from '../../../lib/messaging';
 import { pageContext } from '../../../server/context';
 import { loadInbox } from '../../../server/messaging';
 import { requireUser } from '../../../server/require-user';
@@ -21,7 +21,7 @@ async function preview(item: ConversationSummary) {
         ? t('offer')
         : item.lastKind === 'SYSTEM'
           ? t('offerUpdate')
-          : item.lastPreview;
+          : item.lastPreview || t('redacted');
   return `${item.lastFromMe ? t('you') : ''}${text}`;
 }
 
@@ -55,7 +55,7 @@ export default async function MessagesPage({ searchParams }: PageProps<'/[locale
                 data-testid="inbox-item"
               >
                 <Avatar
-                  name={item.counterpart.displayName ?? t('deletedUser')}
+                  name={counterpartName(item.counterpart) ?? t('deletedUser')}
                   src={item.counterpart.avatarUrl}
                   size={44}
                   decorative
@@ -65,7 +65,7 @@ export default async function MessagesPage({ searchParams }: PageProps<'/[locale
                     <span
                       className={item.unread > 0 ? 'truncate font-bold' : 'truncate font-medium'}
                     >
-                      {item.counterpart.displayName ?? t('deletedUser')}
+                      {counterpartName(item.counterpart) ?? t('deletedUser')}
                     </span>
                     {item.market !== market ? <Badge>{t('otherMarket')}</Badge> : null}
                   </div>

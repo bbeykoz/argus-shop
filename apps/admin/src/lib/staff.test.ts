@@ -41,11 +41,13 @@ describe('personel yetkileri', () => {
     expect(navFor(staff({ staffRoles: ['MODERATOR'] })).map((i) => i.key)).toEqual([
       'moderation',
       'reports',
+      'messageReports',
     ]);
     expect(navFor(staff({ staffRoles: ['ADMIN'] })).map((i) => i.key)).toEqual([
       'catalog',
       'moderation',
       'reports',
+      'messageReports',
       'rules',
     ]);
     expect(navFor(staff({ staffRoles: [] }))).toEqual([]);

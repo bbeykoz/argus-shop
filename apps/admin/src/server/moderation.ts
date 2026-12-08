@@ -1,6 +1,8 @@
 import type { Market } from '@argus/types';
 import type {
   ListingReport,
+  MessageReportDetail,
+  MessageReportQueue,
   ModerationListing,
   ReportQueue,
   ReviewQueue,
@@ -47,4 +49,19 @@ export function loadReportQueue(market: Market, page: number): Promise<ApiResult
 
 export function loadRules(market: Market, query: string): Promise<ApiResult<RuleList>> {
   return api<RuleList>(adminPath(market, `/moderation/rules${query}`));
+}
+
+export function loadMessageReportQueue(
+  market: Market,
+  page: number,
+): Promise<ApiResult<MessageReportQueue>> {
+  return api<MessageReportQueue>(adminPath(market, `/message-reports?page=${page}`));
+}
+
+/** Okuma denetim kaydına yazılır (API): özel yazışmayı kim, ne zaman okudu. */
+export function loadMessageReport(
+  market: Market,
+  id: string,
+): Promise<ApiResult<MessageReportDetail>> {
+  return api<MessageReportDetail>(adminPath(market, `/message-reports/${encodeURIComponent(id)}`));
 }

@@ -1,7 +1,7 @@
 'use server';
 
 import type { FormState } from '@argus/bff';
-import { LOCALES, type Locale } from '@argus/types';
+import { decodeId, LOCALES, type Locale } from '@argus/types';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { isUuid } from '../../lib/catalog';
@@ -91,6 +91,26 @@ export async function resolveReportsAction(
   refreshModeration();
   const t = await getTranslations('admin.reports');
   return success(t('resolved', { count: result.data.resolved }));
+}
+
+// --- Mesaj şikâyetleri (MODERATOR, ADR-0029) ---------------------------------------------------
+
+export async function resolveMessageReportAction(
+  segment: string,
+  id: string,
+  decision: 'DISMISS' | 'RESTRICT',
+): Promise<FormState> {
+  const market = marketFromSegment(segment);
+  if (!market || decodeId(id)?.market !== market) return invalid();
+  if (decision !== 'DISMISS' && decision !== 'RESTRICT') return invalid();
+  const result = await api<{ status: string; restrictedUntil: string | null }>(
+    adminPath(market, `/message-reports/${encodeURIComponent(id)}/resolve`),
+    { method: 'POST', body: { decision } },
+  );
+  if (!result.ok) return failure(result.error);
+  revalidatePath('/[locale]/[market]/message-reports', 'layout');
+  const t = await getTranslations('admin.messageReports');
+  return success(decision === 'RESTRICT' ? t('restricted') : t('dismissed'));
 }
 
 // --- Kurallar (ADMIN) -------------------------------------------------------------------------
