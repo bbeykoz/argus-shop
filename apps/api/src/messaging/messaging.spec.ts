@@ -3,8 +3,10 @@ import { encodeId } from '@argus/types';
 import { HttpStatus } from '@nestjs/common';
 import { rejection } from '../../test/kyc-helpers.js';
 import { memoryRouter } from '../../test/memory-db.js';
+import { AuditService } from '../audit/audit.service.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
+import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import type { ListingsService } from '../listings/listings.service.js';
 import type { UsersService } from '../users/users.service.js';
@@ -17,7 +19,9 @@ import {
   preview,
 } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
+import { MessagingFraudService } from './messaging-fraud.service.js';
 import { OffersService } from './offers.service.js';
+import { testEnv } from '../test-env.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
 const SELLER = id(1);
@@ -80,10 +84,13 @@ async function setup() {
     ),
   };
   const blocks = new BlocksService(databases, users as unknown as UsersService);
+  const env = testEnv();
+  const fraud = new MessagingFraudService(databases, new AuditService(new PiiCrypto(env)), env);
   const conversations = new ConversationsService(
     databases,
     listings as unknown as ListingsService,
     blocks,
+    fraud,
   );
   const offers = new OffersService(
     databases,
@@ -92,12 +99,92 @@ async function setup() {
     blocks,
   );
   const reports = new MessageReportsService(databases, conversations);
-  return { dbs, users, blocks, conversations, offers, reports };
+  return { dbs, users, blocks, conversations, offers, reports, fraud };
 }
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 const open = async (s: Setup, who = buyer, text = 'Merhaba, hâlâ satılık mı?') =>
   (await s.conversations.start(who, 'TR', { listingId: LISTING, text })).id;
+
+describe('dolandırıcılık önleme (ADR-0025)', () => {
+  const IBAN = 'TR33 0006 1005 1978 6457 8413 26';
+
+  it('IBAN içeren ileti uyarıyla saklanır ve ihlal sayılır; telefon yalnızca uyarıdır', async () => {
+    const s = await setup();
+    const conversationId = await open(s, buyer, `Havale yapayım mı? ${IBAN}`);
+    const message = await s.conversations.send(buyer, conversationId, {
+      text: 'Ara beni 0532 123 45 67',
+    });
+    expect(message.warnings).toEqual(['phone']);
+    expect(s.dbs.TR.message.rows.map((m) => m.warnings)).toEqual([['iban'], ['phone']]);
+    expect(s.dbs.TR.messagingStrike.rows).toHaveLength(1);
+    expect(s.dbs.TR.messagingStrike.rows[0]).toMatchObject({
+      userId: BUYER,
+      conversationMarket: 'TR',
+      kinds: ['iban'],
+    });
+    const page = await s.conversations.messages(seller, conversationId);
+    expect(page.items.map((m) => m.warnings)).toEqual([['phone'], ['iban']]);
+  });
+
+  it('ihlal gönderenin kendi marketinde sayılır (pazarlar arası sohbet)', async () => {
+    const s = await setup();
+    await open(s, bgBuyer, 'Пишете ми във вайбър');
+    expect(s.dbs.TR.message.rows[0]!.warnings).toEqual(['messenger']);
+    expect(s.dbs.BG.messagingStrike.rows).toHaveLength(1);
+    expect(s.dbs.TR.messagingStrike.rows).toHaveLength(0);
+  });
+
+  it('farklı sohbetlerde tekrar eden ihlal hesabı süreli kısıtlar; süre bitince kalkar', async () => {
+    const s = await setup();
+    const rules = getMarketConfig('TR').messaging.fraud;
+    const ids: string[] = [];
+    for (let n = 0; n < rules.restrictAfter; n += 1) {
+      const listingId = id(20 + n);
+      await s.dbs.TR.listing.create({
+        data: { id: listingId, sellerId: SELLER, status: 'ACTIVE', title: `İlan ${n}` },
+      });
+      // Aynı sohbette tekrar tek sayılır.
+      const first = await s.conversations.start(buyer, 'TR', { listingId, text: IBAN });
+      if (n === 0) await s.conversations.send(buyer, first.id, { text: IBAN });
+      ids.push(first.id);
+    }
+    const user = s.dbs.TR.user.rows.find((u) => u.id === BUYER)!;
+    expect(user.status).toBe('RESTRICTED');
+    expect((user.restrictedUntil as Date).getTime()).toBeGreaterThan(Date.now());
+    expect(s.dbs.TR.auditLog.rows.map((r) => r.action)).toContain('messaging.restricted');
+
+    const denied = await rejection(s.conversations.send(buyer, ids[0]!, { text: 'Merhaba' }));
+    expect(denied.key).toBe('messaging.errors.restrictedTemporary');
+    expect(denied.getStatus()).toBe(403);
+    expect(denied.details.values).toEqual({ hours: rules.restrictHours });
+
+    await s.dbs.TR.user.update({
+      where: { id: BUYER },
+      data: { restrictedUntil: new Date(Date.now() - 1000) },
+    });
+    await s.conversations.send(buyer, ids[0]!, { text: 'Merhaba' });
+    expect(s.dbs.TR.user.rows.find((u) => u.id === BUYER)).toMatchObject({
+      status: 'ACTIVE',
+      restrictedUntil: null,
+    });
+    expect(s.dbs.TR.auditLog.rows.map((r) => r.action)).toContain('messaging.restriction_lifted');
+  });
+
+  it('personelin süresiz kısıtlaması ve askıya alma ezilmez', async () => {
+    const s = await setup();
+    await s.dbs.TR.user.update({ where: { id: BUYER }, data: { status: 'SUSPENDED' } });
+    const conversation = { market: 'TR' as const, id: id(50) };
+    for (let n = 0; n < 10; n += 1) {
+      await s.fraud.strike(buyer, { ...conversation, id: id(50 + n) }, id(60 + n), ['iban']);
+    }
+    expect(s.dbs.TR.user.rows.find((u) => u.id === BUYER)!.status).toBe('SUSPENDED');
+    expect(await s.fraud.liftExpired(buyer)).toBe(false);
+    expect(
+      (await s.fraud.strike(buyer, conversation, id(70), ['phone'])).restrictedUntil,
+    ).toBeNull();
+  });
+});
 
 describe('ConversationsService.start', () => {
   it('ilk ileti sohbeti açar; ikinci ileti aynı sohbete eklenir', async () => {

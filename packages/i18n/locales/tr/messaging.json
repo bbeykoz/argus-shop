@@ -15,6 +15,23 @@
     "blockSelf": "Kendinizi engelleyemezsiniz.",
     "tooManyBlocks": "Engelleme sınırına ulaştınız.",
     "reportNoteRequired": "Lütfen şikâyetinizi kısaca açıklayın.",
-    "alreadyReported": "Bu sohbet için açık bir şikâyetiniz zaten var."
+    "alreadyReported": "Bu sohbet için açık bir şikâyetiniz zaten var.",
+    "restrictedTemporary": "Platform dışı iletişim ve ödeme yönlendirmeleri tekrarlandığı için hesabınız geçici olarak mesaj gönderemiyor. Kısıtlama {hours, plural, one {# saat} other {# saat}} içinde kalkar."
+  },
+  "warnings": {
+    "iban": "Bu mesajda IBAN var. Havale veya EFT ile ön ödeme yapmayın.",
+    "phone": "Bu mesajda telefon numarası var. Ödeme veya kod isteyen aramalara dikkat edin.",
+    "email": "Bu mesajda e-posta adresi var. Yazışmayı ve ödemeyi Argus'ta tutun.",
+    "social": "Bu mesajda sosyal medya hesabı var. Yazışmayı ve ödemeyi Argus'ta tutun.",
+    "messenger": "Bu mesaj sizi WhatsApp, Telegram veya başka bir uygulamaya yönlendiriyor. Yazışmayı Argus'ta tutun.",
+    "paymentLink": "Bu mesajda ödeme bağlantısı olabilir. Argus asla mesajla ödeme linki göndermez; yalnızca kendi alan adında ödeme alır."
+  },
+  "outbound": {
+    "title": "Argus'tan ayrılıyorsunuz",
+    "body": "Bu bağlantı Argus'a ait değil. Açacağınız sayfadan biz sorumlu değiliz.",
+    "payment": "Bu sayfada kart bilgisi, şifre veya doğrulama kodu girmeyin. Argus'ta ödeme yalnızca {host} adresinde yapılır.",
+    "continue": "Yine de devam et",
+    "back": "Argus'a dön",
+    "invalid": "Bağlantı geçersiz."
   }
 }

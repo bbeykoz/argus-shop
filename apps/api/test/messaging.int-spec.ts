@@ -194,3 +194,53 @@ describe('engelleme ve şikâyet', () => {
     await call('post', buyer, `/v1/conversations/${id}/messages`, { text: 'Selam?' }).expect(201);
   });
 });
+
+describe('dolandırıcılık önleme (ADR-0025)', () => {
+  it('IBAN ve WhatsApp uyarısı; tekrar eden ihlal hesabı süreli kısıtlar', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const bgBuyer = await member(BG, 'kupuvach@example.com');
+    const listingId = await listing(seller);
+    const { id } = (
+      await call('post', bgBuyer, '/v1/conversations', {
+        listingId,
+        text: 'Пишете ми на https://wa.me/359888123456',
+      }).expect(201)
+    ).body;
+    const sent = await call('post', seller, `/v1/conversations/${id}/messages`, {
+      text: 'Kaparo için IBAN: TR33 0006 1005 1978 6457 8413 26',
+    }).expect(201);
+    expect(sent.body.warnings).toEqual(['iban']);
+    const page = await call('get', bgBuyer, `/v1/conversations/${id}/messages`, undefined, BG);
+    expect(page.body.items.map((m: { warnings: string[] }) => m.warnings)).toEqual([
+      ['iban'],
+      ['messenger'],
+    ]);
+    // İhlal gönderenin kendi marketinde: satıcı TR, alıcı BG.
+    expect(await h.databases.db('TR').messagingStrike.count()).toBe(1);
+    expect(await h.databases.db('BG').messagingStrike.count()).toBe(1);
+
+    // Eşiğin bir altına kadar başka sohbetlerde ihlal; bir sonraki ihlal kısıtlar.
+    await h.databases.db('TR').messagingStrike.createMany({
+      data: Array.from({ length: 3 }, () => ({
+        userId: uuid(seller),
+        conversationMarket: 'TR' as const,
+        conversationId: randomUUID(),
+        messageId: randomUUID(),
+        kinds: ['iban'],
+      })),
+    });
+    const other = await member(TR, 'baska@example.com');
+    const second = (
+      await call('post', other, '/v1/conversations', { listingId, text: 'Merhaba' }).expect(201)
+    ).body.id as string;
+    await call('post', seller, `/v1/conversations/${second}/messages`, {
+      text: 'Ödemeyi şuradan yap: guvenli-odeme-argus.com/abc',
+    }).expect(201);
+    const user = await h.databases.db('TR').user.findUniqueOrThrow({ where: { id: uuid(seller) } });
+    expect(user.status).toBe('RESTRICTED');
+    const denied = await call('post', seller, `/v1/conversations/${id}/messages`, {
+      text: 'Selam',
+    }).expect(403);
+    expect(denied.body.code).toBe('messaging.errors.restrictedTemporary');
+  });
+});

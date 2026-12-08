@@ -4,6 +4,7 @@ import { UsersModule } from '../users/users.module.js';
 import { BlocksService } from './blocks.service.js';
 import { ConversationsService } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
+import { MessagingFraudService } from './messaging-fraud.service.js';
 import {
   BlocksController,
   ConversationsController,
@@ -15,7 +16,13 @@ import { OffersService } from './offers.service.js';
 @Module({
   imports: [ListingsModule, UsersModule],
   controllers: [ConversationsController, OffersController, BlocksController],
-  providers: [ConversationsService, OffersService, BlocksService, MessageReportsService],
+  providers: [
+    ConversationsService,
+    OffersService,
+    BlocksService,
+    MessageReportsService,
+    MessagingFraudService,
+  ],
   exports: [ConversationsService, BlocksService],
 })
 export class MessagingModule {}

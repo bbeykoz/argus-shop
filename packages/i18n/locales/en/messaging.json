@@ -15,6 +15,23 @@
     "blockSelf": "You can't block yourself.",
     "tooManyBlocks": "You have reached the block limit.",
     "reportNoteRequired": "Please describe your report briefly.",
-    "alreadyReported": "You already have an open report for this conversation."
+    "alreadyReported": "You already have an open report for this conversation.",
+    "restrictedTemporary": "Your account can't send messages for now because off-platform contact and payment requests were repeated. The restriction ends in {hours, plural, one {# hour} other {# hours}}."
+  },
+  "warnings": {
+    "iban": "This message contains an IBAN. Don't pay in advance by bank transfer.",
+    "phone": "This message contains a phone number. Be careful with calls asking for payment or codes.",
+    "email": "This message contains an email address. Keep the conversation and the payment on Argus.",
+    "social": "This message contains a social media account. Keep the conversation and the payment on Argus.",
+    "messenger": "This message points you to WhatsApp, Telegram or another app. Keep the conversation on Argus.",
+    "paymentLink": "This message may contain a payment link. Argus never sends payment links in messages and only takes payments on its own domain."
+  },
+  "outbound": {
+    "title": "You are leaving Argus",
+    "body": "This link doesn't belong to Argus. We aren't responsible for the page you open.",
+    "payment": "Don't enter card details, passwords or verification codes on this page. On Argus, payment happens only at {host}.",
+    "continue": "Continue anyway",
+    "back": "Back to Argus",
+    "invalid": "The link is invalid."
   }
 }

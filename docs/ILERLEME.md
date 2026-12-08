@@ -29,7 +29,7 @@ Proje sahibinin kararları (08.12.2026):
 | Adım | Kapsam                                                                                         | Durum |
 | ---- | ---------------------------------------------------------------------------------------------- | ----- |
 | 4a   | API: sohbet, mesaj, teklif, engelleme, mesaj şikâyeti; pazarlar arası katılımcı                | Tamam |
-| 4b   | Dolandırıcılık tespiti (IBAN, telefon, e-posta, WhatsApp/Telegram, ödeme linki), kısıtlama     |       |
+| 4b   | Dolandırıcılık tespiti (IBAN, telefon, e-posta, WhatsApp/Telegram, ödeme linki), kısıtlama     | Tamam |
 | 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           |       |
 | 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti |       |
 | 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         |       |
@@ -60,6 +60,37 @@ Proje sahibinin kararları (08.12.2026):
   - eş zamanlı iki teklif: biri 201, diğeri 409;
   - karşı teklif → kabul → ödeme sayfası (yalnızca alıcı);
   - engel iletiyi durdurur, kaldırılınca açılır; şikâyet bir kez.
+
+### 4b — yapılanlar (dolandırıcılık önleme, ADR-0025)
+
+- Her metin iletisi taranır. Bulgu türleri: `iban`, `phone`, `email`, `social`, `messenger`
+  (wa.me, t.me, "WhatsApp", "вайбър"), `paymentLink`.
+- Ödeme bağlantısı sayılanlar:
+  - ödeme görünümlü alan adı;
+  - platform adını taşıyan yabancı alan adı;
+  - ödeme sözcüğüyle (tr, en, bg) gelen bağlantı.
+- Platform alan adları `MARKET_HOSTS` ile tanınır.
+- İleti engellenmez. Uyarılar `Message.warnings` alanında saklanır ve iki tarafa da gösterilir.
+- İhlal ve kısıtlama:
+  - ihlal kaydı (`MessagingStrike`) gönderenin kendi marketinde tutulur;
+  - 7 günde 5 farklı sohbette ihlal eden hesap 72 saat mesaj ve teklif gönderemez
+    (`RESTRICTED` + `restrictedUntil`);
+  - süre dolunca ilk denemede kalkar; kısıtlama ve kaldırma denetim kaydına yazılır;
+  - telefon yalnızca uyarıdır, ihlal sayılmaz;
+  - eşikler market ayarında (`messaging.fraud`).
+- Web: dış bağlantı ara sayfası `/{locale}/external-link?url=` ve `lib/links.ts`
+  (`outboundHref`, `isPlatformUrl`). Uyarı ve ara sayfa metinleri üç dilde.
+
+### 4b — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. API birim 602, web 54 test.
+- API entegrasyon 96 testten 95'i ilk koşuda geçti; yeni test:
+  - BG alıcı wa.me, TR satıcı IBAN gönderir;
+  - uyarılar iki tarafta görünür; ihlal kayıtları iki marketin veritabanında;
+  - eşikte hesap kısıtlanır, sonraki ileti 403 `restrictedTemporary` alır.
+- Kalan 1 test Faz 3'ten (`search-api`: metinli sorguda imleçle sayfalama). Bir kez düştü,
+  üç tekrarda geçti. Teknik borç: puan sıralı `search_after` segment birleşmesinde kayabilir;
+  çözümü point-in-time (PIT) ile sayfalama.
 
 ## Faz 3 — Arama, filtreleme ve keşif — 08.12.2026
 

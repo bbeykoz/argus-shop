@@ -74,6 +74,8 @@ export const AUDIT_ACTIONS = {
   moderationRuleUpdated: 'moderation.rule_updated',
   moderationRuleDeleted: 'moderation.rule_deleted',
   moderationRulesSeeded: 'moderation.rules_seeded',
+  messagingRestricted: 'messaging.restricted',
+  messagingRestrictionLifted: 'messaging.restriction_lifted',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
