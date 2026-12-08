@@ -56,5 +56,36 @@
     "PICKUP": "In person",
     "SHIPPING": "Shipping",
     "DIGITAL": "Digital delivery"
+  },
+  "favorites": {
+    "errors": {
+      "listNotFound": "Favorites list not found.",
+      "ownListing": "You cannot add your own listing to favorites.",
+      "tooMany": "You can have at most {max} favorite listings. Remove older ones.",
+      "tooManyLists": "You can have at most {max} favorites lists.",
+      "duplicateList": "You already have a list with this name."
+    }
+  },
+  "savedSearches": {
+    "errors": {
+      "notFound": "Saved search not found.",
+      "tooMany": "You can have at most {max} saved searches. Delete older ones."
+    }
+  },
+  "reports": {
+    "errors": {
+      "noteRequired": "Add a short description when you choose \"Other\".",
+      "ownListing": "You cannot report your own listing.",
+      "alreadyReported": "You have already reported this listing. Our team is reviewing it."
+    },
+    "reasons": {
+      "PROHIBITED": "Prohibited item or service",
+      "FRAUD": "Suspected fraud",
+      "WRONG_CATEGORY": "Wrong category",
+      "DUPLICATE": "Duplicate listing",
+      "OFFENSIVE": "Offensive or inappropriate content",
+      "IP_INFRINGEMENT": "Trademark or copyright infringement",
+      "OTHER": "Other"
+    }
   }
 }

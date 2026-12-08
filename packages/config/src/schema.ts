@@ -56,6 +56,19 @@ export const listingRulesSchema = z.object({
    * bekler (ör. yeni açılan bir markette veya saldırı döneminde).
    */
   reviewMode: z.enum(['manual', 'auto']),
+  /**
+   * Bu kadar farklı kullanıcının açık şikâyeti olan ilan moderasyon kuyruğuna işaretlenir (ilan
+   * yayında kalır; otomatik gizleme yok).
+   */
+  reportThreshold: z.number().int().min(1).max(100),
+  /** Kullanıcı başına favori listesi ve kayıtlı arama sınırları. */
+  maxFavoriteLists: z.number().int().min(1).max(100),
+  maxSavedSearches: z.number().int().min(1).max(200),
+});
+
+/** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
+export const paymentsSchema = z.object({
+  enabled: z.boolean(),
 });
 
 export const marketConfigSchema = z
@@ -89,6 +102,7 @@ export const marketConfigSchema = z
     newMemberDays: z.number().int().min(0).max(365),
     trustWeights: trustWeightsSchema,
     listing: listingRulesSchema,
+    payments: paymentsSchema,
   })
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',

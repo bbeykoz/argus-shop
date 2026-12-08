@@ -1,5 +1,6 @@
 import { getMarketConfig, type ListingRules } from '@argus/config';
-import { encodeId, type Locale, type Market } from '@argus/types';
+import { slugify } from '@argus/i18n';
+import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
@@ -42,6 +43,7 @@ import {
   type PhotoRow,
 } from './listing-photos.js';
 import { PhotoProcessor } from './photo-processor.service.js';
+import type { BrowseFilters } from './listings.schemas.js';
 
 type Tx = Prisma.TransactionClient;
 type ListingRow = Prisma.ListingGetPayload<object>;
@@ -75,6 +77,9 @@ export const REJECT_CODES = [
 ] as const;
 export type RejectCode = (typeof REJECT_CODES)[number];
 const LIVE: readonly ListingStatus[] = ['ACTIVE', 'PASSIVE'];
+/** Satıcısı bu durumlardaysa ilanları herkese görünür. */
+const VISIBLE_SELLER: Prisma.UserWhereInput = { status: { in: ['ACTIVE', 'RESTRICTED'] } };
+export const SIMILAR_COUNT = 8;
 /** Değişince elle incelemede yeniden onay gerektiren alanlar (serbest metinler dahil). */
 const CONTENT_FIELDS = [
   'categoryId',
@@ -493,6 +498,11 @@ export class ListingsService {
       reason,
       async (tx) => {
         await this.moderation.resolveAll(tx, id, 'REJECTED', actor.userId);
+        // Reddedilen ilanın açık şikâyetleri işlem görmüş sayılır.
+        await tx.listingReport.updateMany({
+          where: { listingId: id, status: 'OPEN' },
+          data: { status: 'ACTIONED', handledById: actor.userId, handledAt: new Date() },
+        });
         await this.staffAudit(tx, market, AUDIT_ACTIONS.listingRejected, actor, meta, id, {
           code: input.code,
         });
@@ -662,6 +672,118 @@ export class ListingsService {
     })) as PhotoRow[];
   }
 
+  // --- Herkese açık listeler -----------------------------------------------------------------
+
+  /**
+   * Kategori sayfası (Faz 3'te arama motoruna taşınır): kategori ve alt kategorileri, yer ve alt
+   * birimleri, fiyat aralığı. Yalnızca yayındaki ilanlar.
+   */
+  async browse(
+    market: Market,
+    locale: Locale,
+    filter: BrowseFilters & { readonly categoryId?: string; readonly cursor?: string },
+  ) {
+    const [categories, places] = await Promise.all([
+      filter.categoryId ? this.catalog.subtree(market, filter.categoryId) : undefined,
+      filter.placeId ? this.places.descendants(market, filter.placeId) : undefined,
+    ]);
+    // Görünmeyen kategori veya bilinmeyen yer: boş sonuç (sayfa 404'ü kategori uç noktasından).
+    if (categories === null || places === null) return { items: [], nextCursor: null };
+    const price =
+      filter.priceMin !== undefined || filter.priceMax !== undefined
+        ? {
+            priceMinor: {
+              ...(filter.priceMin !== undefined ? { gte: BigInt(filter.priceMin) } : {}),
+              ...(filter.priceMax !== undefined ? { lte: BigInt(filter.priceMax) } : {}),
+            },
+          }
+        : {};
+    const orderBy: Prisma.ListingOrderByWithRelationInput[] =
+      filter.sort === 'priceAsc'
+        ? [{ priceMinor: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }]
+        : filter.sort === 'priceDesc'
+          ? [{ priceMinor: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }]
+          : [{ publishedAt: 'desc' }, { id: 'desc' }];
+    const rows = await this.databases.db(market).listing.findMany({
+      where: {
+        status: 'ACTIVE',
+        seller: VISIBLE_SELLER,
+        ...(categories ? { categoryId: { in: categories } } : {}),
+        ...(places ? { placeId: { in: places } } : {}),
+        ...price,
+      },
+      orderBy,
+      take: PAGE_SIZE + 1,
+      ...(filter.cursor && UUID.test(filter.cursor)
+        ? { cursor: { id: filter.cursor }, skip: 1 }
+        : {}),
+    });
+    const items = await this.cards(market, locale, rows.slice(0, PAGE_SIZE));
+    return {
+      items,
+      nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  /** İlan sayfasındaki benzer ilanlar: aynı kategoride yayındaki en yeni ilanlar. */
+  async similar(market: Market, locale: Locale, id: string) {
+    const listing = await this.byId(market, id);
+    if (!PUBLIC_STATUSES.includes(listing.status)) throw notFound();
+    const rows = await this.databases.db(market).listing.findMany({
+      where: {
+        status: 'ACTIVE',
+        categoryId: listing.categoryId,
+        id: { not: listing.id },
+        seller: VISIBLE_SELLER,
+      },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: SIMILAR_COUNT,
+    });
+    return this.cards(market, locale, rows);
+  }
+
+  /**
+   * Satıcının yayındaki ilanları (profil sayfası). Kimlik genel profil kimliğidir ve marketi
+   * taşır: profil sayfası gibi diğer marketin satıcısı da görüntülenebilir.
+   */
+  async bySeller(locale: Locale, publicId: string, cursor?: string) {
+    const decoded = decodeId(publicId);
+    if (!decoded) throw notFound();
+    const { market, uuid } = decoded;
+    const rows = await this.databases.db(market).listing.findMany({
+      where: { sellerId: uuid, status: 'ACTIVE', seller: VISIBLE_SELLER },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: PAGE_SIZE + 1,
+      ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    const items = await this.cards(market, locale, rows.slice(0, PAGE_SIZE));
+    return {
+      items,
+      nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  /** Vitrin kartı: liste, favoriler ve benzer ilanlarda ortak. */
+  async cards(market: Market, locale: Locale, rows: readonly ListingRow[]) {
+    const covers = await this.covers(
+      market,
+      rows.map((r) => r.id),
+    );
+    return Promise.all(
+      rows.map(async (r) => ({
+        id: r.id,
+        slug: slugify(r.title),
+        title: r.title,
+        status: r.status,
+        price: this.price(r.priceMinor, r.currency),
+        cover: covers.get(r.id) ?? null,
+        place: r.placeId ? await this.places.shortName(market, locale, r.placeId) : [],
+        safePayment: r.safePayment,
+        publishedAt: r.publishedAt?.toISOString() ?? null,
+      })),
+    );
+  }
+
   /** Herkese açık ilan sayfası: yalnızca yayında veya satılmış, satıcısı etkin. */
   async publicView(market: Market, locale: Locale, id: string) {
     const listing = await this.byId(market, id);
@@ -715,6 +837,7 @@ export class ListingsService {
     const previous = previousPrice(changes, this.rules(market), new Date());
     return {
       id: listing.id,
+      slug: slugify(listing.title),
       status: listing.status,
       title: listing.title,
       description: listing.description,

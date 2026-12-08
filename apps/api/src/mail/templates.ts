@@ -10,10 +10,19 @@ export type EmailTemplate =
   | 'dataExportReady'
   | 'accountDeletionScheduled'
   | 'accountDeletionCancelled'
-  | 'accountDeleted';
+  | 'accountDeleted'
+  | 'priceDrops';
 
-/** Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı. */
-const PARTS: Record<EmailTemplate, { readonly warning: boolean; readonly ignore: boolean }> = {
+/**
+ * Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı ve
+ * bildirimin nasıl kapatılacağını anlatan not.
+ */
+interface Parts {
+  readonly warning: boolean;
+  readonly ignore: boolean;
+  readonly note?: boolean;
+}
+const PARTS: Record<EmailTemplate, Parts> = {
   verify: { warning: false, ignore: true },
   accountExists: { warning: false, ignore: true },
   passwordReset: { warning: false, ignore: true },
@@ -23,6 +32,7 @@ const PARTS: Record<EmailTemplate, { readonly warning: boolean; readonly ignore:
   accountDeletionScheduled: { warning: true, ignore: false },
   accountDeletionCancelled: { warning: false, ignore: false },
   accountDeleted: { warning: false, ignore: false },
+  priceDrops: { warning: false, ignore: false, note: true },
 };
 
 export interface RenderedEmail {
@@ -35,6 +45,8 @@ export interface EmailInput {
   readonly name: string;
   readonly actionUrl?: string;
   readonly values?: TranslateValues;
+  /** Bağlantılı madde listesi (ör. fiyatı düşen favoriler); metin hazır biçimlenmiş gelir. */
+  readonly items?: readonly { readonly text: string; readonly url: string }[];
 }
 
 const ESCAPES: Record<string, string> = {
@@ -67,12 +79,16 @@ export function renderEmail(
   const warning = PARTS[template].warning ? t(key('warning')) : undefined;
   const action = input.actionUrl ? t(key('action')) : undefined;
   const closing = PARTS[template].ignore ? t('email.ignore') : undefined;
+  const note = PARTS[template].note ? t(key('note')) : undefined;
+  const items = input.items ?? [];
   const footer = t('email.footer');
 
   const textParts = [greeting, body];
+  if (items.length > 0) textParts.push(items.map((i) => `- ${i.text}\n  ${i.url}`).join('\n'));
   if (action && input.actionUrl) textParts.push(`${action}: ${input.actionUrl}`);
   if (warning) textParts.push(warning);
   if (closing) textParts.push(closing);
+  if (note) textParts.push(note);
   textParts.push('—', footer);
 
   const p = (text: string) => `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`;
@@ -80,12 +96,21 @@ export function renderEmail(
     `<!doctype html><html lang="${locale}"><body style="font-family:Inter,'Noto Sans',Arial,sans-serif;color:#111;line-height:1.5;max-width:560px;margin:0 auto;padding:24px">`,
     p(greeting),
     p(body),
+    items.length > 0
+      ? `<ul style="margin:0 0 16px;padding-left:20px">${items
+          .map(
+            (i) =>
+              `<li style="margin:0 0 8px"><a href="${escapeHtml(i.url)}" style="color:#111">${escapeHtml(i.text)}</a></li>`,
+          )
+          .join('')}</ul>`
+      : '',
     action && input.actionUrl
       ? `<p style="margin:24px 0"><a href="${escapeHtml(input.actionUrl)}" style="background:#111;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">${escapeHtml(action)}</a></p>` +
         `<p style="margin:0 0 16px;font-size:13px;color:#555">${escapeHtml(t('email.linkFallback'))}<br>${escapeHtml(input.actionUrl)}</p>`
       : '',
     warning ? `<p style="margin:0 0 16px;font-weight:600">${escapeHtml(warning)}</p>` : '',
     closing ? p(closing) : '',
+    note ? `<p style="margin:0 0 16px;font-size:13px;color:#555">${escapeHtml(note)}</p>` : '',
     `<hr style="border:none;border-top:1px solid #ddd;margin:24px 0"><p style="font-size:12px;color:#777">${escapeHtml(footer)}</p>`,
     '</body></html>',
   ].join('');

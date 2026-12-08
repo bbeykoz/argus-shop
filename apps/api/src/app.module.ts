@@ -14,7 +14,10 @@ import { RequestContextMiddleware } from './context/request-context.middleware.j
 import { HealthModule } from './health/health.module.js';
 import { HelloController } from './hello/hello.controller.js';
 import { InfraModule } from './infra/infra.module.js';
+import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
+import { ReportsModule } from './reports/reports.module.js';
+import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
 import { StaffGuard } from './staff/staff.guard.js';
@@ -91,6 +94,9 @@ export class AppModule implements NestModule {
         CatalogModule,
         PlacesModule,
         ListingsModule,
+        FavoritesModule,
+        SavedSearchesModule,
+        ReportsModule,
       ],
       controllers: [HelloController],
       providers: [

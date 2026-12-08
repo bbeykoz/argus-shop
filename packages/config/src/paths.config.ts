@@ -21,6 +21,14 @@ export const LOCALIZED_PATHS = {
   },
   accountPrivacy: { tr: '/hesabim/gizlilik', bg: '/profil/poveritelnost', en: '/account/privacy' },
   accountListings: { tr: '/hesabim/ilanlar', bg: '/profil/obyavi', en: '/account/listings' },
+  accountFavorites: { tr: '/hesabim/favoriler', bg: '/profil/lyubimi', en: '/account/favorites' },
+  accountSavedSearches: {
+    tr: '/hesabim/aramalar',
+    bg: '/profil/tarseniya',
+    en: '/account/saved-searches',
+  },
+  listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },
+  category: { tr: '/kategori/[slug]', bg: '/kategoria/[slug]', en: '/category/[slug]' },
   userProfile: { tr: '/kullanici/[id]', bg: '/potrebitel/[id]', en: '/user/[id]' },
   postListing: { tr: '/ilan-ver', bg: '/publikuvay-obyava', en: '/post-listing' },
   editListing: {
@@ -54,8 +62,14 @@ export function localizedUrl(
   locale: Locale,
   page: LocalizedPage,
   fragment?: Readonly<Record<string, string>>,
+  params?: Readonly<Record<string, string>>,
 ): string {
-  const url = new URL(`/${locale}${LOCALIZED_PATHS[page][locale]}`, baseUrl);
+  const path = LOCALIZED_PATHS[page][locale].replace(/\[(\w+)\]/g, (_, key: string) => {
+    const value = params?.[key];
+    if (value === undefined) throw new RangeError(`Yol parametresi eksik: ${key}`);
+    return encodeURIComponent(value);
+  });
+  const url = new URL(`/${locale}${path}`, baseUrl);
   if (fragment) url.hash = new URLSearchParams(fragment).toString();
   return url.href;
 }

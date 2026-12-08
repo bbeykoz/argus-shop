@@ -56,5 +56,36 @@
     "PICKUP": "Elden teslim",
     "SHIPPING": "Kargo",
     "DIGITAL": "Dijital teslimat"
+  },
+  "favorites": {
+    "errors": {
+      "listNotFound": "Favori listesi bulunamadı.",
+      "ownListing": "Kendi ilanınızı favorilere ekleyemezsiniz.",
+      "tooMany": "En fazla {max} favori ilanınız olabilir. Eskilerini çıkarın.",
+      "tooManyLists": "En fazla {max} favori listeniz olabilir.",
+      "duplicateList": "Bu adda bir listeniz zaten var."
+    }
+  },
+  "savedSearches": {
+    "errors": {
+      "notFound": "Kayıtlı arama bulunamadı.",
+      "tooMany": "En fazla {max} kayıtlı aramanız olabilir. Eskilerini silin."
+    }
+  },
+  "reports": {
+    "errors": {
+      "noteRequired": "Diğer nedenini seçtiğinizde kısa bir açıklama yazın.",
+      "ownListing": "Kendi ilanınızı şikâyet edemezsiniz.",
+      "alreadyReported": "Bu ilanı zaten şikâyet ettiniz. Ekibimiz inceliyor."
+    },
+    "reasons": {
+      "PROHIBITED": "Yasaklı ürün veya hizmet",
+      "FRAUD": "Dolandırıcılık şüphesi",
+      "WRONG_CATEGORY": "Yanlış kategori",
+      "DUPLICATE": "Mükerrer ilan",
+      "OFFENSIVE": "Saldırgan veya uygunsuz içerik",
+      "IP_INFRINGEMENT": "Marka veya telif hakkı ihlali",
+      "OTHER": "Diğer"
+    }
   }
 }

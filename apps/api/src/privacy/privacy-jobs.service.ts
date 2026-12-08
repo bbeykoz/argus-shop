@@ -57,6 +57,10 @@ export class PrivacyJobs {
           orderBy: { createdAt: 'asc' },
           include: { _count: { select: { photos: true } } },
         },
+        favoriteLists: { orderBy: { createdAt: 'asc' } },
+        favorites: { orderBy: { createdAt: 'asc' } },
+        savedSearches: { orderBy: { createdAt: 'asc' } },
+        listingReports: { orderBy: { createdAt: 'asc' } },
       },
     });
     const activity = await db.auditLog.findMany({
@@ -166,6 +170,31 @@ export class PrivacyJobs {
         soldAt: l.soldAt,
         photos: l._count.photos,
       })),
+      favoriteLists: user.favoriteLists.map((f) => ({
+        id: f.id,
+        name: f.name,
+        createdAt: f.createdAt,
+      })),
+      favorites: user.favorites.map((f) => ({
+        listingId: f.listingId,
+        listId: f.listId,
+        notify: f.notify,
+        createdAt: f.createdAt,
+      })),
+      savedSearches: user.savedSearches.map((s) => ({
+        name: s.name,
+        categoryId: s.categoryId,
+        filters: s.filters,
+        notify: s.notify,
+        createdAt: s.createdAt,
+      })),
+      listingReports: user.listingReports.map((r) => ({
+        listingId: r.listingId,
+        reason: r.reason,
+        note: r.note,
+        status: r.status,
+        createdAt: r.createdAt,
+      })),
       activity: activity.map((a) => ({
         action: a.action,
         at: a.createdAt,
@@ -249,6 +278,11 @@ export class PrivacyJobs {
       await tx.businessProfile.deleteMany({ where });
       await tx.identityVerification.deleteMany({ where });
       await tx.profile.deleteMany({ where });
+      await tx.favorite.deleteMany({ where });
+      await tx.favoriteList.deleteMany({ where });
+      await tx.savedSearch.deleteMany({ where });
+      // Şikâyet notu kişisel veri içerebilir; açık şikâyetler de kalkar (eşik sayımı düşer).
+      await tx.listingReport.deleteMany({ where: { reporterId: userId } });
       // İlan metni kişisel veri içerebilir; fiyat geçmişi ve olay kayıtları ilanla birlikte silinir.
       await tx.listing.deleteMany({ where: { sellerId: userId } });
       await tx.dataRequest.updateMany({

@@ -21,6 +21,7 @@ import type { ListingStatus } from './listing-rules.js';
 import { ListingPhotosService } from './listing-photos.service.js';
 import {
   LISTING_STATUSES,
+  browseQuerySchema,
   listingCreateSchema,
   listingUpdateSchema,
   photoOrderSchema,
@@ -33,15 +34,40 @@ const status = (value: unknown): ListingStatus | undefined =>
   (LISTING_STATUSES as readonly unknown[]).includes(value) ? (value as ListingStatus) : undefined;
 const cursor = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
-/** Herkese açık ilan sayfası (bulunulan marketin ilanları). */
+/** Herkese açık ilan sayfası ve listeler (bulunulan marketin ilanları). */
 @Public()
 @Controller('v1/listings')
 export class PublicListingsController {
   constructor(private readonly listings: ListingsService) {}
 
+  @Get()
+  browse(
+    @Ctx() ctx: RequestContext,
+    @Query(new ZodBodyPipe(browseQuerySchema)) query: z.output<typeof browseQuerySchema>,
+  ) {
+    return this.listings.browse(ctx.market, ctx.locale, query);
+  }
+
   @Get(':id')
   view(@Ctx() ctx: RequestContext, @Param('id') id: string) {
     return this.listings.publicView(ctx.market, ctx.locale, id);
+  }
+
+  @Get(':id/similar')
+  similar(@Ctx() ctx: RequestContext, @Param('id') id: string) {
+    return this.listings.similar(ctx.market, ctx.locale, id);
+  }
+}
+
+/** Satıcının yayındaki ilanları (genel profil sayfası). */
+@Public()
+@Controller('v1/users/:id/listings')
+export class SellerListingsController {
+  constructor(private readonly listings: ListingsService) {}
+
+  @Get()
+  list(@Ctx() ctx: RequestContext, @Param('id') id: string, @Query('cursor') after: unknown) {
+    return this.listings.bySeller(ctx.locale, id, cursor(after));
   }
 }
 

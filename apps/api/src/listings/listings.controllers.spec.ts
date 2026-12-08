@@ -5,8 +5,13 @@ import { KYC_LEVEL } from '../kyc/require-kyc.guard.js';
 import { STAFF_ROLE } from '../staff/staff.guard.js';
 import { IS_PUBLIC } from '../auth/decorators.js';
 import { ListingsModerationController } from './listings-moderation.controller.js';
-import { MyListingsController, PublicListingsController } from './listings.controller.js';
 import {
+  MyListingsController,
+  PublicListingsController,
+  SellerListingsController,
+} from './listings.controller.js';
+import {
+  browseQuerySchema,
   listingCreateSchema,
   listingUpdateSchema,
   photoOrderSchema,
@@ -24,6 +29,9 @@ const ctx = { market: 'TR', locale: 'bg' } as const;
 function service() {
   return {
     publicView: vi.fn(async () => ({})),
+    browse: vi.fn(async () => ({ items: [], nextCursor: null })),
+    similar: vi.fn(async () => []),
+    bySeller: vi.fn(async () => ({ items: [], nextCursor: null })),
     mine: vi.fn(async () => ({ items: [], nextCursor: null })),
     counts: vi.fn(async () => ({})),
     create: vi.fn(async () => ({ id: ID })),
@@ -44,6 +52,23 @@ describe('ilan uçları', () => {
     await new PublicListingsController(s as unknown as ListingsService).view(ctx, ID);
     expect(s.publicView).toHaveBeenCalledWith('TR', 'bg', ID);
     expect(Reflect.getMetadata(IS_PUBLIC, PublicListingsController)).toBe(true);
+  });
+
+  it('herkese açık listeler: sorgu adları servis filtrelerine çevrilir', async () => {
+    const s = service();
+    const c = new PublicListingsController(s as unknown as ListingsService);
+    const query = browseQuerySchema.parse({ category: ID, place: ID, priceMax: '500', cursor: ID });
+    expect(query).toEqual({ categoryId: ID, placeId: ID, priceMax: 500, cursor: ID });
+    expect(browseQuerySchema.parse({})).toEqual({});
+    expect(browseQuerySchema.safeParse({ q: 'x' }).success).toBe(false);
+    await c.browse(ctx, query);
+    expect(s.browse).toHaveBeenCalledWith('TR', 'bg', query);
+    await c.similar(ctx, ID);
+    expect(s.similar).toHaveBeenCalledWith('TR', 'bg', ID);
+    const seller = new SellerListingsController(s as unknown as ListingsService);
+    await seller.list(ctx, 'tr_x', 5);
+    expect(s.bySeller).toHaveBeenCalledWith('bg', 'tr_x', undefined);
+    expect(Reflect.getMetadata(IS_PUBLIC, SellerListingsController)).toBe(true);
   });
 
   it('kullanıcı uçları; yayınlama, yenileme ve yeniden yayın KYC 1 ister', async () => {

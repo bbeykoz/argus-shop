@@ -94,6 +94,31 @@ export class PlacesService {
     return result;
   }
 
+  /** Birim ve bütün alt birimleri (il seçilince ilçelerdeki ilanlar da listelenir); yoksa null. */
+  async descendants(market: Market, id: string): Promise<string[] | null> {
+    const rows = await this.all(market);
+    if (!rows.has(id)) return null;
+    const ids = [id];
+    for (let index = 0; index < ids.length; index++) {
+      for (const row of rows.values()) if (row.parentId === ids[index]) ids.push(row.id);
+    }
+    return ids;
+  }
+
+  /** Kart için kısa yer adı: en alttaki iki birim, alttan üste (ör. Kadıköy, İstanbul). */
+  async shortName(market: Market, locale: Locale, id: string): Promise<string[]> {
+    const rows = await this.all(market);
+    const names: string[] = [];
+    for (
+      let row = rows.get(id);
+      row && names.length < 2;
+      row = row.parentId ? rows.get(row.parentId) : undefined
+    ) {
+      names.push(this.view(row, locale).name);
+    }
+    return names;
+  }
+
   /** İlanın yaklaşık konumu: birimin, yoksa üst birimin merkezi. */
   async find(market: Market, id: string): Promise<PlaceRow | undefined> {
     return (await this.all(market)).get(id);

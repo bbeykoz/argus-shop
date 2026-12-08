@@ -52,7 +52,12 @@ export const MARKETS_CONFIG = {
         minByType: { PHYSICAL: 1, VEHICLE: 1, REAL_ESTATE: 1 },
       },
       reviewMode: 'auto',
+      reportThreshold: 3,
+      maxFavoriteLists: 20,
+      maxSavedSearches: 50,
     },
+    // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
+    payments: { enabled: false },
   },
   BG: {
     code: 'BG',
@@ -98,6 +103,11 @@ export const MARKETS_CONFIG = {
         minByType: { PHYSICAL: 1, VEHICLE: 1, REAL_ESTATE: 1 },
       },
       reviewMode: 'auto',
+      reportThreshold: 3,
+      maxFavoriteLists: 20,
+      maxSavedSearches: 50,
     },
+    // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
+    payments: { enabled: false },
   },
 } as const satisfies Record<string, MarketConfigInput>;

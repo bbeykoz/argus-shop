@@ -38,6 +38,24 @@ describe('renderEmail', () => {
     expect(mail.text).not.toContain('ignore this email');
   });
 
+  it('fiyat düşüşü özetinde bağlantılı liste ve kapatma notu', () => {
+    const mail = renderEmail('bg', 'priceDrops', {
+      name: 'Иван',
+      actionUrl: 'https://argus.bg/bg/profil/lyubimi',
+      values: { count: 2 },
+      items: [
+        { text: 'Колело <ново>: 250 € → 200 €', url: 'https://argus.bg/bg/obyava/koleło-1' },
+        { text: 'Каска: 40 € → 30 €', url: 'https://argus.bg/bg/obyava/kaska-2' },
+      ],
+    });
+    expect(mail.subject).toBe('Поевтиняване в любимите ви обяви');
+    expect(mail.text).toContain('2 обяви от любимите ви поевтиняха');
+    expect(mail.text).toContain('- Каска: 40 € → 30 €\n  https://argus.bg/bg/obyava/kaska-2');
+    expect(mail.text).toContain('най-много едно резюме на ден');
+    expect(mail.html).toContain('Колело &lt;ново&gt;');
+    expect(mail.html.match(/<li /g)).toHaveLength(2);
+  });
+
   it('escapeHtml', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',

@@ -81,6 +81,24 @@ describe('PlacesService', () => {
     );
   });
 
+  it('alt birimler ve kısa ad', async () => {
+    const { service, file } = await setup();
+    await service.import('BG', file);
+    const sofia = placeId('BG', 'SOF');
+    expect(await service.descendants('BG', sofia)).toEqual([
+      sofia,
+      placeId('BG', 'SOF46'),
+      placeId('BG', '68134'),
+      placeId('BG', '00357'),
+    ]);
+    expect(await service.descendants('BG', placeId('BG', 'X'))).toBeNull();
+    expect(await service.shortName('BG', 'bg', placeId('BG', '00357'))).toEqual([
+      'Бистрица',
+      'Столична',
+    ]);
+    expect(await service.shortName('BG', 'en', sofia)).toEqual(['Sofia (stolitsa)']);
+  });
+
   it('bozuk dosyayı satır numarasıyla reddeder', async () => {
     const bad = await setup('code,parent\nA,');
     await expect(bad.service.import('TR', bad.file)).rejects.toThrow();

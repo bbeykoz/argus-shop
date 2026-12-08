@@ -11,6 +11,7 @@ function setup(user: Record<string, unknown> | null, market: 'TR' | 'BG' = 'BG')
     seeder: { seed: vi.fn(async () => ({ categories: 2, attributes: 3, options: 4 })) },
     places: { import: vi.fn(async () => ({ total: 10, created: 7 })) },
     moderation: { seed: vi.fn(async () => 5) },
+    priceDrops: { digest: vi.fn(async (m: string) => (m === 'TR' ? 2 : 0)) },
     databases: { db: (m: 'TR' | 'BG') => dbs[m] } as unknown as CliDeps['databases'],
     pii: { hash: (_market: unknown, _kind: unknown, value: string) => `h:${value}` },
     audit: {
@@ -34,6 +35,17 @@ describe('parseArgs', () => {
 });
 
 describe('runCommand', () => {
+  it('price-drops: marketlerin özetini gönderir', async () => {
+    const { deps, log } = setup(null);
+    await runCommand('price-drops', {}, deps);
+    await runCommand('price-drops', { market: 'bg' }, deps);
+    expect(log).toEqual([
+      'TR: 2 fiyat düşüşü e-postası',
+      'BG: 0 fiyat düşüşü e-postası',
+      'BG: 0 fiyat düşüşü e-postası',
+    ]);
+  });
+
   it('seed-catalog: tüm marketler veya seçilen market', async () => {
     const { deps, log } = setup(null);
     await runCommand('seed-catalog', {}, deps);
