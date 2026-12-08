@@ -1,0 +1,13 @@
+# Türkçe eş anlamlılar (Solr biçimi). Arama sırasında uygulanır; katlanmış biçimde yazın:
+# küçük harf, Türkçe karakterler sade (ı → i, ş → s, ğ → g, ü → u, ö → o, ç → c).
+oto, otomobil, araba
+motor, motosiklet
+cep telefonu, akilli telefon, telefon
+bilgisayar, pc
+dizustu, laptop, notebook
+buzdolabi, sogutucu
+camasir makinesi, camasir makinasi
+kiralik, kira
+satilik, satis
+daire, konut
+mustakil, mustakil ev

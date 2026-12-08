@@ -16,6 +16,9 @@ export function intEnv(overrides: Record<string, string> = {}): Env {
   return testEnv({
     ...INT_DATABASES,
     REDIS_URL: INT_REDIS_URL,
+    ELASTICSEARCH_URL: process.env.TEST_ELASTICSEARCH_URL ?? 'http://localhost:9200',
+    // Geliştirme dizinlerine dokunulmaz.
+    SEARCH_INDEX_PREFIX: 'argus-test',
     AUTH_THROTTLE_LIMIT: '1000',
     THROTTLE_LIMIT: '1000',
     ...overrides,

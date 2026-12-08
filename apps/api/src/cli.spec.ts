@@ -12,6 +12,7 @@ function setup(user: Record<string, unknown> | null, market: 'TR' | 'BG' = 'BG')
     places: { import: vi.fn(async () => ({ total: 10, created: 7 })) },
     moderation: { seed: vi.fn(async () => 5) },
     priceDrops: { digest: vi.fn(async (m: string) => (m === 'TR' ? 2 : 0)) },
+    search: { reindex: vi.fn(async (m: string) => (m === 'TR' ? 12 : null)) },
     databases: { db: (m: 'TR' | 'BG') => dbs[m] } as unknown as CliDeps['databases'],
     pii: { hash: (_market: unknown, _kind: unknown, value: string) => `h:${value}` },
     audit: {
@@ -44,6 +45,15 @@ describe('runCommand', () => {
       'BG: 0 fiyat düşüşü e-postası',
       'BG: 0 fiyat düşüşü e-postası',
     ]);
+  });
+
+  it('search-reindex: dizini kurar; başka süreç kuruyorsa hata', async () => {
+    const { deps, log } = setup(null);
+    await runCommand('search-reindex', { market: 'tr' }, deps);
+    expect(log).toEqual(['TR: arama dizini yeniden kuruldu (12 ilan)']);
+    await expect(runCommand('search-reindex', { market: 'bg' }, deps)).rejects.toThrow(
+      'BG: başka bir süreç dizini yeniden kuruyor.',
+    );
   });
 
   it('seed-catalog: tüm marketler veya seçilen market', async () => {

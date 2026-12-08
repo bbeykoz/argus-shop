@@ -16,6 +16,8 @@ import { ModerationRulesService } from './moderation/moderation-rules.service.js
 import { ModerationModule } from './moderation/moderation.module.js';
 import { PlacesModule } from './places/places.module.js';
 import { PlacesService } from './places/places.service.js';
+import { SearchIndexer } from './search/search-indexer.service.js';
+import { SearchModule } from './search/search.module.js';
 import type { StaffRole } from './staff/staff.guard.js';
 
 /**
@@ -27,6 +29,7 @@ import type { StaffRole } from './staff/staff.guard.js';
  *   node dist/cli.js grant-role --email a@b.c --role CATALOG_ADMIN --markets TR,BG
  *   node dist/cli.js revoke-roles --email a@b.c
  *   node dist/cli.js price-drops [--market TR]     (fiyat düşüşü özetini hemen gönderir)
+ *   node dist/cli.js search-reindex [--market TR]  (arama dizinini yeniden kurar, ADR-0019)
  * Kullanıcı marketi e-postanın kayıtlı olduğu veritabanından bulunur.
  */
 /* v8 ignore start -- yalnızca main() kullanır. */
@@ -41,6 +44,7 @@ class CliModule {
         CatalogModule,
         PlacesModule,
         ModerationModule,
+        SearchModule,
       ],
       providers: [PriceDropService],
     };
@@ -74,6 +78,7 @@ export interface CliDeps {
   readonly places: Pick<PlacesService, 'import'>;
   readonly moderation: Pick<ModerationRulesService, 'seed'>;
   readonly priceDrops: Pick<PriceDropService, 'digest'>;
+  readonly search: Pick<SearchIndexer, 'reindex'>;
   readonly databases: Pick<DatabaseRouter, 'db'>;
   readonly pii: Pick<PiiCrypto, 'hash'>;
   readonly audit: Pick<AuditService, 'record'>;
@@ -113,6 +118,14 @@ export async function runCommand(
     }
     return;
   }
+  if (command === 'search-reindex') {
+    for (const market of markets(args.market)) {
+      const written = await deps.search.reindex(market);
+      if (written === null) throw new Error(`${market}: başka bir süreç dizini yeniden kuruyor.`);
+      deps.log(`${market}: arama dizini yeniden kuruldu (${written} ilan)`);
+    }
+    return;
+  }
   if (command === 'grant-role' || command === 'revoke-roles') {
     const email = normalizeEmail(args.email ?? '');
     const role = args.role as StaffRole;
@@ -147,7 +160,7 @@ export async function runCommand(
     throw new Error('Etkin kullanıcı bulunamadı.');
   }
   throw new Error(
-    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'grant-role', 'revoke-roles'].join(' | ')})`,
+    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'search-reindex', 'grant-role', 'revoke-roles'].join(' | ')})`,
   );
 }
 
@@ -164,6 +177,7 @@ async function main(): Promise<void> {
       places: app.get(PlacesService),
       moderation: app.get(ModerationRulesService),
       priceDrops: app.get(PriceDropService),
+      search: app.get(SearchIndexer),
       databases: app.get(DatabaseRouter),
       pii: app.get(PiiCrypto),
       audit: app.get(AuditService),

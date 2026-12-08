@@ -12,7 +12,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 export const PLACES_DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../prisma/data');
 const HEADER = 'code,parent,level,name,nameLatin,lat,lng';
 
-interface PlaceRow {
+export interface PlaceRow {
   readonly id: string;
   readonly code: string;
   readonly parentId: string | null;
@@ -117,6 +117,16 @@ export class PlacesService {
       names.push(this.view(row, locale).name);
     }
     return names;
+  }
+
+  /** Birim ve üstleri, kökten yaprağa ham kayıtlar (arama dizini: kimlikler, iki yazım, merkez). */
+  async lineage(market: Market, id: string): Promise<PlaceRow[]> {
+    const rows = await this.all(market);
+    const result: PlaceRow[] = [];
+    for (let row = rows.get(id); row; row = row.parentId ? rows.get(row.parentId) : undefined) {
+      result.unshift(row);
+    }
+    return result;
   }
 
   /** İlanın yaklaşık konumu: birimin, yoksa üst birimin merkezi. */

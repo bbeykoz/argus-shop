@@ -1,0 +1,134 @@
+import { attrField, buildDocument, type DocumentSource } from './search-document.js';
+
+const source = (overrides: Partial<DocumentSource> = {}): DocumentSource => ({
+  listing: {
+    id: 'l1',
+    title: 'Renault Clio',
+    description: 'Temiz araç',
+    originalLocale: 'tr',
+    categoryId: 'cars',
+    attributes: {
+      brand: 'renault',
+      colors: ['red', 'blue', 7],
+      year: 2019,
+      km: 'çok',
+      damage: false,
+      inspection: '2027-01-31',
+      note: 'Yeni lastik',
+      unknown: 'x',
+      empty: null,
+    },
+    priceMinor: 85_000_000n,
+    currency: 'TRY',
+    negotiable: true,
+    swap: false,
+    delivery: ['PICKUP'],
+    safePayment: true,
+    placeId: 'kadikoy',
+    neighborhood: 'Moda',
+    sellerId: 's1',
+    publishedAt: new Date('2026-12-01T10:00:00Z'),
+    updatedAt: new Date('2026-12-02T10:00:00Z'),
+  },
+  category: {
+    path: ['vehicles', 'cars'],
+    listingType: 'VEHICLE',
+    names: ['Vasıta', 'Cars', 'Cars'],
+  },
+  attributes: [
+    { key: 'brand', type: 'SELECT', labels: new Map([['renault', ['Renault']]]) },
+    {
+      key: 'colors',
+      type: 'MULTISELECT',
+      labels: new Map([['red', ['Kırmızı', 'Червен', 'Red']]]),
+    },
+    { key: 'year', type: 'NUMBER', labels: new Map() },
+    { key: 'km', type: 'NUMBER', labels: new Map() },
+    { key: 'damage', type: 'BOOLEAN', labels: new Map() },
+    { key: 'inspection', type: 'DATE', labels: new Map() },
+    { key: 'note', type: 'TEXT', labels: new Map() },
+    { key: 'empty', type: 'SELECT', labels: new Map() },
+  ],
+  place: {
+    path: ['istanbul', 'kadikoy'],
+    names: ['İstanbul', 'İstanbul', 'Kadıköy', 'Kadikoy'],
+    location: { lat: 40.99, lng: 29.03 },
+  },
+  sellerBusiness: false,
+  photos: { count: 2, coverKey: 'public/a' },
+  ...overrides,
+});
+
+describe('arama belgesi', () => {
+  it('alan adları tipe göre önek alır; metin alanı süzülmez', () => {
+    expect(attrField('year', 'NUMBER')).toBe('n_year');
+    expect(attrField('brand', 'SELECT')).toBe('k_brand');
+    expect(attrField('colors', 'MULTISELECT')).toBe('k_colors');
+    expect(attrField('damage', 'BOOLEAN')).toBe('b_damage');
+    expect(attrField('inspection', 'DATE')).toBe('d_inspection');
+    expect(attrField('note', 'TEXT')).toBeNull();
+  });
+
+  it('şemadaki değerler tipine göre; seçenek etiketleri ve metin aranabilir', () => {
+    const doc = buildDocument(source());
+    expect(doc.attrs).toEqual({
+      k_brand: 'renault',
+      k_colors: ['red', 'blue'],
+      n_year: 2019,
+      b_damage: false,
+      d_inspection: '2027-01-31',
+    });
+    // Etiketi olmayan değer kendisiyle; tekrarlar ve boşlar atlanır.
+    expect(doc.attributeText).toEqual([
+      'Renault',
+      'Kırmızı',
+      'Червен',
+      'Red',
+      'blue',
+      'Yeni lastik',
+    ]);
+    expect(doc.categoryText).toEqual(['Vasıta', 'Cars']);
+    expect(doc.placeText).toEqual(['İstanbul', 'Kadıköy', 'Kadikoy', 'Moda']);
+    expect(doc).toMatchObject({
+      priceMinor: 85_000_000,
+      location: { lat: 40.99, lon: 29.03 },
+      placePath: ['istanbul', 'kadikoy'],
+      photoCount: 2,
+      coverKey: 'public/a',
+      publishedAt: '2026-12-01T10:00:00.000Z',
+      updatedAt: '2026-12-02T10:00:00.000Z',
+    });
+  });
+
+  it('tipi uymayan değerler yazılmaz; yer ve fiyat olmayabilir', () => {
+    const base = source();
+    const doc = buildDocument({
+      ...base,
+      listing: {
+        ...base.listing,
+        attributes: {
+          brand: 5,
+          colors: [],
+          year: Number.NaN,
+          damage: 'evet',
+          inspection: 3,
+          note: 4,
+        },
+        priceMinor: null,
+        publishedAt: null,
+        neighborhood: null,
+      },
+      place: null,
+    });
+    expect(doc.attrs).toEqual({});
+    expect(doc.attributeText).toEqual([]);
+    expect(doc).toMatchObject({ priceMinor: null, location: null, placePath: [], placeText: [] });
+    expect(doc.publishedAt).toBeNull();
+    expect(
+      buildDocument({ ...base, listing: { ...base.listing, attributes: null } }).attrs,
+    ).toEqual({});
+    expect(
+      buildDocument({ ...base, place: { path: ['x'], names: ['X'], location: null } }).location,
+    ).toBeNull();
+  });
+});

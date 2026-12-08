@@ -46,7 +46,9 @@ services:
       retries: 20
 
   elasticsearch:
-    image: elasticsearch:9.5.7
+    # ICU eklentili imaj ve eş anlamlılar (infra/elasticsearch, ADR-0019).
+    build: { context: infra/elasticsearch }
+    image: argus-elasticsearch:9.5.7
     environment:
       discovery.type: single-node
       # Yerelde güvenlik kapalı; üretimde TLS + kimlik doğrulama zorunlu (ADR 0003).

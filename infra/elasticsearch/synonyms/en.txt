@@ -1,0 +1,8 @@
+# İngilizce eş anlamlılar (Solr biçimi). Arama sırasında, katlanmış biçimde uygulanır.
+car, automobile, auto
+motorbike, motorcycle
+mobile phone, smartphone, cell phone, phone
+laptop, notebook
+fridge, refrigerator
+flat, apartment
+for rent, to let, rental

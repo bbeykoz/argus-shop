@@ -47,6 +47,20 @@ export const envSchema = z
     DATABASE_URL_BG: postgresUrl,
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
     ELASTICSEARCH_URL: z.url({ protocol: /^https?$/ }),
+    /** Üretimde Elasticsearch API anahtarı (ADR-0003: TLS ve kimlik doğrulama zorunlu). */
+    ELASTICSEARCH_API_KEY: z.string().default(''),
+    /** Dizin adlarının öneki: `<önek>-listings-tr`. Testler ayrı önek kullanır. */
+    SEARCH_INDEX_PREFIX: z
+      .string()
+      .regex(/^[a-z][a-z0-9-]{0,30}$/)
+      .default('argus'),
+    /** Dizin kopya sayısı (tek düğümde 0; üretim kümesinde en az 1). */
+    SEARCH_INDEX_REPLICAS: z.coerce.number().int().min(0).max(5).default(0),
+    /** Arama outbox'ının tarama aralığı (ms) ve bir turda işlenen kayıt sayısı. */
+    SEARCH_SYNC_INTERVAL_MS: z.coerce.number().int().min(100).max(60_000).default(500),
+    SEARCH_SYNC_BATCH: z.coerce.number().int().min(1).max(5000).default(500),
+    /** İşlenmiş outbox kayıtlarının saklama süresi (yeniden dizinlemede tekrar oynatılır). */
+    SEARCH_OUTBOX_RETENTION_HOURS: z.coerce.number().int().min(1).max(720).default(24),
 
     S3_ENDPOINT: z.url({ protocol: /^https?$/ }),
     S3_REGION: z.string().min(1).default('eu-central-1'),
