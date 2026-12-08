@@ -38,7 +38,17 @@ describe('personel yetkileri', () => {
 
   it('menü role göre', () => {
     expect(navFor(staff()).map((i) => i.key)).toEqual(['catalog']);
-    expect(navFor(staff({ staffRoles: ['MODERATOR'] }))).toEqual([]);
+    expect(navFor(staff({ staffRoles: ['MODERATOR'] })).map((i) => i.key)).toEqual([
+      'moderation',
+      'reports',
+    ]);
+    expect(navFor(staff({ staffRoles: ['ADMIN'] })).map((i) => i.key)).toEqual([
+      'catalog',
+      'moderation',
+      'reports',
+      'rules',
+    ]);
+    expect(navFor(staff({ staffRoles: [] }))).toEqual([]);
   });
 
   it('adres parçası ↔ market', () => {

@@ -34,8 +34,20 @@ export function formatMoney(value: Money, locale: Locale): string {
   }).format(value.amountMinor / MINOR_UNIT_FACTOR);
 }
 
+/**
+ * Sayıyı arayüz diline göre biçimlendirir. Binlik ayırıcı beş basamaktan itibaren kullanılır
+ * (`min2`): yıl gibi dört basamaklı değerler `2.019` diye görünmez, `84.500 km` gruplanır.
+ */
 export function formatNumber(value: number, locale: Locale): string {
-  return cachedNumberFormat(FORMAT_LOCALES[locale], {}).format(value);
+  return cachedNumberFormat(FORMAT_LOCALES[locale], { useGrouping: 'min2' }).format(value);
+}
+
+/** Sayı alanını önceden doldurmak için: binlik ayırıcısız, dilin ondalık ayırıcısıyla. */
+export function formatNumberInput(value: number, locale: Locale): string {
+  return cachedNumberFormat(FORMAT_LOCALES[locale], {
+    useGrouping: false,
+    maximumFractionDigits: 20,
+  }).format(value);
 }
 
 /** Tarihi gg.aa.yyyy düzeninde (dilin ayırıcısıyla) ve market saat diliminde biçimlendirir. */
@@ -124,4 +136,41 @@ export function parseAmountInput(text: string, currency: Currency, locale: Local
   }
   const minor = Number(groups.join('')) * 10 ** digits + Number(fraction.padEnd(digits, '0'));
   return Number.isSafeInteger(minor) ? minor : null;
+}
+
+/**
+ * Kullanıcının yazdığı sayıyı okur (ilan alanı: km, m², yıl). Dilin ondalık ayırıcısı esastır;
+ * binlik ayırıcılar üçlü gruplarla denetlenir (`84.500` Türkçede 84500). Diğer ayırıcı tek kez
+ * geçer ve ardından üçten farklı sayıda basamak gelirse ondalık sayılır (Türkçe arayüzde `84.5`).
+ * Anlaşılmayan girişte `null`: sayı tahmin edilmez.
+ */
+export function parseNumberInput(text: string, locale: Locale): number | null {
+  const cleaned = text.replace(/[\s\u00A0\u202F']/g, '');
+  const negative = cleaned.startsWith('-');
+  const body = negative ? cleaned.slice(1) : cleaned;
+  if (!/^\d[\d.,]*$/.test(body)) return null;
+  const decimal = decimalSeparator(locale);
+  const other = decimal === ',' ? '.' : ',';
+  let whole = body;
+  let fraction = '';
+  const at = body.lastIndexOf(decimal);
+  if (at !== -1) {
+    whole = body.slice(0, at);
+    fraction = body.slice(at + 1);
+  } else {
+    const last = body.lastIndexOf(other);
+    const tail = body.slice(last + 1);
+    if (last !== -1 && body.indexOf(other) === last && tail.length !== 3) {
+      whole = body.slice(0, last);
+      fraction = tail;
+    }
+  }
+  const groups = whole.split(/[.,]/);
+  const grouped =
+    groups.length === 1 ||
+    (/^\d{1,3}$/.test(groups[0] ?? '') && groups.slice(1).every((g) => /^\d{3}$/.test(g)));
+  if (!grouped || groups.join('') === '' || !/^\d*$/.test(fraction)) return null;
+  const value = Number(`${groups.join('')}.${fraction || '0'}`);
+  if (!Number.isFinite(value)) return null;
+  return negative ? -value : value;
 }

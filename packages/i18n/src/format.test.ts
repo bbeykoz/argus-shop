@@ -7,7 +7,9 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  formatNumberInput,
   parseAmountInput,
+  parseNumberInput,
 } from './format.js';
 import { createTranslator, MissingTranslationError } from './translate.js';
 
@@ -43,6 +45,41 @@ describe('formatNumber', () => {
   it('dile göre ayırıcı kullanır', () => {
     expect(plain(formatNumber(1234567.5, 'tr'))).toBe('1.234.567,5');
     expect(plain(formatNumber(1234567.5, 'bg'))).toBe('1 234 567,5');
+  });
+
+  it('dört basamaklı sayılar gruplanmaz (yıl 2.019 diye görünmez)', () => {
+    expect(formatNumber(2019, 'tr')).toBe('2019');
+    expect(formatNumber(2019, 'en')).toBe('2019');
+    expect(formatNumber(84500, 'tr')).toBe('84.500');
+  });
+});
+
+describe('sayı alanı', () => {
+  it('forma binlik ayırıcısız, dilin ondalığıyla yazılır', () => {
+    expect(formatNumberInput(84500, 'tr')).toBe('84500');
+    expect(formatNumberInput(1.25, 'tr')).toBe('1,25');
+    expect(formatNumberInput(1.25, 'en')).toBe('1.25');
+  });
+
+  it('dilin ayırıcılarıyla okunur', () => {
+    expect(parseNumberInput('84.500', 'tr')).toBe(84_500);
+    expect(parseNumberInput('1.234.567,5', 'tr')).toBe(1_234_567.5);
+    expect(parseNumberInput('84,5', 'tr')).toBe(84.5);
+    expect(parseNumberInput('84.5', 'tr')).toBe(84.5);
+    expect(parseNumberInput('84 500', 'bg')).toBe(84_500);
+    expect(parseNumberInput('84\u00A0500,25', 'bg')).toBe(84_500.25);
+    expect(parseNumberInput('1,500', 'en')).toBe(1500);
+    expect(parseNumberInput('84.5', 'en')).toBe(84.5);
+    expect(parseNumberInput('2019', 'tr')).toBe(2019);
+    expect(parseNumberInput('-12,5', 'tr')).toBe(-12.5);
+  });
+
+  it('anlaşılmayan giriş tahmin edilmez', () => {
+    expect(parseNumberInput('', 'tr')).toBeNull();
+    expect(parseNumberInput('çok', 'tr')).toBeNull();
+    expect(parseNumberInput('1.23.4', 'tr')).toBeNull();
+    expect(parseNumberInput('12,5,1', 'tr')).toBeNull();
+    expect(parseNumberInput('1,2a', 'tr')).toBeNull();
   });
 });
 

@@ -1,4 +1,5 @@
-import { placeRequired, type ListingType } from '@argus/types';
+import { formatNumberInput, parseNumberInput } from '@argus/i18n';
+import { placeRequired, type ListingType, type Locale } from '@argus/types';
 import type { AttributeType } from './listing-api';
 
 /** Sihirbaz adımları; konum dijital üründe yoktur. */
@@ -54,24 +55,30 @@ export type FormValue = string | readonly string[];
 export function attributeFormValues(
   defs: readonly AttributeShape[],
   values: Readonly<Record<string, unknown>>,
+  locale: Locale,
 ): Record<string, FormValue> {
   const form: Record<string, FormValue> = {};
   for (const def of defs) {
     const value = values[def.key];
     if (value === undefined || value === null) continue;
-    form[def.key] = Array.isArray(value) ? value.map(String) : String(value);
+    form[def.key] = Array.isArray(value)
+      ? value.map(String)
+      : typeof value === 'number'
+        ? formatNumberInput(value, locale)
+        : String(value);
   }
   return form;
 }
 
 /**
  * Form alanları → API'ye gidecek değerler. Boş alanlar gönderilmez (ilanın bütün değerleri
- * birlikte gönderilir: silinen değer böylece kalkar). Sayı ve evet/hayır dönüştürülür;
- * dönüştürülemeyen değer olduğu gibi gider, API alan hatasıyla döner.
+ * birlikte gönderilir: silinen değer böylece kalkar). Sayı (arayüz dilinin ayırıcılarıyla) ve
+ * evet/hayır dönüştürülür; dönüştürülemeyen değer olduğu gibi gider, API alan hatasıyla döner.
  */
 export function attributePayload(
   defs: readonly AttributeShape[],
   form: Readonly<Record<string, FormValue>>,
+  locale: Locale,
 ): Record<string, unknown> {
   const payload: Record<string, unknown> = {};
   for (const def of defs) {
@@ -84,8 +91,7 @@ export function attributePayload(
     const text = (value as string).trim();
     if (text === '') continue;
     if (def.type === 'NUMBER') {
-      const number = Number(text.replace(',', '.'));
-      payload[def.key] = Number.isFinite(number) ? number : text;
+      payload[def.key] = parseNumberInput(text, locale) ?? text;
     } else if (def.type === 'BOOLEAN') {
       payload[def.key] = text === 'true';
     } else {

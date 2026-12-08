@@ -50,7 +50,7 @@ export function DetailsStep({
   const [description, setDescription] = useState(listing?.description ?? '');
   const [originalLocale, setOriginalLocale] = useState<Locale>(listing?.originalLocale ?? locale);
   const [values, setValues] = useState<Record<string, FormValue>>(() =>
-    attributeFormValues(schema.attributes, listing?.values ?? {}),
+    attributeFormValues(schema.attributes, listing?.values ?? {}, locale),
   );
   const [dependent, setDependent] = useState<Record<string, readonly OptionView[]>>({});
   const [local, setLocal] = useState<Record<string, string>>({});
@@ -109,7 +109,7 @@ export function DetailsStep({
       title,
       description,
       originalLocale,
-      attributes: attributePayload(schema.attributes, values),
+      attributes: attributePayload(schema.attributes, values, locale),
     };
     if (context) {
       step.save(() => updateListingAction(context.listingId, fields));

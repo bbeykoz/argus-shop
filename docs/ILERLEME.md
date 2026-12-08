@@ -4,7 +4,7 @@ Claude her fazın sonunda bu dosyayı günceller.
 
 - [x] Faz 0 — Proje iskeleti ve altyapı
 - [x] Faz 1 — Kullanıcı, kimlik ve güven sistemi (Google/Apple girişi proje sahibinin kararıyla en sona)
-- [ ] Faz 2 — Kategori ağacı ve ilan motoru
+- [x] Faz 2 — Kategori ağacı ve ilan motoru
 - [ ] Faz 3 — Arama, filtreleme ve keşif
 - [ ] Faz 4 — Mesajlaşma ve bildirimler
 - [ ] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
@@ -13,7 +13,7 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 2 — Kategori ağacı ve ilan motoru — devam ediyor
+## Faz 2 — Kategori ağacı ve ilan motoru — 08.12.2026
 
 Proje sahibinin kararları (07.12.2026):
 
@@ -49,7 +49,7 @@ Proje sahibinin kararları (07.12.2026):
 | 2c   | Fotoğraflar: tarayıcıdan depoya doğrudan yükleme, en fazla 20, WebP, EXIF/GPS silme, filigran             | Tamam |
 | 2d   | Moderasyon: üç dilde yasaklı kelime, IBAN/telefon tespiti, market bazlı yasaklı ürün, OCR, onay kuyruğu   | Tamam |
 | 2e   | Web: şemadan ilan sihirbazı, SSR detay sayfası (schema.org, OG), favoriler, kayıtlı aramalar, şikâyet     | Tamam |
-| 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      |       |
+| 2f   | Yönetim paneli: kategori/alan düzenleyici, moderasyon kuyruğu; uçtan uca kabul testi                      | Tamam |
 
 ### 2a — yapılanlar
 
@@ -413,10 +413,59 @@ Proje sahibinin kararları (07.12.2026):
 - Yerel compose'ta genel istek sınırı 1200/dk'ya çıkarıldı. Bütün E2E istekleri tek IP'den
   geldiği için 120/dk aşılıyor, `/v1/me` 429 dönüyordu. Üretim varsayılanı değişmedi.
 
+### 2f-2 — yapılanlar (inceleme, şikâyet ve kural ekranları, ADR-0018)
+
+- **İnceleme kuyruğu (MODERATOR):**
+  - süzgeç tümü / işaretli / işaretsiz, imleçle sayfalama;
+  - satırda kapak, kategori, fiyat, durum, son değişiklik ve işaret rozetleri.
+- **İlan ayrıntısı:**
+  - fotoğraflar ve tek tek kaldırma;
+  - açıklama, alanlar, işaretler (kaynak, kod, alıntı, aynı fotoğraflı ilan);
+  - şikâyetler ve iki kapatma seçeneği ("ilan uygun", "işlem yapıldı");
+  - onay ve hazır nedenli ret ("Diğer"de not zorunlu); yayındaki ilan da reddedilebilir;
+  - durum geçmişi (satıcı / personel / sistem); yayındaki ilanın sitedeki bağlantısı.
+- **Şikâyet kuyruğu (MODERATOR):** en çok açık şikâyeti olan önce; neden dağılımı; ayrıntıya
+  bağlantı.
+- **Moderasyon kuralları (ADMIN):** kaydedilmeyen metin denemesi; yeni kural; arama ve süzgeç
+  (kelime, neden, işlem, durum); düzenleme, kapatma, silme.
+- **Sayı alanları dile göre okunuyor** (`parseNumberInput`, `formatNumberInput`). Araç testi
+  iki hata buldu: Türkçede `84.500` km 84,5 olarak kaydediliyordu ve yıl `2.019` görünüyordu.
+  `formatNumber` artık beş basamaktan itibaren grupluyor.
+- **Çeviri:** panelde `moderation`, `reports`, `rules` anahtarları üç dilde;
+  `moderation.flagSources.REPORT` eklendi.
+
+### 2f-2 — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. Prettier temiz.
+- Birim testleri:
+  - web 31 (kapsam satır %98,8);
+  - panel 20 (%99,0);
+  - `@argus/i18n` 39 (%98,0);
+  - API değişmedi (482).
+- Playwright 14/14. Yeni senaryolar:
+  - ADMIN: kural denemesi temiz → "incelemeye al" kuralı → deneme eşleşmeyi gösterir;
+  - satıcı, açıklamasında kelime geçen TR e-pin ilanı verir → "incelemeye gönderildi";
+  - moderatör işaretli kuyrukta ilanı ve kural alıntısını görür; "Diğer" notsuz reddedilemez;
+    onaylanınca ilan yayında;
+  - alıcı ilanı şikâyet eder → şikâyet kuyruğunda → "ilan uygun" ile kapanır, ilan yayında
+    kalır; kural silinir;
+  - MODERATOR menüsünde kurallar ve katalog yok, adresle açılınca "erişim yok";
+  - TR otomobil: marka → model bağımlı seçim, yıl aralık denetimi, km binlik ayırıcıyla,
+    fotoğraf, konum, elden teslim; ilan sayfasında `2019`, `84.500 km`.
+
+### Faz 2 kabul kriterleri
+
+- [x] Yönetim panelinden tanımlanan kategori ve alanlarla ilan formu kod değişmeden oluşuyor
+      (`e2e/admin-catalog.spec.ts`).
+- [x] Üç ilan tipi uçtan uca yayınlanıyor: araç (`listing-wizard.spec.ts`, TR otomobil), kıyafet
+      (`listing-wizard.spec.ts`, TR), e-pin (`listing-page.spec.ts` BG, `admin-moderation.spec.ts`
+      TR).
+- [x] Otomatik moderasyon ve elle onay kuyruğu çalışıyor (`admin-moderation.spec.ts`).
+- [x] Bölüm 6: TR ve BG için kategori çevirileri, market görünürlüğü, BG adres modeli,
+      transliterasyonlu adresler.
+
 ### Açık kalan işler (Faz 2)
 
-- 2f-2: moderasyon ve şikâyet kuyruğu ekranları, moderasyon kuralları ekranı, araç ilanı uçtan
-  uca testi; Faz 2 kapanışı.
 - **Yasaklı listenin hukuki incelemesi** (TR ve BG avukatı). Liste yönetimden değiştirilebilir.
 - HEIC → JPEG dönüşümü mobilde Faz 9'da (web 2e-1'de tamam).
 - `heic-to` (LGPL-3.0) için üçüncü taraf lisansları sayfası yayından önce eklenmeli.
@@ -476,6 +525,10 @@ Proje sahibinin kararları (07.12.2026):
   Değiştirilebilir ama silinemez.
 - **Benzer ilanlarda ve kategori sayfasında kullanıcının kendi ilanının kalbi görünüyor**
   (kart satıcı kimliği taşımıyor). Basınca API reddeder ve kalp geri döner.
+- **Kural alıntısı katlanmış metinden geliyor** (küçük harf, aksansız, rakamlar harfe dönmüş,
+  tekrar eden harf teke inmiş). Moderatör için asıl metinden alıntı daha okunur olur (ADR-0018).
+- **Paneldeki katalog sayı alanları** (`numberField`) binlik ayırıcıyı tanımıyor; böyle bir
+  giriş API'de alan hatası verir, yanlış değer kaydedilmez.
 - **İlanlarım'daki geçiş kuralları web'de tekrar yazıldı** (`lib/listing-actions.ts`: yenileme
   penceresi, hangi durumda hangi düğme). Düzenlenebilir durumlar ortak; API durum makinesi
   değişirse web de güncellenmeli.

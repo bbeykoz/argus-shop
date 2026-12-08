@@ -171,5 +171,132 @@
     "unit": "Unit: {unit}",
     "yesNo": "Yes / No",
     "choices": "Choose ({count, plural, one {# option} other {# options}})"
+  },
+  "moderation": {
+    "title": "Review queue",
+    "body": "Listings waiting for review before publishing. Flagged ones come first.",
+    "filterLabel": "Filter",
+    "filters": {
+      "all": "All",
+      "flagged": "Flagged",
+      "clean": "Not flagged"
+    },
+    "empty": "No listings to review.",
+    "next": "Next page",
+    "updatedAt": "Last change: {date}",
+    "flagCount": "{count, plural, =0 {no flags} one {# flag} other {# flags}}",
+    "flagCodes": {
+      "CONTACT_LINK": "Contact details in photo",
+      "DUPLICATE": "Same photo as another listing",
+      "REPORTS": "Report threshold reached"
+    },
+    "detail": {
+      "back": "Back to queue",
+      "status": "Status",
+      "price": "Price",
+      "noPrice": "No price",
+      "category": "Category",
+      "location": "Location",
+      "seller": "Seller",
+      "trust": "Trust score: {score}",
+      "description": "Description",
+      "attributes": "Details",
+      "photos": "Photos",
+      "noPhotos": "No photos.",
+      "photoFailed": "Processing failed",
+      "photoProcessing": "Processing",
+      "removePhoto": "Remove",
+      "flags": "Flags",
+      "noFlags": "No flags.",
+      "field": "Field: {field}",
+      "related": "Listing with the same photo",
+      "open": "Open",
+      "resolutions": {
+        "APPROVED": "Approved",
+        "REJECTED": "Rejected"
+      },
+      "history": "History",
+      "noHistory": "No entries.",
+      "actors": {
+        "seller": "Seller",
+        "staff": "Staff",
+        "system": "System"
+      },
+      "publicPage": "Open on site"
+    },
+    "decision": {
+      "title": "Decision",
+      "approve": "Approve and publish",
+      "approved": "Listing approved.",
+      "reject": "Reject",
+      "code": "Rejection reason",
+      "note": "Note to seller",
+      "noteHint": "Required for \"Other\". The seller sees this note.",
+      "rejected": "Listing rejected.",
+      "none": "This listing does not need a decision in its current status."
+    }
+  },
+  "reports": {
+    "title": "Reports",
+    "body": "Listings with open reports; the most reported come first.",
+    "empty": "No open reports.",
+    "count": "{count, plural, one {# open report} other {# open reports}}",
+    "lastAt": "Last report: {date}",
+    "next": "Next page",
+    "previous": "Previous page",
+    "review": "Review",
+    "section": "Reports",
+    "none": "No reports for this listing.",
+    "statuses": {
+      "OPEN": "Open",
+      "ACTIONED": "Actioned",
+      "DISMISSED": "Dismissed"
+    },
+    "dismiss": "Listing is fine: close reports",
+    "dismissHint": "The listing stays live; open reports are closed.",
+    "action": "Close as actioned",
+    "actionHint": "Use this if you fixed the listing another way (e.g. removed a photo). Rejecting the listing already closes its reports.",
+    "resolved": "{count, plural, one {# report closed.} other {# reports closed.}}"
+  },
+  "rules": {
+    "title": "Moderation rules",
+    "body": "Words searched in listing text and in text on photos. \"Block\" stops submission; \"Review\" sends the listing to the queue.",
+    "term": "Term",
+    "termHint": "A word or phrase. Matching ignores case and accents.",
+    "locale": "Language",
+    "allLocales": "All languages",
+    "wholeWord": "Whole word only",
+    "action": "Action",
+    "actions": {
+      "BLOCK": "Block",
+      "REVIEW": "Send to review"
+    },
+    "reason": "Reason",
+    "active": "Active",
+    "inactive": "Off",
+    "state": "State",
+    "any": "All",
+    "search": "Search",
+    "filter": "Filter",
+    "empty": "No rules found.",
+    "next": "Next page",
+    "new": "New rule",
+    "create": "Add rule",
+    "created": "Rule added.",
+    "edit": "Edit",
+    "save": "Save",
+    "saved": "Changes saved.",
+    "delete": "Delete",
+    "deleted": "Rule deleted.",
+    "test": {
+      "title": "Try a text",
+      "body": "Runs the rules on a text. The text is not saved.",
+      "text": "Text",
+      "locale": "Text language",
+      "submit": "Try",
+      "clean": "No matches.",
+      "contacts": "Contact details found: {kinds}",
+      "matches": "Matching rules"
+    }
   }
 }

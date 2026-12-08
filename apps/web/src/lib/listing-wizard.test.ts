@@ -56,13 +56,11 @@ describe('sihirbaz adımları', () => {
 
 describe('alan değerleri', () => {
   it('ilandan forma ve formdan API değerlerine', () => {
-    const form = attributeFormValues(defs, {
-      brand: 'renault',
-      km: 120000,
-      damaged: false,
-      colors: ['red', 'blue'],
-      note: null,
-    });
+    const form = attributeFormValues(
+      defs,
+      { brand: 'renault', km: 120000, damaged: false, colors: ['red', 'blue'], note: null },
+      'tr',
+    );
     expect(form).toEqual({
       brand: 'renault',
       km: '120000',
@@ -70,7 +68,7 @@ describe('alan değerleri', () => {
       colors: ['red', 'blue'],
     });
     expect(
-      attributePayload(defs, { ...form, km: ' 12,5 ', note: '  ', model: '', trim: 'x' }),
+      attributePayload(defs, { ...form, km: ' 12,5 ', note: '  ', model: '', trim: 'x' }, 'tr'),
     ).toEqual({
       brand: 'renault',
       km: 12.5,
@@ -79,10 +77,18 @@ describe('alan değerleri', () => {
       trim: 'x',
     });
     // Sayı olmayan metin olduğu gibi gider (API alan hatası döner); boş liste gitmez.
-    expect(attributePayload(defs, { km: 'çok', colors: [], damaged: 'true' })).toEqual({
+    expect(attributePayload(defs, { km: 'çok', colors: [], damaged: 'true' }, 'tr')).toEqual({
       km: 'çok',
       damaged: true,
     });
+    // Binlik ayırıcı arayüz diline göre: Türkçede `84.500` = 84500, İngilizcede 84,5.
+    expect(attributePayload(defs, { km: '84.500' }, 'tr')).toEqual({ km: 84_500 });
+    expect(attributePayload(defs, { km: '84 500' }, 'bg')).toEqual({ km: 84_500 });
+    expect(attributePayload(defs, { km: '84.5' }, 'en')).toEqual({ km: 84.5 });
+    // Ondalıklı değer forma dilin ayırıcısıyla döner, yeniden okununca aynı sayı olur.
+    const decimal = attributeFormValues(defs, { km: 1.234 }, 'tr');
+    expect(decimal).toEqual({ km: '1,234' });
+    expect(attributePayload(defs, decimal, 'tr')).toEqual({ km: 1.234 });
   });
 
   it('eksik zorunlu alanlar ve bağımlı alanların temizlenmesi', () => {
