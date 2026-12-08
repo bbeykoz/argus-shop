@@ -8,6 +8,7 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
 import { ListingMap } from '../../../../components/listing/listing-map';
 import { ListingPreview } from '../../../../components/listing/listing-preview';
+import { ContactSeller } from '../../../../components/messaging/contact-seller';
 import { RecentlyViewedTracker } from '../../../../components/listing/recently-viewed';
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
@@ -184,6 +185,9 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
               <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
                 {config.payments.enabled ? t('safePayOtherMarket') : t('safePaySoon')}
               </p>
+            ) : null}
+            {!isOwner && listing.status === 'ACTIVE' ? (
+              <ContactSeller listingId={listing.id} loginHref={login} />
             ) : null}
             {isOwner ? (
               <Link

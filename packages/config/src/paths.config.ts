@@ -38,6 +38,12 @@ export const LOCALIZED_PATHS = {
     bg: '/publikuvay-obyava/[id]',
     en: '/post-listing/[id]',
   },
+  messages: { tr: '/mesajlar', bg: '/saobshteniya', en: '/messages' },
+  conversation: { tr: '/mesajlar/[id]', bg: '/saobshteniya/[id]', en: '/messages/[id]' },
+  /** Kabul edilen teklifin ödeme sayfası (Güvenli Öde Faz 5'te). */
+  checkout: { tr: '/odeme/[offerId]', bg: '/plashtane/[offerId]', en: '/checkout/[offerId]' },
+  /** Kullanıcı içeriğindeki dış bağlantının uyarı sayfası (ADR-0025). */
+  externalLink: { tr: '/dis-baglanti', bg: '/vanshna-vrazka', en: '/external-link' },
 } as const satisfies Record<string, Record<Locale, `/${string}`>>;
 
 export type LocalizedPage = keyof typeof LOCALIZED_PATHS;

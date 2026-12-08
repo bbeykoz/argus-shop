@@ -16,6 +16,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { normalizeText } from '../listings/listing-rules.js';
 import { ListingsService } from '../listings/listings.service.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
+import { StorageService } from '../storage/storage.service.js';
 import { BlocksService } from './blocks.service.js';
 import {
   conversationNotFound,
@@ -46,6 +47,18 @@ export interface MessageInput {
   readonly offerId?: string | null;
   readonly systemCode?: string | null;
   readonly warnings?: readonly MessageWarning[];
+  /** Mesaj fotoğrafının ortak anahtarı (boyut ve uzantı eklenir). */
+  readonly photoKey?: string | null;
+}
+
+/** Mesaj fotoğrafının gizli dosyaları: `<anahtar>-320.webp`, `<anahtar>-1600.webp`. */
+export const messagePhotoFile = (key: string, size: 320 | 1600) => `${key}-${size}.webp`;
+/** İmzalı fotoğraf adresinin ömrü (saniye). Sayfa yenilenince yenisi üretilir. */
+export const PHOTO_URL_TTL_SECONDS = 15 * 60;
+
+export interface PhotoUrls {
+  readonly thumb: string;
+  readonly full: string;
 }
 
 /** Sohbet bulunduğu marketiyle (kimlik `tr_<uuid>`). */
@@ -75,6 +88,7 @@ export class ConversationsService {
     private readonly blocks: BlocksService,
     private readonly fraud: MessagingFraudService,
     private readonly realtime: RealtimePublisher,
+    private readonly storage: StorageService,
   ) {}
 
   // --- Erişim ---------------------------------------------------------------------------------
@@ -186,17 +200,36 @@ export class ConversationsService {
     return this.messageView(located, { ...message, offer: null });
   }
 
+  /** Fotoğraflı iletilerin süreli, imzalı adresleri (fotoğraflar herkese açık değil). */
+  async photoUrls(rows: readonly { photoKey: string | null }[]): Promise<Map<string, PhotoUrls>> {
+    const keys = [...new Set(rows.flatMap((r) => (r.photoKey ? [r.photoKey] : [])))];
+    const entries = await Promise.all(
+      keys.map(async (key) => {
+        const [thumb, full] = await Promise.all([
+          this.storage.createDownload(messagePhotoFile(key, 320), PHOTO_URL_TTL_SECONDS),
+          this.storage.createDownload(messagePhotoFile(key, 1600), PHOTO_URL_TTL_SECONDS),
+        ]);
+        return [key, { thumb, full }] as const;
+      }),
+    );
+    return new Map(entries);
+  }
+
   /**
    * Yeni iletiyi iki tarafın bütün bağlantılarına duyurur (ADR-0026). İşlem kaydedildikten sonra
    * çağrılır. Görünüm her tarafın kendi bakışıyladır (`fromMe`).
    */
-  publishMessage(located: Pick<Located, 'market' | 'conversation'>, row: MessageRow): void {
+  async publishMessage(
+    located: Pick<Located, 'market' | 'conversation'>,
+    row: MessageRow,
+  ): Promise<void> {
     const conversationId = encodeId(located.market, located.conversation.id);
+    const photos = row.photoKey ? await this.photoUrls([row]) : undefined;
     for (const side of ['SELLER', 'BUYER'] as const) {
       const party = partyOf(located.market, located.conversation, side);
       this.realtime.toUser(encodeId(party.market, party.userId), SERVER_EVENTS.message, {
         conversationId,
-        message: this.messageView({ market: located.market, side }, row),
+        message: this.messageView({ market: located.market, side }, row, photos),
       });
     }
   }
@@ -216,7 +249,7 @@ export class ConversationsService {
       message.id,
       warnings,
     );
-    this.publishMessage(located, { ...message, offer: null });
+    await this.publishMessage(located, { ...message, offer: null });
     return message;
   }
 
@@ -235,6 +268,7 @@ export class ConversationsService {
           offerId: input.offerId ?? null,
           systemCode: input.systemCode ?? null,
           warnings: [...(input.warnings ?? [])],
+          photoKey: input.photoKey ?? null,
         },
       });
       await client.conversation.update({
@@ -319,8 +353,9 @@ export class ConversationsService {
     });
     const page = rows.slice(0, MESSAGES_PAGE);
     const last = page.at(-1);
+    const photos = await this.photoUrls(page);
     return {
-      items: page.map((row) => this.messageView(located, row)),
+      items: page.map((row) => this.messageView(located, row, photos)),
       nextBefore: rows.length > MESSAGES_PAGE && last ? encodeId(located.market, last.id) : null,
     };
   }
@@ -473,7 +508,11 @@ export class ConversationsService {
     );
   }
 
-  messageView(located: Pick<Located, 'market' | 'side'>, row: MessageRow) {
+  messageView(
+    located: Pick<Located, 'market' | 'side'>,
+    row: MessageRow,
+    photos?: ReadonlyMap<string, PhotoUrls>,
+  ) {
     return {
       id: encodeId(located.market, row.id),
       kind: row.kind,
@@ -483,6 +522,7 @@ export class ConversationsService {
       offer: row.offer ? offerView(located, row.offer) : null,
       systemCode: row.systemCode,
       warnings: row.warnings,
+      photo: row.photoKey ? (photos?.get(row.photoKey) ?? null) : null,
       createdAt: row.createdAt.toISOString(),
     };
   }

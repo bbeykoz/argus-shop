@@ -2,7 +2,7 @@ import { parseMarketHosts } from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import { isPlatformUrl, outboundHref, parseOutbound } from './links';
 
-const hosts = parseMarketHosts('argus.com.tr=TR,argus.bg=BG');
+const hosts = [...parseMarketHosts('argus.com.tr=TR,argus.bg=BG').keys()];
 
 describe('parseOutbound', () => {
   it('http/https kabul eder; şemasız yazımı https sayar', () => {
@@ -28,7 +28,7 @@ describe('outboundHref', () => {
       'https://www.argus.bg/bg/x',
     );
     expect(outboundHref('https://pay-argus.com/x?a=1', 'tr', hosts)).toBe(
-      '/tr/external-link?url=https%3A%2F%2Fpay-argus.com%2Fx%3Fa%3D1',
+      '/tr/dis-baglanti?url=https%3A%2F%2Fpay-argus.com%2Fx%3Fa%3D1',
     );
     expect(outboundHref('javascript:alert(1)', 'tr', hosts)).toBeNull();
   });

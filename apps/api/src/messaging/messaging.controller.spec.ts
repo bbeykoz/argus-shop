@@ -2,6 +2,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import type { RequestContext } from '../context/request-context.js';
 import type { BlocksService } from './blocks.service.js';
 import type { ConversationsService } from './conversations.service.js';
+import type { MessagePhotosService } from './message-photos.service.js';
 import type { MessageReportsService } from './message-reports.service.js';
 import {
   BlocksController,
@@ -29,7 +30,12 @@ describe('messaging controllers', () => {
     ]);
     const offers = mock<OffersService>(['make', 'accept', 'reject', 'withdraw', 'checkout']);
     const reports = mock<MessageReportsService>(['report']);
-    const c = new ConversationsController(conversations, offers, reports);
+    const photos = mock<MessagePhotosService>(['createUpload', 'send']);
+    const c = new ConversationsController(conversations, offers, reports, photos);
+    await c.photoUpload(user, 'tr_c', { contentType: 'image/png', size: 10 });
+    expect(photos.createUpload).toHaveBeenCalledWith(user, 'tr_c', 'image/png', 10);
+    await c.photo(user, 'tr_c', { key: 'k' });
+    expect(photos.send).toHaveBeenCalledWith(user, 'tr_c', 'k');
     await c.inbox(user, ctx, 'cur');
     expect(conversations.inbox).toHaveBeenCalledWith(user, 'bg', 'cur');
     await c.inbox(user, ctx, ['x']);

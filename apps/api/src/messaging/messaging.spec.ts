@@ -21,6 +21,7 @@ import {
 import { MessageReportsService } from './message-reports.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
 import type { RealtimePublisher } from '../realtime/realtime.publisher.js';
+import type { StorageService } from '../storage/storage.service.js';
 import { OffersService } from './offers.service.js';
 import { testEnv } from '../test-env.js';
 
@@ -87,6 +88,9 @@ async function setup() {
   const blocks = new BlocksService(databases, users as unknown as UsersService);
   const env = testEnv();
   const realtime = { toUser: vi.fn() };
+  const storage = {
+    createDownload: vi.fn(async (key: string) => `https://s3.test/${key}?sig`),
+  };
   const fraud = new MessagingFraudService(databases, new AuditService(new PiiCrypto(env)), env);
   const conversations = new ConversationsService(
     databases,
@@ -94,6 +98,7 @@ async function setup() {
     blocks,
     fraud,
     realtime as unknown as RealtimePublisher,
+    storage as unknown as StorageService,
   );
   const offers = new OffersService(
     databases,
@@ -102,7 +107,18 @@ async function setup() {
     blocks,
   );
   const reports = new MessageReportsService(databases, conversations);
-  return { dbs, users, blocks, conversations, offers, reports, fraud, realtime };
+  return {
+    dbs,
+    users,
+    blocks,
+    conversations,
+    offers,
+    reports,
+    fraud,
+    realtime,
+    storage,
+    databases,
+  };
 }
 
 type Setup = Awaited<ReturnType<typeof setup>>;

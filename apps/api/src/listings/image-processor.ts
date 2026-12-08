@@ -83,18 +83,7 @@ async function dHash(image: Sharp): Promise<string> {
  * (EXIF, GPS, ICC, XMP) atar, üç WebP boyutu üretir; 800 ve 1600'e filigran ekler.
  */
 export async function processImage(input: Uint8Array): Promise<ProcessedImage> {
-  const source = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
-  // Yalnızca başlık okunur (pikseller çözülmez); sınır denetimi aşağıda.
-  const meta = await sharp(input, { limitInputPixels: false })
-    .metadata()
-    .catch(() => {
-      throw new ImageRejected('unreadable');
-    });
-  const format = meta.format as string | undefined;
-  const pixels = (meta.width ?? 0) * (meta.height ?? 0);
-  if (!format || !INPUT_FORMATS.has(format)) throw new ImageRejected('unsupported_format');
-  if (pixels > MAX_INPUT_PIXELS) throw new ImageRejected('too_many_pixels');
-
+  const source = await openImage(input);
   try {
     // Yön EXIF'e göre düzeltilir; çıktıya hiçbir meta veri yazılmaz (sharp varsayılanı).
     const upright = sharp(await source.rotate().toBuffer());
@@ -117,4 +106,53 @@ export async function processImage(input: Uint8Array): Promise<ProcessedImage> {
     if (error instanceof ImageRejected) throw error;
     throw new ImageRejected('unreadable');
   }
+}
+
+/** Mesaj fotoğrafı boyutları: sohbet küçük resmi ve tam boy (filigransız, gizli). */
+export const MESSAGE_PHOTO_SIZES = [320, 1600] as const;
+export type MessagePhotoSize = (typeof MESSAGE_PHOTO_SIZES)[number];
+
+export interface ProcessedMessageImage {
+  readonly width: number;
+  readonly height: number;
+  readonly variants: readonly { size: MessagePhotoSize; body: Uint8Array }[];
+}
+
+/**
+ * Mesaj fotoğrafı (Faz 4d): ilan fotoğrafıyla aynı denetim ve meta veri temizliği (konum
+ * bilgisi karşı tarafa gitmez); filigran yok, yalnızca iki boyut.
+ */
+export async function processMessageImage(input: Uint8Array): Promise<ProcessedMessageImage> {
+  const source = await openImage(input);
+  try {
+    const upright = sharp(await source.rotate().toBuffer());
+    const { width = 0, height = 0 } = await upright.metadata();
+    const variants: { size: MessagePhotoSize; body: Uint8Array }[] = [];
+    for (const size of MESSAGE_PHOTO_SIZES) {
+      const body = await upright
+        .clone()
+        .resize(size, size, { fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: WEBP_QUALITY })
+        .toBuffer();
+      variants.push({ size, body });
+    }
+    return { width, height, variants };
+  } catch (error) {
+    if (error instanceof ImageRejected) throw error;
+    throw new ImageRejected('unreadable');
+  }
+}
+
+/** Biçim ve piksel sınırını yalnızca başlıktan denetler (pikseller çözülmeden). */
+async function openImage(input: Uint8Array): Promise<Sharp> {
+  const meta = await sharp(input, { limitInputPixels: false })
+    .metadata()
+    .catch(() => {
+      throw new ImageRejected('unreadable');
+    });
+  const format = meta.format as string | undefined;
+  const pixels = (meta.width ?? 0) * (meta.height ?? 0);
+  if (!format || !INPUT_FORMATS.has(format)) throw new ImageRejected('unsupported_format');
+  if (pixels > MAX_INPUT_PIXELS) throw new ImageRejected('too_many_pixels');
+  return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
 }
