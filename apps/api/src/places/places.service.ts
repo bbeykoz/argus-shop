@@ -119,6 +119,11 @@ export class PlacesService {
     return names;
   }
 
+  /** Bütün birimler, ham kayıtlar (aramada yer adı eşleştirme). */
+  async list(market: Market): Promise<PlaceRow[]> {
+    return [...(await this.all(market)).values()];
+  }
+
   /** Birim ve üstleri, kökten yaprağa ham kayıtlar (arama dizini: kimlikler, iki yazım, merkez). */
   async lineage(market: Market, id: string): Promise<PlaceRow[]> {
     const rows = await this.all(market);

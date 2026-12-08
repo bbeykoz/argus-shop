@@ -1,0 +1,166 @@
+import { z } from 'zod';
+
+/** Sıralamalar. `nearest` konum ister; `attr:<anahtar>:asc|desc` kategorinin sayı alanına göre. */
+export const SEARCH_SORTS = ['recommended', 'newest', 'priceAsc', 'priceDesc', 'nearest'] as const;
+export type SearchSort =
+  | (typeof SEARCH_SORTS)[number]
+  | { readonly attribute: string; readonly direction: 'asc' | 'desc' };
+
+export const SINCE_WINDOWS = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30 } as const;
+export const PAGE_SIZE_DEFAULT = 24;
+export const PAGE_SIZE_MAX = 48;
+/** Sayfa numarasıyla en fazla bu kadar sayfa (daha derini imleçle); dizin penceresi 10 000. */
+export const PAGE_MAX = 200;
+
+const ATTR_SORT = /^attr:([a-zA-Z][a-zA-Z0-9_]{0,49}):(asc|desc)$/;
+const ATTR_PARAM = /^a\.([a-zA-Z][a-zA-Z0-9_]{0,49})(?:\.(min|max))?$/;
+
+const amount = z.coerce.number().int().min(0).refine(Number.isSafeInteger);
+const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
+
+/** Kategori alanı süzgeci: seçimli alanlarda değerler, sayıda aralık, evet/hayırda tek değer. */
+export interface AttributeFilter {
+  values?: string[];
+  min?: number;
+  max?: number;
+}
+
+/**
+ * Sorgu dizesi: `?q=&category=&place=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
+ * &business=true&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
+ * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
+ */
+export const searchQuerySchema = z
+  .object({
+    q: z.string().trim().max(200).optional(),
+    category: z.uuid().optional(),
+    place: z.uuid().optional(),
+    near: z
+      .string()
+      .regex(/^-?\d{1,3}(\.\d+)?,-?\d{1,3}(\.\d+)?$/)
+      .transform((v) => {
+        const [lat, lng] = v.split(',').map(Number) as [number, number];
+        return { lat, lng };
+      })
+      .refine((p) => Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180, 'argus.invalidLocation')
+      .optional(),
+    radiusKm: z.coerce.number().int().min(1).max(500).optional(),
+    priceMin: amount.optional(),
+    priceMax: amount.optional(),
+    safePay: flag.optional(),
+    business: flag.optional(),
+    photos: flag.optional(),
+    since: z.enum(Object.keys(SINCE_WINDOWS) as [keyof typeof SINCE_WINDOWS]).optional(),
+    sort: z
+      .union([z.enum(SEARCH_SORTS), z.string().regex(ATTR_SORT)])
+      .transform((v): SearchSort => {
+        const match = ATTR_SORT.exec(v);
+        return match
+          ? { attribute: match[1]!, direction: match[2] as 'asc' | 'desc' }
+          : (v as SearchSort);
+      })
+      .optional(),
+    page: z.coerce.number().int().min(1).max(PAGE_MAX).optional(),
+    size: z.coerce.number().int().min(1).max(PAGE_SIZE_MAX).optional(),
+    cursor: z
+      .string()
+      .regex(/^[\w-]{1,500}$/)
+      .optional(),
+    /** `false`: sorgudaki yer adı süzgece çevrilmez (kullanıcı yorumu kaldırdı). */
+    interpret: flag.optional(),
+  })
+  .catchall(z.string().max(500))
+  .superRefine((value, ctx) => {
+    for (const key of Object.keys(value)) {
+      if (key in searchQueryKeys) continue;
+      if (!ATTR_PARAM.test(key))
+        ctx.addIssue({ code: 'custom', path: [key], message: 'argus.unknownParameter' });
+    }
+    if (value.sort === 'nearest' && !value.near && !value.place) {
+      ctx.addIssue({ code: 'custom', path: ['sort'], message: 'argus.locationRequired' });
+    }
+    if (value.radiusKm !== undefined && !value.near) {
+      ctx.addIssue({ code: 'custom', path: ['radiusKm'], message: 'argus.locationRequired' });
+    }
+    if (
+      value.priceMin !== undefined &&
+      value.priceMax !== undefined &&
+      value.priceMin > value.priceMax
+    ) {
+      ctx.addIssue({ code: 'custom', path: ['priceMin'], message: 'argus.invalidRange' });
+    }
+  })
+  .transform((value) => {
+    const attributes: Record<string, AttributeFilter> = {};
+    const rest: Record<string, unknown> = {};
+    for (const [key, raw] of Object.entries(value)) {
+      const match = ATTR_PARAM.exec(key);
+      if (!match || key in searchQueryKeys) {
+        rest[key] = raw;
+        continue;
+      }
+      const [, name, bound] = match as unknown as [string, string, 'min' | 'max' | undefined];
+      const filter = (attributes[name] ??= {});
+      if (bound) {
+        const number = Number(String(raw).replace(',', '.'));
+        if (Number.isFinite(number)) filter[bound] = number;
+      } else {
+        const values = String(raw)
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean)
+          .slice(0, 50);
+        if (values.length > 0) filter.values = values;
+      }
+    }
+    return { ...(rest as SearchParamsBase), attributes };
+  });
+
+/** Bilinen parametre adları (kategori alanları `a.` önekiyle ayrılır). */
+const searchQueryKeys: Record<string, true> = Object.fromEntries(
+  [
+    'q',
+    'category',
+    'place',
+    'near',
+    'radiusKm',
+    'priceMin',
+    'priceMax',
+    'safePay',
+    'business',
+    'photos',
+    'since',
+    'sort',
+    'page',
+    'size',
+    'cursor',
+    'interpret',
+  ].map((k) => [k, true]),
+);
+
+interface SearchParamsBase {
+  readonly q?: string;
+  readonly category?: string;
+  readonly place?: string;
+  readonly near?: { readonly lat: number; readonly lng: number };
+  readonly radiusKm?: number;
+  readonly priceMin?: number;
+  readonly priceMax?: number;
+  readonly safePay?: boolean;
+  readonly business?: boolean;
+  readonly photos?: boolean;
+  readonly since?: keyof typeof SINCE_WINDOWS;
+  readonly sort?: SearchSort;
+  readonly page?: number;
+  readonly size?: number;
+  readonly cursor?: string;
+  readonly interpret?: boolean;
+}
+
+export type SearchParams = SearchParamsBase & {
+  readonly attributes: Readonly<Record<string, AttributeFilter>>;
+};
+
+export const suggestQuerySchema = z.strictObject({
+  q: z.string().trim().min(1).max(100),
+});

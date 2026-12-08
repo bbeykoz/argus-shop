@@ -1,0 +1,283 @@
+import type { estypes } from '@elastic/elasticsearch';
+import { HttpStatus } from '@nestjs/common';
+import { rejection } from '../../test/kyc-helpers.js';
+import type { CatalogService, FacetSchema } from '../catalog/catalog.service.js';
+import type { PlacesService, PlaceRow } from '../places/places.service.js';
+import type { StorageService } from '../storage/storage.service.js';
+import type { SearchIndexService } from './search-index.service.js';
+import { encodeCursor } from './search-query.js';
+import { searchQuerySchema } from './search.schemas.js';
+import { SearchService } from './search.service.js';
+
+const CAT = '0b6c2a5e-3f1d-4c3b-9a7e-1f2d3c4b5a69';
+const PLACE = '1b6c2a5e-3f1d-4c3b-9a7e-1f2d3c4b5a69';
+
+const row = (id: string, name: string, parentId: string | null = null): PlaceRow => ({
+  id,
+  code: id,
+  parentId,
+  level: parentId ? 2 : 1,
+  name,
+  nameLatin: name,
+  lat: 41,
+  lng: 29,
+});
+const PLACES = [row('ist', 'İstanbul'), row('kad', 'Kadıköy', 'ist'), row(PLACE, 'Rize')];
+
+const source = (id: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  title: `Renault Clio ${id}`,
+  priceMinor: 50_000_000,
+  currency: 'TRY',
+  coverKey: 'public/listings/x/p1',
+  placeId: 'kad',
+  safePayment: true,
+  publishedAt: '2026-12-01T00:00:00.000Z',
+  categoryId: CAT,
+  ...extra,
+});
+
+function setup() {
+  const search = vi.fn(async (request: estypes.SearchRequest) => {
+    if (request.query && 'match_bool_prefix' in request.query) {
+      return {
+        hits: {
+          hits: [
+            { _source: { title: 'Renault Clio' } },
+            { _source: { title: 'renault  clio ' } },
+            { _source: { title: 'Renault Megane' } },
+          ],
+        },
+      };
+    }
+    return {
+      hits: {
+        total: { value: 2, relation: 'eq' },
+        hits: [
+          { _source: source('a'), sort: [1, 'a'] },
+          {
+            _source: source('b', { priceMinor: null, coverKey: null, placeId: null }),
+            sort: [1, 'b'],
+          },
+        ],
+      },
+      aggregations: {
+        price: { stats: { min: 1, max: 9 } },
+        cat: {
+          terms: {
+            buckets: [
+              { key: 'c1', doc_count: 2 },
+              { key: 'c2', doc_count: 0 },
+            ],
+          },
+        },
+        a_brand: {
+          inner: {
+            buckets: [
+              { key: 'renault', doc_count: 2 },
+              { key: 'ghost', doc_count: 1 },
+            ],
+          },
+        },
+        a_km: { inner: { min: 10, max: 20 } },
+      },
+    };
+  });
+  const index = {
+    client: { search },
+    alias: (market: string) => `argus-listings-${market.toLowerCase()}`,
+  } as unknown as SearchIndexService;
+  const facets: FacetSchema = {
+    attributes: [
+      { key: 'brand', type: 'SELECT', name: 'Marka', unit: null, dependsOn: null },
+      { key: 'km', type: 'NUMBER', name: 'KM', unit: 'km', dependsOn: null },
+      { key: 'color', type: 'SELECT', name: 'Renk', unit: null, dependsOn: null },
+    ],
+    labels: vi.fn(async () => new Map([['brand', new Map([['renault', 'Renault']])]])),
+  };
+  const catalog = {
+    facetSchema: vi.fn(async () => facets),
+    children: vi.fn(async () => [
+      { id: 'c1', name: 'Otomobil', slug: 'otomobil' },
+      { id: 'c2', name: 'Motosiklet', slug: 'motosiklet' },
+    ]),
+    tree: vi.fn(async () => [
+      {
+        id: 'v',
+        name: 'Vasıta',
+        slug: 'vasita',
+        children: [
+          { id: 'c1', name: 'Otomobil', slug: 'otomobil', children: [] },
+          { id: 'c3', name: 'Klasik Otomobil', slug: 'klasik-otomobil', children: [] },
+        ],
+      },
+      { id: 'e', name: 'Emlak', slug: 'emlak', children: [] },
+    ]),
+  } as unknown as CatalogService;
+  const byId = new Map(PLACES.map((p) => [p.id, p]));
+  const places = {
+    list: vi.fn(async () => PLACES),
+    find: async (_: string, id: string) => byId.get(id),
+    coordinates: async (_: string, id: string) => (byId.has(id) ? { lat: 41, lng: 29 } : null),
+    shortName: async (_: string, __: string, id: string) =>
+      id === 'kad' ? ['Kadıköy', 'İstanbul'] : [byId.get(id)?.name ?? '?'],
+  } as unknown as PlacesService;
+  const storage = { publicUrl: (key: string) => `https://cdn/${key}` } as StorageService;
+  const service = new SearchService(index, catalog, places, storage);
+  const last = () => search.mock.calls.at(-1)![0];
+  return { service, search, last, catalog, places, facets };
+}
+
+const params = (query: Record<string, string>) => searchQuerySchema.parse(query);
+
+describe('SearchService.search', () => {
+  it('yer adını süzgece çevirir; kartlar, süzgeç sayımları ve etiketler', async () => {
+    const { service, last, facets } = setup();
+    const result = await service.search(
+      'TR',
+      'tr',
+      params({ q: 'istanbul kadıköy clio', category: CAT, size: '2' }),
+    );
+    const request = last();
+    expect(request.index).toBe('argus-listings-tr');
+    const text = JSON.stringify(request.query);
+    expect(text).toContain('{"term":{"placePath":"kad"}}');
+    expect(text).toContain('"query":"clio"');
+    expect(result.interpreted).toEqual({
+      placeId: 'kad',
+      text: 'clio',
+      place: ['Kadıköy', 'İstanbul'],
+    });
+    expect(result.total).toEqual({ value: 2, exact: true });
+    expect(result.page).toBe(1);
+    expect(result.nextCursor).toBeNull();
+    expect(result.items).toEqual([
+      {
+        id: 'a',
+        slug: 'renault-clio-a',
+        title: 'Renault Clio a',
+        status: 'ACTIVE',
+        price: { amountMinor: 50_000_000, currency: 'TRY' },
+        cover: 'https://cdn/public/listings/x/p1-320.webp',
+        place: ['Kadıköy', 'İstanbul'],
+        safePayment: true,
+        publishedAt: '2026-12-01T00:00:00.000Z',
+      },
+      expect.objectContaining({ id: 'b', price: null, cover: null, place: [] }),
+    ]);
+    expect(facets.labels).toHaveBeenCalledWith(new Map([['brand', ['renault', 'ghost']]]));
+    expect(result.facets).toEqual({
+      categories: [{ id: 'c1', name: 'Otomobil', slug: 'otomobil', count: 2 }],
+      price: { min: 1, max: 9 },
+      attributes: [
+        {
+          key: 'brand',
+          type: 'SELECT',
+          name: 'Marka',
+          unit: null,
+          dependsOn: null,
+          buckets: [
+            { value: 'renault', label: 'Renault', count: 2 },
+            { value: 'ghost', label: null, count: 1 },
+          ],
+        },
+        { key: 'km', type: 'NUMBER', name: 'KM', unit: 'km', dependsOn: null, min: 10, max: 20 },
+      ],
+    });
+  });
+
+  it('yorum kapalıyken, açık yer veya konum verilince yer adı metinde kalır', async () => {
+    const { service, last, places } = setup();
+    for (const query of <Record<string, string>[]>[
+      { q: 'istanbul clio', interpret: 'false' },
+      { q: 'istanbul clio', place: PLACE },
+      { q: 'istanbul clio', near: '41,29' },
+    ]) {
+      const result = await service.search('TR', 'tr', params(query));
+      expect(result.interpreted).toBeNull();
+      expect(JSON.stringify(last().query)).toContain('"query":"istanbul clio"');
+    }
+    // Yer listesi bir kez okunur (önbellek).
+    await service.search('TR', 'tr', params({ q: 'istanbul' }));
+    await service.search('TR', 'tr', params({ q: 'rize' }));
+    expect(places.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('yalnızca yer adı: metin araması yok, en yeni sırası', async () => {
+    const { service, last, catalog } = setup();
+    const result = await service.search('TR', 'tr', params({ q: 'İstanbul' }));
+    expect(result.interpreted).toEqual({ placeId: 'ist', text: '', place: ['İstanbul'] });
+    expect(last().sort).toEqual([{ publishedAt: 'desc' }, { id: 'asc' }]);
+    expect(JSON.stringify(last().query)).not.toContain('multi_match');
+    // Kategorisiz: kök kategoriler sayılır, alan süzgeci yok.
+    expect(catalog.facetSchema).not.toHaveBeenCalled();
+    expect(catalog.children).toHaveBeenCalledWith('TR', 'tr', null);
+    expect(result.facets.attributes).toEqual([]);
+  });
+
+  it('yakınlık sırası seçilen yerin merkezini kullanır', async () => {
+    const { service, last } = setup();
+    await service.search('TR', 'tr', params({ place: PLACE, sort: 'nearest' }));
+    expect(last().sort).toEqual([
+      { _geo_distance: { location: { lat: 41, lon: 29 }, order: 'asc', unit: 'km' } },
+      { id: 'asc' },
+    ]);
+  });
+
+  it('imleçle sayfa numarası yok; tam sayfada sonraki imleç', async () => {
+    const { service } = setup();
+    const cursor = encodeCursor('newest', [1, 'x']);
+    const result = await service.search('TR', 'tr', params({ cursor, size: '2', page: '1' }));
+    expect(result.page).toBeNull();
+    // İki sonuç, toplam iki: imleçle gelinen sayfada `from` 0 olduğu için devamı varsayılmaz.
+    expect(result.nextCursor).toBeNull();
+  });
+
+  it('hatalar: bilinmeyen yer 404, geçersiz imleç 400, arama motoru 503', async () => {
+    const { service, search } = setup();
+    const missing = await rejection(
+      service.search('TR', 'tr', params({ place: '2b6c2a5e-3f1d-4c3b-9a7e-1f2d3c4b5a69' })),
+    );
+    expect(missing).toMatchObject({ key: 'listing.errors.placeNotFound' });
+    expect(missing.getStatus()).toBe(HttpStatus.NOT_FOUND);
+
+    const cursor = await rejection(
+      service.search('TR', 'tr', params({ sort: 'priceAsc', cursor: encodeCursor('newest', [1]) })),
+    );
+    expect(cursor.getStatus()).toBe(HttpStatus.BAD_REQUEST);
+    expect(cursor.details.fields).toEqual([{ field: 'cursor', code: 'invalidCursor' }]);
+
+    search.mockRejectedValueOnce(new Error('connect ECONNREFUSED'));
+    const down = await rejection(service.search('TR', 'tr', params({})));
+    expect(down).toMatchObject({ key: 'common.errors.unavailable' });
+    expect(down.getStatus()).toBe(HttpStatus.SERVICE_UNAVAILABLE);
+  });
+});
+
+describe('SearchService.suggest', () => {
+  it('kategori adları (kelime başı, yazım farkı önemsiz) ve tekilleşmiş başlıklar', async () => {
+    const { service, last, catalog } = setup();
+    const result = await service.suggest('TR', 'tr', 'otom');
+    expect(result.categories).toEqual([
+      { id: 'c1', name: 'Otomobil', slug: 'otomobil', parents: ['Vasıta'] },
+      { id: 'c3', name: 'Klasik Otomobil', slug: 'klasik-otomobil', parents: ['Vasıta'] },
+    ]);
+    expect(result.queries).toEqual(['Renault Clio', 'Renault Megane']);
+    expect(last().query).toEqual({
+      match_bool_prefix: { title: { query: 'otom', analyzer: 'fold', operator: 'and' } },
+    });
+    expect((await service.suggest('TR', 'tr', 'VASITA')).categories).toHaveLength(1);
+    expect((await service.suggest('TR', 'tr', '—')).categories).toEqual([]);
+    // Kategori listesi önbellekte.
+    expect(catalog.tree).toHaveBeenCalledTimes(1);
+  });
+
+  it('arama motoru erişilemezse yalnızca kategoriler', async () => {
+    const { service, search } = setup();
+    search.mockRejectedValueOnce(new Error('down'));
+    await expect(service.suggest('TR', 'tr', 'emlak')).resolves.toEqual({
+      categories: [{ id: 'e', name: 'Emlak', slug: 'emlak', parents: [] }],
+      queries: [],
+    });
+  });
+});

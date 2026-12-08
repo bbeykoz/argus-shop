@@ -56,6 +56,24 @@ export interface PublicAttribute {
   readonly options: readonly { readonly value: string; readonly label: string }[];
 }
 
+/** Arama ekranında süzgeci olan alan (ADR-0020). */
+export interface FacetAttributeView {
+  readonly key: string;
+  readonly type: AttributeDef['type'];
+  readonly name: string;
+  readonly unit: string | null;
+  readonly dependsOn: string | null;
+}
+
+export interface FacetSchema {
+  readonly attributes: readonly FacetAttributeView[];
+  /** Sayımda dönen seçenek değerlerinin etiketleri: alan → değer → etiket. */
+  labels(wanted: ReadonlyMap<string, readonly string[]>): Promise<Map<string, Map<string, string>>>;
+}
+
+/** Süzgeci ve sayımı olan alan tipleri. */
+const FACET_TYPES: readonly string[] = ['SELECT', 'MULTISELECT', 'BOOLEAN', 'NUMBER'];
+
 /** Bir kategoride geçerli şema: doğrulama ve form için (ADR-0011). */
 export interface EffectiveSchema {
   readonly categoryId: string;
@@ -392,5 +410,71 @@ export class CatalogService {
       value: o.value,
       label: pick(text, o.id, 'name', locales, o.value) ?? o.value,
     }));
+  }
+
+  /** Kategorinin alt kategorileri (yoksa kök kategoriler): ad ve adres parçası, ağaç sırasıyla. */
+  async children(market: Market, locale: Locale, parentId: string | null) {
+    const rows = (await this.visible(market)).filter((r) => r.parentId === parentId);
+    const ids = rows.map((r) => r.id);
+    const locales = this.fallbacks(market, locale);
+    const [names, slugs] = await Promise.all([
+      loadTranslations(this.databases.db(market), 'CATEGORY', ids, locales),
+      this.slugs(market, ids, locale),
+    ]);
+    return rows.map((r) => ({
+      id: r.id,
+      name: pick(names, r.id, 'name', locales, r.key) ?? r.key,
+      slug: slugs.get(r.id) ?? r.id,
+    }));
+  }
+
+  /** Arama süzgeçleri: kategorinin süzülebilir alanları ve sayım değerlerinin etiketleri. */
+  async facetSchema(market: Market, locale: Locale, categoryId: string): Promise<FacetSchema> {
+    const schema = await this.effectiveSchema(market, categoryId);
+    const locales = this.fallbacks(market, locale);
+    const db = this.databases.db(market);
+    const filterable = schema.attributes.filter(
+      (a) => a.filterable && FACET_TYPES.includes(a.type),
+    );
+    const text = await loadTranslations(
+      db,
+      'ATTRIBUTE',
+      filterable.map((a) => a.id),
+      locales,
+    );
+    return {
+      attributes: filterable.map((a) => ({
+        key: a.key,
+        type: a.type,
+        name: pick(text, a.id, 'name', locales, a.key) ?? a.key,
+        unit: pick(text, a.id, 'unit', locales),
+        dependsOn: a.dependsOn,
+      })),
+      labels: async (wanted) => {
+        const picked: { key: string; option: OptionRef }[] = [];
+        for (const a of filterable) {
+          const values = new Set(wanted.get(a.key) ?? []);
+          for (const option of schema.options.get(a.id) ?? []) {
+            if (values.has(option.value)) picked.push({ key: a.key, option });
+          }
+        }
+        const names = await loadTranslations(
+          db,
+          'OPTION',
+          picked.map((p) => p.option.id),
+          locales,
+        );
+        const result = new Map<string, Map<string, string>>();
+        for (const { key, option } of picked) {
+          const byValue = result.get(key) ?? new Map<string, string>();
+          byValue.set(
+            option.value,
+            pick(names, option.id, 'name', locales, option.value) ?? option.value,
+          );
+          result.set(key, byValue);
+        }
+        return result;
+      },
+    };
   }
 }

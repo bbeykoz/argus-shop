@@ -1,0 +1,27 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import type { z } from 'zod';
+import { Public } from '../auth/decorators.js';
+import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import { Ctx, type RequestContext } from '../context/request-context.js';
+import { searchQuerySchema, suggestQuerySchema, type SearchParams } from './search.schemas.js';
+import { SearchService } from './search.service.js';
+
+/** Herkese açık arama: bulunulan marketin yayındaki ilanları (ADR-0020). */
+@Public()
+@Controller('v1/search')
+export class SearchController {
+  constructor(private readonly search: SearchService) {}
+
+  @Get()
+  find(@Ctx() ctx: RequestContext, @Query(new ZodBodyPipe(searchQuerySchema)) query: SearchParams) {
+    return this.search.search(ctx.market, ctx.locale, query);
+  }
+
+  @Get('suggest')
+  suggest(
+    @Ctx() ctx: RequestContext,
+    @Query(new ZodBodyPipe(suggestQuerySchema)) query: z.output<typeof suggestQuerySchema>,
+  ) {
+    return this.search.suggest(ctx.market, ctx.locale, query.q);
+  }
+}

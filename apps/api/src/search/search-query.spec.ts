@@ -1,0 +1,291 @@
+import type { estypes } from '@elastic/elasticsearch';
+import {
+  buildSearchQuery,
+  decodeCursor,
+  encodeCursor,
+  InvalidCursorError,
+  readSearchResponse,
+  type CardSource,
+  type QueryPlan,
+} from './search-query.js';
+import { searchQuerySchema } from './search.schemas.js';
+
+const CAT = '0b6c2a5e-3f1d-4c3b-9a7e-1f2d3c4b5a69';
+const plan = (query: Record<string, string>, extra: Partial<QueryPlan> = {}): QueryPlan => {
+  const params = searchQuerySchema.parse(query);
+  return {
+    params,
+    text: params.q ?? null,
+    placeId: params.place ?? null,
+    origin: params.near ?? null,
+    attributes: [],
+    childCategories: [],
+    ...extra,
+  };
+};
+const ATTRS: QueryPlan['attributes'] = [
+  { key: 'brand', type: 'SELECT' },
+  { key: 'km', type: 'NUMBER' },
+  { key: 'damageRecord', type: 'BOOLEAN' },
+  { key: 'extras', type: 'MULTISELECT' },
+  { key: 'firstReg', type: 'DATE' },
+];
+
+describe('buildSearchQuery', () => {
+  it('metinsiz: en yeni sırası, puanlama yok, ilk sayfa', () => {
+    const built = buildSearchQuery(plan({}));
+    expect(built).toMatchObject({ from: 0, size: 24, sortKey: 'newest' });
+    expect(built.request.query).toEqual({ bool: { filter: [] } });
+    expect(built.request.sort).toEqual([{ publishedAt: 'desc' }, { id: 'asc' }]);
+    expect(built.request.post_filter).toBeUndefined();
+    expect(built.request.track_total_hits).toBe(10_000);
+    expect(Object.keys(built.request.aggs!)).toEqual(['price']);
+  });
+
+  it('metinli: önerilen sıra, yenilik ve fotoğraf puanı, yazım toleransı', () => {
+    const built = buildSearchQuery(plan({ q: 'clio' }));
+    expect(built.sortKey).toBe('recommended');
+    const score = (built.request.query as { function_score: estypes.QueryDslFunctionScoreQuery })
+      .function_score;
+    expect(score).toMatchObject({ score_mode: 'sum', boost_mode: 'multiply' });
+    expect(score.functions).toHaveLength(3);
+    const text = JSON.stringify(score.query);
+    expect(text).toContain('"type":"cross_fields"');
+    expect(text).toContain('"fuzziness":"AUTO"');
+    expect(built.request.sort).toEqual([
+      { _score: { order: 'desc' } },
+      { publishedAt: 'desc' },
+      { id: 'asc' },
+    ]);
+  });
+
+  it('süzgeçler: kategori, yer, yarıçap, anahtarlar, tarih', () => {
+    const built = buildSearchQuery(
+      plan(
+        {
+          category: CAT,
+          near: '41,29',
+          radiusKm: '10',
+          safePay: 'true',
+          business: 'false',
+          photos: 'true',
+          since: '24h',
+        },
+        { placeId: 'p1' },
+      ),
+    );
+    expect((built.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([
+      { term: { categoryPath: CAT } },
+      { term: { placePath: 'p1' } },
+      { geo_distance: { distance: '10km', location: { lat: 41, lon: 29 } } },
+      { term: { safePayment: true } },
+      { term: { sellerBusiness: false } },
+      { range: { photoCount: { gte: 1 } } },
+      { range: { publishedAt: { gte: 'now-24h/m' } } },
+    ]);
+    // `safePay=false` ve `photos=false` süzgeç değildir.
+    const off = buildSearchQuery(plan({ safePay: 'false', photos: 'false' }));
+    expect((off.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([]);
+  });
+
+  it('alan süzgeçleri sonuçlara uygulanır; her sayım kendi süzgeci hariç', () => {
+    const built = buildSearchQuery(
+      plan(
+        {
+          category: CAT,
+          priceMax: '500',
+          'a.brand': 'bmw,audi',
+          'a.km.min': '1000',
+          'a.damageRecord': 'false',
+          'a.extras': 'abs',
+          'a.firstReg.min': '2020',
+          'a.unknown': 'x',
+          'a.km': 'ignored',
+        },
+        { attributes: ATTRS, childCategories: ['c1', 'c2'] },
+      ),
+    );
+    const brand = { terms: { 'attrs.k_brand': ['bmw', 'audi'] } };
+    const km = { range: { 'attrs.n_km': { gte: 1000 } } };
+    const damage = { term: { 'attrs.b_damageRecord': false } };
+    const extras = { terms: { 'attrs.k_extras': ['abs'] } };
+    const price = { range: { priceMinor: { lte: 500 } } };
+    expect(built.request.post_filter).toEqual({
+      bool: { filter: [price, brand, km, damage, extras] },
+    });
+    const aggs = built.request.aggs!;
+    expect(Object.keys(aggs)).toEqual([
+      'price',
+      'cat',
+      'a_brand',
+      'a_km',
+      'a_damageRecord',
+      'a_extras',
+    ]);
+    expect(aggs.price!.filter).toEqual({ bool: { filter: [brand, km, damage, extras] } });
+    expect(aggs.a_brand!.filter).toEqual({ bool: { filter: [price, km, damage, extras] } });
+    expect(aggs.a_brand!.aggs).toEqual({
+      inner: { terms: { field: 'attrs.k_brand', size: 100 } },
+    });
+    expect(aggs.a_km!.aggs).toEqual({ inner: { stats: { field: 'attrs.n_km' } } });
+    expect(aggs.cat).toEqual({
+      filter: { bool: { filter: [price, brand, km, damage, extras] } },
+      aggs: {
+        terms: { terms: { field: 'categoryPath', include: ['c1', 'c2'], size: 2 } },
+      },
+    });
+  });
+
+  it('kategorisiz alan süzgeci ve geçersiz evet/hayır yok sayılır', () => {
+    expect(buildSearchQuery(plan({ 'a.brand': 'bmw' })).request.post_filter).toBeUndefined();
+    const built = buildSearchQuery(
+      plan({ 'a.damageRecord': 'maybe', 'a.brand': ',' }, { attributes: ATTRS }),
+    );
+    expect(built.request.post_filter).toBeUndefined();
+  });
+
+  it('sıralamalar', () => {
+    const sort = (query: Record<string, string>, extra: Partial<QueryPlan> = {}) =>
+      buildSearchQuery(plan(query, extra)).request.sort;
+    expect(sort({ sort: 'priceAsc' })).toEqual([
+      { priceMinor: { order: 'asc', missing: '_last' } },
+      { id: 'asc' },
+    ]);
+    expect(sort({ sort: 'priceDesc' })).toEqual([
+      { priceMinor: { order: 'desc', missing: '_last' } },
+      { id: 'asc' },
+    ]);
+    expect(sort({ sort: 'nearest', near: '42.5,27.4' })).toEqual([
+      { _geo_distance: { location: { lat: 42.5, lon: 27.4 }, order: 'asc', unit: 'km' } },
+      { id: 'asc' },
+    ]);
+    // Merkezi bilinmeyen yer: en yeni.
+    expect(sort({ sort: 'nearest', place: CAT })).toEqual([{ publishedAt: 'desc' }, { id: 'asc' }]);
+    expect(sort({ sort: 'attr:km:desc' }, { attributes: ATTRS })).toEqual([
+      { 'attrs.n_km': { order: 'desc', missing: '_last', unmapped_type: 'double' } },
+      { id: 'asc' },
+    ]);
+    // Sayı olmayan veya şemada olmayan alan: en yeni.
+    expect(sort({ sort: 'attr:brand:asc' }, { attributes: ATTRS })).toEqual([
+      { publishedAt: 'desc' },
+      { id: 'asc' },
+    ]);
+    expect(sort({ q: 'x', sort: 'newest' })).toEqual([{ publishedAt: 'desc' }, { id: 'asc' }]);
+  });
+
+  it('sayfa ve imleç', () => {
+    expect(buildSearchQuery(plan({ page: '3', size: '10' }))).toMatchObject({ from: 20, size: 10 });
+    const cursor = encodeCursor('newest', ['2026-12-01T00:00:00.000Z', 'abc']);
+    const built = buildSearchQuery(plan({ page: '3', cursor }));
+    expect(built.from).toBe(0);
+    expect(built.request.search_after).toEqual(['2026-12-01T00:00:00.000Z', 'abc']);
+    // Başka sıralamanın imleci geçersiz.
+    expect(() => buildSearchQuery(plan({ sort: 'priceAsc', cursor }))).toThrow(InvalidCursorError);
+  });
+
+  it('imleç çözümü', () => {
+    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    expect(decodeCursor(encodeCursor('newest', [1, 'a', null, true]), 'newest')).toEqual([
+      1,
+      'a',
+      null,
+      true,
+    ]);
+    for (const bad of [
+      'not-json',
+      encode(null),
+      encode({ s: 'newest', v: [] }),
+      encode({ s: 'newest', v: [1, 2, 3, 4, 5] }),
+      encode({ s: 'newest', v: [{ x: 1 }] }),
+      encode({ s: 'newest', v: 'a' }),
+    ]) {
+      expect(decodeCursor(bad, 'newest')).toBeNull();
+    }
+  });
+});
+
+describe('readSearchResponse', () => {
+  const hit = (id: string): estypes.SearchHit<CardSource> => ({
+    _index: 'i',
+    _id: id,
+    _source: {
+      id,
+      title: id,
+      priceMinor: 100,
+      currency: 'TRY',
+      coverKey: null,
+      placeId: null,
+      safePayment: false,
+      publishedAt: null,
+      categoryId: CAT,
+    },
+    sort: ['2026-12-01', id],
+  });
+  const response = (
+    hits: estypes.SearchHit<CardSource>[],
+    total: estypes.SearchTotalHits | number,
+    aggregations: Record<string, unknown> = {},
+  ) =>
+    ({
+      took: 1,
+      timed_out: false,
+      _shards: { total: 1, successful: 1, failed: 0 },
+      hits: { total, hits },
+      aggregations,
+    }) as unknown as estypes.SearchResponse<CardSource>;
+
+  it('toplam, sonraki imleç ve sayımlar', () => {
+    const p = plan({ size: '2' }, { attributes: ATTRS });
+    const built = buildSearchQuery(p);
+    const result = readSearchResponse(
+      p,
+      built,
+      response(
+        [hit('a'), hit('b')],
+        { value: 5, relation: 'eq' },
+        {
+          price: { doc_count: 5, stats: { min: 10, max: 90 } },
+          cat: { doc_count: 5, terms: { buckets: [{ key: 'c1', doc_count: 3 }] } },
+          a_brand: { doc_count: 5, inner: { buckets: [{ key: 'bmw', doc_count: 2 }] } },
+          a_km: { doc_count: 5, inner: { min: 0, max: 1000 } },
+          a_damageRecord: {
+            doc_count: 5,
+            inner: { buckets: [{ key: 0, key_as_string: 'false', doc_count: 4 }] },
+          },
+        },
+      ),
+    );
+    expect(result.total).toEqual({ value: 5, exact: true });
+    expect(result.hits.map((h) => h.id)).toEqual(['a', 'b']);
+    expect(decodeCursor(result.nextCursor!, 'newest')).toEqual(['2026-12-01', 'b']);
+    expect(result.categories).toEqual(new Map([['c1', 3]]));
+    expect(result.price).toEqual({ kind: 'stats', min: 10, max: 90 });
+    expect(result.attributes).toEqual(
+      new Map<string, unknown>([
+        ['brand', { kind: 'terms', buckets: [{ value: 'bmw', count: 2 }] }],
+        ['km', { kind: 'stats', min: 0, max: 1000 }],
+        ['damageRecord', { kind: 'terms', buckets: [{ value: 'false', count: 4 }] }],
+      ]),
+    );
+  });
+
+  it('son sayfada imleç yok; kesin olmayan toplamda var', () => {
+    const p = plan({ size: '2', page: '2' });
+    const built = buildSearchQuery(p);
+    const last = readSearchResponse(p, built, response([hit('c'), hit('d')], 4));
+    expect(last).toMatchObject({ total: { value: 4, exact: true }, nextCursor: null });
+    const short = readSearchResponse(p, built, response([hit('c')], 10));
+    expect(short.nextCursor).toBeNull();
+    const many = readSearchResponse(
+      p,
+      built,
+      response([hit('c'), hit('d')], { value: 10_000, relation: 'gte' }),
+    );
+    expect(many.total).toEqual({ value: 10_000, exact: false });
+    expect(many.nextCursor).not.toBeNull();
+    expect(readSearchResponse(p, built, response([], { value: 0, relation: 'eq' }))).toMatchObject({
+      price: { min: null, max: null },
+      categories: new Map(),
+    });
+  });
+});

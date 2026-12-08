@@ -171,6 +171,36 @@ describe('CatalogService', () => {
     }
   });
 
+  it('arama süzgeçleri: süzülebilir alanlar, sayım etiketleri ve alt kategoriler', async () => {
+    const { catalog } = await seededCatalog();
+    const facets = await catalog.facetSchema('TR', 'tr', CARS);
+    const keys = facets.attributes.map((a) => a.key);
+    expect(keys).toEqual(expect.arrayContaining(['year', 'km', 'brand', 'model']));
+    expect(facets.attributes.find((a) => a.key === 'km')).toMatchObject({
+      type: 'NUMBER',
+      unit: 'km',
+    });
+    expect(facets.attributes.find((a) => a.key === 'model')?.dependsOn).toBe('brand');
+    const labels = await facets.labels(
+      new Map([
+        ['brand', ['bmw', 'nope']],
+        ['model', ['bmw-x3']],
+        ['unknown', ['x']],
+      ]),
+    );
+    expect(labels.get('brand')).toEqual(new Map([['bmw', 'BMW']]));
+    expect(labels.get('model')).toEqual(new Map([['bmw-x3', 'X3']]));
+    expect(labels.has('unknown')).toBe(false);
+    expect((await rejection(catalog.facetSchema('TR', 'tr', 'x'))).key).toBe(
+      'catalog.errors.categoryNotFound',
+    );
+
+    const roots = await catalog.children('TR', 'tr', null);
+    expect(roots.map((r) => r.id)).toContain(stableId('category:vehicles'));
+    const vehicles = await catalog.children('TR', 'tr', stableId('category:vehicles'));
+    expect(vehicles).toContainEqual({ id: CARS, name: 'Otomobil', slug: 'otomobil' });
+  });
+
   it('ilan değerlerini doğrular', async () => {
     const { catalog } = await seededCatalog();
     const epin = stableId('category:digital.epin');

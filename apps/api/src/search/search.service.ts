@@ -1,0 +1,283 @@
+import type { estypes } from '@elastic/elasticsearch';
+import { foldForComparison, slugify } from '@argus/i18n';
+import type { Locale, Market } from '@argus/types';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { CatalogService, type CategoryNode, type FacetSchema } from '../catalog/catalog.service.js';
+import { AppException } from '../common/app.exception.js';
+import { variantKey } from '../listings/listing-photos.js';
+import { PlacesService } from '../places/places.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { PlaceMatcher } from './place-matcher.js';
+import { SearchIndexService } from './search-index.service.js';
+import {
+  buildSearchQuery,
+  InvalidCursorError,
+  readSearchResponse,
+  type BuiltQuery,
+  type CardSource,
+  type QueryPlan,
+} from './search-query.js';
+import type { SearchParams } from './search.schemas.js';
+
+const SUGGEST_CATEGORIES = 5;
+const SUGGEST_QUERIES = 5;
+const CATEGORY_CACHE_MS = 60_000;
+
+interface FacetViewBase {
+  readonly key: string;
+  readonly type: string;
+  readonly name: string;
+  readonly unit: string | null;
+  readonly dependsOn: string | null;
+}
+/** Süzgeç: seçimli ve evet/hayır alanlarda değer sayıları, sayı alanında aralık. */
+export type FacetView =
+  | (FacetViewBase & {
+      readonly buckets: readonly {
+        readonly value: string;
+        readonly label: string | null;
+        readonly count: number;
+      }[];
+    })
+  | (FacetViewBase & { readonly min: number | null; readonly max: number | null });
+
+const fold = (text: string) => foldForComparison(text).toLowerCase();
+
+interface SuggestCategory {
+  readonly id: string;
+  readonly name: string;
+  readonly slug: string;
+  /** Üst kategorilerin adları (kökten). */
+  readonly parents: readonly string[];
+  readonly folded: string;
+}
+
+/**
+ * Herkese açık arama (ADR-0020): sorguyu yorumlar (yer adı), Elasticsearch'e sorar, sonucu
+ * kart ve süzgeç sayımlarına çevirir. Dizinde yalnızca herkese açık ilanlar vardır (ADR-0019).
+ */
+@Injectable()
+export class SearchService {
+  private readonly logger = new Logger(SearchService.name);
+  private readonly matchers = new Map<Market, Promise<PlaceMatcher>>();
+  private readonly suggestCategories = new Map<
+    string,
+    { at: number; rows: Promise<SuggestCategory[]> }
+  >();
+
+  constructor(
+    private readonly index: SearchIndexService,
+    private readonly catalog: CatalogService,
+    private readonly places: PlacesService,
+    private readonly storage: StorageService,
+  ) {}
+
+  async search(market: Market, locale: Locale, params: SearchParams) {
+    const [facets, children] = await Promise.all([
+      params.category ? this.catalog.facetSchema(market, locale, params.category) : null,
+      this.catalog.children(market, locale, params.category ?? null),
+    ]);
+    if (params.place && !(await this.places.find(market, params.place))) {
+      throw new AppException('listing.errors.placeNotFound', HttpStatus.NOT_FOUND);
+    }
+
+    let text = params.q || null;
+    let placeId = params.place ?? null;
+    let interpreted: { readonly placeId: string; readonly text: string } | null = null;
+    if (text && !placeId && !params.near && params.interpret !== false) {
+      const match = (await this.matcher(market)).match(text);
+      if (match) {
+        placeId = match.placeId;
+        text = match.rest || null;
+        interpreted = { placeId, text: match.rest };
+      }
+    }
+    const origin = params.near ?? (placeId ? await this.places.coordinates(market, placeId) : null);
+
+    const plan: QueryPlan = {
+      params,
+      text,
+      placeId,
+      origin,
+      attributes: facets?.attributes ?? [],
+      childCategories: children.map((c) => c.id),
+    };
+    const built = this.build(plan);
+    const response = await this.run(market, built);
+    const result = readSearchResponse(plan, built, response);
+
+    const [items, attributes, place] = await Promise.all([
+      this.cards(market, locale, result.hits),
+      facets ? this.facetViews(facets, result) : [],
+      interpreted ? this.places.shortName(market, locale, interpreted.placeId) : null,
+    ]);
+    return {
+      total: result.total,
+      items,
+      page: params.cursor ? null : (params.page ?? 1),
+      size: built.size,
+      nextCursor: result.nextCursor,
+      interpreted: interpreted && { ...interpreted, place },
+      facets: {
+        categories: children
+          .map((c) => ({ ...c, count: result.categories.get(c.id) ?? 0 }))
+          .filter((c) => c.count > 0),
+        price: { min: result.price.min, max: result.price.max },
+        attributes,
+      },
+    };
+  }
+
+  /** Arama kutusu önerileri: kategori adları ve ilan başlıkları (harf harf yazarken). */
+  async suggest(market: Market, locale: Locale, q: string) {
+    const folded = fold(q);
+    const categories = folded
+      ? (await this.categoriesForSuggest(market, locale))
+          .filter((c) => c.folded.startsWith(folded) || c.folded.includes(` ${folded}`))
+          .slice(0, SUGGEST_CATEGORIES)
+          .map(({ folded: _, ...c }) => c)
+      : [];
+    return { categories, queries: await this.titleSuggestions(market, q) };
+  }
+
+  private build(plan: QueryPlan): BuiltQuery {
+    try {
+      return buildSearchQuery(plan);
+    } catch (error) {
+      if (!(error instanceof InvalidCursorError)) throw error;
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'cursor', code: 'invalidCursor' }],
+      });
+    }
+  }
+
+  private async run(market: Market, built: BuiltQuery) {
+    try {
+      return await this.index.client.search<CardSource>({
+        index: this.index.alias(market),
+        ...built.request,
+      });
+    } catch (error) {
+      this.logger.error(`Arama (${market}) başarısız: ${(error as Error).message}`);
+      throw new AppException('common.errors.unavailable', HttpStatus.SERVICE_UNAVAILABLE);
+    }
+  }
+
+  private matcher(market: Market): Promise<PlaceMatcher> {
+    let matcher = this.matchers.get(market);
+    if (!matcher) {
+      matcher = this.places.list(market).then((rows) => new PlaceMatcher(rows));
+      matcher.catch(() => this.matchers.delete(market));
+      this.matchers.set(market, matcher);
+    }
+    return matcher;
+  }
+
+  /** Arama kartı: ilan listeleriyle aynı biçim (`ListingsService.cards`). */
+  private cards(market: Market, locale: Locale, hits: readonly CardSource[]) {
+    return Promise.all(
+      hits.map(async (hit) => ({
+        id: hit.id,
+        slug: slugify(hit.title),
+        title: hit.title,
+        status: 'ACTIVE' as const,
+        price:
+          hit.priceMinor === null ? null : { amountMinor: hit.priceMinor, currency: hit.currency },
+        cover: hit.coverKey ? this.storage.publicUrl(variantKey(hit.coverKey, 320)) : null,
+        place: hit.placeId ? await this.places.shortName(market, locale, hit.placeId) : [],
+        safePayment: hit.safePayment,
+        publishedAt: hit.publishedAt,
+      })),
+    );
+  }
+
+  private async facetViews(
+    facets: FacetSchema,
+    result: ReturnType<typeof readSearchResponse>,
+  ): Promise<FacetView[]> {
+    const wanted = new Map<string, string[]>();
+    for (const [key, facet] of result.attributes) {
+      if (facet.kind === 'terms')
+        wanted.set(
+          key,
+          facet.buckets.map((b) => b.value),
+        );
+    }
+    const labels = await facets.labels(wanted);
+    return facets.attributes.flatMap((attribute): FacetView[] => {
+      const facet = result.attributes.get(attribute.key);
+      if (!facet) return [];
+      const base = {
+        key: attribute.key,
+        type: attribute.type,
+        name: attribute.name,
+        unit: attribute.unit,
+        dependsOn: attribute.dependsOn,
+      };
+      if (facet.kind === 'stats') return [{ ...base, min: facet.min, max: facet.max }];
+      return [
+        {
+          ...base,
+          buckets: facet.buckets.map((b) => ({
+            value: b.value,
+            // Evet/hayır etiketleri istemcinin çeviri dosyasında.
+            label: labels.get(attribute.key)?.get(b.value) ?? null,
+            count: b.count,
+          })),
+        },
+      ];
+    });
+  }
+
+  private categoriesForSuggest(market: Market, locale: Locale): Promise<SuggestCategory[]> {
+    const key = `${market}:${locale}`;
+    const cached = this.suggestCategories.get(key);
+    if (cached && Date.now() - cached.at < CATEGORY_CACHE_MS) return cached.rows;
+    const rows = this.catalog.tree(market, locale).then((roots) => {
+      const flat: SuggestCategory[] = [];
+      const walk = (nodes: readonly CategoryNode[], parents: readonly string[]) => {
+        for (const node of nodes) {
+          flat.push({
+            id: node.id,
+            name: node.name,
+            slug: node.slug,
+            parents,
+            folded: fold(node.name),
+          });
+          walk(node.children, [...parents, node.name]);
+        }
+      };
+      walk(roots, []);
+      return flat;
+    });
+    rows.catch(() => this.suggestCategories.delete(key));
+    this.suggestCategories.set(key, { at: Date.now(), rows });
+    return rows;
+  }
+
+  /** Başlığı yazılan kelimelerle başlayan ilanlar; erişilemezse öneri yok (arama sürer). */
+  private async titleSuggestions(market: Market, q: string): Promise<string[]> {
+    let response: estypes.SearchResponse<{ title: string }>;
+    try {
+      response = await this.index.client.search<{ title: string }>({
+        index: this.index.alias(market),
+        query: { match_bool_prefix: { title: { query: q, analyzer: 'fold', operator: 'and' } } },
+        size: SUGGEST_QUERIES * 3,
+        _source: ['title'],
+      });
+    } catch (error) {
+      this.logger.warn(`Arama önerisi (${market}) başarısız: ${(error as Error).message}`);
+      return [];
+    }
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const hit of response.hits.hits) {
+      const title = hit._source?.title.trim();
+      if (!title || seen.has(fold(title))) continue;
+      seen.add(fold(title));
+      result.push(title);
+      if (result.length === SUGGEST_QUERIES) break;
+    }
+    return result;
+  }
+}
