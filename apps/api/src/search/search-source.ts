@@ -1,0 +1,169 @@
+import { LOCALES, type Market } from '@argus/types';
+import { Injectable } from '@nestjs/common';
+import { mergeAttributes, type AttributeDef } from '../catalog/attribute-schema.js';
+import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { PlacesService } from '../places/places.service.js';
+import type { DocumentAttribute, DocumentSource } from './search-document.js';
+
+/** Satıcısı bu durumlardaysa ilan herkese açıktır (ilan sayfasıyla aynı kural). */
+const VISIBLE_SELLER_STATUSES: readonly string[] = ['ACTIVE', 'RESTRICTED'];
+
+interface CategoryRow {
+  readonly id: string;
+  readonly path: string;
+  readonly listingType: string;
+  readonly enabled: boolean;
+  readonly archivedAt: Date | null;
+}
+
+const pathIds = (path: string) => path.split('/').filter(Boolean);
+
+/** Bir kaydın bütün dillerdeki `name` değerleri. */
+function allNames(map: TranslationMap, id: string): string[] {
+  return Object.values(map.get(id)?.get('name') ?? {}).filter((v): v is string => Boolean(v));
+}
+
+/**
+ * Dizine yazılacak ilanların kaynağını toplu okur (ADR-0019). Önbellek kullanılmaz: kategori
+ * görünürlüğü ve adları değiştiği anda doğru belge yazılsın. Herkese açık olmayan ilan
+ * (yayında değil, satıcısı askıda, kategorisi kapalı) için `null` döner: belge silinir.
+ */
+@Injectable()
+export class SearchSourceLoader {
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly places: PlacesService,
+  ) {}
+
+  async load(market: Market, ids: readonly string[]): Promise<Map<string, DocumentSource | null>> {
+    const result = new Map<string, DocumentSource | null>(ids.map((id) => [id, null]));
+    if (ids.length === 0) return result;
+    const db = this.databases.db(market);
+    const listings = await db.listing.findMany({
+      where: { id: { in: [...ids] }, status: 'ACTIVE' },
+    });
+    if (listings.length === 0) return result;
+
+    const [sellers, categoryRows] = await Promise.all([
+      db.user.findMany({
+        where: { id: { in: [...new Set(listings.map((l) => l.sellerId))] } },
+        select: { id: true, status: true, type: true },
+      }),
+      db.category.findMany({
+        select: { id: true, path: true, listingType: true, enabled: true, archivedAt: true },
+      }) as Promise<CategoryRow[]>,
+    ]);
+    const sellerById = new Map(sellers.map((s) => [s.id, s]));
+    const categoryById = new Map(categoryRows.map((c) => [c.id, c]));
+    const visibleChain = (categoryId: string): string[] | null => {
+      const category = categoryById.get(categoryId);
+      if (!category) return null;
+      const chain = pathIds(category.path);
+      const visible = chain.every((id) => {
+        const row = categoryById.get(id);
+        return row !== undefined && row.enabled && row.archivedAt === null;
+      });
+      return visible ? chain : null;
+    };
+
+    const publicListings = listings.filter(
+      (l) =>
+        VISIBLE_SELLER_STATUSES.includes(sellerById.get(l.sellerId)?.status ?? '') &&
+        visibleChain(l.categoryId) !== null,
+    );
+    if (publicListings.length === 0) return result;
+
+    const chainIds = [...new Set(publicListings.flatMap((l) => visibleChain(l.categoryId) ?? []))];
+    const listingIds = publicListings.map((l) => l.id);
+    const [categoryNames, definitions, photos] = await Promise.all([
+      loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
+      db.attributeDefinition.findMany({
+        where: { categoryId: { in: chainIds }, archivedAt: null },
+      }) as Promise<AttributeDef[]>,
+      db.listingPhoto.findMany({
+        where: { listingId: { in: listingIds }, status: 'READY' },
+        orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
+        select: { listingId: true, publicKey: true },
+      }),
+    ]);
+
+    const schemaOf = (chain: readonly string[]) =>
+      mergeAttributes(chain.map((id) => definitions.filter((d) => d.categoryId === id)));
+    const schemas = new Map(
+      publicListings.map((l) => [l.id, schemaOf(visibleChain(l.categoryId)!)]),
+    );
+
+    // Seçilen seçeneklerin üç dildeki etiketleri (yalnızca ilanlarda geçen değerler).
+    const picked = new Map<string, Set<string>>();
+    for (const listing of publicListings) {
+      const values = (listing.attributes ?? {}) as Record<string, unknown>;
+      for (const def of schemas.get(listing.id)!) {
+        if (def.type !== 'SELECT' && def.type !== 'MULTISELECT') continue;
+        const chosen = ([] as unknown[]).concat(values[def.key] ?? []);
+        const set = picked.get(def.id) ?? new Set<string>();
+        for (const value of chosen) if (typeof value === 'string') set.add(value);
+        picked.set(def.id, set);
+      }
+    }
+    const options = picked.size
+      ? await db.attributeOption.findMany({
+          where: {
+            attributeId: { in: [...picked.keys()] },
+            value: { in: [...new Set([...picked.values()].flatMap((s) => [...s]))] },
+          },
+          select: { id: true, attributeId: true, value: true },
+        })
+      : [];
+    const optionNames = await loadTranslations(
+      db,
+      'OPTION',
+      options.map((o) => o.id),
+      LOCALES,
+    );
+    const labels = new Map<string, Map<string, string[]>>();
+    for (const option of options) {
+      const byValue = labels.get(option.attributeId) ?? new Map<string, string[]>();
+      byValue.set(option.value, allNames(optionNames, option.id));
+      labels.set(option.attributeId, byValue);
+    }
+
+    const photoSummary = new Map<string, { count: number; coverKey: string | null }>();
+    for (const photo of photos) {
+      const summary = photoSummary.get(photo.listingId) ?? { count: 0, coverKey: photo.publicKey };
+      summary.count += 1;
+      photoSummary.set(photo.listingId, summary);
+    }
+
+    for (const listing of publicListings) {
+      const chain = visibleChain(listing.categoryId)!;
+      const attributes: DocumentAttribute[] = schemas.get(listing.id)!.map((def) => ({
+        key: def.key,
+        type: def.type,
+        labels: labels.get(def.id) ?? new Map(),
+      }));
+      const lineage = listing.placeId ? await this.places.lineage(market, listing.placeId) : [];
+      const located = lineage.toReversed().find((p) => p.lat !== null && p.lng !== null);
+      result.set(listing.id, {
+        listing: { ...listing, delivery: listing.delivery as string[] },
+        category: {
+          path: chain,
+          listingType: categoryById.get(listing.categoryId)!.listingType,
+          names: chain.flatMap((id) => allNames(categoryNames, id)),
+        },
+        attributes,
+        place:
+          lineage.length > 0
+            ? {
+                path: lineage.map((p) => p.id),
+                names: lineage.flatMap((p) => [p.name, p.nameLatin]),
+                location: located ? { lat: located.lat!, lng: located.lng! } : null,
+              }
+            : null,
+        sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
+        photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
+      });
+    }
+    return result;
+  }
+}

@@ -1,0 +1,11 @@
+# Bulgarca eş anlamlılar (Solr biçimi). Arama sırasında, Latin harfe çevrilmiş ve katlanmış
+# biçimde uygulanır (BGN/PCGN: ж → zh, ш → sh, щ → sht, ъ → a, ю → yu, я → ya).
+kola, avtomobil, lek avtomobil
+motor, mototsikl
+telefon, mobilen telefon, smartfon, gsm
+kompyutar, pc
+laptop, noutbuk
+hladilnik, frizher
+pod naem, naem
+prodazhba, prodava
+apartament, zhilishte

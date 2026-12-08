@@ -786,3 +786,29 @@ model ListingReport {
   @@index([status, createdAt])
   @@index([listingId, status])
 }
+
+// --- Faz 3a: arama dizini senkronu (ADR-0019) ------------------------------------------------
+
+enum SearchOutboxKind {
+  /// Tek ilan: belge yeniden kurulur veya silinir
+  LISTING
+  /// Satıcının bütün yayındaki ilanları (hesap durumu, kurumsal hesap)
+  SELLER
+  /// Kategori ve alt kategorilerindeki yayındaki ilanlar (ad, görünürlük, taşıma)
+  CATEGORY
+}
+
+/// Arama dizinine aktarılacak değişiklikler. Satırları veritabanı tetikleyicileri yazar
+/// (migration'da: Listing, ListingPhoto, User, Category, Translation); değişiklikle aynı
+/// işlemde oluştukları için kaybolmazlar. İşçi sırayla işler, işlenen satırı saklama süresi
+/// boyunca tutar (yeniden dizinlemede tekrar oynatılır).
+model SearchOutbox {
+  id          BigInt           @id @default(autoincrement())
+  kind        SearchOutboxKind
+  entityId    String           @db.Uuid
+  attempts    Int              @default(0) @db.SmallInt
+  createdAt   DateTime         @default(now())
+  processedAt DateTime?
+
+  @@index([processedAt, id])
+}

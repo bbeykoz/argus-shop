@@ -1,0 +1,120 @@
+import { randomUUID } from 'node:crypto';
+import { seededCatalog } from '../../test/catalog-helpers.js';
+import { stableId } from '../catalog/seed/stable-id.js';
+import type { PlacesService, PlaceRow } from '../places/places.service.js';
+import { SearchSourceLoader } from './search-source.js';
+
+const VEHICLES = stableId('category:vehicles');
+const CARS = stableId('category:vehicles.cars');
+const EPIN = stableId('category:digital.epin');
+
+const place = (id: string, parentId: string | null, lat: number | null): PlaceRow =>
+  ({
+    id,
+    code: id,
+    parentId,
+    level: parentId ? 2 : 1,
+    name: id.toUpperCase(),
+    nameLatin: id,
+    lat,
+    lng: lat,
+  }) as PlaceRow;
+
+async function setup() {
+  const base = await seededCatalog();
+  const db = base.dbs.TR;
+  const places = {
+    lineage: vi.fn(async (_m: string, id: string) =>
+      id === 'kadikoy' ? [place('istanbul', null, 41), place('kadikoy', 'istanbul', null)] : [],
+    ),
+  };
+  const loader = new SearchSourceLoader(base.databases, places as unknown as PlacesService);
+  const user = async (status = 'ACTIVE', type = 'INDIVIDUAL') =>
+    (await db.user.create({ data: { id: randomUUID(), emailHash: randomUUID(), status, type } }))
+      .id as string;
+  const listing = async (data: Record<string, unknown>) =>
+    (
+      await db.listing.create({
+        data: {
+          title: 'İlan',
+          description: 'Açıklama',
+          originalLocale: 'tr',
+          currency: 'TRY',
+          status: 'ACTIVE',
+          ...data,
+        },
+      })
+    ).id as string;
+  return { db, loader, user, listing, places };
+}
+
+describe('arama kaynağı', () => {
+  it('yayındaki ilanın kategori yolu, üç dilde adları, seçenek etiketleri, fotoğraf ve yeri', async () => {
+    const { db, loader, user, listing } = await setup();
+    const sellerId = await user('ACTIVE', 'BUSINESS');
+    const id = await listing({
+      sellerId,
+      categoryId: CARS,
+      attributes: { brand: 'renault', model: 'renault-clio', fuel: 'diesel', year: 2019 },
+      placeId: 'kadikoy',
+      priceMinor: 100n,
+    });
+    await db.listingPhoto.create({
+      data: { listingId: id, sortOrder: 1, status: 'READY', publicKey: 'public/b' },
+    });
+    await db.listingPhoto.create({
+      data: { listingId: id, sortOrder: 0, status: 'READY', publicKey: 'public/a' },
+    });
+    await db.listingPhoto.create({ data: { listingId: id, sortOrder: 2, status: 'PROCESSING' } });
+
+    const source = (await loader.load('TR', [id])).get(id)!;
+    expect(source.category).toMatchObject({ path: [VEHICLES, CARS], listingType: 'VEHICLE' });
+    expect(source.category.names).toEqual(expect.arrayContaining(['Vasıta', 'Otomobil', 'Cars']));
+    expect(source.sellerBusiness).toBe(true);
+    expect(source.photos).toEqual({ count: 2, coverKey: 'public/a' });
+    const fuel = source.attributes.find((a) => a.key === 'fuel')!;
+    expect(fuel.type).toBe('SELECT');
+    expect(fuel.labels.get('diesel')).toEqual(expect.arrayContaining(['Dizel', 'Дизел', 'Diesel']));
+    expect(source.attributes.find((a) => a.key === 'year')!.labels.size).toBe(0);
+    // Konum: merkezi olan en alttaki birim (ilçenin merkezi yok, il kullanılır).
+    expect(source.place).toEqual({
+      path: ['istanbul', 'kadikoy'],
+      names: ['ISTANBUL', 'istanbul', 'KADIKOY', 'kadikoy'],
+      location: { lat: 41, lng: 41 },
+    });
+  });
+
+  it('herkese açık olmayan ilan null: yayında değil, satıcı askıda, kategori kapalı', async () => {
+    const { db, loader, user, listing } = await setup();
+    const active = await user();
+    const suspended = await user('SUSPENDED');
+    const draft = await listing({ sellerId: active, categoryId: EPIN, status: 'DRAFT' });
+    const hidden = await listing({ sellerId: suspended, categoryId: EPIN });
+    const disabled = await listing({ sellerId: active, categoryId: CARS });
+    const restricted = await listing({ sellerId: await user('RESTRICTED'), categoryId: EPIN });
+    await db.category.update({ where: { id: VEHICLES }, data: { enabled: false } });
+
+    const sources = await loader.load('TR', [draft, hidden, disabled, restricted, 'missing']);
+    expect(sources.get(draft)).toBeNull();
+    expect(sources.get(hidden)).toBeNull();
+    expect(sources.get(disabled)).toBeNull();
+    expect(sources.get('missing')).toBeNull();
+    expect(sources.get(restricted)).toMatchObject({
+      place: null,
+      photos: { count: 0, coverKey: null },
+    });
+    expect(await loader.load('TR', [])).toEqual(new Map());
+    expect((await loader.load('TR', [draft, hidden])).size).toBe(2);
+  });
+
+  it('silinmiş (arşivlenmiş) kategori veya bilinmeyen kategori: null', async () => {
+    const { db, loader, user, listing } = await setup();
+    const sellerId = await user();
+    const archived = await listing({ sellerId, categoryId: EPIN });
+    const orphan = await listing({ sellerId, categoryId: 'unknown-category' });
+    await db.category.update({ where: { id: EPIN }, data: { archivedAt: new Date() } });
+    const sources = await loader.load('TR', [archived, orphan]);
+    expect(sources.get(archived)).toBeNull();
+    expect(sources.get(orphan)).toBeNull();
+  });
+});

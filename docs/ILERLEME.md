@@ -13,6 +13,85 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 3 — Arama, filtreleme ve keşif — devam ediyor
+
+Proje sahibinin kararları (08.12.2026):
+
+- Kategori adresleri kökte: `/tr/vasita/otomobil/renault/clio?yil_min=2018`. Marka ve model
+  adres parçası; eski `/tr/kategori/...` adresleri 308 ile yönlenir.
+- 1 milyon ilan ölçümü yalnızca ayrı bir dizinde, sentetik belgelerle; veritabanına yazılmaz.
+  Ölçüm sırasında heap 1,5 GB.
+- Eş anlamlılar depoda dosya (`infra/elasticsearch/synonyms`); panel ekranı Faz 8'de.
+- Son bakılanlar yalnızca tarayıcıda (localStorage); sunucuda iz tutulmaz.
+- Kayıtlı arama "yeni ilan" bildirimi Faz 3'te e-posta özetiyle; uygulama içi ve push Faz 4'te.
+- Bulgarca rakamlı yazım (`4` = ч, `6` = ш) yalnızca harfe bitişik rakamlara, ayrı alt alanda.
+
+| Adım | Kapsam                                                                                            | Durum |
+| ---- | ------------------------------------------------------------------------------------------------- | ----- |
+| 3a   | ICU'lu Elasticsearch, market başına dizin, analizörler, outbox tetikleyicileri, yeniden dizinleme | Tamam |
+| 3b   | Arama API'si: metin, filtreler, fasetler, konum, sıralama, öneri, doğal sorgu                     |       |
+| 3c   | Web: arama ve kategori sayfaları, SEO adresleri, filtre paneli, liste/galeri                      |       |
+| 3d   | Ana sayfa, son bakılanlar, site haritaları, kayıtlı arama e-postası                               |       |
+| 3e   | 1 milyon ilanla performans ölçümü, uçtan uca testler, kapanış                                     |       |
+
+### 3a — yapılanlar (arama dizini ve senkron, ADR-0019)
+
+- **Elasticsearch imajı:** ICU eklentisi ve üç dilde eş anlamlılar (`infra/elasticsearch`).
+  Compose ve CI bu imajı kurar.
+- **Dizin:** market başına takma ad ve sürümlü asıl dizin; eşleme sürümü eskiyse işçi yeni
+  dizini arka planda kurar.
+- **Analizörler:**
+  - Kiril harfler resmî Bulgarca transliterasyonla Latin'e çevrilir; Türkçe harfler ve aksanlar
+    sadeleşir;
+  - `2+1` tek terim kalır;
+  - Türkçe, Bulgarca ve İngilizce için kök bulan alt alanlar;
+  - rakamlı Bulgarca yazım alt alanı.
+- **Belge:** başlık, açıklama, kategori ve yer adları (üç dil), seçenek etiketleri; kategori ve
+  yer yolları, tipli alan değerleri, fiyat, teslimat, Güvenli Öde, kurumsal satıcı, fotoğraf
+  sayısı, konum (yerin merkezi), yayın tarihi.
+- **Senkron:**
+  - `SearchOutbox` tablosu; ilan, fotoğraf, satıcı, kategori ve çeviri tetikleyicileri
+    değişiklikle aynı işlemde yazar;
+  - işçi `SKIP LOCKED` ile toplu işler; outbox sıra numarası sürüm olarak kullanılır;
+  - Elasticsearch erişilemezse geri alıp artan bekleme süresiyle yeniden dener;
+  - işlenmiş kayıtlar 24 saat saklanır.
+- **Yeniden dizinleme:** `node dist/cli.js search-reindex [--market TR]`. Redis kilidi, kesintisiz
+  takma ad taşıma, kurulum sırasındaki değişikliklerin yeniden oynatılması.
+- **Yeni ortam değişkenleri:** `ELASTICSEARCH_API_KEY`, `SEARCH_INDEX_PREFIX`,
+  `SEARCH_INDEX_REPLICAS`, `SEARCH_SYNC_INTERVAL_MS`, `SEARCH_SYNC_BATCH`,
+  `SEARCH_OUTBOX_RETENTION_HOURS`.
+
+### 3a — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. Prettier temiz.
+- API birim testleri 507 (kapsam satır %97,2). Arama modülü için 24 yeni test.
+- API entegrasyon 81/81. Yeni `search.int-spec.ts` (9 test, gerçek PostgreSQL tetikleyicileri ve
+  Elasticsearch):
+  - taslak dizine girmez; yayına çıkınca bütün alanlarıyla yazılır; fiyat değişince güncellenir;
+    pasife alınınca silinir;
+  - yalnızca moderasyon sayacı değişince outbox yazılmaz;
+  - "telefon" = "телефон", "kadin" = "Kadın", "akilli telefon" eş anlamlısı aynı ilanı bulur;
+  - "İstanbul Kadıköy 2+1 kiralık" yalnızca 2+1 ilanı bulur;
+  - askıya alınan satıcının ilanları kalkar, hesap açılınca geri gelir; kurumsal hesap işareti;
+  - kapatılan üst kategorinin ilanları kalkar; kategori adı değişikliği aranabilir metne yansır;
+  - yeniden dizinleme takma adı taşır ve eski dizini siler; ikinci kurulum aynı anda başlamaz;
+    saklama süresi dolan kayıtlar silinir.
+- Compose: işçi açılışta iki dizini kurdu (TR 21, BG 16 ilan = veritabanındaki yayındaki ilan
+  sayısı). Playwright 14/14 koşusundan sonra dizin ve veritabanı yine eşit (TR 25, BG 18),
+  bekleyen outbox kaydı 0.
+
+### Açık kalan işler (Faz 3)
+
+- 3b–3e (tablo).
+
+### Teknik borç (Faz 3)
+
+- **Kategori yapısındaki diğer değişiklikler dizini güncellemez** (yeni alan, alan/seçenek
+  arşivi, adres verisi). Eski değerler dizinde kalır; gerekirse `search-reindex`.
+- **Silinen belgenin izi 60 sn tutuluyor** (`index.gc_deletes`). Bu süreden uzun takılan bir
+  işçinin eski yazması silinmiş belgeyi geri getirebilir; sonraki değişiklik düzeltir.
+- **Yeniden dizinleme kilidi 1 saat.** 1 milyon ilanda süre 3e'de ölçülecek.
+
 ## Faz 2 — Kategori ağacı ve ilan motoru — 08.12.2026
 
 Proje sahibinin kararları (07.12.2026):
@@ -803,7 +882,7 @@ i18n:check` 33/33.
 - **Sentry kaynak haritası yüklemesi yok.** `withSentryConfig` ve tarayıcı tarafı Sentry, DSN alınınca eklenecek.
 - ~~**Rate limit bellek içi.**~~ Faz 1a'da Redis deposuna taşındı.
 - **Admin panelinde yetkilendirme yok.** Yalnızca `127.0.0.1`'e açık, `noindex`. Faz 8'de RBAC.
-- **Elasticsearch `analysis-icu` eklentisi yok.** Faz 3'te özel imaj (Latin↔Kiril).
+- ~~**Elasticsearch `analysis-icu` eklentisi yok.**~~ Faz 3a'da çözüldü (ADR-0019).
 - **`lint-staged` yalnızca Prettier çalıştırıyor.** ESLint CI'da; commit anında ESLint istenirse eklenebilir.
 - **TypeScript 6.0'da kalındı.** `typescript-eslint` 7.x desteğini verince yükseltilecek.
 - **Market ayarları kod içi yapılandırma dosyasında.** Faz 8'de veritabanına ve admin paneline taşınacak.

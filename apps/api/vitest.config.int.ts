@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * Entegrasyon testleri: gerçek PostgreSQL (iki market veritabanı) ve Redis ister.
+ * Entegrasyon testleri: gerçek PostgreSQL (iki market veritabanı), Redis ve Elasticsearch (ICU
+ * eklentili imaj, `argus-test-` önekli dizinler) ister.
  * Yerelde önce `pnpm infra:up`; CI'da servis konteynerleri. Test veritabanları geliştirme
  * verisinden ayrıdır (argus_test_tr, argus_test_bg) ve her testte temizlenir.
  */

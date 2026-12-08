@@ -28,7 +28,8 @@ toleransı) ve Bulgarca analizör (kök bulma, durak kelimeler). Ayrıca Latin�
   Faz 9'da değerlendirilecek.
 - Lisans: Elasticsearch AGPLv3 / Elastic License / SSPL seçenekleriyle dağıtılıyor. Kendi
   sunucumuzda kullanmak sorun değil; hizmet olarak yeniden satış yapılmayacak.
-- İlanlar veritabanından arama motoruna outbox deseniyle aktarılacak (Faz 3).
+- İlanlar veritabanından arama motoruna outbox deseniyle aktarılır. ICU eklentili imaj, dizin
+  eşlemesi, analizörler ve senkron: ADR-0019 (Faz 3a).
 
 ## Değerlendirilen seçenekler
 

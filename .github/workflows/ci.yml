@@ -52,6 +52,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Arama entegrasyon testleri ICU eklentili imajı ister (servis konteyneri hazır imaj
+      # kullanır); imaj burada kurulur ve testlerden önce hazır olması beklenir.
+      - name: Elasticsearch (ICU eklentili imaj)
+        run: |
+          docker build -t argus-elasticsearch:ci infra/elasticsearch
+          docker run -d --name elasticsearch -p 9200:9200 \
+            -e discovery.type=single-node -e xpack.security.enabled=false \
+            -e ES_JAVA_OPTS="-Xms512m -Xmx512m" argus-elasticsearch:ci
+
       - name: Biçim (Prettier)
         run: pnpm format:check
 
@@ -67,8 +76,14 @@ jobs:
       - name: Birim + e2e testleri (kapsam eşiği %80)
         run: pnpm turbo run test
 
-      - name: Entegrasyon testleri (PostgreSQL TR/BG + Redis)
-        run: pnpm turbo run test:int
+      - name: Entegrasyon testleri (PostgreSQL TR/BG + Redis + Elasticsearch)
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s" \
+              >/dev/null && break
+            sleep 2
+          done
+          pnpm turbo run test:int
 
       - name: Build
         run: pnpm turbo run build

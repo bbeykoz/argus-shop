@@ -1,0 +1,162 @@
+import type { AttributeType } from '../catalog/attribute-schema.js';
+
+/**
+ * Bir ilanın arama dizinindeki belgesi (ADR-0019). Yalnızca arama, süzme, sıralama ve kart için
+ * gerekenler: dile göre adlar (kategori, yer) sorgu anında önbellekten çözülür, aranabilmeleri
+ * için üç dildeki metinleri ayrıca `categoryText` ve `placeText` alanlarına yazılır.
+ */
+export interface ListingDocument {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly categoryText: readonly string[];
+  readonly attributeText: readonly string[];
+  readonly placeText: readonly string[];
+  readonly originalLocale: string;
+  readonly categoryId: string;
+  readonly categoryPath: readonly string[];
+  readonly listingType: string;
+  readonly attrs: Readonly<Record<string, number | string | boolean | readonly string[]>>;
+  readonly priceMinor: number | null;
+  readonly currency: string;
+  readonly negotiable: boolean;
+  readonly swap: boolean;
+  readonly delivery: readonly string[];
+  readonly safePayment: boolean;
+  readonly placeId: string | null;
+  readonly placePath: readonly string[];
+  readonly location: { readonly lat: number; readonly lon: number } | null;
+  readonly sellerId: string;
+  readonly sellerBusiness: boolean;
+  readonly photoCount: number;
+  readonly coverKey: string | null;
+  readonly publishedAt: string | null;
+  readonly updatedAt: string;
+}
+
+export interface DocumentAttribute {
+  readonly key: string;
+  readonly type: AttributeType;
+  /** Seçimli alanlarda değer → üç dildeki etiketler. */
+  readonly labels: ReadonlyMap<string, readonly string[]>;
+}
+
+export interface DocumentSource {
+  readonly listing: {
+    readonly id: string;
+    readonly title: string;
+    readonly description: string;
+    readonly originalLocale: string;
+    readonly categoryId: string;
+    readonly attributes: unknown;
+    readonly priceMinor: bigint | null;
+    readonly currency: string;
+    readonly negotiable: boolean;
+    readonly swap: boolean;
+    readonly delivery: readonly string[];
+    readonly safePayment: boolean;
+    readonly placeId: string | null;
+    readonly neighborhood: string | null;
+    readonly sellerId: string;
+    readonly publishedAt: Date | null;
+    readonly updatedAt: Date;
+  };
+  readonly category: {
+    /** Kökten ilanın kategorisine kimlikler. */
+    readonly path: readonly string[];
+    readonly listingType: string;
+    /** Yoldaki kategorilerin üç dildeki adları. */
+    readonly names: readonly string[];
+  };
+  readonly attributes: readonly DocumentAttribute[];
+  readonly place: {
+    readonly path: readonly string[];
+    readonly names: readonly string[];
+    readonly location: { readonly lat: number; readonly lng: number } | null;
+  } | null;
+  readonly sellerBusiness: boolean;
+  readonly photos: { readonly count: number; readonly coverKey: string | null };
+}
+
+/** Alan değerinin dizindeki adı: tipe göre önek (eşlemedeki dinamik şablonlar). */
+export function attrField(key: string, type: AttributeType): string | null {
+  switch (type) {
+    case 'NUMBER':
+      return `n_${key}`;
+    case 'SELECT':
+    case 'MULTISELECT':
+      return `k_${key}`;
+    case 'BOOLEAN':
+      return `b_${key}`;
+    case 'DATE':
+      return `d_${key}`;
+    default:
+      return null;
+  }
+}
+
+const unique = (values: readonly string[]) => [...new Set(values.filter((v) => v.trim() !== ''))];
+
+/** Kaynaktan belge. Şemada olmayan veya tipi uymayan değer dizine yazılmaz. */
+export function buildDocument(source: DocumentSource): ListingDocument {
+  const { listing } = source;
+  const values = (listing.attributes ?? {}) as Readonly<Record<string, unknown>>;
+  const attrs: Record<string, number | string | boolean | readonly string[]> = {};
+  const attributeText: string[] = [];
+  for (const def of source.attributes) {
+    const value = values[def.key];
+    const field = attrField(def.key, def.type);
+    if (value === undefined || value === null) continue;
+    switch (def.type) {
+      case 'NUMBER':
+        if (typeof value === 'number' && Number.isFinite(value)) attrs[field!] = value;
+        break;
+      case 'BOOLEAN':
+        if (typeof value === 'boolean') attrs[field!] = value;
+        break;
+      case 'DATE':
+        if (typeof value === 'string') attrs[field!] = value;
+        break;
+      case 'SELECT':
+      case 'MULTISELECT': {
+        const picked = ([] as unknown[]).concat(value).filter((v) => typeof v === 'string');
+        if (picked.length === 0) break;
+        attrs[field!] = def.type === 'SELECT' ? picked[0]! : picked;
+        for (const v of picked) attributeText.push(...(def.labels.get(v) ?? [v]));
+        break;
+      }
+      case 'TEXT':
+        if (typeof value === 'string') attributeText.push(value);
+        break;
+    }
+  }
+  const place = source.place;
+  return {
+    id: listing.id,
+    title: listing.title,
+    description: listing.description,
+    categoryText: unique(source.category.names),
+    attributeText: unique(attributeText),
+    placeText: unique([...(place?.names ?? []), listing.neighborhood ?? '']),
+    originalLocale: listing.originalLocale,
+    categoryId: listing.categoryId,
+    categoryPath: [...source.category.path],
+    listingType: source.category.listingType,
+    attrs,
+    priceMinor: listing.priceMinor === null ? null : Number(listing.priceMinor),
+    currency: listing.currency,
+    negotiable: listing.negotiable,
+    swap: listing.swap,
+    delivery: [...listing.delivery],
+    safePayment: listing.safePayment,
+    placeId: listing.placeId,
+    placePath: [...(place?.path ?? [])],
+    location: place?.location ? { lat: place.location.lat, lon: place.location.lng } : null,
+    sellerId: listing.sellerId,
+    sellerBusiness: source.sellerBusiness,
+    photoCount: source.photos.count,
+    coverKey: source.photos.coverKey,
+    publishedAt: listing.publishedAt?.toISOString() ?? null,
+    updatedAt: listing.updatedAt.toISOString(),
+  };
+}
