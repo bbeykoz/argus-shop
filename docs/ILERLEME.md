@@ -13,6 +13,54 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 4 — Mesajlaşma ve bildirimler — devam ediyor
+
+Proje sahibinin kararları (08.12.2026):
+
+- Pazarlar arası mesajlaşma var: sohbet ilanın marketinin veritabanında durur. Karşı taraf
+  "market + kullanıcı kimliği" olarak tutulur. Diğer marketin ilanında Güvenli Öde yok.
+- Makine çevirisi yok (ilan ve mesaj). TR ve BG ayrı pazar olarak düşünülür; CLAUDE.md 6.2 ve
+  6.6 güncellendi.
+- Web canlı bağlantısı: BFF'den alınan kısa ömürlü, tek kullanımlık biletle API'nin Socket.IO
+  ucuna bağlanılır. Oturum tokenı tarayıcıya çıkmaz.
+- Teklif kabul edilince alıcı ödeme sayfası iskeletine gider: kilitli tutar, ilan, komisyon
+  önizlemesi. Güvenli Öde Faz 5'te açılır.
+
+| Adım | Kapsam                                                                                         | Durum |
+| ---- | ---------------------------------------------------------------------------------------------- | ----- |
+| 4a   | API: sohbet, mesaj, teklif, engelleme, mesaj şikâyeti; pazarlar arası katılımcı                | Tamam |
+| 4b   | Dolandırıcılık tespiti (IBAN, telefon, e-posta, WhatsApp/Telegram, ödeme linki), kısıtlama     |       |
+| 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           |       |
+| 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti |       |
+| 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         |       |
+| 4f   | Yönetim: mesaj şikâyeti kuyruğu; E2E (< 1 sn, IBAN uyarısı, teklif → ödeme), kapanış           |       |
+
+### 4a — yapılanlar (mesajlaşma API'si, ADR-0024)
+
+- Tablolar: `Conversation`, `Message`, `Offer`, `UserBlock`, `MessageReport`
+  (`20261209090000_faz4a_messaging`).
+- Sohbet ilanın marketinde. Alıcı başka marketten olabilir; gelen kutusu bütün marketleri
+  birleştirir.
+- Gönderme şartları: etkin hesap, KYC 1 (telefon), engel yok. Saatte en çok 30 yeni sohbet
+  (market ayarı).
+- Teklif: bekleyen tek teklif (kısmi benzersiz dizin), karşı teklif, kabul, ret, geri çekme,
+  48 saatte düşme. Kabul edilen teklif ödeme sayfası iskeletine gider
+  (`GET /v1/offers/:id/checkout`). Pazarlar arası sohbette teklif yok.
+- Engelleme (iki yönde), sohbet şikâyeti (taraf başına tek açık şikâyet).
+- Market ayarı `messaging` (`minKycLevel`, `newConversationsPerHour`, `offerHours`); çeviri ad
+  alanı `messaging` üç dilde.
+
+### 4a — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil.
+- API birim testleri 581 (mesajlaşma 20); kapsama %96. Bellek içi veritabanına mesajlaşma
+  tabloları ve ilişki okuma eklendi.
+- API entegrasyon 95/95 (yeni 4):
+  - TR ve BG alıcı aynı TR ilanına yazar; gelen kutuları, okunmamış sayısı, okundu;
+  - eş zamanlı iki teklif: biri 201, diğeri 409;
+  - karşı teklif → kabul → ödeme sayfası (yalnızca alıcı);
+  - engel iletiyi durdurur, kaldırılınca açılır; şikâyet bir kez.
+
 ## Faz 3 — Arama, filtreleme ve keşif — 08.12.2026
 
 Proje sahibinin kararları (08.12.2026):

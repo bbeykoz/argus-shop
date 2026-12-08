@@ -66,6 +66,16 @@ export const listingRulesSchema = z.object({
   maxSavedSearches: z.number().int().min(1).max(200),
 });
 
+/** Mesajlaşma (Faz 4, ADR-0024). */
+export const messagingSchema = z.object({
+  /** Mesaj ve teklif göndermek için en az KYC seviyesi (1: telefon doğrulandı). */
+  minKycLevel: z.number().int().min(0).max(3),
+  /** Bir kullanıcının bir saatte açabileceği en fazla yeni sohbet (spam sınırı). */
+  newConversationsPerHour: z.number().int().min(1).max(1000),
+  /** Teklifin yanıtlanmazsa düştüğü süre (saat). */
+  offerHours: z.number().int().min(1).max(720),
+});
+
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
 export const paymentsSchema = z.object({
   enabled: z.boolean(),
@@ -103,6 +113,7 @@ export const marketConfigSchema = z
     trustWeights: trustWeightsSchema,
     listing: listingRulesSchema,
     payments: paymentsSchema,
+    messaging: messagingSchema,
   })
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',

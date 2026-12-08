@@ -1,0 +1,451 @@
+import { getMarketConfig } from '@argus/config';
+import { decodeId, encodeId, MARKETS, type Locale, type Market } from '@argus/types';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types.js';
+import { AppException } from '../common/app.exception.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { normalizeText } from '../listings/listing-rules.js';
+import { ListingsService } from '../listings/listings.service.js';
+import { BlocksService } from './blocks.service.js';
+import {
+  conversationNotFound,
+  decodeCursor,
+  encodeCursor,
+  otherSide,
+  partyOf,
+  sideOf,
+  type Side,
+} from './conversation-access.js';
+import { MESSAGE_MAX } from './messaging.schemas.js';
+
+/** Gelen kutusunda bir sayfadaki sohbet; sohbet ekranında bir sayfadaki ileti. */
+export const INBOX_PAGE = 20;
+export const MESSAGES_PAGE = 50;
+/** Gelen kutusu özetinin uzunluğu. */
+export const PREVIEW_MAX = 140;
+
+type Tx = Prisma.TransactionClient;
+type ConversationRow = Prisma.ConversationGetPayload<object>;
+type MessageRow = Prisma.MessageGetPayload<{ include: { offer: true } }>;
+
+export interface MessageInput {
+  readonly kind: 'TEXT' | 'OFFER' | 'SYSTEM' | 'PHOTO';
+  readonly side: Side | null;
+  readonly body?: string | null;
+  readonly offerId?: string | null;
+  readonly systemCode?: string | null;
+}
+
+/** Sohbet bulunduğu marketiyle (kimlik `tr_<uuid>`). */
+export interface Located {
+  readonly market: Market;
+  readonly conversation: ConversationRow;
+  readonly side: Side;
+}
+
+const forbidden = (key: 'restricted' | 'phoneRequired' | 'blocked') =>
+  new AppException(`messaging.errors.${key}`, HttpStatus.FORBIDDEN);
+
+/**
+ * İlana bağlı sohbetler ve iletiler (Faz 4a, ADR-0024). Sohbet ilanın marketinde tutulur;
+ * alıcı başka marketten olabilir. Gönderen etkin olmalı, KYC seviyesi market ayarını
+ * karşılamalı ve taraflar arasında engel olmamalı.
+ */
+@Injectable()
+export class ConversationsService {
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly listings: ListingsService,
+    private readonly blocks: BlocksService,
+  ) {}
+
+  // --- Erişim ---------------------------------------------------------------------------------
+
+  /** Kimlikten sohbet; kullanıcı taraf değilse 404 (sohbetin varlığı sızmaz). */
+  async locate(auth: AuthUser, publicId: string): Promise<Located> {
+    const decoded = decodeId(publicId);
+    if (!decoded) throw conversationNotFound();
+    const conversation = await this.databases
+      .db(decoded.market)
+      .conversation.findUnique({ where: { id: decoded.uuid } });
+    if (!conversation) throw conversationNotFound();
+    const side = sideOf(auth, decoded.market, conversation);
+    if (!side) throw conversationNotFound();
+    return { market: decoded.market, conversation, side };
+  }
+
+  /** Gönderen hesabı: etkin, KYC seviyesi yeterli. Kısıtlı hesap ileti gönderemez. */
+  async assertCanSend(auth: AuthUser): Promise<void> {
+    const user = await this.databases.db(auth.market).user.findUnique({
+      where: { id: auth.userId },
+      select: { status: true, kycLevel: true },
+    });
+    if (!user || user.status !== 'ACTIVE') throw forbidden('restricted');
+    if (user.kycLevel < getMarketConfig(auth.market).messaging.minKycLevel) {
+      throw forbidden('phoneRequired');
+    }
+  }
+
+  /** İki taraf arasında engel varsa ileti gönderilmez. */
+  async assertNotBlocked(located: Located): Promise<void> {
+    const me = partyOf(located.market, located.conversation, located.side);
+    const them = partyOf(located.market, located.conversation, otherSide(located.side));
+    const { byA, byB } = await this.blocks.between(me, them);
+    if (byA || byB) throw forbidden('blocked');
+  }
+
+  // --- Gönderme -------------------------------------------------------------------------------
+
+  /**
+   * İlan sayfasından ilk ileti: sohbet yoksa açılır, varsa iletiye eklenir. İlan yayında
+   * olmalı ve gönderenin olmamalı. Saatlik yeni sohbet sınırı spam'e karşıdır.
+   */
+  async start(
+    auth: AuthUser,
+    market: Market,
+    input: { readonly listingId: string; readonly text: string },
+  ): Promise<{ id: string }> {
+    const body = this.text(input.text);
+    await this.assertCanSend(auth);
+    const db = this.databases.db(market);
+    const listing = await db.listing.findUnique({
+      where: { id: input.listingId },
+      select: { id: true, status: true, sellerId: true, seller: { select: { status: true } } },
+    });
+    if (
+      !listing ||
+      listing.status !== 'ACTIVE' ||
+      (listing.seller.status !== 'ACTIVE' && listing.seller.status !== 'RESTRICTED')
+    ) {
+      throw new AppException('listing.errors.notFound', HttpStatus.NOT_FOUND);
+    }
+    if (auth.market === market && listing.sellerId === auth.userId) {
+      throw new AppException('messaging.errors.ownListing', HttpStatus.CONFLICT);
+    }
+    const key = { listingId: listing.id, buyerMarket: auth.market, buyerId: auth.userId };
+    let conversation = await db.conversation.findFirst({ where: key });
+    if (!conversation) {
+      await this.assertConversationQuota(auth);
+      const parties = {
+        sellerId: listing.sellerId,
+        buyerMarket: auth.market,
+        buyerId: auth.userId,
+      };
+      const { byA, byB } = await this.blocks.between(
+        partyOf(market, parties, 'BUYER'),
+        partyOf(market, parties, 'SELLER'),
+      );
+      if (byA || byB) throw forbidden('blocked');
+      try {
+        conversation = await db.conversation.create({
+          data: { ...key, sellerId: listing.sellerId },
+        });
+      } catch (error) {
+        if ((error as { code?: unknown } | null)?.code !== 'P2002') throw error;
+        conversation = await db.conversation.findFirstOrThrow({ where: key });
+      }
+    }
+    const located: Located = { market, conversation, side: 'BUYER' };
+    await this.assertNotBlocked(located);
+    await this.append(located, { kind: 'TEXT', side: 'BUYER', body });
+    return { id: encodeId(market, conversation.id) };
+  }
+
+  async send(auth: AuthUser, publicId: string, input: { readonly text: string }) {
+    const body = this.text(input.text);
+    const located = await this.locate(auth, publicId);
+    await this.assertCanSend(auth);
+    await this.assertNotBlocked(located);
+    const message = await this.append(located, { kind: 'TEXT', side: located.side, body });
+    return this.messageView(located, { ...message, offer: null });
+  }
+
+  /**
+   * İletiyi yazar ve sohbet özetini ilerletir (tek işlem). Gönderen kendi iletisine kadar
+   * okumuş sayılır. `tx` verilirse o işlemde çalışır (teklif işlemleri).
+   */
+  async append(located: Located, input: MessageInput, tx?: Tx) {
+    const write = async (client: Tx) => {
+      const message = await client.message.create({
+        data: {
+          conversationId: located.conversation.id,
+          side: input.side,
+          kind: input.kind,
+          body: input.body ?? null,
+          offerId: input.offerId ?? null,
+          systemCode: input.systemCode ?? null,
+        },
+      });
+      await client.conversation.update({
+        where: { id: located.conversation.id },
+        data: {
+          lastMessageAt: message.createdAt,
+          lastKind: input.kind,
+          lastSide: input.side,
+          lastPreview: input.kind === 'TEXT' ? preview(input.body ?? '') : '',
+          ...(input.side === 'SELLER' ? { sellerLastReadAt: message.createdAt } : {}),
+          ...(input.side === 'BUYER' ? { buyerLastReadAt: message.createdAt } : {}),
+        },
+      });
+      return message;
+    };
+    return tx ? write(tx) : this.databases.db(located.market).$transaction(write);
+  }
+
+  private text(raw: string): string {
+    const body = normalizeText(raw);
+    if (body.length === 0 || body.length > MESSAGE_MAX) {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'text', code: body.length === 0 ? 'too_small' : 'too_big' }],
+      });
+    }
+    return body;
+  }
+
+  /** Son bir saatte açılan sohbetler (alıcı olarak, bütün marketlerde). */
+  private async assertConversationQuota(auth: AuthUser): Promise<void> {
+    const since = new Date(Date.now() - 3_600_000);
+    const counts = await Promise.all(
+      MARKETS.map((m) =>
+        this.databases.db(m).conversation.count({
+          where: { buyerMarket: auth.market, buyerId: auth.userId, createdAt: { gte: since } },
+        }),
+      ),
+    );
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (total >= getMarketConfig(auth.market).messaging.newConversationsPerHour) {
+      throw new AppException('messaging.errors.tooManyConversations', HttpStatus.TOO_MANY_REQUESTS);
+    }
+  }
+
+  // --- Okuma ----------------------------------------------------------------------------------
+
+  /** İletiler en yeniden eskiye; `before` imleci bir önceki sayfanın son iletisi. */
+  async messages(auth: AuthUser, publicId: string, before?: string) {
+    const located = await this.locate(auth, publicId);
+    const db = this.databases.db(located.market);
+    let cursor: { createdAt: Date; id: string } | null = null;
+    if (before !== undefined) {
+      const decoded = decodeId(before);
+      const row = decoded
+        ? await db.message.findFirst({
+            where: { id: decoded.uuid, conversationId: located.conversation.id },
+            select: { id: true, createdAt: true },
+          })
+        : null;
+      if (!row) {
+        throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
+          fields: [{ field: 'before', code: 'invalid' }],
+        });
+      }
+      cursor = row;
+    }
+    const rows = await db.message.findMany({
+      where: {
+        conversationId: located.conversation.id,
+        ...(cursor
+          ? {
+              OR: [
+                { createdAt: { lt: cursor.createdAt } },
+                { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+              ],
+            }
+          : {}),
+      },
+      include: { offer: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: MESSAGES_PAGE + 1,
+    });
+    const page = rows.slice(0, MESSAGES_PAGE);
+    const last = page.at(-1);
+    return {
+      items: page.map((row) => this.messageView(located, row)),
+      nextBefore: rows.length > MESSAGES_PAGE && last ? encodeId(located.market, last.id) : null,
+    };
+  }
+
+  /** Karşı tarafın iletilerini okundu sayar (okundu bilgisi). */
+  async read(auth: AuthUser, publicId: string): Promise<void> {
+    const located = await this.locate(auth, publicId);
+    await this.databases.db(located.market).conversation.update({
+      where: { id: located.conversation.id },
+      data:
+        located.side === 'SELLER'
+          ? { sellerLastReadAt: new Date() }
+          : { buyerLastReadAt: new Date() },
+    });
+  }
+
+  /** Tek sohbetin başlığı: ilan, karşı taraf, engel durumu. */
+  async detail(auth: AuthUser, locale: Locale, publicId: string) {
+    const located = await this.locate(auth, publicId);
+    const [view] = await this.views(auth, locale, [located]);
+    const me = partyOf(located.market, located.conversation, located.side);
+    const them = partyOf(located.market, located.conversation, otherSide(located.side));
+    const blocked = await this.blocks.between(me, them);
+    const readByThem =
+      located.side === 'SELLER'
+        ? located.conversation.buyerLastReadAt
+        : located.conversation.sellerLastReadAt;
+    return {
+      ...view!,
+      blockedByMe: blocked.byA,
+      blockedByThem: blocked.byB,
+      // Okundu bilgisi: karşı tarafın son okuma zamanı; bu zamana kadarki iletilerim okundu.
+      readByThemAt: readByThem?.toISOString() ?? null,
+      // Pazarlar arası sohbette teklif ve Güvenli Öde yok (CLAUDE.md 6.1).
+      offersEnabled: located.conversation.buyerMarket === located.market,
+    };
+  }
+
+  /**
+   * Gelen kutusu: satıcı olarak kendi marketimdeki, alıcı olarak bütün marketlerdeki sohbetler,
+   * son iletiye göre. İmleç (zaman, kimlik) marketler arasında da sıralıdır.
+   */
+  async inbox(auth: AuthUser, locale: Locale, cursorValue?: string) {
+    const cursor = decodeCursor(cursorValue);
+    const after = cursor
+      ? {
+          OR: [
+            { lastMessageAt: { lt: new Date(cursor.at) } },
+            { lastMessageAt: new Date(cursor.at), id: { lt: cursor.id } },
+          ],
+        }
+      : {};
+    const located = (
+      await Promise.all(
+        MARKETS.map(async (market) => {
+          const mine = [
+            { buyerMarket: auth.market, buyerId: auth.userId },
+            ...(market === auth.market ? [{ sellerId: auth.userId }] : []),
+          ];
+          const rows = await this.databases.db(market).conversation.findMany({
+            where: { AND: [{ OR: mine }, after] },
+            orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
+            take: INBOX_PAGE + 1,
+          });
+          return rows.map((conversation) => ({
+            market,
+            conversation,
+            side: sideOf(auth, market, conversation)!,
+          }));
+        }),
+      )
+    )
+      .flat()
+      .sort(
+        (a, b) =>
+          b.conversation.lastMessageAt.getTime() - a.conversation.lastMessageAt.getTime() ||
+          (b.conversation.id < a.conversation.id ? -1 : 1),
+      );
+    const page = located.slice(0, INBOX_PAGE);
+    const last = page.at(-1);
+    return {
+      items: await this.views(auth, locale, page),
+      nextCursor:
+        located.length > INBOX_PAGE && last
+          ? encodeCursor({
+              at: last.conversation.lastMessageAt.toISOString(),
+              id: last.conversation.id,
+            })
+          : null,
+    };
+  }
+
+  /** Okunmamış iletisi olan sohbet sayısı (başlıktaki rozet). */
+  async unread(auth: AuthUser): Promise<{ conversations: number }> {
+    const counts = await Promise.all(
+      MARKETS.map(async (market) => {
+        const rows = await this.databases.db(market).$queryRaw<{ count: bigint }[]>`
+          SELECT COUNT(*)::bigint AS "count" FROM "Conversation" c
+          WHERE (
+            (c."buyerMarket" = ${auth.market}::"Market" AND c."buyerId" = ${auth.userId}::uuid
+              AND c."lastSide" = 'SELLER'
+              AND (c."buyerLastReadAt" IS NULL OR c."buyerLastReadAt" < c."lastMessageAt"))
+            OR (${market === auth.market} AND c."sellerId" = ${auth.userId}::uuid
+              AND c."lastSide" = 'BUYER'
+              AND (c."sellerLastReadAt" IS NULL OR c."sellerLastReadAt" < c."lastMessageAt"))
+          )`;
+        return Number(rows[0]?.count ?? 0);
+      }),
+    );
+    return { conversations: counts.reduce((a, b) => a + b, 0) };
+  }
+
+  /** Sohbet özetleri: ilan kartı, karşı taraf, son ileti, okunmamış ileti sayısı. */
+  private async views(auth: AuthUser, locale: Locale, located: readonly Located[]) {
+    return Promise.all(
+      located.map(async ({ market, conversation, side }) => {
+        const db = this.databases.db(market);
+        const readAt =
+          side === 'SELLER' ? conversation.sellerLastReadAt : conversation.buyerLastReadAt;
+        const [listingRow, counterpart, unread] = await Promise.all([
+          db.listing.findUnique({ where: { id: conversation.listingId } }),
+          this.blocks.profile(partyOf(market, conversation, otherSide(side))),
+          db.message.count({
+            where: {
+              conversationId: conversation.id,
+              side: otherSide(side),
+              ...(readAt ? { createdAt: { gt: readAt } } : {}),
+            },
+          }),
+        ]);
+        const [card] = listingRow ? await this.listings.cards(market, locale, [listingRow]) : [];
+        return {
+          id: encodeId(market, conversation.id),
+          market,
+          side,
+          listing: card ? { ...card, market } : null,
+          counterpart,
+          lastMessageAt: conversation.lastMessageAt.toISOString(),
+          lastKind: conversation.lastKind,
+          lastPreview: conversation.lastPreview,
+          lastFromMe: conversation.lastSide === side,
+          unread,
+        };
+      }),
+    );
+  }
+
+  messageView(located: Pick<Located, 'market' | 'side'>, row: MessageRow) {
+    return {
+      id: encodeId(located.market, row.id),
+      kind: row.kind,
+      side: row.side,
+      fromMe: row.side === located.side,
+      body: row.body,
+      offer: row.offer ? offerView(located, row.offer) : null,
+      systemCode: row.systemCode,
+      warnings: row.warnings,
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+}
+
+/** Teklif görünümü; süresi geçmiş bekleyen teklif `EXPIRED` görünür. */
+export function offerView(
+  located: Pick<Located, 'market' | 'side'>,
+  offer: Prisma.OfferGetPayload<object>,
+  now = new Date(),
+) {
+  const status = offer.status === 'PENDING' && offer.expiresAt <= now ? 'EXPIRED' : offer.status;
+  return {
+    id: encodeId(located.market, offer.id),
+    side: offer.side,
+    fromMe: offer.side === located.side,
+    amount: { amountMinor: Number(offer.amountMinor), currency: offer.currency },
+    status,
+    expiresAt: offer.expiresAt.toISOString(),
+    canRespond: status === 'PENDING' && offer.side !== located.side,
+  };
+}
+
+/** Gelen kutusu özeti: tek satır, kelime sınırında kesilir. */
+export function preview(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  if (line.length <= PREVIEW_MAX) return line;
+  const cut = line.slice(0, PREVIEW_MAX - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > PREVIEW_MAX / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}

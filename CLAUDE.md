@@ -103,7 +103,7 @@ Platform iki pazarda (Türkiye ve Bulgaristan) ve üç dilde (Türkçe, Bulgarca
 - **Biçimler:** Türkiye `1.234,56 ₺`, Bulgaristan `1 234,56 €`, tarih her ikisinde `gg.aa.yyyy`. Tümü `Intl.NumberFormat` / `Intl.DateTimeFormat` ile, sabit format yazılmadan.
 - **Bulgarca arama:** arama motorunda Bulgarca analizör (kök bulma, durak kelimeler) kullanılsın. Bulgar kullanıcılar sık sık Latin harfleriyle yazar (ör. "telefon" yerine "телефон"). Bu yüzden Latin↔Kiril transliterasyon eşleştirmesi yapılsın: iki yazımdan biriyle yapılan arama aynı sonuçları getirsin. Türkçedeki İ/ı kuralı sadece `tr` alanlarına uygulansın.
 - **URL ve SEO:** Bulgarca sayfaların slug'ları resmî Bulgarca transliterasyon kurallarıyla Latin harfe çevrilsin (ör. `/bg/avtomobili/...`). Her sayfada `hreflang` etiketleri (`tr`, `bg`, `en`, `x-default`) olsun. Ayrıca dil bazlı site haritaları üretilsin.
-- **Kullanıcı içeriği:** ilan başlığı ve açıklaması yazıldığı dilde saklanır (`originalLocale` alanıyla). Diğer dillerde isteğe bağlı "Çeviriyi göster" butonu (makine çevirisi, açıkça etiketli) bulunsun. Mesajlaşmada da aynı çeviri seçeneği olsun.
+- **Kullanıcı içeriği:** ilan başlığı, açıklaması ve mesajlar yazıldığı dilde saklanır ve gösterilir (`originalLocale` alanıyla). Makine çevirisi yok (proje sahibinin kararı, 08.12.2026): TR ve BG ayrı pazar olarak düşünülür; diğer marketin ilanını gören kullanıcı metni kendisi çevirir.
 - Moderasyon kuralları (yasaklı kelimeler, IBAN/telefon tespiti) üç dil için ayrı listelerle çalışsın. Bulgar IBAN'ı `BG` ile başlar, telefon formatı `+359`'dur.
 
 ### 6.3 Bulgaristan için ödeme altyapısı (PayTR / iyzico muadilleri)
@@ -154,7 +154,7 @@ Türkiye'deki gibi Bulgaristan'da da escrow, platformun kendi hesabıyla değil,
 | Faz 1 | +359 telefon ile SMS OTP, BG kimlik doğrulama (sağlayıcı KYC'si), GDPR rıza kayıtları, dil tercihi |
 | Faz 2 | Kategori ve özellik çevirileri, market bazlı kategori görünürlüğü, BG adres modeli, transliterasyonlu slug |
 | Faz 3 | Bulgarca analizör, Latin↔Kiril arama eşleştirmesi, hreflang, dil bazlı site haritaları |
-| Faz 4 | Mesaj çevirisi, üç dilde dolandırıcılık tespiti (BG IBAN, +359), bildirim şablonları üç dilde |
+| Faz 4 | Pazarlar arası mesajlaşma (sohbet ilanın marketinde), üç dilde dolandırıcılık tespiti (BG IBAN, +359), bildirim şablonları üç dilde |
 | Faz 5 | `PaymentProvider` market yönlendirmesi, Stripe Connect veya Mangopay entegrasyonu, EUR ledger, kapıda ödeme (Econt/Speedy) akışı, Bulgar kargo adapter'ları |
 | Faz 6 | Dijital ürün fiyatlarının EUR karşılıkları, market bazlı e-pin stokları |
 | Faz 7 | Uyuşmazlık ekranları ve karar bildirimleri üç dilde, DSA itiraz süreci |

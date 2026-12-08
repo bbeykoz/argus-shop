@@ -1,0 +1,457 @@
+import { getMarketConfig } from '@argus/config';
+import { encodeId } from '@argus/types';
+import { HttpStatus } from '@nestjs/common';
+import { rejection } from '../../test/kyc-helpers.js';
+import { memoryRouter } from '../../test/memory-db.js';
+import type { AuthUser } from '../auth/auth.types.js';
+import { AppException } from '../common/app.exception.js';
+import type { DatabaseRouter } from '../infra/database-router.js';
+import type { ListingsService } from '../listings/listings.service.js';
+import type { UsersService } from '../users/users.service.js';
+import { BlocksService, MAX_BLOCKS } from './blocks.service.js';
+import { decodeCursor, encodeCursor } from './conversation-access.js';
+import {
+  ConversationsService,
+  INBOX_PAGE,
+  MESSAGES_PAGE,
+  preview,
+} from './conversations.service.js';
+import { MessageReportsService } from './message-reports.service.js';
+import { OffersService } from './offers.service.js';
+
+const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
+const SELLER = id(1);
+const BUYER = id(2);
+const BG_BUYER = id(3);
+const LISTING = id(10);
+const BG_LISTING = id(11);
+const auth = (market: 'TR' | 'BG', userId: string): AuthUser => ({
+  userId,
+  market,
+  publicId: encodeId(market, userId),
+  sessionId: userId,
+});
+const seller = auth('TR', SELLER);
+const buyer = auth('TR', BUYER);
+const bgBuyer = auth('BG', BG_BUYER);
+
+async function setup() {
+  const { dbs, router } = memoryRouter();
+  const databases = router as unknown as DatabaseRouter;
+  for (const [market, userId] of [
+    ['TR', SELLER],
+    ['TR', BUYER],
+    ['BG', BG_BUYER],
+  ] as const) {
+    await dbs[market].user.create({
+      data: { id: userId, emailHash: `h:${userId}`, status: 'ACTIVE', kycLevel: 1 },
+    });
+  }
+  await dbs.TR.listing.create({
+    data: {
+      id: LISTING,
+      sellerId: SELLER,
+      status: 'ACTIVE',
+      title: 'Trek bisiklet',
+      currency: 'TRY',
+      priceMinor: 1_000_000n,
+    },
+  });
+  await dbs.BG.listing.create({
+    data: {
+      id: BG_LISTING,
+      sellerId: BG_BUYER,
+      status: 'ACTIVE',
+      title: 'Колело',
+      currency: 'EUR',
+    },
+  });
+  const users = {
+    publicProfile: vi.fn(async (publicId: string) => {
+      if (publicId.endsWith(id(99))) {
+        throw new AppException('common.errors.notFound', HttpStatus.NOT_FOUND);
+      }
+      return { displayName: `Ad ${publicId.slice(-2)}`, avatarUrl: null };
+    }),
+  };
+  const listings = {
+    cards: vi.fn(async (_m: unknown, _l: unknown, rows: { id: string; title: string }[]) =>
+      rows.map((r) => ({ id: r.id, title: r.title })),
+    ),
+  };
+  const blocks = new BlocksService(databases, users as unknown as UsersService);
+  const conversations = new ConversationsService(
+    databases,
+    listings as unknown as ListingsService,
+    blocks,
+  );
+  const offers = new OffersService(
+    databases,
+    conversations,
+    listings as unknown as ListingsService,
+    blocks,
+  );
+  const reports = new MessageReportsService(databases, conversations);
+  return { dbs, users, blocks, conversations, offers, reports };
+}
+
+type Setup = Awaited<ReturnType<typeof setup>>;
+const open = async (s: Setup, who = buyer, text = 'Merhaba, hâlâ satılık mı?') =>
+  (await s.conversations.start(who, 'TR', { listingId: LISTING, text })).id;
+
+describe('ConversationsService.start', () => {
+  it('ilk ileti sohbeti açar; ikinci ileti aynı sohbete eklenir', async () => {
+    const s = await setup();
+    const first = await open(s);
+    expect(first).toMatch(/^tr_/);
+    expect(await open(s, buyer, 'Pazarlık olur mu?')).toBe(first);
+    expect(s.dbs.TR.conversation.rows).toHaveLength(1);
+    const conversation = s.dbs.TR.conversation.rows[0]!;
+    expect(conversation).toMatchObject({
+      sellerId: SELLER,
+      buyerMarket: 'TR',
+      buyerId: BUYER,
+      lastKind: 'TEXT',
+      lastSide: 'BUYER',
+      lastPreview: 'Pazarlık olur mu?',
+    });
+    // Gönderen kendi iletisine kadar okumuş sayılır.
+    expect(conversation.buyerLastReadAt).toEqual(conversation.lastMessageAt);
+    expect(conversation.sellerLastReadAt).toBeNull();
+  });
+
+  it('pazarlar arası: BG alıcısı TR ilanına yazar; sohbet TR veritabanında', async () => {
+    const s = await setup();
+    const conversationId = await open(s, bgBuyer);
+    expect(conversationId).toMatch(/^tr_/);
+    expect(s.dbs.TR.conversation.rows[0]).toMatchObject({ buyerMarket: 'BG', buyerId: BG_BUYER });
+    expect(s.dbs.BG.conversation.rows).toHaveLength(0);
+  });
+
+  it('kendi ilanı, yayında olmayan ilan, boş ve uzun metin reddedilir', async () => {
+    const s = await setup();
+    expect((await rejection(open(s, seller))).key).toBe('messaging.errors.ownListing');
+    expect((await rejection(open(s, buyer, '  \n '))).getStatus()).toBe(400);
+    expect((await rejection(open(s, buyer, 'x'.repeat(2001)))).getStatus()).toBe(400);
+    await s.dbs.TR.listing.update({ where: { id: LISTING }, data: { status: 'SOLD' } });
+    expect((await rejection(open(s))).key).toBe('listing.errors.notFound');
+  });
+
+  it('telefon doğrulanmamış veya kısıtlı hesap gönderemez', async () => {
+    const s = await setup();
+    await s.dbs.TR.user.update({ where: { id: BUYER }, data: { kycLevel: 0 } });
+    expect((await rejection(open(s))).key).toBe('messaging.errors.phoneRequired');
+    await s.dbs.TR.user.update({
+      where: { id: BUYER },
+      data: { kycLevel: 1, status: 'RESTRICTED' },
+    });
+    expect((await rejection(open(s))).key).toBe('messaging.errors.restricted');
+  });
+
+  it('engel iki yönde de yeni sohbeti ve iletiyi durdurur', async () => {
+    const s = await setup();
+    await s.blocks.block(seller, encodeId('BG', BG_BUYER));
+    const blocked = await rejection(open(s, bgBuyer));
+    expect(blocked.key).toBe('messaging.errors.blocked');
+    expect(blocked.getStatus()).toBe(403);
+    const conversationId = await open(s);
+    await s.blocks.block(buyer, encodeId('TR', SELLER));
+    expect(
+      (await rejection(s.conversations.send(seller, conversationId, { text: 'Selam' }))).key,
+    ).toBe('messaging.errors.blocked');
+  });
+
+  it('saatlik yeni sohbet sınırı (bütün marketlerde alıcı olarak)', async () => {
+    const s = await setup();
+    const limit = getMarketConfig('TR').messaging.newConversationsPerHour;
+    for (let n = 0; n < limit; n += 1) {
+      await s.dbs.TR.conversation.create({
+        data: { listingId: id(100 + n), sellerId: SELLER, buyerMarket: 'TR', buyerId: BUYER },
+      });
+    }
+    expect((await rejection(open(s))).key).toBe('messaging.errors.tooManyConversations');
+  });
+});
+
+describe('ConversationsService: iletiler, okundu, gelen kutusu', () => {
+  it('taraf olmayan sohbeti göremez; bozuk kimlik 404', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    for (const value of [conversationId, 'bozuk', encodeId('BG', id(55))]) {
+      expect((await rejection(s.conversations.messages(bgBuyer, value))).key).toBe(
+        'messaging.errors.conversationNotFound',
+      );
+    }
+  });
+
+  it('iletiler en yeniden eskiye, sayfalı; kimden geldiği', async () => {
+    const s = await setup();
+    const conversationId = await open(s, buyer, 'ileti 0');
+    for (let n = 1; n <= MESSAGES_PAGE + 2; n += 1) {
+      await s.conversations.send(n % 2 ? seller : buyer, conversationId, { text: `ileti ${n}` });
+    }
+    const first = await s.conversations.messages(seller, conversationId);
+    expect(first.items).toHaveLength(MESSAGES_PAGE);
+    expect(first.items[0]).toMatchObject({ body: `ileti ${MESSAGES_PAGE + 2}`, fromMe: false });
+    const second = await s.conversations.messages(seller, conversationId, first.nextBefore!);
+    expect(second.items.map((m) => m.body)).toEqual(['ileti 2', 'ileti 1', 'ileti 0']);
+    expect(second.nextBefore).toBeNull();
+    expect(
+      (await rejection(s.conversations.messages(seller, conversationId, 'x'))).getStatus(),
+    ).toBe(400);
+  });
+
+  it('okundu: karşı tarafın son okuma zamanı başlıkta; okunmamış sayısı', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    await s.conversations.send(buyer, conversationId, { text: 'Ek bilgi' });
+    let [item] = (await s.conversations.inbox(seller, 'tr')).items;
+    expect(item).toMatchObject({ side: 'SELLER', unread: 2, lastFromMe: false });
+    expect((await s.conversations.detail(buyer, 'tr', conversationId)).readByThemAt).toBeNull();
+    await s.conversations.read(seller, conversationId);
+    [item] = (await s.conversations.inbox(seller, 'tr')).items;
+    expect(item!.unread).toBe(0);
+    const detail = await s.conversations.detail(buyer, 'tr', conversationId);
+    expect(detail.readByThemAt).not.toBeNull();
+    expect(detail).toMatchObject({
+      offersEnabled: true,
+      blockedByMe: false,
+      blockedByThem: false,
+      listing: { id: LISTING, market: 'TR' },
+      counterpart: { id: encodeId('TR', SELLER), available: true },
+    });
+  });
+
+  it('pazarlar arası sohbette teklif kapalı; silinmiş karşı taraf adsız', async () => {
+    const s = await setup();
+    const conversationId = await open(s, bgBuyer);
+    expect((await s.conversations.detail(seller, 'tr', conversationId)).offersEnabled).toBe(false);
+    const row = s.dbs.TR.conversation.rows[0]!;
+    row.buyerId = id(99);
+    const [item] = (await s.conversations.inbox(seller, 'tr')).items;
+    expect(item!.counterpart).toMatchObject({ available: false, displayName: '' });
+  });
+
+  it('gelen kutusu marketleri birleştirir, son iletiye göre sıralar, imleçle sayfalar', async () => {
+    const s = await setup();
+    // BG kullanıcısı: TR'de alıcı, BG'de satıcı.
+    const at = (minutes: number) => new Date(Date.UTC(2026, 11, 8, 10, minutes));
+    for (let n = 0; n < INBOX_PAGE; n += 1) {
+      await s.dbs.TR.conversation.create({
+        data: {
+          listingId: id(200 + n),
+          sellerId: SELLER,
+          buyerMarket: 'BG',
+          buyerId: BG_BUYER,
+          lastMessageAt: at(n * 2),
+        },
+      });
+    }
+    await s.dbs.BG.conversation.create({
+      data: {
+        id: id(300),
+        listingId: BG_LISTING,
+        sellerId: BG_BUYER,
+        buyerMarket: 'TR',
+        buyerId: BUYER,
+        lastMessageAt: at(5),
+      },
+    });
+    const first = await s.conversations.inbox(bgBuyer, 'bg');
+    expect(first.items).toHaveLength(INBOX_PAGE);
+    expect(first.items[0]!.lastMessageAt).toBe(at((INBOX_PAGE - 1) * 2).toISOString());
+    const bg = first.items.find((i) => i.market === 'BG');
+    expect(bg).toMatchObject({ side: 'SELLER', id: encodeId('BG', id(300)) });
+    const second = await s.conversations.inbox(bgBuyer, 'bg', first.nextCursor!);
+    expect(second.items.map((i) => i.lastMessageAt)).toEqual([at(0).toISOString()]);
+    expect(second.nextCursor).toBeNull();
+    // TR alıcısı BG'deki sohbeti görür.
+    expect((await s.conversations.inbox(buyer, 'tr')).items.map((i) => i.market)).toEqual(['BG']);
+  });
+});
+
+describe('OffersService', () => {
+  const amount = (n: number) => n * 100;
+
+  it('teklif → karşı teklif → kabul; alıcı ödeme sayfasına gider', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    const offer = await s.offers.make(buyer, conversationId, amount(8000));
+    expect(offer).toMatchObject({ status: 'PENDING', fromMe: true, canRespond: false });
+    expect((await rejection(s.offers.make(buyer, conversationId, amount(8500)))).key).toBe(
+      'messaging.errors.offerPending',
+    );
+    const counter = await s.offers.make(seller, conversationId, amount(9000));
+    expect(s.dbs.TR.offer.rows.find((o) => o.id === s.dbs.TR.offer.rows[0]!.id)).toMatchObject({
+      status: 'COUNTERED',
+    });
+    // Teklifi yapan kendi teklifini kabul edemez.
+    expect((await rejection(s.offers.accept(seller, counter.id))).key).toBe(
+      'messaging.errors.offerNotFound',
+    );
+    const accepted = await s.offers.accept(buyer, counter.id);
+    expect(accepted.offer.status).toBe('ACCEPTED');
+    expect(accepted.checkoutOfferId).toBe(counter.id);
+    expect((await rejection(s.offers.reject(buyer, counter.id))).key).toBe(
+      'messaging.errors.offerClosed',
+    );
+
+    const messages = (await s.conversations.messages(buyer, conversationId)).items;
+    expect(messages.map((m) => [m.kind, m.systemCode])).toEqual([
+      ['SYSTEM', 'offerAccepted'],
+      ['OFFER', null],
+      ['OFFER', null],
+      ['TEXT', null],
+    ]);
+    expect(messages[1]!.offer).toMatchObject({ status: 'ACCEPTED', fromMe: false });
+
+    const checkout = await s.offers.checkout(buyer, 'tr', counter.id);
+    expect(checkout).toMatchObject({
+      offer: { amount: { amountMinor: amount(9000), currency: 'TRY' } },
+      listing: { id: LISTING },
+      listingAvailable: true,
+      safePayEnabled: false,
+    });
+    expect((await rejection(s.offers.checkout(seller, 'tr', counter.id))).key).toBe(
+      'messaging.errors.offerNotFound',
+    );
+  });
+
+  it('ret, geri çekme ve süre dolması', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    const first = await s.offers.make(buyer, conversationId, amount(7000));
+    expect((await rejection(s.offers.withdraw(seller, first.id))).key).toBe(
+      'messaging.errors.offerNotFound',
+    );
+    expect((await s.offers.reject(seller, first.id)).offer.status).toBe('REJECTED');
+    const second = await s.offers.make(buyer, conversationId, amount(7500));
+    expect((await s.offers.withdraw(buyer, second.id)).offer.status).toBe('WITHDRAWN');
+
+    const now = new Date();
+    const third = await s.offers.make(buyer, conversationId, amount(7600), now);
+    const later = new Date(now.getTime() + 49 * 3_600_000);
+    expect((await rejection(s.offers.accept(seller, third.id, later))).key).toBe(
+      'messaging.errors.offerClosed',
+    );
+    // Süresi dolan teklif yenisini engellemez.
+    await expect(s.offers.make(buyer, conversationId, amount(7700), later)).resolves.toMatchObject({
+      status: 'PENDING',
+    });
+  });
+
+  it('ilan satıldıysa teklif ve kabul yok; üst sınır; pazarlar arası sohbette teklif yok', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    const offer = await s.offers.make(buyer, conversationId, amount(8000));
+    expect(
+      (await rejection(s.offers.make(seller, conversationId, Number.MAX_SAFE_INTEGER))).getStatus(),
+    ).toBe(400);
+    await s.dbs.TR.listing.update({ where: { id: LISTING }, data: { status: 'SOLD' } });
+    expect((await rejection(s.offers.accept(seller, offer.id))).key).toBe(
+      'messaging.errors.listingUnavailable',
+    );
+    expect((await rejection(s.offers.make(seller, conversationId, amount(1)))).key).toBe(
+      'messaging.errors.listingUnavailable',
+    );
+    await s.dbs.TR.listing.update({ where: { id: LISTING }, data: { status: 'ACTIVE' } });
+    const cross = await open(s, bgBuyer);
+    expect((await rejection(s.offers.make(bgBuyer, cross, amount(1)))).key).toBe(
+      'messaging.errors.offersSameMarket',
+    );
+    expect((await rejection(s.offers.accept(buyer, 'bozuk'))).key).toBe(
+      'messaging.errors.offerNotFound',
+    );
+  });
+});
+
+describe('BlocksService', () => {
+  it('engelle, listele, tekrar zararsız, kaldır; kendini ve bilinmeyeni engelleyemez', async () => {
+    const s = await setup();
+    const target = encodeId('BG', BG_BUYER);
+    await s.blocks.block(buyer, target);
+    await s.blocks.block(buyer, target);
+    expect(await s.blocks.list(buyer)).toEqual([
+      {
+        user: expect.objectContaining({ id: target, market: 'BG', available: true }),
+        createdAt: expect.any(String),
+      },
+    ]);
+    await s.blocks.unblock(buyer, target);
+    expect(await s.blocks.list(buyer)).toEqual([]);
+    expect((await rejection(s.blocks.block(buyer, buyer.publicId))).key).toBe(
+      'messaging.errors.blockSelf',
+    );
+    for (const value of [encodeId('TR', id(77)), 'bozuk']) {
+      expect((await rejection(s.blocks.block(buyer, value))).key).toBe(
+        'messaging.errors.userNotFound',
+      );
+    }
+    expect((await rejection(s.blocks.unblock(buyer, 'bozuk'))).getStatus()).toBe(404);
+  });
+
+  it('engel sınırı', async () => {
+    const s = await setup();
+    for (let n = 0; n < MAX_BLOCKS; n += 1) {
+      await s.dbs.TR.userBlock.create({
+        data: { blockerId: BUYER, blockedMarket: 'TR', blockedId: id(1000 + n) },
+      });
+    }
+    expect((await rejection(s.blocks.block(buyer, encodeId('TR', SELLER)))).key).toBe(
+      'messaging.errors.tooManyBlocks',
+    );
+  });
+});
+
+describe('MessageReportsService', () => {
+  it('karşı tarafın iletisi şikâyet edilir; açık şikâyet tekildir', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    const own = (await s.conversations.messages(buyer, conversationId)).items[0]!.id;
+    const theirs = (await s.conversations.send(seller, conversationId, { text: 'IBAN at' })).id;
+    expect(
+      (await rejection(s.reports.report(buyer, conversationId, { reason: 'OTHER' }))).key,
+    ).toBe('messaging.errors.reportNoteRequired');
+    expect(
+      (
+        await rejection(
+          s.reports.report(buyer, conversationId, { reason: 'FRAUD', messageId: own }),
+        )
+      ).getStatus(),
+    ).toBe(400);
+    expect(
+      (
+        await rejection(
+          s.reports.report(buyer, conversationId, { reason: 'FRAUD', note: 'x'.repeat(1001) }),
+        )
+      ).getStatus(),
+    ).toBe(400);
+    await s.reports.report(buyer, conversationId, {
+      reason: 'OFF_PLATFORM_PAYMENT',
+      messageId: theirs,
+      note: '  IBAN istedi  ',
+    });
+    expect(s.dbs.TR.messageReport.rows[0]).toMatchObject({
+      side: 'BUYER',
+      reason: 'OFF_PLATFORM_PAYMENT',
+      note: 'IBAN istedi',
+      status: 'OPEN',
+    });
+    expect((await rejection(s.reports.report(buyer, conversationId, { reason: 'SPAM' }))).key).toBe(
+      'messaging.errors.alreadyReported',
+    );
+  });
+});
+
+describe('yardımcılar', () => {
+  it('özet kelime sınırında kesilir; imleç gidiş-dönüş, bozuk imleç 400', async () => {
+    expect(preview('  kısa\nmetin ')).toBe('kısa metin');
+    const long = preview(`${'kelime '.repeat(40)}`);
+    expect(long.length).toBeLessThanOrEqual(140);
+    expect(long.endsWith('…')).toBe(true);
+    const cursor = { at: '2026-12-08T10:00:00.000Z', id: id(1) };
+    expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
+    expect(decodeCursor(undefined)).toBeNull();
+    expect(() => decodeCursor('bozuk')).toThrow(AppException);
+  });
+});

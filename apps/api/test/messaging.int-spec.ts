@@ -1,0 +1,196 @@
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
+import { stableId } from '../src/catalog/seed/stable-id.js';
+import { signedUp, type Session } from './int/flows.js';
+import { createHarness, type Harness } from './int/harness.js';
+
+/**
+ * Faz 4a: sohbet, teklif, engelleme ve şikâyet gerçek PostgreSQL üzerinde (ADR-0024):
+ * pazarlar arası sohbet, okunmamış sayısı sorgusu, bekleyen teklifin kısmi benzersiz dizini.
+ */
+const TR = 'tr.localhost';
+const BG = 'bg.localhost';
+const SHOES = stableId('category:fashion.shoes');
+
+let h: Harness;
+const http = () => request(h.app.getHttpServer());
+const bearer = (session: Session) => ({ Authorization: `Bearer ${session.accessToken}` });
+const uuid = (session: Session) => session.user.id.replace(/^[a-z]{2}_/, '');
+const marketOf = (session: Session) => session.user.id.slice(0, 2).toUpperCase() as 'TR' | 'BG';
+
+beforeAll(async () => {
+  h = await createHarness();
+  for (const market of ['TR', 'BG'] as const) await h.app.get(CatalogSeeder).seed(market);
+});
+afterAll(async () => {
+  await h.close();
+});
+beforeEach(async () => {
+  await h.reset();
+});
+
+/** Kayıtlı ve telefonu doğrulanmış (KYC 1) kullanıcı. */
+async function member(host: string, email: string): Promise<Session> {
+  const session = await signedUp(h, host, email);
+  await h.databases
+    .db(marketOf(session))
+    .user.update({ where: { id: uuid(session) }, data: { kycLevel: 1 } });
+  return session;
+}
+
+async function listing(seller: Session) {
+  const row = await h.databases.db('TR').listing.create({
+    data: {
+      id: randomUUID(),
+      sellerId: uuid(seller),
+      categoryId: SHOES,
+      status: 'ACTIVE',
+      title: 'Siyah deri bot',
+      description: 'Bir kez giyildi, kutusuyla birlikte gönderilir.',
+      originalLocale: 'tr',
+      priceMinor: 250_000n,
+      currency: 'TRY',
+      publishedAt: new Date(),
+    },
+  });
+  return row.id;
+}
+
+const call = (
+  method: 'get' | 'post' | 'delete',
+  session: Session,
+  path: string,
+  body?: object,
+  host = TR,
+) => {
+  const req = http()[method](path).set('Host', host).set(bearer(session));
+  return body ? req.send(body) : req;
+};
+
+describe('sohbet', () => {
+  it('TR alıcı ve BG alıcı aynı ilana yazar; gelen kutuları, okunmamış sayısı, okundu', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const buyer = await member(TR, 'alici@example.com');
+    const bgBuyer = await member(BG, 'kupuvach@example.com');
+    const listingId = await listing(seller);
+
+    const started = await call('post', buyer, '/v1/conversations', {
+      listingId,
+      text: 'Merhaba, 42 numara mı?',
+    }).expect(201);
+    const conversationId = started.body.id as string;
+    expect(conversationId).toMatch(/^tr_/);
+    // BG kullanıcısı TR ilanına TR alan adından yazar; sohbet TR veritabanında.
+    const cross = await call('post', bgBuyer, '/v1/conversations', {
+      listingId,
+      text: 'Здравейте, изпращате ли до България?',
+    }).expect(201);
+    expect(cross.body.id).toMatch(/^tr_/);
+
+    expect((await call('get', seller, '/v1/conversations/unread').expect(200)).body).toEqual({
+      conversations: 2,
+    });
+    const inbox = await call('get', seller, '/v1/conversations').expect(200);
+    expect(inbox.body.items).toHaveLength(2);
+    expect(inbox.body.items[0]).toMatchObject({
+      side: 'SELLER',
+      unread: 1,
+      lastKind: 'TEXT',
+      listing: { id: listingId, title: 'Siyah deri bot', market: 'TR' },
+      counterpart: { id: bgBuyer.user.id, market: 'BG', available: true },
+    });
+
+    // BG kullanıcısının gelen kutusu (BG alan adından) TR'deki sohbeti gösterir.
+    const bgInbox = await call('get', bgBuyer, '/v1/conversations', undefined, BG).expect(200);
+    expect(bgInbox.body.items.map((i: { id: string }) => i.id)).toEqual([cross.body.id]);
+    const detail = await call('get', bgBuyer, `/v1/conversations/${cross.body.id}`, undefined, BG);
+    expect(detail.body).toMatchObject({ side: 'BUYER', offersEnabled: false, readByThemAt: null });
+
+    await call('post', seller, `/v1/conversations/${conversationId}/messages`, {
+      text: 'Evet, 42.',
+    }).expect(201);
+    await call('post', seller, `/v1/conversations/${conversationId}/read`).expect(204);
+    expect((await call('get', seller, '/v1/conversations/unread')).body.conversations).toBe(1);
+    expect((await call('get', buyer, '/v1/conversations/unread')).body.conversations).toBe(1);
+    const messages = await call('get', buyer, `/v1/conversations/${conversationId}/messages`);
+    expect(
+      messages.body.items.map((m: { body: string; fromMe: boolean }) => [m.body, m.fromMe]),
+    ).toEqual([
+      ['Evet, 42.', false],
+      ['Merhaba, 42 numara mı?', true],
+    ]);
+
+    // Üçüncü kişi sohbeti göremez.
+    const stranger = await member(TR, 'yabanci@example.com');
+    await call('get', stranger, `/v1/conversations/${conversationId}/messages`).expect(404);
+  });
+
+  it('telefon doğrulanmamış kullanıcı ileti gönderemez', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const fresh = await signedUp(h, TR, 'yeni@example.com');
+    const listingId = await listing(seller);
+    const res = await call('post', fresh, '/v1/conversations', { listingId, text: 'Selam' });
+    expect(res.status).toBe(403);
+    expect(res.body.code).toBe('messaging.errors.phoneRequired');
+  });
+});
+
+describe('teklif', () => {
+  it('teklif, karşı teklif, kabul ve ödeme sayfası; eş zamanlı iki teklif', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const buyer = await member(TR, 'alici@example.com');
+    const listingId = await listing(seller);
+    const { id } = (
+      await call('post', buyer, '/v1/conversations', { listingId, text: 'Merhaba' }).expect(201)
+    ).body;
+
+    // Aynı anda iki teklif: biri geçer, diğeri kısmi benzersiz dizinle 409.
+    const both = await Promise.all([
+      call('post', buyer, `/v1/conversations/${id}/offers`, { amountMinor: 200_000 }),
+      call('post', buyer, `/v1/conversations/${id}/offers`, { amountMinor: 210_000 }),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+    const counter = await call('post', seller, `/v1/conversations/${id}/offers`, {
+      amountMinor: 230_000,
+    }).expect(201);
+    expect(counter.body).toMatchObject({ status: 'PENDING', fromMe: true });
+
+    const accepted = await call('post', buyer, `/v1/offers/${counter.body.id}/accept`).expect(200);
+    expect(accepted.body.checkoutOfferId).toBe(counter.body.id);
+    const checkout = await call('get', buyer, `/v1/offers/${counter.body.id}/checkout`).expect(200);
+    expect(checkout.body).toMatchObject({
+      offer: { status: 'ACCEPTED', amount: { amountMinor: 230_000, currency: 'TRY' } },
+      listing: { id: listingId },
+      safePayEnabled: false,
+    });
+    await call('get', seller, `/v1/offers/${counter.body.id}/checkout`).expect(404);
+  });
+});
+
+describe('engelleme ve şikâyet', () => {
+  it('engellenen yazamaz; şikâyet bir kez', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const buyer = await member(TR, 'alici@example.com');
+    const listingId = await listing(seller);
+    const { id } = (
+      await call('post', buyer, '/v1/conversations', {
+        listingId,
+        text: 'IBAN at, havale yapayım',
+      }).expect(201)
+    ).body;
+    await call('post', seller, `/v1/conversations/${id}/reports`, {
+      reason: 'OFF_PLATFORM_PAYMENT',
+    }).expect(204);
+    await call('post', seller, `/v1/conversations/${id}/reports`, { reason: 'SPAM' }).expect(409);
+
+    await call('post', seller, '/v1/blocks', { userId: buyer.user.id }).expect(204);
+    const blocked = await call('post', buyer, `/v1/conversations/${id}/messages`, {
+      text: 'Selam?',
+    });
+    expect(blocked.status).toBe(403);
+    expect((await call('get', seller, '/v1/blocks')).body).toHaveLength(1);
+    await call('delete', seller, `/v1/blocks/${buyer.user.id}`).expect(204);
+    await call('post', buyer, `/v1/conversations/${id}/messages`, { text: 'Selam?' }).expect(201);
+  });
+});
