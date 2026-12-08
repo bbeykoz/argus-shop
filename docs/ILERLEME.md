@@ -29,7 +29,7 @@ Proje sahibinin kararları (08.12.2026):
 | Adım | Kapsam                                                                                            | Durum |
 | ---- | ------------------------------------------------------------------------------------------------- | ----- |
 | 3a   | ICU'lu Elasticsearch, market başına dizin, analizörler, outbox tetikleyicileri, yeniden dizinleme | Tamam |
-| 3b   | Arama API'si: metin, filtreler, fasetler, konum, sıralama, öneri, doğal sorgu                     |       |
+| 3b   | Arama API'si: metin, filtreler, fasetler, konum, sıralama, öneri, doğal sorgu                     | Tamam |
 | 3c   | Web: arama ve kategori sayfaları, SEO adresleri, filtre paneli, liste/galeri                      |       |
 | 3d   | Ana sayfa, son bakılanlar, site haritaları, kayıtlı arama e-postası                               |       |
 | 3e   | 1 milyon ilanla performans ölçümü, uçtan uca testler, kapanış                                     |       |
@@ -80,9 +80,50 @@ Proje sahibinin kararları (08.12.2026):
   sayısı). Playwright 14/14 koşusundan sonra dizin ve veritabanı yine eşit (TR 25, BG 18),
   bekleyen outbox kaydı 0.
 
+### 3b — yapılanlar (arama API'si, ADR-0020)
+
+- **Uç noktalar:** `GET /v1/search` ve `GET /v1/search/suggest`, herkese açık.
+- **Metin araması:**
+  - kelimeler farklı alanlarda olabilir (başlık, kategori, seçenek etiketi, yer, açıklama);
+  - dil alt alanlarıyla kök bulma;
+  - yazım hatası toleransı ("renalt" → Renault).
+- **Sorgu yorumu:** yer adları süzgece çevrilir ("İstanbul Kadıköy 2+1 kiralık" → Kadıköy + "2+1
+  kiralık"). Kural temkinli: belirsiz veya tek başına alt birim adı metin olarak kalır. Yanıtta
+  `interpreted`; `interpret=false` yorumu kapatır.
+- **Süzgeçler:**
+  - kategori ve yer (alt birimler dahil), konum ve yarıçap;
+  - fiyat, Güvenli Öde, kurumsal/bireysel satıcı, fotoğraflı, yayın tarihi;
+  - kategori alanları: seçim, evet/hayır, sayı aralığı (`a.brand=renault`, `a.km.max=100000`).
+- **Sayımlar:** alt kategoriler, fiyat aralığı, alan değerleri (dile göre etiketli) ve sayı
+  aralıkları. Her sayım kendi süzgeci dışındakilerle hesaplanır.
+- **Sıralama:** önerilen (uygunluk × yenilik ve fotoğraf), en yeni, fiyat, yakınlık, sayı alanı.
+- **Sayfalama:** sayfa numarası (en çok 200) ve imleç (`search_after`); toplam 10 000'e kadar
+  kesin.
+- **Öneriler:** kategori adları ve ilan başlıkları; Elasticsearch erişilemezse yalnızca
+  kategoriler.
+- **Yardımcılar:** `CatalogService.children` ve `facetSchema`, `PlacesService.list`.
+
+### 3b — doğrulama (08.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. Prettier temiz.
+- API birim testleri 538 (kapsam satır %97,3). Arama API'si için 31 yeni test: yer eşleyici,
+  parametre şeması, sorgu kurucu, servis, katalog süzgeç şeması.
+- API entegrasyon 89/89. Yeni `search-api.int-spec.ts` (8 test, gerçek Elasticsearch):
+  - "İstanbul Kadıköy 2+1 kiralık" yalnızca Kadıköy'deki 2+1 ilanı bulur; yorum kapalıyken de
+    aynı ilan; yalnızca "istanbul" ilin bütün ilanlarını verir;
+  - "телефон", "TELEFON", yazım hatası ("renalt"), Türkçe harf ("clıo") ve çoğul ("kılıflar");
+  - marka seçiliyken diğer markanın sayısı görünür; km, hasar kaydı, fiyat sayımları;
+  - km aralığı, evet/hayır alanı, km'ye göre sıra;
+  - üst kategori alt kategorileri kapsar; fiyat, il, Güvenli Öde, kurumsal/bireysel süzgeci;
+  - yarıçap ve yakınlık sırası;
+  - sayfa numarası ve imleç aynı sırayı verir; metinli sorguda imleç;
+  - kategori ve başlık önerisi; 400 ve 404 hataları.
+
 ### Açık kalan işler (Faz 3)
 
-- 3b–3e (tablo).
+- 3c–3e (tablo).
+- Web kategori sayfası 3c'de arama API'sine taşınacak; eski `GET /v1/listings` listesi o zaman
+  kalkacak.
 
 ### Teknik borç (Faz 3)
 
@@ -91,6 +132,11 @@ Proje sahibinin kararları (08.12.2026):
 - **Silinen belgenin izi 60 sn tutuluyor** (`index.gc_deletes`). Bu süreden uzun takılan bir
   işçinin eski yazması silinmiş belgeyi geri getirebilir; sonraki değişiklik düzeltir.
 - **Yeniden dizinleme kilidi 1 saat.** 1 milyon ilanda süre 3e'de ölçülecek.
+- **Alt birim adı tek başına süzgeç olmaz** ("Kadıköy" metin olarak aranır). Sonuç kaybolmaz;
+  sayımlar süzgeç kadar keskin değildir (ADR-0020).
+- **Alan sayımı en çok 100 değer.** Daha çok markalı kategoride az ilanlı markalar sayım
+  listesinde görünmez; süzgeç yine çalışır.
+- **Tarih tipli alanlarda süzgeç yok.**
 
 ## Faz 2 — Kategori ağacı ve ilan motoru — 08.12.2026
 

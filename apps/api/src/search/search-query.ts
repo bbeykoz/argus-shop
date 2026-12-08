@@ -1,0 +1,464 @@
+import type { estypes } from '@elastic/elasticsearch';
+import type { AttributeType } from '../catalog/attribute-schema.js';
+import { attrField } from './search-document.js';
+import {
+  PAGE_SIZE_DEFAULT,
+  type AttributeFilter,
+  type SearchParams,
+  type SearchSort,
+} from './search.schemas.js';
+
+/** Kategorinin süzülebilir bir alanı (süzgeç ve sayım için). */
+export interface FacetAttribute {
+  readonly key: string;
+  readonly type: AttributeType;
+}
+
+/** Sorgunun servis tarafında çözülmüş hâli: yer yorumu, konum, kategori şeması. */
+export interface QueryPlan {
+  readonly params: SearchParams;
+  /** Aranacak metin: sorgudan süzgece çevrilen yer adları çıkarılmış; boşsa metin araması yok. */
+  readonly text: string | null;
+  /** Açık veya sorgudan çıkarılan yer süzgeci. */
+  readonly placeId: string | null;
+  /** Yakınlık sıralaması ve yarıçap için merkez: `near` veya seçilen yerin merkezi. */
+  readonly origin: { readonly lat: number; readonly lng: number } | null;
+  /** Seçilen kategorinin süzülebilir alanları; kategori yoksa boş (alan süzgeci yok sayılır). */
+  readonly attributes: readonly FacetAttribute[];
+  /** Sayısı istenecek alt kategoriler (kategori yoksa kök kategoriler). */
+  readonly childCategories: readonly string[];
+}
+
+export interface BuiltQuery {
+  readonly request: Omit<estypes.SearchRequest, 'index'>;
+  readonly from: number;
+  readonly size: number;
+  readonly sortKey: string;
+}
+
+/** Bu sayıya kadar toplam tam sayılır; ötesi "10 000+" (ADR-0020). */
+export const TOTAL_HITS_LIMIT = 10_000;
+/** Seçimli alan sayımında en çok bu kadar değer döner. */
+const TERMS_FACET_SIZE = 100;
+
+/**
+ * Metin alanları ve ağırlıkları. Ana alanlar `fold` analizörüyle (yazım ve alfabe farkı yok),
+ * dil alt alanları kök bulmayla (kiralık/kiralıklar) eşleşir. Aynı analizördeki alanlar tek
+ * alan gibi aranır (`cross_fields`): "renault clio istanbul" kelimeleri farklı alanlarda olabilir.
+ */
+const TEXT_FIELDS = [
+  'title^4',
+  'categoryText^3',
+  'attributeText^2',
+  'placeText^2',
+  'description',
+  'title.tr^2',
+  'title.bg^2',
+  'title.en^2',
+  'description.tr^0.5',
+  'description.bg^0.5',
+  'description.en^0.5',
+  'title.digits^0.5',
+];
+/** Yazım hatası toleransı yalnızca kısa alanlarda; eş anlamlı genişletmesi olmadan. */
+const FUZZY_FIELDS = ['title^2', 'categoryText', 'attributeText'];
+
+/** Kart için gereken belge alanları. */
+export const CARD_SOURCE = [
+  'id',
+  'title',
+  'priceMinor',
+  'currency',
+  'coverKey',
+  'placeId',
+  'safePayment',
+  'publishedAt',
+  'categoryId',
+] as const;
+
+export type CardSource = Pick<
+  {
+    id: string;
+    title: string;
+    priceMinor: number | null;
+    currency: string;
+    coverKey: string | null;
+    placeId: string | null;
+    safePayment: boolean;
+    publishedAt: string | null;
+    categoryId: string;
+  },
+  (typeof CARD_SOURCE)[number]
+>;
+
+export function sortKey(sort: SearchSort): string {
+  return typeof sort === 'string' ? sort : `attr:${sort.attribute}:${sort.direction}`;
+}
+
+/** Sıralama: her zaman ilan kimliğiyle biter (imleç için kararlı sıra). */
+function sortClause(plan: QueryPlan, sort: SearchSort): estypes.SortCombinations[] {
+  const tie: estypes.SortCombinations = { id: 'asc' };
+  if (typeof sort !== 'string') {
+    const attribute = plan.attributes.find((a) => a.key === sort.attribute && a.type === 'NUMBER');
+    if (!attribute) return [{ publishedAt: 'desc' }, tie];
+    return [
+      {
+        [`attrs.${attrField(attribute.key, 'NUMBER')}`]: {
+          order: sort.direction,
+          missing: '_last',
+          unmapped_type: 'double',
+        },
+      },
+      tie,
+    ];
+  }
+  switch (sort) {
+    case 'recommended':
+      return [{ _score: { order: 'desc' } }, { publishedAt: 'desc' }, tie];
+    case 'newest':
+      return [{ publishedAt: 'desc' }, tie];
+    case 'priceAsc':
+      return [{ priceMinor: { order: 'asc', missing: '_last' } }, tie];
+    case 'priceDesc':
+      return [{ priceMinor: { order: 'desc', missing: '_last' } }, tie];
+    case 'nearest':
+      return plan.origin
+        ? [
+            {
+              _geo_distance: {
+                location: { lat: plan.origin.lat, lon: plan.origin.lng },
+                order: 'asc',
+                unit: 'km',
+              },
+            },
+            tie,
+          ]
+        : [{ publishedAt: 'desc' }, tie];
+  }
+}
+
+function textQuery(text: string): estypes.QueryDslQueryContainer {
+  return {
+    bool: {
+      should: [
+        {
+          multi_match: {
+            query: text,
+            type: 'cross_fields',
+            operator: 'and',
+            fields: TEXT_FIELDS,
+          },
+        },
+        {
+          multi_match: {
+            query: text,
+            type: 'best_fields',
+            operator: 'and',
+            fields: FUZZY_FIELDS,
+            fuzziness: 'AUTO',
+            prefix_length: 1,
+            max_expansions: 50,
+            analyzer: 'fold',
+            boost: 0.3,
+          },
+        },
+      ],
+      minimum_should_match: 1,
+    },
+  };
+}
+
+/** Sayım etkilenmeden uygulanan süzgeçler: kategori, yer, konum, anahtarlar, tarih. */
+function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
+  const { params } = plan;
+  const filters: estypes.QueryDslQueryContainer[] = [];
+  if (params.category) filters.push({ term: { categoryPath: params.category } });
+  if (plan.placeId) filters.push({ term: { placePath: plan.placeId } });
+  if (params.radiusKm !== undefined && plan.origin) {
+    filters.push({
+      geo_distance: {
+        distance: `${params.radiusKm}km`,
+        location: { lat: plan.origin.lat, lon: plan.origin.lng },
+      },
+    });
+  }
+  if (params.safePay) filters.push({ term: { safePayment: true } });
+  if (params.business !== undefined) filters.push({ term: { sellerBusiness: params.business } });
+  if (params.photos) filters.push({ range: { photoCount: { gte: 1 } } });
+  if (params.since) filters.push({ range: { publishedAt: { gte: `now-${params.since}/m` } } });
+  return filters;
+}
+
+function attributeFilter(
+  attribute: FacetAttribute,
+  filter: AttributeFilter,
+): estypes.QueryDslQueryContainer | null {
+  const field = `attrs.${attrField(attribute.key, attribute.type)}`;
+  switch (attribute.type) {
+    case 'SELECT':
+    case 'MULTISELECT':
+      return filter.values?.length ? { terms: { [field]: filter.values } } : null;
+    case 'BOOLEAN': {
+      const value = filter.values?.[0];
+      return value === 'true' || value === 'false' ? { term: { [field]: value === 'true' } } : null;
+    }
+    case 'NUMBER':
+      return filter.min !== undefined || filter.max !== undefined
+        ? {
+            range: {
+              [field]: {
+                ...(filter.min !== undefined ? { gte: filter.min } : {}),
+                ...(filter.max !== undefined ? { lte: filter.max } : {}),
+              },
+            },
+          }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Sayımı olan süzgeçler (fiyat ve kategori alanları). Sonuçlara `post_filter` ile uygulanır;
+ * her sayım kendi süzgeci dışındakilerle hesaplanır: "Renault" seçiliyken diğer markaların
+ * sayıları da görünür.
+ */
+function facetFilters(plan: QueryPlan): Map<string, estypes.QueryDslQueryContainer> {
+  const { params } = plan;
+  const filters = new Map<string, estypes.QueryDslQueryContainer>();
+  if (params.priceMin !== undefined || params.priceMax !== undefined) {
+    filters.set('price', {
+      range: {
+        priceMinor: {
+          ...(params.priceMin !== undefined ? { gte: params.priceMin } : {}),
+          ...(params.priceMax !== undefined ? { lte: params.priceMax } : {}),
+        },
+      },
+    });
+  }
+  for (const attribute of plan.attributes) {
+    const wanted = params.attributes[attribute.key];
+    const clause = wanted ? attributeFilter(attribute, wanted) : null;
+    if (clause) filters.set(`a_${attribute.key}`, clause);
+  }
+  return filters;
+}
+
+const allExcept = (
+  filters: ReadonlyMap<string, estypes.QueryDslQueryContainer>,
+  own: string | null,
+): estypes.QueryDslQueryContainer => ({
+  bool: { filter: [...filters].filter(([name]) => name !== own).map(([, clause]) => clause) },
+});
+
+function aggregations(
+  plan: QueryPlan,
+  filters: ReadonlyMap<string, estypes.QueryDslQueryContainer>,
+): Record<string, estypes.AggregationsAggregationContainer> {
+  const aggs: Record<string, estypes.AggregationsAggregationContainer> = {
+    price: {
+      filter: allExcept(filters, 'price'),
+      aggs: { stats: { stats: { field: 'priceMinor' } } },
+    },
+  };
+  if (plan.childCategories.length > 0) {
+    aggs.cat = {
+      filter: allExcept(filters, null),
+      aggs: {
+        terms: {
+          terms: {
+            field: 'categoryPath',
+            include: [...plan.childCategories],
+            size: plan.childCategories.length,
+          },
+        },
+      },
+    };
+  }
+  for (const attribute of plan.attributes) {
+    const name = `a_${attribute.key}`;
+    const field = `attrs.${attrField(attribute.key, attribute.type)}`;
+    const inner: estypes.AggregationsAggregationContainer | null =
+      attribute.type === 'NUMBER'
+        ? { stats: { field } }
+        : attribute.type === 'SELECT' ||
+            attribute.type === 'MULTISELECT' ||
+            attribute.type === 'BOOLEAN'
+          ? { terms: { field, size: TERMS_FACET_SIZE } }
+          : null;
+    if (inner) aggs[name] = { filter: allExcept(filters, name), aggs: { inner } };
+  }
+  return aggs;
+}
+
+/**
+ * "Önerilen" sıralama: metin uygunluğu × (1 + yenilik + fotoğraf). Yeni ilan en çok iki kat,
+ * fotoğraflı ilan 1,5 kat öne çıkar; eski ama çok uygun ilan kaybolmaz.
+ */
+function recommended(query: estypes.QueryDslQueryContainer): estypes.QueryDslQueryContainer {
+  return {
+    function_score: {
+      query,
+      functions: [
+        { weight: 1 },
+        {
+          gauss: { publishedAt: { origin: 'now', scale: '14d', offset: '1d', decay: 0.5 } },
+          weight: 1,
+        },
+        { filter: { range: { photoCount: { gte: 1 } } }, weight: 0.5 },
+      ],
+      score_mode: 'sum',
+      boost_mode: 'multiply',
+    },
+  };
+}
+
+/** İmleç: sıralama adı ve son ilanın sıralama değerleri (base64url JSON). */
+export function encodeCursor(sort: string, values: readonly estypes.FieldValue[]): string {
+  return Buffer.from(JSON.stringify({ s: sort, v: values })).toString('base64url');
+}
+
+/** Geçersiz veya başka sıralamanın imleci: null. */
+export function decodeCursor(cursor: string, sort: string): estypes.FieldValue[] | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as unknown;
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    const { s, v } = parsed as { s?: unknown; v?: unknown };
+    if (s !== sort || !Array.isArray(v) || v.length === 0 || v.length > 4) return null;
+    const scalar = (x: unknown) =>
+      x === null || typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean';
+    return v.every(scalar) ? (v as estypes.FieldValue[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export class InvalidCursorError extends Error {
+  constructor() {
+    super('invalid search cursor');
+    this.name = 'InvalidCursorError';
+  }
+}
+
+/** Elasticsearch arama isteği (saf işlev; dizin adı servis tarafından eklenir). */
+export function buildSearchQuery(plan: QueryPlan): BuiltQuery {
+  const { params } = plan;
+  const sort: SearchSort = params.sort ?? (plan.text ? 'recommended' : 'newest');
+  const key = sortKey(sort);
+  const size = params.size ?? PAGE_SIZE_DEFAULT;
+  let from = ((params.page ?? 1) - 1) * size;
+  let searchAfter: estypes.FieldValue[] | undefined;
+  if (params.cursor) {
+    const decoded = decodeCursor(params.cursor, key);
+    if (!decoded) throw new InvalidCursorError();
+    searchAfter = decoded;
+    from = 0;
+  }
+
+  const filters = facetFilters(plan);
+  let query: estypes.QueryDslQueryContainer = {
+    bool: {
+      ...(plan.text ? { must: [textQuery(plan.text)] } : {}),
+      filter: baseFilters(plan),
+    },
+  };
+  if (sort === 'recommended') query = recommended(query);
+
+  return {
+    request: {
+      query,
+      ...(filters.size > 0 ? { post_filter: allExcept(filters, null) } : {}),
+      aggs: aggregations(plan, filters),
+      sort: sortClause(plan, sort),
+      from,
+      size,
+      ...(searchAfter ? { search_after: searchAfter } : {}),
+      track_total_hits: TOTAL_HITS_LIMIT,
+      _source: [...CARD_SOURCE],
+    },
+    from,
+    size,
+    sortKey: key,
+  };
+}
+
+export interface FacetBuckets {
+  readonly kind: 'terms';
+  readonly buckets: readonly { readonly value: string; readonly count: number }[];
+}
+export interface FacetStats {
+  readonly kind: 'stats';
+  readonly min: number | null;
+  readonly max: number | null;
+}
+
+export interface SearchResult {
+  readonly total: { readonly value: number; readonly exact: boolean };
+  readonly hits: readonly CardSource[];
+  readonly nextCursor: string | null;
+  readonly categories: ReadonlyMap<string, number>;
+  readonly price: FacetStats;
+  readonly attributes: ReadonlyMap<string, FacetBuckets | FacetStats>;
+}
+
+type Agg = {
+  doc_count?: number;
+  stats?: { min: number | null; max: number | null };
+  inner?: {
+    min?: number | null;
+    max?: number | null;
+    buckets?: { key: string | number; key_as_string?: string; doc_count: number }[];
+  };
+  terms?: { buckets: { key: string; doc_count: number }[] };
+};
+
+/** Elasticsearch yanıtı → sonuç (ham kart verisi ve sayımlar). */
+export function readSearchResponse(
+  plan: QueryPlan,
+  built: BuiltQuery,
+  response: estypes.SearchResponse<CardSource>,
+): SearchResult {
+  const totalHits = response.hits.total;
+  const total =
+    typeof totalHits === 'number'
+      ? { value: totalHits, exact: true }
+      : { value: totalHits?.value ?? 0, exact: totalHits?.relation !== 'gte' };
+  const hits = response.hits.hits;
+  const last = hits.at(-1);
+  const more = !total.exact || built.from + hits.length < total.value;
+  const nextCursor =
+    hits.length === built.size && more && last?.sort
+      ? encodeCursor(built.sortKey, last.sort)
+      : null;
+
+  const aggs = (response.aggregations ?? {}) as Record<string, Agg>;
+  const categories = new Map(
+    (aggs.cat?.terms?.buckets ?? []).map((b) => [String(b.key), b.doc_count]),
+  );
+  const priceStats = aggs.price?.stats;
+  const attributes = new Map<string, FacetBuckets | FacetStats>();
+  for (const attribute of plan.attributes) {
+    const inner = aggs[`a_${attribute.key}`]?.inner;
+    if (!inner) continue;
+    attributes.set(
+      attribute.key,
+      attribute.type === 'NUMBER'
+        ? { kind: 'stats', min: inner.min ?? null, max: inner.max ?? null }
+        : {
+            kind: 'terms',
+            buckets: (inner.buckets ?? []).map((b) => ({
+              value: b.key_as_string ?? String(b.key),
+              count: b.doc_count,
+            })),
+          },
+    );
+  }
+  return {
+    total,
+    hits: hits.map((h) => h._source!).filter(Boolean),
+    nextCursor,
+    categories,
+    price: { kind: 'stats', min: priceStats?.min ?? null, max: priceStats?.max ?? null },
+    attributes,
+  };
+}
