@@ -13,6 +13,7 @@ import type { StorageService } from '../storage/storage.service.js';
 import { testEnv } from '../test-env.js';
 import type { BlocksService } from './blocks.service.js';
 import { ConversationsService } from './conversations.service.js';
+import type { MessagingNotifier } from './messaging-notifier.service.js';
 import { MessagePhotosService, messageUploadPrefix } from './message-photos.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
 
@@ -77,6 +78,7 @@ async function setup(ocrText: string | null = null) {
     fraud,
     realtime as unknown as RealtimePublisher,
     storage as unknown as StorageService,
+    { onMessage: vi.fn(async () => undefined) } as unknown as MessagingNotifier,
   );
   const ocr = { enabled: ocrText !== null, read: vi.fn(async () => ocrText) };
   const photos = new MessagePhotosService(

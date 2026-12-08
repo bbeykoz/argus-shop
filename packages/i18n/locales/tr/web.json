@@ -116,7 +116,8 @@
       "verification": "Doğrulama",
       "privacy": "Gizlilik ve veriler",
       "favorites": "Favoriler",
-      "savedSearches": "Kayıtlı aramalar"
+      "savedSearches": "Kayıtlı aramalar",
+      "notifications": "Bildirim ayarları"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",

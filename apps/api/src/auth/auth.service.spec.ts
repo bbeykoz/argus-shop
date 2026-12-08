@@ -84,6 +84,7 @@ function setup() {
   };
   const totp = { verifySecondFactor: vi.fn(async (): Promise<unknown> => false) };
   const loginAlert = { isNewDevice: vi.fn(async () => false) };
+  const notifications = { notifySafely: vi.fn(async () => undefined) };
   const service = new AuthService(
     databases as never,
     pii,
@@ -97,9 +98,11 @@ function setup() {
     totp as never,
     loginAlert as never,
     env,
+    notifications as never,
   );
   return {
     service,
+    notifications,
     dbs,
     passwords,
     loginGuard,
@@ -460,7 +463,7 @@ describe('AuthService iki adımlı giriş', () => {
 
 describe('AuthService yeni cihaz uyarısı', () => {
   it('yeni cihazdan girişte kullanıcının dilinde e-posta gönderir', async () => {
-    const { service, dbs, loginAlert, mail } = setup();
+    const { service, dbs, loginAlert, mail, notifications } = setup();
     dbs.BG.user.findUnique.mockResolvedValueOnce(user('BG'));
     loginAlert.isNewDevice.mockResolvedValueOnce(true);
     await service.login({ email: 'ali@example.com', password: 'dogru-parola-123' }, trCtx, meta);
@@ -473,6 +476,10 @@ describe('AuthService yeni cihaz uyarısı', () => {
     expect(sent.subject).toBe('Нов вход в профила ви');
     expect(sent.text).toContain('Устройство: vitest');
     expect(sent.text).toContain('http://bg.localhost:3000/bg/zabravena-parola');
+    expect(notifications.notifySafely).toHaveBeenCalledWith(
+      { market: 'BG', userId: USER_ID },
+      expect.objectContaining({ type: 'newSignIn', data: { device: 'vitest' } }),
+    );
   });
 
   it('bilinen cihazda e-posta göndermez', async () => {
@@ -644,7 +651,7 @@ describe('AuthService şifre sıfırlama', () => {
   });
 
   it('parolayı değiştirir, tüm oturumları kapatır, kilidi kaldırır ve bildirir', async () => {
-    const { service, dbs, revocations, loginGuard, mail } = setup();
+    const { service, dbs, revocations, loginGuard, mail, notifications } = setup();
     dbs.TR.oneTimeToken.findUnique.mockResolvedValueOnce({
       id: 't1',
       userId: USER_ID,
@@ -668,6 +675,10 @@ describe('AuthService şifre sıfırlama', () => {
     expect(loginGuard.clearAccount).toHaveBeenCalledWith('ali@example.com', meta.ip);
     const sent = mail.sendInBackground.mock.calls[0]![0] as { to: string; subject: string };
     expect(sent).toMatchObject({ to: 'ali@example.com', subject: 'Şifreniz değiştirildi' });
+    expect(notifications.notifySafely).toHaveBeenCalledWith(
+      { market: 'TR', userId: USER_ID },
+      expect.objectContaining({ type: 'passwordChanged' }),
+    );
   });
 
   it.each([

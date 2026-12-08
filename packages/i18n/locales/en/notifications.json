@@ -1,0 +1,100 @@
+{
+  "types": {
+    "messageNew": {
+      "title": "New message",
+      "body": "{from} sent you a message about \"{listingTitle}\"."
+    },
+    "offerReceived": {
+      "title": "New offer",
+      "body": "{from} offered {amount} for \"{listingTitle}\"."
+    },
+    "offerCountered": {
+      "title": "Counter-offer",
+      "body": "{from} made a counter-offer of {amount} for \"{listingTitle}\"."
+    },
+    "offerAccepted": {
+      "title": "Offer accepted",
+      "body": "The offer of {amount} for \"{listingTitle}\" was accepted."
+    },
+    "offerRejected": {
+      "title": "Offer declined",
+      "body": "The offer of {amount} for \"{listingTitle}\" was declined."
+    },
+    "priceDrop": {
+      "title": "Price drop in your favourites",
+      "body": "{count, plural, one {One of your favourite listings is} other {# of your favourite listings are}} now cheaper."
+    },
+    "savedSearch": {
+      "title": "New listings in your saved searches",
+      "body": "{count, plural, one {One of your saved searches has} other {# of your saved searches have}} new listings."
+    },
+    "newSignIn": {
+      "title": "Sign-in from a new device",
+      "body": "Someone signed in to your account from a new device ({device}). If it was not you, change your password now."
+    },
+    "passwordChanged": {
+      "title": "Your password was changed",
+      "body": "Your password was changed and all sessions on all devices were signed out."
+    }
+  },
+  "sms": {
+    "offerReceived": "Argus: new offer of {amount} for \"{listingTitle}\". {url}",
+    "offerCountered": "Argus: counter-offer of {amount} for \"{listingTitle}\". {url}",
+    "offerAccepted": "Argus: the offer of {amount} for \"{listingTitle}\" was accepted. {url}",
+    "offerRejected": "Argus: the offer of {amount} for \"{listingTitle}\" was declined. {url}"
+  },
+  "categories": {
+    "messages": {
+      "label": "Messages",
+      "hint": "Email is sent once per conversation if a message stays unread for 15 minutes."
+    },
+    "offers": {
+      "label": "Offers",
+      "hint": "New offers, counter-offers, acceptances and declines."
+    },
+    "priceDrops": {
+      "label": "Price drops",
+      "hint": "Daily summary for your favourite listings."
+    },
+    "savedSearches": {
+      "label": "Saved searches",
+      "hint": "Daily summary of new listings in your saved searches."
+    },
+    "security": {
+      "label": "Security",
+      "hint": "Sign-ins from new devices and password changes. Cannot be turned off."
+    }
+  },
+  "channels": {
+    "inApp": "In the app",
+    "email": "Email",
+    "sms": "SMS",
+    "push": "Push notification"
+  },
+  "page": {
+    "title": "Notifications",
+    "empty": "You have no notifications yet.",
+    "markAllRead": "Mark all as read",
+    "unread": "Unread",
+    "more": "Older notifications",
+    "settings": "Notification settings",
+    "bell": "{count, plural, =0 {Notifications} one {Notifications, # unread} other {Notifications, # unread}}"
+  },
+  "settings": {
+    "title": "Notification settings",
+    "intro": "Choose which notifications you get on which channel.",
+    "quietHours": "SMS and push notifications are not sent between {start} and {end}; they arrive in the morning.",
+    "smsLimit": "At most {count, plural, one {# SMS} other {# SMS}} per day.",
+    "needsEmail": "Verify your email address to get email notifications.",
+    "needsPhone": "Verify your phone number to get SMS notifications.",
+    "pushLater": "Push notifications will come with the mobile app.",
+    "saved": "Saved.",
+    "category": "Notification"
+  },
+  "errors": {
+    "notFound": "Notification not found.",
+    "channelUnavailable": "This notification cannot be sent on this channel.",
+    "channelLocked": "This notification cannot be turned off.",
+    "deviceNotFound": "Device not found."
+  }
+}

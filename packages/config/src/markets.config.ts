@@ -70,6 +70,37 @@ export const MARKETS_CONFIG = {
         restrictHours: 72,
       },
     },
+    notifications: {
+      categories: {
+        // Yeni mesaj uygulama içinde gelen kutusu rozetiyle görünür; zil listesine girmez.
+        messages: { available: ['email', 'push'], defaults: ['email', 'push'], locked: [] },
+        offers: {
+          available: ['inApp', 'email', 'sms', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        priceDrops: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email'],
+          locked: [],
+        },
+        savedSearches: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email'],
+          locked: [],
+        },
+        // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.
+        security: {
+          available: ['inApp', 'email'],
+          defaults: ['inApp', 'email'],
+          locked: ['inApp', 'email'],
+        },
+      },
+      messageEmailDelayMinutes: 15,
+      smsDailyLimit: 5,
+      quietHours: { start: '22:00', end: '08:00' },
+      retentionDays: 90,
+    },
   },
   BG: {
     code: 'BG',
@@ -132,6 +163,37 @@ export const MARKETS_CONFIG = {
         restrictAfter: 5,
         restrictHours: 72,
       },
+    },
+    notifications: {
+      categories: {
+        // Yeni mesaj uygulama içinde gelen kutusu rozetiyle görünür; zil listesine girmez.
+        messages: { available: ['email', 'push'], defaults: ['email', 'push'], locked: [] },
+        offers: {
+          available: ['inApp', 'email', 'sms', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        priceDrops: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email'],
+          locked: [],
+        },
+        savedSearches: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email'],
+          locked: [],
+        },
+        // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.
+        security: {
+          available: ['inApp', 'email'],
+          defaults: ['inApp', 'email'],
+          locked: ['inApp', 'email'],
+        },
+      },
+      messageEmailDelayMinutes: 15,
+      smsDailyLimit: 5,
+      quietHours: { start: '22:00', end: '08:00' },
+      retentionDays: 90,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

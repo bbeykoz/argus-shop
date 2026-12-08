@@ -61,5 +61,35 @@
     "action": "Kayıtlı aramalarımı aç",
     "note": "Bu e-postaları kayıtlı aramalar sayfasında arama bazında kapatabilirsiniz. Günde en fazla bir özet gönderilir.",
     "item": "{name}: {count, plural, one {# yeni ilan} other {# yeni ilan}}"
+  },
+  "messageNew": {
+    "subject": "Yeni mesajınız var",
+    "body": "{from}, \"{listingTitle}\" ilanı hakkında size mesaj gönderdi. Mesajı Argus'ta okuyabilirsiniz.",
+    "action": "Mesajı aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "offerReceived": {
+    "subject": "Yeni teklif: {amount}",
+    "body": "{from}, \"{listingTitle}\" için {amount} teklif etti.",
+    "action": "Teklifi gör",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "offerCountered": {
+    "subject": "Karşı teklif: {amount}",
+    "body": "{from}, \"{listingTitle}\" için {amount} karşı teklif verdi.",
+    "action": "Teklifi gör",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "offerAccepted": {
+    "subject": "Teklif kabul edildi",
+    "body": "\"{listingTitle}\" için {amount} tutarındaki teklif kabul edildi.",
+    "action": "Sohbeti aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "offerRejected": {
+    "subject": "Teklif reddedildi",
+    "body": "\"{listingTitle}\" için {amount} tutarındaki teklif reddedildi.",
+    "action": "Sohbeti aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   }
 }

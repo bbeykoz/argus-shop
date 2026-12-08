@@ -20,6 +20,8 @@ import {
 } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import { MessagingNotifier } from './messaging-notifier.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { OffersService } from './offers.service.js';
@@ -92,6 +94,7 @@ async function setup() {
     createDownload: vi.fn(async (key: string) => `https://s3.test/${key}?sig`),
   };
   const fraud = new MessagingFraudService(databases, new AuditService(new PiiCrypto(env)), env);
+  const notifications = { notifySafely: vi.fn(async () => undefined) };
   const conversations = new ConversationsService(
     databases,
     listings as unknown as ListingsService,
@@ -99,6 +102,7 @@ async function setup() {
     fraud,
     realtime as unknown as RealtimePublisher,
     storage as unknown as StorageService,
+    new MessagingNotifier(databases, notifications as unknown as NotificationsService),
   );
   const offers = new OffersService(
     databases,
@@ -118,12 +122,71 @@ async function setup() {
     realtime,
     storage,
     databases,
+    notifications,
   };
 }
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 const open = async (s: Setup, who = buyer, text = 'Merhaba, hâlâ satılık mı?') =>
   (await s.conversations.start(who, 'TR', { listingId: LISTING, text })).id;
+
+describe('mesajlaşma bildirimleri (ADR-0028)', () => {
+  type Call = [
+    { market: string; userId: string },
+    {
+      type: string;
+      data: { conversationId: string; listingTitle: string; from: string; amount?: object };
+      group?: { key: string; since: Date | null };
+    },
+  ];
+  const calls = (s: Setup) => s.notifications.notifySafely.mock.calls as unknown as Call[];
+
+  it('yeni mesaj karşı tarafa (kendi marketinde), sohbet grubuyla; metin bildirime girmez', async () => {
+    const s = await setup();
+    await s.dbs.BG.profile.create({ data: { userId: BG_BUYER, displayName: 'Иван' } });
+    const conversationId = await open(s, bgBuyer, 'Здравейте, IBAN BG80BNBG96611020345678');
+    const [first] = calls(s);
+    expect(first![0]).toEqual({ market: 'TR', userId: SELLER });
+    expect(first![1]).toMatchObject({
+      type: 'messageNew',
+      data: { conversationId, listingTitle: 'Trek bisiklet', from: 'Иван' },
+      group: { key: `c:${conversationId}`, since: null },
+    });
+    expect(JSON.stringify(first![1].data)).not.toContain('IBAN');
+    await s.conversations.send(seller, conversationId, { text: 'Merhaba' });
+    expect(calls(s)[1]![0]).toEqual({ market: 'BG', userId: BG_BUYER });
+  });
+
+  it('teklif, karşı teklif ve kabul tutarla bildirilir; geri çekme bildirilmez', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    s.notifications.notifySafely.mockClear();
+    const offer = await s.offers.make(buyer, conversationId, 800_000);
+    const counter = await s.offers.make(seller, conversationId, 900_000);
+    await s.offers.accept(buyer, counter.id);
+    const second = await s.offers.make(buyer, conversationId, 850_000);
+    await s.offers.withdraw(buyer, second.id);
+    expect(offer.id).toBeTruthy();
+    expect(calls(s).map(([to, input]) => [to.userId, input.type])).toEqual([
+      [SELLER, 'offerReceived'],
+      [BUYER, 'offerCountered'],
+      [SELLER, 'offerAccepted'],
+      [SELLER, 'offerReceived'],
+    ]);
+    expect(calls(s)[1]![1].data.amount).toEqual({ amountMinor: 900_000, currency: 'TRY' });
+    expect(calls(s)[1]![1].group).toBeUndefined();
+  });
+
+  it('bildirim hatası iletiyi bozmaz', async () => {
+    const s = await setup();
+    const broken = vi.spyOn(s.dbs.TR.listing, 'findUnique');
+    const conversationId = await open(s);
+    broken.mockRejectedValueOnce(new Error('db down'));
+    await expect(
+      s.conversations.send(buyer, conversationId, { text: 'Hâlâ satılık mı?' }),
+    ).resolves.toBeTruthy();
+  });
+});
 
 describe('gerçek zamanlı yayın (ADR-0026)', () => {
   it('yeni ileti iki tarafa kendi bakışıyla, okundu bilgisi iki tarafa duyurulur', async () => {

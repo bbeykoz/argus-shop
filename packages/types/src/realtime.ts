@@ -15,6 +15,10 @@ export const SERVER_EVENTS = {
   typing: 'typing',
   /** İzlenen sohbetlerdeki karşı tarafın çevrimiçi durumu değişti. */
   presence: 'presence',
+  /** Yeni uygulama içi bildirim ve okunmamış sayısı (Faz 4e). */
+  notification: 'notification:new',
+  /** Bildirimler başka bir sekmede okundu; güncel okunmamış sayısı. */
+  notificationRead: 'notification:read',
 } as const;
 
 /** İstemcinin gönderdiği olaylar. */
@@ -47,4 +51,32 @@ export interface TypingEvent {
 
 export interface PresenceEvent extends PresenceState {
   readonly userId: string;
+}
+
+/** Bildirimin bağlantısı: yerelleştirilmiş sayfa adı ve parametreleri (`LOCALIZED_PATHS`). */
+export interface NotificationTarget {
+  readonly page: string;
+  readonly params?: Readonly<Record<string, string>>;
+}
+
+/** Zil listesindeki bildirim. Metin istemcide `notifications.types.<type>` ile üretilir. */
+export interface NotificationView {
+  readonly id: string;
+  readonly type: string;
+  readonly category: string;
+  readonly values: Readonly<Record<string, string | number>>;
+  /** Teklif tutarı (istemci `formatMoney` ile `values.amount` olarak biçimler). */
+  readonly amount: { readonly amountMinor: number; readonly currency: string } | null;
+  readonly target: NotificationTarget;
+  readonly readAt: string | null;
+  readonly createdAt: string;
+}
+
+export interface NotificationEvent {
+  readonly notification: NotificationView;
+  readonly unread: number;
+}
+
+export interface NotificationReadEvent {
+  readonly unread: number;
 }

@@ -10,11 +10,16 @@ import { StorageService } from '../../src/storage/storage.service.js';
 import { MemoryStorage } from '../memory-storage.js';
 import { intEnv } from './env.js';
 import { ModerationRulesService } from '../../src/moderation/moderation-rules.service.js';
+import { NotificationDeliveryService } from '../../src/notifications/notification-delivery.service.js';
 
 /** Gönderilen e-postaları yakalar (SMTP yerine). */
 export class CapturingMail {
   readonly sent: OutgoingMail[] = [];
   sendInBackground(mail: OutgoingMail): void {
+    this.sent.push(mail);
+  }
+  /** Bildirim gönderimi (kuyruk işi) e-postayı doğrudan gönderir. */
+  async send(mail: OutgoingMail): Promise<void> {
     this.sent.push(mail);
   }
   async idle(): Promise<void> {}
@@ -51,6 +56,8 @@ export interface Harness {
   readonly databases: DatabaseRouter;
   readonly redis: RedisService;
   reset(): Promise<void>;
+  /** Bekleyen bildirim gönderimlerini (kuyruk worker'ı yerine) hemen çalıştırır. */
+  deliverNotifications(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -89,6 +96,17 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
       storage.objects.clear();
       storage.bodies.clear();
       storage.binaries.clear();
+    },
+    async deliverNotifications() {
+      const deliveries = app.get(NotificationDeliveryService);
+      for (const market of MARKETS) {
+        const pending = await databases.db(market).notificationDelivery.findMany({
+          where: { status: 'PENDING' },
+          orderBy: { createdAt: 'asc' },
+          select: { id: true },
+        });
+        for (const { id } of pending) await deliveries.deliver(market, id);
+      }
     },
     async close() {
       await app.close();

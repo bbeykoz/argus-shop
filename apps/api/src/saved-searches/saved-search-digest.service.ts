@@ -4,10 +4,8 @@ import type { Currency, Locale, Market } from '@argus/types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
-import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { MailService } from '../mail/mail.service.js';
-import { renderEmail } from '../mail/templates.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { SearchService } from '../search/search.service.js';
 import { savedSearchFiltersSchema, type SavedSearchFilters } from './saved-searches.schemas.js';
 
@@ -58,7 +56,8 @@ export function savedSearchUrl(
 }
 
 /**
- * Kayıtlı aramalarda yeni ilan özeti (Faz 3d): günde bir kez, kullanıcı başına tek e-posta.
+ * Kayıtlı aramalarda yeni ilan özeti (Faz 3d): günde bir kez, kullanıcı başına tek bildirim
+ * (Faz 4e'den beri bildirim merkezi üzerinden: uygulama içi, e-posta, push tercihe göre).
  * Her arama son özetten (yoksa kayıttan) sonra yayınlanan ilanlarla yeniden çalıştırılır. Yeni
  * ilanı olan aramalar listelenir; bütün işlenen aramaların zamanı ilerletilir.
  */
@@ -69,12 +68,11 @@ export class SavedSearchDigestService {
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly databases: DatabaseRouter,
-    private readonly pii: PiiCrypto,
-    private readonly mail: MailService,
+    private readonly notifications: NotificationsService,
     private readonly search: SearchService,
   ) {}
 
-  /** Bildirimi açık aramalar; e-postası doğrulanmış, etkin kullanıcıların. */
+  /** Bildirimi açık aramalar; etkin kullanıcıların. */
   private rows(market: Market): Promise<DigestRow[]> {
     return this.databases.db(market).$queryRaw<DigestRow[]>`
       SELECT s."id", s."userId", s."name", s."categoryId", s."filters",
@@ -83,7 +81,6 @@ export class SavedSearchDigestService {
       JOIN "User" u ON u."id" = s."userId"
       WHERE s."notify"
         AND u."status" IN ('ACTIVE', 'RESTRICTED')
-        AND u."emailVerifiedAt" IS NOT NULL
       ORDER BY COALESCE(s."lastNotifiedAt", s."createdAt"), s."id"
       LIMIT ${SAVED_DIGEST_BATCH}`;
   }
@@ -119,19 +116,14 @@ export class SavedSearchDigestService {
     }
   }
 
-  /** Marketin özet taraması; gönderilen e-posta sayısını döner. */
+  /** Marketin özet taraması; bildirim alan kullanıcı sayısını döner. */
   async digest(market: Market, now = new Date()): Promise<number> {
     const rows = await this.rows(market);
     if (rows.length === 0) return 0;
     const db = this.databases.db(market);
     const users = await db.user.findMany({
       where: { id: { in: [...new Set(rows.map((r) => r.userId))] } },
-      select: {
-        id: true,
-        locale: true,
-        emailEnc: true,
-        profile: { select: { displayName: true } },
-      },
+      select: { id: true, locale: true },
     });
     const baseUrl = perMarket(this.env, 'APP_BASE_URL', market);
     const currency = getMarketConfig(market).currency;
@@ -152,27 +144,28 @@ export class SavedSearchDigestService {
       });
       if (found.length === 0) continue;
       const t = createTranslator(locale);
-      this.mail.sendInBackground({
-        to: this.pii.decrypt(market, user.emailEnc),
-        ...renderEmail(locale, 'savedSearches', {
-          name: user.profile?.displayName ?? '',
-          actionUrl: localizedUrl(baseUrl, locale, 'accountSavedSearches'),
-          values: { count: found.length },
-          items: found.map(({ row, count }) => ({
-            text: t('email.savedSearches.item', { name: row.name, count }),
-            url: savedSearchUrl(
-              baseUrl,
-              locale,
-              currency,
-              row.categoryId,
-              savedSearchFiltersSchema.parse(row.filters),
-            ),
-          })),
-        }),
-      });
+      await this.notifications.notifySafely(
+        { market, userId: user.id },
+        {
+          type: 'savedSearch',
+          data: {
+            count: found.length,
+            items: found.map(({ row, count }) => ({
+              text: t('email.savedSearches.item', { name: row.name, count }),
+              url: savedSearchUrl(
+                baseUrl,
+                locale,
+                currency,
+                row.categoryId,
+                savedSearchFiltersSchema.parse(row.filters),
+              ),
+            })),
+          },
+        },
+      );
       sent++;
     }
-    this.logger.log(`Kayıtlı arama özeti (${market}): ${rows.length} arama, ${sent} e-posta`);
+    this.logger.log(`Kayıtlı arama özeti (${market}): ${rows.length} arama, ${sent} bildirim`);
     return sent;
   }
 }

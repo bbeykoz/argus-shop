@@ -8,7 +8,7 @@ import {
   type Market,
   type ReadEvent,
 } from '@argus/types';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -28,6 +28,7 @@ import {
   type Side,
 } from './conversation-access.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import { MessagingNotifier } from './messaging-notifier.service.js';
 import { MESSAGE_MAX } from './messaging.schemas.js';
 
 /** Gelen kutusunda bir sayfadaki sohbet; sohbet ekranında bir sayfadaki ileti. */
@@ -82,6 +83,8 @@ const restrictedFor = (until: Date, now: Date) =>
  */
 @Injectable()
 export class ConversationsService {
+  private readonly logger = new Logger(ConversationsService.name);
+
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly listings: ListingsService,
@@ -89,6 +92,7 @@ export class ConversationsService {
     private readonly fraud: MessagingFraudService,
     private readonly realtime: RealtimePublisher,
     private readonly storage: StorageService,
+    private readonly notifier: MessagingNotifier,
   ) {}
 
   // --- Erişim ---------------------------------------------------------------------------------
@@ -216,8 +220,9 @@ export class ConversationsService {
   }
 
   /**
-   * Yeni iletiyi iki tarafın bütün bağlantılarına duyurur (ADR-0026). İşlem kaydedildikten sonra
-   * çağrılır. Görünüm her tarafın kendi bakışıyladır (`fromMe`).
+   * Yeni iletiyi iki tarafın bütün bağlantılarına duyurur (ADR-0026) ve karşı tarafa bildirim
+   * üretir (ADR-0028). İşlem kaydedildikten sonra çağrılır. Görünüm her tarafın kendi
+   * bakışıyladır (`fromMe`).
    */
   async publishMessage(
     located: Pick<Located, 'market' | 'conversation'>,
@@ -232,6 +237,10 @@ export class ConversationsService {
         message: this.messageView({ market: located.market, side }, row, photos),
       });
     }
+    // Bildirim hatası iletiyi geri almaz (ileti kaydedildi ve yayınlandı).
+    await this.notifier.onMessage(located, row).catch((error: unknown) => {
+      this.logger.error(`Mesaj bildirimi oluşturulamadı: ${String(error)}`);
+    });
   }
 
   /** Metin iletisi: dolandırıcılık taraması, uyarılar iletiyle saklanır; ihlal sayılır. */

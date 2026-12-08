@@ -4,15 +4,19 @@ import { getPathname, Link } from '../i18n/navigation';
 import type { Theme } from '../lib/theme';
 import { logoutAction } from '../server/actions/auth';
 import { loadUnread } from '../server/messaging';
+import { loadNotificationUnread } from '../server/notifications';
 import { currentUser } from '../server/session';
 import { LocaleSelect } from './locale-select';
+import { NotificationBell } from './notifications/notification-bell';
 import { ThemeSelect } from './theme-select';
 
 export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const t = await getTranslations('web.nav');
   const tCommon = await getTranslations('common');
   const me = await currentUser();
-  const unread = me ? await loadUnread() : 0;
+  const [unread, notificationsUnread] = me
+    ? await Promise.all([loadUnread(), loadNotificationUnread()])
+    : [0, 0];
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
     <header className="border-b border-border bg-card">
@@ -54,6 +58,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           <ThemeSelect initial={theme} />
           {me ? (
             <>
+              <NotificationBell initialUnread={notificationsUnread} />
               <Link
                 href="/messages"
                 className={buttonVariants({ variant: 'ghost', size: 'sm' })}

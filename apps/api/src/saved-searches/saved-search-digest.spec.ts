@@ -1,8 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
-import type { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
-import type { MailService } from '../mail/mail.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { SearchService } from '../search/search.service.js';
 import { testEnv } from '../test-env.js';
 import { SavedSearchDigestQueue } from './saved-search-digest.queue.js';
@@ -28,12 +27,12 @@ function setup(rows: Row[], counts: Record<string, number | Error>) {
     savedSearch: { updateMany: vi.fn(async () => ({ count: 0 })) },
     user: {
       findMany: vi.fn(async () => [
-        { id: 'u1', locale: 'bg', emailEnc: 'enc:ivan@x.bg', profile: { displayName: 'Иван' } },
-        { id: 'u2', locale: 'en', emailEnc: 'enc:ann@x.bg', profile: null },
+        { id: 'u1', locale: 'bg' },
+        { id: 'u2', locale: 'en' },
       ]),
     },
   };
-  const mail = { sendInBackground: vi.fn() };
+  const mail = { notifySafely: vi.fn(async () => undefined) };
   const search = {
     search: vi.fn(async (_m: unknown, _l: unknown, params: { q?: string }) => {
       const count = counts[params.q ?? ''] ?? 0;
@@ -44,8 +43,7 @@ function setup(rows: Row[], counts: Record<string, number | Error>) {
   const service = new SavedSearchDigestService(
     testEnv(),
     { db: () => db } as unknown as DatabaseRouter,
-    { decrypt: (_m: unknown, value: string) => value.slice(4) } as unknown as PiiCrypto,
-    mail as unknown as MailService,
+    mail as unknown as NotificationsService,
     search as unknown as SearchService,
   );
   return { db, mail, search, service };
@@ -105,7 +103,7 @@ describe('savedSearchUrl', () => {
 });
 
 describe('SavedSearchDigestService', () => {
-  it('kullanıcı başına tek e-posta; yalnızca yeni ilanı olan aramalar; zaman ilerler', async () => {
+  it('kullanıcı başına tek bildirim; yalnızca yeni ilanı olan aramalar; zaman ilerler', async () => {
     const { db, mail, search, service } = setup(
       [
         row('s1', 'u1', 'kolelo'),
@@ -134,25 +132,26 @@ describe('SavedSearchDigestService', () => {
       where: { id: { in: ['s1', 's2', 's3'] } },
       data: { lastNotifiedAt: NOW },
     });
-    const [first, second] = mail.sendInBackground.mock.calls.map(
-      (c) => (c as unknown as [{ to: string; subject: string; text: string }])[0],
-    );
-    expect(first!.to).toBe('ivan@x.bg');
-    expect(first!.subject).toBe('Нови обяви в запазените ви търсения');
-    expect(first!.text).toContain('Arama kolelo: 3 нови обяви');
-    expect(first!.text).toContain('Arama kaska: 1 нова обява');
-    expect(first!.text).not.toContain('Arama yok');
-    expect(first!.text).toContain('/bg/tarsene?q=kolelo');
-    expect(second!.to).toBe('ann@x.bg');
-    expect(second!.text).toContain('One of your saved searches has new listings');
-    expect(second!.text).toContain('Arama helmet: 1 new listing');
+    type Call = [
+      { market: string; userId: string },
+      { type: string; data: { count: number; items: { text: string; url: string }[] } },
+    ];
+    const [first, second] = mail.notifySafely.mock.calls as unknown as Call[];
+    expect(first![0]).toEqual({ market: 'BG', userId: 'u1' });
+    expect(first![1].type).toBe('savedSearch');
+    expect(first![1].data.count).toBe(2);
+    const texts = first![1].data.items.map((i) => i.text);
+    expect(texts).toEqual(['Arama kolelo: 3 нови обяви', 'Arama kaska: 1 нова обява']);
+    expect(first![1].data.items[0]!.url).toContain('/bg/tarsene?q=kolelo');
+    expect(second![0]).toEqual({ market: 'BG', userId: 'u2' });
+    expect(second![1].data.items[0]!.text).toBe('Arama helmet: 1 new listing');
   });
 
-  it('yeni ilan yoksa e-posta yok ama zaman yine ilerler', async () => {
+  it('yeni ilan yoksa bildirim yok ama zaman yine ilerler', async () => {
     const { db, mail, service } = setup([row('s1', 'u1', 'yok')], {});
     expect(await service.digest('BG', NOW)).toBe(0);
     expect(db.savedSearch.updateMany).toHaveBeenCalledTimes(1);
-    expect(mail.sendInBackground).not.toHaveBeenCalled();
+    expect(mail.notifySafely).not.toHaveBeenCalled();
   });
 
   it('kapanan kategori (404) ve bozuk süzgeç 0 sayılır; diğer hatalar yükselir', async () => {
@@ -162,7 +161,7 @@ describe('SavedSearchDigestService', () => {
       { gone, x: 5 },
     );
     expect(await service.digest('BG', NOW)).toBe(0);
-    expect(mail.sendInBackground).not.toHaveBeenCalled();
+    expect(mail.notifySafely).not.toHaveBeenCalled();
 
     const down = new AppException('common.errors.unavailable', HttpStatus.SERVICE_UNAVAILABLE);
     const failing = setup([row('s1', 'u1', 'down')], { down });

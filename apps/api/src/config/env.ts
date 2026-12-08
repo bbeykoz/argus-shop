@@ -97,6 +97,15 @@ export const envSchema = z
     /** SMS sağlayıcısı. `dev`: SMS'i Mailpit'e e-posta olarak gönderir (gerçek SMS yok). */
     SMS_PROVIDER: z.enum(['dev']).default('dev'),
     /**
+     * Push sağlayıcısı (FCM/APNs, Faz 9 mobil uygulamayla). `dev`: push yalnızca loglanır.
+     */
+    PUSH_PROVIDER: z.enum(['dev']).default('dev'),
+    /**
+     * İşlem e-postaları (doğrulama, şifre sıfırlama) kalıcı kuyruktan (BullMQ) gider. Kapalıysa
+     * doğrudan gönderilir (birim testleri).
+     */
+    MAIL_QUEUE_ENABLED: booleanString.default(true),
+    /**
      * Üretim modunda geliştirme taklitlerine (SMS, kimlik, IBAN, otomatik kurumsal onay) izin.
      * Yalnızca yerel docker compose için; gerçek ortamda asla.
      */
@@ -208,6 +217,7 @@ export const envSchema = z
     if (env.NODE_ENV === 'production' && !env.ALLOW_DEV_PROVIDERS) {
       const devOnly = [
         ['SMS_PROVIDER', env.SMS_PROVIDER === 'dev'],
+        ['PUSH_PROVIDER', env.PUSH_PROVIDER === 'dev'],
         ['IDENTITY_PROVIDER_TR', env.IDENTITY_PROVIDER_TR === 'dev'],
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],

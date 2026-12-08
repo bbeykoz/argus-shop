@@ -10,9 +10,9 @@ import {
   type WatchAck,
 } from '@argus/types';
 import { useEffect, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import type { MessageView } from '../../lib/messaging';
-import { realtimeTicketAction } from '../../server/actions/realtime';
+import { acquireSocket, releaseSocket } from '../realtime/shared-socket';
 
 export type RealtimeStatus = 'connecting' | 'live' | 'off';
 
@@ -26,8 +26,8 @@ export interface RealtimeHandlers {
 }
 
 /**
- * Sohbetin gerçek zamanlı kanalı (ADR-0026). Her bağlanma ve yeniden bağlanma BFF'den yeni
- * bilet alır; erişim tokenı tarayıcıya gelmez. Bağlantı kurulamazsa sayfa yine çalışır
+ * Sohbetin gerçek zamanlı kanalı (ADR-0026). Sekmenin paylaşılan soketini kullanır; erişim
+ * tokenı tarayıcıya gelmez. Bağlantı kurulamazsa sayfa yine çalışır
  * (`off`): iletiler REST'ten gider, yenilemeyle gelir.
  */
 export function useRealtime(
@@ -47,6 +47,7 @@ export function useRealtime(
   useEffect(() => {
     let stopped = false;
     let socket: Socket | null = null;
+    let connectedBefore = false;
 
     const watch = (target: Socket) => {
       target.emit(CLIENT_EVENTS.watch, { conversationId }, (ack: WatchAck) => {
@@ -54,62 +55,66 @@ export function useRealtime(
           handlersRef.current.onPresence({ online: ack.online, lastSeenAt: ack.lastSeenAt });
       });
     };
+    const onConnect = () => {
+      setStatus('live');
+      if (socket) watch(socket);
+      if (connectedBefore) handlersRef.current.onReconnect();
+      connectedBefore = true;
+    };
+    const onDisconnect = () => setStatus('connecting');
+    const onFailed = () => setStatus('off');
+    const onMessage = (event: { conversationId: string; message: MessageView }) => {
+      if (event.conversationId === conversationId) handlersRef.current.onMessage(event.message);
+    };
+    const onRead = (event: ReadEvent) => {
+      if (event.conversationId === conversationId) handlersRef.current.onRead(event);
+    };
+    const onTyping = (event: TypingEvent) => {
+      if (event.conversationId === conversationId) handlersRef.current.onTyping();
+    };
+    const onPresence = (event: PresenceEvent) => {
+      if (event.userId === counterpartId) {
+        handlersRef.current.onPresence({ online: event.online, lastSeenAt: event.lastSeenAt });
+      }
+    };
 
-    void (async () => {
-      const first = await realtimeTicketAction();
+    // Paylaşılan soket (zil ile aynı bağlantı); bırakma her durumda bir kez.
+    void acquireSocket().then((shared) => {
       if (stopped) return;
-      if (!first) {
+      if (!shared) {
         setStatus('off');
         return;
       }
-      let pending: string | null = first.ticket;
-      socket = io(first.url, {
-        path: first.path,
-        transports: ['websocket'],
-        reconnectionAttempts: 10,
-        auth: (callback) => {
-          const ticket = pending;
-          pending = null;
-          if (ticket) {
-            callback({ ticket });
-            return;
-          }
-          void realtimeTicketAction().then((next) => callback({ ticket: next?.ticket ?? '' }));
-        },
-      });
-      socketRef.current = socket;
-      let connectedBefore = false;
-      socket.on('connect', () => {
+      socket = shared;
+      socketRef.current = shared;
+      shared.on('connect', onConnect);
+      shared.on('disconnect', onDisconnect);
+      shared.io.on('reconnect_failed', onFailed);
+      shared.on(SERVER_EVENTS.message, onMessage);
+      shared.on(SERVER_EVENTS.read, onRead);
+      shared.on(SERVER_EVENTS.typing, onTyping);
+      shared.on(SERVER_EVENTS.presence, onPresence);
+      if (shared.connected) {
         setStatus('live');
-        watch(socket!);
-        if (connectedBefore) handlersRef.current.onReconnect();
+        watch(shared);
         connectedBefore = true;
-      });
-      socket.on('disconnect', () => setStatus('connecting'));
-      socket.io.on('reconnect_failed', () => setStatus('off'));
-      socket.on(
-        SERVER_EVENTS.message,
-        (event: { conversationId: string; message: MessageView }) => {
-          if (event.conversationId === conversationId) handlersRef.current.onMessage(event.message);
-        },
-      );
-      socket.on(SERVER_EVENTS.read, (event: ReadEvent) => {
-        if (event.conversationId === conversationId) handlersRef.current.onRead(event);
-      });
-      socket.on(SERVER_EVENTS.typing, (event: TypingEvent) => {
-        if (event.conversationId === conversationId) handlersRef.current.onTyping();
-      });
-      socket.on(SERVER_EVENTS.presence, (event: PresenceEvent) => {
-        if (event.userId === counterpartId) {
-          handlersRef.current.onPresence({ online: event.online, lastSeenAt: event.lastSeenAt });
-        }
-      });
-    })();
+      }
+    });
 
     return () => {
       stopped = true;
-      socket?.disconnect();
+      if (socket) {
+        socket.emit(CLIENT_EVENTS.unwatch, { conversationId });
+        socket.off('connect', onConnect);
+        socket.off('disconnect', onDisconnect);
+        socket.io.off('reconnect_failed', onFailed);
+        socket.off(SERVER_EVENTS.message, onMessage);
+        socket.off(SERVER_EVENTS.read, onRead);
+        socket.off(SERVER_EVENTS.typing, onTyping);
+        socket.off(SERVER_EVENTS.presence, onPresence);
+      }
       socketRef.current = null;
+      releaseSocket();
     };
   }, [conversationId, counterpartId]);
 

@@ -155,6 +155,7 @@ services:
       MAIL_FROM: ${MAIL_FROM:-Argus <no-reply@argus.localhost>}
       # Gerçek sağlayıcılar (SMS, kimlik, IBAN) bağlanana kadar geliştirme taklitleri; SMS'ler Mailpit'e düşer.
       SMS_PROVIDER: ${SMS_PROVIDER:-dev}
+      PUSH_PROVIDER: ${PUSH_PROVIDER:-dev}
       ALLOW_DEV_PROVIDERS: 'true'
       BUSINESS_REVIEW_MODE: ${BUSINESS_REVIEW_MODE:-auto}
       S3_PUBLIC_ENDPOINT: http://s3.localhost:9000
