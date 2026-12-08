@@ -58,7 +58,18 @@ export const MARKETS_CONFIG = {
     },
     // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
     payments: { enabled: false },
-    messaging: { minKycLevel: 1, newConversationsPerHour: 30, offerHours: 48 },
+    messaging: {
+      minKycLevel: 1,
+      newConversationsPerHour: 30,
+      offerHours: 48,
+      // Telefon uyarı bandı çıkarır ama ihlal sayılmaz: elden satışta numara paylaşımı olağan.
+      fraud: {
+        strikeKinds: ['iban', 'paymentLink', 'messenger', 'email', 'social'],
+        strikeWindowDays: 7,
+        restrictAfter: 5,
+        restrictHours: 72,
+      },
+    },
   },
   BG: {
     code: 'BG',
@@ -110,6 +121,17 @@ export const MARKETS_CONFIG = {
     },
     // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
     payments: { enabled: false },
-    messaging: { minKycLevel: 1, newConversationsPerHour: 30, offerHours: 48 },
+    messaging: {
+      minKycLevel: 1,
+      newConversationsPerHour: 30,
+      offerHours: 48,
+      // Telefon uyarı bandı çıkarır ama ihlal sayılmaz: elden satışta numara paylaşımı olağan.
+      fraud: {
+        strikeKinds: ['iban', 'paymentLink', 'messenger', 'email', 'social'],
+        strikeWindowDays: 7,
+        restrictAfter: 5,
+        restrictHours: 72,
+      },
+    },
   },
 } as const satisfies Record<string, MarketConfigInput>;

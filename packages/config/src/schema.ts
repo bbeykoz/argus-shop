@@ -67,6 +67,17 @@ export const listingRulesSchema = z.object({
 });
 
 /** Mesajlaşma (Faz 4, ADR-0024). */
+/** İleti uyarı türleri (dolandırıcılık bulguları). Çeviri: `messaging.warnings.*`. */
+export const MESSAGE_WARNINGS = [
+  'iban',
+  'phone',
+  'email',
+  'social',
+  'messenger',
+  'paymentLink',
+] as const;
+export type MessageWarning = (typeof MESSAGE_WARNINGS)[number];
+
 export const messagingSchema = z.object({
   /** Mesaj ve teklif göndermek için en az KYC seviyesi (1: telefon doğrulandı). */
   minKycLevel: z.number().int().min(0).max(3),
@@ -74,6 +85,21 @@ export const messagingSchema = z.object({
   newConversationsPerHour: z.number().int().min(1).max(1000),
   /** Teklifin yanıtlanmazsa düştüğü süre (saat). */
   offerHours: z.number().int().min(1).max(720),
+  /**
+   * Dolandırıcılık önleme (ADR-0025): iletide platform dışı iletişim veya ödeme bulgusu uyarı
+   * bandı çıkarır. `strikeKinds` içindeki bulgular ihlal sayılır; `strikeWindowDays` içinde
+   * `restrictAfter` farklı sohbette ihlal eden hesap `restrictHours` saat mesaj gönderemez.
+   */
+  fraud: z.object({
+    strikeKinds: z.array(z.enum(MESSAGE_WARNINGS)),
+    strikeWindowDays: z.number().int().min(1).max(90),
+    restrictAfter: z.number().int().min(1).max(100),
+    restrictHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 90),
+  }),
 });
 
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */

@@ -1,4 +1,4 @@
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, type MessageWarning } from '@argus/config';
 import { decodeId, encodeId, MARKETS, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -17,6 +17,7 @@ import {
   sideOf,
   type Side,
 } from './conversation-access.js';
+import { MessagingFraudService } from './messaging-fraud.service.js';
 import { MESSAGE_MAX } from './messaging.schemas.js';
 
 /** Gelen kutusunda bir sayfadaki sohbet; sohbet ekranında bir sayfadaki ileti. */
@@ -35,6 +36,7 @@ export interface MessageInput {
   readonly body?: string | null;
   readonly offerId?: string | null;
   readonly systemCode?: string | null;
+  readonly warnings?: readonly MessageWarning[];
 }
 
 /** Sohbet bulunduğu marketiyle (kimlik `tr_<uuid>`). */
@@ -46,6 +48,10 @@ export interface Located {
 
 const forbidden = (key: 'restricted' | 'phoneRequired' | 'blocked') =>
   new AppException(`messaging.errors.${key}`, HttpStatus.FORBIDDEN);
+const restrictedFor = (until: Date, now: Date) =>
+  new AppException('messaging.errors.restrictedTemporary', HttpStatus.FORBIDDEN, {
+    values: { hours: Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 3_600_000)) },
+  });
 
 /**
  * İlana bağlı sohbetler ve iletiler (Faz 4a, ADR-0024). Sohbet ilanın marketinde tutulur;
@@ -58,6 +64,7 @@ export class ConversationsService {
     private readonly databases: DatabaseRouter,
     private readonly listings: ListingsService,
     private readonly blocks: BlocksService,
+    private readonly fraud: MessagingFraudService,
   ) {}
 
   // --- Erişim ---------------------------------------------------------------------------------
@@ -75,13 +82,21 @@ export class ConversationsService {
     return { market: decoded.market, conversation, side };
   }
 
-  /** Gönderen hesabı: etkin, KYC seviyesi yeterli. Kısıtlı hesap ileti gönderemez. */
-  async assertCanSend(auth: AuthUser): Promise<void> {
+  /**
+   * Gönderen hesabı: etkin, KYC seviyesi yeterli. Kısıtlı hesap ileti gönderemez; süresi dolan
+   * otomatik kısıtlama (ADR-0025) burada kalkar.
+   */
+  async assertCanSend(auth: AuthUser, now = new Date()): Promise<void> {
     const user = await this.databases.db(auth.market).user.findUnique({
       where: { id: auth.userId },
-      select: { status: true, kycLevel: true },
+      select: { status: true, kycLevel: true, restrictedUntil: true },
     });
-    if (!user || user.status !== 'ACTIVE') throw forbidden('restricted');
+    if (user?.status === 'RESTRICTED' && user.restrictedUntil) {
+      if (user.restrictedUntil > now) throw restrictedFor(user.restrictedUntil, now);
+      await this.fraud.liftExpired(auth, now);
+    } else if (!user || user.status !== 'ACTIVE') {
+      throw forbidden('restricted');
+    }
     if (user.kycLevel < getMarketConfig(auth.market).messaging.minKycLevel) {
       throw forbidden('phoneRequired');
     }
@@ -148,7 +163,7 @@ export class ConversationsService {
     }
     const located: Located = { market, conversation, side: 'BUYER' };
     await this.assertNotBlocked(located);
-    await this.append(located, { kind: 'TEXT', side: 'BUYER', body });
+    await this.appendText(auth, located, body);
     return { id: encodeId(market, conversation.id) };
   }
 
@@ -157,8 +172,26 @@ export class ConversationsService {
     const located = await this.locate(auth, publicId);
     await this.assertCanSend(auth);
     await this.assertNotBlocked(located);
-    const message = await this.append(located, { kind: 'TEXT', side: located.side, body });
+    const message = await this.appendText(auth, located, body);
     return this.messageView(located, { ...message, offer: null });
+  }
+
+  /** Metin iletisi: dolandırıcılık taraması, uyarılar iletiyle saklanır; ihlal sayılır. */
+  private async appendText(auth: AuthUser, located: Located, body: string) {
+    const warnings = this.fraud.scan(body);
+    const message = await this.append(located, {
+      kind: 'TEXT',
+      side: located.side,
+      body,
+      warnings,
+    });
+    await this.fraud.strike(
+      auth,
+      { market: located.market, id: located.conversation.id },
+      message.id,
+      warnings,
+    );
+    return message;
   }
 
   /**
@@ -175,6 +208,7 @@ export class ConversationsService {
           body: input.body ?? null,
           offerId: input.offerId ?? null,
           systemCode: input.systemCode ?? null,
+          warnings: [...(input.warnings ?? [])],
         },
       });
       await client.conversation.update({

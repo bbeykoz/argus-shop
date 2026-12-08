@@ -68,6 +68,8 @@ model User {
   /// 0: göz atma, 1: telefon doğrulandı, 2: kimlik + IBAN, 3: kurumsal belge
   kycLevel             Int         @default(0) @db.SmallInt
   status               UserStatus  @default(ACTIVE)
+  /// RESTRICTED süresi (otomatik kısıtlama, ADR-0025). Boşsa kısıtlamayı personel kaldırır.
+  restrictedUntil      DateTime?
   totpSecretEnc        String?
   totpEnabledAt        DateTime?
   /// Kimlik doğrulama (KYC seviye 2). Kimlik no ve doğrulanmış ad şifreli; özet benzersizlik için.
@@ -102,6 +104,7 @@ model User {
   listingReports        ListingReport[]
   sellerConversations   Conversation[]
   blocks                UserBlock[]
+  messagingStrikes      MessagingStrike[]
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -941,6 +944,21 @@ model UserBlock {
   createdAt     DateTime @default(now())
 
   @@unique([blockerId, blockedMarket, blockedId])
+}
+
+/// Mesajlaşma ihlali (ADR-0025): platform dışı iletişim veya ödeme yönlendirmesi içeren ileti.
+/// Gönderenin kendi marketinde tutulur; sohbet başka marketteyse kimlik yabancı anahtarsızdır.
+model MessagingStrike {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  userId             String   @db.Uuid
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationMarket Market
+  conversationId     String   @db.Uuid
+  messageId          String   @db.Uuid
+  kinds              String[]
+  createdAt          DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// Sohbet şikâyeti (moderatör kuyruğu Faz 4f). Şikâyet eden sohbetteki taraftır. Bir tarafın

@@ -59,7 +59,13 @@ const SPECS: Record<string, TableSpec> = {
   auditLog: { uniques: [['id']], defaults: () => ({ id: randomUUID(), createdAt: now() }) },
   user: {
     uniques: [['id'], ['emailHash']],
-    defaults: () => ({ status: 'ACTIVE', staffRoles: [], staffMarkets: [], totpEnabledAt: null }),
+    defaults: () => ({
+      status: 'ACTIVE',
+      staffRoles: [],
+      staffMarkets: [],
+      totpEnabledAt: null,
+      restrictedUntil: null,
+    }),
   },
   session: { uniques: [['id']], defaults: () => ({ secondFactorAt: null }) },
   place: { uniques: [['id'], ['code']], defaults: () => ({ lat: null, lng: null }) },
@@ -176,6 +182,10 @@ const SPECS: Record<string, TableSpec> = {
   },
   userBlock: {
     uniques: [['id'], ['blockerId', 'blockedMarket', 'blockedId']],
+    defaults: () => ({ id: randomUUID(), createdAt: now() }),
+  },
+  messagingStrike: {
+    uniques: [['id']],
     defaults: () => ({ id: randomUUID(), createdAt: now() }),
   },
   messageReport: {
@@ -526,6 +536,7 @@ export class MemoryDb {
   readonly offer: Table;
   readonly userBlock: Table;
   readonly messageReport: Table;
+  readonly messagingStrike: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -551,6 +562,7 @@ export class MemoryDb {
     this.offer = table('offer');
     this.userBlock = table('userBlock');
     this.messageReport = table('messageReport');
+    this.messagingStrike = table('messagingStrike');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -573,6 +585,7 @@ export class MemoryDb {
       this.offer,
       this.userBlock,
       this.messageReport,
+      this.messagingStrike,
     ];
   }
 
