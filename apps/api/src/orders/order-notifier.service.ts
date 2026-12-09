@@ -109,6 +109,11 @@ export class OrderNotifier {
       : this.send(market, order, 'buyer', 'approveDeadlineSoon', hours);
   }
 
+  /** Hesap satışında alıcı hesabın geri alındığını bildirdi: kazanç bekletiliyor. */
+  recoveryReported(market: Market, order: Order) {
+    return this.send(market, order, 'seller', 'orderIssueReported');
+  }
+
   withdrawal(market: Market, w: Withdrawal, outcome: 'paid' | 'returned') {
     const data: WithdrawalNotificationData = {
       withdrawalId: encodeId(market, w.id),

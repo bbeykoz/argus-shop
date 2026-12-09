@@ -3,7 +3,8 @@ import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { DigitalCrypto } from '../src/digital/digital-crypto.service.js';
-import { ledger } from '../src/ledger/ledger.js';
+import { account, ledger } from '../src/ledger/ledger.js';
+import { OrderTimersService } from '../src/orders/order-timers.service.js';
 import { signedUp, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
@@ -332,6 +333,74 @@ describe('elle teslimli dijital sipariş (Faz 6c)', () => {
       .set(bearer(alice))
       .expect(200)
       .expect((r) => expect(r.body.status).toBe('COMPLETED'));
+    expect(await ledger.trialBalance(db)).toBe(0n);
+  });
+});
+
+describe('hesap satışı (Faz 6d)', () => {
+  it('aracılı komisyon, şifreli devir, kontrol listesi, 14 gün bekleme ve bırakma', async () => {
+    const owner = await seller();
+    const db = h.databases.db('TR');
+    const listingId = (
+      await db.listing.create({
+        data: {
+          id: randomUUID(),
+          sellerId: uuid(owner.user.id),
+          categoryId: stableId('category:digital.gameAccount'),
+          status: 'ACTIVE',
+          title: 'Valorant Immortal hesap',
+          description: 'Immortal 2, ilk e-posta dahil devredilir.',
+          originalLocale: 'tr',
+          attributes: { deliveryType: 'account', mediation: 'mediated', game: 'valorant' },
+          priceMinor: 100_000n,
+          currency: 'TRY',
+          delivery: ['DIGITAL'],
+          safePayment: true,
+          publishedAt: new Date(),
+          expiresAt: new Date(Date.now() + 30 * 86_400_000),
+        },
+      })
+    ).id;
+    const alice = await buyer('alici@example.com');
+    const created = await buy(alice, 'account-key-1', listingId, 1).expect(201);
+    expect(created.body.order.amounts.sellerCommission.amountMinor).toBe(10_000);
+    const publicId = created.body.order.id as string;
+    await payOrder(created);
+
+    await http()
+      .post(`/v1/orders/${publicId}/account`)
+      .set(bearer(owner))
+      .send({ login: 'argus_knight', password: 'S3cret!pass' })
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('DELIVERED'));
+    const row = await db.order.findUniqueOrThrow({ where: { id: uuid(publicId) } });
+    expect(row.accountEnc).not.toContain('S3cret');
+
+    await http().post(`/v1/orders/${publicId}/approve`).set(bearer(alice)).expect(409);
+    const shown = await http().get(`/v1/orders/${publicId}/account`).set(bearer(alice)).expect(200);
+    expect(shown.headers['cache-control']).toBe('no-store');
+    expect(shown.body.account).toEqual({ login: 'argus_knight', password: 'S3cret!pass' });
+    await http().get(`/v1/orders/${publicId}/account`).set(bearer(owner)).expect(404);
+    await http().post(`/v1/orders/${publicId}/account/checklist`).set(bearer(alice)).expect(200);
+    await http()
+      .post(`/v1/orders/${publicId}/approve`)
+      .set(bearer(alice))
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('COMPLETED'));
+
+    // Kazanç emanette: cüzdanda blokede, çekilebilir bakiye yok.
+    const wallet = await http().get('/v1/me/wallet').set(bearer(owner)).expect(200);
+    expect(wallet.body.blocked.amountMinor).toBe(90_000);
+    expect(wallet.body.available.amountMinor).toBe(0);
+    const completed = await db.order.findUniqueOrThrow({ where: { id: uuid(publicId) } });
+    const releaseAt = completed.payoutReleaseAt!;
+    const timers = h.app.get(OrderTimersService);
+    expect((await timers.sweep('TR', new Date(releaseAt.getTime() - 1))).payoutsReleased).toBe(0);
+    expect((await timers.sweep('TR', releaseAt)).payoutsReleased).toBe(1);
+    expect(await ledger.balance(db, account.sellerAvailable(uuid(owner.user.id)))).toBe(90_000n);
+    expect(
+      await db.paymentCommand.count({ where: { orderId: uuid(publicId), type: 'APPROVE' } }),
+    ).toBe(1);
     expect(await ledger.trialBalance(db)).toBe(0n);
   });
 });

@@ -49,6 +49,25 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   ) {
     actions.push('deliver');
   }
+  // Hesap devri (ADR-0040): satıcı bilgileri iletir; alıcı görür, kontrol listesini onaylar,
+  // bekleme süresinde geri alma bildirebilir.
+  if (order.digitalDelivery === 'ACCOUNT') {
+    if (role === 'seller' && order.status === 'PAID') actions.push('deliverAccount');
+    if (role === 'buyer' && order.deliveredAt) actions.push('account');
+    if (role === 'buyer' && order.status === 'DELIVERED' && !order.checklistConfirmedAt) {
+      actions.push('checklist');
+    }
+    if (
+      role === 'buyer' &&
+      order.status === 'COMPLETED' &&
+      order.payoutReleaseAt &&
+      order.payoutReleaseAt > now &&
+      !order.payoutReleasedAt &&
+      !order.payoutHeldAt
+    ) {
+      actions.push('recovery');
+    }
+  }
   // Teslim edilmiş kodlar alıcıya her zaman açık (ADR-0038).
   if (
     role === 'buyer' &&
@@ -106,7 +125,19 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
     fulfillment: order.fulfillment,
     quantity: order.quantity,
     digital: order.digitalDelivery
-      ? { delivery: order.digitalDelivery, codesViewedAt: iso(order.codesViewedAt) }
+      ? {
+          delivery: order.digitalDelivery,
+          mediated: order.mediated,
+          codesViewedAt: iso(order.codesViewedAt),
+          checklistConfirmedAt: iso(order.checklistConfirmedAt),
+          payout: order.payoutReleaseAt
+            ? {
+                releaseAt: iso(order.payoutReleaseAt),
+                releasedAt: iso(order.payoutReleasedAt),
+                heldAt: iso(order.payoutHeldAt),
+              }
+            : null,
+        }
       : null,
     listing: { id: order.listingId, title: order.listingTitle },
     amounts: orderAmounts(order),

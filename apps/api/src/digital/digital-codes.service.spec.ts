@@ -5,7 +5,12 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import { testEnv } from '../test-env.js';
-import { DigitalCodesService } from './digital-codes.service.js';
+import { getMarketConfig } from '@argus/config';
+import {
+  accountSaleBanned,
+  digitalDeliveryOf,
+  DigitalCodesService,
+} from './digital-codes.service.js';
 import { DigitalCrypto } from './digital-crypto.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
@@ -279,5 +284,29 @@ describe('dijital kod deposu', () => {
       });
       expect(await db.digitalCodeView.findMany({})).toHaveLength(0);
     });
+  });
+});
+
+describe('dijital teslim türü ve hesap satışı yasak listesi', () => {
+  it('teslim türü kategori ve deliveryType alanından', () => {
+    expect(digitalDeliveryOf('DIGITAL', { deliveryType: 'instant' })).toBe('INSTANT');
+    expect(digitalDeliveryOf('DIGITAL', { deliveryType: 'manual' })).toBe('MANUAL');
+    expect(digitalDeliveryOf('DIGITAL', { deliveryType: 'account' })).toBe('ACCOUNT');
+    expect(digitalDeliveryOf('DIGITAL', {})).toBeNull();
+    expect(digitalDeliveryOf('PHYSICAL', { deliveryType: 'instant' })).toBeNull();
+  });
+
+  it('yalnızca hesap satışında ve listedeki oyunda', () => {
+    const digital = { ...getMarketConfig('TR').digital, accountBannedGames: ['valorant'] };
+    expect(accountSaleBanned(digital, { deliveryType: 'account', game: 'valorant' })).toBe(true);
+    expect(accountSaleBanned(digital, { deliveryType: 'account', game: 'lol' })).toBe(false);
+    expect(accountSaleBanned(digital, { deliveryType: 'manual', game: 'valorant' })).toBe(false);
+    // Varsayılan liste boş (proje sahibinin kararı).
+    expect(
+      accountSaleBanned(getMarketConfig('TR').digital, {
+        deliveryType: 'account',
+        game: 'valorant',
+      }),
+    ).toBe(false);
   });
 });

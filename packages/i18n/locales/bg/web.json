@@ -969,7 +969,10 @@
       "codCancelledByBuyer": "Отказана от купувача",
       "codExpired": "Срокът изтече, отказана",
       "digitalDelivered": "Кодовете са доставени",
-      "manualDelivered": "Продавачът достави"
+      "manualDelivered": "Продавачът достави",
+      "accountDelivered": "Данните за акаунта са изпратени",
+      "accountRecoveryReported": "Съобщено е, че акаунтът е върнат",
+      "payoutReleased": "Печалбата е преведена на продавача"
     },
     "dev": {
       "title": "Тестово плащане",

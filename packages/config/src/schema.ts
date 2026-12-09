@@ -214,6 +214,11 @@ export const paymentsSchema = z.object({
    * atanın kuralı geçerlidir. Verilmeyen alanlar genel kuraldan gelir.
    */
   categoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
+  /**
+   * Aracılı işlemde (ör. destek görevlisinin yürüttüğü hesap devri, Faz 6d) kategori
+   * istisnasının üzerine yazılan kural. Yönetim panelinden değiştirme Faz 6f'de.
+   */
+  mediatedCategoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
   handover: handoverSchema,
   payouts: payoutsSchema,
   /** Günlük mutabakatın çalıştığı saat (market saatiyle). */
@@ -232,6 +237,8 @@ export const paymentsSchema = z.object({
     approveHours: z.object({
       physical: z.number().int().min(24).max(336),
       digital: z.number().int().min(1).max(168),
+      /** Oyun hesabı devri: alıcı hesabı devralıp bilgileri değiştirmek için zaman ister. */
+      account: z.number().int().min(24).max(336),
     }),
     /** Kargolama ve onay süresi dolmadan bu kadar saat önce bir kez hatırlatma gider. */
     reminderHours: z.number().int().min(1).max(72),
@@ -317,6 +324,13 @@ export const digitalSchema = z.object({
     .int()
     .min(1)
     .max(24 * 14),
+  /**
+   * Hesap satışında satıcının kazancı tamamlanmadan sonra bu kadar gün emanette bekler
+   * (hesabın geri alınmasına karşı; proje sahibinin kararı, 10.12.2026).
+   */
+  accountPayoutHoldDays: z.number().int().min(0).max(90),
+  /** Hesap satışı yasak oyunlar (`game` seçenek değerleri; kullanım koşulları gereği). */
+  accountBannedGames: z.array(z.string().min(1)),
   /** Elle teslimli ilanda satıcının girebileceği en çok stok. */
   maxStock: z.number().int().min(1).max(1_000_000),
   /** Elle teslim kanıtı: ekran görüntüsü sayısı ve dosya boyutu sınırı (isteğe bağlı). */

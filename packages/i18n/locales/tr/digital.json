@@ -9,6 +9,18 @@
     "outOfStock": "Bu ilanda yeterli stok yok. Daha az adet deneyin veya daha sonra tekrar bakın.",
     "notDelivered": "Kodlar henüz teslim edilmedi.",
     "notManual": "Bu işlem yalnızca satıcının elle teslim ettiği dijital ilanlarda yapılabilir.",
-    "proofMissing": "Teslim kanıtı görseli bulunamadı veya geçersiz. Görseli yeniden yükleyin."
+    "proofMissing": "Teslim kanıtı görseli bulunamadı veya geçersiz. Görseli yeniden yükleyin.",
+    "gameBanned": "Bu oyunun hesap satışı bu markette yapılamıyor.",
+    "checklistRequired": "Onaylamadan önce hesap güvenliği kontrol listesini tamamlayın.",
+    "accountNotViewed": "Önce hesap bilgilerini görüntüleyin.",
+    "recoveryWindowClosed": "Hesabın geri alındığını bildirme süresi geçti veya bu sipariş için bildirilemez.",
+    "notAccount": "Bu işlem yalnızca hesap satışı siparişlerinde yapılabilir."
+  },
+  "accountChecklist": {
+    "password": "Hesabın şifresini değiştirdim.",
+    "email": "Hesaba bağlı e-postayı kendi e-postamla değiştirdim.",
+    "twoFactor": "İki adımlı doğrulamayı kendi telefonumla açtım.",
+    "recovery": "Kurtarma bilgilerini (telefon, güvenlik soruları, kurtarma kodları) güncelledim.",
+    "sessions": "Diğer cihazlardaki oturumları kapattım."
   }
 }

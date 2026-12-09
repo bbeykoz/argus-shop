@@ -17,6 +17,7 @@ import { CurrentUser } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
+import { AccountTransferService } from './account-transfer.service.js';
 import { DigitalCodesService } from './digital-codes.service.js';
 import { DigitalDeliveryService, PROOF_CONTENT_TYPES } from './digital-delivery.service.js';
 
@@ -69,6 +70,15 @@ const deliverySchema = z.strictObject({
   proofKeys: z.array(z.string().max(200)).max(10).default([]),
 });
 
+const field = (max: number) => z.string().trim().min(1).max(max);
+const accountSchema = z.strictObject({
+  login: field(200),
+  password: field(200),
+  email: field(200).optional(),
+  emailPassword: field(200).optional(),
+  notes: field(2000).optional(),
+});
+
 /** Elle teslimli dijital ilanın stoku (Faz 6c, ADR-0039): yalnızca ilan sahibi. */
 @Controller('v1/me/listings/:id/stock')
 export class DigitalStockController {
@@ -94,7 +104,39 @@ export class DigitalOrdersController {
   constructor(
     private readonly codes: DigitalCodesService,
     private readonly delivery: DigitalDeliveryService,
+    private readonly accounts: AccountTransferService,
   ) {}
+
+  /** Hesap devri (6d): satıcı bilgileri iletir, alıcı görür (her gösterim kaydedilir). */
+  @Post('account')
+  @HttpCode(HttpStatus.OK)
+  deliverAccount(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(accountSchema)) body: z.output<typeof accountSchema>,
+  ) {
+    return this.accounts.deliver(user, id, body, meta);
+  }
+
+  @Get('account')
+  @Header('Cache-Control', 'no-store')
+  account(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    return this.accounts.reveal(user, id, meta);
+  }
+
+  @Post('account/checklist')
+  @HttpCode(HttpStatus.OK)
+  checklist(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.accounts.confirmChecklist(user, id);
+  }
+
+  /** Bekleme süresinde hesabın geri alındığı bildirimi: satıcının kazancı bırakılmaz. */
+  @Post('account/recovery')
+  @HttpCode(HttpStatus.OK)
+  recovery(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    return this.accounts.reportRecovery(user, id, meta);
+  }
 
   @Get('codes')
   @Header('Cache-Control', 'no-store')

@@ -12,6 +12,8 @@ export interface OrderQuoteInput {
   readonly shippingPayer: ShippingPayer;
   /** Kategori yolu, kökten yaprağa anahtarlar (ör. `['fashion', 'fashion.shoes']`). */
   readonly categoryKeys: readonly string[];
+  /** Aracılı işlem (hesap devri): `mediatedCategoryFees` kategori istisnasının üzerine yazılır. */
+  readonly mediated?: boolean;
 }
 
 /**
@@ -30,11 +32,23 @@ export interface OrderQuote {
   readonly sellerNet: Money;
 }
 
-/** Kategori yolundaki en yakın istisna, genel kuralın üzerine yazılır. */
-export function feeRuleFor(payments: PaymentsConfig, categoryKeys: readonly string[]): FeeRule {
+/**
+ * Kategori yolundaki en yakın istisna, genel kuralın üzerine yazılır. Aracılı işlemde aynı
+ * yolun aracılık istisnaları da (en yakını en son) uygulanır.
+ */
+export function feeRuleFor(
+  payments: PaymentsConfig,
+  categoryKeys: readonly string[],
+  mediated = false,
+): FeeRule {
   let rule: FeeRule = payments.fees;
   for (const key of categoryKeys) {
     const override = payments.categoryFees[key];
+    if (override) rule = { ...rule, ...override };
+  }
+  if (!mediated) return rule;
+  for (const key of categoryKeys) {
+    const override = payments.mediatedCategoryFees[key];
     if (override) rule = { ...rule, ...override };
   }
   return rule;
@@ -61,7 +75,7 @@ export function quoteOrder(payments: PaymentsConfig, input: OrderQuoteInput): Or
   if (item.amountMinor <= 0) throw new QuoteError('Ürün tutarı sıfırdan büyük olmalı');
   if (shipping.amountMinor < 0) throw new QuoteError('Kargo ücreti eksi olamaz');
   if (item.currency !== shipping.currency) throw new QuoteError('Para birimleri uyuşmuyor');
-  const rule = feeRuleFor(payments, input.categoryKeys);
+  const rule = feeRuleFor(payments, input.categoryKeys, input.mediated);
   const zero = money(0, item.currency);
 
   const sellerCommission = clamp(

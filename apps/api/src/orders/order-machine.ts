@@ -16,6 +16,7 @@ export const ORDER_EVENTS = [
   'delivered',
   'digitalDelivered',
   'manualDelivered',
+  'accountDelivered',
   'approved',
   'autoApproved',
   'handedOver',
@@ -32,7 +33,10 @@ export const ORDER_EVENTS = [
 export type OrderEvent = (typeof ORDER_EVENTS)[number];
 
 export type GuardError =
-  'payment.errors.notYet' | 'payment.errors.tooLate' | 'payment.errors.invalidTransition';
+  | 'payment.errors.notYet'
+  | 'payment.errors.tooLate'
+  | 'payment.errors.invalidTransition'
+  | 'digital.errors.checklistRequired';
 
 export interface MachineContext {
   readonly now: Date;
@@ -81,7 +85,7 @@ const holdLines = (o: Order): LedgerLine[] => [
 ];
 
 /** Tamamlanma: emanetten satıcı bakiyesine, komisyona ve kargoya. */
-const releaseLines = (o: Order): LedgerLine[] => [
+export const releaseLines = (o: Order): LedgerLine[] => [
   { account: account.escrow, amountMinor: -o.buyerTotalMinor },
   { account: account.sellerAvailable(o.sellerId), amountMinor: o.sellerNetMinor },
   { account: account.commission, amountMinor: o.sellerCommissionMinor + o.buyerServiceFeeMinor },
@@ -112,15 +116,27 @@ export const codLines = (o: Order): LedgerLine[] => {
 };
 
 const completed = (_o: Order, c: MachineContext) => ({ completedAt: c.now });
+/** Teslimden sonra onay süresi: hesap devri, dijital veya fiziksel (market ayarı). */
+const approveHours = (o: Order, { approveHours: hours }: PaymentsConfig['timers']) =>
+  o.digitalDelivery === 'ACCOUNT'
+    ? hours.account
+    : o.fulfillment === 'DIGITAL'
+      ? hours.digital
+      : hours.physical;
+
 const deliveredAt = (o: Order, { now, payments }: MachineContext) => ({
   deliveredAt: now,
-  approveDeadline: addHours(
-    now,
-    o.fulfillment === 'DIGITAL'
-      ? payments.timers.approveHours.digital
-      : payments.timers.approveHours.physical,
-  ),
+  approveDeadline: addHours(now, approveHours(o, payments.timers)),
 });
+
+/**
+ * Hesap satışında satıcının kazancı tamamlanınca hemen bırakılmaz: market ayarındaki gün kadar
+ * emanette bekler (hesabın geri alınmasına karşı, ADR-0040). Bekleme yoksa null.
+ */
+export function payoutHoldUntil(o: Order, { now, digital }: MachineContext): Date | null {
+  if (o.digitalDelivery !== 'ACCOUNT' || digital.accountPayoutHoldDays === 0) return null;
+  return addDays(now, digital.accountPayoutHoldDays);
+}
 const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
 
 /**
@@ -200,10 +216,25 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: deliveredAt,
     stock: 'sell',
   },
+  // Hesap devri (Faz 6d, ADR-0040): satıcı hesap bilgilerini şifreli iletir.
+  accountDelivered: {
+    from: ['PAID'],
+    to: 'DELIVERED',
+    actors: ['SELLER'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) => (o.digitalDelivery === 'ACCOUNT' ? null : 'payment.errors.invalidTransition'),
+    effects: deliveredAt,
+    stock: 'sell',
+  },
   approved: {
     from: ['DELIVERED'],
     to: 'COMPLETED',
     actors: ['BUYER'],
+    // Hesap devrinde alıcı güvenlik kontrol listesini (şifre, e-posta, 2FA) onaylamadan onaylamaz.
+    guard: (o) =>
+      o.digitalDelivery === 'ACCOUNT' && !o.checklistConfirmedAt
+        ? 'digital.errors.checklistRequired'
+        : null,
     effects: completed,
     ledger: releaseLines,
     command: 'APPROVE',

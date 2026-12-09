@@ -69,7 +69,9 @@ export const MARKETS_CONFIG = {
         buyerServiceFeeBps: 0,
         buyerServiceFeeFixedMinor: 0,
       },
-      categoryFees: {},
+      // Proje sahibinin kararı (09.12.2026): hesap satışı aracısız %6, aracılı %10.
+      categoryFees: { 'digital.gameAccount': { sellerCommissionBps: 600 } },
+      mediatedCategoryFees: { 'digital.gameAccount': { sellerCommissionBps: 1_000 } },
       handover: { maxAttempts: 5 },
       // Proje sahibinin kararı (09.12.2026): en az 100 ₺, ücretsiz; büyük tutar ve ilk çekim elle.
       payouts: { minMinor: 10_000, feeMinor: 0, reviewAboveMinor: 2_500_000, reviewFirst: true },
@@ -81,7 +83,8 @@ export const MARKETS_CONFIG = {
         autoRefundDays: 2,
         // Proje sahibinin kararı (09.12.2026): elden teslimde 7 gün, sonra otomatik iade.
         pickupRefundDays: 7,
-        approveHours: { physical: 72, digital: 24 },
+        // Hesap devri 48 saat (proje sahibinin kararı, 10.12.2026).
+        approveHours: { physical: 72, digital: 24, account: 48 },
         reminderHours: 24,
       },
     },
@@ -159,6 +162,9 @@ export const MARKETS_CONFIG = {
       deliveryMinutes: 60,
       autoRefundHours: 24,
       maxStock: 100_000,
+      accountPayoutHoldDays: 14,
+      // Başlangıçta boş; oyunlar hukuki incelemeyle eklenir (proje sahibinin kararı, 10.12.2026).
+      accountBannedGames: [],
       // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
       proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },
@@ -224,7 +230,9 @@ export const MARKETS_CONFIG = {
         buyerServiceFeeBps: 0,
         buyerServiceFeeFixedMinor: 0,
       },
-      categoryFees: {},
+      // Proje sahibinin kararı (09.12.2026): hesap satışı aracısız %6, aracılı %10.
+      categoryFees: { 'digital.gameAccount': { sellerCommissionBps: 600 } },
+      mediatedCategoryFees: { 'digital.gameAccount': { sellerCommissionBps: 1_000 } },
       handover: { maxAttempts: 5 },
       // Proje sahibinin kararı (09.12.2026): en az 10 €, ücretsiz; büyük tutar ve ilk çekim elle.
       payouts: { minMinor: 1_000, feeMinor: 0, reviewAboveMinor: 100_000, reviewFirst: true },
@@ -236,7 +244,8 @@ export const MARKETS_CONFIG = {
         autoRefundDays: 2,
         // Proje sahibinin kararı (09.12.2026): elden teslimde 7 gün, sonra otomatik iade.
         pickupRefundDays: 7,
-        approveHours: { physical: 72, digital: 24 },
+        // Hesap devri 48 saat (proje sahibinin kararı, 10.12.2026).
+        approveHours: { physical: 72, digital: 24, account: 48 },
         reminderHours: 24,
       },
     },
@@ -315,6 +324,9 @@ export const MARKETS_CONFIG = {
       deliveryMinutes: 60,
       autoRefundHours: 24,
       maxStock: 100_000,
+      accountPayoutHoldDays: 14,
+      // Başlangıçta boş; oyunlar hukuki incelemeyle eklenir (proje sahibinin kararı, 10.12.2026).
+      accountBannedGames: [],
       // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
       proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },

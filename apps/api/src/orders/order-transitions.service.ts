@@ -2,13 +2,13 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
-import { releaseStock, sellStock } from '../digital/code-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { ListingStatus, Order, OrderActor, Prisma } from '../generated/prisma/client.js';
+import { releaseStock, sellStock, settleListing } from '../digital/code-stock.js';
+import type { Order, OrderActor, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
 import { PaymentCommandsQueue } from '../payments/payment-commands.queue.js';
-import { ORDER_RULES, type OrderEvent } from './order-machine.js';
+import { ORDER_RULES, payoutHoldUntil, releaseLines, type OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
 
 export interface TransitionContext {
@@ -30,40 +30,6 @@ export interface TransitionResult {
 }
 
 type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
-
-/**
- * Rezerve ilanı siparişin sonucuna göre bırakır (ADR-0032). İlan bu arada başka duruma
- * geçmişse (ör. moderasyon) dokunulmaz.
- */
-async function settleListing(
-  tx: Tx,
-  order: Order,
-  mode: 'sold' | 'release',
-  now: Date,
-  actorId: string | undefined,
-): Promise<void> {
-  const listing = await tx.listing.findUnique({
-    where: { id: order.listingId },
-    select: { status: true, expiresAt: true },
-  });
-  if (listing?.status !== 'RESERVED') return;
-  const to: ListingStatus =
-    mode === 'sold' ? 'SOLD' : listing.expiresAt && listing.expiresAt > now ? 'ACTIVE' : 'EXPIRED';
-  const { count } = await tx.listing.updateMany({
-    where: { id: order.listingId, status: 'RESERVED' },
-    data: { status: to, ...(to === 'SOLD' ? { soldAt: now } : {}) },
-  });
-  if (count === 0) return;
-  await tx.listingEvent.create({
-    data: {
-      listingId: order.listingId,
-      fromStatus: 'RESERVED',
-      toStatus: to,
-      actorId: actorId ?? null,
-      reason: `order:${order.id}`,
-    },
-  });
-}
 
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
 
@@ -113,19 +79,28 @@ export class OrderTransitions {
       const guard = rule.guard?.(order, now);
       if (guard) throw new AppException(guard, HttpStatus.CONFLICT);
 
-      const effects = rule.effects?.(order, {
+      const machine = {
         now,
         payments: config.payments,
         digital: config.digital,
         timeZone: config.timeZone,
-      });
+      };
+      const effects = rule.effects?.(order, machine);
+      // Hesap satışında kazanç tamamlanınca bekler: defter kaydı ve kuruluş onayı bırakmada.
+      const hold = rule.command === 'APPROVE' ? payoutHoldUntil(order, machine) : null;
       const { count } = await tx.order.updateMany({
         where: { id: order.id, status: order.status, version: order.version },
-        data: { ...context.data, ...effects, status: rule.to, version: { increment: 1 } },
+        data: {
+          ...context.data,
+          ...effects,
+          ...(hold ? { payoutReleaseAt: hold } : {}),
+          status: rule.to,
+          version: { increment: 1 },
+        },
       });
       if (count === 0) throw new AppException('payment.errors.conflict', HttpStatus.CONFLICT);
 
-      const lines = rule.ledger?.(order);
+      const lines = hold ? undefined : rule.ledger?.(order);
       if (lines) {
         await ledger.post(tx, {
           kind: `order.${event}`,
@@ -135,27 +110,13 @@ export class OrderTransitions {
           lines,
         });
       }
-      if (rule.command) {
-        // Komut başarılı ödemeye bağlıdır; ödemesiz sipariş (ör. kapıda ödeme) komut üretmez.
-        const payment = await tx.payment.findFirst({
-          where: { orderId: order.id, status: 'SUCCEEDED', late: false },
-        });
-        if (payment) {
-          const command = await tx.paymentCommand.create({
-            data: {
-              orderId: order.id,
-              paymentId: payment.id,
-              type: rule.command,
-              amountMinor: rule.command === 'REFUND' ? order.buyerTotalMinor : order.sellerNetMinor,
-              currency: order.currency,
-            },
-          });
-          created.push(command.id);
-        }
+      if (rule.command && !hold) {
+        const command = await this.command(tx, order, rule.command);
+        if (command) created.push(command);
       }
       if (rule.listing) await settleListing(tx, order, rule.listing, now, context.actorId);
       const digital = order.fulfillment === 'DIGITAL';
-      if (digital && rule.stock === 'release') await releaseStock(tx, order);
+      if (digital && rule.stock === 'release') await releaseStock(tx, order, now, context.actorId);
       if (digital && rule.stock === 'sell') {
         // Anında teslimde ayrılan kodların hepsi satılmalı; eksikse teslim sayılmaz.
         const sold = await sellStock(tx, order, now, context.actorId ?? null);
@@ -194,5 +155,67 @@ export class OrderTransitions {
       this.logger.warn(`Zincir olayı uygulanamadı (${next} ${orderId}): ${String(error)}`);
       return result;
     }
+  }
+
+  /**
+   * Bekletilen kazancı bırakır (ADR-0040): süresi dolmuş, alıcının geri alma bildirimi olmayan
+   * tamamlanmış sipariş. Defter kaydı (emanetten satıcıya) ve kuruluşa onay komutu tek işlemde;
+   * ikinci çağrı bir şey yapmaz. Bırakıldıysa true.
+   */
+  async releasePayout(market: Market, orderId: string, now = new Date()): Promise<boolean> {
+    let command: string | null = null;
+    const released = await this.databases.db(market).$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) return false;
+      const { count } = await tx.order.updateMany({
+        where: {
+          id: order.id,
+          status: 'COMPLETED',
+          payoutReleaseAt: { lte: now },
+          payoutReleasedAt: null,
+          payoutHeldAt: null,
+        },
+        data: { payoutReleasedAt: now },
+      });
+      if (count === 0) return false;
+      await ledger.post(tx, {
+        kind: 'order.payoutReleased',
+        idempotencyKey: `order:${order.id}:payoutReleased`,
+        currency: order.currency,
+        orderId: order.id,
+        lines: releaseLines(order),
+      });
+      command = await this.command(tx, order, 'APPROVE');
+      await tx.orderEvent.create({
+        data: {
+          orderId: order.id,
+          event: 'payoutReleased',
+          from: order.status,
+          to: order.status,
+          actor: 'SYSTEM',
+        },
+      });
+      return true;
+    });
+    if (command) await this.commands.enqueue(market, command);
+    return released;
+  }
+
+  /** Kuruluşa komut (onay veya iade); başarılı ödemesi olmayan sipariş (kapıda ödeme) üretmez. */
+  private async command(tx: Tx, order: Order, type: 'APPROVE' | 'REFUND'): Promise<string | null> {
+    const payment = await tx.payment.findFirst({
+      where: { orderId: order.id, status: 'SUCCEEDED', late: false },
+    });
+    if (!payment) return null;
+    const command = await tx.paymentCommand.create({
+      data: {
+        orderId: order.id,
+        paymentId: payment.id,
+        type,
+        amountMinor: type === 'REFUND' ? order.buyerTotalMinor : order.sellerNetMinor,
+        currency: order.currency,
+      },
+    });
+    return command.id;
   }
 }

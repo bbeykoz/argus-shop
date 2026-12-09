@@ -35,10 +35,70 @@ Proje sahibinin kararları (09.12.2026):
 | 6a   | Kod deposu: şifreli kodlar, kör dizinle tekillik, CSV yükleme, stok                        | Tamam |
 | 6b   | Anında teslim: siparişte adet, ödemede kod atama (< 5 sn), kod gösterimi ve logu           | Tamam |
 | 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      | Tamam |
-| 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi |       |
+| 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi | Tamam |
 | 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         |       |
 | 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          |       |
 | 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+
+### 6d — yapılanlar (ADR-0040)
+
+Proje sahibinin kararları (10.12.2026):
+
+- Aracılığı satıcı ilanda seçer, komisyonu satıcı öder: aracısız %6, aracılı %10.
+- Onay süresi 48 saat.
+- Kazanç 14 gün bekler.
+- Yasak liste boş başlar.
+
+Yapılanlar:
+
+- Hesap kategorisi (`digital.gameAccount`) açıldı.
+  - `deliveryType` alanı tek seçenekle ezildi: `account`. Yeni alan `mediation`
+    (`direct`/`mediated`).
+  - Mevcut veritabanlarında kategori yönetim panelinden açılır.
+- Komisyon:
+  - Yeni market ayarı `mediatedCategoryFees`.
+  - Varsayılanlar: hesap satışı %6, aracılı %10.
+  - Aracılık sipariş anında `Order.mediated` alanına yazılır.
+- Yasak liste: market ayarı `digital.accountBannedGames`. Listedeki oyunun ilanı yayına çıkmaz
+  ve sipariş açılamaz.
+- Sipariş: hesap tek adettir; ilan rezerve edilir, teslimde satıldı olur.
+- Devir:
+  - Uç `POST /v1/orders/:id/account` (yeni olay `accountDelivered`). Bilgiler `DigitalCrypto`
+    ile `account:<sipariş>` bağlamında şifrelenir.
+  - Uç `GET /v1/orders/:id/account`: yalnızca alıcıya açık, her gösterim kaydedilir, yanıtta
+    kontrol listesi maddeleri.
+  - Uç `POST .../account/checklist`: liste onaylanmadan alıcı onayı yok. 48 saatte otomatik onay
+    yine çalışır.
+- Kazanç bekletme:
+  - Tamamlanmada defter kaydı ve kuruluş onayı yapılmaz, `payoutReleaseAt` (+14 gün) yazılır.
+  - Zamanlayıcı süresi dolanı bırakır (`releasePayout`: defter, `APPROVE`, olay).
+  - `POST .../account/recovery` kazancı bloke eder ve satıcıya bildirim gönderir.
+  - Cüzdanda bekleyen kazanç blokede görünür.
+- `MachineContext` üzerinden `payoutHoldUntil`. Komut üretimi `OrderTransitions.command`
+  yardımcısına taşındı.
+
+### 6d — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Yeni birim testleri:
+  - Komisyon aracısız ve aracılı (`fees.test.ts`).
+  - Hesap satışı akışı 5 test: komisyon ve adet; rezervasyon, şifreli devir, 48 saat, kontrol
+    listesi; 14 gün bekletme ve bırakma; geri alma bildirimi; liste onayı olmadan otomatik onay.
+  - Teslim türü ve yasak liste.
+- Katalog testleri kapalı kategoriyi test içinde kendisi kapatıyor; tohumda kapalı kategori
+  kalmadı.
+- API entegrasyon testleri yeşil. Yeni test şunları kapsıyor:
+  - Aracılı %10 komisyon.
+  - Şifreli devir, satıcıya 404, kontrol listesi olmadan 409.
+  - Cüzdanda blokede 900 ₺, çekilebilir 0.
+  - Zamanlayıcıyla bırakma, tek `APPROVE`, defter dengede.
+- `docker compose up --build` sağlıklı, E2E yeşil.
+
+### 6d — teknik borç
+
+- Geri alma bildiriminin incelenmesi ve iadesi Faz 7'de.
+- Yasak listesi hukuki incelemeyle doldurulacak.
+- Aracılı devirde destek görevlisi ve üçlü sohbet 6e'de; web ekranları 6g'de.
 
 ### 6c — yapılanlar (ADR-0039)
 

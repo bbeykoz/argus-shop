@@ -81,3 +81,22 @@ describe('quoteOrder', () => {
     expect(quote.buyerTotal).toEqual(TRY(50_000_000 + 251_000));
   });
 });
+
+describe('hesap satışı komisyonu (Faz 6d)', () => {
+  const keys = ['digital', 'digital.gameAccount'];
+  it('aracısız %6, aracılı %10; diğer dijital kategoriler genel kural', () => {
+    expect(feeRuleFor(tr, keys).sellerCommissionBps).toBe(600);
+    expect(feeRuleFor(tr, keys, true).sellerCommissionBps).toBe(1_000);
+    expect(feeRuleFor(bg, keys, true).sellerCommissionBps).toBe(1_000);
+    expect(feeRuleFor(tr, ['digital', 'digital.epin'], true).sellerCommissionBps).toBe(500);
+    const quote = quoteOrder(tr, {
+      item: TRY(100_000),
+      shipping: TRY(0),
+      shippingPayer: 'BUYER',
+      categoryKeys: keys,
+      mediated: true,
+    });
+    expect(quote.sellerCommission).toEqual(TRY(10_000));
+    expect(quote.buyerTotal).toEqual(TRY(100_000));
+  });
+});
