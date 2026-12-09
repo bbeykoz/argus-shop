@@ -3,10 +3,14 @@ import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { DigitalCrypto } from '../src/digital/digital-crypto.service.js';
+import { ledger } from '../src/ledger/ledger.js';
 import { signedUp, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
-/** Faz 6a (ADR-0037): dijital kod deposu, gerçek veritabanında kör dizin tekilliği. */
+/**
+ * Faz 6a (ADR-0037): dijital kod deposu, gerçek veritabanında kör dizin tekilliği. Faz 6b
+ * (ADR-0038): adetli sipariş, eşzamanlı kod ayırma, ödemede anında teslim, kod gösterimi.
+ */
 const TR = 'tr.localhost';
 const EPIN = stableId('category:digital.epin');
 let h: Harness;
@@ -107,5 +111,144 @@ describe('dijital kod deposu', () => {
       .expect(409);
     expect(res.body.code).toBe('digital.errors.notInstant');
     expect(res.body.message).toContain('anında');
+  });
+});
+
+/** Kuruluş kaydı tamam satıcı (Güvenli Öde ile satabilir). */
+async function seller(): Promise<Session> {
+  const session = await withPhone(h, TR, 'satici@example.com', '+905321234560');
+  const auth = bearer(session);
+  await http()
+    .post('/v1/me/kyc/identity')
+    .set(auth)
+    .send({
+      nationalId: '10000000146',
+      firstName: 'Ayşe',
+      lastName: 'Yılmaz',
+      birthDate: '1990-01-15',
+    })
+    .expect(200);
+  await http()
+    .post('/v1/me/bank-accounts')
+    .set(auth)
+    .send({ iban: 'TR33 0006 1005 1978 6457 8413 26', holderName: 'Ayşe Yılmaz' })
+    .expect(201);
+  await http().post('/v1/me/seller-account').set(auth).expect(200);
+  return session;
+}
+
+async function buyer(email: string): Promise<Session> {
+  const session = await signedUp(h, TR, email);
+  await h.databases
+    .db('TR')
+    .user.update({ where: { id: uuid(session.user.id) }, data: { kycLevel: 1 } });
+  return session;
+}
+
+const buy = (session: Session, key: string, listingId: string, quantity: number) =>
+  http()
+    .post('/v1/orders')
+    .set(bearer(session))
+    .set('Idempotency-Key', key)
+    .send({ listingId, fulfillment: 'DIGITAL', quantity });
+
+const payOrder = async (created: request.Response) => {
+  const sessionRef = (created.body.checkout.redirectUrl as string).split('/').at(-1)!;
+  await http()
+    .post(`/v1/dev/payments/${sessionRef}/complete`)
+    .send({ outcome: 'success' })
+    .expect(200, { status: 'SUCCEEDED' });
+};
+
+describe('anında teslimli kod siparişi', () => {
+  it('eşzamanlı ayırma, ödemede anında teslim, kod gösterimi ve kaydı, stok bitince satıldı', async () => {
+    const owner = await seller();
+    const listingId = await epinListing(owner);
+    await http()
+      .post(`/v1/me/listings/${listingId}/codes`)
+      .set(bearer(owner))
+      .send({ text: 'VLRT-AAAA-1111\nVLRT-BBBB-2222\nVLRT-CCCC-3333' })
+      .expect(200);
+    const alice = await buyer('alici@example.com');
+    const bob = await buyer('diger@example.com');
+
+    const quote = await http()
+      .post('/v1/orders/quote')
+      .set(bearer(alice))
+      .send({ listingId, fulfillment: 'DIGITAL', quantity: 2 })
+      .expect(200);
+    expect(quote.body).toMatchObject({
+      amounts: { item: { amountMinor: 50_000 }, shipping: { amountMinor: 0 } },
+      quantity: 2,
+      digital: { delivery: 'INSTANT', available: 3, maxQuantity: 3 },
+    });
+
+    // 3 kod, iki alıcı ikişer adet: biri alır, diğeri yeniden denedikten sonra stok yok (409).
+    const [first, second] = await Promise.all([
+      buy(alice, 'alice-digital-1', listingId, 2),
+      buy(bob, 'bob-digital-001', listingId, 2),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    const loser = first.status === 201 ? second : first;
+    expect(loser.body.code).toBe('digital.errors.outOfStock');
+    const winner = first.status === 201 ? first : second;
+    const winnerSession = first.status === 201 ? alice : bob;
+    const otherSession = winnerSession === alice ? bob : alice;
+
+    // İlan yayında kalır; aynı ilanda ikinci açık sipariş (açık sipariş tekilliği dijitalde yok).
+    const db = h.databases.db('TR');
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe(
+      'ACTIVE',
+    );
+    const last = await buy(otherSession, 'other-digital-1', listingId, 1).expect(201);
+    await buy(otherSession, 'other-digital-2', listingId, 1).expect(409);
+
+    const publicId = winner.body.order.id as string;
+    await http().get(`/v1/orders/${publicId}/codes`).set(bearer(winnerSession)).expect(409);
+    const started = Date.now();
+    await payOrder(winner);
+    const detail = await http()
+      .get(`/v1/orders/${publicId}`)
+      .set(bearer(winnerSession))
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      status: 'DELIVERED',
+      quantity: 2,
+      digital: { delivery: 'INSTANT', codesViewedAt: null },
+      actions: ['codes', 'approved', 'issueReported'],
+    });
+    expect(Date.parse(detail.body.deliveredAt as string) - started).toBeLessThan(5_000);
+    expect(detail.body.events.map((e: { event: string }) => e.event)).toEqual([
+      'paid',
+      'digitalDelivered',
+    ]);
+
+    const shown = await http()
+      .get(`/v1/orders/${publicId}/codes`)
+      .set(bearer(winnerSession))
+      .set('User-Agent', 'int-test')
+      .expect(200);
+    expect(shown.headers['cache-control']).toBe('no-store');
+    expect(shown.body.codes.map((c: { code: string }) => c.code)).toEqual([
+      'VLRT-AAAA-1111',
+      'VLRT-BBBB-2222',
+    ]);
+    await http().get(`/v1/orders/${publicId}/codes`).set(bearer(owner)).expect(404);
+    const views = await db.digitalCodeView.findMany({ where: { orderId: uuid(publicId) } });
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({ userId: uuid(winnerSession.user.id), userAgent: 'int-test' });
+    const sellerDetail = await http().get(`/v1/orders/${publicId}`).set(bearer(owner)).expect(200);
+    expect(sellerDetail.body.digital.codesViewedAt).toBe(shown.body.firstViewedAt);
+
+    // Son kod satılınca ilan satıldı.
+    await payOrder(last);
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe('SOLD');
+
+    await http()
+      .post(`/v1/orders/${publicId}/approve`)
+      .set(bearer(winnerSession))
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('COMPLETED'));
+    expect(await ledger.trialBalance(db)).toBe(0n);
   });
 });

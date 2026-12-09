@@ -40,6 +40,14 @@
       "title": "Your item sold",
       "body": "\"{listingTitle}\" sold with Safe Pay. Your earnings: {amount}. Ship or hand over the order in time."
     },
+    "digitalSold": {
+      "title": "Your codes sold",
+      "body": "{quantity, plural, one {# code} other {# codes}} for \"{listingTitle}\" {quantity, plural, one {was} other {were}} delivered to the buyer automatically. Your earnings: {amount}; they move to your balance when the buyer approves."
+    },
+    "digitalCodesReady": {
+      "title": "Your codes are ready",
+      "body": "{quantity, plural, one {The code} other {# codes}} for your order \"{listingTitle}\" {quantity, plural, one {was} other {were}} delivered. View them on the order page; if something is wrong, report it before the approval period ends."
+    },
     "orderCodPlaced": {
       "title": "Cash on delivery order",
       "body": "A cash on delivery order was placed for \"{listingTitle}\". Hand the parcel to the courier in time."

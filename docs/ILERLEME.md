@@ -33,12 +33,67 @@ Proje sahibinin kararları (09.12.2026):
 | Adım | Kapsam                                                                                     | Durum |
 | ---- | ------------------------------------------------------------------------------------------ | ----- |
 | 6a   | Kod deposu: şifreli kodlar, kör dizinle tekillik, CSV yükleme, stok                        | Tamam |
-| 6b   | Anında teslim: siparişte adet, ödemede kod atama (< 5 sn), kod gösterimi ve logu           |       |
+| 6b   | Anında teslim: siparişte adet, ödemede kod atama (< 5 sn), kod gösterimi ve logu           | Tamam |
 | 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      |       |
 | 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi |       |
 | 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         |       |
 | 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          |       |
 | 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+
+### 6b — yapılanlar (ADR-0038)
+
+- `Order` tablosuna `quantity`, `digitalDelivery` ve `codesViewedAt` eklendi. Yeni tablo
+  `DigitalCodeView` (`20261220090000_faz6b_instant_digital`).
+- Açık sipariş tekilliği dijital siparişleri kapsamaz. Kodlu ilan yayında kalır ve aynı anda
+  birçok sipariş alabilir.
+- Sipariş ve ön izleme:
+  - `fulfillment: DIGITAL` ve `quantity` (1–10, market ayarı) kabul edilir.
+  - Tutar adet × fiyattır; kargo ve adres yoktur.
+  - Ön izleme stok ve en çok alınabilecek adedi döner.
+- Kod ayırma:
+  - Kodlar sipariş işleminde ayrılır.
+  - Eşzamanlı çakışmada 3 kez yeniden denenir. Stok yetmezse 409 `digital.errors.outOfStock`.
+- Durum makinesi:
+  - Yeni olay `digitalDelivered`. `paid` kaydedilince zincirle hemen uygulanır.
+  - Tarama, 1 dakikadan uzun süredir teslim bekleyen siparişi yeniden dener.
+  - Kodlar teslimde `SOLD` olur. Ödeme süresi dolunca, iptalde ve iadede stoka döner.
+  - Dijitalde teslim süresi 1 saat (`digital.deliveryMinutes`), otomatik iade 24 saat
+    (`digital.autoRefundHours`).
+- İlan durumu:
+  - Son kod satılınca ilan "satıldı" olur.
+  - Yeni kod yüklenince ilan yeniden yayına girer. Yayın süresi geçmişse süresi dolmuş olur.
+- Kod gösterimi:
+  - Uç `GET /v1/orders/:id/codes`: yalnızca alıcı, yalnızca teslimden sonra, `no-store`.
+  - Her gösterim IP ve cihazla kaydedilir. İlk gösterim zamanı siparişte iki tarafa da görünür.
+- Bildirimler:
+  - Yeni türler `digitalCodesReady` (alıcı) ve `digitalSold` (satıcı), üç dilde ve adetli.
+  - Anında teslimde satıcıya `orderPaid` gitmez.
+
+### 6b — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+  - API birim testleri 755/755. Yeni testler:
+    - Dijital sipariş akışı 7 test: teklif ve sınırlar, elle teslim reddi, ayırma, anında
+      teslim, stok bitince satıldı, ödeme süresi dolunca stoka dönüş, tarama yeniden denemesi
+      ve alıcı iptali.
+    - Kod deposu 3 test: yeniden yayın, gösterim ve kaydı, yetki.
+  - Tam koşuda yük altında iki ilgisiz test zaman aşımına uğradı; API testi tek başına
+    yeniden koşunca yeşil.
+- API entegrasyon testleri 116/116. Gerçek veritabanında şunlar doğrulandı:
+  - İki alıcının eşzamanlı ayırması: biri alır, diğeri yeniden denedikten sonra 409.
+  - Aynı ilanda ikinci açık sipariş.
+  - Ödemede 5 saniyenin altında teslim.
+  - Kod gösterimi, satıcıya 404, gösterim kaydı.
+  - Son kodla ilanın satıldı olması; defter dengede.
+- `docker compose up --build` sağlıklı, E2E 20/20.
+
+### 6b — teknik borç
+
+- Web ekranları 6g'de: adet seçici, kodları göster, satıcı stok ekranı.
+- Gösterim kayıtlarının saklama ve imha süresi KVKK politikasıyla belirlenecek.
+- Colima kapalıyken birim testlerde `app.e2e-spec` kapanışında 3 işlenmemiş Redis hatası
+  çıkıyor (`MessagingGateway.onApplicationShutdown`). Bu hata değişiklikten önce de vardı;
+  Redis açıkken çıkmıyor.
 
 ### 6a — yapılanlar (ADR-0037)
 

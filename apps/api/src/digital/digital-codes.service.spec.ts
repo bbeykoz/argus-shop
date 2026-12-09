@@ -120,10 +120,42 @@ describe('dijital kod deposu', () => {
       key: 'digital.errors.tooManyLines',
       details: { values: { max: 1000 } },
     });
-    await db.listing.update({ where: { id: EPIN }, data: { status: 'SOLD' } });
+    await db.listing.update({ where: { id: EPIN }, data: { status: 'EXPIRED' } });
     await expect(service.upload(auth(SELLER), EPIN, 'AAAA-1111')).rejects.toMatchObject({
       key: 'digital.errors.listingClosed',
     });
+  });
+
+  it('stoku bitip satılan ilan yeni kodla yeniden yayına girer; süresi geçtiyse süresi dolar', async () => {
+    const { db, service } = await setup();
+    const day = 86_400_000;
+    await db.listing.update({
+      where: { id: EPIN },
+      data: { status: 'SOLD', soldAt: new Date(), expiresAt: new Date(Date.now() + day) },
+    });
+    await service.upload(auth(SELLER), EPIN, 'AAAA-1111');
+    expect(await db.listing.findUnique({ where: { id: EPIN } })).toMatchObject({
+      status: 'ACTIVE',
+      soldAt: null,
+    });
+    expect(await db.listingEvent.findFirst({ where: { listingId: EPIN } })).toMatchObject({
+      fromStatus: 'SOLD',
+      toStatus: 'ACTIVE',
+      actorId: SELLER,
+      reason: 'restock',
+    });
+
+    await db.listing.update({
+      where: { id: EPIN },
+      data: { status: 'SOLD', expiresAt: new Date(Date.now() - day) },
+    });
+    await service.upload(auth(SELLER), EPIN, 'BBBB-2222');
+    expect((await db.listing.findUnique({ where: { id: EPIN } }))?.status).toBe('EXPIRED');
+
+    // Hiç kod eklenmeyen yükleme (hepsi tekrar) ilanı açmaz.
+    await db.listing.update({ where: { id: EPIN }, data: { status: 'SOLD' } });
+    await service.upload(auth(SELLER), EPIN, 'BBBB-2222');
+    expect((await db.listing.findUnique({ where: { id: EPIN } }))?.status).toBe('SOLD');
   });
 
   it('liste düz metin içermez; satılmamış kod silinir, satılmış silinemez', async () => {
@@ -154,6 +186,98 @@ describe('dijital kod deposu', () => {
       available: 1,
       reserved: 0,
       sold: 1,
+    });
+  });
+
+  describe('alıcıya kod gösterimi', () => {
+    const BUYER = id(3);
+    const ORDER = id(50);
+    const meta = { ip: '203.0.113.9', userAgent: 'Vitest' };
+
+    async function deliveredOrder(delivered = true) {
+      const context = await setup();
+      const { db, service } = context;
+      await service.upload(auth(SELLER), EPIN, 'AAAA-1111\nBBBB-2222\nCCCC-3333');
+      await db.order.create({
+        data: {
+          id: ORDER,
+          listingId: EPIN,
+          listingTitle: 'Valorant 1000 VP',
+          sellerId: SELLER,
+          buyerId: BUYER,
+          fulfillment: 'DIGITAL',
+          digitalDelivery: 'INSTANT',
+          quantity: 2,
+          status: delivered ? 'DELIVERED' : 'PAID',
+          currency: 'TRY',
+          itemMinor: 20_000n,
+          buyerTotalMinor: 20_000n,
+          sellerCommissionMinor: 1_000n,
+          sellerNetMinor: 19_000n,
+          paymentDeadline: new Date(),
+          deliveredAt: delivered ? new Date() : null,
+        },
+      });
+      const [a, b] = await db.digitalCode.findMany({ orderBy: { createdAt: 'asc' } });
+      for (const code of [a!, b!]) {
+        await db.digitalCode.update({
+          where: { id: code.id as string },
+          data: { status: delivered ? 'SOLD' : 'RESERVED', orderId: ORDER },
+        });
+      }
+      return context;
+    }
+
+    it('teslim edilen kodları gösterir, her gösterimi kaydeder, ilk gösterimi siparişe yazar', async () => {
+      const { db, service } = await deliveredOrder();
+      const publicId = encodeId('TR', ORDER);
+      const first = await service.reveal(
+        auth(BUYER),
+        publicId,
+        meta,
+        new Date('2026-12-10T10:00:00Z'),
+      );
+      expect(first).toEqual({
+        codes: [
+          { code: 'AAAA-1111', hint: '1111' },
+          { code: 'BBBB-2222', hint: '2222' },
+        ],
+        firstViewedAt: '2026-12-10T10:00:00.000Z',
+      });
+      const again = await service.reveal(
+        auth(BUYER),
+        publicId,
+        meta,
+        new Date('2026-12-10T11:00:00Z'),
+      );
+      expect(again.firstViewedAt).toBe('2026-12-10T10:00:00.000Z');
+      expect(await db.digitalCodeView.findMany({})).toHaveLength(2);
+      expect(await db.digitalCodeView.findFirst({})).toMatchObject({
+        orderId: ORDER,
+        userId: BUYER,
+        ip: '203.0.113.9',
+        userAgent: 'Vitest',
+      });
+      expect((await db.order.findUnique({ where: { id: ORDER } }))?.codesViewedAt).toEqual(
+        new Date('2026-12-10T10:00:00Z'),
+      );
+    });
+
+    it('satıcı, başka kullanıcı ve başka market göremez; teslim edilmeden kod yok', async () => {
+      const { db, service } = await deliveredOrder(false);
+      const publicId = encodeId('TR', ORDER);
+      for (const user of [auth(SELLER), auth(OTHER), auth(BUYER, 'BG')]) {
+        await expect(service.reveal(user, publicId, meta)).rejects.toMatchObject({
+          key: 'payment.errors.orderNotFound',
+        });
+      }
+      await expect(service.reveal(auth(BUYER), 'nonsense', meta)).rejects.toMatchObject({
+        key: 'payment.errors.orderNotFound',
+      });
+      await expect(service.reveal(auth(BUYER), publicId, meta)).rejects.toMatchObject({
+        key: 'digital.errors.notDelivered',
+      });
+      expect(await db.digitalCodeView.findMany({})).toHaveLength(0);
     });
   });
 });

@@ -5,6 +5,8 @@
     "tooManyLines": "An upload can have at most {max, number} lines.",
     "empty": "No valid code was found to upload.",
     "codeNotFound": "Code not found.",
-    "codeNotAvailable": "A code that is sold or reserved for an order cannot be deleted."
+    "codeNotAvailable": "A code that is sold or reserved for an order cannot be deleted.",
+    "outOfStock": "Not enough stock for this listing. Try fewer items or check back later.",
+    "notDelivered": "The codes have not been delivered yet."
   }
 }

@@ -1,7 +1,8 @@
 import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
+import { releaseCodes, sellCodes } from '../digital/code-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { ListingStatus, Order, OrderActor } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
@@ -71,6 +72,8 @@ const notFound = () => new AppException('payment.errors.orderNotFound', HttpStat
  */
 @Injectable()
 export class OrderTransitions {
+  private readonly logger = new Logger(OrderTransitions.name);
+
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly commands: PaymentCommandsQueue,
@@ -111,6 +114,7 @@ export class OrderTransitions {
       const effects = rule.effects?.(order, {
         now,
         payments: config.payments,
+        digital: config.digital,
         timeZone: config.timeZone,
       });
       const { count } = await tx.order.updateMany({
@@ -148,6 +152,14 @@ export class OrderTransitions {
         }
       }
       if (rule.listing) await settleListing(tx, order, rule.listing, now, context.actorId);
+      if (rule.codes === 'release') await releaseCodes(tx, order);
+      if (rule.codes === 'sell') {
+        // Anında teslimde ayrılan kodların hepsi satılmalı; eksikse teslim sayılmaz.
+        const sold = await sellCodes(tx, order, now, context.actorId ?? null);
+        if (order.digitalDelivery === 'INSTANT' && sold !== order.quantity) {
+          throw new AppException('digital.errors.outOfStock', HttpStatus.CONFLICT);
+        }
+      }
       await tx.orderEvent.create({
         data: {
           orderId: order.id,
@@ -167,8 +179,17 @@ export class OrderTransitions {
     // İşlem kaydedildikten sonra: kuyruğa yazılamasa da kayıt veritabanında, tarama dener.
     for (const id of created) await this.commands.enqueue(market, id);
     // Bildirim işlem dışında; hatası geçişi bozmaz. Tekrar gelen olay yeniden bildirmez.
-    if (!result.replayed)
-      await this.notifier.transition(market, result.order, event, context.actor);
-    return result;
+    if (result.replayed) return result;
+    await this.notifier.transition(market, result.order, event, context.actor);
+    const next = rule.next?.(result.order);
+    if (!next) return result;
+    // Zincir olayı ayrı işlemde: başarısız olursa ilk geçiş geçerli kalır, zamanlayıcı yeniden
+    // dener (ör. ödeme kaydedildi, kod teslimi bir sonraki taramada).
+    try {
+      return await this.apply(market, orderId, next, { actor: 'SYSTEM', now });
+    } catch (error) {
+      this.logger.warn(`Zincir olayı uygulanamadı (${next} ${orderId}): ${String(error)}`);
+      return result;
+    }
   }
 }

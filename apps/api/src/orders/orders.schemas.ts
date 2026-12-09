@@ -35,8 +35,10 @@ const orderTarget = {
   listingId: z.uuid(),
   /** Kabul edilen teklif (herkese açık kimlik); yoksa ilan fiyatı ("Hemen Al"). */
   offerId: z.string().max(60).optional(),
-  /** Dijital teslim Faz 6'da. Kapıda ödeme market ayarında açıksa (BG). */
-  fulfillment: z.enum(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY']),
+  /** Kapıda ödeme market ayarında açıksa (BG). Dijital: anında teslimli kodlar (Faz 6b). */
+  fulfillment: z.enum(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY', 'DIGITAL']),
+  /** Adet: yalnızca dijital kodlarda 1'den fazla olabilir (üst sınır market ayarında). */
+  quantity: z.number().int().min(1).max(100).optional(),
 };
 
 export const quoteSchema = z.strictObject(orderTarget);

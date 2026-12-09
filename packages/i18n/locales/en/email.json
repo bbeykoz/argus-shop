@@ -98,6 +98,18 @@
     "action": "Open order",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   },
+  "digitalSold": {
+    "subject": "Your codes sold",
+    "body": "{quantity, plural, one {# code} other {# codes}} for \"{listingTitle}\" {quantity, plural, one {was} other {were}} delivered to the buyer automatically. Your earnings: {amount}; they move to your balance when the buyer approves or the approval period ends.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "digitalCodesReady": {
+    "subject": "Your codes are ready",
+    "body": "{quantity, plural, one {The code} other {# codes}} for your order \"{listingTitle}\" {quantity, plural, one {was} other {were}} delivered. For your security, codes are not sent by email; view them on the order page. If a code does not work, report it before the approval period ends.",
+    "action": "View codes",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
   "orderCodPlaced": {
     "subject": "Cash on delivery order",
     "body": "A cash on delivery order was placed for \"{listingTitle}\". Hand the parcel to the courier in time.",

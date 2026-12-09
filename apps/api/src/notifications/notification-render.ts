@@ -36,6 +36,8 @@ export interface OrderNotificationData {
   readonly amount: { readonly amountMinor: number; readonly currency: Currency };
   /** Hatırlatmalarda sürenin dolmasına kalan saat. */
   readonly hours?: number;
+  /** Dijital siparişte adet (Faz 6b). */
+  readonly quantity?: number;
 }
 
 export interface WithdrawalNotificationData {
@@ -116,6 +118,7 @@ export function valuesOf(
     return {
       listingTitle: text(d.listingTitle),
       ...(typeof d.hours === 'number' ? { hours: d.hours } : {}),
+      ...(typeof d.quantity === 'number' ? { quantity: d.quantity } : {}),
       ...money,
     };
   }
@@ -192,6 +195,8 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   orderPaid: 'orderPaid',
+  digitalSold: 'digitalSold',
+  digitalCodesReady: 'digitalCodesReady',
   orderCodPlaced: 'orderCodPlaced',
   orderShipped: 'orderShipped',
   orderDelivered: 'orderDelivered',

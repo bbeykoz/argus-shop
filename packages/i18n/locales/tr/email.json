@@ -98,6 +98,18 @@
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
+  "digitalSold": {
+    "subject": "Kodlarınız satıldı",
+    "body": "\"{listingTitle}\" için {quantity, plural, one {# kod} other {# kod}} alıcıya otomatik teslim edildi. Kazancınız {amount}; alıcı onaylayınca veya onay süresi dolunca bakiyenize geçer.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "digitalCodesReady": {
+    "subject": "Kodlarınız hazır",
+    "body": "\"{listingTitle}\" siparişinizin {quantity, plural, one {kodu} other {# kodu}} teslim edildi. Güvenliğiniz için kodlar e-postayla gönderilmez; sipariş sayfasında görüntüleyin. Kod çalışmıyorsa onay süresi bitmeden sorun bildirin.",
+    "action": "Kodları gör",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
   "orderCodPlaced": {
     "subject": "Kapıda ödemeli sipariş",
     "body": "\"{listingTitle}\" için kapıda ödemeli sipariş açıldı. Gönderiyi süresi içinde kargoya verin.",

@@ -967,7 +967,8 @@
       "codRefused": "Buyer did not collect",
       "codCancelledBySeller": "Cancelled by seller",
       "codCancelledByBuyer": "Cancelled by buyer",
-      "codExpired": "Expired, cancelled"
+      "codExpired": "Expired, cancelled",
+      "digitalDelivered": "Codes delivered"
     },
     "dev": {
       "title": "Test payment",
