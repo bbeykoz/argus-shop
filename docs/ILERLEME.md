@@ -36,9 +36,71 @@ Proje sahibinin kararları (09.12.2026):
 | 6b   | Anında teslim: siparişte adet, ödemede kod atama (< 5 sn), kod gösterimi ve logu           | Tamam |
 | 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      | Tamam |
 | 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi | Tamam |
-| 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         |       |
+| 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         | Tamam |
 | 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          |       |
 | 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+
+### 6e — yapılanlar (ADR-0041)
+
+Proje sahibinin kararları (10.12.2026):
+
+- Aracılı devirde bilgileri önce destek görevlisi doğrular, sonra alıcıya açılır.
+- Destek doğrulaması için ayrı süre (24 saat); dolarsa otomatik iade.
+- Üçlü sohbet yalnızca aracılı siparişlerde.
+- Destek kuyruğu ve sohbet ekranları admin panelinde 6e'de; alıcı ve satıcı ekranları 6g'de.
+
+Yapılanlar:
+
+- Yeni personel rolü `SUPPORT`. CLI `grant-role` ve admin menüsü bu rolü tanıyor.
+- Durum makinesi:
+  - `accountSubmitted` (satıcı): sipariş PAID kalır, alıcı iptal edemez, otomatik iade
+    şimdi + `digital.mediationVerifyHours`.
+  - `mediationVerified` (görevli): DELIVERED, bilgiler alıcıya açılır.
+  - `mediationRejected` (görevli): iade.
+  - `accountDelivered` artık yalnızca aracısız devirde.
+- Satıcı doğrulamaya kadar bilgileri düzeltebilir; süre uzamaz.
+- Destek uçları (`/v1/admin/:market/mediation`):
+  - Kuyruk (bekleyenler, üstlendiklerim) ve sipariş ayrıntısı.
+  - Üstlen (aynı anda tek görevli) ve bırak (üstlenen veya ADMIN).
+  - Bilgi görüntüleme: erişim kaydı ve denetim kaydı.
+  - Doğrula, gerekçeli reddet, sohbet.
+- Sipariş sohbeti:
+  - Yeni tablo `OrderMessage`; alıcı ve satıcı için `/v1/orders/:id/chat`.
+  - Dolandırıcılık uyarıları iletiyle saklanır.
+  - Gerçek zamanlı olay `order:message`.
+  - Görevlinin iletisi taraflara `orderChatMessage` bildirimi üretir.
+  - Sistem iletileri üç dilde.
+- Bildirimler: aracısız devir ve doğrulama alıcıya `orderDelivered`, ret iki tarafa
+  `orderCancelled`.
+- KVKK: hesap silinince sipariş sohbeti iletileri içeriksizleşir.
+- Admin paneli:
+  - "Aracılı devir" kuyruğu (iki sekme).
+  - Sipariş sayfası: sohbet, ileti formu, hesap bilgisi gösterimi, işlemler.
+
+### 6e — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Birim testleri (4 yeni, sipariş akışı):
+  - Satıcı iletir; sipariş PAID kalır, alıcı göremez ve iptal edemez.
+  - Düzeltme süreyi uzatmaz; 24 saatte otomatik iade, sohbet kapanır.
+  - Üstlenme tekil; bilgi görüntüleme kayıtlı ve alıcının görüntüleme zamanını değiştirmez.
+  - IBAN uyarısı; görevli iletisi bildirimi; doğrulama sonrası 48 saat onay ve 14 gün bekletme.
+  - Ret: gerekçe sohbette, iade, ilan yayında.
+  - Aracısız siparişte sohbet yok, personel göremez.
+- Admin birim testleri: menü ve sohbet yardımcıları.
+- KVKK testi: sohbet iletileri içeriksizleşiyor.
+- API entegrasyon testleri yeşil. 6d testi aracılı akışa genişletildi:
+  - Moderatöre ve başka markete 403.
+  - Üstlenmeden bilgi yok; ikinci üstlenme 409.
+  - Bilgi `no-store`; üçlü sohbet; doğrulama; denetim kayıtları.
+- `docker compose up --build` sağlıklı, E2E yeşil.
+
+### 6e — teknik borç
+
+- Admin panelinde gerçek zamanlı sohbet yok (sayfa işlemden sonra yenileniyor); görevliye yeni
+  iş bildirimi yok.
+- Admin ekranlarının E2E testi 6g'de web ekranlarıyla birlikte.
+- Görevlinin bilgi görüntüleme kayıtlarının saklama süresi KVKK politikasıyla belirlenecek.
 
 ### 6d — yapılanlar (ADR-0040)
 

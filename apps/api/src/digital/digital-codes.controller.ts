@@ -17,6 +17,7 @@ import { CurrentUser } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
+import { MESSAGE_MAX } from '../messaging/messaging.schemas.js';
 import { AccountTransferService } from './account-transfer.service.js';
 import { DigitalCodesService } from './digital-codes.service.js';
 import { DigitalDeliveryService, PROOF_CONTENT_TYPES } from './digital-delivery.service.js';
@@ -71,6 +72,13 @@ const deliverySchema = z.strictObject({
 });
 
 const field = (max: number) => z.string().trim().min(1).max(max);
+/** Sohbet iletisi (normalleştirilmiş uzunluk serviste denetlenir). */
+export const chatSchema = z.strictObject({
+  text: z
+    .string()
+    .min(1)
+    .max(MESSAGE_MAX * 2),
+});
 const accountSchema = z.strictObject({
   login: field(200),
   password: field(200),
@@ -123,6 +131,23 @@ export class DigitalOrdersController {
   @Header('Cache-Control', 'no-store')
   account(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
     return this.accounts.reveal(user, id, meta);
+  }
+
+  /** Aracılı devrin üçlü sohbeti (6e): alıcı, satıcı ve destek görevlisi. */
+  @Get('chat')
+  @Header('Cache-Control', 'no-store')
+  chat(@CurrentUser() user: AuthUser, @Param('id') id: string, @Query('before') before: unknown) {
+    return this.accounts.messages(user, id, typeof before === 'string' ? before : undefined);
+  }
+
+  @Post('chat')
+  @HttpCode(HttpStatus.CREATED)
+  send(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(chatSchema)) body: z.output<typeof chatSchema>,
+  ) {
+    return this.accounts.send(user, id, body.text);
   }
 
   @Post('account/checklist')

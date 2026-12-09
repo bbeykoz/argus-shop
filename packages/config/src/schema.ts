@@ -138,6 +138,7 @@ export const NOTIFICATION_TYPES = {
   orderCompleted: 'orders',
   orderCancelled: 'orders',
   orderIssueReported: 'orders',
+  orderChatMessage: 'orders',
   shipDeadlineSoon: 'orders',
   approveDeadlineSoon: 'orders',
   withdrawalPaid: 'orders',
@@ -331,6 +332,15 @@ export const digitalSchema = z.object({
   accountPayoutHoldDays: z.number().int().min(0).max(90),
   /** Hesap satışı yasak oyunlar (`game` seçenek değerleri; kullanım koşulları gereği). */
   accountBannedGames: z.array(z.string().min(1)),
+  /**
+   * Aracılı hesap devri (Faz 6e): satıcı bilgileri iletince destek görevlisinin doğrulama süresi
+   * (saat); dolarsa sipariş otomatik iade edilir.
+   */
+  mediationVerifyHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 7),
   /** Elle teslimli ilanda satıcının girebileceği en çok stok. */
   maxStock: z.number().int().min(1).max(1_000_000),
   /** Elle teslim kanıtı: ekran görüntüsü sayısı ve dosya boyutu sınırı (isteğe bağlı). */

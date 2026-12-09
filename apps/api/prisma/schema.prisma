@@ -347,6 +347,8 @@ enum StaffRole {
   MODERATOR
   CATALOG_ADMIN
   ADMIN
+  /// Aracılı hesap devrini yöneten destek görevlisi (Faz 6e)
+  SUPPORT
 }
 
 /// İlan tipi: form, doğrulama ve teslimat seçenekleri buna göre değişir.
@@ -1127,25 +1129,25 @@ enum OrderActor {
 /// Sipariş: ilanın (ve alıcının, güvenli ödeme aynı markettedir) marketinde. Mali kayıt olduğu için
 /// ilan ve kullanıcıya yabancı anahtar yok: hesap silinse de sipariş ve defter kalır (yasal saklama).
 model Order {
-  id                    String        @id @default(uuid(7)) @db.Uuid
-  listingId             String        @db.Uuid
+  id                    String           @id @default(uuid(7)) @db.Uuid
+  listingId             String           @db.Uuid
   /// Sipariş anındaki ilan başlığı (ilan değişse veya silinse de)
-  listingTitle          String        @db.VarChar(100)
-  sellerId              String        @db.Uuid
-  buyerId               String        @db.Uuid
+  listingTitle          String           @db.VarChar(100)
+  sellerId              String           @db.Uuid
+  buyerId               String           @db.Uuid
   /// Kabul edilen tekliften geldiyse
-  offerId               String?       @unique @db.Uuid
-  status                OrderStatus   @default(PENDING_PAYMENT)
+  offerId               String?          @unique @db.Uuid
+  status                OrderStatus      @default(PENDING_PAYMENT)
   fulfillment           Fulfillment
-  currency              String        @db.Char(3)
+  currency              String           @db.Char(3)
   itemMinor             BigInt
-  shippingMinor         BigInt        @default(0)
-  shippingPayer         ShippingPayer @default(BUYER)
-  buyerServiceFeeMinor  BigInt        @default(0)
+  shippingMinor         BigInt           @default(0)
+  shippingPayer         ShippingPayer    @default(BUYER)
+  buyerServiceFeeMinor  BigInt           @default(0)
   /// Alıcıdan tahsil edilen (ödeme sayfasında gösterilen) tutar
   buyerTotalMinor       BigInt
   sellerCommissionMinor BigInt
-  sellerShippingMinor   BigInt        @default(0)
+  sellerShippingMinor   BigInt           @default(0)
   /// Satıcı cüzdanına geçecek tutar
   sellerNetMinor        BigInt
   /// Kargolu siparişte boyut sınıfı (ücretin kaynağı)
@@ -1153,13 +1155,13 @@ model Order {
   /// Teslim adresi veya teslim noktası (JSON, PiiCrypto ile şifreli; KVKK)
   deliveryAddressEnc    String?
   /// Elden teslim kodu sürümü: kod saklanmaz, sipariş + sürümden türetilir (ADR-0033)
-  handoverVersion       Int           @default(0)
+  handoverVersion       Int              @default(0)
   /// Geçerli koddaki yanlış deneme sayısı
-  handoverAttempts      Int           @default(0)
+  handoverAttempts      Int              @default(0)
   /// Kapıda ödemede alıcı teslim almadı (ret sınırı)
   codRefusedAt          DateTime?
   /// Adet: dijital kodlarda 1..market sınırı; diğer siparişlerde 1 (Faz 6b)
-  quantity              Int           @default(1)
+  quantity              Int              @default(1)
   /// Dijital siparişin teslim türü (ilanın `deliveryType` alanından, sipariş anında)
   digitalDelivery       DigitalDelivery?
   /// Alıcı kodları ilk kez gördü (satıcıya da gösterilir; her gösterim `DigitalCodeView`)
@@ -1169,9 +1171,9 @@ model Order {
   /// Satıcının teslim notu (oyun içi işlem kaydı; şifreli, alıcıya gösterilir)
   deliveryNoteEnc       String?
   /// Teslim kanıtı ekran görüntüleri (özel depolama anahtarları, en çok market sınırı)
-  deliveryProofKeys     String[]      @default([])
+  deliveryProofKeys     String[]         @default([])
   /// Aracılı işlem (hesap devrinde destek görevlisi; komisyon aracılık oranıyla, Faz 6d)
-  mediated              Boolean       @default(false)
+  mediated              Boolean          @default(false)
   /// Hesap bilgileri (DigitalCrypto, bağlam `account:<sipariş>`); yalnızca alıcıya gösterilir
   accountEnc            String?
   /// Alıcı hesap güvenliği kontrol listesini tamamladığını onayladı (onaydan önce zorunlu)
@@ -1183,8 +1185,16 @@ model Order {
   /// Alıcı bekleme süresinde hesabın geri alındığını bildirdi: kazanç uyuşmazlık sonuna kadar
   /// bırakılmaz (Faz 7)
   payoutHeldAt          DateTime?
+  /// Aracılı devirde satıcı bilgileri iletti; destek görevlisi doğrulayana kadar sipariş PAID
+  accountSubmittedAt    DateTime?
+  /// Destek görevlisi hesabı doğruladı: bilgiler alıcıya açıldı (sipariş DELIVERED)
+  mediationVerifiedAt   DateTime?
+  /// Aracılı siparişi üstlenen destek görevlisi (personel kendi marketinin veritabanında)
+  supportId             String?          @db.Uuid
+  supportMarket         Market?
+  supportClaimedAt      DateTime?
   /// İyimser kilit: her geçişte artar
-  version               Int           @default(0)
+  version               Int              @default(0)
   paymentDeadline       DateTime
   shipDeadline          DateTime?
   autoRefundAt          DateTime?
@@ -1198,11 +1208,12 @@ model Order {
   deliveredAt           DateTime?
   completedAt           DateTime?
   cancelledAt           DateTime?
-  createdAt             DateTime      @default(now())
-  updatedAt             DateTime      @updatedAt
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
 
   events   OrderEvent[]
   shipment Shipment?
+  messages OrderMessage[]
 
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
@@ -1213,6 +1224,37 @@ model Order {
   @@index([status, autoRefundAt])
   @@index([buyerId, fulfillment, status])
   @@index([status, payoutReleaseAt])
+  @@index([mediated, status, paidAt])
+  @@index([supportMarket, supportId, status])
+}
+
+enum OrderChatSide {
+  BUYER
+  SELLER
+  SUPPORT
+}
+
+/// Aracılı siparişin üçlü sohbeti (alıcı, satıcı, destek görevlisi; Faz 6e, ADR-0041).
+model OrderMessage {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  orderId      String         @db.Uuid
+  order        Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// Sistem iletisinde boş
+  side         OrderChatSide?
+  authorId     String?        @db.Uuid
+  /// Yazarın marketi (destek görevlisi başka marketin veritabanında olabilir)
+  authorMarket Market?
+  body         String?        @db.VarChar(2000)
+  /// Sistem iletisinin çeviri anahtarı (`digital.chat.system.*`)
+  systemCode   String?        @db.VarChar(60)
+  /// Dolandırıcılık tarayıcısının bulguları (IBAN, telefon, dış bağlantı)
+  warnings     String[]       @default([])
+  /// Yazarın hesabı silindi (KVKK): metin kaldırıldı, ileti yeri kalır
+  redactedAt   DateTime?
+  createdAt    DateTime       @default(now())
+
+  @@index([orderId, createdAt, id])
+  @@index([authorMarket, authorId])
 }
 
 /// Sipariş geçmişi ve denetim izi: kim, ne zaman, hangi IP'den, hangi geçiş.

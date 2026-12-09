@@ -5,7 +5,7 @@ import { stableId } from '../src/catalog/seed/stable-id.js';
 import { DigitalCrypto } from '../src/digital/digital-crypto.service.js';
 import { account, ledger } from '../src/ledger/ledger.js';
 import { OrderTimersService } from '../src/orders/order-timers.service.js';
-import { signedUp, withPhone, type Session } from './int/flows.js';
+import { signedUp, staffSession, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -337,8 +337,8 @@ describe('elle teslimli dijital sipariş (Faz 6c)', () => {
   });
 });
 
-describe('hesap satışı (Faz 6d)', () => {
-  it('aracılı komisyon, şifreli devir, kontrol listesi, 14 gün bekleme ve bırakma', async () => {
+describe('hesap satışı (Faz 6d, 6e)', () => {
+  it('aracılı devir: destek doğrular, kontrol listesi, 14 gün bekleme ve bırakma', async () => {
     const owner = await seller();
     const db = h.databases.db('TR');
     const listingId = (
@@ -367,14 +367,70 @@ describe('hesap satışı (Faz 6d)', () => {
     const publicId = created.body.order.id as string;
     await payOrder(created);
 
+    // Aracılı devir (6e): bilgiler destek görevlisinin doğrulamasına gider.
     await http()
       .post(`/v1/orders/${publicId}/account`)
       .set(bearer(owner))
       .send({ login: 'argus_knight', password: 'S3cret!pass' })
       .expect(200)
-      .expect((r) => expect(r.body.status).toBe('DELIVERED'));
+      .expect((r) => expect(r.body.status).toBe('PAID'));
     const row = await db.order.findUniqueOrThrow({ where: { id: uuid(publicId) } });
     expect(row.accountEnc).not.toContain('S3cret');
+    await http().get(`/v1/orders/${publicId}/account`).set(bearer(alice)).expect(409);
+
+    const moderator = {
+      Authorization: `Bearer ${await staffSession(h, 'moderator@example.com', ['MODERATOR'], ['TR'])}`,
+    };
+    await http().get('/v1/admin/tr/mediation').set(moderator).expect(403);
+    const support = {
+      Authorization: `Bearer ${await staffSession(h, 'destek@example.com', ['SUPPORT'], ['TR'])}`,
+    };
+    await http().get('/v1/admin/bg/mediation').set(support).expect(403);
+    const queue = await http().get('/v1/admin/tr/mediation').set(support).expect(200);
+    expect(queue.body.items.map((o: { id: string }) => o.id)).toEqual([publicId]);
+    await http().get(`/v1/admin/tr/mediation/${publicId}/account`).set(support).expect(403);
+    await http().post(`/v1/admin/tr/mediation/${publicId}/claim`).set(support).expect(200);
+    await http().post(`/v1/admin/tr/mediation/${publicId}/claim`).set(support).expect(409);
+    const credentials = await http()
+      .get(`/v1/admin/tr/mediation/${publicId}/account`)
+      .set(support)
+      .expect(200);
+    expect(credentials.headers['cache-control']).toBe('no-store');
+    expect(credentials.body.account).toEqual({ login: 'argus_knight', password: 'S3cret!pass' });
+
+    // Üçlü sohbet: alıcının iletisi görevliye, görevlinin iletisi satıcıya.
+    await http()
+      .post(`/v1/orders/${publicId}/chat`)
+      .set(bearer(alice))
+      .send({ text: 'Hesabın e-postası da devrediliyor mu?' })
+      .expect(201);
+    await http()
+      .post(`/v1/admin/tr/mediation/${publicId}/messages`)
+      .set(support)
+      .send({ text: 'Evet, ilk e-posta dahil.' })
+      .expect(201);
+    const sellerChat = await http()
+      .get(`/v1/orders/${publicId}/chat`)
+      .set(bearer(owner))
+      .expect(200);
+    expect(sellerChat.body.items.slice(0, 2)).toMatchObject([
+      { side: 'SUPPORT', body: 'Evet, ilk e-posta dahil.', mine: false },
+      { side: 'BUYER', mine: false },
+    ]);
+    await http()
+      .post(`/v1/admin/tr/mediation/${publicId}/verify`)
+      .set(support)
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('DELIVERED'));
+    expect(
+      (await db.auditLog.findMany({ where: { targetId: uuid(publicId) } })).map((a) => a.action),
+    ).toEqual(
+      expect.arrayContaining([
+        'support.order_claimed',
+        'support.account_viewed',
+        'support.mediation_verified',
+      ]),
+    );
 
     await http().post(`/v1/orders/${publicId}/approve`).set(bearer(alice)).expect(409);
     const shown = await http().get(`/v1/orders/${publicId}/account`).set(bearer(alice)).expect(200);

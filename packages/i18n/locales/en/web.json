@@ -972,7 +972,10 @@
       "manualDelivered": "Seller delivered",
       "accountDelivered": "Account details sent",
       "accountRecoveryReported": "Account takeback reported",
-      "payoutReleased": "Earnings released to seller"
+      "payoutReleased": "Earnings released to seller",
+      "accountSubmitted": "Account details sent for verification",
+      "mediationVerified": "Support verified the account",
+      "mediationRejected": "Support rejected the account, refunded"
     },
     "dev": {
       "title": "Test payment",

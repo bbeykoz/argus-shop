@@ -60,7 +60,7 @@ export async function withPhone(
 export async function staffSession(
   h: Harness,
   email: string,
-  roles: readonly ('MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN')[],
+  roles: readonly ('MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN' | 'SUPPORT')[],
   markets: readonly ('TR' | 'BG')[],
 ): Promise<string> {
   const http = () => request(h.app.getHttpServer());

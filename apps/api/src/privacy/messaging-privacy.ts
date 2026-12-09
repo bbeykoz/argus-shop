@@ -82,6 +82,25 @@ export async function redactBuyerMessages(
   return files;
 }
 
+/**
+ * Aracılı siparişlerin sohbetinde (Faz 6e) kullanıcının yazdığı iletiler içeriksiz kalır; her
+ * market taranır (görevli veya taraf başka marketin siparişinde yazmış olabilir). Sipariş mali
+ * kayıt olarak kalır. Tekrar çalıştırılabilir.
+ */
+export async function redactOrderMessages(
+  databases: DatabaseRouter,
+  authorMarket: Market,
+  authorId: string,
+  now: Date,
+): Promise<void> {
+  for (const market of MARKETS) {
+    await databases.db(market).orderMessage.updateMany({
+      where: { authorMarket, authorId, redactedAt: null },
+      data: { body: null, warnings: [], redactedAt: now },
+    });
+  }
+}
+
 /** Mesajlaşma ve bildirimlerin kullanıcının kendi marketindeki kişisel kayıtları. */
 export async function deleteMessagingRecords(tx: Tx, userId: string): Promise<void> {
   const where = { userId };

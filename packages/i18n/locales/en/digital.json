@@ -14,7 +14,12 @@
     "checklistRequired": "Complete the account security checklist before approving.",
     "accountNotViewed": "View the account details first.",
     "recoveryWindowClosed": "The period for reporting that the account was taken back has ended or does not apply to this order.",
-    "notAccount": "This is only available for account sale orders."
+    "notAccount": "This is only available for account sale orders.",
+    "accountNotSubmitted": "The seller has not sent the account details yet.",
+    "notMediated": "This order is not mediated; the order chat is only for mediated account transfers.",
+    "alreadyClaimed": "Another support agent has already taken this order.",
+    "notClaimed": "You must take this order before doing this.",
+    "chatClosed": "The order is closed; no new messages can be written in the chat."
   },
   "accountChecklist": {
     "password": "I changed the account password.",
@@ -22,5 +27,20 @@
     "twoFactor": "I turned on two-step verification with my own phone.",
     "recovery": "I updated the recovery details (phone, security questions, recovery codes).",
     "sessions": "I signed out of all other devices."
+  },
+  "chat": {
+    "sides": {
+      "BUYER": "Buyer",
+      "SELLER": "Seller",
+      "SUPPORT": "Support"
+    },
+    "system": {
+      "supportJoined": "A support agent took over the transfer.",
+      "supportLeft": "The support agent left the transfer; another agent will take it over.",
+      "accountSubmitted": "The seller sent the account details; a support agent is verifying them.",
+      "accountUpdated": "The seller updated the account details.",
+      "mediationVerified": "The support agent verified the account; the details are now available to the buyer.",
+      "mediationRejected": "The support agent did not verify the account; the payment is being refunded to the buyer."
+    }
   }
 }

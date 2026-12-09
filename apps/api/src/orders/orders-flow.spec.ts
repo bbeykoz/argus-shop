@@ -13,6 +13,10 @@ import { PaymentsService } from '../payments/payments.service.js';
 import { AccountTransferService } from '../digital/account-transfer.service.js';
 import { DigitalCrypto } from '../digital/digital-crypto.service.js';
 import { DigitalDeliveryService } from '../digital/digital-delivery.service.js';
+import { MediationService } from '../digital/mediation.service.js';
+import { OrderChatService } from '../digital/order-chat.service.js';
+import { AuditService } from '../audit/audit.service.js';
+import { MessagingFraudService } from '../messaging/messaging-fraud.service.js';
 import { CarrierProviders } from '../shipping/carrier.provider.js';
 import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
 import { ShippingWebhooksService } from '../shipping/shipping-webhooks.service.js';
@@ -28,6 +32,8 @@ const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')
 const SELLER = id(1);
 const BUYER = id(2);
 const OTHER = id(3);
+const SUPPORT = id(4);
+const SUPPORT_2 = id(5);
 const LISTING = id(10);
 const PLACE = id(20);
 const SECRETS = { TR: 'secret-tr-'.padEnd(40, 'x'), BG: 'secret-bg-'.padEnd(40, 'y') };
@@ -99,13 +105,24 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     head: vi.fn(async (key: string) => objects.get(key)),
     createDownload: vi.fn(async (key: string) => `http://s3/signed/${key}`),
   };
+  const realtime = { toUser: vi.fn() };
+  const audit = new AuditService(pii);
+  const chat = new OrderChatService(
+    databases,
+    new MessagingFraudService(databases, audit, env),
+    realtime as never,
+    notifier,
+  );
+  const crypto = new DigitalCrypto(env);
   const accounts = new AccountTransferService(
     databases,
     orders,
     transitions,
-    new DigitalCrypto(env),
+    crypto,
     notifier,
+    chat,
   );
+  const mediation = new MediationService(databases, transitions, crypto, chat, audit);
   const delivery = new DigitalDeliveryService(
     databases,
     orders,
@@ -119,6 +136,8 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     [SELLER, 'satici@example.com'],
     [BUYER, 'alici@example.com'],
     [OTHER, 'diger@example.com'],
+    [SUPPORT, 'destek@example.com'],
+    [SUPPORT_2, 'destek2@example.com'],
   ] as const) {
     await db.user.create({
       data: { id: userId, emailEnc: pii.encrypt(M, email), emailHash: email } as never,
@@ -201,6 +220,8 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     timers,
     delivery,
     accounts,
+    mediation,
+    realtime,
     objects,
     catalog,
     create,
@@ -1432,5 +1453,186 @@ describe('hesap satışı (Faz 6d)', () => {
     expect(row.status).toBe('COMPLETED');
     expect(row.payoutReleaseAt).toEqual(new Date(deadline.getTime() + 14 * DAY));
     expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(0n);
+  });
+
+  describe('aracılı devir (Faz 6e)', () => {
+    /** Ödenmiş aracılı sipariş. */
+    async function paidMediated(key = 'key-account-01') {
+      const t = await accountSetup('mediated');
+      const created = await t.create(key, body);
+      await t.pay(t.uuid(created.order.id));
+      return { t, publicId: created.order.id };
+    }
+
+    it('satıcı bilgileri iletir: sipariş PAID kalır, alıcı göremez ve iptal edemez, süre 24 saat', async () => {
+      const { t, publicId } = await paidMediated();
+      expect((await t.orders.detail(t.as(SELLER), publicId)).actions).toEqual([
+        'deliverAccount',
+        'chat',
+        'cancelledBySeller',
+      ]);
+      const at = new Date();
+      const submitted = await t.accounts.deliver(t.as(SELLER), publicId, CREDENTIALS, META, at);
+      expect(submitted.status).toBe('PAID');
+      expect(submitted.digital).toMatchObject({
+        mediated: true,
+        accountSubmittedAt: at.toISOString(),
+        mediationVerifiedAt: null,
+        supportAssigned: false,
+      });
+      expect(submitted.deadlines).toMatchObject({
+        ship: null,
+        autoRefund: new Date(at.getTime() + 24 * 3_600_000).toISOString(),
+      });
+      await expect(t.accounts.reveal(t.as(BUYER), publicId, META)).rejects.toMatchObject({
+        key: 'digital.errors.notDelivered',
+      });
+      await expect(
+        t.orders.act(t.as(BUYER), publicId, 'cancel', META, new Date(at.getTime() + 3 * 3_600_000)),
+      ).rejects.toMatchObject({ key: 'payment.errors.notYet' });
+
+      // Doğrulanana kadar satıcı bilgileri düzeltebilir; süre uzamaz.
+      await t.accounts.deliver(
+        t.as(SELLER),
+        publicId,
+        { ...CREDENTIALS, password: 'Yeni!pass' },
+        META,
+      );
+      const row = await t.order(t.uuid(publicId));
+      expect(row.autoRefundAt).toEqual(new Date(at.getTime() + 24 * 3_600_000));
+      const chat = await t.accounts.messages(t.as(BUYER), publicId);
+      expect(chat.open).toBe(true);
+      expect(chat.items.map((m) => m.systemCode)).toEqual(['accountUpdated', 'accountSubmitted']);
+
+      // Süre dolunca doğrulanmamış sipariş iade edilir.
+      const sweep = await t.timers.sweep('TR', new Date(at.getTime() + 24 * 3_600_000));
+      expect(sweep.autoRefunded).toBe(1);
+      expect((await t.order(t.uuid(publicId))).status).toBe('REFUNDED');
+      expect((await t.account()).status).toBe('ACTIVE');
+      await expect(t.accounts.send(t.as(BUYER), publicId, 'Merhaba')).rejects.toMatchObject({
+        key: 'digital.errors.chatClosed',
+      });
+    });
+
+    it('destek üstlenir, bilgileri görür (kayıtlı), doğrular; alıcıya açılır, kazanç bekler', async () => {
+      const { t, publicId } = await paidMediated();
+      const queue = await t.mediation.queue('TR', t.as(SUPPORT), 'open');
+      expect(queue.items.map((o) => o.id)).toEqual([publicId]);
+      expect(queue.items[0]?.actions).toEqual(['claim']);
+
+      const claimed = await t.mediation.claim('TR', publicId, t.as(SUPPORT), META);
+      expect(claimed.actions).toEqual(['release', 'chat', 'reject']);
+      await expect(t.mediation.claim('TR', publicId, t.as(SUPPORT_2), META)).rejects.toMatchObject({
+        key: 'digital.errors.alreadyClaimed',
+      });
+      expect((await t.mediation.queue('TR', t.as(SUPPORT), 'open')).items).toEqual([]);
+      expect((await t.mediation.queue('TR', t.as(SUPPORT), 'mine')).items).toHaveLength(1);
+      await expect(t.mediation.verify('TR', publicId, t.as(SUPPORT), META)).rejects.toMatchObject({
+        key: 'digital.errors.accountNotSubmitted',
+      });
+
+      await t.accounts.deliver(t.as(SELLER), publicId, CREDENTIALS, META);
+      await expect(
+        t.mediation.account('TR', publicId, t.as(SUPPORT_2), META),
+      ).rejects.toMatchObject({ key: 'digital.errors.notClaimed' });
+      const shown = await t.mediation.account('TR', publicId, t.as(SUPPORT), META);
+      expect(shown.account).toEqual(CREDENTIALS);
+      const views = await t.db.digitalCodeView.findMany({ where: { orderId: t.uuid(publicId) } });
+      expect(views.map((v) => v.userId)).toEqual([SUPPORT]);
+      expect((await t.order(t.uuid(publicId))).codesViewedAt).toBeNull();
+      const audits = await t.db.auditLog.findMany({ where: { targetId: t.uuid(publicId) } });
+      expect(audits.map((a) => a.action)).toEqual([
+        'support.order_claimed',
+        'support.account_viewed',
+      ]);
+
+      // Üçlü sohbet: dolandırıcılık uyarısı, görevlinin iletisi taraflara bildirim.
+      t.notifications.notifySafely.mockClear();
+      const buyerMessage = await t.accounts.send(
+        t.as(BUYER),
+        publicId,
+        'Parayı TR33 0006 1005 1978 6457 8413 26 hesabına göndereyim mi?',
+      );
+      expect(buyerMessage).toMatchObject({ side: 'BUYER', mine: true });
+      expect(buyerMessage.warnings).toContain('iban');
+      await t.mediation.send(
+        'TR',
+        publicId,
+        t.as(SUPPORT),
+        'Lütfen yalnızca Güvenli Öde kullanın.',
+      );
+      expect(t.sent()).toEqual([
+        ['orderChatMessage', BUYER],
+        ['orderChatMessage', SELLER],
+      ]);
+      expect(t.realtime.toUser).toHaveBeenCalledWith(
+        encodeId('TR', SUPPORT),
+        'order:message',
+        expect.objectContaining({ orderId: publicId }),
+      );
+      await expect(
+        t.mediation.send('TR', publicId, t.as(SUPPORT_2), 'Merhaba'),
+      ).rejects.toMatchObject({ key: 'digital.errors.notClaimed' });
+
+      const at = new Date();
+      const verified = await t.mediation.verify('TR', publicId, t.as(SUPPORT), META, at);
+      expect(verified.status).toBe('DELIVERED');
+      const row = await t.order(t.uuid(publicId));
+      expect(row.mediationVerifiedAt).toEqual(at);
+      expect(row.approveDeadline).toEqual(new Date(at.getTime() + 48 * 3_600_000));
+      expect((await t.account()).status).toBe('SOLD');
+      expect(t.sent()).toContainEqual(['orderDelivered', BUYER]);
+      const sellerChat = await t.accounts.messages(t.as(SELLER), publicId);
+      expect(sellerChat.items[0]).toMatchObject({ systemCode: 'mediationVerified', side: null });
+      expect(sellerChat.items.find((m) => m.side === 'BUYER')).toMatchObject({ mine: false });
+
+      await t.completed(publicId, at);
+      const done = await t.order(t.uuid(publicId));
+      expect(done.status).toBe('COMPLETED');
+      expect(done.payoutReleaseAt).toEqual(new Date(at.getTime() + 14 * DAY));
+    });
+
+    it('destek reddeder: gerekçe sohbette, sipariş iade, ilan yeniden yayında', async () => {
+      const { t, publicId } = await paidMediated();
+      await t.accounts.deliver(t.as(SELLER), publicId, CREDENTIALS, META);
+      await t.mediation.claim('TR', publicId, t.as(SUPPORT), META);
+      await expect(
+        t.mediation.release('TR', publicId, t.as(SUPPORT_2), META),
+      ).rejects.toMatchObject({ key: 'digital.errors.notClaimed' });
+      const rejected = await t.mediation.reject(
+        'TR',
+        publicId,
+        t.as(SUPPORT),
+        'Hesap ilandaki rütbede değil.',
+        META,
+      );
+      expect(rejected.status).toBe('REFUNDED');
+      expect((await t.account()).status).toBe('ACTIVE');
+      expect(t.commandsQueue.enqueue).toHaveBeenCalled();
+      expect(t.sent()).toEqual(
+        expect.arrayContaining([
+          ['orderCancelled', BUYER],
+          ['orderCancelled', SELLER],
+        ]),
+      );
+      const chat = await t.accounts.messages(t.as(BUYER), publicId);
+      expect(chat.open).toBe(false);
+      expect(chat.items.slice(0, 2)).toMatchObject([
+        { systemCode: 'mediationRejected' },
+        { side: 'SUPPORT', body: 'Hesap ilandaki rütbede değil.' },
+      ]);
+    });
+
+    it('aracısız siparişte sohbet yok; personel aracısız siparişi göremez', async () => {
+      const t = await accountSetup('direct');
+      const publicId = await t.delivered();
+      expect((await t.orders.detail(t.as(BUYER), publicId)).actions).not.toContain('chat');
+      await expect(t.accounts.messages(t.as(BUYER), publicId)).rejects.toMatchObject({
+        key: 'digital.errors.notMediated',
+      });
+      await expect(t.mediation.detail('TR', publicId, t.as(SUPPORT))).rejects.toMatchObject({
+        key: 'payment.errors.orderNotFound',
+      });
+    });
   });
 });

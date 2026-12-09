@@ -59,7 +59,7 @@ class CliModule {
 }
 /* v8 ignore stop */
 
-const ROLES: readonly StaffRole[] = ['MODERATOR', 'CATALOG_ADMIN', 'ADMIN'];
+const ROLES: readonly StaffRole[] = ['MODERATOR', 'CATALOG_ADMIN', 'ADMIN', 'SUPPORT'];
 
 export function parseArgs(argv: readonly string[]): Record<string, string> {
   const args: Record<string, string> = {};

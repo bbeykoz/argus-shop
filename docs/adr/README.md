@@ -47,3 +47,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0038](0038-aninda-dijital-teslim-ve-kod-ayirma.md)                  | Anında dijital teslim ve kod ayırma                 | Kabul edildi |
 | [0039](0039-elle-dijital-teslim-ve-stok.md)                          | Elle dijital teslim ve stok                         | Kabul edildi |
 | [0040](0040-hesap-satisi-ve-kazanc-bekletme.md)                      | Hesap satışı ve kazanç bekletme                     | Kabul edildi |
+| [0041](0041-aracili-devir-ve-siparis-sohbeti.md)                     | Aracılı devir ve sipariş sohbeti                    | Kabul edildi |

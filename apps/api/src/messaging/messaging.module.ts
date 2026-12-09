@@ -37,6 +37,6 @@ import { OffersService } from './offers.service.js';
     MessagePhotosService,
     MessagingNotifier,
   ],
-  exports: [ConversationsService, BlocksService],
+  exports: [ConversationsService, BlocksService, MessagingFraudService],
 })
 export class MessagingModule {}
