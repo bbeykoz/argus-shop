@@ -43,6 +43,8 @@ interface Rule {
   readonly effects?: (order: Order, context: MachineContext) => Prisma.OrderUpdateManyMutationInput;
   /** Defter kaydı (para hareketi olan geçişler). */
   readonly ledger?: (order: Order) => readonly LedgerLine[];
+  /** Kuruluşa verilecek komut (ADR-0031): bloke tutarı serbest bırak veya iade et. */
+  readonly command?: 'APPROVE' | 'REFUND';
 }
 
 const SHIPPED_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'CASH_ON_DELIVERY'];
@@ -127,6 +129,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     actors: ['BUYER'],
     effects: completed,
     ledger: releaseLines,
+    command: 'APPROVE',
   },
   autoApproved: {
     from: ['DELIVERED'],
@@ -135,6 +138,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     guard: (o, now) => due(o.approveDeadline, now),
     effects: completed,
     ledger: releaseLines,
+    command: 'APPROVE',
   },
   handedOver: {
     from: ['PAID'],
@@ -143,6 +147,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     fulfillments: ['PICKUP'],
     effects: completed,
     ledger: releaseLines,
+    command: 'APPROVE',
   },
   cancelledBySeller: {
     from: ['PAID'],
@@ -150,6 +155,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     actors: ['SELLER'],
     effects: refunded,
     ledger: refundLines,
+    command: 'REFUND',
   },
   cancelledByBuyer: {
     from: ['PAID'],
@@ -159,6 +165,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     guard: (o, now) => (o.fulfillment === 'PICKUP' ? null : due(o.shipDeadline, now)),
     effects: refunded,
     ledger: refundLines,
+    command: 'REFUND',
   },
   autoRefunded: {
     from: ['PAID'],
@@ -167,6 +174,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     guard: (o, now) => due(o.autoRefundAt, now),
     effects: refunded,
     ledger: refundLines,
+    command: 'REFUND',
   },
   issueReported: {
     from: ['DELIVERED'],

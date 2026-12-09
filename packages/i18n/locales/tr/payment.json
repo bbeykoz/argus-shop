@@ -7,6 +7,10 @@
     "tooLate": "Bu işlemin süresi geçti.",
     "conflict": "Sipariş aynı anda değişti. Sayfayı yenileyip tekrar deneyin.",
     "orderNotFound": "Sipariş bulunamadı.",
-    "idempotencyMismatch": "Bu işlem anahtarı başka bir istekte kullanıldı."
+    "idempotencyMismatch": "Bu işlem anahtarı başka bir istekte kullanıldı.",
+    "notPayable": "Bu sipariş artık ödenemez.",
+    "sellerNotReady": "Satıcı henüz güvenli ödemeyle satış yapamıyor.",
+    "sellerAccountIncomplete": "Güvenli ödemeyle satmak için kimlik, telefon ve doğrulanmış IBAN bilgileriniz tamamlanmalı.",
+    "webhookRejected": "Bildirim doğrulanamadı."
   }
 }

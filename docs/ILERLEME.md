@@ -31,7 +31,7 @@ Proje sahibinin kararları (09.12.2026):
 | Adım | Kapsam                                                                                     | Durum |
 | ---- | ------------------------------------------------------------------------------------------ | ----- |
 | 5a   | Para çekirdeği: ücret hesabı, sipariş durum makinesi, çift kayıtlı defter, tekrar koruması | Tamam |
-| 5b   | `PaymentProvider` adapter'ı (TR iyzico/PayTR, BG Stripe Connect), taklit, webhook, alt üye |       |
+| 5b   | `PaymentProvider` adapter'ı (TR iyzico/PayTR, BG Stripe Connect), taklit, webhook, alt üye | Tamam |
 | 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    |       |
 | 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         |       |
 | 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      |       |
@@ -66,6 +66,35 @@ Proje sahibinin kararları (09.12.2026):
 - İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
 - `IdempotencyKey` temizliği 5c'de.
 - `Listing.shippingPayer` ilan formunda henüz yok (5e, kazanç önizlemesiyle).
+
+### 5b — yapılanlar (ADR-0031)
+
+- `PaymentProvider` sözleşmesi ve market bazlı seçim (`PAYMENT_PROVIDER_TR/BG`).
+- Geliştirme taklidi: ödeme oturumu, web'de taklit ödeme sayfasına yönlendirme (5f), HMAC-SHA256
+  imzalı webhook (`PAYMENT_WEBHOOK_SECRET_TR/BG`), 1313 tutarı her zaman reddedilir. Üretimde
+  `ALLOW_DEV_PROVIDERS` olmadan açılmaz.
+- Webhook ucu `POST /v1/payments/webhooks/:market/:provider`: ham gövde üzerinden imza, gelen
+  kutusu tablosu, tekrar gelen olay tek işlem, eş zamanlı kopyaya 409. Tutar uyuşmazlığı
+  reddedilir. Geç veya çift ödeme otomatik iade edilir.
+- Komut kuyruğu: onay ve iade kararı durum geçişiyle aynı işlemde `PaymentCommand` olarak
+  yazılır; BullMQ işçisi sağlayıcıyı çağırır, süpürücü kaybolanları yeniden kuyruğa koyar.
+- Satıcı alt üye işyeri: `GET/POST /v1/me/seller-account` (KYC 2, kimlik + IBAN).
+- Tablolar (`20261214090000_faz5b_payments`): `Payment`, `SubMerchant`, `PaymentWebhookEvent`,
+  `PaymentCommand`.
+- Yeni hata metinleri `payment.errors` üç dilde.
+
+### 5b — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. Yeni birim testleri: ödeme 12.
+- API entegrasyon 108/108 (yeni `payments.int-spec.ts`): satıcı kaydı, ödeme başlatma, bozuk
+  imza 400, eş zamanlı iki webhook [200, 409] ve tekrar `duplicate`, elden teslim sonrası APPROVE
+  komutu işlenir, deneme dengesi sıfır.
+
+### 5b — teknik borç
+
+- Gerçek sağlayıcılar (iyzico/PayTR, Stripe Connect/Mangopay) ve kendi imza şemaları yok.
+- `FAILED` ödeme komutları için yönetici ekranı ve uyarı yok (Faz 8).
+- Webhook gelen kutusu için saklama süresi ve temizlik işi yok.
 
 ## Faz 4 — Mesajlaşma ve bildirimler — tamamlandı (09.12.2026)
 

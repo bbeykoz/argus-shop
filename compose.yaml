@@ -174,6 +174,10 @@ services:
       PII_HMAC_KEY_TR: ${PII_HMAC_KEY_TR:-YXJndXMtbG9jYWwtZGV2LW9ubHktcGlpLWhtYWMtdHI=}
       PII_HMAC_KEY_BG: ${PII_HMAC_KEY_BG:-YXJndXMtbG9jYWwtZGV2LW9ubHktcGlpLWhtYWMtYmc=}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-argus-local-dev-only-jwt-secret-change-me}
+      PAYMENT_PROVIDER_TR: ${PAYMENT_PROVIDER_TR:-dev}
+      PAYMENT_PROVIDER_BG: ${PAYMENT_PROVIDER_BG:-dev}
+      PAYMENT_WEBHOOK_SECRET_TR: ${PAYMENT_WEBHOOK_SECRET_TR:-argus-local-dev-only-payment-webhook-tr}
+      PAYMENT_WEBHOOK_SECRET_BG: ${PAYMENT_WEBHOOK_SECRET_BG:-argus-local-dev-only-payment-webhook-bg}
       CORS_ORIGINS: http://localhost:3000,http://tr.localhost:3000,http://bg.localhost:3000
     ports: ['127.0.0.1:4000:4000']
     healthcheck:

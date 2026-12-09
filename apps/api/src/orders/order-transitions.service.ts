@@ -6,6 +6,7 @@ import type { RequestMeta } from '../common/request-meta.js';
 import type { Order, OrderActor } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
+import { PaymentCommandsQueue } from '../payments/payment-commands.queue.js';
 import { ORDER_RULES, type OrderEvent } from './order-machine.js';
 
 export interface TransitionContext {
@@ -33,7 +34,10 @@ const notFound = () => new AppException('payment.errors.orderNotFound', HttpStat
  */
 @Injectable()
 export class OrderTransitions {
-  constructor(private readonly databases: DatabaseRouter) {}
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly commands: PaymentCommandsQueue,
+  ) {}
 
   async apply(
     market: Market,
@@ -44,7 +48,8 @@ export class OrderTransitions {
     const rule = ORDER_RULES[event];
     const now = context.now ?? new Date();
     const config = getMarketConfig(market);
-    return this.databases.db(market).$transaction(async (tx) => {
+    const created: string[] = [];
+    const result = await this.databases.db(market).$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) throw notFound();
       // Taraf olmayan kullanıcı siparişi hiç görmemiş gibi 404 alır.
@@ -86,6 +91,24 @@ export class OrderTransitions {
           lines,
         });
       }
+      if (rule.command) {
+        // Komut başarılı ödemeye bağlıdır; ödemesiz sipariş (ör. kapıda ödeme) komut üretmez.
+        const payment = await tx.payment.findFirst({
+          where: { orderId: order.id, status: 'SUCCEEDED', late: false },
+        });
+        if (payment) {
+          const command = await tx.paymentCommand.create({
+            data: {
+              orderId: order.id,
+              paymentId: payment.id,
+              type: rule.command,
+              amountMinor: rule.command === 'REFUND' ? order.buyerTotalMinor : order.sellerNetMinor,
+              currency: order.currency,
+            },
+          });
+          created.push(command.id);
+        }
+      }
       await tx.orderEvent.create({
         data: {
           orderId: order.id,
@@ -102,5 +125,8 @@ export class OrderTransitions {
       const updated = await tx.order.findUniqueOrThrow({ where: { id: order.id } });
       return { order: updated, replayed: false };
     });
+    // İşlem kaydedildikten sonra: kuyruğa yazılamasa da kayıt veritabanında, tarama dener.
+    for (const id of created) await this.commands.enqueue(market, id);
+    return result;
   }
 }

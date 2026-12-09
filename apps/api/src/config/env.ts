@@ -115,6 +115,17 @@ export const envSchema = z
     IDENTITY_PROVIDER_BG: z.enum(['dev']).default('dev'),
     /** IBAN sahibi doğrulama sağlayıcısı (ödeme kuruluşu, Faz 5). */
     IBAN_VERIFIER: z.enum(['dev']).default('dev'),
+    /**
+     * Ödeme kuruluşu uyarlaması, market başına (ADR-0031). `dev`: kuruluşun ödeme sayfasını ve
+     * bildirimlerini taklit eder. Gerçek kuruluş (TR iyzico/PayTR, BG Stripe Connect) sözleşmeyle.
+     */
+    PAYMENT_PROVIDER_TR: z.enum(['dev']).default('dev'),
+    PAYMENT_PROVIDER_BG: z.enum(['dev']).default('dev'),
+    /** Kuruluş bildirimlerinin (webhook) imza anahtarı, market başına (en az 32 karakter). */
+    PAYMENT_WEBHOOK_SECRET_TR: z.string().min(32),
+    PAYMENT_WEBHOOK_SECRET_BG: z.string().min(32),
+    /** Kuruluşa giden komutları (onay, iade) tekrar deneyen taramanın aralığı. */
+    PAYMENT_COMMAND_SWEEP_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
     /** Kurumsal belge incelemesi: manual (admin, Faz 8) veya auto (yalnızca geliştirme). */
     BUSINESS_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
     /**
@@ -221,6 +232,8 @@ export const envSchema = z
         ['IDENTITY_PROVIDER_TR', env.IDENTITY_PROVIDER_TR === 'dev'],
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],
+        ['PAYMENT_PROVIDER_TR', env.PAYMENT_PROVIDER_TR === 'dev'],
+        ['PAYMENT_PROVIDER_BG', env.PAYMENT_PROVIDER_BG === 'dev'],
         ['BUSINESS_REVIEW_MODE', env.BUSINESS_REVIEW_MODE === 'auto'],
       ] as const;
       for (const [name, isDev] of devOnly) {
@@ -257,7 +270,13 @@ export type Env = z.output<typeof envSchema>;
 export const ENV = Symbol('ENV');
 
 type PerMarketKey =
-  'DATABASE_URL' | 'APP_BASE_URL' | 'PII_ENC_KEY' | 'PII_HMAC_KEY' | 'IDENTITY_PROVIDER';
+  | 'DATABASE_URL'
+  | 'APP_BASE_URL'
+  | 'PII_ENC_KEY'
+  | 'PII_HMAC_KEY'
+  | 'IDENTITY_PROVIDER'
+  | 'PAYMENT_PROVIDER'
+  | 'PAYMENT_WEBHOOK_SECRET';
 
 /** Market başına ayrılmış bir değişkeni okur; kodda `if (market === 'TR')` dallanması gerekmez. */
 export function perMarket<K extends PerMarketKey>(

@@ -1,0 +1,186 @@
+import type { Market } from '@argus/types';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { AppException } from '../common/app.exception.js';
+import type { Payment } from '../generated/prisma/client.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { account, ledger } from '../ledger/ledger.js';
+import { OrderTransitions } from '../orders/order-transitions.service.js';
+import { PaymentCommandsQueue } from './payment-commands.queue.js';
+import { PaymentProviders, WebhookSignatureError, type ProviderEvent } from './payment.provider.js';
+
+/** Hatasız ama işlenmemiş olay bu süre içinde "işleniyor" sayılır. */
+const IN_FLIGHT_MS = 60_000;
+
+const isUniqueViolation = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === 'P2002';
+
+export interface WebhookResult {
+  readonly duplicate: boolean;
+}
+
+/**
+ * Kuruluş bildirimleri (ADR-0031). Sıra:
+ * 1. İmza doğrulanır (geçersizse 400; olay kaydedilmez).
+ * 2. Olay, (kuruluş, olay kimliği) anahtarıyla kutuya yazılır; işlenmişse tekrar işlenmez.
+ * 3. İşlenir; hata olursa kaydedilir ve 500 döner (kuruluş yeniden gönderir).
+ */
+@Injectable()
+export class PaymentWebhooksService {
+  private readonly logger = new Logger(PaymentWebhooksService.name);
+
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly providers: PaymentProviders,
+    private readonly transitions: OrderTransitions,
+    private readonly commands: PaymentCommandsQueue,
+  ) {}
+
+  async handle(
+    market: Market,
+    providerName: string,
+    headers: Readonly<Record<string, string | string[] | undefined>>,
+    rawBody: Buffer | undefined,
+  ): Promise<WebhookResult> {
+    const provider = this.providers.for(market);
+    if (provider.name !== providerName) {
+      throw new AppException('common.errors.notFound', HttpStatus.NOT_FOUND);
+    }
+    let event: ProviderEvent;
+    try {
+      event = provider.webhook({ market, headers, rawBody: rawBody ?? Buffer.alloc(0) });
+    } catch (error) {
+      if (!(error instanceof WebhookSignatureError)) throw error;
+      this.logger.warn(`Geçersiz kuruluş bildirimi (${market}): ${error.message}`);
+      throw new AppException('payment.errors.webhookRejected', HttpStatus.BAD_REQUEST);
+    }
+
+    const db = this.databases.db(market);
+    const key = { provider_eventId: { provider: provider.name, eventId: event.id } };
+    try {
+      await db.paymentWebhookEvent.create({
+        data: {
+          provider: provider.name,
+          eventId: event.id,
+          type: event.type,
+          payload: event as object,
+        },
+      });
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      const existing = await db.paymentWebhookEvent.findUnique({ where: key });
+      if (existing?.processedAt) return { duplicate: true };
+      // Aynı olay şu an başka bir istekte işleniyor: kuruluş sonra yeniden gönderir.
+      if (existing && !existing.error && Date.now() - existing.createdAt.getTime() < IN_FLIGHT_MS) {
+        throw new AppException('payment.errors.conflict', HttpStatus.CONFLICT);
+      }
+    }
+    try {
+      await this.process(market, event);
+      await db.paymentWebhookEvent.update({
+        where: key,
+        data: { processedAt: new Date(), error: null },
+      });
+      return { duplicate: false };
+    } catch (error) {
+      await db.paymentWebhookEvent.update({
+        where: key,
+        data: { error: String(error).slice(0, 500) },
+      });
+      throw error;
+    }
+  }
+
+  private async process(market: Market, event: ProviderEvent): Promise<void> {
+    const db = this.databases.db(market);
+    switch (event.type) {
+      case 'payment.succeeded': {
+        const payment = await db.payment.findUnique({ where: { sessionRef: event.sessionRef } });
+        if (!payment) throw new Error(`Bilinmeyen ödeme oturumu: ${event.sessionRef}`);
+        if (
+          BigInt(event.amount.amountMinor) !== payment.amountMinor ||
+          event.amount.currency !== payment.currency
+        ) {
+          // Tutar uyuşmazlığı: sipariş ödenmiş sayılmaz, elle inceleme (mutabakat alarmı).
+          throw new Error(`Ödeme tutarı uyuşmuyor: ${payment.id}`);
+        }
+        await db.payment.updateMany({
+          where: { id: payment.id, status: { not: 'SUCCEEDED' } },
+          data: { status: 'SUCCEEDED', providerRef: event.providerRef, itemRef: event.itemRef },
+        });
+        const order = await db.order.findUniqueOrThrow({ where: { id: payment.orderId } });
+        if (order.status === 'PENDING_PAYMENT') {
+          await this.transitions.apply(market, order.id, 'paid', {
+            actor: 'PROVIDER',
+            metadata: { paymentId: payment.id, eventId: event.id },
+          });
+          return;
+        }
+        const paidByThis = await db.orderEvent.findFirst({
+          where: { orderId: order.id, event: 'paid' },
+        });
+        const metadata = paidByThis?.metadata as { paymentId?: string } | undefined;
+        if (metadata?.paymentId === payment.id) return;
+        await this.refundLate(market, { ...payment, providerRef: event.providerRef });
+        return;
+      }
+      case 'payment.failed':
+        await db.payment.updateMany({
+          where: { sessionRef: event.sessionRef, status: 'PENDING' },
+          data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
+        });
+        return;
+      case 'subMerchant.updated':
+        await db.subMerchant.updateMany({
+          where: { providerRef: event.providerRef },
+          data: { status: event.status, reason: event.reason?.slice(0, 200) ?? null },
+        });
+        return;
+    }
+  }
+
+  /**
+   * Sipariş düştükten (ödeme süresi) veya başka ödemeyle ödendikten sonra gelen ödeme: defterde
+   * bloke ve iade olarak yazılır, iade komutu verilir. Alıcı iki kez ödemiş olmaz.
+   */
+  private async refundLate(market: Market, payment: Payment): Promise<void> {
+    this.logger.warn(`Geç veya çift ödeme iade ediliyor: ${payment.id}`);
+    const command = await this.databases.db(market).$transaction(async (tx) => {
+      await tx.payment.update({ where: { id: payment.id }, data: { late: true } });
+      const base = { currency: payment.currency, orderId: payment.orderId };
+      await ledger.post(tx, {
+        ...base,
+        kind: 'payment.lateHold',
+        idempotencyKey: `payment:${payment.id}:late-hold`,
+        lines: [
+          { account: account.buyerPayments, amountMinor: -payment.amountMinor },
+          { account: account.escrow, amountMinor: payment.amountMinor },
+        ],
+      });
+      await ledger.post(tx, {
+        ...base,
+        kind: 'payment.lateRefund',
+        idempotencyKey: `payment:${payment.id}:late-refund`,
+        lines: [
+          { account: account.escrow, amountMinor: -payment.amountMinor },
+          { account: account.refunds, amountMinor: payment.amountMinor },
+        ],
+      });
+      const existing = await tx.paymentCommand.findUnique({
+        where: { paymentId_type: { paymentId: payment.id, type: 'REFUND' } },
+      });
+      return (
+        existing ??
+        tx.paymentCommand.create({
+          data: {
+            orderId: payment.orderId,
+            paymentId: payment.id,
+            type: 'REFUND',
+            amountMinor: payment.amountMinor,
+            currency: payment.currency,
+          },
+        })
+      );
+    });
+    await this.commands.enqueue(market, command.id);
+  }
+}
