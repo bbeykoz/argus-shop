@@ -40,3 +40,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0031](0031-odeme-saglayici-adapteri.md)                    | Ödeme sağlayıcı adapter'ı, imzalı webhook         | Kabul edildi |
 | [0032](0032-siparis-akisi-kargo-ve-zamanlayicilar.md)       | Sipariş akışı, rezervasyon, kargo, zamanlayıcılar | Kabul edildi |
 | [0033](0033-elden-teslim-kodu-ve-kapida-odeme.md)           | Elden teslim kodu, BG kapıda ödeme                | Kabul edildi |
+| [0034](0034-satici-cuzdani-para-cekme-ve-mutabakat.md)      | Satıcı cüzdanı, para çekme, günlük mutabakat      | Kabul edildi |

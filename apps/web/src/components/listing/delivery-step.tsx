@@ -1,29 +1,57 @@
 'use client';
 
 import {
+  getMarketConfig,
+  PARCEL_SIZES,
+  QuoteError,
+  quoteOrder,
+  type ParcelSize,
+  type ShippingPayer,
+} from '@argus/config';
+import { formatMoney } from '@argus/i18n';
+import {
   allowedDelivery,
   deliveryRequired,
   safePaymentAllowed,
+  money,
   type DeliveryOption,
   type ListingType,
+  type Locale,
+  type Market,
 } from '@argus/types';
 import { Card } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import type { MoneyView } from '../../lib/listing-api';
 import { updateListingAction } from '../../server/actions/listings';
 import { StepFooter, useStepSave, type StepContext } from './step-nav';
 
-/** Teslimat seçenekleri (ilan tipine göre) ve Güvenli Öde tercihi. */
+/**
+ * Teslimat seçenekleri (ilan tipine göre), Güvenli Öde tercihi; kargoda paket boyutu ve kargo
+ * ücretini ödeyen. "Elinize geçecek tutar" ödeme sayfasıyla aynı hesaptan (`quoteOrder`).
+ */
 export function DeliveryStep({
   context,
   type,
   delivery,
   safePayment,
+  parcelSize,
+  shippingPayer,
+  market,
+  locale,
+  price,
+  categoryKeys,
 }: {
   readonly context: StepContext;
   readonly type: ListingType;
   readonly delivery: readonly DeliveryOption[];
   readonly safePayment: boolean;
+  readonly parcelSize: ParcelSize;
+  readonly shippingPayer: ShippingPayer;
+  readonly market: Market;
+  readonly locale: Locale;
+  readonly price: MoneyView | null;
+  readonly categoryKeys: readonly string[];
 }) {
   const t = useTranslations('web.wizard.delivery');
   const tDelivery = useTranslations('listing.delivery');
@@ -35,7 +63,26 @@ export function DeliveryStep({
     return options.length === 1 ? options : kept;
   });
   const [safe, setSafe] = useState(safePayment && safePaymentAllowed(type));
+  const [size, setSize] = useState<ParcelSize>(parcelSize);
+  const [payer, setPayer] = useState<ShippingPayer>(shippingPayer);
   const [error, setError] = useState<string | undefined>();
+  const config = getMarketConfig(market);
+  const shipping = chosen.includes('SHIPPING');
+  const parcelPrice = money(config.shipping.parcelPrices[size], config.currency);
+  const earnings = (() => {
+    if (!price) return null;
+    try {
+      return quoteOrder(config.payments, {
+        item: money(price.amountMinor, config.currency),
+        shipping: shipping ? parcelPrice : money(0, config.currency),
+        shippingPayer: payer,
+        categoryKeys,
+      });
+    } catch (e) {
+      if (e instanceof QuoteError) return null;
+      throw e;
+    }
+  })();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -45,7 +92,12 @@ export function DeliveryStep({
     }
     setError(undefined);
     step.save(() =>
-      updateListingAction(context.listingId, { delivery: chosen, safePayment: safe }),
+      updateListingAction(context.listingId, {
+        delivery: chosen,
+        safePayment: safe,
+        parcelSize: size,
+        shippingPayer: payer,
+      }),
     );
   };
 
@@ -80,6 +132,45 @@ export function DeliveryStep({
           ) : null}
         </fieldset>
       </Card>
+      {shipping ? (
+        <Card className="flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="font-semibold">{t('parcel.title')}</legend>
+            <p className="text-sm text-muted-foreground">{t('parcel.hint')}</p>
+            {PARCEL_SIZES.map((option) => (
+              <label key={option} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="parcelSize"
+                  checked={size === option}
+                  onChange={() => setSize(option)}
+                />
+                <span>{t(`parcel.${option}`)}</span>
+                <span className="text-muted-foreground">
+                  {formatMoney(
+                    money(config.shipping.parcelPrices[option], config.currency),
+                    locale,
+                  )}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="font-semibold">{t('payer.title')}</legend>
+            {(['BUYER', 'SELLER'] as const).map((option) => (
+              <label key={option} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="shippingPayer"
+                  checked={payer === option}
+                  onChange={() => setPayer(option)}
+                />
+                {t(`payer.${option}`)}
+              </label>
+            ))}
+          </fieldset>
+        </Card>
+      ) : null}
       {safePaymentAllowed(type) ? (
         <Card className="flex flex-col gap-3 border-trust/40">
           <label className="flex items-start gap-3">
@@ -95,6 +186,27 @@ export function DeliveryStep({
               <span className="text-sm text-muted-foreground">{t('safeBody')}</span>
             </span>
           </label>
+          {safe && earnings ? (
+            <dl
+              className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"
+              data-testid="earnings"
+            >
+              <dt>{t('earnings.price')}</dt>
+              <dd className="text-right">{formatMoney(earnings.item, locale)}</dd>
+              <dt>{t('earnings.commission')}</dt>
+              <dd className="text-right">−{formatMoney(earnings.sellerCommission, locale)}</dd>
+              {earnings.sellerShipping.amountMinor > 0 ? (
+                <>
+                  <dt>{t('earnings.shipping')}</dt>
+                  <dd className="text-right">−{formatMoney(earnings.sellerShipping, locale)}</dd>
+                </>
+              ) : null}
+              <dt className="font-semibold text-trust">{t('earnings.net')}</dt>
+              <dd className="text-right font-semibold text-trust">
+                {formatMoney(earnings.sellerNet, locale)}
+              </dd>
+            </dl>
+          ) : null}
         </Card>
       ) : null}
       <StepFooter context={context} pending={step.pending} state={step.state} />

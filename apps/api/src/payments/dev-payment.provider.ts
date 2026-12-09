@@ -7,6 +7,7 @@ import {
   type ChargeResult,
   type ProviderCommandResult,
   type ProviderEvent,
+  type SettlementRecord,
   type SubMerchantInput,
   type SubMerchantResult,
 } from './payment.provider.js';
@@ -46,8 +47,25 @@ export class DevPaymentProvider extends PaymentProvider {
     private readonly secrets: Readonly<Record<Market, string>>,
     private readonly appBaseUrl: Readonly<Record<Market, string>>,
     private readonly clock: () => Date = () => new Date(),
+    /**
+     * Taklidin "kuruluş raporu": taklit durum tutmadığı için raporu platformun kayıtlarından
+     * üretir (mutabakat hattını uçtan uca çalıştırmak için). Gerçek kuruluşta rapor kuruluşun API'si.
+     */
+    private readonly report: (input: {
+      readonly market: Market;
+      readonly from: Date;
+      readonly to: Date;
+    }) => Promise<readonly SettlementRecord[]> = () => Promise.resolve([]),
   ) {
     super();
+  }
+
+  settlementReport(input: {
+    readonly market: Market;
+    readonly from: Date;
+    readonly to: Date;
+  }): Promise<readonly SettlementRecord[]> {
+    return this.report(input);
   }
 
   createSubMerchant(input: SubMerchantInput): Promise<SubMerchantResult> {

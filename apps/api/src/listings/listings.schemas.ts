@@ -1,3 +1,4 @@
+import { PARCEL_SIZES } from '@argus/config';
 import { DELIVERY_OPTIONS, LISTING_STATUSES, LOCALES } from '@argus/types';
 import { z } from 'zod';
 import { PHOTO_CONTENT_TYPES } from './listing-photos.js';
@@ -22,6 +23,9 @@ const fields = {
   swap: z.boolean(),
   delivery: z.array(z.enum(DELIVERY_OPTIONS)).max(DELIVERY_OPTIONS.length),
   safePayment: z.boolean(),
+  /** Kargolu güvenli ödemede paket boyutu ve kargo ücretini ödeyen (Faz 5e). */
+  parcelSize: z.enum(PARCEL_SIZES),
+  shippingPayer: z.enum(['BUYER', 'SELLER']),
   placeId: z.uuid().nullable(),
   neighborhood: z
     .string()

@@ -1,3 +1,4 @@
+import type { ParcelSize, ShippingPayer } from '@argus/config';
 import type { Currency, DeliveryOption, ListingStatus, ListingType, Locale } from '@argus/types';
 import type { SavedFilters } from './search-url';
 
@@ -102,7 +103,12 @@ export interface ListingView {
   readonly category: {
     readonly id: string;
     readonly listingType: ListingType;
-    readonly path: readonly { readonly id: string; readonly name: string; readonly slug: string }[];
+    readonly path: readonly {
+      readonly id: string;
+      readonly key: string;
+      readonly name: string;
+      readonly slug: string;
+    }[];
   };
   readonly attributes: readonly DisplayAttribute[];
   readonly price: MoneyView | null;
@@ -111,6 +117,8 @@ export interface ListingView {
   readonly swap: boolean;
   readonly delivery: readonly DeliveryOption[];
   readonly safePayment: boolean;
+  readonly parcelSize: ParcelSize;
+  readonly shippingPayer: ShippingPayer;
   readonly location: {
     readonly path: readonly PlaceView[];
     readonly neighborhood: string | null;

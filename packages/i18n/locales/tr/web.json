@@ -428,7 +428,25 @@
       },
       "required": "En az bir teslimat seçeneği seçin.",
       "safeTitle": "Güvenli Öde ile satış",
-      "safeBody": "Alıcı ödemeyi Argus üzerinden yapar; para lisanslı ödeme kuruluşunda bekler ve alıcı ürünü onaylayınca hesabınıza geçer. Komisyon ödeme adımında açıkça gösterilir."
+      "safeBody": "Alıcı ödemeyi Argus üzerinden yapar; para lisanslı ödeme kuruluşunda bekler ve alıcı ürünü onaylayınca hesabınıza geçer. Komisyon ödeme adımında açıkça gösterilir.",
+      "parcel": {
+        "title": "Paket boyutu",
+        "hint": "Kargo ücreti anlaşmalı tarifeden, paket boyutuna göre hesaplanır.",
+        "S": "Küçük (ayakkabı kutusu)",
+        "M": "Orta (sırt çantası)",
+        "L": "Büyük (bavul)"
+      },
+      "payer": {
+        "title": "Kargo ücretini kim ödesin?",
+        "BUYER": "Alıcı öder",
+        "SELLER": "Ben öderim (ücretsiz kargo)"
+      },
+      "earnings": {
+        "price": "Satış fiyatı",
+        "commission": "Komisyon",
+        "shipping": "Kargo ücreti",
+        "net": "Elinize geçecek"
+      }
     },
     "publish": {
       "hint": "Yayınlamadan önce önizlemeyi kontrol edin.",

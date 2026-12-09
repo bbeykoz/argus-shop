@@ -9,7 +9,9 @@ import {
 import { type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
+import { getMarketConfig } from '@argus/config';
 import { PaymentCommandsService } from './payment-commands.service.js';
+import { ReconciliationService } from './reconciliation.service.js';
 
 export const PAYMENT_COMMANDS_QUEUE = 'payment-commands';
 export const COMMAND_ATTEMPTS = 8;
@@ -34,16 +36,24 @@ export class PaymentCommandsQueue implements OnApplicationBootstrap, OnModuleDes
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly commands: PaymentCommandsService,
+    private readonly reconciliation: ReconciliationService,
   ) {}
 
   /** Komutu kuyruğa koyar. Hata yutulur: kayıt veritabanında, tarama yeniden dener. */
-  async enqueue(market: Market, id: string): Promise<void> {
+  enqueue(market: Market, id: string): Promise<void> {
+    return this.add('execute', market, id, `command-${id}`);
+  }
+
+  /** Para çekmeyi kuyruğa koyar (ADR-0034). */
+  enqueuePayout(market: Market, id: string): Promise<void> {
+    return this.add('payout', market, id, `payout-${id}`);
+  }
+
+  private async add(name: string, market: Market, id: string, jobId: string): Promise<void> {
     let timer: NodeJS.Timeout | undefined;
     try {
       await Promise.race([
-        this.getQueue().add('execute', { market, id } satisfies CommandJob, {
-          jobId: `command-${id}`,
-        }),
+        this.getQueue().add(name, { market, id } satisfies CommandJob, { jobId }),
         new Promise((_, reject) => {
           timer = setTimeout(() => reject(new Error('zaman aşımı')), ENQUEUE_TIMEOUT_MS);
         }),
@@ -63,9 +73,12 @@ export class PaymentCommandsQueue implements OnApplicationBootstrap, OnModuleDes
     });
     this.worker.on('failed', (job, error) => {
       this.logger.error(`Kuruluş komutu işi başarısız (${job?.name ?? '?'}): ${error.message}`);
-      if (job?.name === 'execute' && job.attemptsMade >= COMMAND_ATTEMPTS) {
+      if (job && job.attemptsMade >= COMMAND_ATTEMPTS) {
         const data = job.data as CommandJob;
-        void this.commands.markFailed(data.market, data.id, error.message);
+        if (job.name === 'execute')
+          void this.commands.markFailed(data.market, data.id, error.message);
+        if (job.name === 'payout')
+          void this.commands.failPayout(data.market, data.id, error.message);
       }
     });
     this.worker.on('error', (error) => this.logger.error(`Worker hatası: ${error.message}`));
@@ -75,6 +88,13 @@ export class PaymentCommandsQueue implements OnApplicationBootstrap, OnModuleDes
         `payment-commands-sweep-${market}`,
         { every: this.env.PAYMENT_COMMAND_SWEEP_MINUTES * 60_000 },
         { name: 'sweep', data: { market } },
+      );
+      // Günlük mutabakat, market saatiyle (ADR-0034).
+      const { timeZone, payments } = getMarketConfig(market);
+      await queue.upsertJobScheduler(
+        `reconciliation-${market}`,
+        { pattern: `0 ${payments.reconciliationHour} * * *`, tz: timeZone },
+        { name: 'reconcile', data: { market }, opts: { attempts: 3 } },
       );
     }
   }
@@ -93,11 +113,17 @@ export class PaymentCommandsQueue implements OnApplicationBootstrap, OnModuleDes
     switch (job.name) {
       case 'execute':
         return this.commands.execute(data.market, String(data.id));
+      case 'payout':
+        return this.commands.executePayout(data.market, String(data.id));
       case 'sweep': {
         const overdue = await this.commands.overdue(data.market);
         for (const row of overdue) await this.enqueue(data.market, row.id);
-        return overdue.length;
+        const payouts = await this.commands.overduePayouts(data.market);
+        for (const row of payouts) await this.enqueuePayout(data.market, row.id);
+        return overdue.length + payouts.length;
       }
+      case 'reconcile':
+        return this.reconciliation.run(data.market);
       default:
         throw new Error(`Bilinmeyen iş: ${job.name}`);
     }

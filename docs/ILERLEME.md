@@ -34,7 +34,7 @@ Proje sahibinin kararları (09.12.2026):
 | 5b   | `PaymentProvider` adapter'ı (TR iyzico/PayTR, BG Stripe Connect), taklit, webhook, alt üye | Tamam |
 | 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    | Tamam |
 | 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         | Tamam |
-| 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      |       |
+| 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      | Tamam |
 | 5f   | Web: ödeme sayfası, siparişlerim, cüzdan; bildirimler; E2E kabul; kapanış                  |       |
 
 ### 5a — yapılanlar (ADR-0030)
@@ -65,7 +65,44 @@ Proje sahibinin kararları (09.12.2026):
 
 - İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
 - `IdempotencyKey` temizliği 5c'de.
-- `Listing.shippingPayer` ilan formunda henüz yok (5e, kazanç önizlemesiyle).
+- ~~`Listing.shippingPayer` ilan formunda henüz yok~~ (5e'de eklendi).
+
+### 5e — yapılanlar (ADR-0034)
+
+Proje sahibinin kararları (09.12.2026): en az çekim 100 ₺ / 10 €, ücretsiz; onay otomatik, büyük
+tutar (25.000 ₺ / 1.000 € üstü) ve ilk çekim personel incelemesinde; tamamlanan siparişin tutarı
+hemen çekilebilir.
+
+- Cüzdan: `GET /v1/me/wallet` (çekilebilir, borç, emanette, beklemede) ve hareketler. Bakiye
+  defterden hesaplanır; kapıda ödeme borcu sonraki satışlarla kapanır.
+- Para çekme: `POST /v1/me/withdrawals` (KYC 2, `Idempotency-Key`). Tek açık talep, satır
+  kilidiyle bakiye denetimi. `REVIEW` / `PENDING` / `PAID` / `REJECTED` / `FAILED`; her aşama
+  defterde (`seller_payouts`, `payouts_sent`). Aktarım `payment-commands` kuyruğunda `payout`
+  işi; tarama kaybolanları yeniden kuyruğa koyar.
+- Personel uçları (`ADMIN`): inceleme kuyruğu, onay, ret (not zorunlu), mutabakat farkları.
+- Günlük mutabakat: `PaymentProvider.settlementReport` ile platform kayıtları market saatinde
+  04:00'te karşılaştırılır. Farklar `ReconciliationIssue` tablosunda, log ve Sentry'de.
+- İlan formu: kargoda paket boyutu (S/M/L, tarife fiyatıyla) ve kargo ücretini ödeyen; Güvenli
+  Öde açıkken "Elinize geçecek" önizlemesi (`quoteOrder`, ödeme sayfasıyla aynı hesap).
+- Ayarlar `payments.payouts` ve `payments.reconciliationHour` (market bazlı).
+- Migration `20261217090000_faz5e_wallet_payouts`. Yeni metinler üç dilde.
+
+### 5e — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim testleri 727 (yeni cüzdan, çekim
+  ve mutabakat 16).
+- API entegrasyon 112/112: elden teslim sonrası cüzdan, ilk çekim incelemeye düşer, satıcı
+  onaylayamaz (403), yönetici onayı, aktarım ödendi, cüzdan ve deneme dengesi sıfır, günlük
+  mutabakat farksız.
+- `docker compose up --build`: bütün servisler sağlıklı; `GET /v1/me/wallet` oturumsuz 401.
+
+### 5e — teknik borç
+
+- Gerçek kuruluş günlük raporu ve Econt/Speedy kurye aktarım raporu sözleşmeyle gelecek.
+- İnceleme ve mutabakat ekranları, farkı "çözüldü" işaretleme Faz 8.
+- Cüzdan ve para çekme web sayfası 5f'de.
+- Redis yokken birim testlerde `MessagingGateway` kapanışında "Connection is closed" işlenmemiş
+  hatası görünüyor (testler geçiyor; CI'da Redis var).
 
 ### 5d — yapılanlar (ADR-0033)
 

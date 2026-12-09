@@ -70,6 +70,9 @@ export const MARKETS_CONFIG = {
       },
       categoryFees: {},
       handover: { maxAttempts: 5 },
+      // Proje sahibinin kararı (09.12.2026): en az 100 ₺, ücretsiz; büyük tutar ve ilk çekim elle.
+      payouts: { minMinor: 10_000, feeMinor: 0, reviewAboveMinor: 2_500_000, reviewFirst: true },
+      reconciliationHour: 4,
       timers: {
         paymentMinutes: 30,
         shipBusinessDays: 2,
@@ -203,6 +206,9 @@ export const MARKETS_CONFIG = {
       },
       categoryFees: {},
       handover: { maxAttempts: 5 },
+      // Proje sahibinin kararı (09.12.2026): en az 10 €, ücretsiz; büyük tutar ve ilk çekim elle.
+      payouts: { minMinor: 1_000, feeMinor: 0, reviewAboveMinor: 100_000, reviewFirst: true },
+      reconciliationHour: 4,
       timers: {
         paymentMinutes: 30,
         shipBusinessDays: 2,

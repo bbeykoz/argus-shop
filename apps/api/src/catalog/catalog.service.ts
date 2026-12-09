@@ -370,6 +370,7 @@ export class CatalogService {
       leaf: !rows.some((r) => r.parentId === row.id),
       path: ids.map((id) => ({
         id,
+        key: keyOf(id),
         name: pick(names, id, 'name', locales, keyOf(id)) ?? keyOf(id),
         slug: slugs.get(id) ?? id,
       })),

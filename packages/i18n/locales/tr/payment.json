@@ -25,6 +25,10 @@
     "codBlocked": "Son dönemde teslim almadığınız gönderiler nedeniyle kapıda ödeme şu anda kapalı.",
     "codUnavailable": "Bu satıcıdan şu anda kapıda ödemeyle sipariş verilemiyor.",
     "handoverLocked": "Çok fazla yanlış kod girildi. Satıcıdan yeni kod isteyin.",
-    "handoverInvalid": "Kod yanlış. {left, plural, =0 {Deneme hakkınız kalmadı.} other {# deneme hakkınız kaldı.}}"
+    "handoverInvalid": "Kod yanlış. {left, plural, =0 {Deneme hakkınız kalmadı.} other {# deneme hakkınız kaldı.}}",
+    "withdrawalTooSmall": "Tutar en az çekim tutarının altında.",
+    "withdrawalOpen": "İşlenmekte olan bir para çekme talebiniz var.",
+    "insufficientBalance": "Çekilebilir bakiyeniz bu tutar için yetersiz.",
+    "withdrawalNotFound": "Para çekme talebi bulunamadı."
   }
 }

@@ -58,6 +58,8 @@ export interface ListingInput {
   readonly swap?: boolean | undefined;
   readonly delivery?: readonly DeliveryOption[] | undefined;
   readonly safePayment?: boolean | undefined;
+  readonly parcelSize?: 'S' | 'M' | 'L' | undefined;
+  readonly shippingPayer?: 'BUYER' | 'SELLER' | undefined;
   readonly placeId?: string | null | undefined;
   readonly neighborhood?: string | null | undefined;
 }
@@ -230,7 +232,14 @@ export class ListingsService {
         });
       }
     }
-    for (const key of ['originalLocale', 'negotiable', 'swap', 'safePayment'] as const) {
+    for (const key of [
+      'originalLocale',
+      'negotiable',
+      'swap',
+      'safePayment',
+      'parcelSize',
+      'shippingPayer',
+    ] as const) {
       if (input[key] !== undefined) data[key] = input[key];
     }
     if (input.delivery !== undefined) data.delivery = [...new Set(input.delivery)];
@@ -800,6 +809,8 @@ export class ListingsService {
       swap: listing.swap,
       delivery: listing.delivery,
       safePayment: listing.safePayment,
+      parcelSize: listing.parcelSize,
+      shippingPayer: listing.shippingPayer,
       location,
       seller,
       publishedAt: listing.publishedAt?.toISOString() ?? null,

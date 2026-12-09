@@ -13,6 +13,11 @@ import {
 } from './payments.controller.js';
 import { PaymentWebhooksService } from './payment-webhooks.service.js';
 import { PaymentsService } from './payments.service.js';
+import { ReconciliationService } from './reconciliation.service.js';
+import { localSettlementRecords } from './settlement-records.js';
+import { FinanceAdminController, WalletController } from './wallet.controller.js';
+import { WithdrawalsService } from './withdrawals.service.js';
+import { DatabaseRouter } from '../infra/database-router.js';
 
 const perMarketMap = <T>(build: (market: Market) => T) =>
   Object.fromEntries(MARKETS.map((m) => [m, build(m)])) as Record<Market, T>;
@@ -22,21 +27,32 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
  * (ADR-0030, ADR-0031). Sipariş uçları `OrdersModule`'da (ADR-0032).
  */
 @Module({
-  controllers: [PaymentWebhooksController, SellerAccountController, DevPaymentsController],
+  controllers: [
+    PaymentWebhooksController,
+    SellerAccountController,
+    DevPaymentsController,
+    WalletController,
+    FinanceAdminController,
+  ],
   providers: [
     OrderTransitions,
     PaymentsService,
     PaymentWebhooksService,
     PaymentCommandsService,
     PaymentCommandsQueue,
+    WithdrawalsService,
+    ReconciliationService,
     {
       provide: PaymentProviders,
-      inject: [ENV],
-      useFactory: (env: Env) => {
-        // Taklit tek örnektir: bütün marketlerin anahtarlarını bilir.
+      inject: [ENV, DatabaseRouter],
+      useFactory: (env: Env, databases: DatabaseRouter) => {
+        // Taklit tek örnektir: bütün marketlerin anahtarlarını bilir. Mutabakat raporu platform
+        // kayıtlarından üretilir (taklit durum tutmaz).
         const dev = new DevPaymentProvider(
           perMarketMap((m) => perMarket(env, 'PAYMENT_WEBHOOK_SECRET', m)),
           perMarketMap((m) => perMarket(env, 'APP_BASE_URL', m)),
+          () => new Date(),
+          ({ market, from, to }) => localSettlementRecords(databases.db(market), from, to),
         );
         const byName: Record<Env['PAYMENT_PROVIDER_TR'], PaymentProvider> = { dev };
         return new PaymentProviders(
