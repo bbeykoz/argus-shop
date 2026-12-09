@@ -17,6 +17,7 @@ import { InfraModule } from './infra/infra.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
+import { OrdersModule } from './orders/orders.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReportsModule } from './reports/reports.module.js';
@@ -105,6 +106,7 @@ export class AppModule implements NestModule {
         RealtimeModule,
         NotificationsModule,
         MessagingModule,
+        OrdersModule,
       ],
       controllers: [HelloController],
       providers: [

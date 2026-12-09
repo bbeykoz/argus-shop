@@ -1,0 +1,92 @@
+import { addMoney, applyBasisPoints, money, subtractMoney, type Money } from '@argus/types';
+import type { FeeRule, PaymentsConfig } from './schema.js';
+
+/** Kargo ücretini kim öder (ilanda satıcı seçer; varsayılan alıcı). */
+export type ShippingPayer = 'BUYER' | 'SELLER';
+
+export interface OrderQuoteInput {
+  /** Ürün tutarı: ilan fiyatı veya kabul edilen teklif. */
+  readonly item: Money;
+  /** Kargo ücreti; elden teslimde sıfır. */
+  readonly shipping: Money;
+  readonly shippingPayer: ShippingPayer;
+  /** Kategori yolu, kökten yaprağa anahtarlar (ör. `['fashion', 'fashion.shoes']`). */
+  readonly categoryKeys: readonly string[];
+}
+
+/**
+ * Sipariş tutar dökümü (ADR-0030). Alıcıya gösterilen `buyerTotal` tahsil edilen tutarın aynısıdır;
+ * satıcıya gösterilen `sellerNet` cüzdanına geçecek tutardır. Hepsi aynı para birimindedir.
+ */
+export interface OrderQuote {
+  readonly item: Money;
+  readonly shipping: Money;
+  readonly shippingPayer: ShippingPayer;
+  readonly buyerServiceFee: Money;
+  readonly buyerTotal: Money;
+  readonly sellerCommission: Money;
+  /** Satıcının ödediği kargo (kargo satıcıdansa `shipping`, değilse sıfır). */
+  readonly sellerShipping: Money;
+  readonly sellerNet: Money;
+}
+
+/** Kategori yolundaki en yakın istisna, genel kuralın üzerine yazılır. */
+export function feeRuleFor(payments: PaymentsConfig, categoryKeys: readonly string[]): FeeRule {
+  let rule: FeeRule = payments.fees;
+  for (const key of categoryKeys) {
+    const override = payments.categoryFees[key];
+    if (override) rule = { ...rule, ...override };
+  }
+  return rule;
+}
+
+function clamp(value: Money, min: number, max: number | null): Money {
+  const upper = max === null ? value.amountMinor : Math.min(value.amountMinor, max);
+  return money(Math.max(min, upper), value.currency);
+}
+
+export class QuoteError extends RangeError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'QuoteError';
+  }
+}
+
+/**
+ * Tutar dökümünü hesaplar. Satıcının eline geçen tutar sıfır veya eksiye düşerse (ör. komisyon
+ * alt sınırı ürün tutarını aşıyorsa) `QuoteError` atar: bu tutarla güvenli ödeme yapılamaz.
+ */
+export function quoteOrder(payments: PaymentsConfig, input: OrderQuoteInput): OrderQuote {
+  const { item, shipping, shippingPayer } = input;
+  if (item.amountMinor <= 0) throw new QuoteError('Ürün tutarı sıfırdan büyük olmalı');
+  if (shipping.amountMinor < 0) throw new QuoteError('Kargo ücreti eksi olamaz');
+  if (item.currency !== shipping.currency) throw new QuoteError('Para birimleri uyuşmuyor');
+  const rule = feeRuleFor(payments, input.categoryKeys);
+  const zero = money(0, item.currency);
+
+  const sellerCommission = clamp(
+    applyBasisPoints(item, rule.sellerCommissionBps),
+    rule.sellerCommissionMinMinor,
+    rule.sellerCommissionMaxMinor,
+  );
+  const buyerServiceFee = addMoney(
+    applyBasisPoints(item, rule.buyerServiceFeeBps),
+    money(rule.buyerServiceFeeFixedMinor, item.currency),
+  );
+  const buyerShipping = shippingPayer === 'BUYER' ? shipping : zero;
+  const sellerShipping = shippingPayer === 'SELLER' ? shipping : zero;
+  const sellerNet = subtractMoney(subtractMoney(item, sellerCommission), sellerShipping);
+  if (sellerNet.amountMinor <= 0) {
+    throw new QuoteError('Satıcıya kalan tutar sıfırdan büyük olmalı');
+  }
+  return {
+    item,
+    shipping,
+    shippingPayer,
+    buyerServiceFee,
+    buyerTotal: addMoney(addMoney(item, buyerServiceFee), buyerShipping),
+    sellerCommission,
+    sellerShipping,
+    sellerNet,
+  };
+}

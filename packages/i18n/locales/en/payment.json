@@ -1,4 +1,12 @@
 {
   "secureCheckout": "Safe Pay",
-  "offPlatformWarning": "Pay only with Argus Safe Pay. Payments made outside the platform are not protected."
+  "offPlatformWarning": "Pay only with Argus Safe Pay. Payments made outside the platform are not protected.",
+  "errors": {
+    "invalidTransition": "This action is not available for the order at this stage.",
+    "notYet": "The time for this action has not come yet.",
+    "tooLate": "The time for this action has passed.",
+    "conflict": "The order changed at the same time. Refresh the page and try again.",
+    "orderNotFound": "Order not found.",
+    "idempotencyMismatch": "This idempotency key was used for a different request."
+  }
 }

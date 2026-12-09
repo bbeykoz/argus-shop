@@ -153,10 +153,54 @@ export const notificationsSchema = z.object({
   retentionDays: z.number().int().min(7).max(365),
 });
 
+const basisPoints = z.number().int().min(0).max(10_000);
+const minorAmount = z.number().int().min(0).refine(Number.isSafeInteger);
+
+/** Ödeme kuruluşları (ADR-0030). Kod sağlayıcıdan bağımsızdır; market yalnızca seçer. */
+export const PAYMENT_PROVIDERS = ['iyzico', 'paytr', 'stripeConnect', 'mangopay'] as const;
+export type PaymentProviderName = (typeof PAYMENT_PROVIDERS)[number];
+
+/**
+ * Ücret kuralı (alt birim, baz puan). Satıcı komisyonu ürün tutarından alınır ve alt/üst sınırla
+ * kırpılır; alıcı hizmet bedeli oran + sabittir. Kargo komisyona dahil değildir.
+ */
+export const feeRuleSchema = z.object({
+  sellerCommissionBps: basisPoints,
+  sellerCommissionMinMinor: minorAmount,
+  /** `null`: üst sınır yok. */
+  sellerCommissionMaxMinor: minorAmount.nullable(),
+  buyerServiceFeeBps: basisPoints,
+  buyerServiceFeeFixedMinor: minorAmount,
+});
+
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
 export const paymentsSchema = z.object({
   enabled: z.boolean(),
+  provider: z.enum(PAYMENT_PROVIDERS),
+  fees: feeRuleSchema,
+  /**
+   * Kategori anahtarına göre istisna (ör. `vehicles`); alt kategoriler miras alır, en yakın
+   * atanın kuralı geçerlidir. Verilmeyen alanlar genel kuraldan gelir.
+   */
+  categoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
+  timers: z.object({
+    /** Ödeme sayfasında bekleme: süre dolunca sipariş düşer, ilan serbest kalır. */
+    paymentMinutes: z.number().int().min(5).max(1440),
+    /** Satıcı ödemeden sonra bu kadar iş günü + ek saat içinde kargolar. */
+    shipBusinessDays: z.number().int().min(1).max(10),
+    shipGraceHours: z.number().int().min(0).max(72),
+    /** Kargolama süresi aşıldıktan bu kadar gün sonra sipariş kendiliğinden iade edilir. */
+    autoRefundDays: z.number().int().min(1).max(14),
+    /** Teslimden sonra otomatik onay (saat). */
+    approveHours: z.object({
+      physical: z.number().int().min(24).max(336),
+      digital: z.number().int().min(1).max(168),
+    }),
+  }),
 });
+
+export type FeeRule = z.infer<typeof feeRuleSchema>;
+export type PaymentsConfig = z.infer<typeof paymentsSchema>;
 
 export const marketConfigSchema = z
   .object({

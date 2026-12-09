@@ -13,6 +13,60 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi — devam ediyor
+
+Proje sahibinin kararları (09.12.2026):
+
+- Komisyon: satıcıdan %5 (en az 5 ₺ / 0,50 €), alıcıdan ek ücret yok. Kategori bazında market
+  ayarından değiştirilebilir.
+- Ödemeye hem kabul edilen tekliften hem ilandaki "Hemen Al" düğmesinden geçilir.
+- Tamamlanan siparişin parası satıcı cüzdanına geçer; satıcı çekme talebiyle IBAN'ına alır.
+- Kargo ücretini satıcı ilanda seçer (alıcıdan / benden); varsayılan alıcı.
+- Süreler: 2 iş günü + 24 saat içinde kargolama; aşılırsa alıcı iptal edebilir, 2 gün sonra
+  otomatik iade. Teslimden sonra otomatik onay: fiziksel 72 saat, dijital 24 saat.
+- Kapsam: kargolu escrow, elden teslim (QR/PIN), BG kapıda ödeme (Econt/Speedy). Araç ve emlak
+  kaporası Faz 8'de.
+- Ödeme ve kargo sağlayıcıları şimdilik taklit; gerçek sözleşmeler şirket üzerinden sonra.
+
+| Adım | Kapsam                                                                                     | Durum |
+| ---- | ------------------------------------------------------------------------------------------ | ----- |
+| 5a   | Para çekirdeği: ücret hesabı, sipariş durum makinesi, çift kayıtlı defter, tekrar koruması | Tamam |
+| 5b   | `PaymentProvider` adapter'ı (TR iyzico/PayTR, BG Stripe Connect), taklit, webhook, alt üye |       |
+| 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    |       |
+| 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         |       |
+| 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      |       |
+| 5f   | Web: ödeme sayfası, siparişlerim, cüzdan; bildirimler; E2E kabul; kapanış                  |       |
+
+### 5a — yapılanlar (ADR-0030)
+
+- Market ayarı `payments`: sağlayıcı seçimi, ücret kuralı, kategori istisnaları, süreler.
+- `quoteOrder` (`@argus/config`): ürün, kargo, kargoyu ödeyen, kategori yolundan tutar dökümü;
+  API ve web aynı hesabı kullanır. Satıcıya kalan sıfırsa güvenli ödeme yok.
+- Tablolar (`20261213090000_faz5a_orders_ledger`): `Order`, `OrderEvent`, `LedgerAccount`,
+  `JournalEntry`, `Posting`, `IdempotencyKey`; `Listing.shippingPayer`.
+- Defter bütünlüğü veritabanında: kayıt toplamı sıfır (ertelenmiş kısıt tetikleyicisi), tek para
+  birimi, kayıtlar değiştirilemez ve silinemez.
+- Durum makinesi (`ORDER_RULES`): 11 olay; rol, kaynak durum, teslim şekli, zaman koşulu,
+  iyimser kilit, defter ve olay (denetim) kaydı tek işlemde. Aynı olay tekrar gelirse değişiklik
+  yok.
+- İş günü hesabı market saatine göre (hafta sonu atlanır).
+- `idempotent()`: istek ve webhook tekrar koruması.
+- Hata metinleri `payment.errors` üç dilde.
+
+### 5a — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. Yeni birim testleri: ücret 4, sipariş ve
+  defter 15.
+- API entegrasyon 106/106 (yeni `ledger.int-spec.ts`): dengesiz kayıt COMMIT'te reddedilir,
+  güncelleme ve silme yasak, para birimi uyuşmazlığı; eş zamanlı iki ödeme bildirimi tek kayıt;
+  ödeme → kargo → teslim → otomatik onay sonrası satıcı bakiyesi ve deneme dengesi sıfır.
+
+### 5a — teknik borç
+
+- İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
+- `IdempotencyKey` temizliği 5c'de.
+- `Listing.shippingPayer` ilan formunda henüz yok (5e, kazanç önizlemesiyle).
+
 ## Faz 4 — Mesajlaşma ve bildirimler — tamamlandı (09.12.2026)
 
 Proje sahibinin kararları (08.12.2026):

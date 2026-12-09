@@ -36,3 +36,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0027](0027-mesaj-fotograflari-ve-web-mesajlasma.md)        | Mesaj fotoğrafları ve web mesajlaşma arayüzü      | Kabul edildi |
 | [0028](0028-bildirim-merkezi.md)                            | Bildirim merkezi: kanallar, outbox, tercihler     | Kabul edildi |
 | [0029](0029-mesaj-moderasyonu-ve-kvkk.md)                   | Mesaj şikâyeti moderasyonu, mesajlarda KVKK       | Kabul edildi |
+| [0030](0030-siparis-durum-makinesi-ve-defter.md)            | Sipariş durum makinesi, çift kayıtlı defter       | Kabul edildi |

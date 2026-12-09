@@ -527,6 +527,8 @@ model Listing {
   delivery       DeliveryOption[]   @default([])
   /// Satıcı "Güvenli Öde" ile satmak istiyor (ödeme akışı Faz 5)
   safePayment    Boolean            @default(false)
+  /// Kargolu güvenli ödemede kargo ücretini kim öder (Faz 5, satıcı seçer)
+  shippingPayer  ShippingPayer      @default(BUYER)
   placeId        String?            @db.Uuid
   place          Place?             @relation(fields: [placeId], references: [id], onDelete: Restrict)
   /// Mahalle / квартал: serbest metin (lisanslı mahalle verisi gelene kadar)
@@ -1067,4 +1069,177 @@ model PushDevice {
   lastSeenAt DateTime     @default(now())
 
   @@index([userId])
+}
+
+// --- Faz 5: güvenli ödeme, sipariş ve defter (ADR-0030) ---------------------------------------
+
+enum ShippingPayer {
+  BUYER
+  SELLER
+}
+
+/// Sipariş durumu. FAZLAR.md karşılıkları: ODEME_BEKLENIYOR, ODENDI_BLOKEDE, KARGOLANDI,
+/// TESLIM_EDILDI (= alıcı onayı bekleniyor), TAMAMLANDI, IPTAL, IADE_SURECINDE, UYUSMAZLIK, IADE_EDILDI.
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  CANCELLED
+  REFUND_REQUESTED
+  DISPUTED
+  REFUNDED
+}
+
+enum Fulfillment {
+  SHIPPING
+  PICKUP
+  CASH_ON_DELIVERY
+  DIGITAL
+}
+
+enum OrderActor {
+  BUYER
+  SELLER
+  SYSTEM
+  STAFF
+  PROVIDER
+}
+
+/// Sipariş: ilanın (ve alıcının, güvenli ödeme aynı markettedir) marketinde. Mali kayıt olduğu için
+/// ilan ve kullanıcıya yabancı anahtar yok: hesap silinse de sipariş ve defter kalır (yasal saklama).
+model Order {
+  id                    String        @id @default(uuid(7)) @db.Uuid
+  listingId             String        @db.Uuid
+  /// Sipariş anındaki ilan başlığı (ilan değişse veya silinse de)
+  listingTitle          String        @db.VarChar(100)
+  sellerId              String        @db.Uuid
+  buyerId               String        @db.Uuid
+  /// Kabul edilen tekliften geldiyse
+  offerId               String?       @unique @db.Uuid
+  status                OrderStatus   @default(PENDING_PAYMENT)
+  fulfillment           Fulfillment
+  currency              String        @db.Char(3)
+  itemMinor             BigInt
+  shippingMinor         BigInt        @default(0)
+  shippingPayer         ShippingPayer @default(BUYER)
+  buyerServiceFeeMinor  BigInt        @default(0)
+  /// Alıcıdan tahsil edilen (ödeme sayfasında gösterilen) tutar
+  buyerTotalMinor       BigInt
+  sellerCommissionMinor BigInt
+  sellerShippingMinor   BigInt        @default(0)
+  /// Satıcı cüzdanına geçecek tutar
+  sellerNetMinor        BigInt
+  /// İyimser kilit: her geçişte artar
+  version               Int           @default(0)
+  paymentDeadline       DateTime
+  shipDeadline          DateTime?
+  autoRefundAt          DateTime?
+  approveDeadline       DateTime?
+  paidAt                DateTime?
+  shippedAt             DateTime?
+  deliveredAt           DateTime?
+  completedAt           DateTime?
+  cancelledAt           DateTime?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  events OrderEvent[]
+
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+  @@index([listingId, status])
+  @@index([status, paymentDeadline])
+  @@index([status, shipDeadline])
+  @@index([status, approveDeadline])
+}
+
+/// Sipariş geçmişi ve denetim izi: kim, ne zaman, hangi IP'den, hangi geçiş.
+model OrderEvent {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  orderId   String       @db.Uuid
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  event     String       @db.VarChar(40)
+  from      OrderStatus?
+  to        OrderStatus
+  actor     OrderActor
+  actorId   String?      @db.Uuid
+  ip        String?      @db.VarChar(64)
+  userAgent String?      @db.VarChar(400)
+  metadata  Json         @default("{}")
+  createdAt DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+enum LedgerAccountType {
+  /// Ödeme kuruluşundan gelen tahsilat (alıcı ödemesi)
+  BUYER_PAYMENTS
+  /// Kuruluşta bloke bekleyen tutar
+  ESCROW
+  /// Satıcının çekilebilir bakiyesi (kullanıcı başına)
+  SELLER_AVAILABLE
+  /// Satıcıya yapılan aktarımlar (IBAN'a çekim)
+  SELLER_PAYOUTS
+  PLATFORM_COMMISSION
+  SHIPPING
+  REFUNDS
+}
+
+/// Defter hesabı. Bakiye saklanmaz: kayıtların toplamıdır (ADR-0030).
+model LedgerAccount {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  /// Benzersiz kod: `escrow`, `seller_available:<userId>` gibi
+  code      String            @unique @db.VarChar(80)
+  type      LedgerAccountType
+  currency  String            @db.Char(3)
+  userId    String?           @db.Uuid
+  createdAt DateTime          @default(now())
+
+  postings Posting[]
+
+  @@index([type, userId])
+}
+
+/// Defter kaydı: borç ve alacakların toplamı sıfır (veritabanı tetikleyicisiyle de denetlenir).
+/// Değiştirilemez: güncelleme ve silme tetikleyiciyle reddedilir.
+model JournalEntry {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  kind           String   @db.VarChar(40)
+  /// Aynı iş iki kez yazılmaz (ör. `order:<id>:paid`)
+  idempotencyKey String   @unique @db.VarChar(120)
+  orderId        String?  @db.Uuid
+  createdAt      DateTime @default(now())
+
+  postings Posting[]
+
+  @@index([orderId])
+}
+
+/// Kayıt satırı: artı borç (debit), eksi alacak (credit), alt birim.
+model Posting {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  entryId     String        @db.Uuid
+  entry       JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  accountId   String        @db.Uuid
+  account     LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  amountMinor BigInt
+  currency    String        @db.Char(3)
+
+  @@index([accountId])
+  @@index([entryId])
+}
+
+/// İstemci isteklerinin ve sağlayıcı bildirimlerinin tekrar koruması (`Idempotency-Key`, webhook kimliği).
+model IdempotencyKey {
+  scope       String   @db.VarChar(60)
+  key         String   @db.VarChar(120)
+  /// İsteğin özeti: aynı anahtar başka gövdeyle gelirse reddedilir
+  requestHash String   @db.VarChar(64)
+  response    Json?
+  createdAt   DateTime @default(now())
+
+  @@id([scope, key])
+  @@index([createdAt])
 }

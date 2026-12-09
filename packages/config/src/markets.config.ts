@@ -57,7 +57,26 @@ export const MARKETS_CONFIG = {
       maxSavedSearches: 50,
     },
     // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
-    payments: { enabled: false },
+    payments: {
+      enabled: false,
+      provider: 'iyzico',
+      // Proje sahibinin kararı (09.12.2026): satıcıdan %5, alıcıdan ek ücret yok.
+      fees: {
+        sellerCommissionBps: 500,
+        sellerCommissionMinMinor: 500,
+        sellerCommissionMaxMinor: null,
+        buyerServiceFeeBps: 0,
+        buyerServiceFeeFixedMinor: 0,
+      },
+      categoryFees: {},
+      timers: {
+        paymentMinutes: 30,
+        shipBusinessDays: 2,
+        shipGraceHours: 24,
+        autoRefundDays: 2,
+        approveHours: { physical: 72, digital: 24 },
+      },
+    },
     messaging: {
       minKycLevel: 1,
       newConversationsPerHour: 30,
@@ -151,7 +170,26 @@ export const MARKETS_CONFIG = {
       maxSavedSearches: 50,
     },
     // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
-    payments: { enabled: false },
+    payments: {
+      enabled: false,
+      provider: 'stripeConnect',
+      // Proje sahibinin kararı (09.12.2026): satıcıdan %5, alıcıdan ek ücret yok.
+      fees: {
+        sellerCommissionBps: 500,
+        sellerCommissionMinMinor: 50,
+        sellerCommissionMaxMinor: null,
+        buyerServiceFeeBps: 0,
+        buyerServiceFeeFixedMinor: 0,
+      },
+      categoryFees: {},
+      timers: {
+        paymentMinutes: 30,
+        shipBusinessDays: 2,
+        shipGraceHours: 24,
+        autoRefundDays: 2,
+        approveHours: { physical: 72, digital: 24 },
+      },
+    },
     messaging: {
       minKycLevel: 1,
       newConversationsPerHour: 30,

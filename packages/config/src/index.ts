@@ -1,7 +1,12 @@
 export * from './markets.js';
 export * from './paths.config.js';
+export * from './fees.js';
 export {
   MESSAGE_WARNINGS,
+  PAYMENT_PROVIDERS,
+  type FeeRule,
+  type PaymentProviderName,
+  type PaymentsConfig,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CHANNELS,
   NOTIFICATION_TYPES,

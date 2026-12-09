@@ -1,0 +1,182 @@
+import type { PaymentsConfig } from '@argus/config';
+import type {
+  Fulfillment,
+  Order,
+  OrderActor,
+  OrderStatus,
+  Prisma,
+} from '../generated/prisma/client.js';
+import { account, type LedgerLine } from '../ledger/ledger.js';
+import { addBusinessDays, addDays, addHours } from './deadlines.js';
+
+export const ORDER_EVENTS = [
+  'paid',
+  'paymentExpired',
+  'shipped',
+  'delivered',
+  'approved',
+  'autoApproved',
+  'handedOver',
+  'cancelledBySeller',
+  'cancelledByBuyer',
+  'autoRefunded',
+  'issueReported',
+] as const;
+export type OrderEvent = (typeof ORDER_EVENTS)[number];
+
+export type GuardError = 'payment.errors.notYet' | 'payment.errors.tooLate';
+
+export interface MachineContext {
+  readonly now: Date;
+  readonly payments: PaymentsConfig;
+  readonly timeZone: string;
+}
+
+interface Rule {
+  readonly from: readonly OrderStatus[];
+  readonly to: OrderStatus;
+  readonly actors: readonly OrderActor[];
+  readonly fulfillments?: readonly Fulfillment[];
+  /** Zaman koşulu; uymazsa hata anahtarı. */
+  readonly guard?: (order: Order, now: Date) => GuardError | null;
+  /** Durumla birlikte yazılan alanlar (zaman damgaları, süreler). */
+  readonly effects?: (order: Order, context: MachineContext) => Prisma.OrderUpdateManyMutationInput;
+  /** Defter kaydı (para hareketi olan geçişler). */
+  readonly ledger?: (order: Order) => readonly LedgerLine[];
+}
+
+const SHIPPED_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'CASH_ON_DELIVERY'];
+
+const due = (deadline: Date | null, now: Date): GuardError | null =>
+  deadline && now >= deadline ? null : 'payment.errors.notYet';
+
+/** Alıcı ödemesi kuruluşta bloke: tahsilat hesabından emanete. */
+const holdLines = (o: Order): LedgerLine[] => [
+  { account: account.buyerPayments, amountMinor: -o.buyerTotalMinor },
+  { account: account.escrow, amountMinor: o.buyerTotalMinor },
+];
+
+/** Tamamlanma: emanetten satıcı bakiyesine, komisyona ve kargoya. */
+const releaseLines = (o: Order): LedgerLine[] => [
+  { account: account.escrow, amountMinor: -o.buyerTotalMinor },
+  { account: account.sellerAvailable(o.sellerId), amountMinor: o.sellerNetMinor },
+  { account: account.commission, amountMinor: o.sellerCommissionMinor + o.buyerServiceFeeMinor },
+  { account: account.shipping, amountMinor: o.shippingMinor },
+];
+
+/** İade: emanetten alıcıya (kuruluş kartına iade eder). */
+const refundLines = (o: Order): LedgerLine[] => [
+  { account: account.escrow, amountMinor: -o.buyerTotalMinor },
+  { account: account.refunds, amountMinor: o.buyerTotalMinor },
+];
+
+const completed = (_o: Order, c: MachineContext) => ({ completedAt: c.now });
+const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
+
+/**
+ * Sipariş durum makinesi (ADR-0030). Tabloda olmayan geçiş reddedilir. İade ve uyuşmazlığın
+ * ayrıntılı akışı Faz 7'de; burada yalnızca giriş geçişi (`issueReported`) var.
+ */
+export const ORDER_RULES: Record<OrderEvent, Rule> = {
+  paid: {
+    from: ['PENDING_PAYMENT'],
+    to: 'PAID',
+    actors: ['PROVIDER', 'SYSTEM'],
+    effects: (o, { now, payments, timeZone }) => {
+      if (!SHIPPED_FULFILLMENTS.includes(o.fulfillment)) return { paidAt: now };
+      const { shipBusinessDays, shipGraceHours, autoRefundDays } = payments.timers;
+      const shipDeadline = addHours(
+        addBusinessDays(now, shipBusinessDays, timeZone),
+        shipGraceHours,
+      );
+      return { paidAt: now, shipDeadline, autoRefundAt: addDays(shipDeadline, autoRefundDays) };
+    },
+    ledger: holdLines,
+  },
+  paymentExpired: {
+    from: ['PENDING_PAYMENT'],
+    to: 'CANCELLED',
+    actors: ['SYSTEM'],
+    guard: (o, now) => due(o.paymentDeadline, now),
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+  },
+  shipped: {
+    from: ['PAID'],
+    to: 'SHIPPED',
+    actors: ['SELLER', 'SYSTEM'],
+    fulfillments: SHIPPED_FULFILLMENTS,
+    effects: (_o, { now }) => ({ shippedAt: now }),
+  },
+  delivered: {
+    from: ['SHIPPED'],
+    to: 'DELIVERED',
+    actors: ['PROVIDER', 'SYSTEM', 'STAFF'],
+    effects: (o, { now, payments }) => ({
+      deliveredAt: now,
+      approveDeadline: addHours(
+        now,
+        o.fulfillment === 'DIGITAL'
+          ? payments.timers.approveHours.digital
+          : payments.timers.approveHours.physical,
+      ),
+    }),
+  },
+  approved: {
+    from: ['DELIVERED'],
+    to: 'COMPLETED',
+    actors: ['BUYER'],
+    effects: completed,
+    ledger: releaseLines,
+  },
+  autoApproved: {
+    from: ['DELIVERED'],
+    to: 'COMPLETED',
+    actors: ['SYSTEM'],
+    guard: (o, now) => due(o.approveDeadline, now),
+    effects: completed,
+    ledger: releaseLines,
+  },
+  handedOver: {
+    from: ['PAID'],
+    to: 'COMPLETED',
+    actors: ['BUYER'],
+    fulfillments: ['PICKUP'],
+    effects: completed,
+    ledger: releaseLines,
+  },
+  cancelledBySeller: {
+    from: ['PAID'],
+    to: 'REFUNDED',
+    actors: ['SELLER'],
+    effects: refunded,
+    ledger: refundLines,
+  },
+  cancelledByBuyer: {
+    from: ['PAID'],
+    to: 'REFUNDED',
+    actors: ['BUYER'],
+    // Kargolu siparişte alıcı ancak kargolama süresi aşılınca iptal eder; elden teslimde her zaman.
+    guard: (o, now) => (o.fulfillment === 'PICKUP' ? null : due(o.shipDeadline, now)),
+    effects: refunded,
+    ledger: refundLines,
+  },
+  autoRefunded: {
+    from: ['PAID'],
+    to: 'REFUNDED',
+    actors: ['SYSTEM'],
+    guard: (o, now) => due(o.autoRefundAt, now),
+    effects: refunded,
+    ledger: refundLines,
+  },
+  issueReported: {
+    from: ['DELIVERED'],
+    to: 'REFUND_REQUESTED',
+    actors: ['BUYER'],
+    guard: (o, now) =>
+      o.approveDeadline && now >= o.approveDeadline ? 'payment.errors.tooLate' : null,
+  },
+};
+
+export function isOrderEvent(value: string): value is OrderEvent {
+  return (ORDER_EVENTS as readonly string[]).includes(value);
+}
