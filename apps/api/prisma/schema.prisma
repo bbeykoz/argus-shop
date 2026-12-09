@@ -1156,6 +1156,12 @@ model Order {
   handoverAttempts      Int           @default(0)
   /// Kapıda ödemede alıcı teslim almadı (ret sınırı)
   codRefusedAt          DateTime?
+  /// Adet: dijital kodlarda 1..market sınırı; diğer siparişlerde 1 (Faz 6b)
+  quantity              Int           @default(1)
+  /// Dijital siparişin teslim türü (ilanın `deliveryType` alanından, sipariş anında)
+  digitalDelivery       DigitalDelivery?
+  /// Alıcı kodları ilk kez gördü (satıcıya da gösterilir; her gösterim `DigitalCodeView`)
+  codesViewedAt         DateTime?
   /// İyimser kilit: her geçişte artar
   version               Int           @default(0)
   paymentDeadline       DateTime
@@ -1553,6 +1559,25 @@ model DigitalCode {
   @@index([listingId, status, createdAt])
   @@index([orderId])
   @@index([sellerId, status])
+}
+
+/// Dijital siparişin teslim türü (Faz 6): anında kod, satıcının elle teslimi, hesap devri.
+enum DigitalDelivery {
+  INSTANT
+  MANUAL
+  ACCOUNT
+}
+
+/// Alıcının teslim edilen kodları her görüntülemesi (uyuşmazlıkta kanıt): zaman, IP, cihaz.
+model DigitalCodeView {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  orderId   String   @db.Uuid
+  userId    String   @db.Uuid
+  ip        String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(400)
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 /// Toplu kod yüklemesi (denetim kaydı): kaç satır eklendi, kaçı tekrar, kaçı geçersizdi.

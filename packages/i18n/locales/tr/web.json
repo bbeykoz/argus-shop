@@ -967,7 +967,8 @@
       "codRefused": "Alıcı teslim almadı",
       "codCancelledBySeller": "Satıcı iptal etti",
       "codCancelledByBuyer": "Alıcı iptal etti",
-      "codExpired": "Süre doldu, iptal edildi"
+      "codExpired": "Süre doldu, iptal edildi",
+      "digitalDelivered": "Kodlar teslim edildi"
     },
     "dev": {
       "title": "Test ödemesi",

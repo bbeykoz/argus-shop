@@ -19,6 +19,8 @@ export type EmailTemplate =
   | 'offerAccepted'
   | 'offerRejected'
   | 'orderPaid'
+  | 'digitalSold'
+  | 'digitalCodesReady'
   | 'orderCodPlaced'
   | 'orderShipped'
   | 'orderDelivered'
@@ -57,6 +59,8 @@ const PARTS: Record<EmailTemplate, Parts> = {
   offerAccepted: { warning: false, ignore: false, note: true },
   offerRejected: { warning: false, ignore: false, note: true },
   orderPaid: { warning: false, ignore: false, note: true },
+  digitalSold: { warning: false, ignore: false, note: true },
+  digitalCodesReady: { warning: false, ignore: false, note: true },
   orderCodPlaced: { warning: false, ignore: false, note: true },
   orderShipped: { warning: false, ignore: false, note: true },
   orderDelivered: { warning: false, ignore: false, note: true },

@@ -13,6 +13,7 @@ export {
   type FeeRule,
   type PaymentProviderName,
   type PaymentsConfig,
+  type DigitalConfig,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CHANNELS,
   NOTIFICATION_TYPES,

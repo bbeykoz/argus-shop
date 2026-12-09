@@ -130,6 +130,8 @@ export const NOTIFICATION_TYPES = {
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
+  digitalSold: 'orders',
+  digitalCodesReady: 'orders',
   orderCodPlaced: 'orders',
   orderShipped: 'orders',
   orderDelivered: 'orders',
@@ -300,7 +302,24 @@ export const digitalSchema = z.object({
   maxCodesPerUpload: z.number().int().min(1).max(10_000),
   /** Bir siparişte en çok adet (anında teslimli kodlar). */
   maxQuantityPerOrder: z.number().int().min(1).max(100),
+  /**
+   * Ödemeden sonra satıcının teslim süresi (dakika). Anında teslimde kodlar hemen atanır; bu
+   * süre yalnızca atama gecikirse alıcının iptal hakkını başlatır.
+   */
+  deliveryMinutes: z
+    .number()
+    .int()
+    .min(5)
+    .max(24 * 60),
+  /** Teslim edilmeyen dijital siparişin otomatik iadesi (ödemeden saat). */
+  autoRefundHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 14),
 });
+
+export type DigitalConfig = z.infer<typeof digitalSchema>;
 
 export const marketConfigSchema = z
   .object({

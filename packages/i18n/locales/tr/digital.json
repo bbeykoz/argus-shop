@@ -5,6 +5,8 @@
     "tooManyLines": "Bir yüklemede en çok {max, number} satır olabilir.",
     "empty": "Yüklenecek geçerli kod bulunamadı.",
     "codeNotFound": "Kod bulunamadı.",
-    "codeNotAvailable": "Satılmış veya bir siparişe ayrılmış kod silinemez."
+    "codeNotAvailable": "Satılmış veya bir siparişe ayrılmış kod silinemez.",
+    "outOfStock": "Bu ilanda yeterli stok yok. Daha az adet deneyin veya daha sonra tekrar bakın.",
+    "notDelivered": "Kodlar henüz teslim edilmedi."
   }
 }

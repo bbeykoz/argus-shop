@@ -152,7 +152,13 @@ export const MARKETS_CONFIG = {
       retentionDays: 90,
     },
     // Proje sahibinin kararı (09.12.2026): siparişte 1–10 adet.
-    digital: { maxCodesPerUpload: 1000, maxQuantityPerOrder: 10 },
+    // Proje sahibinin kararı (09.12.2026): teslim 1 saat, teslim edilmezse 24 saatte iade.
+    digital: {
+      maxCodesPerUpload: 1000,
+      maxQuantityPerOrder: 10,
+      deliveryMinutes: 60,
+      autoRefundHours: 24,
+    },
   },
   BG: {
     code: 'BG',
@@ -299,6 +305,12 @@ export const MARKETS_CONFIG = {
       retentionDays: 90,
     },
     // Proje sahibinin kararı (09.12.2026): siparişte 1–10 adet.
-    digital: { maxCodesPerUpload: 1000, maxQuantityPerOrder: 10 },
+    // Proje sahibinin kararı (09.12.2026): teslim 1 saat, teslim edilmezse 24 saatte iade.
+    digital: {
+      maxCodesPerUpload: 1000,
+      maxQuantityPerOrder: 10,
+      deliveryMinutes: 60,
+      autoRefundHours: 24,
+    },
   },
 } as const satisfies Record<string, MarketConfigInput>;

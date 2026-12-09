@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -12,6 +13,7 @@ import {
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators.js';
+import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { DigitalCodesService } from './digital-codes.service.js';
@@ -51,5 +53,17 @@ export class DigitalCodesController {
   @Delete(':codeId')
   remove(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('codeId') codeId: string) {
     return this.codes.remove(user, id, codeId);
+  }
+}
+
+/** Alıcının teslim edilmiş kodları (Faz 6b, ADR-0038): her gösterim kaydedilir. */
+@Controller('v1/orders/:id/codes')
+export class OrderCodesController {
+  constructor(private readonly codes: DigitalCodesService) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  reveal(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    return this.codes.reveal(user, id, meta);
   }
 }

@@ -1,4 +1,4 @@
-import type { PaymentsConfig } from '@argus/config';
+import type { DigitalConfig, PaymentsConfig } from '@argus/config';
 import type {
   Fulfillment,
   Order,
@@ -7,13 +7,14 @@ import type {
   Prisma,
 } from '../generated/prisma/client.js';
 import { account, type LedgerLine } from '../ledger/ledger.js';
-import { addBusinessDays, addDays, addHours } from './deadlines.js';
+import { addBusinessDays, addDays, addHours, addMinutes } from './deadlines.js';
 
 export const ORDER_EVENTS = [
   'paid',
   'paymentExpired',
   'shipped',
   'delivered',
+  'digitalDelivered',
   'approved',
   'autoApproved',
   'handedOver',
@@ -34,6 +35,7 @@ export type GuardError = 'payment.errors.notYet' | 'payment.errors.tooLate';
 export interface MachineContext {
   readonly now: Date;
   readonly payments: PaymentsConfig;
+  readonly digital: DigitalConfig;
   readonly timeZone: string;
 }
 
@@ -55,6 +57,13 @@ interface Rule {
    * süresi doldu).
    */
   readonly listing?: 'sold' | 'release';
+  /**
+   * Siparişe ayrılmış dijital kodların sonu (ADR-0038): `sell` alıcıya teslim (satıldı),
+   * `release` stoka geri döner.
+   */
+  readonly codes?: 'sell' | 'release';
+  /** Geçiş kaydedildikten sonra sistemin hemen uygulayacağı olay (ör. anında kod teslimi). */
+  readonly next?: (order: Order) => OrderEvent | null;
 }
 
 const SHIPPED_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'CASH_ON_DELIVERY'];
@@ -101,6 +110,15 @@ export const codLines = (o: Order): LedgerLine[] => {
 };
 
 const completed = (_o: Order, c: MachineContext) => ({ completedAt: c.now });
+const deliveredAt = (o: Order, { now, payments }: MachineContext) => ({
+  deliveredAt: now,
+  approveDeadline: addHours(
+    now,
+    o.fulfillment === 'DIGITAL'
+      ? payments.timers.approveHours.digital
+      : payments.timers.approveHours.physical,
+  ),
+});
 const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
 
 /**
@@ -112,7 +130,15 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     from: ['PENDING_PAYMENT'],
     to: 'PAID',
     actors: ['PROVIDER', 'SYSTEM'],
-    effects: (o, { now, payments, timeZone }) => {
+    effects: (o, { now, payments, digital, timeZone }) => {
+      // Dijitalde teslim süresi dakikayla; aşılırsa alıcı iptal eder, sonra otomatik iade.
+      if (o.fulfillment === 'DIGITAL') {
+        return {
+          paidAt: now,
+          shipDeadline: addMinutes(now, digital.deliveryMinutes),
+          autoRefundAt: addHours(now, digital.autoRefundHours),
+        };
+      }
       if (o.fulfillment === 'PICKUP') {
         return { paidAt: now, autoRefundAt: addDays(now, payments.timers.pickupRefundDays) };
       }
@@ -125,6 +151,9 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
       return { paidAt: now, shipDeadline, autoRefundAt: addDays(shipDeadline, autoRefundDays) };
     },
     ledger: holdLines,
+    // Anında teslimli kodlar ödeme kaydedilir kaydedilmez alıcıya geçer (< 5 sn).
+    next: (o) =>
+      o.fulfillment === 'DIGITAL' && o.digitalDelivery === 'INSTANT' ? 'digitalDelivered' : null,
   },
   paymentExpired: {
     from: ['PENDING_PAYMENT'],
@@ -133,6 +162,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     guard: (o, now) => due(o.paymentDeadline, now),
     effects: (_o, { now }) => ({ cancelledAt: now }),
     listing: 'release',
+    codes: 'release',
   },
   shipped: {
     from: ['PAID', 'AWAITING_SHIPMENT'],
@@ -145,17 +175,17 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     from: ['SHIPPED'],
     to: 'DELIVERED',
     actors: ['PROVIDER', 'SYSTEM', 'STAFF'],
-    // Kapıda ödemede teslim = tahsilat (`codCollected`).
-    fulfillments: ['SHIPPING', 'DIGITAL'],
-    effects: (o, { now, payments }) => ({
-      deliveredAt: now,
-      approveDeadline: addHours(
-        now,
-        o.fulfillment === 'DIGITAL'
-          ? payments.timers.approveHours.digital
-          : payments.timers.approveHours.physical,
-      ),
-    }),
+    // Kapıda ödemede teslim = tahsilat (`codCollected`); dijitalde `digitalDelivered`.
+    fulfillments: ['SHIPPING'],
+    effects: deliveredAt,
+  },
+  digitalDelivered: {
+    from: ['PAID'],
+    to: 'DELIVERED',
+    actors: ['SYSTEM'],
+    fulfillments: ['DIGITAL'],
+    effects: deliveredAt,
+    codes: 'sell',
   },
   approved: {
     from: ['DELIVERED'],
@@ -194,6 +224,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: refundLines,
     command: 'REFUND',
     listing: 'release',
+    codes: 'release',
   },
   cancelledByBuyer: {
     from: ['PAID'],
@@ -205,6 +236,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: refundLines,
     command: 'REFUND',
     listing: 'release',
+    codes: 'release',
   },
   autoRefunded: {
     from: ['PAID'],
@@ -215,6 +247,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: refundLines,
     command: 'REFUND',
     listing: 'release',
+    codes: 'release',
   },
   issueReported: {
     from: ['DELIVERED'],

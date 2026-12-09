@@ -40,6 +40,10 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   if (order.status === 'PAID' && order.fulfillment === 'PICKUP') {
     actions.push(role === 'seller' ? 'handoverCode' : 'handover');
   }
+  // Teslim edilmiş kodlar alıcıya her zaman açık (ADR-0038).
+  if (role === 'buyer' && order.fulfillment === 'DIGITAL' && order.deliveredAt) {
+    actions.push('codes');
+  }
   for (const event of ORDER_EVENTS) {
     if (!USER_EVENTS.includes(event)) continue;
     const rule = ORDER_RULES[event];
@@ -86,6 +90,10 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
     role,
     status: order.status,
     fulfillment: order.fulfillment,
+    quantity: order.quantity,
+    digital: order.digitalDelivery
+      ? { delivery: order.digitalDelivery, codesViewedAt: iso(order.codesViewedAt) }
+      : null,
     listing: { id: order.listingId, title: order.listingTitle },
     amounts: orderAmounts(order),
     deadlines: {

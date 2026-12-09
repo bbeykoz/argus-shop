@@ -780,3 +780,241 @@ describe('BG kapıda ödeme + kontrol', () => {
     });
   });
 });
+
+describe('anında teslimli dijital kodlar (Faz 6b)', () => {
+  const EPIN = id(11);
+  const digitalBody = (quantity: number) => ({ listingId: EPIN, fulfillment: 'DIGITAL', quantity });
+
+  /** 100,00 ₺'lik e-pin ilanı ve `stock` adet kod. */
+  async function digitalSetup(stock = 5) {
+    const t = await setup();
+    await t.db.category.create({
+      data: { id: id(31), key: 'digital.epin', listingType: 'DIGITAL' } as never,
+    });
+    await t.db.listing.create({
+      data: {
+        id: EPIN,
+        sellerId: SELLER,
+        categoryId: id(31),
+        status: 'ACTIVE',
+        title: 'Valorant 1000 VP',
+        description: 'Anında teslim Valorant 1000 VP kodu.',
+        originalLocale: 'tr',
+        priceMinor: 10_000n,
+        currency: 'TRY',
+        delivery: ['DIGITAL'],
+        attributes: { deliveryType: 'instant' },
+        safePayment: true,
+        expiresAt: new Date(Date.now() + 30 * DAY),
+      } as never,
+    });
+    for (let n = 1; n <= stock; n += 1) {
+      await t.db.digitalCode.create({
+        data: {
+          listingId: EPIN,
+          sellerId: SELLER,
+          codeEnc: `enc-${n}`,
+          codeHash: `hash-${n}`,
+          hint: `000${n}`,
+          uploadId: id(40),
+          createdAt: new Date(Date.now() - (stock - n) * 1000),
+        } as never,
+      });
+    }
+    const codes = (status?: string) =>
+      t.db.digitalCode.findMany({ where: status ? { status } : {}, orderBy: { createdAt: 'asc' } });
+    const buy = (quantity: number, key: string, who = BUYER) =>
+      t.create(key, digitalBody(quantity), who);
+    return {
+      ...t,
+      codes,
+      buy,
+      epin: () => t.db.listing.findUniqueOrThrow({ where: { id: EPIN } }),
+    };
+  }
+
+  it('teklif: adet × fiyat, kargo yok; adet sınırı ve stok', async () => {
+    const t = await digitalSetup(5);
+    const quote = await t.orders.quote(t.as(BUYER), digitalBody(3) as never);
+    expect(quote.amounts).toMatchObject({
+      item: { amountMinor: 30_000 },
+      shipping: { amountMinor: 0 },
+      buyerTotal: { amountMinor: 30_000 },
+    });
+    expect(quote).toMatchObject({
+      quantity: 3,
+      digital: { delivery: 'INSTANT', available: 5, maxQuantity: 5 },
+    });
+    await expect(t.orders.quote(t.as(BUYER), digitalBody(11) as never)).rejects.toMatchObject({
+      key: 'common.errors.validation',
+      details: { fields: [{ field: 'quantity', code: 'too_big' }] },
+    });
+    await expect(t.orders.quote(t.as(BUYER), digitalBody(6) as never)).rejects.toMatchObject({
+      key: 'digital.errors.outOfStock',
+    });
+    // Fiziksel üründe adet 1; dijital teslim yalnızca dijital ilanda.
+    await expect(
+      t.orders.quote(t.as(BUYER), {
+        listingId: LISTING,
+        fulfillment: 'PICKUP',
+        quantity: 2,
+      } as never),
+    ).rejects.toMatchObject({ key: 'common.errors.validation' });
+    await expect(
+      t.orders.quote(t.as(BUYER), { listingId: LISTING, fulfillment: 'DIGITAL' } as never),
+    ).rejects.toMatchObject({ key: 'payment.errors.fulfillmentUnavailable' });
+  });
+
+  it('elle teslimli dijital ilan bu adımda satın alınamaz', async () => {
+    const t = await digitalSetup(1);
+    await t.db.listing.update({
+      where: { id: EPIN },
+      data: { attributes: { deliveryType: 'manual' } },
+    });
+    await expect(t.buy(1, 'key-digital-01')).rejects.toMatchObject({
+      key: 'payment.errors.fulfillmentUnavailable',
+    });
+  });
+
+  it('sipariş kodları ayırır, ilan yayında kalır; stok yetmezse sipariş yok', async () => {
+    const t = await digitalSetup(5);
+    const first = await t.buy(2, 'key-digital-01');
+    expect(first.order).toMatchObject({
+      status: 'PENDING_PAYMENT',
+      fulfillment: 'DIGITAL',
+      quantity: 2,
+      digital: { delivery: 'INSTANT', codesViewedAt: null },
+    });
+    expect((await t.epin()).status).toBe('ACTIVE');
+    const firstId = t.uuid(first.order.id);
+    const reserved = await t.codes('RESERVED');
+    expect(reserved.map((c) => c.hint)).toEqual(['0001', '0002']);
+    expect(reserved.every((c) => c.orderId === firstId)).toBe(true);
+
+    // Aynı ilana başka alıcının eşzamanlı siparişi: kalan kodlardan.
+    const second = await t.buy(3, 'key-digital-02', OTHER);
+    expect(second.order.quantity).toBe(3);
+    await expect(t.buy(1, 'key-digital-03')).rejects.toMatchObject({
+      key: 'digital.errors.outOfStock',
+    });
+    expect(await t.db.order.count({})).toBe(2);
+  });
+
+  it('ödeme: kodlar hemen teslim, satıcıya "satıldı"; onayla tamamlanır', async () => {
+    const t = await digitalSetup(3);
+    const created = await t.buy(2, 'key-digital-01');
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+
+    const delivered = await t.order(orderId);
+    expect(delivered.status).toBe('DELIVERED');
+    expect(delivered.deliveredAt).not.toBeNull();
+    // Dijitalde onay süresi 24 saat.
+    expect(
+      (delivered.approveDeadline as Date).getTime() - (delivered.deliveredAt as Date).getTime(),
+    ).toBe(24 * 3_600_000);
+    expect((await t.codes('SOLD')).map((c) => c.hint)).toEqual(['0001', '0002']);
+    expect((await t.epin()).status).toBe('ACTIVE');
+    const events = await t.db.orderEvent.findMany({ where: { orderId } });
+    expect(events.map((e) => [e.event, e.actor])).toEqual([
+      ['paid', 'PROVIDER'],
+      ['digitalDelivered', 'SYSTEM'],
+    ]);
+    // Ödeme anında satıcıya "kargola" bildirimi gitmez.
+    expect(t.sent()).toEqual([
+      ['digitalCodesReady', BUYER],
+      ['digitalSold', SELLER],
+    ]);
+    expect(t.notifications.notifySafely.mock.calls[1]?.[1]).toEqual({
+      type: 'digitalSold',
+      data: {
+        orderId: created.order.id,
+        listingTitle: 'Valorant 1000 VP',
+        amount: { amountMinor: 19_000, currency: 'TRY' },
+        quantity: 2,
+      },
+    });
+    const detail = await t.orders.detail(t.as(BUYER), created.order.id);
+    expect(detail.actions).toEqual(['codes', 'approved', 'issueReported']);
+    const sellerView = await t.orders.detail(t.as(SELLER), created.order.id);
+    expect(sellerView.actions).toEqual([]);
+
+    const done = await t.orders.act(t.as(BUYER), created.order.id, 'approve', META);
+    expect(done.status).toBe('COMPLETED');
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(19_000n);
+  });
+
+  it('son kodlar satılınca ilan satıldı olur', async () => {
+    const t = await digitalSetup(2);
+    const created = await t.buy(2, 'key-digital-01');
+    await t.pay(t.uuid(created.order.id));
+    expect(await t.epin()).toMatchObject({ status: 'SOLD' });
+    expect(await t.db.listingEvent.findFirst({ where: { listingId: EPIN } })).toMatchObject({
+      fromStatus: 'ACTIVE',
+      toStatus: 'SOLD',
+      reason: `order:${t.uuid(created.order.id)}`,
+    });
+  });
+
+  it('ödenmeyen siparişin kodları stoka döner', async () => {
+    const t = await digitalSetup(2);
+    const created = await t.buy(2, 'key-digital-01');
+    const result = await t.timers.sweep('TR', new Date(Date.now() + 31 * 60_000));
+    expect(result.paymentExpired).toBe(1);
+    expect((await t.order(t.uuid(created.order.id))).status).toBe('CANCELLED');
+    const codes = await t.codes();
+    expect(codes.every((c) => c.status === 'AVAILABLE' && c.orderId === null)).toBe(true);
+    expect((await t.epin()).status).toBe('ACTIVE');
+  });
+
+  it('teslim gecikirse tarama yeniden dener; teslim süresi geçince alıcı iptal eder', async () => {
+    const t = await digitalSetup(4);
+    const created = await t.buy(1, 'key-digital-01');
+    const orderId = t.uuid(created.order.id);
+    // Ödeme kaydedildi ama zincir teslim yapılamadı (ör. süreç çöktü): sipariş PAID kaldı.
+    const paidAt = new Date();
+    await t.db.order.update({
+      where: { id: orderId },
+      data: {
+        status: 'PAID',
+        paidAt,
+        shipDeadline: new Date(paidAt.getTime() + 60 * 60_000),
+        autoRefundAt: new Date(paidAt.getTime() + DAY),
+      },
+    });
+    expect((await t.timers.sweep('TR', new Date(paidAt.getTime() + 30_000))).digitalDelivered).toBe(
+      0,
+    );
+    const swept = await t.timers.sweep('TR', new Date(paidAt.getTime() + 2 * 60_000));
+    expect(swept.digitalDelivered).toBe(1);
+    expect((await t.order(orderId)).status).toBe('DELIVERED');
+
+    // İkinci sipariş: teslim süresi (1 saat) dolmadan alıcı iptal edemez, sonra iptal + iade.
+    const other = await t.buy(2, 'key-digital-02');
+    const otherId = t.uuid(other.order.id);
+    await t.db.order.update({
+      where: { id: otherId },
+      data: {
+        status: 'PAID',
+        paidAt,
+        digitalDelivery: 'MANUAL',
+        shipDeadline: new Date(paidAt.getTime() + 60 * 60_000),
+        autoRefundAt: new Date(paidAt.getTime() + DAY),
+      },
+    });
+    await expect(
+      t.orders.act(t.as(BUYER), other.order.id, 'cancel', META, new Date(paidAt.getTime() + 1000)),
+    ).rejects.toMatchObject({ key: 'payment.errors.notYet' });
+    const cancelled = await t.orders.act(
+      t.as(BUYER),
+      other.order.id,
+      'cancel',
+      META,
+      new Date(paidAt.getTime() + 61 * 60_000),
+    );
+    expect(cancelled.status).toBe('REFUNDED');
+    const released = await t.db.digitalCode.findMany({ where: { orderId: otherId } });
+    expect(released).toHaveLength(0);
+    expect(await t.db.digitalCode.count({ where: { status: 'AVAILABLE' } })).toBe(3);
+  });
+});

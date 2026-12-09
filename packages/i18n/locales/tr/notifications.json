@@ -40,6 +40,14 @@
       "title": "Ürününüz satıldı",
       "body": "\"{listingTitle}\" Güvenli Öde ile satıldı. Kazancınız {amount}. Siparişi süresi içinde gönderin veya teslim edin."
     },
+    "digitalSold": {
+      "title": "Kodlarınız satıldı",
+      "body": "\"{listingTitle}\" için {quantity, plural, one {# kod} other {# kod}} alıcıya otomatik teslim edildi. Kazancınız {amount}; alıcı onaylayınca bakiyenize geçer."
+    },
+    "digitalCodesReady": {
+      "title": "Kodlarınız hazır",
+      "body": "\"{listingTitle}\" siparişinizin {quantity, plural, one {kodu} other {# kodu}} teslim edildi. Kodları sipariş sayfasında görün; sorun varsa onay süresi bitmeden bildirin."
+    },
     "orderCodPlaced": {
       "title": "Kapıda ödemeli sipariş",
       "body": "\"{listingTitle}\" için kapıda ödemeli sipariş açıldı. Gönderiyi süresi içinde kargoya verin."

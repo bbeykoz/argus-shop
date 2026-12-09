@@ -39,8 +39,12 @@ const REMINDERS: Record<
   },
 };
 
+/** Anında teslim ödemeyle birlikte denenir; bu kadar sonra hâlâ bekleyen tarama ile yeniden. */
+const INSTANT_RETRY_MS = 60_000;
+
 export interface SweepResult {
   readonly paymentExpired: number;
+  readonly digitalDelivered: number;
   readonly autoRefunded: number;
   readonly autoApproved: number;
   readonly codExpired: number;
@@ -74,6 +78,17 @@ export class OrderTimersService {
       'paymentExpired',
       now,
     );
+    const digitalDelivered = await this.due(
+      market,
+      {
+        status: 'PAID',
+        fulfillment: 'DIGITAL',
+        digitalDelivery: 'INSTANT',
+        paidAt: { lte: new Date(now.getTime() - INSTANT_RETRY_MS) },
+      },
+      'digitalDelivered',
+      now,
+    );
     const autoRefunded = await this.due(
       market,
       { status: 'PAID', autoRefundAt: { lte: now } },
@@ -101,6 +116,7 @@ export class OrderTimersService {
       .idempotencyKey.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - ttl) } } });
     return {
       paymentExpired,
+      digitalDelivered,
       autoRefunded,
       autoApproved,
       codExpired,

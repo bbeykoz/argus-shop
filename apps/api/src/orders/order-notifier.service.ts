@@ -15,16 +15,23 @@ interface Notice {
   readonly type: NotificationType;
   /** Alıcılar; `counterpart` işlemi yapmayan taraftır (sistem olayında iki taraf). */
   readonly to: readonly Party[] | 'counterpart';
+  /** Yalnızca bu siparişlerde (ör. anında teslimli dijitalde satıcı ödemeyle değil teslimle). */
+  readonly when?: (order: Order) => boolean;
 }
 
 /**
  * Hangi olayda kime hangi bildirim gider (Faz 5g, ADR-0036). Ödemenin süresinin dolması
  * bildirim üretmez: satıcı siparişi hiç görmemişti, alıcı ödeme sayfasından ayrıldı.
  */
-export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice>> = {
-  paid: { type: 'orderPaid', to: ['seller'] },
+export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[]>> = {
+  // Anında teslimli kodlarda satıcının yapacağı iş yok: teslimle birlikte "satıldı" alır.
+  paid: { type: 'orderPaid', to: ['seller'], when: (o) => o.digitalDelivery !== 'INSTANT' },
   shipped: { type: 'orderShipped', to: ['buyer'] },
   delivered: { type: 'orderDelivered', to: ['buyer'] },
+  digitalDelivered: [
+    { type: 'digitalCodesReady', to: ['buyer'] },
+    { type: 'digitalSold', to: ['seller'] },
+  ],
   approved: { type: 'orderCompleted', to: ['seller'] },
   autoApproved: { type: 'orderCompleted', to: ['seller'] },
   handedOver: { type: 'orderCompleted', to: ['seller'] },
@@ -39,10 +46,14 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice>> = {
   codExpired: { type: 'orderCancelled', to: 'counterpart' },
 };
 
-/** Olayın bildirim alıcıları (taraf listesi). */
-export function recipientsOf(event: OrderEvent, actor: OrderActor): Party[] {
+const noticesOf = (event: OrderEvent): readonly Notice[] => {
   const notice = ORDER_NOTICES[event];
   if (!notice) return [];
+  return Array.isArray(notice) ? notice : [notice as Notice];
+};
+
+/** Bildirimin alıcıları (taraf listesi); `counterpart` işlemi yapana göre çözülür. */
+export function recipientsOf(notice: Notice, actor: OrderActor): Party[] {
   if (notice.to !== 'counterpart') return [...notice.to];
   if (actor === 'BUYER') return ['seller'];
   if (actor === 'SELLER') return ['buyer'];
@@ -64,6 +75,7 @@ export function orderNotificationData(
       currency: order.currency as Currency,
     },
     ...(hours === undefined ? {} : { hours }),
+    ...(order.fulfillment === 'DIGITAL' ? { quantity: order.quantity } : {}),
   };
 }
 
@@ -76,10 +88,11 @@ export class OrderNotifier {
   constructor(private readonly notifications: NotificationsService) {}
 
   async transition(market: Market, order: Order, event: OrderEvent, actor: OrderActor) {
-    const notice = ORDER_NOTICES[event];
-    if (!notice) return;
-    for (const party of recipientsOf(event, actor)) {
-      await this.send(market, order, party, notice.type);
+    for (const notice of noticesOf(event)) {
+      if (notice.when && !notice.when(order)) continue;
+      for (const party of recipientsOf(notice, actor)) {
+        await this.send(market, order, party, notice.type);
+      }
     }
   }
 

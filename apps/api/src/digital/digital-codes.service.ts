@@ -1,24 +1,37 @@
 import { getMarketConfig } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
-import type { Market } from '@argus/types';
+import { decodeId, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
+import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import type { DigitalCodeStatus, ListingStatus } from '../generated/prisma/client.js';
-import { DatabaseRouter } from '../infra/database-router.js';
+import type { DigitalCodeStatus, Listing, ListingStatus } from '../generated/prisma/client.js';
+import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { DigitalCrypto } from './digital-crypto.service.js';
 import { codeHint, parseCodes } from './codes-parser.js';
 
 const PAGE = 50;
-/** Kod yüklenebilen ilan durumları (satılmış, süresi dolmuş veya reddedilmiş ilana değil). */
-const OPEN: readonly ListingStatus[] = ['DRAFT', 'PENDING_REVIEW', 'ACTIVE', 'PASSIVE', 'RESERVED'];
+type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
+/**
+ * Kod yüklenebilen ilan durumları (süresi dolmuş veya reddedilmiş ilana değil). Stoku biten
+ * ilan "satıldı" olur (ADR-0038); yeni kod yüklenince yeniden yayına girer.
+ */
+const OPEN: readonly ListingStatus[] = [
+  'DRAFT',
+  'PENDING_REVIEW',
+  'ACTIVE',
+  'PASSIVE',
+  'RESERVED',
+  'SOLD',
+];
 const STATUSES: readonly DigitalCodeStatus[] = ['AVAILABLE', 'RESERVED', 'SOLD'];
 
 const fail = (key: MessageKey, status = HttpStatus.CONFLICT, values?: Record<string, number>) =>
   new AppException(key, status, values ? { values } : {});
 const notFound = () => new AppException('listing.errors.notFound', HttpStatus.NOT_FOUND);
+const orderNotFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
 
 /** Satıcı listesindeki kod: düz metin asla dönmez. */
 export interface CodeView {
@@ -38,6 +51,13 @@ export interface UploadResult {
 }
 
 export type StockSummary = Readonly<Record<'available' | 'reserved' | 'sold', number>>;
+
+/** Alıcıya gösterilen teslim edilmiş kodlar. */
+export interface RevealedCodes {
+  readonly codes: readonly { readonly code: string; readonly hint: string }[];
+  /** İlk gösterim (satıcı da görür); bu istek ilkse şimdiki zaman. */
+  readonly firstViewedAt: string;
+}
 
 /** Anında teslimli dijital ilan: dijital kategori ve "anında otomatik teslim" özelliği. */
 export const isInstantDigital = (listingType: string, attributes: unknown) =>
@@ -97,6 +117,7 @@ export class DigitalCodesService {
         where: { id: upload.id },
         data: { added: count, duplicates: parsed.repeated + parsed.codes.length - count },
       });
+      if (count > 0 && listing.status === 'SOLD') await this.restock(tx, listing, auth.userId);
       return count;
     });
     return {
@@ -150,6 +171,53 @@ export class DigitalCodesService {
     return this.stock(auth.market, listing.id);
   }
 
+  /**
+   * Teslim edilmiş kodları alıcıya gösterir (Faz 6b, ADR-0038). Kodlar her zaman görülebilir;
+   * her gösterim zaman, IP ve cihazla kaydedilir (uyuşmazlıkta kanıt), ilk gösterim siparişe
+   * yazılır. Satıcı ve diğer kullanıcılar için sipariş "bulunamadı".
+   */
+  async reveal(
+    auth: AuthUser,
+    publicId: string,
+    meta: RequestMeta,
+    now = new Date(),
+  ): Promise<RevealedCodes> {
+    const market = auth.market;
+    const decoded = decodeId(publicId);
+    if (!decoded || decoded.market !== market) throw orderNotFound();
+    const db = this.databases.db(market);
+    const order = await db.order.findUnique({ where: { id: decoded.uuid } });
+    if (order?.buyerId !== auth.userId) throw orderNotFound();
+    if (order.fulfillment !== 'DIGITAL' || !order.deliveredAt) {
+      throw fail('digital.errors.notDelivered');
+    }
+    const rows = await db.digitalCode.findMany({
+      where: { orderId: order.id, status: 'SOLD' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    await db.$transaction(async (tx) => {
+      await tx.digitalCodeView.create({
+        data: {
+          orderId: order.id,
+          userId: auth.userId,
+          ip: meta.ip,
+          userAgent: meta.userAgent ?? null,
+        },
+      });
+      await tx.order.updateMany({
+        where: { id: order.id, codesViewedAt: null },
+        data: { codesViewedAt: now },
+      });
+    });
+    return {
+      codes: rows.map((c) => ({
+        code: this.crypto.decrypt(market, `code:${c.listingId}`, c.codeEnc),
+        hint: c.hint,
+      })),
+      firstViewedAt: (order.codesViewedAt ?? now).toISOString(),
+    };
+  }
+
   async stock(market: Market, listingId: string): Promise<StockSummary> {
     const groups = await this.databases.db(market).digitalCode.groupBy({
       by: ['status'],
@@ -159,6 +227,23 @@ export class DigitalCodesService {
     const count = (status: DigitalCodeStatus) =>
       groups.find((g) => g.status === status)?._count._all ?? 0;
     return { available: count('AVAILABLE'), reserved: count('RESERVED'), sold: count('SOLD') };
+  }
+
+  /**
+   * Stoku bittiği için satılmış ilan yeni kodla yeniden yayına girer; yayın süresi geçtiyse
+   * süresi dolmuş olur (satıcı yeniler).
+   */
+  private async restock(tx: Tx, listing: Listing, actorId: string) {
+    const now = new Date();
+    const to: ListingStatus = listing.expiresAt && listing.expiresAt > now ? 'ACTIVE' : 'EXPIRED';
+    const { count } = await tx.listing.updateMany({
+      where: { id: listing.id, status: 'SOLD' },
+      data: { status: to, soldAt: null },
+    });
+    if (count === 0) return;
+    await tx.listingEvent.create({
+      data: { listingId: listing.id, fromStatus: 'SOLD', toStatus: to, actorId, reason: 'restock' },
+    });
   }
 
   /** Satıcının anında teslimli dijital ilanı; başkasınınki "bulunamadı". */
