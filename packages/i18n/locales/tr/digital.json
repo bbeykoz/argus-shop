@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "notInstant": "Kod yalnızca anında otomatik teslimli dijital ilanlara yüklenebilir.",
+    "listingClosed": "Bu ilan bu durumdayken kod yüklenemez.",
+    "tooManyLines": "Bir yüklemede en çok {max, number} satır olabilir.",
+    "empty": "Yüklenecek geçerli kod bulunamadı.",
+    "codeNotFound": "Kod bulunamadı.",
+    "codeNotAvailable": "Satılmış veya bir siparişe ayrılmış kod silinemez."
+  }
+}

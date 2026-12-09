@@ -86,6 +86,14 @@ export const envSchema = z
     PII_ENC_KEY_BG: key32,
     PII_HMAC_KEY_TR: key32,
     PII_HMAC_KEY_BG: key32,
+    /**
+     * Dijital kod ve hesap bilgisi şifreleme (Faz 6, ADR-0037), market başına. Kişisel veri
+     * anahtarından ayrıdır. Anahtar döndürmede eski anahtar `_PREVIOUS` ile bir süre okunur.
+     */
+    DIGITAL_ENC_KEY_TR: key32,
+    DIGITAL_ENC_KEY_BG: key32,
+    DIGITAL_ENC_KEY_PREVIOUS_TR: key32.optional(),
+    DIGITAL_ENC_KEY_PREVIOUS_BG: key32.optional(),
 
     JWT_ACCESS_SECRET: z.string().min(32),
     JWT_ISSUER: z.string().min(1).default('argus-api'),
@@ -273,6 +281,7 @@ export const envSchema = z
     const keys = MARKETS.flatMap((m) => [
       [`PII_ENC_KEY_${m}`, env[`PII_ENC_KEY_${m}`]] as const,
       [`PII_HMAC_KEY_${m}`, env[`PII_HMAC_KEY_${m}`]] as const,
+      [`DIGITAL_ENC_KEY_${m}`, env[`DIGITAL_ENC_KEY_${m}`]] as const,
     ]);
     const seen = new Set<string>();
     for (const [name, key] of keys) {
@@ -296,6 +305,8 @@ type PerMarketKey =
   | 'APP_BASE_URL'
   | 'PII_ENC_KEY'
   | 'PII_HMAC_KEY'
+  | 'DIGITAL_ENC_KEY'
+  | 'DIGITAL_ENC_KEY_PREVIOUS'
   | 'IDENTITY_PROVIDER'
   | 'PAYMENT_PROVIDER'
   | 'PAYMENT_WEBHOOK_SECRET'

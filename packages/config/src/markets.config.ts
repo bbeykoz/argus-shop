@@ -151,6 +151,8 @@ export const MARKETS_CONFIG = {
       quietHours: { start: '22:00', end: '08:00' },
       retentionDays: 90,
     },
+    // Proje sahibinin kararı (09.12.2026): siparişte 1–10 adet.
+    digital: { maxCodesPerUpload: 1000, maxQuantityPerOrder: 10 },
   },
   BG: {
     code: 'BG',
@@ -296,5 +298,7 @@ export const MARKETS_CONFIG = {
       quietHours: { start: '22:00', end: '08:00' },
       retentionDays: 90,
     },
+    // Proje sahibinin kararı (09.12.2026): siparişte 1–10 adet.
+    digital: { maxCodesPerUpload: 1000, maxQuantityPerOrder: 10 },
   },
 } as const satisfies Record<string, MarketConfigInput>;

@@ -13,6 +13,59 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 6 — Dijital ürün, e-pin ve oyun ticareti — devam ediyor
+
+Proje sahibinin kararları (09.12.2026):
+
+- Bir siparişte 1–10 adet (market ayarı). Kodlar adet kadar ayrılır, ilan stok bitene kadar
+  yayında kalır.
+- Teslim edilen kod alıcıya her zaman gösterilir; her gösterim zaman, IP ve cihazla loglanır.
+- Satıcının elle teslimi 1 saat. Süre aşılırsa alıcı iptal edebilir; 24 saat sonra otomatik
+  iade. Teslimden sonra alıcının onay süresi 24 saat.
+- Oyun hesabı satışı açık. Aracılık seçilebilir: aracısız %6, aracılı %10 komisyon. Aracılı
+  devirde destek görevlisi (yeni `SUPPORT` rolü) alıcı ve satıcıyla platform içi üçlü sipariş
+  sohbetinde devri yönetir. Hukuki risk proje sahibinde; market bazında oyun yasak listesi.
+- Komisyon oranları yönetim panelinden de değiştirilebilir: market, kategori ve aracılık modu
+  bazında; yapılandırma dosyası varsayılan.
+- Kur çevirisi yok: satıcı fiyatı kendi marketinin para biriminde girer. Kurumsal bayi API'si
+  Faz 8'de, teslim kanıtı videosu Faz 7'de.
+
+| Adım | Kapsam                                                                                     | Durum |
+| ---- | ------------------------------------------------------------------------------------------ | ----- |
+| 6a   | Kod deposu: şifreli kodlar, kör dizinle tekillik, CSV yükleme, stok                        | Tamam |
+| 6b   | Anında teslim: siparişte adet, ödemede kod atama (< 5 sn), kod gösterimi ve logu           |       |
+| 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      |       |
+| 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi |       |
+| 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         |       |
+| 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          |       |
+| 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+
+### 6a — yapılanlar (ADR-0037)
+
+- Tablolar `DigitalCode`, `DigitalCodeUpload` (`20261219090000_faz6a_digital_codes`).
+- `DigitalCrypto`: AES-256-GCM, market başına ayrı anahtar `DIGITAL_ENC_KEY_TR/BG`, bağlam ek
+  doğrulanmış veri (`code:<ilan>`, `account:<sipariş>`), anahtar kimliği ve `_PREVIOUS` ile
+  döndürme.
+- Kör dizinle markette tekillik (aynı kod başka ilana da yüklenemez).
+- Uçlar `GET/POST /v1/me/listings/:id/codes`, `DELETE /v1/me/listings/:id/codes/:codeId`:
+  satır başına kod veya CSV, en çok 1000 satır, düz metin asla dönmez, stok özeti.
+- Satılmamış kodlar taslak silinince ve hesap anonimleştirilince silinir.
+- Market ayarı `digital` (`maxCodesPerUpload`, `maxQuantityPerOrder`); yeni çeviri ad alanı
+  `digital` üç dilde.
+
+### 6a — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38/38). API birim 745 (yeni: ayrıştırıcı 4,
+  şifreleme 3, kod deposu 4).
+- API entegrasyon 115/115 (yeni `digital.int-spec.ts`: CSV yükleme, veritabanında düz metin yok,
+  iki satıcı arasında tekillik, yetki, telefonsuz kullanıcıya 403, elle teslimli ilana 409).
+- `docker compose up --build` sağlıklı (yeni anahtarlarla), E2E 20/20.
+
+### 6a — teknik borç
+
+- Anahtar döndürme sonrası yeniden şifreleme işi yok (`isStale` hazır).
+- Kod yükleme ve stok ekranı web'de 6g'de.
+
 ## Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi — tamamlandı (09.12.2026)
 
 Proje sahibinin kararları (09.12.2026):

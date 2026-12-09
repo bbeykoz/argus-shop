@@ -294,6 +294,14 @@ export type CashOnDeliveryConfig = z.infer<typeof cashOnDeliverySchema>;
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
 
+/** Dijital ürünler (Faz 6, ADR-0037). */
+export const digitalSchema = z.object({
+  /** Bir yüklemede en çok kod satırı. */
+  maxCodesPerUpload: z.number().int().min(1).max(10_000),
+  /** Bir siparişte en çok adet (anında teslimli kodlar). */
+  maxQuantityPerOrder: z.number().int().min(1).max(100),
+});
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -330,6 +338,7 @@ export const marketConfigSchema = z
     cashOnDelivery: cashOnDeliverySchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
+    digital: digitalSchema,
   })
   .refine(
     (c) =>

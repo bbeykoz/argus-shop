@@ -442,7 +442,12 @@ export class ListingsService {
     if (listing.status !== 'DRAFT') throw invalidTransition();
     const db = this.databases.db(auth.market);
     const photos = (await db.listingPhoto.findMany({ where: { listingId: id } })) as PhotoRow[];
-    const { count } = await db.listing.deleteMany({ where: { id, status: 'DRAFT' } });
+    const count = await db.$transaction(async (tx) => {
+      const deleted = await tx.listing.deleteMany({ where: { id, status: 'DRAFT' } });
+      // Taslağa yüklenmiş dijital kodlar (taslak hiç satılmadı).
+      if (deleted.count > 0) await tx.digitalCode.deleteMany({ where: { listingId: id } });
+      return deleted.count;
+    });
     if (count === 0) throw invalidTransition();
     await this.processor.removeFiles(photos.flatMap(photoFiles));
   }

@@ -1519,3 +1519,52 @@ model ReconciliationIssue {
   @@unique([runId, entity, reference])
   @@index([resolvedAt, createdAt])
 }
+
+// --- Faz 6a: dijital kod deposu (ADR-0037) ----------------------------------------------
+
+enum DigitalCodeStatus {
+  AVAILABLE
+  /// Ödeme bekleyen siparişe ayrıldı
+  RESERVED
+  /// Teslim edildi (alıcının siparişinde)
+  SOLD
+}
+
+/// Satıcının yüklediği e-pin / hediye kartı kodu. Kod şifreli saklanır; satıcıya ve alıcıya
+/// dışında kimseye gösterilmez. İlana yabancı anahtar yok: ilan silinse de satılmış kod alıcının
+/// siparişinde kalır (satılmamış kodlar silinir).
+model DigitalCode {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  listingId  String            @db.Uuid
+  sellerId   String            @db.Uuid
+  /// AES-256-GCM, ilan kimliği ek doğrulanmış veri (DigitalCrypto)
+  codeEnc    String
+  /// HMAC kör dizin: aynı kod markette ikinci kez yüklenemez
+  codeHash   String            @unique
+  /// Satıcı listesinde gösterilen son 4 karakter
+  hint       String            @db.VarChar(8)
+  status     DigitalCodeStatus @default(AVAILABLE)
+  orderId    String?           @db.Uuid
+  uploadId   String            @db.Uuid
+  reservedAt DateTime?
+  soldAt     DateTime?
+  createdAt  DateTime          @default(now())
+
+  @@index([listingId, status, createdAt])
+  @@index([orderId])
+  @@index([sellerId, status])
+}
+
+/// Toplu kod yüklemesi (denetim kaydı): kaç satır eklendi, kaçı tekrar, kaçı geçersizdi.
+model DigitalCodeUpload {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  listingId  String   @db.Uuid
+  sellerId   String   @db.Uuid
+  lines      Int
+  added      Int
+  duplicates Int
+  invalid    Int
+  createdAt  DateTime @default(now())
+
+  @@index([listingId, createdAt])
+}

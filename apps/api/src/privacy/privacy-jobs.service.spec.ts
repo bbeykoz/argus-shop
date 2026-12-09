@@ -152,6 +152,7 @@ function setup(
         findUnique: vi.fn(async () => ({ displayName: 'Мария' })),
       },
       listing: { deleteMany: vi.fn(), findUnique: vi.fn(async () => ({ title: 'Колело' })) },
+      digitalCode: { deleteMany: vi.fn() },
       conversation: {
         findMany: vi.fn(async (args: { where: { OR?: unknown[] } }) =>
           // Dışa aktarma sorgusu (OR) BG'de alıcı olarak bir sohbet bulur.
@@ -352,6 +353,9 @@ describe('PrivacyJobs.anonymize', () => {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
+    expect(db.digitalCode.deleteMany).toHaveBeenCalledWith({
+      where: { sellerId: USER_ID, status: 'AVAILABLE' },
+    });
     expect(db.listingReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
     for (const table of [
       'messagingStrike',

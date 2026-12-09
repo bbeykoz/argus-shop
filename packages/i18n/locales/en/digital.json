@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "notInstant": "Codes can only be uploaded to digital listings with instant automatic delivery.",
+    "listingClosed": "Codes cannot be uploaded while the listing is in this state.",
+    "tooManyLines": "An upload can have at most {max, number} lines.",
+    "empty": "No valid code was found to upload.",
+    "codeNotFound": "Code not found.",
+    "codeNotAvailable": "A code that is sold or reserved for an order cannot be deleted."
+  }
+}
