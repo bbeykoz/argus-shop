@@ -8,6 +8,7 @@ import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
 import { PaymentCommandsQueue } from '../payments/payment-commands.queue.js';
 import { ORDER_RULES, type OrderEvent } from './order-machine.js';
+import { OrderNotifier } from './order-notifier.service.js';
 
 export interface TransitionContext {
   readonly actor: OrderActor;
@@ -73,6 +74,7 @@ export class OrderTransitions {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly commands: PaymentCommandsQueue,
+    private readonly notifier: OrderNotifier,
   ) {}
 
   async apply(
@@ -164,6 +166,9 @@ export class OrderTransitions {
     });
     // İşlem kaydedildikten sonra: kuyruğa yazılamasa da kayıt veritabanında, tarama dener.
     for (const id of created) await this.commands.enqueue(market, id);
+    // Bildirim işlem dışında; hatası geçişi bozmaz. Tekrar gelen olay yeniden bildirmez.
+    if (!result.replayed)
+      await this.notifier.transition(market, result.order, event, context.actor);
     return result;
   }
 }

@@ -1,6 +1,7 @@
 import type { Market } from '@argus/types';
 import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { OrderNotifier } from '../orders/order-notifier.service.js';
 import { PaymentProviders } from './payment.provider.js';
 import { postWithdrawal } from './withdrawal-ledger.js';
 
@@ -19,6 +20,7 @@ export class PaymentCommandsService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly providers: PaymentProviders,
+    private readonly notifier: OrderNotifier,
   ) {}
 
   /** Bekleyen komutu gönderir. Geçici hata atılır (kuyruk yeniden dener). */
@@ -92,13 +94,15 @@ export class PaymentCommandsService {
       idempotencyKey: w.id,
     });
     if (result.status === 'DONE') {
-      await db.$transaction(async (tx) => {
+      const paid = await db.$transaction(async (tx) => {
         const { count } = await tx.withdrawal.updateMany({
           where: { id, status: 'PENDING' },
           data: { status: 'PAID', providerRef: result.providerRef ?? null, paidAt: new Date() },
         });
         if (count > 0) await postWithdrawal(tx, w, 'paid');
+        return count > 0;
       });
+      if (paid) await this.notifier.withdrawal(market, w, 'paid');
       return 'DONE';
     }
     await this.failPayout(market, id, result.reason ?? 'rejected');
@@ -108,15 +112,18 @@ export class PaymentCommandsService {
   /** Çekim başarısız (kesin ret veya denemeler tükendi): tutar çekilebilir bakiyeye döner. */
   async failPayout(market: Market, id: string, reason: string): Promise<void> {
     const db = this.databases.db(market);
-    await db.$transaction(async (tx) => {
+    const failed = await db.$transaction(async (tx) => {
       const w = await tx.withdrawal.findUnique({ where: { id } });
-      if (!w) return;
+      if (!w) return null;
       const { count } = await tx.withdrawal.updateMany({
         where: { id, status: 'PENDING' },
         data: { status: 'FAILED', lastError: reason.slice(0, 500) },
       });
-      if (count > 0) await postWithdrawal(tx, w, 'reversed');
+      if (count === 0) return null;
+      await postWithdrawal(tx, w, 'reversed');
+      return w;
     });
+    if (failed) await this.notifier.withdrawal(market, failed, 'returned');
     this.logger.error(`Para çekme başarısız (${id}): ${reason}`);
   }
 

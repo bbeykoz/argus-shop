@@ -55,6 +55,27 @@ interface MailpitMessage {
   readonly ID: string;
 }
 
+/** Konusu `subject` olan son iletinin düz metni (gelene kadar bekler). */
+export async function messageWithSubject(address: string, subject: string): Promise<string> {
+  const query = encodeURIComponent(`to:"${address}" subject:"${subject}"`);
+  let id: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const response = await fetch(`${MAILPIT}/api/v1/search?query=${query}`);
+        const body = (await response.json()) as { messages: MailpitMessage[] };
+        id = body.messages[0]?.ID;
+        return id;
+      },
+      { timeout: 30_000 },
+    )
+    .toBeTruthy();
+  const message = (await (await fetch(`${MAILPIT}/api/v1/message/${id}`)).json()) as {
+    Text: string;
+  };
+  return message.Text;
+}
+
 /** Alıcıya gelen son iletinin düz metni (gelene kadar bekler). */
 export async function lastMessageTo(address: string): Promise<string> {
   const query = encodeURIComponent(`to:"${address}"`);
@@ -339,28 +360,48 @@ export async function prepareSeller(page: Page, name: { first: string; last: str
   );
 }
 
+/** Moda ilanı formunun markete göre değerleri (kategori ve konum adları tohum verisinden). */
+const FASHION = {
+  TR: {
+    locale: 'tr',
+    search: 'kadin moda',
+    condition: ['Kullanım durumu', 'Az kullanılmış'],
+    size: 'Beden',
+    price: '1.250,50',
+    places: ['İstanbul', 'Kadıköy'],
+  },
+  BG: {
+    locale: 'bg',
+    search: 'Дамска мода',
+    condition: ['Състояние', 'Малко ползван'],
+    size: 'Размер',
+    price: '1250,50',
+    places: ['София (столица)', 'Столична'],
+  },
+} as const;
+
 /**
- * TR moda ilanı (fotoğraflı, İstanbul/Kadıköy, Güvenli Öde açık) yayınlar; ilan sayfasının
- * adresini döner.
+ * Moda ilanı (fotoğraflı, Güvenli Öde açık) yayınlar; ilan sayfasının adresini döner. TR'de
+ * İstanbul/Kadıköy, BG'de Sofya; arayüz marketin varsayılan dilinde.
  */
 export async function publishFashion(
   page: Page,
   title: string,
   delivery: readonly ('SHIPPING' | 'PICKUP')[],
+  market: 'TR' | 'BG' = 'TR',
 ): Promise<string> {
-  const t = messages('tr');
-  const tListing = messages('tr', 'listing');
+  const f = FASHION[market];
+  const t = messages(f.locale);
+  const tListing = messages(f.locale, 'listing');
   await page.getByTestId('nav-post-listing').click();
-  await page.getByLabel(t('wizard.category.search'), { exact: true }).fill('kadin moda');
+  await page.getByLabel(t('wizard.category.search'), { exact: true }).fill(f.search);
   await page.getByTestId('category-results').getByRole('button').first().click();
   await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
   await page
     .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
     .fill('Bir kez giyildi, lekesi ve yırtığı yok. Güvenli ödemeyle satıyorum.');
-  await page
-    .getByLabel('Kullanım durumu', { exact: true })
-    .selectOption({ label: 'Az kullanılmış' });
-  await page.getByLabel('Beden', { exact: true }).selectOption({ label: 'M' });
+  await page.getByLabel(f.condition[0], { exact: true }).selectOption({ label: f.condition[1] });
+  await page.getByLabel(f.size, { exact: true }).selectOption({ label: 'M' });
   await page.getByTestId('step-next').click();
   await expect(page).toHaveURL(/step=photos/);
   await page
@@ -371,22 +412,22 @@ export async function publishFashion(
   });
   await page.getByTestId('step-next').click();
   await expect(page).toHaveURL(/step=price/);
-  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('1.250,50');
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill(f.price);
   await page.getByTestId('step-next').click();
   await expect(page).toHaveURL(/step=location/);
   await page
-    .getByLabel(t('wizard.location.levels.TR.1'), { exact: true })
-    .selectOption({ label: 'İstanbul' });
-  const district = page.getByLabel(t('wizard.location.levels.TR.2'), { exact: true });
-  await expect(district.locator('option', { hasText: 'Kadıköy' })).toHaveCount(1);
-  await district.selectOption({ label: 'Kadıköy' });
+    .getByLabel(t(`wizard.location.levels.${market}.1`), { exact: true })
+    .selectOption({ label: f.places[0] });
+  const district = page.getByLabel(t(`wizard.location.levels.${market}.2`), { exact: true });
+  await expect(district.locator('option', { hasText: f.places[1] })).toHaveCount(1);
+  await district.selectOption({ label: f.places[1] });
   await page.getByTestId('step-next').click();
   await expect(page).toHaveURL(/step=delivery/);
   for (const option of delivery) {
     await page.getByLabel(tListing(`delivery.${option}`), { exact: true }).check();
   }
   await page.getByTestId('safe-payment').check();
-  if (delivery.includes('SHIPPING')) {
+  if (market === 'TR' && delivery.includes('SHIPPING')) {
     // "Elinize geçecek": %5 komisyon (1.250,50 → 62,53), kargoyu alıcı öder.
     await expect(page.getByTestId('earnings')).toContainText('1.187,97');
   }

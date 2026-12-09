@@ -35,13 +35,61 @@
     "passwordChanged": {
       "title": "Şifreniz değiştirildi",
       "body": "Şifreniz değiştirildi ve tüm cihazlardaki oturumlar kapatıldı."
+    },
+    "orderPaid": {
+      "title": "Ürününüz satıldı",
+      "body": "\"{listingTitle}\" Güvenli Öde ile satıldı. Kazancınız {amount}. Siparişi süresi içinde gönderin veya teslim edin."
+    },
+    "orderCodPlaced": {
+      "title": "Kapıda ödemeli sipariş",
+      "body": "\"{listingTitle}\" için kapıda ödemeli sipariş açıldı. Gönderiyi süresi içinde kargoya verin."
+    },
+    "orderShipped": {
+      "title": "Siparişiniz kargoda",
+      "body": "\"{listingTitle}\" kargoya verildi. Takip bilgisi sipariş sayfasında."
+    },
+    "orderDelivered": {
+      "title": "Siparişiniz teslim edildi",
+      "body": "\"{listingTitle}\" teslim edildi. Ürünü kontrol edip onaylayın; sorun varsa onay süresi bitmeden bildirin."
+    },
+    "orderCompleted": {
+      "title": "Sipariş tamamlandı",
+      "body": "\"{listingTitle}\" siparişi tamamlandı. Ayrıntılar sipariş sayfasında."
+    },
+    "orderCancelled": {
+      "title": "Sipariş iptal edildi",
+      "body": "\"{listingTitle}\" siparişi iptal edildi. Ödeme alındıysa tamamı alıcıya iade edilir."
+    },
+    "orderIssueReported": {
+      "title": "Siparişte sorun bildirildi",
+      "body": "Alıcı \"{listingTitle}\" siparişi için sorun bildirdi. Ödeme, süreç sonuçlanana kadar bloke kalır."
+    },
+    "shipDeadlineSoon": {
+      "title": "Kargolama süresi doluyor",
+      "body": "\"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. Süre dolarsa alıcı siparişi iptal edebilir."
+    },
+    "approveDeadlineSoon": {
+      "title": "Onay süresi doluyor",
+      "body": "\"{listingTitle}\" siparişi {hours} saat içinde otomatik onaylanacak. Sorun varsa şimdi bildirin."
+    },
+    "withdrawalPaid": {
+      "title": "Para çekme gönderildi",
+      "body": "{amount} banka hesabınıza gönderildi."
+    },
+    "withdrawalRejected": {
+      "title": "Para çekme tamamlanamadı",
+      "body": "{amount} tutarındaki para çekme talebiniz tamamlanamadı. Tutar cüzdanınıza geri döndü."
     }
   },
   "sms": {
     "offerReceived": "Argus: \"{listingTitle}\" için {amount} teklif geldi. {url}",
     "offerCountered": "Argus: \"{listingTitle}\" için {amount} karşı teklif geldi. {url}",
     "offerAccepted": "Argus: \"{listingTitle}\" için {amount} teklif kabul edildi. {url}",
-    "offerRejected": "Argus: \"{listingTitle}\" için {amount} teklif reddedildi. {url}"
+    "offerRejected": "Argus: \"{listingTitle}\" için {amount} teklif reddedildi. {url}",
+    "orderPaid": "Argus: \"{listingTitle}\" Güvenli Öde ile satıldı. Süresi içinde gönderin: {url}",
+    "orderCodPlaced": "Argus: \"{listingTitle}\" için kapıda ödemeli sipariş var. Süresi içinde kargoya verin: {url}",
+    "shipDeadlineSoon": "Argus: \"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. {url}",
+    "orderDelivered": "Argus: \"{listingTitle}\" teslim edildi. Kontrol edip onaylayın: {url}"
   },
   "categories": {
     "messages": {
@@ -63,6 +111,10 @@
     "security": {
       "label": "Güvenlik",
       "hint": "Yeni cihazdan giriş ve şifre değişikliği. Kapatılamaz."
+    },
+    "orders": {
+      "label": "Siparişler ve cüzdan",
+      "hint": "Satış, kargo, teslim, hatırlatmalar ve para çekme. Uygulama içi ve e-posta kapatılamaz."
     }
   },
   "channels": {

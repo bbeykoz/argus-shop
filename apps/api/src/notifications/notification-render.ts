@@ -29,7 +29,22 @@ export interface SecurityData {
   readonly device?: string;
 }
 
-export type NotificationData = ConversationData | DigestData | SecurityData;
+/** Sipariş bildirimleri (Faz 5g): tutar alıcıya ödediği, satıcıya kazancıdır. */
+export interface OrderNotificationData {
+  readonly orderId: string;
+  readonly listingTitle: string;
+  readonly amount: { readonly amountMinor: number; readonly currency: Currency };
+  /** Hatırlatmalarda sürenin dolmasına kalan saat. */
+  readonly hours?: number;
+}
+
+export interface WithdrawalNotificationData {
+  readonly withdrawalId: string;
+  readonly amount: { readonly amountMinor: number; readonly currency: Currency };
+}
+
+export type NotificationData =
+  ConversationData | DigestData | SecurityData | OrderNotificationData | WithdrawalNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -53,12 +68,29 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   savedSearch: 'accountSavedSearches',
   newSignIn: 'accountSecurity',
   passwordChanged: 'accountSecurity',
+  withdrawalPaid: 'accountWallet',
+  withdrawalRejected: 'accountWallet',
 };
 
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
   const conversationId = conversationIdOf(type, data);
   if (conversationId) return { page: 'conversation', params: { id: conversationId } };
+  const orderId = (data as Partial<OrderNotificationData> | null)?.orderId;
+  if (categoryOf(type) === 'orders' && typeof orderId === 'string') {
+    return { page: 'order', params: { id: orderId } };
+  }
   return { page: DIGEST_PAGES[type] ?? 'account' };
+}
+
+type AmountData = { readonly amountMinor: number; readonly currency: Currency };
+
+/** Bildirimdeki tutar (teklif, sipariş, çekim); yoksa null. */
+function amountOf(type: NotificationType, data: unknown): AmountData | null {
+  if (!isConversationType(type) && categoryOf(type) !== 'orders') return null;
+  const amount = (data as { amount?: Partial<AmountData> } | null)?.amount;
+  return typeof amount?.amountMinor === 'number' && typeof amount.currency === 'string'
+    ? (amount as AmountData)
+    : null;
 }
 
 export function targetUrl(baseUrl: string, locale: Locale, target: NotificationTarget): string {
@@ -74,12 +106,17 @@ export function valuesOf(
   locale?: Locale,
 ): Record<string, string | number> {
   const d = (data ?? {}) as Record<string, unknown>;
+  const amount = amountOf(type, data);
+  const money: Record<string, string> =
+    amount && locale ? { amount: formatMoney(amount, locale) } : {};
   if (isConversationType(type)) {
-    const amount = (d as Partial<ConversationData>).amount;
+    return { from: text(d.from), listingTitle: text(d.listingTitle), ...money };
+  }
+  if (categoryOf(type) === 'orders') {
     return {
-      from: text(d.from),
       listingTitle: text(d.listingTitle),
-      ...(amount && locale ? { amount: formatMoney(amount, locale) } : {}),
+      ...(typeof d.hours === 'number' ? { hours: d.hours } : {}),
+      ...money,
     };
   }
   if (type === 'priceDrop' || type === 'savedSearch') return { count: Number(d.count ?? 0) };
@@ -98,13 +135,12 @@ export interface NotificationRow {
 /** Zil listesi görünümü. Bilinmeyen tür (eski kayıt) null döner. */
 export function notificationView(market: Market, row: NotificationRow): NotificationView | null {
   if (!isNotificationType(row.type)) return null;
-  const amount = (row.data as Partial<ConversationData> | null)?.amount;
   return {
     id: encodeId(market, row.id),
     type: row.type,
     category: categoryOf(row.type),
     values: valuesOf(row.type, row.data),
-    amount: isConversationType(row.type) && amount ? amount : null,
+    amount: amountOf(row.type, row.data),
     target: targetOf(row.type, row.data),
     readAt: row.readAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -121,11 +157,16 @@ export function renderPush(locale: Locale, type: NotificationType, data: unknown
   };
 }
 
+/** SMS yalnızca kritik sipariş olaylarında (proje sahibinin kararı, 09.12.2026). */
 const SMS_TYPES = new Set<NotificationType>([
   'offerReceived',
   'offerCountered',
   'offerAccepted',
   'offerRejected',
+  'orderPaid',
+  'orderCodPlaced',
+  'shipDeadlineSoon',
+  'orderDelivered',
 ]);
 
 /** SMS metni; SMS'i olmayan tür null döner. */
@@ -150,6 +191,17 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   offerRejected: 'offerRejected',
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
+  orderPaid: 'orderPaid',
+  orderCodPlaced: 'orderCodPlaced',
+  orderShipped: 'orderShipped',
+  orderDelivered: 'orderDelivered',
+  orderCompleted: 'orderCompleted',
+  orderCancelled: 'orderCancelled',
+  orderIssueReported: 'orderIssueReported',
+  shipDeadlineSoon: 'shipDeadlineSoon',
+  approveDeadlineSoon: 'approveDeadlineSoon',
+  withdrawalPaid: 'withdrawalPaid',
+  withdrawalRejected: 'withdrawalRejected',
 };
 
 /** Bildirim e-postası; e-postası olmayan tür (güvenlik: akış kendisi gönderir) null döner. */

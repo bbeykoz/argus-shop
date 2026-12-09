@@ -118,7 +118,8 @@
       "favorites": "Favorites",
       "savedSearches": "Saved searches",
       "notifications": "Notifications",
-      "orders": "My orders"
+      "orders": "My orders",
+      "wallet": "Wallet"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -978,6 +979,56 @@
         "PENDING": "Awaiting payment.",
         "SUCCEEDED": "Payment received.",
         "FAILED": "Payment declined. You can retry from the order."
+      }
+    }
+  },
+  "wallet": {
+    "title": "Wallet",
+    "description": "Earnings from your Safe Pay sales. The money is held by a licensed payment institution; withdrawals go to your verified bank account.",
+    "unavailable": "The wallet could not be loaded right now. Try again shortly.",
+    "amounts": {
+      "available": "Available",
+      "blocked": "Awaiting approval",
+      "pending": "Being sent",
+      "debt": "Commission owed"
+    },
+    "blockedHint": "Amounts awaiting approval become available when the buyer approves the item or the approval period ends.",
+    "debtHint": "Commission on cash on delivery sales is taken from your wallet. The balance owed is deducted from your next sales.",
+    "notReady": "To withdraw money, verify your identity and bank account and open your seller account.",
+    "notReadyLink": "Go to verification",
+    "withdraw": {
+      "title": "Withdraw",
+      "amount": "Amount ({currency})",
+      "hint": "At least {min}. Withdrawal fee: {fee}.",
+      "submit": "Send to my bank account",
+      "sent": "Request received; the amount is being sent to your bank account.",
+      "review": "Request received. For your safety, first and large withdrawals are sent after a short review.",
+      "open": "You have a withdrawal in progress. You can request a new one when it completes.",
+      "tooLow": "To withdraw, your balance must be at least {min} (plus a {fee} fee)."
+    },
+    "withdrawals": {
+      "title": "Withdrawal history",
+      "empty": "No withdrawals yet.",
+      "fee": "fee {fee}",
+      "status": {
+        "REVIEW": "In review",
+        "PENDING": "Being sent",
+        "PAID": "Sent",
+        "FAILED": "Failed, returned",
+        "REJECTED": "Rejected, returned"
+      }
+    },
+    "transactions": {
+      "title": "Transactions",
+      "empty": "No transactions yet.",
+      "order": "Order",
+      "more": "Older transactions",
+      "kind": {
+        "sale": "Sale earnings",
+        "codCommission": "Cash on delivery commission",
+        "withdrawal": "Withdrawal",
+        "withdrawalReturned": "Withdrawal returned",
+        "other": "Other"
       }
     }
   }

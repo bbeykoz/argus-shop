@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import {
+  notificationView,
+  renderNotificationEmail,
+  renderPush,
+  renderSms,
+  targetOf,
+  valuesOf,
+} from './notification-render.js';
+
+const ORDER = {
+  orderId: 'tr_0193a5b2-7c1e-7f00-8a00-000000000001',
+  listingTitle: 'Siyah deri bot',
+  amount: { amountMinor: 237_500, currency: 'TRY' },
+};
+
+describe('sipariş bildirimleri (Faz 5g)', () => {
+  it('sipariş sayfasına, çekim bildirimi cüzdana gider', () => {
+    expect(targetOf('orderPaid', ORDER)).toEqual({
+      page: 'order',
+      params: { id: ORDER.orderId },
+    });
+    expect(targetOf('withdrawalPaid', { withdrawalId: 'tr_x', amount: ORDER.amount })).toEqual({
+      page: 'accountWallet',
+    });
+  });
+
+  it('tutar dilde biçimlenir, saat hatırlatmada gelir', () => {
+    expect(valuesOf('orderPaid', ORDER, 'tr')).toEqual({
+      listingTitle: 'Siyah deri bot',
+      amount: '₺2.375,00',
+    });
+    expect(valuesOf('shipDeadlineSoon', { ...ORDER, hours: 5 })).toEqual({
+      listingTitle: 'Siyah deri bot',
+      hours: 5,
+    });
+    expect(renderPush('en', 'shipDeadlineSoon', { ...ORDER, hours: 5 }).body).toBe(
+      'Ship the order for "Siyah deri bot" within 5 hours. After the deadline the buyer can cancel it.',
+    );
+  });
+
+  it('zil görünümü tutarı istemciye bırakır', () => {
+    const view = notificationView('TR', {
+      id: '0193a5b2-7c1e-7f00-8a00-000000000009',
+      type: 'orderPaid',
+      data: ORDER,
+      readAt: null,
+      createdAt: new Date('2026-12-09T07:00:00Z'),
+    });
+    expect(view).toMatchObject({
+      category: 'orders',
+      amount: ORDER.amount,
+      values: { listingTitle: 'Siyah deri bot' },
+      target: { page: 'order' },
+    });
+  });
+
+  it('SMS yalnızca kritik türlerde; her türün e-postası var', () => {
+    expect(renderSms('bg', 'orderPaid', ORDER, 'https://x')).toContain('https://x');
+    expect(renderSms('tr', 'orderShipped', ORDER, 'https://x')).toBeNull();
+    expect(renderSms('tr', 'approveDeadlineSoon', ORDER, 'https://x')).toBeNull();
+    const mail = renderNotificationEmail('tr', 'orderDelivered', ORDER, 'Ayşe', 'https://x/o');
+    expect(mail?.subject).toBe('Siparişiniz teslim edildi');
+    expect(mail?.text).toContain('Siparişi aç: https://x/o');
+    expect(mail?.text).toContain('kapatılamaz');
+  });
+});

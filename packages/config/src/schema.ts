@@ -115,6 +115,7 @@ export const NOTIFICATION_CATEGORIES = [
   'priceDrops',
   'savedSearches',
   'security',
+  'orders',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -128,6 +129,17 @@ export const NOTIFICATION_TYPES = {
   savedSearch: 'savedSearches',
   newSignIn: 'security',
   passwordChanged: 'security',
+  orderPaid: 'orders',
+  orderCodPlaced: 'orders',
+  orderShipped: 'orders',
+  orderDelivered: 'orders',
+  orderCompleted: 'orders',
+  orderCancelled: 'orders',
+  orderIssueReported: 'orders',
+  shipDeadlineSoon: 'orders',
+  approveDeadlineSoon: 'orders',
+  withdrawalPaid: 'orders',
+  withdrawalRejected: 'orders',
 } as const satisfies Record<string, NotificationCategory>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
@@ -219,6 +231,8 @@ export const paymentsSchema = z.object({
       physical: z.number().int().min(24).max(336),
       digital: z.number().int().min(1).max(168),
     }),
+    /** Kargolama ve onay süresi dolmadan bu kadar saat önce bir kez hatırlatma gider. */
+    reminderHours: z.number().int().min(1).max(72),
   }),
 });
 

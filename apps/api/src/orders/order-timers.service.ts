@@ -1,19 +1,51 @@
+import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { Order, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { ShippingService } from '../shipping/shipping.service.js';
 import type { OrderEvent } from './order-machine.js';
+import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
 
 const BATCH = 100;
+const HOUR_MS = 3_600_000;
+
+type ReminderKind = 'ship' | 'approve';
+
+/** Hatırlatmanın süresi, alanları ve sürenin başladığı an. */
+const REMINDERS: Record<
+  ReminderKind,
+  {
+    readonly where: Prisma.OrderWhereInput;
+    readonly deadline: 'shipDeadline' | 'approveDeadline';
+    readonly marker: 'shipReminderAt' | 'approveReminderAt';
+    readonly start: (o: Order) => Date | null;
+  }
+> = {
+  ship: {
+    where: { status: { in: ['PAID', 'AWAITING_SHIPMENT'] }, shipReminderAt: null },
+    deadline: 'shipDeadline',
+    marker: 'shipReminderAt',
+    // Kapıda ödemede süre sipariş açılınca başlar.
+    start: (o) => o.paidAt ?? o.createdAt,
+  },
+  approve: {
+    where: { status: 'DELIVERED', approveReminderAt: null },
+    deadline: 'approveDeadline',
+    marker: 'approveReminderAt',
+    start: (o) => o.deliveredAt,
+  },
+};
 
 export interface SweepResult {
   readonly paymentExpired: number;
   readonly autoRefunded: number;
   readonly autoApproved: number;
   readonly codExpired: number;
+  readonly shipReminders: number;
+  readonly approveReminders: number;
   readonly polled: number;
   readonly idempotencyKeysDeleted: number;
 }
@@ -32,6 +64,7 @@ export class OrderTimersService {
     private readonly databases: DatabaseRouter,
     private readonly transitions: OrderTransitions,
     private readonly shipping: ShippingService,
+    private readonly notifier: OrderNotifier,
   ) {}
 
   async sweep(market: Market, now = new Date()): Promise<SweepResult> {
@@ -59,6 +92,8 @@ export class OrderTimersService {
       'codExpired',
       now,
     );
+    const shipReminders = await this.remind(market, 'ship', now);
+    const approveReminders = await this.remind(market, 'approve', now);
     const polled = await this.shipping.poll(market, now);
     const ttl = this.env.IDEMPOTENCY_KEY_TTL_HOURS * 3_600_000;
     const { count: idempotencyKeysDeleted } = await this.databases
@@ -69,9 +104,44 @@ export class OrderTimersService {
       autoRefunded,
       autoApproved,
       codExpired,
+      shipReminders,
+      approveReminders,
       polled,
       idempotencyKeysDeleted,
     };
+  }
+
+  /**
+   * Süre dolmadan market ayarındaki saat kadar önce bir kez hatırlatır (Faz 5g). İşaret
+   * koşullu güncellemeyle konur: iki tarama aynı siparişi iki kez hatırlatmaz. Süresi
+   * hatırlatma penceresinden kısa olan sipariş (ör. dijital onay) işaretlenir ama bildirim
+   * almaz; teslim bildirimi zaten aynı anda gitti.
+   */
+  private async remind(market: Market, kind: ReminderKind, now: Date): Promise<number> {
+    const { deadline, marker, where, start } = REMINDERS[kind];
+    const windowMs = getMarketConfig(market).payments.timers.reminderHours * HOUR_MS;
+    const db = this.databases.db(market);
+    const rows = await db.order.findMany({
+      where: { ...where, [deadline]: { gt: now, lte: new Date(now.getTime() + windowMs) } },
+      orderBy: { [deadline]: 'asc' },
+      take: BATCH,
+    });
+    let sent = 0;
+    for (const order of rows) {
+      const due = order[deadline];
+      if (!due) continue;
+      const { count } = await db.order.updateMany({
+        where: { id: order.id, status: order.status, [marker]: null },
+        data: { [marker]: now },
+      });
+      if (count === 0) continue;
+      const begun = start(order);
+      if (begun && due.getTime() - begun.getTime() <= windowMs) continue;
+      const hours = Math.max(1, Math.ceil((due.getTime() - now.getTime()) / HOUR_MS));
+      await this.notifier.reminder(market, order, kind, hours);
+      sent += 1;
+    }
+    return sent;
   }
 
   private async due(

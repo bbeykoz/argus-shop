@@ -8,6 +8,7 @@ const ITEMS = [
   { href: '/account', key: 'profile' },
   { href: '/account/listings', key: 'listings' },
   { href: '/account/orders', key: 'orders' },
+  { href: '/account/wallet', key: 'wallet' },
   { href: '/account/favorites', key: 'favorites' },
   { href: '/account/saved-searches', key: 'savedSearches' },
   { href: '/account/notifications', key: 'notifications' },

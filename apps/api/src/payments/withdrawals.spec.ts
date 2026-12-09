@@ -3,7 +3,9 @@ import { memoryRouter } from '../../test/memory-db.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { localDate, startOfLocalDay } from '../orders/deadlines.js';
+import { OrderNotifier } from '../orders/order-notifier.service.js';
 import { DevPaymentProvider } from './dev-payment.provider.js';
 import { PaymentProviders, type SettlementRecord } from './payment.provider.js';
 import { PaymentCommandsService } from './payment-commands.service.js';
@@ -33,8 +35,12 @@ async function setup(market: 'TR' | 'BG' = 'TR') {
   const dev = new DevPaymentProvider(SECRETS, BASE, () => new Date(), report);
   const providers = new PaymentProviders({ TR: dev, BG: dev });
   const queue = { enqueuePayout: vi.fn(async () => undefined) };
-  const withdrawals = new WithdrawalsService(databases, queue as never);
-  const commands = new PaymentCommandsService(databases, providers);
+  const notifications = {
+    notifySafely: vi.fn<NotificationsService['notifySafely']>(async () => undefined),
+  };
+  const notifier = new OrderNotifier(notifications as never);
+  const withdrawals = new WithdrawalsService(databases, queue as never, notifier);
+  const commands = new PaymentCommandsService(databases, providers, notifier);
   const reconciliation = new ReconciliationService(databases, providers);
   const db = dbs[market];
   const currency = market === 'TR' ? 'TRY' : 'EUR';
@@ -59,7 +65,18 @@ async function setup(market: 'TR' | 'BG' = 'TR') {
       ],
     });
   const balance = (ref = account.sellerAvailable(SELLER)) => ledger.balance(db as never, ref);
-  return { db, dev, report, queue, withdrawals, commands, reconciliation, credit, balance };
+  return {
+    db,
+    dev,
+    report,
+    queue,
+    notifications,
+    withdrawals,
+    commands,
+    reconciliation,
+    credit,
+    balance,
+  };
 }
 
 describe('Para çekme', () => {
@@ -107,7 +124,7 @@ describe('Para çekme', () => {
   });
 
   it('onaylanan çekim kuruluşa gider, ödenir ve defter dengede kalır', async () => {
-    const { withdrawals, commands, credit, balance, queue, db } = await setup();
+    const { withdrawals, commands, credit, balance, queue, db, notifications } = await setup();
     await credit(50_000n);
     const view = await withdrawals.request(auth(), KEY, { amountMinor: 20_000 });
     const approved = await withdrawals.approve('TR', view.id, STAFF);
@@ -123,6 +140,15 @@ describe('Para çekme', () => {
     expect(await balance(account.payoutsSent)).toBe(20_000n);
     expect(await balance()).toBe(30_000n);
     expect(await ledger.trialBalance(db as never)).toBe(0n);
+    // Satıcıya bir kez "gönderildi" bildirimi (tekrar çalışma yeniden bildirmez).
+    expect(notifications.notifySafely).toHaveBeenCalledTimes(1);
+    expect(notifications.notifySafely).toHaveBeenCalledWith(
+      { market: 'TR', userId: SELLER },
+      {
+        type: 'withdrawalPaid',
+        data: { withdrawalId: view.id, amount: { amountMinor: 20_000, currency: 'TRY' } },
+      },
+    );
   });
 
   it('ilk ödemeden sonra küçük çekim doğrudan kuyruğa gider', async () => {
@@ -154,11 +180,15 @@ describe('Para çekme', () => {
   });
 
   it('reddedilen çekim tutarı çekilebilir bakiyeye döner', async () => {
-    const { withdrawals, credit, balance, queue } = await setup();
+    const { withdrawals, credit, balance, queue, notifications } = await setup();
     await credit(50_000n);
     const view = await withdrawals.request(auth(), KEY, { amountMinor: 20_000 });
     const rejected = await withdrawals.reject('TR', view.id, STAFF, 'Hesap sahibi uyuşmuyor');
     expect(rejected.status).toBe('REJECTED');
+    expect(notifications.notifySafely).toHaveBeenCalledWith(
+      { market: 'TR', userId: SELLER },
+      expect.objectContaining({ type: 'withdrawalRejected' }),
+    );
     expect(queue.enqueuePayout).not.toHaveBeenCalled();
     expect(await balance()).toBe(50_000n);
     expect(await balance(account.sellerPayouts(SELLER))).toBe(0n);
@@ -168,7 +198,7 @@ describe('Para çekme', () => {
   });
 
   it('kuruluş reddederse çekim başarısız olur, tutar geri döner', async () => {
-    const { withdrawals, commands, credit, balance, dev, db } = await setup();
+    const { withdrawals, commands, credit, balance, dev, db, notifications } = await setup();
     await credit(50_000n);
     const view = await withdrawals.request(auth(), KEY, { amountMinor: 20_000 });
     await withdrawals.approve('TR', view.id, STAFF);
@@ -178,6 +208,9 @@ describe('Para çekme', () => {
     const failed = await db.withdrawal.findFirstOrThrow({});
     expect(failed.status).toBe('FAILED');
     expect(failed.lastError).toBe('iban kapalı');
+    expect(notifications.notifySafely.mock.calls.map(([, input]) => input.type)).toEqual([
+      'withdrawalRejected',
+    ]);
     expect(await balance()).toBe(50_000n);
   });
 

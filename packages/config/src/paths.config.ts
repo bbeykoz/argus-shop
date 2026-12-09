@@ -39,6 +39,8 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/porachki/[id]',
     en: '/account/orders/[id]',
   },
+  /** Satıcı cüzdanı: bakiye, para çekme ve hareketler (Faz 5g). */
+  accountWallet: { tr: '/hesabim/cuzdan', bg: '/profil/portfeyl', en: '/account/wallet' },
   listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },
   /** Faz 2 kategori adresi; Faz 3c'den beri kök adrese (`/tr/vasita/otomobil`) 308 ile yönlenir. */
   category: { tr: '/kategori/[slug]', bg: '/kategoria/[slug]', en: '/category/[slug]' },

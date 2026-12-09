@@ -248,6 +248,8 @@ const SPECS: Record<string, TableSpec> = {
       shipDeadline: null,
       autoRefundAt: null,
       approveDeadline: null,
+      shipReminderAt: null,
+      approveReminderAt: null,
       paidAt: null,
       shippedAt: null,
       deliveredAt: null,

@@ -17,7 +17,18 @@ export type EmailTemplate =
   | 'offerReceived'
   | 'offerCountered'
   | 'offerAccepted'
-  | 'offerRejected';
+  | 'offerRejected'
+  | 'orderPaid'
+  | 'orderCodPlaced'
+  | 'orderShipped'
+  | 'orderDelivered'
+  | 'orderCompleted'
+  | 'orderCancelled'
+  | 'orderIssueReported'
+  | 'shipDeadlineSoon'
+  | 'approveDeadlineSoon'
+  | 'withdrawalPaid'
+  | 'withdrawalRejected';
 
 /**
  * Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı ve
@@ -45,6 +56,17 @@ const PARTS: Record<EmailTemplate, Parts> = {
   offerCountered: { warning: false, ignore: false, note: true },
   offerAccepted: { warning: false, ignore: false, note: true },
   offerRejected: { warning: false, ignore: false, note: true },
+  orderPaid: { warning: false, ignore: false, note: true },
+  orderCodPlaced: { warning: false, ignore: false, note: true },
+  orderShipped: { warning: false, ignore: false, note: true },
+  orderDelivered: { warning: false, ignore: false, note: true },
+  orderCompleted: { warning: false, ignore: false, note: true },
+  orderCancelled: { warning: false, ignore: false, note: true },
+  orderIssueReported: { warning: false, ignore: false, note: true },
+  shipDeadlineSoon: { warning: false, ignore: false, note: true },
+  approveDeadlineSoon: { warning: false, ignore: false, note: true },
+  withdrawalPaid: { warning: false, ignore: false, note: true },
+  withdrawalRejected: { warning: false, ignore: false, note: true },
 };
 
 export interface RenderedEmail {
