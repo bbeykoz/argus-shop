@@ -19,7 +19,8 @@ export type HashPurpose =
   | 'iban'
   | 'taxId'
   | 'pushToken'
-  | 'handover';
+  | 'handover'
+  | 'digitalCode';
 
 export class DecryptionError extends Error {
   constructor() {

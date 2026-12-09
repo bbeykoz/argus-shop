@@ -354,6 +354,21 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['provider', 'eventId']],
     defaults: () => ({ processedAt: null, error: null, createdAt: now() }),
   },
+  digitalCode: {
+    uniques: [['id'], ['codeHash']],
+    defaults: () => ({
+      id: orderedId(),
+      status: 'AVAILABLE',
+      orderId: null,
+      reservedAt: null,
+      soldAt: null,
+      createdAt: now(),
+    }),
+  },
+  digitalCodeUpload: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), createdAt: now() }),
+  },
   withdrawal: {
     uniques: [['id']],
     touch: true,
@@ -771,6 +786,8 @@ export class MemoryDb {
   readonly shipmentEvent: Table;
   readonly shippingWebhookEvent: Table;
   readonly withdrawal: Table;
+  readonly digitalCode: Table;
+  readonly digitalCodeUpload: Table;
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
@@ -820,6 +837,8 @@ export class MemoryDb {
     this.withdrawal = table('withdrawal');
     this.reconciliationRun = table('reconciliationRun');
     this.reconciliationIssue = table('reconciliationIssue');
+    this.digitalCode = table('digitalCode');
+    this.digitalCodeUpload = table('digitalCodeUpload');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -864,6 +883,8 @@ export class MemoryDb {
       this.withdrawal,
       this.reconciliationRun,
       this.reconciliationIssue,
+      this.digitalCode,
+      this.digitalCodeUpload,
     ];
   }
 

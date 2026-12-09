@@ -320,6 +320,8 @@ export class PrivacyJobs {
       await deleteMessagingRecords(tx, userId);
       // İlan metni kişisel veri içerebilir; fiyat geçmişi ve olay kayıtları ilanla birlikte silinir.
       await tx.listing.deleteMany({ where: { sellerId: userId } });
+      // Satılmamış dijital kodlar ilanla gider; satılmışlar alıcının siparişinde kalır.
+      await tx.digitalCode.deleteMany({ where: { sellerId: userId, status: 'AVAILABLE' } });
       await tx.dataRequest.updateMany({
         where: { userId, type: 'EXPORT' },
         data: { fileKey: null },

@@ -43,3 +43,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0034](0034-satici-cuzdani-para-cekme-ve-mutabakat.md)               | Satıcı cüzdanı, para çekme, günlük mutabakat        | Kabul edildi |
 | [0035](0035-web-guvenli-ode-ve-siparis-ekranlari.md)                 | Web Güvenli Öde, sipariş ekranları, teslim kodu     | Kabul edildi |
 | [0036](0036-siparis-bildirimleri-hatirlatmalar-ve-cuzdan-sayfasi.md) | Sipariş bildirimleri, hatırlatmalar, cüzdan sayfası | Kabul edildi |
+| [0037](0037-dijital-kod-deposu-ve-sifreleme.md)                      | Dijital kod deposu ve şifreleme                     | Kabul edildi |
