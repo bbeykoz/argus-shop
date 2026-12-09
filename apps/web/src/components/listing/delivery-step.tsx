@@ -5,6 +5,7 @@ import {
   PARCEL_SIZES,
   QuoteError,
   quoteOrder,
+  type FeeTable,
   type ParcelSize,
   type ShippingPayer,
 } from '@argus/config';
@@ -41,6 +42,8 @@ export function DeliveryStep({
   locale,
   price,
   categoryKeys,
+  mediated,
+  fees,
 }: {
   readonly context: StepContext;
   readonly type: ListingType;
@@ -52,6 +55,10 @@ export function DeliveryStep({
   readonly locale: Locale;
   readonly price: MoneyView | null;
   readonly categoryKeys: readonly string[];
+  /** Hesap satışında satıcının seçtiği aracılık (komisyon farklı). */
+  readonly mediated: boolean;
+  /** API'deki geçerli ücret tablosu; yoksa yapılandırmadaki. */
+  readonly fees: FeeTable | null;
 }) {
   const t = useTranslations('web.wizard.delivery');
   const tDelivery = useTranslations('listing.delivery');
@@ -72,11 +79,12 @@ export function DeliveryStep({
   const earnings = (() => {
     if (!price) return null;
     try {
-      return quoteOrder(config.payments, {
+      return quoteOrder(fees ? { ...config.payments, ...fees } : config.payments, {
         item: money(price.amountMinor, config.currency),
         shipping: shipping ? parcelPrice : money(0, config.currency),
         shippingPayer: payer,
         categoryKeys,
+        mediated,
       });
     } catch (e) {
       if (e instanceof QuoteError) return null;

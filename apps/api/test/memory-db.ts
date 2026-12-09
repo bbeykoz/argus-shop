@@ -57,6 +57,11 @@ const SPECS: Record<string, TableSpec> = {
     defaults: () => ({ id: randomUUID() }),
   },
   auditLog: { uniques: [['id']], defaults: () => ({ id: randomUUID(), createdAt: now() }) },
+  feeOverride: {
+    uniques: [['id'], ['categoryKey', 'mediated']],
+    touch: true,
+    defaults: () => ({ id: orderedId(), mediated: false, createdAt: now(), updatedAt: now() }),
+  },
   user: {
     uniques: [['id'], ['emailHash']],
     defaults: () => ({
@@ -488,6 +493,7 @@ function matches(row: Row, where: Where | undefined): boolean {
   return Object.entries(where).every(([key, condition]) => {
     if (key === 'OR') return (condition as Where[]).some((w) => matches(row, w));
     if (key === 'AND') return (condition as Where[]).every((w) => matches(row, w));
+    if (key === 'NOT') return !matches(row, condition as Where);
     if (condition === undefined) return true;
     if (condition === null) return row[key] === null || row[key] === undefined;
     if (isPlain(condition)) {
@@ -826,6 +832,7 @@ export class MemoryDb {
   readonly digitalCodeUpload: Table;
   readonly digitalCodeView: Table;
   readonly orderMessage: Table;
+  readonly feeOverride: Table;
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
@@ -879,6 +886,7 @@ export class MemoryDb {
     this.digitalCodeUpload = table('digitalCodeUpload');
     this.digitalCodeView = table('digitalCodeView');
     this.orderMessage = table('orderMessage');
+    this.feeOverride = table('feeOverride');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -927,6 +935,7 @@ export class MemoryDb {
       this.digitalCodeUpload,
       this.digitalCodeView,
       this.orderMessage,
+      this.feeOverride,
     ];
   }
 

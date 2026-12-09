@@ -460,3 +460,73 @@ describe('hesap satışı (Faz 6d, 6e)', () => {
     expect(await ledger.trialBalance(db)).toBe(0n);
   });
 });
+
+describe('komisyon yönetimi (Faz 6f)', () => {
+  it('ADMIN aracılı oranı değiştirir: yeni sipariş panel oranıyla, eski sipariş dondurulmuş', async () => {
+    const owner = await seller();
+    const db = h.databases.db('TR');
+    const listing = (title: string) =>
+      db.listing.create({
+        data: {
+          id: randomUUID(),
+          sellerId: uuid(owner.user.id),
+          categoryId: stableId('category:digital.gameAccount'),
+          status: 'ACTIVE',
+          title,
+          description: 'Ilk e-posta dahil devredilir, aracılı devir.',
+          originalLocale: 'tr',
+          attributes: { deliveryType: 'account', mediation: 'mediated', game: 'valorant' },
+          priceMinor: 100_000n,
+          currency: 'TRY',
+          delivery: ['DIGITAL'],
+          safePayment: true,
+          publishedAt: new Date(),
+          expiresAt: new Date(Date.now() + 30 * 86_400_000),
+        },
+      });
+    const alice = await buyer('komisyon@example.com');
+    const before = await buy(alice, 'fee-key-1', (await listing('Hesap bir')).id, 1).expect(201);
+    expect(before.body.order.amounts.sellerCommission.amountMinor).toBe(10_000);
+
+    const support = {
+      Authorization: `Bearer ${await staffSession(h, 'destek-ucret@example.com', ['SUPPORT'], ['TR'])}`,
+    };
+    const rule = { sellerCommissionBps: 1_200 };
+    const body = { categoryKey: 'digital.gameAccount', mediated: true, rule };
+    await http().put('/v1/admin/tr/fees').set(support).send(body).expect(403);
+    const admin = {
+      Authorization: `Bearer ${await staffSession(h, 'yonetici@example.com', ['ADMIN'], ['TR'])}`,
+    };
+    await http()
+      .put('/v1/admin/tr/fees')
+      .set(admin)
+      .send({ ...body, categoryKey: 'yok.boyle' })
+      .expect(422);
+    const saved = await http().put('/v1/admin/tr/fees').set(admin).send(body).expect(200);
+    expect(saved.body.effective.mediatedCategoryFees['digital.gameAccount']).toEqual(rule);
+    expect(saved.body.history[0]).toMatchObject({
+      action: 'fees.override_saved',
+      metadata: { categoryKey: 'digital.gameAccount', mediated: true, before: null, after: rule },
+    });
+
+    const table = await http().get('/v1/fees').set('Host', TR).expect(200);
+    expect(table.body.mediatedCategoryFees['digital.gameAccount']).toEqual(rule);
+    expect(table.body.categoryFees['digital.gameAccount']).toEqual({ sellerCommissionBps: 600 });
+
+    const after = await buy(alice, 'fee-key-2', (await listing('Hesap iki')).id, 1).expect(201);
+    expect(after.body.order.amounts.sellerCommission.amountMinor).toBe(12_000);
+    const frozen = await db.order.findUniqueOrThrow({
+      where: { id: uuid(before.body.order.id as string) },
+    });
+    expect(frozen.sellerCommissionMinor).toBe(10_000n);
+
+    await http()
+      .delete('/v1/admin/tr/fees?categoryKey=digital.gameAccount&mediated=true')
+      .set(admin)
+      .expect(200);
+    await http()
+      .delete('/v1/admin/tr/fees?categoryKey=digital.gameAccount&mediated=true')
+      .set(admin)
+      .expect(404);
+  });
+});

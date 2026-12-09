@@ -37,8 +37,65 @@ Proje sahibinin kararları (09.12.2026):
 | 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      | Tamam |
 | 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi | Tamam |
 | 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         | Tamam |
-| 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          |       |
+| 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          | Tamam |
 | 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+
+### 6f — yapılanlar (ADR-0042)
+
+Proje sahibinin kararları (10.12.2026):
+
+- Oranları yalnızca ADMIN değiştirir.
+- Bütün ücret alanları değiştirilebilir: komisyon yüzdesi, alt ve üst sınır, alıcı hizmet bedeli
+  yüzdesi ve sabit hizmet bedeli.
+- Kapsam: market genel kuralı, kategori ve kategorinin aracılı istisnası.
+- Yeni oran hemen ve yalnızca yeni siparişlere uygulanır.
+
+Yapılanlar:
+
+- Her market veritabanında `FeeOverride` tablosu (kategori, aracılık, kısmi kural JSON, yazan kişi).
+- Tablo birleştirme `applyFeeOverrides` / `withFeeTable` (`@argus/config`): panel istisnası
+  yapılandırmanın üzerine yazılır, hesap sırası değişmez.
+- `FeesService`:
+  - Market başına 30 saniye önbellek; yazan örnek önbelleği hemen temizler.
+  - Sipariş önizlemesi ve açılışı panel oranlarıyla hesaplanır.
+- Uçlar:
+  - Herkese açık `GET /v1/fees`.
+  - Yalnızca ADMIN: `GET/PUT/DELETE /v1/admin/:market/fees`.
+- Doğrulama:
+  - Şema `strict`; boş kural 400; genel kuralda aracılık 400.
+  - Bilinmeyen kategori 422.
+  - Komisyonun alt sınırı üst sınırını aşarsa 422.
+- Denetim kaydı (`fees.override_saved` / `fees.override_deleted`): önceki ve yeni kural saklanır.
+- Web: ilan sihirbazının kazanç önizlemesi API'deki tabloyu ve ilandaki aracılık seçimini
+  kullanıyor; tablo okunamazsa yapılandırmadaki tabloyu.
+- Admin paneli "Komisyonlar" sayfası:
+  - Genel kural, kategori satırları (kaynak rozeti), düzenleme ve kaldırma.
+  - Yeni istisna formu ve değişiklik geçmişi.
+  - Oranlar yüzde, tutarlar ana birim olarak giriliyor.
+
+### 6f — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Birim testleri:
+  - Tablo birleştirme (2 test).
+  - `FeesService` (4 test): panel oranıyla hesap; aynı anahtarda değiştirme ve geçmiş;
+    doğrulamalar; önbellek süresi.
+  - Admin form çevirisi ve kategori satırları (4 test).
+- API entegrasyon testleri 119/119. Yeni test:
+  - Destek görevlisine 403, bilinmeyen kategoriye 422.
+  - Aracılı oran %12 olunca yeni sipariş 12.000; önceki sipariş 10.000 olarak dondurulmuş.
+  - Herkese açık tablo panel oranını gösteriyor; kaldırma ve ikinci kaldırmaya 404.
+- `docker compose up --build` sağlıklı.
+- E2E:
+  - Yeni test "yönetici komisyonu değiştirir, geçmişte görür, geri alır" geçti.
+  - Tam koşuda 20/21: otomobil ilanı aramasında "1 ilan" beklenirken önceki koşulardan kalan
+    Kadıköy Clio ilanları yüzünden "2 ilan" çıktı (yerel veritabanında biriken veri).
+
+### 6f — teknik borç
+
+- E2E testleri yerel veritabanında biriken veriden etkileniyor (arama sayısı). Test kendi
+  ilanını benzersiz terimle aramalı veya koşu öncesi test verisi temizlenmeli.
+- Paneldeki oran değişikliği diğer API örneklerine en geç 30 saniyede yansır (önbellek).
 
 ### 6e — yapılanlar (ADR-0041)
 
@@ -93,7 +150,10 @@ Yapılanlar:
   - Moderatöre ve başka markete 403.
   - Üstlenmeden bilgi yok; ikinci üstlenme 409.
   - Bilgi `no-store`; üçlü sohbet; doğrulama; denetim kayıtları.
-- `docker compose up --build` sağlıklı, E2E yeşil.
+- `docker compose up --build` sağlıklı.
+- E2E: 20 testin her biri yerelde geçti, ama hepsi aynı koşuda değil. Aynı yerel veritabanında
+  art arda tam koşularda 1–2 test düştü (ilan araması sayısı, çevrimiçi durumu, bildirim); her biri
+  tek başına tekrar koşunca geçti.
 
 ### 6e — teknik borç
 

@@ -6,6 +6,7 @@ export {
   PAYMENT_PROVIDERS,
   CARRIERS,
   PARCEL_SIZES,
+  feeRuleSchema,
   type Carrier,
   type ParcelSize,
   type ShippingConfig,

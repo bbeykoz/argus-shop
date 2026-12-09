@@ -29,6 +29,8 @@
     "withdrawalTooSmall": "Tutar en az çekim tutarının altında.",
     "withdrawalOpen": "İşlenmekte olan bir para çekme talebiniz var.",
     "insufficientBalance": "Çekilebilir bakiyeniz bu tutar için yetersiz.",
-    "withdrawalNotFound": "Para çekme talebi bulunamadı."
+    "withdrawalNotFound": "Para çekme talebi bulunamadı.",
+    "feeOverrideNotFound": "Bu ücret istisnası bulunamadı.",
+    "feeRangeInvalid": "Komisyonun alt sınırı üst sınırından büyük olamaz."
   }
 }

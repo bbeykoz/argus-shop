@@ -22,6 +22,7 @@ import {
   loadOwnListing,
   loadPlaces,
 } from '../../../../server/listings';
+import { loadFeeTable } from '../../../../server/orders';
 import { requireUser } from '../../../../server/require-user';
 
 export async function generateMetadata({
@@ -127,6 +128,8 @@ export default async function EditListingPage({
             locale={ctx.locale}
             price={listing.price}
             categoryKeys={listing.category.path.map((p) => p.key)}
+            mediated={listing.values.mediation === 'mediated'}
+            fees={await loadFeeTable()}
           />
         );
       case 'preview': {

@@ -13,6 +13,7 @@ import { CodeRaceError, reserveStock } from '../digital/code-stock.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import type { DigitalDelivery, Listing, Order, OrderStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { FeesService } from '../payments/fees.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { normalizeMobile } from '../phone/phone-number.js';
 import type { DeliveryAddress } from '../shipping/carrier.provider.js';
@@ -91,6 +92,7 @@ export class OrdersService {
     private readonly transitions: OrderTransitions,
     private readonly pii: PiiCrypto,
     private readonly notifier: OrderNotifier,
+    private readonly fees: FeesService,
   ) {}
 
   /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
@@ -527,7 +529,7 @@ export class OrdersService {
     itemMinor *= BigInt(quantity);
     let quote: ReturnType<typeof quoteOrder>;
     try {
-      quote = quoteOrder(config.payments, {
+      quote = quoteOrder(await this.fees.payments(market), {
         item: money(Number(itemMinor), currency),
         shipping: money(shippingMinor, currency),
         shippingPayer: listing.shippingPayer,

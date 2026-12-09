@@ -16,6 +16,8 @@ import { PaymentWebhooksService } from './payment-webhooks.service.js';
 import { PaymentsService } from './payments.service.js';
 import { ReconciliationService } from './reconciliation.service.js';
 import { localSettlementRecords } from './settlement-records.js';
+import { FeesAdminController, FeesController } from './fees.controller.js';
+import { FeesService } from './fees.service.js';
 import { FinanceAdminController, WalletController } from './wallet.controller.js';
 import { WithdrawalsService } from './withdrawals.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
@@ -34,6 +36,8 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
     DevPaymentsController,
     WalletController,
     FinanceAdminController,
+    FeesController,
+    FeesAdminController,
   ],
   providers: [
     OrderTransitions,
@@ -44,6 +48,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
     PaymentCommandsQueue,
     WithdrawalsService,
     ReconciliationService,
+    FeesService,
     {
       provide: PaymentProviders,
       inject: [ENV, DatabaseRouter],
@@ -63,6 +68,6 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
       },
     },
   ],
-  exports: [OrderTransitions, OrderNotifier, PaymentsService],
+  exports: [OrderTransitions, OrderNotifier, PaymentsService, FeesService],
 })
 export class PaymentsModule {}

@@ -10,7 +10,8 @@
     "mediation": "Mediated transfers",
     "rules": "Rules",
     "logout": "Sign out",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "fees": "Fees"
   },
   "market": {
     "selector": "Select market"
@@ -422,5 +423,56 @@
       "verified": "Account verified; the details are available to the buyer.",
       "rejected": "Order rejected; the refund has started."
     }
+  },
+  "fees": {
+    "title": "Commission and service fee",
+    "body": "The values in the configuration file are the defaults; an override entered here replaces them. Changes apply only to new orders; amounts of existing orders do not change.",
+    "general": "General rule",
+    "categories": "Category overrides",
+    "categoriesHint": "Subcategories use the rule of the nearest parent category. A mediated row replaces the category rule for mediated deals (account transfers).",
+    "empty": "No category overrides.",
+    "add": "New override",
+    "addHint": "Enter the category key; a separate override can be added for mediated deals.",
+    "history": "Change history",
+    "historyEmpty": "No changes yet.",
+    "historyActions": {
+      "saved": "Saved",
+      "deleted": "Removed"
+    },
+    "change": "Before: {before} → After: {after}",
+    "configValue": "Configuration value: {rule}",
+    "none": "none",
+    "fields": {
+      "sellerCommissionBps": "Seller commission",
+      "sellerCommissionMinMinor": "Minimum commission",
+      "sellerCommissionMaxMinor": "Maximum commission",
+      "buyerServiceFeeBps": "Buyer service fee",
+      "buyerServiceFeeFixedMinor": "Fixed service fee"
+    },
+    "hints": {
+      "rate": "Percentage, e.g. 5.5. Leave empty to use the configuration.",
+      "amount": "Amount, e.g. 15.00. Leave empty to use the configuration."
+    },
+    "noMax": "No maximum commission",
+    "categoryKey": "Category key",
+    "categoryKeyHint": "E.g. digital.gameAccount",
+    "mediatedLabel": "For mediated deals",
+    "modes": {
+      "direct": "Direct",
+      "mediated": "Mediated"
+    },
+    "source": {
+      "config": "Configuration",
+      "panel": "Panel"
+    },
+    "edit": "Edit",
+    "save": "Save",
+    "saved": "Rate saved; it applies to new orders.",
+    "remove": "Remove override",
+    "removeHint": "Returns to the configuration value.",
+    "removed": "Override removed.",
+    "percent": "{rate, number, ::percent .##}",
+    "unlimited": "Unlimited",
+    "invalid": "Check the form."
   }
 }
