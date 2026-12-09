@@ -91,7 +91,8 @@ describe('herkese açık katalog', () => {
     ]);
     expect(find(tree, 'vehicles.cars')).toMatchObject({ name: 'Otomobil', slug: 'otomobil' });
     expect(find(tree, 'digital.epin')).toBeDefined();
-    expect(find(tree, 'digital.gameAccount')).toBeUndefined();
+    // Hesap satışı açık (Faz 6d); kapalı kategori gizliliği birim testinde.
+    expect(find(tree, 'digital.gameAccount')).toBeDefined();
   });
 
   it('BG ağacı Bulgarca ve Latin harfli adreslerle; Türkçe arayüz de seçilebilir', async () => {

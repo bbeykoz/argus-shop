@@ -969,7 +969,10 @@
       "codCancelledByBuyer": "Alıcı iptal etti",
       "codExpired": "Süre doldu, iptal edildi",
       "digitalDelivered": "Kodlar teslim edildi",
-      "manualDelivered": "Satıcı teslim etti"
+      "manualDelivered": "Satıcı teslim etti",
+      "accountDelivered": "Hesap bilgileri iletildi",
+      "accountRecoveryReported": "Hesabın geri alındığı bildirildi",
+      "payoutReleased": "Kazanç satıcıya aktarıldı"
     },
     "dev": {
       "title": "Test ödemesi",

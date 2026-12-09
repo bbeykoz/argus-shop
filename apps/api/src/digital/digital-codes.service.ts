@@ -1,4 +1,4 @@
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, type DigitalConfig } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import { decodeId, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -70,7 +70,17 @@ export function digitalDeliveryOf(
 ): DigitalDelivery | null {
   if (listingType !== 'DIGITAL') return null;
   const type = (attributes as Record<string, unknown> | null)?.deliveryType;
-  return type === 'instant' ? 'INSTANT' : type === 'manual' ? 'MANUAL' : null;
+  if (type === 'instant') return 'INSTANT';
+  if (type === 'manual') return 'MANUAL';
+  return type === 'account' ? 'ACCOUNT' : null;
+}
+
+/** Hesap satışı yasak oyun (market ayarı `digital.accountBannedGames`). */
+export function accountSaleBanned(digital: DigitalConfig, attributes: unknown): boolean {
+  const values = attributes as Record<string, unknown> | null;
+  if (values?.deliveryType !== 'account') return false;
+  const game = values.game;
+  return typeof game === 'string' && digital.accountBannedGames.includes(game);
 }
 
 /** Anında teslimli dijital ilan: dijital kategori ve "anında otomatik teslim" özelliği. */

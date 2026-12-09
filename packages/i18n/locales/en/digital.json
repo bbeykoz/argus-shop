@@ -9,6 +9,18 @@
     "outOfStock": "Not enough stock for this listing. Try fewer items or check back later.",
     "notDelivered": "The codes have not been delivered yet.",
     "notManual": "This is only available for digital listings delivered by the seller.",
-    "proofMissing": "The delivery proof image is missing or invalid. Upload it again."
+    "proofMissing": "The delivery proof image is missing or invalid. Upload it again.",
+    "gameBanned": "Account sales for this game are not allowed in this market.",
+    "checklistRequired": "Complete the account security checklist before approving.",
+    "accountNotViewed": "View the account details first.",
+    "recoveryWindowClosed": "The period for reporting that the account was taken back has ended or does not apply to this order.",
+    "notAccount": "This is only available for account sale orders."
+  },
+  "accountChecklist": {
+    "password": "I changed the account password.",
+    "email": "I replaced the account email with my own.",
+    "twoFactor": "I turned on two-step verification with my own phone.",
+    "recovery": "I updated the recovery details (phone, security questions, recovery codes).",
+    "sessions": "I signed out of all other devices."
   }
 }

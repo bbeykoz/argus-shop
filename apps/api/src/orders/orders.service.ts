@@ -10,7 +10,7 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { CodeRaceError, reserveStock } from '../digital/code-stock.js';
-import { digitalDeliveryOf } from '../digital/digital-codes.service.js';
+import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import type { DigitalDelivery, Listing, Order, OrderStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PaymentsService } from '../payments/payments.service.js';
@@ -61,6 +61,8 @@ interface DigitalStock {
   readonly delivery: DigitalDelivery;
   readonly available: number;
   readonly maxQuantity: number;
+  /** Hesap devri destek görevlisi aracılığıyla (satıcı ilanda seçer; aracılık komisyonu). */
+  readonly mediated: boolean;
 }
 
 interface Prepared {
@@ -103,6 +105,7 @@ export class OrdersService {
             delivery: prepared.digital.delivery,
             available: prepared.digital.available,
             maxQuantity: prepared.digital.maxQuantity,
+            mediated: prepared.digital.mediated,
           }
         : null,
       sellerReady: prepared.sellerReady,
@@ -158,6 +161,7 @@ export class OrdersService {
         fulfillment: input.fulfillment,
         quantity,
         digitalDelivery: digital?.delivery ?? null,
+        mediated: digital?.mediated ?? false,
         currency: listing.currency,
         itemMinor: big(quote.item),
         shippingMinor: big(quote.shipping),
@@ -190,7 +194,7 @@ export class OrdersService {
             // Dijital kodda ilan yayında kalır; stok siparişe ayrılan kodlarla düşer (ADR-0038).
             if (digital) {
               const created = await tx.order.create({ data });
-              if (!(await reserveStock(tx, created, now))) throw outOfStock();
+              if (!(await reserveStock(tx, created, now, auth.userId))) throw outOfStock();
               return created;
             }
             const { count } = await tx.listing.updateMany({
@@ -528,6 +532,7 @@ export class OrdersService {
         shipping: money(shippingMinor, currency),
         shippingPayer: listing.shippingPayer,
         categoryKeys: await this.catalog.categoryKeys(market, listing.categoryId),
+        mediated: digital?.mediated ?? false,
       });
     } catch (error) {
       if (error instanceof QuoteError) throw conflict('payment.errors.amountTooLow');
@@ -555,17 +560,25 @@ export class OrdersService {
       select: { listingType: true },
     });
     const delivery = digitalDeliveryOf(category?.listingType ?? '', listing.attributes);
-    if (delivery !== 'INSTANT' && delivery !== 'MANUAL') {
-      throw conflict('payment.errors.fulfillmentUnavailable');
-    }
-    const max = getMarketConfig(market).digital.maxQuantityPerOrder;
+    if (!delivery) throw conflict('payment.errors.fulfillmentUnavailable');
+    const digital = getMarketConfig(market).digital;
+    // Hesap tektir: adet 1, ilan rezerve edilir; yasak listedeki oyunun hesabı satılamaz.
+    const max = delivery === 'ACCOUNT' ? 1 : digital.maxQuantityPerOrder;
     if (quantity > max) throw validation([{ field: 'quantity', code: 'too_big' }]);
+    if (delivery === 'ACCOUNT' && accountSaleBanned(digital, listing.attributes)) {
+      throw conflict('digital.errors.gameBanned');
+    }
     const available =
       delivery === 'INSTANT'
         ? await db.digitalCode.count({ where: { listingId: listing.id, status: 'AVAILABLE' } })
-        : (listing.stock ?? 0);
+        : delivery === 'ACCOUNT'
+          ? 1
+          : (listing.stock ?? 0);
     if (available < quantity) throw outOfStock();
-    return { delivery, available, maxQuantity: Math.min(max, available) };
+    const mediated =
+      delivery === 'ACCOUNT' &&
+      (listing.attributes as Record<string, unknown> | null)?.mediation === 'mediated';
+    return { delivery, available, maxQuantity: Math.min(max, available), mediated };
   }
 
   /** Teslim adresi doğrulaması: market adres modeli, telefon, posta kodu, teslim noktası. */

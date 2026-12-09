@@ -28,7 +28,11 @@ describe('pathIds', () => {
 
 describe('CatalogAdminService kategoriler', () => {
   it('listeler: tüm dillerdeki adlar, adresler, alan sayısı', async () => {
-    const { admin } = await setup();
+    const { admin, dbs } = await setup();
+    await dbs.TR.category.updateMany({
+      where: { key: 'digital.gameAccount' },
+      data: { enabled: false },
+    });
     const list = await admin.listCategories('TR');
     expect(list.find((c) => c.id === CARS)).toMatchObject({
       parentId: VEHICLES,

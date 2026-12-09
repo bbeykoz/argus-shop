@@ -713,9 +713,41 @@ export const CATALOG: readonly SeedCategory[] = [
       {
         key: 'digital.gameAccount',
         name: t('Oyun Hesabı', 'Игрови акаунти', 'Game accounts'),
-        // Oyun şirketlerinin kullanım koşulları hukuken incelenene kadar kapalı (CLAUDE.md Bölüm 4).
-        disabled: true,
+        // Proje sahibinin kararı (09.12.2026): hesap satışı açık; hukuki risk proje sahibinde,
+        // oyun yasak listesi market ayarında (`digital.accountBannedGames`). Kategori mevcut
+        // veritabanlarında yönetim panelinden açılır (tohum yalnızca yeni kategori oluşturur).
         attributes: [
+          // Üst kategorinin teslim seçeneklerinin yerine: hesap devri (ADR-0040).
+          {
+            key: 'deliveryType',
+            type: 'SELECT',
+            name: t('Teslimat', 'Доставка', 'Delivery'),
+            required: true,
+            options: [
+              option('account', t('Hesap devri', 'Прехвърляне на акаунт', 'Account transfer')),
+            ],
+          },
+          {
+            key: 'mediation',
+            type: 'SELECT',
+            name: t('Devir şekli', 'Начин на прехвърляне', 'Transfer method'),
+            required: true,
+            filterable: true,
+            options: [
+              option(
+                'direct',
+                t('Taraflar arasında', 'Между страните', 'Between buyer and seller'),
+              ),
+              option(
+                'mediated',
+                t(
+                  'Destek görevlisi aracılığıyla',
+                  'Чрез служител на поддръжката',
+                  'Mediated by support',
+                ),
+              ),
+            ],
+          },
           game,
           server,
           {

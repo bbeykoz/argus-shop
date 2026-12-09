@@ -969,7 +969,10 @@
       "codCancelledByBuyer": "Cancelled by buyer",
       "codExpired": "Expired, cancelled",
       "digitalDelivered": "Codes delivered",
-      "manualDelivered": "Seller delivered"
+      "manualDelivered": "Seller delivered",
+      "accountDelivered": "Account details sent",
+      "accountRecoveryReported": "Account takeback reported",
+      "payoutReleased": "Earnings released to seller"
     },
     "dev": {
       "title": "Test payment",

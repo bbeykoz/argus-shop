@@ -76,6 +76,10 @@ describe('CatalogService', () => {
 
   it('ağaç dile göre; kapalı kategori ve alt ağacı gizli; önbellek ve temizleme', async () => {
     const { dbs, catalog } = await seededCatalog();
+    await dbs.TR.category.updateMany({
+      where: { key: 'digital.gameAccount' },
+      data: { enabled: false },
+    });
     const tr = (await catalog.tree('TR', 'tr')) as Node[];
     expect(find(tr, 'vehicles.cars')).toMatchObject({ name: 'Otomobil', slug: 'otomobil' });
     expect(find(tr, 'digital.gameAccount')).toBeUndefined();
@@ -108,7 +112,7 @@ describe('CatalogService', () => {
   });
 
   it('adres parçasıyla sayfa; görünmeyen kategori bulunmaz', async () => {
-    const { catalog } = await seededCatalog();
+    const { dbs, catalog } = await seededCatalog();
     const page = await catalog.bySlug('TR', 'en', 'cars');
     expect(page).toMatchObject({
       id: CARS,
@@ -127,6 +131,11 @@ describe('CatalogService', () => {
       'motosiklet',
       'ticari-araclar',
     ]);
+    await dbs.TR.category.updateMany({
+      where: { key: 'digital.gameAccount' },
+      data: { enabled: false },
+    });
+    catalog.invalidate('TR');
     for (const slug of ['nope', 'oyun-hesabi']) {
       expect((await rejection(catalog.bySlug('TR', 'tr', slug))).key).toBe(
         'catalog.errors.categoryNotFound',
@@ -148,7 +157,7 @@ describe('CatalogService', () => {
   });
 
   it('form şeması ve bağımlı seçenekler', async () => {
-    const { catalog } = await seededCatalog();
+    const { dbs, catalog } = await seededCatalog();
     const schema = await catalog.publicSchema('BG', 'bg', CARS);
     expect(schema.attributes.map((a) => a.key)).toEqual([
       'year',
@@ -182,6 +191,12 @@ describe('CatalogService', () => {
         'catalog.errors.attributeNotFound',
       );
     }
+    // Kapalı kategori bulunamaz (tohumda kapalı kategori yok: testte kapatılır).
+    await dbs.TR.category.updateMany({
+      where: { key: 'digital.gameAccount' },
+      data: { enabled: false },
+    });
+    catalog.invalidate('TR');
     for (const id of ['x', stableId('category:digital.gameAccount')]) {
       expect((await rejection(catalog.publicSchema('TR', 'tr', id))).key).toBe(
         'catalog.errors.categoryNotFound',

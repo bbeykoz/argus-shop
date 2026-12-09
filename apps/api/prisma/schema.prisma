@@ -1170,6 +1170,19 @@ model Order {
   deliveryNoteEnc       String?
   /// Teslim kanıtı ekran görüntüleri (özel depolama anahtarları, en çok market sınırı)
   deliveryProofKeys     String[]      @default([])
+  /// Aracılı işlem (hesap devrinde destek görevlisi; komisyon aracılık oranıyla, Faz 6d)
+  mediated              Boolean       @default(false)
+  /// Hesap bilgileri (DigitalCrypto, bağlam `account:<sipariş>`); yalnızca alıcıya gösterilir
+  accountEnc            String?
+  /// Alıcı hesap güvenliği kontrol listesini tamamladığını onayladı (onaydan önce zorunlu)
+  checklistConfirmedAt  DateTime?
+  /// Tamamlanan hesap satışında satıcı kazancının emanetten çıkacağı an (geri almaya karşı)
+  payoutReleaseAt       DateTime?
+  /// Bekletilen kazanç satıcıya bırakıldı (defter kaydı ve kuruluşa onay komutu)
+  payoutReleasedAt      DateTime?
+  /// Alıcı bekleme süresinde hesabın geri alındığını bildirdi: kazanç uyuşmazlık sonuna kadar
+  /// bırakılmaz (Faz 7)
+  payoutHeldAt          DateTime?
   /// İyimser kilit: her geçişte artar
   version               Int           @default(0)
   paymentDeadline       DateTime
@@ -1199,6 +1212,7 @@ model Order {
   @@index([status, approveDeadline])
   @@index([status, autoRefundAt])
   @@index([buyerId, fulfillment, status])
+  @@index([status, payoutReleaseAt])
 }
 
 /// Sipariş geçmişi ve denetim izi: kim, ne zaman, hangi IP'den, hangi geçiş.

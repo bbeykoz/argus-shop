@@ -6,6 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
+import { accountSaleBanned } from '../digital/digital-codes.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
@@ -298,6 +299,12 @@ export class ListingsService {
     }
     const attributes = await this.catalog.validate(market, listing.categoryId, listing.attributes);
     if (!attributes.ok) issues.push(...attributes.issues);
+    // Hesap satışı yasak oyun (market ayarı, ADR-0040): ilan yayına çıkamaz.
+    if (accountSaleBanned(getMarketConfig(market).digital, listing.attributes)) {
+      throw new AppException('digital.errors.gameBanned', HttpStatus.UNPROCESSABLE_ENTITY, {
+        fields: [{ field: 'attributes.game', code: 'invalid_value' }],
+      });
+    }
     issues.push(...deliveryIssues(type, listing.delivery, listing.safePayment));
     if (priceRequired(type) && (listing.priceMinor === null || listing.priceMinor <= 0n)) {
       issues.push({ field: 'priceMinor', code: 'invalid_type' });

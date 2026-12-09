@@ -48,8 +48,12 @@ export class WithdrawalsService {
       db.order.aggregate({
         where: {
           sellerId: auth.userId,
-          status: { in: IN_ESCROW },
           fulfillment: { not: 'CASH_ON_DELIVERY' },
+          // Hesap satışında tamamlanan siparişin kazancı da bekleme süresince emanette.
+          OR: [
+            { status: { in: IN_ESCROW } },
+            { status: 'COMPLETED', payoutReleaseAt: { not: null }, payoutReleasedAt: null },
+          ],
         },
         _sum: { sellerNetMinor: true },
       }),

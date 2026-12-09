@@ -5,6 +5,40 @@ import type { Database } from '../infra/database-router.js';
 type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
 
 /**
+ * Rezerve ilanı siparişin sonucuna göre bırakır (ADR-0032). İlan bu arada başka duruma
+ * geçmişse (ör. moderasyon) dokunulmaz.
+ */
+export async function settleListing(
+  tx: Tx,
+  order: Pick<Order, 'id' | 'listingId'>,
+  mode: 'sold' | 'release',
+  now: Date,
+  actorId: string | undefined,
+): Promise<void> {
+  const listing = await tx.listing.findUnique({
+    where: { id: order.listingId },
+    select: { status: true, expiresAt: true },
+  });
+  if (listing?.status !== 'RESERVED') return;
+  const to: ListingStatus =
+    mode === 'sold' ? 'SOLD' : listing.expiresAt && listing.expiresAt > now ? 'ACTIVE' : 'EXPIRED';
+  const { count } = await tx.listing.updateMany({
+    where: { id: order.listingId, status: 'RESERVED' },
+    data: { status: to, ...(to === 'SOLD' ? { soldAt: now } : {}) },
+  });
+  if (count === 0) return;
+  await tx.listingEvent.create({
+    data: {
+      listingId: order.listingId,
+      fromStatus: 'RESERVED',
+      toStatus: to,
+      actorId: actorId ?? null,
+      reason: `order:${order.id}`,
+    },
+  });
+}
+
+/**
  * Ayırma sırasında başka bir sipariş aynı kodları kaptı: işlem geri alınır ve yeniden denenir
  * (ADR-0038). Stok gerçekten yetmiyorsa `reserveCodes` hiç denemeden `false` döner.
  */
@@ -111,10 +145,28 @@ async function reserveUnits(tx: Tx, order: StockOrder): Promise<boolean> {
  * Siparişin stoğunu ayırır: anında teslimde kodlar, elle teslimde ilandaki sayaç. Stok
  * yetmezse `false`; eşzamanlı kod çakışmasında `CodeRaceError`.
  */
-export function reserveStock(tx: Tx, order: StockOrder, now: Date): Promise<boolean> {
-  return order.digitalDelivery === 'INSTANT'
-    ? reserveCodes(tx, order, now)
-    : reserveUnits(tx, order);
+export function reserveStock(
+  tx: Tx,
+  order: StockOrder,
+  now: Date,
+  actorId: string,
+): Promise<boolean> {
+  if (order.digitalDelivery === 'INSTANT') return reserveCodes(tx, order, now);
+  if (order.digitalDelivery === 'ACCOUNT') return reserveListing(tx, order, actorId);
+  return reserveUnits(tx, order);
+}
+
+/** Hesap satışında ilan tek adettir: fiziksel üründeki gibi rezerve edilir (ADR-0040). */
+async function reserveListing(tx: Tx, order: StockOrder, actorId: string): Promise<boolean> {
+  const { count } = await tx.listing.updateMany({
+    where: { id: order.listingId, status: 'ACTIVE' },
+    data: { status: 'RESERVED' },
+  });
+  if (count === 0) return false;
+  await tx.listingEvent.create({
+    data: { listingId: order.listingId, fromStatus: 'ACTIVE', toStatus: 'RESERVED', actorId },
+  });
+  return true;
 }
 
 /**
@@ -128,6 +180,10 @@ export async function sellStock(
   actorId: string | null,
 ): Promise<number> {
   if (order.digitalDelivery === 'INSTANT') return sellCodes(tx, order, now, actorId);
+  if (order.digitalDelivery === 'ACCOUNT') {
+    await settleListing(tx, order, 'sold', now, actorId ?? undefined);
+    return order.quantity;
+  }
   const listing = await tx.listing.findUnique({
     where: { id: order.listingId },
     select: { stock: true },
@@ -144,9 +200,18 @@ export async function sellStock(
 }
 
 /** Ödenmeyen veya iade edilen siparişin stoğu geri döner. */
-export async function releaseStock(tx: Tx, order: StockOrder): Promise<void> {
+export async function releaseStock(
+  tx: Tx,
+  order: StockOrder,
+  now: Date,
+  actorId: string | undefined,
+): Promise<void> {
   if (order.digitalDelivery === 'INSTANT') {
     await releaseCodes(tx, order);
+    return;
+  }
+  if (order.digitalDelivery === 'ACCOUNT') {
+    await settleListing(tx, order, 'release', now, actorId);
     return;
   }
   // Stoku olan (elle teslimli) ilanda sayaç geri artar; ilan silinmişse dokunulmaz.

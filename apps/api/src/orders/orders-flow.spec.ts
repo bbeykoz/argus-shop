@@ -10,6 +10,8 @@ import { DevPaymentProvider } from '../payments/dev-payment.provider.js';
 import { PaymentProviders } from '../payments/payment.provider.js';
 import { PaymentWebhooksService } from '../payments/payment-webhooks.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
+import { AccountTransferService } from '../digital/account-transfer.service.js';
+import { DigitalCrypto } from '../digital/digital-crypto.service.js';
 import { DigitalDeliveryService } from '../digital/digital-delivery.service.js';
 import { CarrierProviders } from '../shipping/carrier.provider.js';
 import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
@@ -97,6 +99,13 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     head: vi.fn(async (key: string) => objects.get(key)),
     createDownload: vi.fn(async (key: string) => `http://s3/signed/${key}`),
   };
+  const accounts = new AccountTransferService(
+    databases,
+    orders,
+    transitions,
+    new DigitalCrypto(env),
+    notifier,
+  );
   const delivery = new DigitalDeliveryService(
     databases,
     orders,
@@ -191,7 +200,9 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     shipping,
     timers,
     delivery,
+    accounts,
     objects,
+    catalog,
     create,
     pay,
     cargo,
@@ -1110,7 +1121,12 @@ describe('elle teslimli dijital (Faz 6c)', () => {
       details: { fields: [{ field: 'buyerNote', code: 'required' }] },
     });
     const quote = await t.orders.quote(t.as(BUYER), goldBody(2, undefined) as never);
-    expect(quote.digital).toEqual({ delivery: 'MANUAL', available: 3, maxQuantity: 3 });
+    expect(quote.digital).toEqual({
+      delivery: 'MANUAL',
+      available: 3,
+      maxQuantity: 3,
+      mediated: false,
+    });
 
     const created = await t.buy(2, 'key-manual-02');
     expect(created.order).toMatchObject({ quantity: 2, digital: { delivery: 'MANUAL' } });
@@ -1231,5 +1247,190 @@ describe('elle teslimli dijital (Faz 6c)', () => {
     expect(swept.autoRefunded).toBe(1);
     expect((await t.order(t.uuid(second.order.id))).status).toBe('REFUNDED');
     expect((await t.gold()).stock).toBe(3);
+  });
+});
+
+describe('hesap satışı (Faz 6d)', () => {
+  const ACCOUNT = id(14);
+  const CREDENTIALS = { login: 'argus_knight', password: 'S3cret!pass', notes: 'Kurtarma: 1234' };
+  const body = { listingId: ACCOUNT, fulfillment: 'DIGITAL' };
+
+  /** 1.000,00 ₺'lik oyun hesabı ilanı; devir şekli satıcının seçimi. */
+  async function accountSetup(mediation: 'direct' | 'mediated' = 'direct') {
+    const t = await setup();
+    vi.mocked(t.catalog.categoryKeys).mockResolvedValue(['digital', 'digital.gameAccount']);
+    await t.db.category.create({
+      data: { id: id(31), key: 'digital.gameAccount', listingType: 'DIGITAL' } as never,
+    });
+    await t.db.listing.create({
+      data: {
+        id: ACCOUNT,
+        sellerId: SELLER,
+        categoryId: id(31),
+        status: 'ACTIVE',
+        title: 'Valorant Immortal hesap',
+        description: 'Immortal 2, 40 skin, ilk e-posta dahil devredilir.',
+        originalLocale: 'tr',
+        priceMinor: 100_000n,
+        currency: 'TRY',
+        delivery: ['DIGITAL'],
+        attributes: { deliveryType: 'account', mediation, game: 'valorant' },
+        safePayment: true,
+        expiresAt: new Date(Date.now() + 30 * DAY),
+      } as never,
+    });
+    const account = () => t.db.listing.findUniqueOrThrow({ where: { id: ACCOUNT } });
+    /** Sipariş, ödeme ve satıcının hesap bilgilerini iletmesi. */
+    const delivered = async (key = 'key-account-01', who = BUYER) => {
+      const created = await t.create(key, body, who);
+      await t.pay(t.uuid(created.order.id));
+      await t.accounts.deliver(t.as(SELLER), created.order.id, CREDENTIALS, META);
+      return created.order.id;
+    };
+    /** Alıcı bilgileri görür, kontrol listesini onaylar ve siparişi onaylar. */
+    const completed = async (publicId: string, at: Date) => {
+      await t.accounts.reveal(t.as(BUYER), publicId, META, at);
+      await t.accounts.confirmChecklist(t.as(BUYER), publicId, at);
+      return t.orders.act(t.as(BUYER), publicId, 'approve', META, at);
+    };
+    return { ...t, account, delivered, completed };
+  }
+
+  it('komisyon: aracısız %6, aracılı %10 (satıcının seçimi); adet 1', async () => {
+    const direct = await accountSetup('direct');
+    const quote = await direct.orders.quote(direct.as(BUYER), body as never);
+    expect(quote.amounts.sellerCommission).toEqual({ amountMinor: 6_000, currency: 'TRY' });
+    expect(quote.amounts.buyerTotal).toEqual({ amountMinor: 100_000, currency: 'TRY' });
+    expect(quote.digital).toEqual({
+      delivery: 'ACCOUNT',
+      available: 1,
+      maxQuantity: 1,
+      mediated: false,
+    });
+    await expect(
+      direct.orders.quote(direct.as(BUYER), { ...body, quantity: 2 } as never),
+    ).rejects.toMatchObject({ key: 'common.errors.validation' });
+
+    const mediated = await accountSetup('mediated');
+    const created = await mediated.create('key-account-01', body);
+    expect(created.order.amounts.sellerCommission).toEqual({
+      amountMinor: 10_000,
+      currency: 'TRY',
+    });
+    expect(created.order.digital).toMatchObject({ delivery: 'ACCOUNT', mediated: true });
+  });
+
+  it('devir: ilan rezerve, şifreli bilgi, 48 saat onay; kontrol listesi olmadan onay yok', async () => {
+    const t = await accountSetup();
+    const created = await t.create('key-account-01', body);
+    expect((await t.account()).status).toBe('RESERVED');
+    await expect(t.create('key-account-02', body, OTHER)).rejects.toMatchObject({
+      key: 'payment.errors.listingUnavailable',
+    });
+    const publicId = created.order.id;
+    await t.pay(t.uuid(publicId));
+    expect((await t.orders.detail(t.as(SELLER), publicId)).actions).toEqual([
+      'deliverAccount',
+      'cancelledBySeller',
+    ]);
+    await expect(
+      t.accounts.deliver(t.as(BUYER), publicId, CREDENTIALS, META),
+    ).rejects.toMatchObject({ key: 'payment.errors.orderNotFound' });
+    const delivered = await t.accounts.deliver(t.as(SELLER), publicId, CREDENTIALS, META);
+    expect(delivered.status).toBe('DELIVERED');
+    const row = await t.order(t.uuid(publicId));
+    expect((row.approveDeadline as Date).getTime() - (row.deliveredAt as Date).getTime()).toBe(
+      48 * 3_600_000,
+    );
+    expect(row.accountEnc).not.toContain('S3cret');
+    expect((await t.account()).status).toBe('SOLD');
+    expect((await t.orders.detail(t.as(BUYER), publicId)).actions).toEqual([
+      'account',
+      'checklist',
+      'issueReported',
+    ]);
+
+    await expect(t.orders.act(t.as(BUYER), publicId, 'approve', META)).rejects.toMatchObject({
+      key: 'digital.errors.checklistRequired',
+    });
+    await expect(t.accounts.confirmChecklist(t.as(BUYER), publicId)).rejects.toMatchObject({
+      key: 'digital.errors.accountNotViewed',
+    });
+    await expect(t.accounts.reveal(t.as(SELLER), publicId, META)).rejects.toMatchObject({
+      key: 'payment.errors.orderNotFound',
+    });
+    const shown = await t.accounts.reveal(t.as(BUYER), publicId, META);
+    expect(shown).toMatchObject({
+      account: CREDENTIALS,
+      mediated: false,
+      checklist: ['password', 'email', 'twoFactor', 'recovery', 'sessions'],
+      checklistConfirmedAt: null,
+    });
+    expect(await t.db.digitalCodeView.count({ where: { orderId: t.uuid(publicId) } })).toBe(1);
+    await t.accounts.confirmChecklist(t.as(BUYER), publicId);
+    expect((await t.orders.detail(t.as(BUYER), publicId)).actions).toEqual([
+      'account',
+      'approved',
+      'issueReported',
+    ]);
+  });
+
+  it('kazanç 14 gün emanette bekler, sonra bırakılır; defter ve kuruluş onayı o zaman', async () => {
+    const t = await accountSetup();
+    const publicId = await t.delivered();
+    const done = new Date(Date.now() + 3_600_000);
+    const completed = await t.completed(publicId, done);
+    expect(completed.status).toBe('COMPLETED');
+    expect(completed.digital?.payout).toEqual({
+      releaseAt: new Date(done.getTime() + 14 * DAY).toISOString(),
+      releasedAt: null,
+      heldAt: null,
+    });
+    expect(completed.actions).toEqual(['account', 'recovery']);
+    const seller = account.sellerAvailable(SELLER);
+    expect(await ledger.balance(t.db as never, seller)).toBe(0n);
+    expect(t.commandsQueue.enqueue).not.toHaveBeenCalled();
+
+    const releaseAt = new Date(done.getTime() + 14 * DAY);
+    expect((await t.timers.sweep('TR', new Date(releaseAt.getTime() - 1))).payoutsReleased).toBe(0);
+    expect((await t.timers.sweep('TR', releaseAt)).payoutsReleased).toBe(1);
+    expect(await ledger.balance(t.db as never, seller)).toBe(94_000n);
+    expect(t.commandsQueue.enqueue).toHaveBeenCalledTimes(1);
+    expect((await t.timers.sweep('TR', releaseAt)).payoutsReleased).toBe(0);
+    const row = await t.order(t.uuid(publicId));
+    expect(row.payoutReleasedAt).toEqual(releaseAt);
+    const events = await t.db.orderEvent.findMany({ where: { orderId: t.uuid(publicId) } });
+    expect(events.map((e) => e.event)).toContain('payoutReleased');
+  });
+
+  it('alıcı bekleme süresinde geri alma bildirirse kazanç bırakılmaz; süre geçince bildirilemez', async () => {
+    const t = await accountSetup();
+    const publicId = await t.delivered();
+    const done = new Date(Date.now() + 3_600_000);
+    await t.completed(publicId, done);
+    await expect(t.accounts.reportRecovery(t.as(SELLER), publicId, META)).rejects.toMatchObject({
+      key: 'payment.errors.orderNotFound',
+    });
+    const held = await t.accounts.reportRecovery(t.as(BUYER), publicId, META, done);
+    expect(held.payoutHeldAt).toBe(done.toISOString());
+    expect(t.sent().at(-1)).toEqual(['orderIssueReported', SELLER]);
+
+    const later = new Date(done.getTime() + 15 * DAY);
+    expect((await t.timers.sweep('TR', later)).payoutsReleased).toBe(0);
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(0n);
+    await expect(
+      t.accounts.reportRecovery(t.as(BUYER), publicId, META, later),
+    ).rejects.toMatchObject({ key: 'digital.errors.recoveryWindowClosed' });
+  });
+
+  it('48 saat sonra kontrol listesi olmadan otomatik onay; kazanç yine bekler', async () => {
+    const t = await accountSetup();
+    const publicId = await t.delivered();
+    const deadline = (await t.order(t.uuid(publicId))).approveDeadline as Date;
+    expect((await t.timers.sweep('TR', deadline)).autoApproved).toBe(1);
+    const row = await t.order(t.uuid(publicId));
+    expect(row.status).toBe('COMPLETED');
+    expect(row.payoutReleaseAt).toEqual(new Date(deadline.getTime() + 14 * DAY));
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(0n);
   });
 });

@@ -165,6 +165,11 @@ describe('ölçüm yardımcıları', () => {
 describe('loadBenchCorpus', () => {
   it('görünür yaprak kategoriler, kalıtılan alanlar ve seçenek etiketleri', async () => {
     const { dbs } = await seededCatalog();
+    // Markette kapatılmış kategori ölçüme girmez.
+    await dbs.TR.category.updateMany({
+      where: { key: 'digital.gameAccount' },
+      data: { enabled: false },
+    });
     const loaded = await loadBenchCorpus(
       dbs.TR as unknown as Database,
       { list: async () => [place('p1', null, 41), place('p2', 'p1')] },

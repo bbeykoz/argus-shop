@@ -45,6 +45,7 @@ const INSTANT_RETRY_MS = 60_000;
 export interface SweepResult {
   readonly paymentExpired: number;
   readonly digitalDelivered: number;
+  readonly payoutsReleased: number;
   readonly autoRefunded: number;
   readonly autoApproved: number;
   readonly codExpired: number;
@@ -107,6 +108,7 @@ export class OrderTimersService {
       'codExpired',
       now,
     );
+    const payoutsReleased = await this.releasePayouts(market, now);
     const shipReminders = await this.remind(market, 'ship', now);
     const approveReminders = await this.remind(market, 'approve', now);
     const polled = await this.shipping.poll(market, now);
@@ -117,6 +119,7 @@ export class OrderTimersService {
     return {
       paymentExpired,
       digitalDelivered,
+      payoutsReleased,
       autoRefunded,
       autoApproved,
       codExpired,
@@ -158,6 +161,30 @@ export class OrderTimersService {
       sent += 1;
     }
     return sent;
+  }
+
+  /** Hesap satışında bekleme süresi dolan kazançları bırakır (alıcı bildirimi yoksa). */
+  private async releasePayouts(market: Market, now: Date): Promise<number> {
+    const rows = await this.databases.db(market).order.findMany({
+      where: {
+        status: 'COMPLETED',
+        payoutReleaseAt: { lte: now },
+        payoutReleasedAt: null,
+        payoutHeldAt: null,
+      },
+      select: { id: true },
+      orderBy: { payoutReleaseAt: 'asc' },
+      take: BATCH,
+    });
+    let released = 0;
+    for (const { id } of rows) {
+      try {
+        if (await this.transitions.releasePayout(market, id, now)) released += 1;
+      } catch (error) {
+        this.logger.warn(`Kazanç bırakılamadı (${id}): ${String(error)}`);
+      }
+    }
+    return released;
   }
 
   private async due(
