@@ -15,6 +15,7 @@ export const ORDER_EVENTS = [
   'shipped',
   'delivered',
   'digitalDelivered',
+  'manualDelivered',
   'approved',
   'autoApproved',
   'handedOver',
@@ -30,7 +31,8 @@ export const ORDER_EVENTS = [
 ] as const;
 export type OrderEvent = (typeof ORDER_EVENTS)[number];
 
-export type GuardError = 'payment.errors.notYet' | 'payment.errors.tooLate';
+export type GuardError =
+  'payment.errors.notYet' | 'payment.errors.tooLate' | 'payment.errors.invalidTransition';
 
 export interface MachineContext {
   readonly now: Date;
@@ -58,10 +60,10 @@ interface Rule {
    */
   readonly listing?: 'sold' | 'release';
   /**
-   * Siparişe ayrılmış dijital kodların sonu (ADR-0038): `sell` alıcıya teslim (satıldı),
-   * `release` stoka geri döner.
+   * Dijital siparişin ayrılmış stoğunun sonu (ADR-0038/0039): `sell` alıcıya teslim (kodlar
+   * satıldı; stok bittiyse ilan satıldı), `release` stoka geri döner (kodlar veya sayaç).
    */
-  readonly codes?: 'sell' | 'release';
+  readonly stock?: 'sell' | 'release';
   /** Geçiş kaydedildikten sonra sistemin hemen uygulayacağı olay (ör. anında kod teslimi). */
   readonly next?: (order: Order) => OrderEvent | null;
 }
@@ -162,7 +164,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     guard: (o, now) => due(o.paymentDeadline, now),
     effects: (_o, { now }) => ({ cancelledAt: now }),
     listing: 'release',
-    codes: 'release',
+    stock: 'release',
   },
   shipped: {
     from: ['PAID', 'AWAITING_SHIPMENT'],
@@ -185,7 +187,18 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     actors: ['SYSTEM'],
     fulfillments: ['DIGITAL'],
     effects: deliveredAt,
-    codes: 'sell',
+    stock: 'sell',
+  },
+  // Elle teslim (Faz 6c, ADR-0039): satıcı teslim notu ve isteğe bağlı ekran görüntüsüyle.
+  // Süre (1 saat) geçse de alıcı iptal edene veya otomatik iade olana kadar teslim edebilir.
+  manualDelivered: {
+    from: ['PAID'],
+    to: 'DELIVERED',
+    actors: ['SELLER'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) => (o.digitalDelivery === 'MANUAL' ? null : 'payment.errors.invalidTransition'),
+    effects: deliveredAt,
+    stock: 'sell',
   },
   approved: {
     from: ['DELIVERED'],
@@ -224,7 +237,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: refundLines,
     command: 'REFUND',
     listing: 'release',
-    codes: 'release',
+    stock: 'release',
   },
   cancelledByBuyer: {
     from: ['PAID'],
@@ -236,7 +249,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: refundLines,
     command: 'REFUND',
     listing: 'release',
-    codes: 'release',
+    stock: 'release',
   },
   autoRefunded: {
     from: ['PAID'],
@@ -247,7 +260,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: refundLines,
     command: 'REFUND',
     listing: 'release',
-    codes: 'release',
+    stock: 'release',
   },
   issueReported: {
     from: ['DELIVERED'],

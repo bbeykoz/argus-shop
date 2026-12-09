@@ -158,6 +158,9 @@ export const MARKETS_CONFIG = {
       maxQuantityPerOrder: 10,
       deliveryMinutes: 60,
       autoRefundHours: 24,
+      maxStock: 100_000,
+      // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
+      proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },
   },
   BG: {
@@ -311,6 +314,9 @@ export const MARKETS_CONFIG = {
       maxQuantityPerOrder: 10,
       deliveryMinutes: 60,
       autoRefundHours: 24,
+      maxStock: 100_000,
+      // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
+      proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

@@ -1,12 +1,23 @@
 import { Module } from '@nestjs/common';
-import { DigitalCodesController, OrderCodesController } from './digital-codes.controller.js';
+import { OrdersModule } from '../orders/orders.module.js';
+import { PaymentsModule } from '../payments/payments.module.js';
+import {
+  DigitalCodesController,
+  DigitalOrdersController,
+  DigitalStockController,
+} from './digital-codes.controller.js';
 import { DigitalCodesService } from './digital-codes.service.js';
 import { DigitalCrypto } from './digital-crypto.service.js';
+import { DigitalDeliveryService } from './digital-delivery.service.js';
 
-/** Dijital ürünler (Faz 6, ADR-0037/0038): kod deposu ve alıcıya kod gösterimi. */
+/**
+ * Dijital ürünler (Faz 6, ADR-0037/0038/0039): kod deposu, alıcıya kod gösterimi, elle
+ * teslimin stoku ve teslim kanıtı.
+ */
 @Module({
-  controllers: [DigitalCodesController, OrderCodesController],
-  providers: [DigitalCodesService, DigitalCrypto],
+  imports: [OrdersModule, PaymentsModule],
+  controllers: [DigitalCodesController, DigitalStockController, DigitalOrdersController],
+  providers: [DigitalCodesService, DigitalCrypto, DigitalDeliveryService],
   exports: [DigitalCodesService, DigitalCrypto],
 })
 export class DigitalModule {}

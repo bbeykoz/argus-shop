@@ -34,11 +34,62 @@ Proje sahibinin kararları (09.12.2026):
 | ---- | ------------------------------------------------------------------------------------------ | ----- |
 | 6a   | Kod deposu: şifreli kodlar, kör dizinle tekillik, CSV yükleme, stok                        | Tamam |
 | 6b   | Anında teslim: siparişte adet, ödemede kod atama (< 5 sn), kod gösterimi ve logu           | Tamam |
-| 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      |       |
+| 6c   | Elle teslim: 1 saat süre, teslim kanıtı, 24 saat onay, zamanlayıcılar                      | Tamam |
 | 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi |       |
 | 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         |       |
 | 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          |       |
 | 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+
+### 6c — yapılanlar (ADR-0039)
+
+Proje sahibinin kararları (09.12.2026):
+
+- Alıcının teslim bilgisi (karakter adı, sunucu) siparişte zorunlu bir metindir.
+- Satıcının teslim notu zorunludur, ekran görüntüsü isteğe bağlıdır.
+- Stoku satıcı girer; stok sipariş açılınca düşer.
+
+Yapılanlar:
+
+- Yeni alanlar `Listing.stock`, `Order.buyerNoteEnc`, `Order.deliveryNoteEnc` ve
+  `Order.deliveryProofKeys` (`20261221090000_faz6c_manual_digital`).
+- Stok:
+  - Uç `PUT /v1/me/listings/:id/stock` (en çok 100.000).
+  - Sipariş açılınca stok koşullu düşer; iptal ve iadede geri döner.
+  - Son adetler teslim edilince ve bekleyen sipariş yoksa ilan satıldı olur.
+  - Satılan ilan yeni stokla yeniden yayına girer.
+- Elle teslimli siparişte `buyerNote` zorunludur; şifreli saklanır.
+- Teslim:
+  - Uçlar `POST /v1/orders/:id/delivery/proofs` (imzalı yükleme) ve `POST /v1/orders/:id/delivery`
+    (not zorunlu, 0–5 görsel).
+  - Yeni olay `manualDelivered`; satıcı işlemi `deliver`.
+- `GET /v1/orders/:id/delivery`: iki tarafa teslim bilgisi, not ve görsellerin süreli adresleri.
+- Süre aşımı mevcut zamanlayıcılarla çalışır: alıcı 1 saat sonra iptal edebilir, 24 saatte
+  otomatik iade. Faz 6 kabul kriteri sağlandı.
+- Stok kancası (`Rule.stock`) teslim türüne göre kodları veya sayacı yönetir.
+  `TransitionContext.data` ile teslim alanları geçişle aynı işlemde yazılır.
+
+### 6c — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- API birim testleri 759/759. Yeni elle teslim testleri 5 tane:
+  - Stok yetkisi ve sınırı, yeniden yayın.
+  - Teslim bilgisi ve stok düşmesi.
+  - Kanıtlı teslim ve iki tarafın görünümü.
+  - Son adetlerle ilanın satıldı olması.
+  - 1 saat iptal ve 24 saat iade ile stokun geri dönmesi.
+- API entegrasyon testleri 117/117. Yeni test şu akışı uçtan uca koşuyor:
+  - Satıcı stoku girer; stoku başkası değiştiremez.
+  - Teslim bilgisi olmadan sipariş 400 alır.
+  - Ödeme, imzalı kanıt yüklemesi, teslim.
+  - İki taraf teslim bilgisini görür; veritabanında düz metin yoktur.
+  - İlan satıldı olur, alıcı onaylar, defter dengededir.
+- `docker compose up --build` sağlıklı, E2E 20/20.
+
+### 6c — teknik borç
+
+- Bağlanmayan kanıt yüklemeleri için depolama yaşam döngüsü kuralı yok.
+- Kanıt görselinde içerikten tür doğrulaması ve EXIF temizliği Faz 7'de.
+- Stok alanı ve teslim ekranları web'de 6g'de.
 
 ### 6b — yapılanlar (ADR-0038)
 

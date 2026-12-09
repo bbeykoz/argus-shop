@@ -968,7 +968,8 @@
       "codCancelledBySeller": "Отказана от продавача",
       "codCancelledByBuyer": "Отказана от купувача",
       "codExpired": "Срокът изтече, отказана",
-      "digitalDelivered": "Кодовете са доставени"
+      "digitalDelivered": "Кодовете са доставени",
+      "manualDelivered": "Продавачът достави"
     },
     "dev": {
       "title": "Тестово плащане",

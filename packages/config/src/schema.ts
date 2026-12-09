@@ -317,6 +317,17 @@ export const digitalSchema = z.object({
     .int()
     .min(1)
     .max(24 * 14),
+  /** Elle teslimli ilanda satıcının girebileceği en çok stok. */
+  maxStock: z.number().int().min(1).max(1_000_000),
+  /** Elle teslim kanıtı: ekran görüntüsü sayısı ve dosya boyutu sınırı (isteğe bağlı). */
+  proofs: z.object({
+    max: z.number().int().min(0).max(10),
+    maxBytes: z
+      .number()
+      .int()
+      .min(100_000)
+      .max(20 * 1024 * 1024),
+  }),
 });
 
 export type DigitalConfig = z.infer<typeof digitalSchema>;

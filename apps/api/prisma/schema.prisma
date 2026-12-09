@@ -535,6 +535,8 @@ model Listing {
   shippingPayer  ShippingPayer      @default(BUYER)
   /// Kargo boyut sınıfı: ücret market ayarındaki anlaşmalı tarifeden (Faz 5c)
   parcelSize     ParcelSize         @default(M)
+  /// Elle teslimli dijital ilanda satıcının girdiği kalan adet (Faz 6c); sipariş açılınca düşer
+  stock          Int?
   placeId        String?            @db.Uuid
   place          Place?             @relation(fields: [placeId], references: [id], onDelete: Restrict)
   /// Mahalle / квартал: serbest metin (lisanslı mahalle verisi gelene kadar)
@@ -1162,6 +1164,12 @@ model Order {
   digitalDelivery       DigitalDelivery?
   /// Alıcı kodları ilk kez gördü (satıcıya da gösterilir; her gösterim `DigitalCodeView`)
   codesViewedAt         DateTime?
+  /// Elle teslimde alıcının teslim bilgisi (karakter adı, sunucu; PiiCrypto ile şifreli)
+  buyerNoteEnc          String?
+  /// Satıcının teslim notu (oyun içi işlem kaydı; şifreli, alıcıya gösterilir)
+  deliveryNoteEnc       String?
+  /// Teslim kanıtı ekran görüntüleri (özel depolama anahtarları, en çok market sınırı)
+  deliveryProofKeys     String[]      @default([])
   /// İyimser kilit: her geçişte artar
   version               Int           @default(0)
   paymentDeadline       DateTime

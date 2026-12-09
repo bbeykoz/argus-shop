@@ -9,8 +9,8 @@ import { AppException, type FieldIssue } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import { CodeRaceError, reserveCodes } from '../digital/code-stock.js';
-import { isInstantDigital } from '../digital/digital-codes.service.js';
+import { CodeRaceError, reserveStock } from '../digital/code-stock.js';
+import { digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import type { DigitalDelivery, Listing, Order, OrderStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PaymentsService } from '../payments/payments.service.js';
@@ -133,6 +133,11 @@ export class OrdersService {
       const prepared = await this.prepare(auth, input);
       const { listing, offerId, quote, sellerReady, quantity, digital } = prepared;
       if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
+      // Elle teslimde satıcının neye teslim edeceği (karakter adı, sunucu) siparişte gelir.
+      const buyerNote = digital?.delivery === 'MANUAL' ? input.buyerNote : undefined;
+      if (digital?.delivery === 'MANUAL' && !buyerNote) {
+        throw validation([{ field: 'buyerNote', code: 'required' }]);
+      }
       const cod = input.fulfillment === 'CASH_ON_DELIVERY';
       const shipping = input.fulfillment === 'SHIPPING' || cod;
       const address = shipping ? await this.address(market, input.address, cod) : null;
@@ -173,6 +178,7 @@ export class OrdersService {
           : { paymentDeadline: addMinutes(now, config.payments.timers.paymentMinutes) }),
         parcelSize: shipping ? listing.parcelSize : null,
         deliveryAddressEnc: address ? this.pii.encrypt(market, JSON.stringify(address)) : null,
+        buyerNoteEnc: buyerNote ? this.pii.encrypt(market, buyerNote) : null,
       };
       let order: Order | null = null;
       for (let attempt = 1; !order; attempt += 1) {
@@ -184,7 +190,7 @@ export class OrdersService {
             // Dijital kodda ilan yayında kalır; stok siparişe ayrılan kodlarla düşer (ADR-0038).
             if (digital) {
               const created = await tx.order.create({ data });
-              if (!(await reserveCodes(tx, created, now))) throw outOfStock();
+              if (!(await reserveStock(tx, created, now))) throw outOfStock();
               return created;
             }
             const { count } = await tx.listing.updateMany({
@@ -534,8 +540,9 @@ export class OrdersService {
   }
 
   /**
-   * Dijital sipariş koşulları (Faz 6b): anında teslimli kod ilanı, adet market sınırında ve
-   * stokta. Elle teslim ve hesap satışı sonraki adımlarda (6c, 6d).
+   * Dijital sipariş koşulları: adet market sınırında ve stokta. Anında teslimde stok
+   * kullanılabilir kod sayısı (6b), elle teslimde satıcının girdiği sayaç (6c). Hesap satışı
+   * 6d'de.
    */
   private async digitalStock(
     market: Market,
@@ -547,16 +554,18 @@ export class OrdersService {
       where: { id: listing.categoryId },
       select: { listingType: true },
     });
-    if (!isInstantDigital(category?.listingType ?? '', listing.attributes)) {
+    const delivery = digitalDeliveryOf(category?.listingType ?? '', listing.attributes);
+    if (delivery !== 'INSTANT' && delivery !== 'MANUAL') {
       throw conflict('payment.errors.fulfillmentUnavailable');
     }
     const max = getMarketConfig(market).digital.maxQuantityPerOrder;
     if (quantity > max) throw validation([{ field: 'quantity', code: 'too_big' }]);
-    const available = await db.digitalCode.count({
-      where: { listingId: listing.id, status: 'AVAILABLE' },
-    });
+    const available =
+      delivery === 'INSTANT'
+        ? await db.digitalCode.count({ where: { listingId: listing.id, status: 'AVAILABLE' } })
+        : (listing.stock ?? 0);
     if (available < quantity) throw outOfStock();
-    return { delivery: 'INSTANT', available, maxQuantity: Math.min(max, available) };
+    return { delivery, available, maxQuantity: Math.min(max, available) };
   }
 
   /** Teslim adresi doğrulaması: market adres modeli, telefon, posta kodu, teslim noktası. */

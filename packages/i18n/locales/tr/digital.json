@@ -7,6 +7,8 @@
     "codeNotFound": "Kod bulunamadı.",
     "codeNotAvailable": "Satılmış veya bir siparişe ayrılmış kod silinemez.",
     "outOfStock": "Bu ilanda yeterli stok yok. Daha az adet deneyin veya daha sonra tekrar bakın.",
-    "notDelivered": "Kodlar henüz teslim edilmedi."
+    "notDelivered": "Kodlar henüz teslim edilmedi.",
+    "notManual": "Bu işlem yalnızca satıcının elle teslim ettiği dijital ilanlarda yapılabilir.",
+    "proofMissing": "Teslim kanıtı görseli bulunamadı veya geçersiz. Görseli yeniden yükleyin."
   }
 }

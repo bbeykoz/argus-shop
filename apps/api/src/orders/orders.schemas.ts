@@ -45,6 +45,8 @@ export const quoteSchema = z.strictObject(orderTarget);
 export const createOrderSchema = z.strictObject({
   ...orderTarget,
   address: addressSchema.optional(),
+  /** Elle teslimli dijitalde zorunlu: karakter adı, sunucu vb. (yalnızca satıcı görür). */
+  buyerNote: z.string().trim().min(2).max(500).optional(),
 });
 
 export const shipmentSchema = z.discriminatedUnion('mode', [
