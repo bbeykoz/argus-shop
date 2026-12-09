@@ -185,6 +185,11 @@ export function MessageBubble({
           message.fromMe ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
         )}
       >
+        {message.redacted ? (
+          <p className="text-sm italic opacity-80" data-testid="message-redacted">
+            {t('redacted')}
+          </p>
+        ) : null}
         {message.kind === 'TEXT' && message.body ? (
           <MessageText
             text={message.body}

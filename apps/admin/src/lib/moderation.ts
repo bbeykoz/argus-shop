@@ -1,4 +1,4 @@
-import type { Currency, ListingStatus, Locale } from '@argus/types';
+import type { Currency, ListingStatus, Locale, Market } from '@argus/types';
 
 /** Moderasyon, şikâyet ve kural uçlarının yanıt tipleri (ADR-0012, ADR-0014, ADR-0016). */
 
@@ -249,4 +249,73 @@ export function ruleQuery(params: Readonly<Record<string, string | string[] | un
   }
   const text = query.toString();
   return text ? `?${text}` : '';
+}
+
+// --- Mesaj şikâyetleri (Faz 4f, ADR-0029) ------------------------------------------------------
+
+export type MessageReportReason =
+  'FRAUD' | 'SPAM' | 'HARASSMENT' | 'OFF_PLATFORM_PAYMENT' | 'OTHER';
+export type MessageReportStatus = 'OPEN' | 'ACTIONED' | 'DISMISSED';
+export type ConversationSide = 'BUYER' | 'SELLER';
+
+export interface MessageReportQueueItem {
+  readonly id: string;
+  readonly reason: MessageReportReason;
+  readonly note: string | null;
+  readonly reporterSide: ConversationSide;
+  readonly hasMessage: boolean;
+  readonly listingTitle: string | null;
+  readonly crossMarket: boolean;
+  readonly createdAt: string;
+}
+
+export interface MessageReportQueue {
+  readonly items: readonly MessageReportQueueItem[];
+  readonly nextPage: number | null;
+}
+
+export interface MessageParty {
+  readonly id: string;
+  readonly market: Market;
+  readonly displayName: string;
+  readonly available: boolean;
+}
+
+export interface ReportedMessage {
+  readonly id: string;
+  readonly kind: 'TEXT' | 'PHOTO' | 'OFFER' | 'SYSTEM';
+  readonly side: ConversationSide | null;
+  /** Şikâyet edenin iletisi. */
+  readonly fromMe: boolean;
+  readonly body: string | null;
+  readonly offer: { readonly amount: MoneyView; readonly status: string } | null;
+  readonly systemCode: string | null;
+  readonly warnings: readonly string[];
+  readonly photo: { readonly thumb: string; readonly full: string } | null;
+  readonly redacted: boolean;
+  readonly createdAt: string;
+}
+
+export interface MessageReportDetail {
+  readonly id: string;
+  readonly reason: MessageReportReason;
+  readonly note: string | null;
+  readonly status: MessageReportStatus;
+  readonly reporterSide: ConversationSide;
+  readonly reportedMessageId: string | null;
+  readonly handledAt: string | null;
+  readonly createdAt: string;
+  readonly listing: {
+    readonly id: string;
+    readonly title: string;
+    readonly status: ListingStatus;
+  } | null;
+  readonly seller: MessageParty;
+  readonly buyer: MessageParty;
+  readonly messages: readonly ReportedMessage[];
+}
+
+/** Görünen ad; silinmiş hesapta `null` (sayfa "Silinmiş kullanıcı" yazar). */
+export function partyName(party: MessageParty): string | null {
+  return party.available && party.displayName ? party.displayName : null;
 }

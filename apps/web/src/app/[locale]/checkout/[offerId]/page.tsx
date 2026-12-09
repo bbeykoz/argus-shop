@@ -8,6 +8,7 @@ import { Link } from '../../../../i18n/navigation';
 import { pageContext } from '../../../../server/context';
 import { loadCheckout } from '../../../../server/messaging';
 import { requireUser } from '../../../../server/require-user';
+import { counterpartName } from '../../../../lib/messaging';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.messages');
@@ -28,7 +29,7 @@ export default async function CheckoutPage({ params }: PageProps<'/[locale]/chec
   const tPayment = await getTranslations('payment');
   const { locale } = await pageContext();
   const { listing, offer, seller } = checkout;
-  const sellerName = seller.displayName ?? t('deletedUser');
+  const sellerName = counterpartName(seller) ?? t('deletedUser');
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-8" data-testid="checkout">

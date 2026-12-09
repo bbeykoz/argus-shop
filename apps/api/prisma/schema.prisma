@@ -909,6 +909,8 @@ model Message {
   systemCode     String?           @db.VarChar(60)
   /// Dolandırıcılık tarayıcısının bulguları (Faz 4b): uyarı bandı için kodlar
   warnings       String[]          @default([])
+  /// Gönderenin hesabı silindi (KVKK, Faz 4f): metin ve fotoğraf kaldırıldı, ileti yeri kalır
+  redactedAt     DateTime?
   createdAt      DateTime          @default(now())
 
   @@index([conversationId, createdAt, id])

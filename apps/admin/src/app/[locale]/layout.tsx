@@ -20,7 +20,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
-  const t = await getTranslations({ locale, namespace: 'common.admin' });
+  const t = await getTranslations({ locale, namespace: 'admin' });
   // Yönetim paneli arama motorlarında indekslenmemeli.
   return { title: t('title'), robots: { index: false, follow: false } };
 }

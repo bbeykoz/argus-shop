@@ -167,6 +167,7 @@ const SPECS: Record<string, TableSpec> = {
       offerId: null,
       systemCode: null,
       warnings: [],
+      redactedAt: null,
       createdAt: now(),
     }),
   },

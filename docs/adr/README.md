@@ -35,3 +35,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0026](0026-gercek-zamanli-kanal.md)                        | Gerçek zamanlı kanal: Socket.IO, bilet, çevrimiçi | Kabul edildi |
 | [0027](0027-mesaj-fotograflari-ve-web-mesajlasma.md)        | Mesaj fotoğrafları ve web mesajlaşma arayüzü      | Kabul edildi |
 | [0028](0028-bildirim-merkezi.md)                            | Bildirim merkezi: kanallar, outbox, tercihler     | Kabul edildi |
+| [0029](0029-mesaj-moderasyonu-ve-kvkk.md)                   | Mesaj şikâyeti moderasyonu, mesajlarda KVKK       | Kabul edildi |

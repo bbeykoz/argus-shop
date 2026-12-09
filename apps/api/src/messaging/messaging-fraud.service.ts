@@ -90,6 +90,41 @@ export class MessagingFraudService {
     return { restrictedUntil: restricted ? until : null };
   }
 
+  /**
+   * Moderatör kararıyla kısıtlama (mesaj şikâyeti, Faz 4f): taraf kendi marketinde market
+   * ayarındaki süre kadar mesaj ve teklif gönderemez. Etkin hesap veya süreli kısıtlama uzatılır;
+   * personelin süresiz kısıtlaması ve askıya alma ezilmez. Kısıtlandıysa bitiş, değilse null.
+   */
+  async restrictByModerator(
+    party: { readonly market: Market; readonly userId: string },
+    actor: AuthUser,
+    metadata: Record<string, string>,
+    now = new Date(),
+  ): Promise<Date | null> {
+    const hours = getMarketConfig(party.market).messaging.fraud.restrictHours;
+    const until = new Date(now.getTime() + hours * HOUR_MS);
+    return this.databases.db(party.market).$transaction(async (tx) => {
+      const { count } = await tx.user.updateMany({
+        where: {
+          id: party.userId,
+          OR: [
+            { status: 'ACTIVE' },
+            { status: 'RESTRICTED', restrictedUntil: { not: null, lt: until } },
+          ],
+        },
+        data: { status: 'RESTRICTED', restrictedUntil: until },
+      });
+      if (count === 0) return null;
+      await this.audit.record(tx, party.market, {
+        action: AUDIT_ACTIONS.messagingRestricted,
+        actorId: actor.userId,
+        targetId: party.userId,
+        metadata: { ...metadata, until: until.toISOString(), by: 'moderator' },
+      });
+      return until;
+    });
+  }
+
   /** Süresi dolan otomatik kısıtlamayı kaldırır; kaldırıldıysa true. */
   async liftExpired(auth: AuthUser, now = new Date()): Promise<boolean> {
     return this.databases.db(auth.market).$transaction(async (tx) => {

@@ -9,6 +9,13 @@ import { photoFiles } from '../listings/listing-photos.js';
 import { MailService } from '../mail/mail.service.js';
 import { renderEmail } from '../mail/templates.js';
 import { StorageService } from '../storage/storage.service.js';
+import {
+  deleteMessagingRecords,
+  deleteSellerConversations,
+  EXPORT_NOTIFICATIONS,
+  exportConversations,
+  redactBuyerMessages,
+} from './messaging-privacy.js';
 
 const DAY_MS = 86_400_000;
 /** Bir taramada en fazla bu kadar hesap anonimleştirilir; kalanlar sonraki taramada. */
@@ -68,6 +75,15 @@ export class PrivacyJobs {
       orderBy: { createdAt: 'desc' },
       take: MAX_ACTIVITY,
     });
+    const [conversations, notifications, notificationPreferences] = await Promise.all([
+      exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
+      db.notification.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'desc' },
+        take: EXPORT_NOTIFICATIONS,
+      }),
+      db.notificationPreference.findMany({ where: { userId: user.id } }),
+    ]);
     const decrypt = (value: string | null) => (value ? this.pii.decrypt(market, value) : null);
     const now = new Date();
 
@@ -195,6 +211,18 @@ export class PrivacyJobs {
         status: r.status,
         createdAt: r.createdAt,
       })),
+      conversations,
+      notifications: notifications.map((n) => ({
+        type: n.type,
+        data: n.data,
+        readAt: n.readAt,
+        createdAt: n.createdAt,
+      })),
+      notificationPreferences: notificationPreferences.map((p) => ({
+        category: p.category,
+        channel: p.channel,
+        enabled: p.enabled,
+      })),
       activity: activity.map((a) => ({
         action: a.action,
         at: a.createdAt,
@@ -262,6 +290,10 @@ export class PrivacyJobs {
     if (!user || user.status !== 'PENDING_DELETION') return false;
 
     const email = this.pii.decrypt(market, user.emailEnc);
+    // Alıcı tarafındaki iletiler her markette ayrı işlemle içeriksizleşir; tekrar çalıştırılabilir.
+    // Fotoğraflar hemen silinir: kayıttaki anahtar kalktı, sonradan bulunamazlar.
+    await this.deleteFiles(await redactBuyerMessages(this.databases, market, userId, now));
+    const messageFiles: string[] = [];
     const files = [
       user.profile?.avatarKey,
       ...(user.business?.documentKeys ?? []),
@@ -283,6 +315,9 @@ export class PrivacyJobs {
       await tx.savedSearch.deleteMany({ where });
       // Şikâyet notu kişisel veri içerebilir; açık şikâyetler de kalkar (eşik sayımı düşer).
       await tx.listingReport.deleteMany({ where: { reporterId: userId } });
+      // İlanlardaki sohbetler (iki tarafın iletileri) ilanla birlikte silinir (ADR-0029).
+      messageFiles.push(...(await deleteSellerConversations(tx, userId)));
+      await deleteMessagingRecords(tx, userId);
       // İlan metni kişisel veri içerebilir; fiyat geçmişi ve olay kayıtları ilanla birlikte silinir.
       await tx.listing.deleteMany({ where: { sellerId: userId } });
       await tx.dataRequest.updateMany({
@@ -319,22 +354,33 @@ export class PrivacyJobs {
       await this.audit.record(tx, market, {
         action: AUDIT_ACTIONS.accountAnonymized,
         targetId: userId,
-        metadata: { files: files.length },
+        metadata: { files: files.length + messageFiles.length },
       });
     });
 
-    for (const key of files) {
+    await this.deleteFiles([...files, ...messageFiles]);
+    this.mail.sendInBackground({
+      to: email,
+      ...renderEmail(user.locale, 'accountDeleted', { name: user.profile?.displayName ?? '' }),
+    });
+    return true;
+  }
+
+  private async deleteFiles(keys: readonly string[]): Promise<void> {
+    for (const key of keys) {
       try {
         await this.storage.delete(key);
       } catch (error) {
         this.logger.error(`Dosya silinemedi (${key}): ${String(error)}`);
       }
     }
-    this.mail.sendInBackground({
-      to: email,
-      ...renderEmail(user.locale, 'accountDeleted', { name: user.profile?.displayName ?? '' }),
-    });
-    return true;
+  }
+
+  private async displayName(market: Market, userId: string): Promise<string | null> {
+    const profile = await this.databases
+      .db(market)
+      .profile.findUnique({ where: { userId }, select: { displayName: true } });
+    return profile?.displayName ?? null;
   }
 
   /** Periyodik tarama: bekleme süresi dolan hesaplar ve süresi dolan dışa aktarma dosyaları. */

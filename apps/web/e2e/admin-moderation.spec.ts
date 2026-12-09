@@ -4,6 +4,7 @@ import {
   enableTwoFactor,
   grantRole,
   messages,
+  publishEpin,
   randomDigits,
   registerAndLogin,
   totp,
@@ -16,11 +17,16 @@ const PASSWORD = 'E2e-Test-Parola-2026';
 const ta = messages('tr', 'admin');
 
 /** Sitede kayıt + 2FA, yönetim komutuyla rol, panelde şifre ve TOTP ile giriş. */
-async function staffSession(page: Page, browser: Browser, role: string): Promise<Page> {
+async function staffSession(
+  page: Page,
+  browser: Browser,
+  role: string,
+  market: 'TR' | 'BG' = 'TR',
+): Promise<Page> {
   const email = uniqueEmail('e2e-moderator');
   await registerAndLogin(page, WEB.TR, 'tr', { email, password: PASSWORD, displayName: 'Selin' });
   const secret = await enableTwoFactor(page, 'tr');
-  grantRole(email, role, 'TR');
+  grantRole(email, role, market);
 
   const admin = await (await browser.newContext()).newPage();
   await admin.goto(`${ADMIN}/tr/login`);
@@ -30,7 +36,7 @@ async function staffSession(page: Page, browser: Browser, role: string): Promise
   // 2FA'yı açarken kullanılan kod tekrar kabul edilmez: sonraki adımın kodu.
   await admin.getByLabel(ta('login.code'), { exact: true }).fill(totp(secret, Date.now() + 30_000));
   await admin.getByRole('button', { name: ta('login.verify') }).click();
-  await expect(admin).toHaveURL(`${ADMIN}/tr/tr`);
+  await expect(admin).toHaveURL(`${ADMIN}/tr/${market.toLowerCase()}`);
   return admin;
 }
 
@@ -198,5 +204,65 @@ test('TR: moderatör kurallar sayfasına giremez; katalog yöneticisi kuyruğu g
   await expect(admin.getByTestId('no-access')).toBeVisible();
   await admin.goto(`${ADMIN}/tr/tr/catalog`);
   await expect(admin.getByTestId('no-access')).toBeVisible();
+  await admin.context().close();
+});
+
+test('BG: satıcı sohbeti şikâyet eder; moderatör inceler ve alıcıyı kısıtlar (ADR-0029)', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const t = messages('bg');
+  const title = `Valorant код ${randomDigits(5)}`;
+  const listingUrl = await publishEpin(page, title);
+
+  const buyerContext = await browser.newContext();
+  const buyer = await buyerContext.newPage();
+  await registerAndLogin(buyer, WEB.BG, 'bg', {
+    email: uniqueEmail('e2e-alici-bg'),
+    password: PASSWORD,
+    displayName: 'Мария',
+  });
+  const subscriber = `89${randomDigits(7)}`;
+  await verifyPhone(buyer, 'bg', `0${subscriber}`, `+359${subscriber}`);
+  await buyer.goto(listingUrl);
+  await buyer
+    .getByTestId('contact-seller')
+    .getByRole('button', { name: t('messages.contactSend') })
+    .click();
+  await expect(buyer.getByTestId('conversation-thread')).toBeVisible();
+  const text = `Плати по банков път: BG80 BNBG 9661 1020 3456 78 ${randomDigits(4)}`;
+  await buyer.getByTestId('message-input').fill(text);
+  await buyer.getByTestId('message-send').click();
+  await expect(buyer.getByTestId('message')).toHaveCount(2);
+  await buyerContext.close();
+
+  // Satıcı sohbetten şikâyet eder.
+  await page.getByTestId('nav-messages').click();
+  await page.getByTestId('inbox-item').filter({ hasText: title }).click();
+  await page.getByTestId('conversation-report').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel(t('messages.reasons.OFF_PLATFORM_PAYMENT'), { exact: true }).check();
+  await dialog.getByRole('button', { name: t('messages.reportSend') }).click();
+  await expect(dialog.getByText(t('messages.reported'))).toBeVisible();
+
+  // Moderatör (BG): kuyruk → inceleme → kısıtla.
+  const staffContext = await browser.newContext();
+  const admin = await staffSession(await staffContext.newPage(), browser, 'MODERATOR', 'BG');
+  const nav = admin.getByRole('navigation', { name: ta('nav.label') });
+  await nav.getByRole('link', { name: ta('nav.messageReports') }).click();
+  await expect(admin).toHaveURL(`${ADMIN}/tr/bg/message-reports`);
+  const item = admin.getByTestId('message-report-item').filter({ hasText: title });
+  await expect(item).toContainText(messages('tr')('messages.reasons.OFF_PLATFORM_PAYMENT'));
+  await item.getByRole('link', { name: title }).click();
+  await expect(admin.getByTestId('report-messages')).toContainText(text);
+  await expect(admin.getByTestId('reported-party')).toContainText('Мария');
+  await admin.getByTestId('message-report-restrict').getByRole('button').click();
+  await expect(admin.getByTestId('message-report-status')).toContainText(
+    ta('messageReports.statuses.ACTIONED'),
+  );
+  await nav.getByRole('link', { name: ta('nav.messageReports') }).click();
+  await expect(admin.getByTestId('message-report-item').filter({ hasText: title })).toHaveCount(0);
+  await staffContext.close();
   await admin.context().close();
 });

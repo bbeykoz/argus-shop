@@ -6,14 +6,14 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 1 — Kullanıcı, kimlik ve güven sistemi (Google/Apple girişi proje sahibinin kararıyla en sona)
 - [x] Faz 2 — Kategori ağacı ve ilan motoru
 - [x] Faz 3 — Arama, filtreleme ve keşif
-- [ ] Faz 4 — Mesajlaşma ve bildirimler
+- [x] Faz 4 — Mesajlaşma ve bildirimler
 - [ ] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
 - [ ] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
 - [ ] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 4 — Mesajlaşma ve bildirimler — devam ediyor
+## Faz 4 — Mesajlaşma ve bildirimler — tamamlandı (09.12.2026)
 
 Proje sahibinin kararları (08.12.2026):
 
@@ -25,6 +25,16 @@ Proje sahibinin kararları (08.12.2026):
   ucuna bağlanılır. Oturum tokenı tarayıcıya çıkmaz.
 - Teklif kabul edilince alıcı ödeme sayfası iskeletine gider: kilitli tutar, ilan, komisyon
   önizlemesi. Güvenli Öde Faz 5'te açılır.
+
+Proje sahibinin kararları (09.12.2026, mesaj moderasyonu ve KVKK):
+
+- Moderatör kararı Reddet veya Kısıtla. Kısıtlama market ayarındaki süre kadar (72 saat); hesap
+  askıya alma Faz 8'de.
+- Hesap silinince içerik silinir, sohbet kalır: silinen kullanıcının metin ve fotoğrafları
+  "Bu ileti silindi" olur, karşı taraf "Silinmiş kullanıcı" görünür. Silinen ilanların
+  sohbetleri ilanla birlikte silinir.
+- Dışa aktarmaya sohbetler girer: ilan başlığı, karşı tarafın görünen adı, iki tarafın metni ve
+  teklifler. Fotoğraflar yalnızca dosya adıyla.
 
 Proje sahibinin kararları (09.12.2026, bildirimler):
 
@@ -39,7 +49,7 @@ Proje sahibinin kararları (09.12.2026, bildirimler):
 | 4c   | Gerçek zamanlı: Socket.IO + Redis, bilet, okundu, yazıyor, çevrimiçi                           | Tamam |
 | 4d   | Web: gelen kutusu, sohbet, teklif kartı, hazır cevaplar, fotoğraf, uyarı bandı, ödeme iskeleti | Tamam |
 | 4e   | Bildirim merkezi: uygulama içi, e-posta kuyruğu, SMS, push adapter'ı, kanal tercihleri         | Tamam |
-| 4f   | Yönetim: mesaj şikâyeti kuyruğu; E2E (< 1 sn, IBAN uyarısı, teklif → ödeme), kapanış           |       |
+| 4f   | Yönetim: mesaj şikâyeti kuyruğu; E2E (< 1 sn, IBAN uyarısı, teklif → ödeme), kapanış           | Tamam |
 
 ### 4a — yapılanlar (mesajlaşma API'si, ADR-0024)
 
@@ -66,6 +76,60 @@ Proje sahibinin kararları (09.12.2026, bildirimler):
   - eş zamanlı iki teklif: biri 201, diğeri 409;
   - karşı teklif → kabul → ödeme sayfası (yalnızca alıcı);
   - engel iletiyi durdurur, kaldırılınca açılır; şikâyet bir kez.
+
+### Faz 4 kabul kriterleri
+
+- Gerçek zamanlı ileti < 1 sn: Playwright `messaging.spec.ts`, iki tarayıcı, 1 sn zaman aşımıyla.
+- IBAN içeren iletide uyarı bandı: aynı test; birim ve entegrasyon testlerinde de.
+- Teklif kabulünden ödeme sayfasına geçiş: aynı test (Güvenli Öde Faz 5'te açılacak).
+- Bölüm 6: pazarlar arası sohbet, üç dilde dolandırıcılık tespiti (BG IBAN, +359), bildirim
+  şablonları ve yönetim ekranları üç dilde.
+
+### 4f — yapılanlar (mesaj moderasyonu ve KVKK, ADR-0029)
+
+- API (MODERATOR, yalnızca yetkili market):
+  - `GET /v1/admin/:market/message-reports` (açık şikâyetler, en eski önce);
+  - `GET /v1/admin/:market/message-reports/:id` (taraflar, ilan, son 200 ileti);
+  - `POST /v1/admin/:market/message-reports/:id/resolve` (`DISMISS` / `RESTRICT`).
+- İnceleme ve karar denetim kaydına yazılır (`messaging.report_viewed`,
+  `messaging.report_resolved`). Kapanmış şikâyete ikinci karar 409.
+- Kısıtla: şikâyet edilen taraf kendi marketinde süreli kısıtlanır. Süresiz kısıtlama ve askı
+  ezilmez.
+- Yönetim paneli: "Mesaj şikâyetleri" menüsü, kuyruk ve inceleme sayfası (sohbet, şikâyet edilen
+  ileti vurgulu, uyarılar, taraflar, ilan bağlantısı, iki karar düğmesi). "Şikâyetler" menüsü
+  "İlan şikâyetleri" oldu.
+- Hesap silme:
+  - alıcı tarafı her markette: metin ve fotoğraf iletileri içeriksiz (`Message.redactedAt`,
+    `20261212090000_faz4f_message_redaction`), fotoğraf dosyaları silinir, şikâyet notları
+    silinir;
+  - satıcı tarafı: ilan sohbetleri (iki tarafın iletileri, teklifler, şikâyetler) ve
+    fotoğrafları silinir;
+  - ihlal, engel, bildirim, gönderim, tercih ve push cihazı kayıtları silinir.
+- Dışa aktarma: `conversations`, `notifications`, `notificationPreferences` bölümleri.
+- Web: içeriksiz ileti "Bu ileti silindi" (sohbet ve gelen kutusu); karşı taraf adı yoksa
+  "Silinmiş kullanıcı" (önceden boş ad gösterilebiliyordu).
+- Admin sayfa başlığındaki eski `common.admin` anahtarı düzeltildi (derlemede MISSING_MESSAGE).
+
+### 4f — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim 661 (kapsama %95,6), web 63,
+  admin 20 test.
+- API entegrasyon 104/104 (yeni 2): moderatör kuyruğu, inceleme, kısıtlama, 403/400/409;
+  BG alıcının hesabı silinince TR sohbetindeki iletisi içeriksiz, satıcı silinince sohbet
+  silinir.
+- Playwright 17/17 (yeni: BG satıcı sohbeti şikâyet eder → BG moderatör inceler ve kısıtlar).
+- `docker compose up --build` bütün servisler sağlıklı.
+
+### 4f — teknik borç
+
+- Silinen hesabın görünen adı karşı tarafların bildirim kayıtlarında (`data.from`) 90 günlük
+  saklama dolana kadar kalır.
+- Yüklenmiş ama iletiye bağlanmamış mesaj fotoğrafları hesap silmede silinmez; depolama yaşam
+  döngüsü kuralı (Faz 9) gerekli.
+- Moderatör kısıtlaması şikâyet kapandıktan sonra ayrı işlemde uygulanır; arada hata olursa
+  şikâyet `ACTIONED` görünür ama kısıtlama yoktur (denetim kaydında görülür).
+- Mesaj şikâyetinde karar notu ve kullanıcıya karar bildirimi yok; uyuşmazlık ve DSA itiraz
+  süreciyle Faz 7'de.
 
 ### 4e — yapılanlar (bildirim merkezi, ADR-0028)
 
@@ -147,7 +211,8 @@ Proje sahibinin kararları (09.12.2026, bildirimler):
 ### 4d — teknik borç
 
 - Mesaj fotoğrafı işleme ve OCR istek içinde; yük artarsa BullMQ işine taşınmalı.
-- Sohbet silinince fotoğraf dosyaları depoda kalır; KVKK silme ve dışa aktarma ile 4f'de.
+- Sohbet silinince fotoğraf dosyaları depoda kalır; KVKK silme ve dışa aktarma ile 4f'de
+  (kapandı: ADR-0029).
 - Engel durumu izleme başlangıcında okunur; izleme sırasında konan engel yeniden bağlanmaya
   kadar çevrimiçi durumunu göstermeye devam edebilir.
 

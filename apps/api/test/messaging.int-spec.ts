@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
-import { signedUp, type Session } from './int/flows.js';
+import { PrivacyJobs } from '../src/privacy/privacy-jobs.service.js';
+import { signedUp, staffSession, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -242,5 +243,112 @@ describe('dolandırıcılık önleme (ADR-0025)', () => {
       text: 'Selam',
     }).expect(403);
     expect(denied.body.code).toBe('messaging.errors.restrictedTemporary');
+  });
+});
+
+describe('mesaj şikâyeti moderasyonu (ADR-0029)', () => {
+  it('moderatör kuyruğu görür, sohbeti inceler, kısıtlar; yetkisiz ve başka market erişemez', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const buyer = await member(TR, 'alici@example.com');
+    const listingId = await listing(seller);
+    const { id } = (
+      await call('post', buyer, '/v1/conversations', {
+        listingId,
+        text: 'IBAN at, havale yapayım',
+      }).expect(201)
+    ).body;
+    await call('post', seller, `/v1/conversations/${id}/reports`, {
+      reason: 'OFF_PLATFORM_PAYMENT',
+      note: 'Havale istiyor',
+    }).expect(204);
+
+    const mod = {
+      Authorization: `Bearer ${await staffSession(h, 'mod@example.com', ['MODERATOR'], ['TR'])}`,
+    };
+    await http().get('/v1/admin/tr/message-reports').set(bearer(buyer)).expect(403);
+    await http().get('/v1/admin/bg/message-reports').set(mod).expect(403);
+    const queue = await http().get('/v1/admin/tr/message-reports').set(mod).expect(200);
+    expect(queue.body.items).toEqual([
+      expect.objectContaining({
+        reason: 'OFF_PLATFORM_PAYMENT',
+        reporterSide: 'SELLER',
+        listingTitle: 'Siyah deri bot',
+        crossMarket: false,
+      }),
+    ]);
+    const reportId = queue.body.items[0].id;
+    const detail = await http()
+      .get(`/v1/admin/tr/message-reports/${reportId}`)
+      .set(mod)
+      .expect(200);
+    expect(detail.body.messages).toEqual([
+      expect.objectContaining({ body: 'IBAN at, havale yapayım', fromMe: false }),
+    ]);
+    const db = h.databases.db('TR');
+    expect(await db.auditLog.count({ where: { action: 'messaging.report_viewed' } })).toBe(1);
+
+    await http()
+      .post(`/v1/admin/tr/message-reports/${reportId}/resolve`)
+      .set(mod)
+      .send({ decision: 'BAN' })
+      .expect(400);
+    const resolved = await http()
+      .post(`/v1/admin/tr/message-reports/${reportId}/resolve`)
+      .set(mod)
+      .send({ decision: 'RESTRICT' })
+      .expect(200);
+    expect(resolved.body).toMatchObject({
+      status: 'ACTIONED',
+      restrictedUntil: expect.any(String),
+    });
+    expect(await db.user.findUnique({ where: { id: uuid(buyer) } })).toMatchObject({
+      status: 'RESTRICTED',
+    });
+    await call('post', buyer, `/v1/conversations/${id}/messages`, { text: 'Selam?' }).expect(403);
+    await http()
+      .post(`/v1/admin/tr/message-reports/${reportId}/resolve`)
+      .set(mod)
+      .send({ decision: 'DISMISS' })
+      .expect(409);
+    expect((await http().get('/v1/admin/tr/message-reports').set(mod)).body.items).toHaveLength(0);
+  });
+});
+
+describe('hesap silme ve mesajlar (KVKK, ADR-0029)', () => {
+  it('silinen alıcının iletileri içeriksiz kalır; satıcının sohbetleri ilanla silinir', async () => {
+    const seller = await member(TR, 'satici@example.com');
+    const bgBuyer = await member(BG, 'kupuvach@example.com');
+    const listingId = await listing(seller);
+    const { id } = (
+      await call('post', bgBuyer, '/v1/conversations', { listingId, text: 'Здравей' }).expect(201)
+    ).body;
+    await call('post', seller, `/v1/conversations/${id}/messages`, { text: 'Merhaba' }).expect(201);
+
+    const jobs = h.app.get(PrivacyJobs);
+    await h.databases.db('BG').user.update({
+      where: { id: uuid(bgBuyer) },
+      data: { status: 'PENDING_DELETION' },
+    });
+    expect(await jobs.anonymize('BG', uuid(bgBuyer))).toBe(true);
+    const thread = await call('get', seller, `/v1/conversations/${id}/messages`).expect(200);
+    expect(
+      thread.body.items.map((m: { body: string | null; redacted: boolean }) => [
+        m.body,
+        m.redacted,
+      ]),
+    ).toEqual([
+      ['Merhaba', false],
+      [null, true],
+    ]);
+    const detail = await call('get', seller, `/v1/conversations/${id}`).expect(200);
+    expect(detail.body.counterpart).toMatchObject({ available: false });
+
+    await h.databases.db('TR').user.update({
+      where: { id: uuid(seller) },
+      data: { status: 'PENDING_DELETION' },
+    });
+    expect(await jobs.anonymize('TR', uuid(seller))).toBe(true);
+    expect(await h.databases.db('TR').conversation.count()).toBe(0);
+    expect(await h.databases.db('TR').message.count()).toBe(0);
   });
 });

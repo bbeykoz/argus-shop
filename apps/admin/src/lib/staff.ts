@@ -38,7 +38,7 @@ export function marketSegment(market: Market): string {
   return market.toLowerCase();
 }
 
-export type NavKey = 'catalog' | 'moderation' | 'reports' | 'rules';
+export type NavKey = 'catalog' | 'moderation' | 'reports' | 'messageReports' | 'rules';
 
 interface NavItem {
   readonly key: NavKey;
@@ -51,6 +51,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'catalog', role: 'CATALOG_ADMIN', path: '/catalog' },
   { key: 'moderation', role: 'MODERATOR', path: '/moderation' },
   { key: 'reports', role: 'MODERATOR', path: '/reports' },
+  { key: 'messageReports', role: 'MODERATOR', path: '/message-reports' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
 ];
 

@@ -29,6 +29,8 @@ export interface MessageView {
   readonly systemCode: string | null;
   readonly warnings: readonly MessageWarning[];
   readonly photo: { readonly thumb: string; readonly full: string } | null;
+  /** Gönderenin hesabı silindi: içerik kaldırıldı (KVKK, ADR-0029). */
+  readonly redacted: boolean;
   readonly createdAt: string;
 }
 
@@ -38,6 +40,11 @@ export interface Counterpart {
   readonly displayName: string | null;
   readonly avatarUrl: string | null;
   readonly available: boolean;
+}
+
+/** Karşı tarafın görünen adı; hesap silinmiş veya profil yoksa `null`. */
+export function counterpartName(counterpart: Counterpart): string | null {
+  return counterpart.available && counterpart.displayName ? counterpart.displayName : null;
 }
 
 export interface ConversationSummary {

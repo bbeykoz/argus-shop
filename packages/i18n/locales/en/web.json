@@ -650,6 +650,7 @@
     "unread": "{count, plural, one {# new} other {# new}}",
     "listingGone": "Listing removed",
     "deletedUser": "Deleted user",
+    "redacted": "This message was deleted",
     "otherMarket": "Listing in another country",
     "more": "Older conversations",
     "back": "Messages",

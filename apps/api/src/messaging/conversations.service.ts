@@ -532,6 +532,7 @@ export class ConversationsService {
       systemCode: row.systemCode,
       warnings: row.warnings,
       photo: row.photoKey ? (photos?.get(row.photoKey) ?? null) : null,
+      redacted: row.redactedAt !== null,
       createdAt: row.createdAt.toISOString(),
     };
   }
