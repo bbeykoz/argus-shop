@@ -226,6 +226,58 @@ const SPECS: Record<string, TableSpec> = {
     touch: true,
     defaults: () => ({ updatedAt: now() }),
   },
+  order: {
+    uniques: [['id'], ['offerId']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      offerId: null,
+      status: 'PENDING_PAYMENT',
+      shippingMinor: 0n,
+      shippingPayer: 'BUYER',
+      buyerServiceFeeMinor: 0n,
+      sellerShippingMinor: 0n,
+      version: 0,
+      shipDeadline: null,
+      autoRefundAt: null,
+      approveDeadline: null,
+      paidAt: null,
+      shippedAt: null,
+      deliveredAt: null,
+      completedAt: null,
+      cancelledAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  orderEvent: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: orderedId(),
+      from: null,
+      actorId: null,
+      ip: null,
+      userAgent: null,
+      metadata: {},
+      createdAt: now(),
+    }),
+  },
+  ledgerAccount: {
+    uniques: [['id'], ['code']],
+    defaults: () => ({ id: randomUUID(), userId: null, createdAt: now() }),
+  },
+  journalEntry: {
+    uniques: [['id'], ['idempotencyKey']],
+    defaults: () => ({ id: orderedId(), orderId: null, createdAt: now() }),
+  },
+  posting: {
+    uniques: [['id']],
+    defaults: () => ({ id: randomUUID() }),
+  },
+  idempotencyKey: {
+    uniques: [['scope', 'key']],
+    defaults: () => ({ response: null, createdAt: now() }),
+  },
   pushDevice: {
     uniques: [['id'], ['tokenHash']],
     defaults: () => ({ id: orderedId(), createdAt: now(), lastSeenAt: now() }),
@@ -473,6 +525,24 @@ class Table {
     }));
   };
 
+  /** Yalnızca `_sum` (sayı veya bigint alanları). */
+  aggregate = async (args: { where?: Where; _sum: Record<string, true> }) => {
+    const rows = this.rows.filter((r) => matches(r, args.where));
+    const sum = Object.fromEntries(
+      Object.keys(args._sum).map((field) => {
+        if (rows.length === 0) return [field, null];
+        const values = rows.map((r) => r[field] as number | bigint);
+        return [
+          field,
+          typeof values[0] === 'bigint'
+            ? values.reduce((a, b) => (a as bigint) + (b as bigint), 0n)
+            : values.reduce((a, b) => (a as number) + (b as number), 0),
+        ];
+      }),
+    );
+    return { _sum: sum };
+  };
+
   create = async (args: { data: Row }) => {
     const row = { ...this.spec.defaults(), ...clone(args.data) };
     this.checkUnique(row);
@@ -572,6 +642,12 @@ export class MemoryDb {
   readonly notificationDelivery: Table;
   readonly notificationPreference: Table;
   readonly pushDevice: Table;
+  readonly order: Table;
+  readonly orderEvent: Table;
+  readonly ledgerAccount: Table;
+  readonly journalEntry: Table;
+  readonly posting: Table;
+  readonly idempotencyKey: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -603,6 +679,12 @@ export class MemoryDb {
     this.notificationDelivery = table('notificationDelivery');
     this.notificationPreference = table('notificationPreference');
     this.pushDevice = table('pushDevice');
+    this.order = table('order');
+    this.orderEvent = table('orderEvent');
+    this.ledgerAccount = table('ledgerAccount');
+    this.journalEntry = table('journalEntry');
+    this.posting = table('posting');
+    this.idempotencyKey = table('idempotencyKey');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -631,6 +713,12 @@ export class MemoryDb {
       this.notificationDelivery,
       this.notificationPreference,
       this.pushDevice,
+      this.order,
+      this.orderEvent,
+      this.ledgerAccount,
+      this.journalEntry,
+      this.posting,
+      this.idempotencyKey,
     ];
   }
 

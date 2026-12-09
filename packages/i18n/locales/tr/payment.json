@@ -1,4 +1,12 @@
 {
   "secureCheckout": "Güvenli Öde",
-  "offPlatformWarning": "Ödemeyi yalnızca Argus Güvenli Öde ile yapın. Platform dışında yapılan ödemeler koruma kapsamında değildir."
+  "offPlatformWarning": "Ödemeyi yalnızca Argus Güvenli Öde ile yapın. Platform dışında yapılan ödemeler koruma kapsamında değildir.",
+  "errors": {
+    "invalidTransition": "Sipariş bu aşamada bu işleme uygun değil.",
+    "notYet": "Bu işlem için süre henüz dolmadı.",
+    "tooLate": "Bu işlemin süresi geçti.",
+    "conflict": "Sipariş aynı anda değişti. Sayfayı yenileyip tekrar deneyin.",
+    "orderNotFound": "Sipariş bulunamadı.",
+    "idempotencyMismatch": "Bu işlem anahtarı başka bir istekte kullanıldı."
+  }
 }
