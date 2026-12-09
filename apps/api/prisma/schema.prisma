@@ -108,6 +108,7 @@ model User {
   notifications         Notification[]
   notificationPrefs     NotificationPreference[]
   pushDevices           PushDevice[]
+  subMerchant           SubMerchant?
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -1242,4 +1243,100 @@ model IdempotencyKey {
 
   @@id([scope, key])
   @@index([createdAt])
+}
+
+// --- Faz 5b: ödeme kuruluşu (ADR-0031) -------------------------------------------------------
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+}
+
+/// Ödeme denemesi: kuruluşun barındırdığı ödeme sayfası oturumu. Kart verisi bize gelmez.
+model Payment {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  orderId     String        @db.Uuid
+  provider    String        @db.VarChar(30)
+  /// Kuruluşun ödeme sayfası oturumu
+  sessionRef  String?       @unique @db.VarChar(120)
+  /// Başarılı ödemenin kuruluştaki kimliği (onay ve iade komutları bununla)
+  providerRef String?       @db.VarChar(120)
+  /// Pazaryeri kalemi (iyzico `paymentTransactionId` gibi; onay kalem bazında)
+  itemRef     String?       @db.VarChar(120)
+  status      PaymentStatus @default(PENDING)
+  amountMinor BigInt
+  currency    String        @db.Char(3)
+  failureCode String?       @db.VarChar(60)
+  /// Sipariş ödenmeden düştükten sonra gelen ödeme: kendiliğinden iade edilir
+  late        Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([orderId, createdAt])
+}
+
+enum SubMerchantStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+}
+
+/// Satıcının kuruluştaki alt üye işyeri (pazaryeri satıcısı) kaydı. Güvenli ödemeyle satış için şart.
+model SubMerchant {
+  userId        String            @id @db.Uuid
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider      String            @db.VarChar(30)
+  providerRef   String?           @db.VarChar(120)
+  status        SubMerchantStatus @default(PENDING)
+  /// Kaydın IBAN'ı (değişirse kuruluşta güncellenir)
+  bankAccountId String?           @db.Uuid
+  reason        String?           @db.VarChar(200)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+/// Kuruluştan gelen bildirim (webhook) kutusu: imzası doğrulanmış ham olay, tek kez işlenir.
+model PaymentWebhookEvent {
+  provider    String    @db.VarChar(30)
+  eventId     String    @db.VarChar(120)
+  type        String    @db.VarChar(60)
+  payload     Json
+  processedAt DateTime?
+  error       String?   @db.VarChar(500)
+  createdAt   DateTime  @default(now())
+
+  @@id([provider, eventId])
+  @@index([processedAt, createdAt])
+}
+
+enum PaymentCommandType {
+  /// Bloke tutarı satıcıya serbest bırak (kalem onayı)
+  APPROVE
+  REFUND
+}
+
+enum PaymentCommandStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+/// Kuruluşa verilecek komut (outbox): durum geçişiyle aynı işlemde yazılır, kuyrukla gönderilir.
+model PaymentCommand {
+  id          String               @id @default(uuid(7)) @db.Uuid
+  orderId     String               @db.Uuid
+  paymentId   String               @db.Uuid
+  type        PaymentCommandType
+  status      PaymentCommandStatus @default(PENDING)
+  amountMinor BigInt
+  currency    String               @db.Char(3)
+  attempts    Int                  @default(0)
+  providerRef String?              @db.VarChar(120)
+  lastError   String?              @db.VarChar(500)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([paymentId, type])
+  @@index([status, createdAt])
 }

@@ -71,7 +71,10 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
     .overrideProvider(StorageService)
     .useValue(storage)
     .compile();
-  const app = configureApp(moduleRef.createNestApplication<NestExpressApplication>(), env);
+  const app = configureApp(
+    moduleRef.createNestApplication<NestExpressApplication>({ rawBody: true }),
+    env,
+  );
   await app.init();
   const databases = app.get(DatabaseRouter);
   const redis = app.get(RedisService);
@@ -87,7 +90,7 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
         await databases
           .db(market)
           .$executeRawUnsafe(
-            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest", "ModerationRule", "SearchOutbox", "Order", "OrderEvent", "LedgerAccount", "JournalEntry", "Posting", "IdempotencyKey" CASCADE',
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest", "ModerationRule", "SearchOutbox", "Order", "OrderEvent", "LedgerAccount", "JournalEntry", "Posting", "IdempotencyKey", "Payment", "PaymentWebhookEvent", "PaymentCommand" CASCADE',
           );
         app.get(ModerationRulesService).invalidate(market);
       }

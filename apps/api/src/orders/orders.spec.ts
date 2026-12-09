@@ -17,7 +17,10 @@ const WED = new Date('2026-12-09T07:00:00Z');
 
 async function setup(overrides: Record<string, unknown> = {}) {
   const { dbs, router } = memoryRouter();
-  const transitions = new OrderTransitions(router as unknown as DatabaseRouter);
+  const transitions = new OrderTransitions(
+    router as unknown as DatabaseRouter,
+    { enqueue: vi.fn(async () => undefined) } as never,
+  );
   const db = dbs.TR;
   // 2.500,00 ₺ ürün + 99,90 ₺ kargo (alıcıdan); %5 komisyon.
   const order = await db.order.create({

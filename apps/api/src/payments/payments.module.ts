@@ -1,0 +1,50 @@
+import { MARKETS, type Market } from '@argus/types';
+import { Module } from '@nestjs/common';
+import { ENV, perMarket, type Env } from '../config/env.js';
+import { OrderTransitions } from '../orders/order-transitions.service.js';
+import { DevPaymentProvider } from './dev-payment.provider.js';
+import { PaymentCommandsQueue } from './payment-commands.queue.js';
+import { PaymentCommandsService } from './payment-commands.service.js';
+import { PaymentProviders, type PaymentProvider } from './payment.provider.js';
+import {
+  DevPaymentsController,
+  PaymentWebhooksController,
+  SellerAccountController,
+} from './payments.controller.js';
+import { PaymentWebhooksService } from './payment-webhooks.service.js';
+import { PaymentsService } from './payments.service.js';
+
+const perMarketMap = <T>(build: (market: Market) => T) =>
+  Object.fromEntries(MARKETS.map((m) => [m, build(m)])) as Record<Market, T>;
+
+/**
+ * Güvenli ödeme (Faz 5): sipariş durum makinesi, ödeme kuruluşu, bildirimler ve komutlar
+ * (ADR-0030, ADR-0031). Sipariş uçları 5c'de eklenir.
+ */
+@Module({
+  controllers: [PaymentWebhooksController, SellerAccountController, DevPaymentsController],
+  providers: [
+    OrderTransitions,
+    PaymentsService,
+    PaymentWebhooksService,
+    PaymentCommandsService,
+    PaymentCommandsQueue,
+    {
+      provide: PaymentProviders,
+      inject: [ENV],
+      useFactory: (env: Env) => {
+        // Taklit tek örnektir: bütün marketlerin anahtarlarını bilir.
+        const dev = new DevPaymentProvider(
+          perMarketMap((m) => perMarket(env, 'PAYMENT_WEBHOOK_SECRET', m)),
+          perMarketMap((m) => perMarket(env, 'APP_BASE_URL', m)),
+        );
+        const byName: Record<Env['PAYMENT_PROVIDER_TR'], PaymentProvider> = { dev };
+        return new PaymentProviders(
+          perMarketMap((m) => byName[perMarket(env, 'PAYMENT_PROVIDER', m)]),
+        );
+      },
+    },
+  ],
+  exports: [OrderTransitions, PaymentsService],
+})
+export class PaymentsModule {}

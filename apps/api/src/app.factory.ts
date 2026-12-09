@@ -24,6 +24,8 @@ export function configureApp(app: NestExpressApplication, env: Env): NestExpress
 export async function createApp(env: Env): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(env), {
     bufferLogs: true,
+    // Ödeme kuruluşu bildirimlerinin imzası ham gövde üzerinden doğrulanır (ADR-0031).
+    rawBody: true,
   });
   return configureApp(app, env);
 }

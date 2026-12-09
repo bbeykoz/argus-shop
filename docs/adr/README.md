@@ -37,3 +37,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0028](0028-bildirim-merkezi.md)                            | Bildirim merkezi: kanallar, outbox, tercihler     | Kabul edildi |
 | [0029](0029-mesaj-moderasyonu-ve-kvkk.md)                   | Mesaj şikâyeti moderasyonu, mesajlarda KVKK       | Kabul edildi |
 | [0030](0030-siparis-durum-makinesi-ve-defter.md)            | Sipariş durum makinesi, çift kayıtlı defter       | Kabul edildi |
+| [0031](0031-odeme-saglayici-adapteri.md)                    | Ödeme sağlayıcı adapter'ı, imzalı webhook         | Kabul edildi |

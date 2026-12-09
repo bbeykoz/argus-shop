@@ -278,6 +278,50 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['scope', 'key']],
     defaults: () => ({ response: null, createdAt: now() }),
   },
+  payment: {
+    uniques: [['id'], ['sessionRef']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      sessionRef: null,
+      providerRef: null,
+      itemRef: null,
+      status: 'PENDING',
+      failureCode: null,
+      late: false,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  subMerchant: {
+    uniques: [['userId']],
+    touch: true,
+    defaults: () => ({
+      providerRef: null,
+      status: 'PENDING',
+      bankAccountId: null,
+      reason: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  paymentWebhookEvent: {
+    uniques: [['provider', 'eventId']],
+    defaults: () => ({ processedAt: null, error: null, createdAt: now() }),
+  },
+  paymentCommand: {
+    uniques: [['id'], ['paymentId', 'type']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      status: 'PENDING',
+      attempts: 0,
+      providerRef: null,
+      lastError: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
   pushDevice: {
     uniques: [['id'], ['tokenHash']],
     defaults: () => ({ id: orderedId(), createdAt: now(), lastSeenAt: now() }),
@@ -648,6 +692,10 @@ export class MemoryDb {
   readonly journalEntry: Table;
   readonly posting: Table;
   readonly idempotencyKey: Table;
+  readonly payment: Table;
+  readonly subMerchant: Table;
+  readonly paymentWebhookEvent: Table;
+  readonly paymentCommand: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -685,6 +733,10 @@ export class MemoryDb {
     this.journalEntry = table('journalEntry');
     this.posting = table('posting');
     this.idempotencyKey = table('idempotencyKey');
+    this.payment = table('payment');
+    this.subMerchant = table('subMerchant');
+    this.paymentWebhookEvent = table('paymentWebhookEvent');
+    this.paymentCommand = table('paymentCommand');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -719,6 +771,10 @@ export class MemoryDb {
       this.journalEntry,
       this.posting,
       this.idempotencyKey,
+      this.payment,
+      this.subMerchant,
+      this.paymentWebhookEvent,
+      this.paymentCommand,
     ];
   }
 

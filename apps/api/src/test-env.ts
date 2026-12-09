@@ -19,6 +19,8 @@ export const TEST_ENV_SOURCE = {
   APP_BASE_URL_BG: 'http://bg.localhost:3000',
   // Yalnızca test anahtarları (her biri farklı 32 bayt).
   PII_ENC_KEY_TR: Buffer.alloc(32, 1).toString('base64'),
+  PAYMENT_WEBHOOK_SECRET_TR: 'test-payment-webhook-secret-tr-0000000000',
+  PAYMENT_WEBHOOK_SECRET_BG: 'test-payment-webhook-secret-bg-0000000000',
   PII_ENC_KEY_BG: Buffer.alloc(32, 2).toString('base64'),
   PII_HMAC_KEY_TR: Buffer.alloc(32, 3).toString('base64'),
   PII_HMAC_KEY_BG: Buffer.alloc(32, 4).toString('base64'),
