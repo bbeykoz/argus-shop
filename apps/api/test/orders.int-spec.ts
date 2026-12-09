@@ -1,0 +1,234 @@
+import { randomUUID } from 'node:crypto';
+import request from 'supertest';
+import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
+import { stableId } from '../src/catalog/seed/stable-id.js';
+import { account, ledger } from '../src/ledger/ledger.js';
+import { OrderTimersService } from '../src/orders/order-timers.service.js';
+import { signedUp, withPhone, type Session } from './int/flows.js';
+import { createHarness, type Harness } from './int/harness.js';
+
+/**
+ * Faz 5c (ADR-0032): "Hemen Al" ile sipariş, ilan rezervasyonu ve tekrar koruması, ödeme
+ * taklidi, platform gönderi kodu, imzalı kargo bildirimleri, alıcı onayı ve zamanlayıcılar
+ * (gerçek DB: açık sipariş tekilliği ve defter tetikleyicileri dahil).
+ */
+const TR = 'tr.localhost';
+const SHOES = stableId('category:fashion.shoes');
+let h: Harness;
+const http = () => request(h.app.getHttpServer());
+const bearer = (session: Session) => ({ Authorization: `Bearer ${session.accessToken}` });
+const uuid = (publicId: string) => publicId.replace(/^[a-z]{2}_/, '');
+
+beforeAll(async () => {
+  h = await createHarness();
+  await h.app.get(CatalogSeeder).seed('TR');
+});
+afterAll(async () => {
+  await h.close();
+});
+beforeEach(async () => {
+  await h.reset();
+});
+
+async function seller(): Promise<Session> {
+  const session = await withPhone(h, TR, 'satici@example.com', '+905321234567');
+  const auth = bearer(session);
+  await http()
+    .post('/v1/me/kyc/identity')
+    .set(auth)
+    .send({
+      nationalId: '10000000146',
+      firstName: 'Ayşe',
+      lastName: 'Yılmaz',
+      birthDate: '1990-01-15',
+    })
+    .expect(200);
+  await http()
+    .post('/v1/me/bank-accounts')
+    .set(auth)
+    .send({ iban: 'TR33 0006 1005 1978 6457 8413 26', holderName: 'Ayşe Yılmaz' })
+    .expect(201);
+  await http().post('/v1/me/seller-account').set(auth).expect(200);
+  return session;
+}
+
+async function buyer(email: string): Promise<Session> {
+  const session = await signedUp(h, TR, email);
+  await h.databases
+    .db('TR')
+    .user.update({ where: { id: uuid(session.user.id) }, data: { kycLevel: 1 } });
+  return session;
+}
+
+async function listing(owner: Session) {
+  const row = await h.databases.db('TR').listing.create({
+    data: {
+      id: randomUUID(),
+      sellerId: uuid(owner.user.id),
+      categoryId: SHOES,
+      status: 'ACTIVE',
+      title: 'Siyah deri bot',
+      description: 'Bir kez giyildi, kutusuyla birlikte gönderilir.',
+      originalLocale: 'tr',
+      priceMinor: 250_000n,
+      currency: 'TRY',
+      delivery: ['SHIPPING', 'PICKUP'],
+      safePayment: true,
+      publishedAt: new Date(),
+      expiresAt: new Date(Date.now() + 30 * 86_400_000),
+    },
+  });
+  return row.id;
+}
+
+async function place() {
+  const db = h.databases.db('TR');
+  const existing = await db.place.findFirst({ where: { level: 2 } });
+  if (existing) return existing.id;
+  const created = await db.place.create({
+    data: { id: randomUUID(), code: '34-test', level: 2, name: 'Kadıköy', nameLatin: 'Kadikoy' },
+  });
+  return created.id;
+}
+
+const order = (session: Session, key: string, body: object) =>
+  http().post('/v1/orders').set(bearer(session)).set('Idempotency-Key', key).send(body);
+
+describe('kargolu güvenli ödeme', () => {
+  it('Hemen Al → öde → kargo kodu → kargo bildirimi → onay; ilan satıldı, defter dengede', async () => {
+    const owner = await seller();
+    const listingId = await listing(owner);
+    const alice = await buyer('alici@example.com');
+    const bob = await buyer('diger@example.com');
+    const body = {
+      listingId,
+      fulfillment: 'SHIPPING',
+      address: {
+        kind: 'ADDRESS',
+        fullName: 'Ali Veli',
+        phone: '0532 765 43 21',
+        placeId: await place(),
+        line: 'Bahariye Cad. No: 5 D: 3',
+        postalCode: '34710',
+      },
+    };
+
+    const quote = await http()
+      .post('/v1/orders/quote')
+      .set(bearer(alice))
+      .send({ listingId, fulfillment: 'SHIPPING' })
+      .expect(200);
+    expect(quote.body.amounts.buyerTotal).toEqual({ amountMinor: 261_990, currency: 'TRY' });
+
+    await order(alice, '', body).expect(400);
+    // Aynı anda iki alıcı: biri rezerve eder, diğeri 409.
+    const [first, second] = await Promise.all([
+      order(alice, 'alice-key-1', body),
+      order(bob, 'bob-key-0001', body),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    const winner = first.status === 201 ? first : second;
+    const winnerSession = first.status === 201 ? alice : bob;
+    const winnerKey = first.status === 201 ? 'alice-key-1' : 'bob-key-0001';
+    // Aynı anahtar: aynı sipariş.
+    const replay = await order(winnerSession, winnerKey, body).expect(201);
+    expect(replay.body.order.id).toBe(winner.body.order.id);
+
+    const db = h.databases.db('TR');
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe(
+      'RESERVED',
+    );
+    // Rezerve ilan herkese görünür ama aramadan düşer (yalnızca ACTIVE dizinlenir).
+    await http().get(`/v1/listings/${listingId}`).set('Host', TR).expect(200);
+
+    const publicId = winner.body.order.id as string;
+    const sessionRef = (winner.body.checkout.redirectUrl as string).split('/').at(-1)!;
+    await http()
+      .post(`/v1/dev/payments/${sessionRef}/complete`)
+      .send({ outcome: 'success' })
+      .expect(200, { status: 'SUCCEEDED' });
+
+    // Satıcı ödenmiş siparişi görür ve kargo kodu alır.
+    const sellerList = await http().get('/v1/orders?role=seller').set(bearer(owner)).expect(200);
+    expect(sellerList.body.items).toHaveLength(1);
+    expect(sellerList.body.items[0]).toMatchObject({
+      status: 'PAID',
+      actions: ['ship', 'cancelledBySeller'],
+    });
+    const shipped = await http()
+      .post(`/v1/orders/${publicId}/shipment`)
+      .set(bearer(owner))
+      .send({ mode: 'PLATFORM', carrier: 'yurtici' })
+      .expect(200);
+    const tracking = shipped.body.shipment.trackingNumber as string;
+    expect(shipped.body.shipment.shipmentCode).toMatch(/^DEV\d{8}$/);
+
+    await http()
+      .post(`/v1/dev/shipments/tr/${tracking}/advance`)
+      .send({ status: 'ACCEPTED' })
+      .expect(200, { status: 'ACCEPTED' });
+    await http()
+      .post(`/v1/dev/shipments/tr/${tracking}/advance`)
+      .send({ status: 'DELIVERED' })
+      .expect(200, { status: 'DELIVERED' });
+    // Bozuk imzalı kargo bildirimi 400.
+    await http()
+      .post('/v1/shipping/webhooks/tr/dev')
+      .set('Content-Type', 'application/json')
+      .set('x-argus-dev-signature', `t=${Date.now()},v1=${'0'.repeat(64)}`)
+      .send('{}')
+      .expect(400);
+
+    const detail = await http()
+      .get(`/v1/orders/${publicId}`)
+      .set(bearer(winnerSession))
+      .expect(200);
+    expect(detail.body).toMatchObject({
+      status: 'DELIVERED',
+      actions: ['approved', 'issueReported'],
+      address: { fullName: 'Ali Veli', phone: '+905327654321' },
+      shipment: { status: 'DELIVERED', shipmentCode: null },
+    });
+    expect(detail.body.events.map((e: { event: string }) => e.event)).toEqual([
+      'paid',
+      'shipped',
+      'delivered',
+    ]);
+    // Taraf olmayan 404.
+    const loser = winnerSession === alice ? bob : alice;
+    await http().get(`/v1/orders/${publicId}`).set(bearer(loser)).expect(404);
+
+    await http()
+      .post(`/v1/orders/${publicId}/approve`)
+      .set(bearer(winnerSession))
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('COMPLETED'));
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe('SOLD');
+    expect(await ledger.balance(db, account.sellerAvailable(uuid(owner.user.id)))).toBe(237_500n);
+    const trial = await ledger.trialBalance(db);
+    expect(trial).toBe(0n);
+    expect(
+      await db.paymentCommand.count({ where: { orderId: uuid(publicId), type: 'APPROVE' } }),
+    ).toBe(1);
+  });
+
+  it('ödenmeyen sipariş süresi dolunca düşer; ilan yayına döner, açık sipariş tekilliği serbest', async () => {
+    const owner = await seller();
+    const listingId = await listing(owner);
+    const alice = await buyer('alici@example.com');
+    const created = await order(alice, 'pickup-key-1', { listingId, fulfillment: 'PICKUP' }).expect(
+      201,
+    );
+    const later = new Date(Date.now() + 31 * 60_000);
+    const result = await h.app.get(OrderTimersService).sweep('TR', later);
+    expect(result.paymentExpired).toBe(1);
+    const db = h.databases.db('TR');
+    expect(
+      (await db.order.findUniqueOrThrow({ where: { id: uuid(created.body.order.id) } })).status,
+    ).toBe('CANCELLED');
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe(
+      'ACTIVE',
+    );
+    await order(alice, 'pickup-key-2', { listingId, fulfillment: 'PICKUP' }).expect(201);
+  });
+});

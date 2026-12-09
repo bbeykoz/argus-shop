@@ -18,6 +18,8 @@ export const LISTING_STATUSES = [
   'DRAFT',
   'PENDING_REVIEW',
   'ACTIVE',
+  /** Güvenli ödemeli siparişte: ödeme beklenirken ve teslim tamamlanana kadar (Faz 5c). */
+  'RESERVED',
   'PASSIVE',
   'SOLD',
   'EXPIRED',

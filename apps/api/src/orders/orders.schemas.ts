@@ -1,0 +1,68 @@
+import { CARRIERS } from '@argus/config';
+import { z } from 'zod';
+
+const name = z.string().trim().min(3).max(100);
+const phone = z.string().trim().min(7).max(20);
+
+/**
+ * Teslim adresi (ADR-0032). `ADDRESS`: market adres modeli (TR il/ilçe, BG област/град `Place`
+ * kaydıyla; mahalle/квартал serbest metin). `POINT`: kargo ofisi veya dolabı (market ayarında
+ * açıksa).
+ */
+export const addressSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('ADDRESS'),
+    fullName: name,
+    phone,
+    placeId: z.uuid(),
+    neighborhood: z.string().trim().max(100).optional(),
+    line: z.string().trim().min(5).max(250),
+    postalCode: z.string().trim().max(10).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('POINT'),
+    fullName: name,
+    phone,
+    carrier: z.enum(CARRIERS),
+    pointCode: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{2,40}$/),
+  }),
+]);
+
+const orderTarget = {
+  listingId: z.uuid(),
+  /** Kabul edilen teklif (herkese açık kimlik); yoksa ilan fiyatı ("Hemen Al"). */
+  offerId: z.string().max(60).optional(),
+  /** Dijital teslim Faz 6'da. */
+  fulfillment: z.enum(['SHIPPING', 'PICKUP']),
+};
+
+export const quoteSchema = z.strictObject(orderTarget);
+export const createOrderSchema = z.strictObject({
+  ...orderTarget,
+  address: addressSchema.optional(),
+});
+
+export const shipmentSchema = z.discriminatedUnion('mode', [
+  z.strictObject({ mode: z.literal('PLATFORM'), carrier: z.enum(CARRIERS) }),
+  z.strictObject({
+    mode: z.literal('MANUAL'),
+    carrier: z.enum(CARRIERS),
+    trackingNumber: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{6,40}$/),
+  }),
+]);
+
+export const listQuerySchema = z.object({
+  role: z.enum(['buyer', 'seller']).default('buyer'),
+  cursor: z.uuid().optional(),
+});
+
+export type AddressInput = z.output<typeof addressSchema>;
+export type QuoteInput = z.output<typeof quoteSchema>;
+export type CreateOrderInput = z.output<typeof createOrderSchema>;
+export type ShipmentInput = z.output<typeof shipmentSchema>;

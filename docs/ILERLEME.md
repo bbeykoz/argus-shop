@@ -32,7 +32,7 @@ Proje sahibinin kararları (09.12.2026):
 | ---- | ------------------------------------------------------------------------------------------ | ----- |
 | 5a   | Para çekirdeği: ücret hesabı, sipariş durum makinesi, çift kayıtlı defter, tekrar koruması | Tamam |
 | 5b   | `PaymentProvider` adapter'ı (TR iyzico/PayTR, BG Stripe Connect), taklit, webhook, alt üye | Tamam |
-| 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    |       |
+| 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    | Tamam |
 | 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         |       |
 | 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      |       |
 | 5f   | Web: ödeme sayfası, siparişlerim, cüzdan; bildirimler; E2E kabul; kapanış                  |       |
@@ -66,6 +66,51 @@ Proje sahibinin kararları (09.12.2026):
 - İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
 - `IdempotencyKey` temizliği 5c'de.
 - `Listing.shippingPayer` ilan formunda henüz yok (5e, kazanç önizlemesiyle).
+
+### 5c — yapılanlar (ADR-0032)
+
+Proje sahibinin kararları (09.12.2026): kargo ücreti boyut sınıfı tarifesinden (S/M/L, market
+ayarı); satıcı platform gönderi kodu veya elle takip numarası kullanır; ilan sipariş açılınca
+rezerve olur.
+
+- Sipariş uçları: `POST /v1/orders/quote`, `POST /v1/orders` (`Idempotency-Key` zorunlu, KYC 1),
+  liste, ayrıntı, `pay`, `shipment`, `approve`, `cancel`, `report`. "Hemen Al" ve kabul edilen
+  teklif; teslim şekli kargo veya elden teslim.
+- İlan durumu `RESERVED`: sipariş açılınca koşullu güncelleme, açık sipariş için kısmi tekil
+  indeks. Tamamlanınca `SOLD`, düşünce veya iade edilince yeniden yayına (süresi geçtiyse
+  `EXPIRED`); sipariş geçişiyle aynı işlemde.
+- Teslim adresi: TR/BG `Place` modeli veya teslim noktası (BG); posta kodu kuralı market
+  ayarında; telefon E.164; adres şifreli.
+- Kargo: `CarrierProvider` sözleşmesi ve geliştirme taklidi (bütün firmalar), imzalı takip
+  bildirimi, gelen kutusu, tekrar ve eş zamanlı kopya koruması, takip hareketleri kaydı, elle takip
+  numarası sorgusu. Firmalar ve tarife market ayarında (`shipping`).
+- Zamanlayıcılar: BullMQ `order-timers` taraması (ödeme süresi, otomatik iade, otomatik onay,
+  takip sorgusu, `IdempotencyKey` temizliği).
+- `PAYMENTS_ENABLED_*`: web 5f'de açılana kadar API'de güvenli ödemeyi geliştirme/test ortamında
+  açar.
+- Ödeme ve kargo taklitleri ortak imza yardımcısı kullanıyor.
+- Migration `20261215090000_faz5c_orders_shipping`: `Shipment`, `ShipmentEvent`,
+  `ShippingWebhookEvent`, `Listing.parcelSize`, `Order.parcelSize`, `Order.deliveryAddressEnc`.
+- Yeni hata metinleri `payment.errors` ve `listing.status.RESERVED` üç dilde; `accountOrders` ve
+  `order` sayfa yolları (sayfalar 5f'de).
+
+### 5c — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim testleri 705 (yeni sipariş akışı
+  17).
+- API entegrasyon 110/110 (yeni `orders.int-spec.ts`): eş zamanlı iki alıcıdan biri 201 diğeri
+  409, aynı anahtarla tekrar aynı sipariş, ödeme → kargo kodu → kargo bildirimleri → onay, ilan
+  satıldı, satıcı bakiyesi ve deneme dengesi; ödeme süresi dolunca ilan yayına döner.
+- `docker compose up --build` sağlıklı, migration uygulandı.
+
+### 5c — teknik borç
+
+- Gerçek kargo uyarlamaları ve anlaşmalı tarife yok (fiyatlar yer tutucu).
+- Sipariş bildirimleri, kargolama süresi uyarısı 5f'ye kaydı (hedef sayfa ve bildirim türleri
+  orada).
+- İlan formunda paket boyutu ve kargo ödeyen seçimi 5e'de.
+- Ödeme süresi dolan teklifli siparişte teklif yeniden kullanılamaz.
+- Kargo bildirimi gelen kutusu için saklama süresi yok.
 
 ### 5b — yapılanlar (ADR-0031)
 

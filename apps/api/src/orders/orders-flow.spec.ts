@@ -1,0 +1,460 @@
+import { encodeId } from '@argus/types';
+import { memoryRouter } from '../../test/memory-db.js';
+import type { AuthUser } from '../auth/auth.types.js';
+import type { CatalogService } from '../catalog/catalog.service.js';
+import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import type { DatabaseRouter } from '../infra/database-router.js';
+import { account, ledger } from '../ledger/ledger.js';
+import { DevPaymentProvider } from '../payments/dev-payment.provider.js';
+import { PaymentProviders } from '../payments/payment.provider.js';
+import { PaymentWebhooksService } from '../payments/payment-webhooks.service.js';
+import { PaymentsService } from '../payments/payments.service.js';
+import { CarrierProviders } from '../shipping/carrier.provider.js';
+import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
+import { ShippingWebhooksService } from '../shipping/shipping-webhooks.service.js';
+import { ShippingService } from '../shipping/shipping.service.js';
+import { testEnv } from '../test-env.js';
+import { OrderTimersService } from './order-timers.service.js';
+import { OrderTransitions } from './order-transitions.service.js';
+import { orderActions } from './order-view.js';
+import { OrdersService } from './orders.service.js';
+
+const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
+const SELLER = id(1);
+const BUYER = id(2);
+const OTHER = id(3);
+const LISTING = id(10);
+const PLACE = id(20);
+const SECRETS = { TR: 'secret-tr-'.padEnd(40, 'x'), BG: 'secret-bg-'.padEnd(40, 'y') };
+const BASE = { TR: 'http://tr.localhost:3000', BG: 'http://bg.localhost:3000' };
+const META = { ip: '127.0.0.1', userAgent: 'vitest' };
+const DAY = 86_400_000;
+
+const auth = (userId: string): AuthUser => ({
+  userId,
+  publicId: encodeId('TR', userId),
+  market: 'TR',
+  sessionId: id(99),
+});
+
+const ADDRESS = {
+  kind: 'ADDRESS' as const,
+  fullName: 'Ali Veli',
+  phone: '0532 123 45 67',
+  placeId: PLACE,
+  neighborhood: 'Moda',
+  line: 'Bahariye Cad. No: 5 D: 3',
+  postalCode: '34710',
+};
+
+async function setup(options: { env?: Record<string, string> } = {}) {
+  const { dbs, router } = memoryRouter();
+  const databases = router as unknown as DatabaseRouter;
+  const env = testEnv(options.env);
+  const pii = new PiiCrypto(env);
+  const devPay = new DevPaymentProvider(SECRETS, BASE);
+  const payProviders = new PaymentProviders({ TR: devPay, BG: devPay });
+  const commandsQueue = { enqueue: vi.fn(async () => undefined) };
+  const transitions = new OrderTransitions(databases, commandsQueue as never);
+  const payments = new PaymentsService(databases, payProviders, pii);
+  const payWebhooks = new PaymentWebhooksService(
+    databases,
+    payProviders,
+    transitions,
+    commandsQueue as never,
+  );
+  const catalog = { categoryKeys: vi.fn(async () => ['fashion']) } as unknown as CatalogService;
+  const orders = new OrdersService(env, databases, catalog, payments, transitions, pii);
+  const devCargo = new DevCarrierProvider(SECRETS);
+  const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
+  const shipping = new ShippingService(databases, carriers, orders, transitions, pii);
+  const cargoWebhooks = new ShippingWebhooksService(databases, carriers, shipping);
+  const timers = new OrderTimersService(env, databases, transitions, shipping);
+
+  const db = dbs.TR;
+  for (const [userId, email] of [
+    [SELLER, 'satici@example.com'],
+    [BUYER, 'alici@example.com'],
+    [OTHER, 'diger@example.com'],
+  ] as const) {
+    await db.user.create({
+      data: { id: userId, emailEnc: pii.encrypt('TR', email), emailHash: email } as never,
+    });
+  }
+  await db.subMerchant.create({
+    data: { userId: SELLER, provider: 'dev', providerRef: 'dev-sm-1', status: 'ACTIVE' },
+  });
+  await db.place.create({
+    data: { id: PLACE, code: '34-kadikoy', level: 2, name: 'Kadıköy', nameLatin: 'Kadikoy' },
+  });
+  await db.listing.create({
+    data: {
+      id: LISTING,
+      sellerId: SELLER,
+      categoryId: id(30),
+      status: 'ACTIVE',
+      title: 'Siyah deri bot',
+      description: 'Az kullanılmış siyah deri bot, 42 numara.',
+      originalLocale: 'tr',
+      priceMinor: 250_000n,
+      currency: 'TRY',
+      delivery: ['SHIPPING', 'PICKUP'],
+      safePayment: true,
+      parcelSize: 'M',
+      expiresAt: new Date(Date.now() + 30 * DAY),
+    } as never,
+  });
+
+  const create = (
+    key = 'key-00000001',
+    body: Record<string, unknown> = {
+      listingId: LISTING,
+      fulfillment: 'SHIPPING',
+      address: ADDRESS,
+    },
+    who = BUYER,
+  ) => orders.create(auth(who), 'tr', META, key, body as never);
+
+  /** Ödeme sayfasında "öde": imzalı kuruluş bildirimi. */
+  const pay = async (orderId: string) => {
+    const payment = await db.payment.findFirstOrThrow({ where: { orderId } });
+    const signed = devPay.simulate(
+      {
+        sessionRef: payment.sessionRef as string,
+        market: 'TR',
+        paymentId: payment.id as string,
+        amountMinor: Number(payment.amountMinor),
+        currency: 'TRY',
+        returnUrl: '',
+      },
+      'success',
+    );
+    await payWebhooks.handle('TR', 'dev', signed.headers, signed.rawBody);
+  };
+
+  /** Kargo firmasının bildirimi. */
+  const cargo = (trackingNumber: string, status: 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED') => {
+    const signed = devCargo.simulate({ market: 'TR', carrier: 'yurtici', trackingNumber, status });
+    return cargoWebhooks.handle('TR', 'dev', signed.headers, signed.rawBody);
+  };
+
+  const listing = () => db.listing.findUniqueOrThrow({ where: { id: LISTING } });
+  const order = (orderId: string) => db.order.findUniqueOrThrow({ where: { id: orderId } });
+  const uuid = (publicId: string) => publicId.slice(3);
+
+  return {
+    db,
+    pii,
+    orders,
+    shipping,
+    timers,
+    create,
+    pay,
+    cargo,
+    listing,
+    order,
+    uuid,
+    commandsQueue,
+  };
+}
+
+describe('sipariş açma (Hemen Al)', () => {
+  it('ilanı rezerve eder, tutarı ve ödeme sayfasını döner', async () => {
+    const t = await setup();
+    const result = await t.create();
+    expect(result.checkout?.redirectUrl).toMatch(/^http:\/\/tr\.localhost:3000\/tr\/dev-payment\//);
+    expect(result.order).toMatchObject({
+      status: 'PENDING_PAYMENT',
+      role: 'buyer',
+      fulfillment: 'SHIPPING',
+      actions: ['pay'],
+    });
+    // Kargo M sınıfı (119,90 ₺) alıcıdan; komisyon %5.
+    expect(result.order.amounts).toMatchObject({
+      item: { amountMinor: 250_000 },
+      shipping: { amountMinor: 11_990 },
+      buyerTotal: { amountMinor: 261_990 },
+      sellerCommission: { amountMinor: 12_500 },
+      sellerNet: { amountMinor: 237_500 },
+    });
+    expect((await t.listing()).status).toBe('RESERVED');
+    const row = await t.order(t.uuid(result.order.id));
+    expect(row.parcelSize).toBe('M');
+    // Adres şifreli; telefon E.164.
+    expect(row.deliveryAddressEnc).not.toContain('Bahariye');
+    expect(JSON.parse(t.pii.decrypt('TR', row.deliveryAddressEnc as string))).toMatchObject({
+      phone: '+905321234567',
+      placeCode: '34-kadikoy',
+    });
+  });
+
+  it('aynı anahtar tek sipariş; başka gövdeyle 422', async () => {
+    const t = await setup();
+    const first = await t.create();
+    const again = await t.create();
+    expect(again.order.id).toBe(first.order.id);
+    expect(await t.db.order.count()).toBe(1);
+    await expect(
+      t.create('key-00000001', { listingId: LISTING, fulfillment: 'PICKUP' }),
+    ).rejects.toMatchObject({ key: 'payment.errors.idempotencyMismatch' });
+  });
+
+  it('rezerve ilanı ikinci alıcı alamaz', async () => {
+    const t = await setup();
+    await t.create();
+    await expect(
+      t.create('key-00000002', { listingId: LISTING, fulfillment: 'PICKUP' }, OTHER),
+    ).rejects.toMatchObject({ key: 'payment.errors.listingUnavailable' });
+  });
+
+  it.each([
+    ['anahtar yok', () => ({ key: '' }), 'payment.errors.idempotencyKeyRequired'],
+    ['kendi ilanı', () => ({ who: SELLER }), 'payment.errors.ownListing'],
+    [
+      'teslim şekli yok',
+      () => ({ body: { listingId: LISTING, fulfillment: 'SHIPPING' } }),
+      'common.errors.validation',
+    ],
+    [
+      'posta kodu biçimi',
+      () => ({
+        body: {
+          listingId: LISTING,
+          fulfillment: 'SHIPPING',
+          address: { ...ADDRESS, postalCode: '123' },
+        },
+      }),
+      'common.errors.validation',
+    ],
+    [
+      'TR marketinde teslim noktası yok',
+      () => ({
+        body: {
+          listingId: LISTING,
+          fulfillment: 'SHIPPING',
+          address: {
+            kind: 'POINT',
+            fullName: 'Ali Veli',
+            phone: '05321234567',
+            carrier: 'yurtici',
+            pointCode: 'IST-01',
+          },
+        },
+      }),
+      'common.errors.validation',
+    ],
+  ])('reddedilir: %s', async (_name, input, key) => {
+    const t = await setup();
+    const {
+      key: k,
+      body,
+      who,
+    } = input() as {
+      key?: string;
+      body?: Record<string, unknown>;
+      who?: string;
+    };
+    await expect(t.create(k ?? 'key-00000003', body, who)).rejects.toMatchObject({ key });
+    expect((await t.listing()).status).toBe('ACTIVE');
+  });
+
+  it('güvenli ödeme kapalı markette sipariş yok', async () => {
+    const t = await setup({ env: { PAYMENTS_ENABLED_TR: 'false' } });
+    await expect(t.create()).rejects.toMatchObject({ key: 'payment.errors.disabled' });
+  });
+
+  it('kabul edilen teklifin tutarıyla, teklif bir kez kullanılır', async () => {
+    const t = await setup();
+    const conversation = await t.db.conversation.create({
+      data: { listingId: LISTING, sellerId: SELLER, buyerMarket: 'TR', buyerId: BUYER } as never,
+    });
+    const offer = await t.db.offer.create({
+      data: {
+        conversationId: conversation.id,
+        listingId: LISTING,
+        side: 'BUYER',
+        amountMinor: 200_000n,
+        currency: 'TRY',
+        status: 'ACCEPTED',
+        expiresAt: new Date(Date.now() + DAY),
+      } as never,
+    });
+    const offerId = encodeId('TR', offer.id as string);
+    const result = await t.create('key-00000004', {
+      listingId: LISTING,
+      offerId,
+      fulfillment: 'PICKUP',
+    });
+    expect(result.order.amounts.buyerTotal.amountMinor).toBe(200_000);
+    expect(result.order.amounts.shipping.amountMinor).toBe(0);
+    // Başka alıcı aynı teklifi kullanamaz.
+    await expect(
+      t.create('key-00000005', { listingId: LISTING, offerId, fulfillment: 'PICKUP' }, OTHER),
+    ).rejects.toMatchObject({ key: 'payment.errors.listingUnavailable' });
+  });
+});
+
+describe('kargolu sipariş uçtan uca', () => {
+  it('ödeme → platform kodu → kargo teslim aldı → teslim → onay; ilan satıldı', async () => {
+    const t = await setup();
+    const created = await t.create();
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+    expect((await t.order(orderId)).status).toBe('PAID');
+
+    const shipped = await t.shipping.ship(
+      auth(SELLER),
+      created.order.id,
+      { mode: 'PLATFORM', carrier: 'yurtici' },
+      META,
+    );
+    expect(shipped.shipment).toMatchObject({ status: 'CREATED', carrier: 'yurtici' });
+    expect(shipped.shipment.shipmentCode).toMatch(/^DEV\d{8}$/);
+    // Tekrar zararsız: aynı gönderi.
+    const again = await t.shipping.ship(
+      auth(SELLER),
+      created.order.id,
+      { mode: 'PLATFORM', carrier: 'yurtici' },
+      META,
+    );
+    expect(again.shipment.trackingNumber).toBe(shipped.shipment.trackingNumber);
+    expect((await t.order(orderId)).status).toBe('PAID');
+
+    const tracking = shipped.shipment.trackingNumber!;
+    await t.cargo(tracking, 'ACCEPTED');
+    expect((await t.order(orderId)).status).toBe('SHIPPED');
+    await t.cargo(tracking, 'DELIVERED');
+    expect(await t.cargo(tracking, 'DELIVERED')).toEqual({ duplicate: true });
+    const delivered = await t.order(orderId);
+    expect(delivered.status).toBe('DELIVERED');
+    expect(delivered.approveDeadline).not.toBeNull();
+
+    const detail = await t.orders.detail(auth(BUYER), created.order.id);
+    expect(detail.actions).toEqual(['approved', 'issueReported']);
+    expect(detail.shipment).toMatchObject({ status: 'DELIVERED', shipmentCode: null });
+    expect(detail.shipment?.events.map((e) => e.status)).toEqual(['ACCEPTED', 'DELIVERED']);
+
+    const done = await t.orders.act(auth(BUYER), created.order.id, 'approve', META);
+    expect(done.status).toBe('COMPLETED');
+    expect((await t.listing()).status).toBe('SOLD');
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(237_500n);
+    expect(t.commandsQueue.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('elle takip numarası: hemen kargolandı, satıcının listesinde görünür', async () => {
+    const t = await setup();
+    const created = await t.create();
+    const orderId = t.uuid(created.order.id);
+    // Ödenmemiş sipariş satıcıya görünmez.
+    await expect(t.orders.detail(auth(SELLER), created.order.id)).rejects.toMatchObject({
+      key: 'payment.errors.orderNotFound',
+    });
+    await t.pay(orderId);
+    const result = await t.shipping.ship(
+      auth(SELLER),
+      created.order.id,
+      { mode: 'MANUAL', carrier: 'aras', trackingNumber: 'ARAS123456' },
+      META,
+    );
+    expect(result.order.status).toBe('SHIPPED');
+    const page = await t.orders.list(auth(SELLER), 'seller', undefined);
+    expect(page.items.map((o) => o.status)).toEqual(['SHIPPED']);
+    // Market ayarında olmayan firma reddedilir.
+    await expect(
+      t.shipping.ship(auth(SELLER), created.order.id, { mode: 'PLATFORM', carrier: 'econt' }, META),
+    ).rejects.toMatchObject({ key: 'payment.errors.carrierUnavailable' });
+  });
+
+  it('alıcı satıcı işlemi yapamaz; satıcı ödenmiş siparişi iptal edince ilan yayına döner', async () => {
+    const t = await setup();
+    const created = await t.create();
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+    await expect(
+      t.shipping.ship(
+        auth(BUYER),
+        created.order.id,
+        { mode: 'PLATFORM', carrier: 'yurtici' },
+        META,
+      ),
+    ).rejects.toMatchObject({ key: 'payment.errors.invalidTransition' });
+    const cancelled = await t.orders.act(auth(SELLER), created.order.id, 'cancel', META);
+    expect(cancelled.status).toBe('REFUNDED');
+    expect((await t.listing()).status).toBe('ACTIVE');
+    expect(await t.db.paymentCommand.count({ where: { type: 'REFUND' } })).toBe(1);
+  });
+});
+
+describe('zamanlayıcılar', () => {
+  it('ödeme süresi dolunca sipariş düşer, ilan yayına döner; anahtarlar temizlenir', async () => {
+    const t = await setup();
+    const created = await t.create();
+    const later = new Date(Date.now() + 31 * 60_000);
+    const result = await t.timers.sweep('TR', later);
+    expect(result.paymentExpired).toBe(1);
+    expect((await t.order(t.uuid(created.order.id))).status).toBe('CANCELLED');
+    expect((await t.listing()).status).toBe('ACTIVE');
+    // Aynı tarama tekrar: değişiklik yok.
+    expect((await t.timers.sweep('TR', later)).paymentExpired).toBe(0);
+    const cleanup = await t.timers.sweep('TR', new Date(Date.now() + 49 * 3_600_000));
+    expect(cleanup.idempotencyKeysDeleted).toBe(1);
+  });
+
+  it('süresi geçmiş ilan siparişten düşünce süresi doldu olur', async () => {
+    const t = await setup();
+    const created = await t.create();
+    await t.db.listing.update({
+      where: { id: LISTING },
+      data: { expiresAt: new Date(Date.now() + 10 * 60_000) },
+    });
+    await t.timers.sweep('TR', new Date(Date.now() + 31 * 60_000));
+    expect((await t.order(t.uuid(created.order.id))).status).toBe('CANCELLED');
+    expect((await t.listing()).status).toBe('EXPIRED');
+  });
+
+  it('kargolanmayan sipariş otomatik iade, teslim edilen otomatik onay', async () => {
+    const t = await setup();
+    const first = await t.create();
+    const firstId = t.uuid(first.order.id);
+    await t.pay(firstId);
+    const autoRefundAt = (await t.order(firstId)).autoRefundAt as Date;
+    expect((await t.timers.sweep('TR', new Date(autoRefundAt.getTime() - 1))).autoRefunded).toBe(0);
+    expect((await t.timers.sweep('TR', autoRefundAt)).autoRefunded).toBe(1);
+    expect((await t.order(firstId)).status).toBe('REFUNDED');
+    expect((await t.listing()).status).toBe('ACTIVE');
+
+    const second = await t.create('key-00000009');
+    const secondId = t.uuid(second.order.id);
+    await t.pay(secondId);
+    const shipped = await t.shipping.ship(
+      auth(SELLER),
+      second.order.id,
+      { mode: 'PLATFORM', carrier: 'yurtici' },
+      META,
+    );
+    await t.cargo(shipped.shipment.trackingNumber!, 'DELIVERED');
+    const deadline = (await t.order(secondId)).approveDeadline as Date;
+    expect((await t.timers.sweep('TR', deadline)).autoApproved).toBe(1);
+    expect((await t.order(secondId)).status).toBe('COMPLETED');
+    expect((await t.listing()).status).toBe('SOLD');
+  });
+});
+
+describe('orderActions', () => {
+  it('rol, durum ve süreye göre', () => {
+    const now = new Date('2026-12-10T10:00:00Z');
+    const base = {
+      status: 'PAID',
+      fulfillment: 'SHIPPING',
+      paymentDeadline: now,
+      shipDeadline: new Date(now.getTime() + DAY),
+      autoRefundAt: null,
+      approveDeadline: null,
+    } as never;
+    expect(orderActions(base, 'seller', now)).toEqual(['ship', 'cancelledBySeller']);
+    expect(orderActions(base, 'buyer', now)).toEqual([]);
+    expect(orderActions(base, 'buyer', new Date(now.getTime() + 2 * DAY))).toEqual([
+      'cancelledByBuyer',
+    ]);
+  });
+});

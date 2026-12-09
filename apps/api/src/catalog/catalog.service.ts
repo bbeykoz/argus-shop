@@ -339,6 +339,17 @@ export class CatalogService {
     return rows.filter((r) => r.path.startsWith(row.path)).map((r) => r.id);
   }
 
+  /** Kökten yaprağa kategori anahtarları (ücret istisnaları, ADR-0030). Bilinmeyen kategoride boş. */
+  async categoryKeys(market: Market, categoryId: string): Promise<string[]> {
+    const rows = await this.visible(market);
+    const row = rows.find((r) => r.id === categoryId);
+    if (!row) return [];
+    return row.path
+      .split('/')
+      .filter(Boolean)
+      .map((id) => rows.find((r) => r.id === id)?.key ?? id);
+  }
+
   /** İlan için kategori bilgisi: görünür mü, yaprak mı, ilan tipi ve kökten yaprağa yol. */
   async listingCategory(market: Market, locale: Locale, categoryId: string) {
     if (!UUID.test(categoryId)) throw notFound();

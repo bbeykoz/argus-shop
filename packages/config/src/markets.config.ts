@@ -77,6 +77,14 @@ export const MARKETS_CONFIG = {
         approveHours: { physical: 72, digital: 24 },
       },
     },
+    shipping: {
+      // Anlaşmalı tarife sözleşmeyle gelecek; şimdilik yer tutucu fiyatlar (KDV dahil).
+      carriers: ['yurtici', 'aras', 'mng', 'ptt', 'surat'],
+      parcelPrices: { S: 7_990, M: 11_990, L: 17_990 },
+      pointDelivery: { enabled: false, carriers: [] },
+      postalCode: { pattern: '^\\d{5}$', required: false },
+      trackingPollMinutes: 60,
+    },
     messaging: {
       minKycLevel: 1,
       newConversationsPerHour: 30,
@@ -189,6 +197,15 @@ export const MARKETS_CONFIG = {
         autoRefundDays: 2,
         approveHours: { physical: 72, digital: 24 },
       },
+    },
+    shipping: {
+      // Anlaşmalı tarife sözleşmeyle gelecek; şimdilik yer tutucu fiyatlar (KDV dahil).
+      carriers: ['econt', 'speedy', 'boxnow'],
+      parcelPrices: { S: 450, M: 650, L: 950 },
+      // Bulgaristan'da ofise veya kargo dolabına teslim yaygın (CLAUDE.md 6.4).
+      pointDelivery: { enabled: true, carriers: ['econt', 'speedy', 'boxnow'] },
+      postalCode: { pattern: '^\\d{4}$', required: true },
+      trackingPollMinutes: 60,
     },
     messaging: {
       minKycLevel: 1,

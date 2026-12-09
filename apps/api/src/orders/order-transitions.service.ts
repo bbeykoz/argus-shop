@@ -3,8 +3,8 @@ import type { Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { Order, OrderActor } from '../generated/prisma/client.js';
-import { DatabaseRouter } from '../infra/database-router.js';
+import type { ListingStatus, Order, OrderActor } from '../generated/prisma/client.js';
+import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
 import { PaymentCommandsQueue } from '../payments/payment-commands.queue.js';
 import { ORDER_RULES, type OrderEvent } from './order-machine.js';
@@ -23,6 +23,42 @@ export interface TransitionResult {
   readonly order: Order;
   /** Aynı olay daha önce uygulanmıştı: hiçbir şey değişmedi (tekrar güvenli). */
   readonly replayed: boolean;
+}
+
+type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
+
+/**
+ * Rezerve ilanı siparişin sonucuna göre bırakır (ADR-0032). İlan bu arada başka duruma
+ * geçmişse (ör. moderasyon) dokunulmaz.
+ */
+async function settleListing(
+  tx: Tx,
+  order: Order,
+  mode: 'sold' | 'release',
+  now: Date,
+  actorId: string | undefined,
+): Promise<void> {
+  const listing = await tx.listing.findUnique({
+    where: { id: order.listingId },
+    select: { status: true, expiresAt: true },
+  });
+  if (listing?.status !== 'RESERVED') return;
+  const to: ListingStatus =
+    mode === 'sold' ? 'SOLD' : listing.expiresAt && listing.expiresAt > now ? 'ACTIVE' : 'EXPIRED';
+  const { count } = await tx.listing.updateMany({
+    where: { id: order.listingId, status: 'RESERVED' },
+    data: { status: to, ...(to === 'SOLD' ? { soldAt: now } : {}) },
+  });
+  if (count === 0) return;
+  await tx.listingEvent.create({
+    data: {
+      listingId: order.listingId,
+      fromStatus: 'RESERVED',
+      toStatus: to,
+      actorId: actorId ?? null,
+      reason: `order:${order.id}`,
+    },
+  });
 }
 
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
@@ -109,6 +145,7 @@ export class OrderTransitions {
           created.push(command.id);
         }
       }
+      if (rule.listing) await settleListing(tx, order, rule.listing, now, context.actorId);
       await tx.orderEvent.create({
         data: {
           orderId: order.id,

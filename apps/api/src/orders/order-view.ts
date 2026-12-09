@@ -1,0 +1,98 @@
+import type { OrderQuote } from '@argus/config';
+import { encodeId, type Market } from '@argus/types';
+import type { Order, OrderActor } from '../generated/prisma/client.js';
+import { ORDER_EVENTS, ORDER_RULES, type OrderEvent } from './order-machine.js';
+
+export type OrderRole = 'buyer' | 'seller';
+
+const money = (amountMinor: bigint, currency: string) => ({
+  amountMinor: Number(amountMinor),
+  currency,
+});
+const iso = (value: Date | null) => value?.toISOString() ?? null;
+
+/** Uç noktadan tetiklenebilen olaylar (sistem ve kuruluş olayları hariç). */
+const USER_EVENTS: readonly OrderEvent[] = [
+  'approved',
+  'cancelledByBuyer',
+  'cancelledBySeller',
+  'issueReported',
+];
+
+/**
+ * Kullanıcının şu anda yapabileceği işlemler: durum makinesiyle aynı kurallar (rol, durum,
+ * teslim şekli, zaman koşulu). `pay` ödenmemiş siparişte alıcıya; `ship` kargolanacak siparişte
+ * satıcıya.
+ */
+export function orderActions(order: Order, role: OrderRole, now: Date): string[] {
+  const actor: OrderActor = role === 'buyer' ? 'BUYER' : 'SELLER';
+  const actions: string[] = [];
+  if (role === 'buyer' && order.status === 'PENDING_PAYMENT' && order.paymentDeadline > now) {
+    actions.push('pay');
+  }
+  if (role === 'seller' && order.status === 'PAID' && order.fulfillment === 'SHIPPING') {
+    actions.push('ship');
+  }
+  for (const event of ORDER_EVENTS) {
+    if (!USER_EVENTS.includes(event)) continue;
+    const rule = ORDER_RULES[event];
+    if (!rule.actors.includes(actor) || !rule.from.includes(order.status)) continue;
+    if (rule.fulfillments && !rule.fulfillments.includes(order.fulfillment)) continue;
+    if (rule.guard?.(order, now)) continue;
+    actions.push(event);
+  }
+  return actions;
+}
+
+/** Tutar dökümü (alt birim). */
+export function orderAmounts(order: Order) {
+  const c = order.currency;
+  return {
+    item: money(order.itemMinor, c),
+    shipping: money(order.shippingMinor, c),
+    shippingPayer: order.shippingPayer,
+    buyerServiceFee: money(order.buyerServiceFeeMinor, c),
+    buyerTotal: money(order.buyerTotalMinor, c),
+    sellerCommission: money(order.sellerCommissionMinor, c),
+    sellerShipping: money(order.sellerShippingMinor, c),
+    sellerNet: money(order.sellerNetMinor, c),
+  };
+}
+
+export function quoteView(quote: OrderQuote) {
+  return {
+    item: quote.item,
+    shipping: quote.shipping,
+    shippingPayer: quote.shippingPayer,
+    buyerServiceFee: quote.buyerServiceFee,
+    buyerTotal: quote.buyerTotal,
+    sellerCommission: quote.sellerCommission,
+    sellerShipping: quote.sellerShipping,
+    sellerNet: quote.sellerNet,
+  };
+}
+
+/** Liste ve ayrıntıda ortak sipariş görünümü. Kimlikler herkese açık biçimde. */
+export function orderSummary(market: Market, order: Order, role: OrderRole, now: Date) {
+  return {
+    id: encodeId(market, order.id),
+    role,
+    status: order.status,
+    fulfillment: order.fulfillment,
+    listing: { id: order.listingId, title: order.listingTitle },
+    amounts: orderAmounts(order),
+    deadlines: {
+      payment: iso(order.paymentDeadline),
+      ship: iso(order.shipDeadline),
+      autoRefund: iso(order.autoRefundAt),
+      approve: iso(order.approveDeadline),
+    },
+    paidAt: iso(order.paidAt),
+    shippedAt: iso(order.shippedAt),
+    deliveredAt: iso(order.deliveredAt),
+    completedAt: iso(order.completedAt),
+    cancelledAt: iso(order.cancelledAt),
+    createdAt: order.createdAt.toISOString(),
+    actions: orderActions(order, role, now),
+  };
+}

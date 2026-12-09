@@ -11,6 +11,15 @@
     "notPayable": "This order can no longer be paid.",
     "sellerNotReady": "The seller cannot accept Safe Pay yet.",
     "sellerAccountIncomplete": "To sell with Safe Pay, complete your identity, phone and a verified IBAN.",
-    "webhookRejected": "The notification could not be verified."
+    "webhookRejected": "The notification could not be verified.",
+    "idempotencyKeyRequired": "The request key (Idempotency-Key) is missing or invalid.",
+    "disabled": "Secure payment is not available in this market yet.",
+    "listingUnavailable": "This listing cannot be bought right now.",
+    "ownListing": "You cannot buy your own listing.",
+    "safePaymentOff": "The seller does not offer secure payment on this listing.",
+    "fulfillmentUnavailable": "This delivery option is not offered on the listing.",
+    "offerUnavailable": "This offer cannot be used to buy.",
+    "amountTooLow": "Secure payment is not possible for this amount.",
+    "carrierUnavailable": "This carrier is not available."
   }
 }

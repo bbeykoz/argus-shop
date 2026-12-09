@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Market } from '@argus/types';
+import { signDevBody, verifyDevBody } from '../common/dev-signature.js';
 import {
   PaymentProvider,
   WebhookSignatureError,
@@ -11,9 +11,7 @@ import {
   type SubMerchantResult,
 } from './payment.provider.js';
 
-export const DEV_SIGNATURE_HEADER = 'x-argus-dev-signature';
-/** İmzadaki zaman damgasının kabul aralığı (tekrar saldırısına karşı). */
-const SIGNATURE_TOLERANCE_MS = 5 * 60_000;
+export { DEV_SIGNATURE_HEADER } from '../common/dev-signature.js';
 
 /** Oturum kimliği marketi taşır: geliştirme sayfası doğru veritabanına gider. */
 export const devSessionRef = (market: Market, paymentId: string) =>
@@ -85,16 +83,10 @@ export class DevPaymentProvider extends PaymentProvider {
     readonly headers: Readonly<Record<string, string | string[] | undefined>>;
     readonly rawBody: Buffer;
   }): ProviderEvent {
-    const header = input.headers[DEV_SIGNATURE_HEADER];
-    const value = Array.isArray(header) ? header[0] : header;
-    const match = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(value ?? '');
-    if (!match) throw new WebhookSignatureError();
-    const [, timestamp, signature] = match as unknown as [string, string, string];
-    const age = Math.abs(this.clock().getTime() - Number(timestamp));
-    if (age > SIGNATURE_TOLERANCE_MS) throw new WebhookSignatureError('Bildirim zaman aşımı');
-    const expected = this.sign(input.market, timestamp, input.rawBody);
-    if (!timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'))) {
-      throw new WebhookSignatureError();
+    try {
+      verifyDevBody(this.secrets[input.market], input.headers, input.rawBody, this.clock());
+    } catch (error) {
+      throw new WebhookSignatureError((error as Error).message);
     }
     try {
       return JSON.parse(input.rawBody.toString('utf8')) as ProviderEvent;
@@ -131,19 +123,6 @@ export class DevPaymentProvider extends PaymentProvider {
           },
         };
     const rawBody = Buffer.from(JSON.stringify(event));
-    const timestamp = String(this.clock().getTime());
-    return {
-      headers: {
-        [DEV_SIGNATURE_HEADER]: `t=${timestamp},v1=${this.sign(session.market, timestamp, rawBody)}`,
-      },
-      rawBody,
-    };
-  }
-
-  private sign(market: Market, timestamp: string, rawBody: Buffer): string {
-    return createHmac('sha256', this.secrets[market])
-      .update(`${timestamp}.`)
-      .update(rawBody)
-      .digest('hex');
+    return { headers: signDevBody(this.secrets[session.market], rawBody, this.clock()), rawBody };
   }
 }

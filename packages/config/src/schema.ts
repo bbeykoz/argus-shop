@@ -199,6 +199,42 @@ export const paymentsSchema = z.object({
   }),
 });
 
+/** Anlaşmalı kargo firmaları (adapter kodu). Markette hangilerinin açık olduğu ayardadır. */
+export const CARRIERS = [
+  'yurtici',
+  'aras',
+  'mng',
+  'ptt',
+  'surat',
+  'econt',
+  'speedy',
+  'boxnow',
+] as const;
+export type Carrier = (typeof CARRIERS)[number];
+
+/** Paket boyut sınıfı: satıcı ilanda seçer, kargo ücreti anlaşmalı tarifeden gelir. */
+export const PARCEL_SIZES = ['S', 'M', 'L'] as const;
+export type ParcelSize = (typeof PARCEL_SIZES)[number];
+
+/** Kargolu güvenli ödeme (Faz 5c, ADR-0032). */
+export const shippingSchema = z.object({
+  /** Satıcının seçebildiği anlaşmalı firmalar; ilki varsayılan. */
+  carriers: z.array(z.enum(CARRIERS)).nonempty(),
+  /** Boyut sınıfı başına anlaşmalı kargo ücreti (alt birim, KDV dahil). */
+  parcelPrices: z.object({ S: minorAmount, M: minorAmount, L: minorAmount }),
+  /** Kargo ofisine veya dolabına teslim (BG: Econt/Speedy ofisi, BOX NOW). */
+  pointDelivery: z.object({
+    enabled: z.boolean(),
+    carriers: z.array(z.enum(CARRIERS)),
+  }),
+  /** Posta kodu biçimi (düzenli ifade) ve zorunluluğu. */
+  postalCode: z.object({ pattern: z.string().min(1), required: z.boolean() }),
+  /** Elle girilen takip numarasının kargo firmasından sorgulanma aralığı. */
+  trackingPollMinutes: z.number().int().min(5).max(1440),
+});
+
+export type ShippingConfig = z.infer<typeof shippingSchema>;
+
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
 
@@ -234,6 +270,7 @@ export const marketConfigSchema = z
     trustWeights: trustWeightsSchema,
     listing: listingRulesSchema,
     payments: paymentsSchema,
+    shipping: shippingSchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
   })
@@ -248,6 +285,11 @@ export const marketConfigSchema = z
       message: 'Bildirim varsayılanları seçilebilir kanallarda, kilitliler varsayılanlarda olmalı',
       path: ['notifications'],
     },
+  )
+  .refine(
+    (c) =>
+      c.shipping.pointDelivery.carriers.every((carrier) => c.shipping.carriers.includes(carrier)),
+    { message: 'Teslim noktası firmaları açık firmalar arasında olmalı', path: ['shipping'] },
   )
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',

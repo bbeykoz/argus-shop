@@ -47,6 +47,7 @@
     "DRAFT": "Taslak",
     "PENDING_REVIEW": "Onay bekliyor",
     "ACTIVE": "Yayında",
+    "RESERVED": "Rezerve",
     "PASSIVE": "Pasif",
     "SOLD": "Satıldı",
     "EXPIRED": "Süresi doldu",

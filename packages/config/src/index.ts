@@ -4,6 +4,11 @@ export * from './fees.js';
 export {
   MESSAGE_WARNINGS,
   PAYMENT_PROVIDERS,
+  CARRIERS,
+  PARCEL_SIZES,
+  type Carrier,
+  type ParcelSize,
+  type ShippingConfig,
   type FeeRule,
   type PaymentProviderName,
   type PaymentsConfig,

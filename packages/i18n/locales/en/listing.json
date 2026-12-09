@@ -47,6 +47,7 @@
     "DRAFT": "Draft",
     "PENDING_REVIEW": "Pending review",
     "ACTIVE": "Live",
+    "RESERVED": "Reserved",
     "PASSIVE": "Offline",
     "SOLD": "Sold",
     "EXPIRED": "Expired",

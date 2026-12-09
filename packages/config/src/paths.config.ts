@@ -32,6 +32,13 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/tarseniya',
     en: '/account/saved-searches',
   },
+  /** Siparişlerim ve sipariş ayrıntısı (Faz 5; sayfalar 5f'de). */
+  accountOrders: { tr: '/hesabim/siparisler', bg: '/profil/porachki', en: '/account/orders' },
+  order: {
+    tr: '/hesabim/siparisler/[id]',
+    bg: '/profil/porachki/[id]',
+    en: '/account/orders/[id]',
+  },
   listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },
   /** Faz 2 kategori adresi; Faz 3c'den beri kök adrese (`/tr/vasita/otomobil`) 308 ile yönlenir. */
   category: { tr: '/kategori/[slug]', bg: '/kategoria/[slug]', en: '/category/[slug]' },

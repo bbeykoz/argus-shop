@@ -495,6 +495,8 @@ enum ListingStatus {
   DRAFT
   PENDING_REVIEW
   ACTIVE
+  /// Güvenli ödemeli sipariş açık (ödeme bekleniyor veya teslim sürüyor; Faz 5c)
+  RESERVED
   PASSIVE
   SOLD
   EXPIRED
@@ -530,6 +532,8 @@ model Listing {
   safePayment    Boolean            @default(false)
   /// Kargolu güvenli ödemede kargo ücretini kim öder (Faz 5, satıcı seçer)
   shippingPayer  ShippingPayer      @default(BUYER)
+  /// Kargo boyut sınıfı: ücret market ayarındaki anlaşmalı tarifeden (Faz 5c)
+  parcelSize     ParcelSize         @default(M)
   placeId        String?            @db.Uuid
   place          Place?             @relation(fields: [placeId], references: [id], onDelete: Restrict)
   /// Mahalle / квартал: serbest metin (lisanslı mahalle verisi gelene kadar)
@@ -1081,6 +1085,13 @@ enum ShippingPayer {
 
 /// Sipariş durumu. FAZLAR.md karşılıkları: ODEME_BEKLENIYOR, ODENDI_BLOKEDE, KARGOLANDI,
 /// TESLIM_EDILDI (= alıcı onayı bekleniyor), TAMAMLANDI, IPTAL, IADE_SURECINDE, UYUSMAZLIK, IADE_EDILDI.
+/// Kargo paket boyut sınıfı (`@argus/config` PARCEL_SIZES)
+enum ParcelSize {
+  S
+  M
+  L
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   PAID
@@ -1132,6 +1143,10 @@ model Order {
   sellerShippingMinor   BigInt        @default(0)
   /// Satıcı cüzdanına geçecek tutar
   sellerNetMinor        BigInt
+  /// Kargolu siparişte boyut sınıfı (ücretin kaynağı)
+  parcelSize            ParcelSize?
+  /// Teslim adresi veya teslim noktası (JSON, PiiCrypto ile şifreli; KVKK)
+  deliveryAddressEnc    String?
   /// İyimser kilit: her geçişte artar
   version               Int           @default(0)
   paymentDeadline       DateTime
@@ -1146,7 +1161,8 @@ model Order {
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
-  events OrderEvent[]
+  events   OrderEvent[]
+  shipment Shipment?
 
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
@@ -1339,4 +1355,71 @@ model PaymentCommand {
 
   @@unique([paymentId, type])
   @@index([status, createdAt])
+}
+
+// --- Faz 5c: kargo (ADR-0032) ------------------------------------------------------------------
+
+enum ShipmentMode {
+  /// Platformun anlaşmalı gönderi kodu; takip kargo firmasının bildirimiyle gelir
+  PLATFORM
+  /// Satıcı başka yolla gönderip takip numarasını girdi; takip sorguyla izlenir
+  MANUAL
+}
+
+enum ShipmentStatus {
+  /// Gönderi kodu üretildi, kargo henüz teslim almadı
+  CREATED
+  ACCEPTED
+  IN_TRANSIT
+  DELIVERED
+  RETURNED
+}
+
+model Shipment {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  orderId        String         @unique @db.Uuid
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  carrier        String         @db.VarChar(20)
+  mode           ShipmentMode
+  status         ShipmentStatus @default(CREATED)
+  /// Satıcının şubede söylediği anlaşmalı gönderi kodu (PLATFORM)
+  shipmentCode   String?        @db.VarChar(40)
+  trackingNumber String?        @db.VarChar(40)
+  labelUrl       String?        @db.VarChar(500)
+  providerRef    String?        @db.VarChar(120)
+  lastPolledAt   DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  events ShipmentEvent[]
+
+  @@unique([carrier, trackingNumber])
+  @@index([mode, status, lastPolledAt])
+}
+
+/// Takip hareketleri (kanıt). Aynı hareket iki kez gelirse tek kayıt.
+model ShipmentEvent {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  shipmentId String         @db.Uuid
+  shipment   Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  status     ShipmentStatus
+  location   String?        @db.VarChar(120)
+  eventKey   String         @db.VarChar(120)
+  occurredAt DateTime
+  createdAt  DateTime       @default(now())
+
+  @@unique([shipmentId, eventKey])
+  @@index([shipmentId, occurredAt])
+}
+
+/// Kargo bildirimi gelen kutusu: aynı bildirim iki kez gelirse tek işlem (ödemeyle aynı desen).
+model ShippingWebhookEvent {
+  provider    String    @db.VarChar(30)
+  eventId     String    @db.VarChar(120)
+  payload     Json
+  processedAt DateTime?
+  error       String?   @db.VarChar(500)
+  createdAt   DateTime  @default(now())
+
+  @@id([provider, eventId])
 }

@@ -21,6 +21,11 @@ export const TEST_ENV_SOURCE = {
   PII_ENC_KEY_TR: Buffer.alloc(32, 1).toString('base64'),
   PAYMENT_WEBHOOK_SECRET_TR: 'test-payment-webhook-secret-tr-0000000000',
   PAYMENT_WEBHOOK_SECRET_BG: 'test-payment-webhook-secret-bg-0000000000',
+  CARGO_WEBHOOK_SECRET_TR: 'test-cargo-webhook-secret-tr-000000000000',
+  CARGO_WEBHOOK_SECRET_BG: 'test-cargo-webhook-secret-bg-000000000000',
+  // Web arayüzü açılana kadar (5f) market ayarında kapalı; testte API açık.
+  PAYMENTS_ENABLED_TR: 'true',
+  PAYMENTS_ENABLED_BG: 'true',
   PII_ENC_KEY_BG: Buffer.alloc(32, 2).toString('base64'),
   PII_HMAC_KEY_TR: Buffer.alloc(32, 3).toString('base64'),
   PII_HMAC_KEY_BG: Buffer.alloc(32, 4).toString('base64'),
