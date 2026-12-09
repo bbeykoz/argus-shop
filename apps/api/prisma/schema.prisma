@@ -1162,6 +1162,10 @@ model Order {
   shipDeadline          DateTime?
   autoRefundAt          DateTime?
   approveDeadline       DateTime?
+  /// Kargolama süresi hatırlatması gönderildi (bir kez, Faz 5g)
+  shipReminderAt        DateTime?
+  /// Onay süresi hatırlatması gönderildi (bir kez, Faz 5g)
+  approveReminderAt     DateTime?
   paidAt                DateTime?
   shippedAt             DateTime?
   deliveredAt           DateTime?

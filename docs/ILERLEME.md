@@ -7,13 +7,13 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 2 — Kategori ağacı ve ilan motoru
 - [x] Faz 3 — Arama, filtreleme ve keşif
 - [x] Faz 4 — Mesajlaşma ve bildirimler
-- [ ] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
+- [x] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
 - [ ] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
 - [ ] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi — devam ediyor
+## Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi — tamamlandı (09.12.2026)
 
 Proje sahibinin kararları (09.12.2026):
 
@@ -36,7 +36,56 @@ Proje sahibinin kararları (09.12.2026):
 | 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         | Tamam |
 | 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      | Tamam |
 | 5f   | Web: satın alma ve ödeme sayfası, siparişlerim, elden teslim QR, satıcı hesabı, E2E        | Tamam |
-| 5g   | Web: cüzdan ve para çekme; sipariş bildirimleri, kargolama uyarısı; Faz 5 kapanışı         |       |
+| 5g   | Web: cüzdan ve para çekme; sipariş bildirimleri, kargolama uyarısı; Faz 5 kapanışı         | Tamam |
+
+### Faz 5 kabul kriterleri
+
+| Kriter                                                             | Kanıt                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ödeme → bloke → kargo → teslim → onay → satıcıya aktarım uçtan uca | E2E `orders.spec.ts` TR kargolu akış (ödeme taklidi, kargo kodu, imzalı takip bildirimi, alıcı onayı, cüzdan 1.187,97 ₺, çekim talebi); entegrasyon `orders.int-spec.ts` (personel onayı, kuruluşa çekim, mutabakatta fark yok). Gerçek kuruluşun sandbox'ı sözleşmeden sonra. |
+| Otomatik onay zamanlayıcısı doğru tetikleniyor                     | Birim `orders-flow.spec.ts` (süreden 1 ms önce 0, sürede 1), `ledger.int-spec.ts` (otomatik onay sonrası bakiye); hatırlatmalar 24 saat önce bir kez.                                                                                                                          |
+| Ledger her senaryoda dengede                                       | Veritabanı tetikleyicisi (COMMIT'te dengesiz kayıt reddi); her akış testinde `trialBalance = 0` (kargolu, elden teslim, kapıda ödeme, çekim, çekim reddi ve başarısızlığı, BG EUR).                                                                                            |
+| Aynı webhook iki kez gelince çift işlem yok                        | `ledger.int-spec.ts` eş zamanlı iki ödeme bildirimi tek kayıt; kargo bildirimi tekrarı `{ duplicate: true }`; tekrar olay yeniden bildirim üretmez; çekim tekrar çalışması `SKIPPED`.                                                                                          |
+| Bölüm 6: BG'de EUR escrow ve SEPA aktarım                          | Entegrasyon "BG güvenli ödeme (EUR)": EUR sipariş, elden teslim, BG IBAN'ına çekim, BG yetkilisi onayı (TR yetkilisi 403), defter dengede.                                                                                                                                     |
+| Bölüm 6: Econt kapıda ödemeli gönderi oluşturulup takip ediliyor   | E2E BG: Econt ofisine kapıda ödeme, platform gönderi kodu, takip bildirimi, tahsilat, cüzdanda 62,53 € komisyon borcu.                                                                                                                                                         |
+
+### 5g — yapılanlar (ADR-0036)
+
+Proje sahibinin kararları (09.12.2026): hatırlatma kargolama ve onay süresinden 24 saat önce;
+SMS yalnızca kritik sipariş olaylarında.
+
+- Bildirim kategorisi `orders` (uygulama içi ve e-posta kilitli, push varsayılan açık, SMS
+  isteğe bağlı) ve 11 tür: ödeme, kapıda ödemeli sipariş, kargoda, teslim, tamamlandı, iptal,
+  sorun bildirimi, kargolama ve onay hatırlatması, çekim gönderildi, çekim iade edildi.
+- `OrderNotifier`: durum geçişi kaydedildikten sonra, işlem dışında; tekrar olayda bildirim yok,
+  bildirim hatası geçişi bozmaz. Kapıda ödemeli sipariş açılınca satıcıya; çekim sonucu
+  satıcıya.
+- Hatırlatma: `Order.shipReminderAt`, `Order.approveReminderAt`
+  (`20261218090000_faz5g_order_reminders`), market ayarı `payments.timers.reminderHours`.
+  Zamanlayıcı taraması bir kez, koşullu işaretle gönderir.
+- E-posta şablonları ve bildirim metinleri üç dilde; zil tutarı sipariş ve çekimde de gösterir.
+  Bildirim bağlantıları sipariş ayrıntısına ve cüzdana gider.
+- Web: Cüzdanım sayfası (`/hesabim/cuzdan`): çekilebilir, onay bekleyen, gönderiliyor, kapıda
+  ödeme borcu; para çekme formu (yerel tutar yazımı, `Idempotency-Key`); çekim geçmişi;
+  hareketler (defter türü etiketleri, sayfalama). Hesap menüsünde "Cüzdanım".
+- E2E yardımcısı `publishFashion` BG için de (Sofya, Bulgarca form); `messageWithSubject`.
+
+### 5g — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38/38). API birim 734 (yeni: bildirim
+  görünümü 4, hatırlatma 3, akış ve çekim bildirimleri), web birim 75 (yeni `lib/wallet`).
+- API entegrasyon 113/113 (yeni BG EUR escrow → SEPA çekim, satıcıya üç bildirim, zil
+  görünümünde EUR tutar ve cüzdan hedefi).
+- E2E 20/20 (`docker compose up --build`): TR kargolu akışta satıcının zili ve "Ürününüz
+  satıldı" e-postası (Mailpit), cüzdan 1.187,97 ₺, ilk çekim incelemede; yeni BG kapıda ödeme
+  akışı (Econt ofisi, gönderi kodu, tahsilat, komisyon borcu).
+
+### 5g — teknik borç
+
+- Hatırlatma, işaret konduktan sonra çökme olursa kaybolur (tekrar gönderim yok).
+- Dekont ve fatura PDF'i Faz 8'de (e-fatura/e-arşiv).
+- Gerçek ödeme kuruluşu ve kargo firması sandbox testleri sözleşmelerden sonra.
+- Cüzdan sayfasında BG satıcı hesabı (Stripe Connect/Mangopay KYC) akışı yalnızca taklitle.
 
 ### 5a — yapılanlar (ADR-0030)
 
@@ -104,7 +153,7 @@ ayrı adımlar.
 
 ### 5f — teknik borç
 
-- Sipariş bildirimleri, kargolama uyarısı, cüzdan sayfası, Faz 5 kapanışı (5g).
+- ~~Sipariş bildirimleri, kargolama uyarısı, cüzdan sayfası, Faz 5 kapanışı~~ (5g'de yapıldı).
 - BG ofis/dolap seçici (harita) Faz 9; kayıtlı adres defteri yok.
 - `BarcodeDetector` Firefox'ta yok (yalnızca PIN).
 - Web `payments.enabled` market ayarını okuyor; API'deki `PAYMENTS_ENABLED_*` geçersiz kılması

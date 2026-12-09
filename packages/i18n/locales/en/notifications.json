@@ -35,13 +35,61 @@
     "passwordChanged": {
       "title": "Your password was changed",
       "body": "Your password was changed and all sessions on all devices were signed out."
+    },
+    "orderPaid": {
+      "title": "Your item sold",
+      "body": "\"{listingTitle}\" sold with Safe Pay. Your earnings: {amount}. Ship or hand over the order in time."
+    },
+    "orderCodPlaced": {
+      "title": "Cash on delivery order",
+      "body": "A cash on delivery order was placed for \"{listingTitle}\". Hand the parcel to the courier in time."
+    },
+    "orderShipped": {
+      "title": "Your order has shipped",
+      "body": "\"{listingTitle}\" was handed to the courier. Tracking is on the order page."
+    },
+    "orderDelivered": {
+      "title": "Your order was delivered",
+      "body": "\"{listingTitle}\" was delivered. Check the item and approve it; if something is wrong, report it before the approval period ends."
+    },
+    "orderCompleted": {
+      "title": "Order completed",
+      "body": "The order for \"{listingTitle}\" is complete. Details are on the order page."
+    },
+    "orderCancelled": {
+      "title": "Order cancelled",
+      "body": "The order for \"{listingTitle}\" was cancelled. If a payment was taken, it is refunded to the buyer in full."
+    },
+    "orderIssueReported": {
+      "title": "Problem reported on an order",
+      "body": "The buyer reported a problem with the order for \"{listingTitle}\". The payment stays on hold until it is resolved."
+    },
+    "shipDeadlineSoon": {
+      "title": "Shipping deadline is near",
+      "body": "Ship the order for \"{listingTitle}\" within {hours} hours. After the deadline the buyer can cancel it."
+    },
+    "approveDeadlineSoon": {
+      "title": "Approval period is ending",
+      "body": "The order for \"{listingTitle}\" will be approved automatically in {hours} hours. If something is wrong, report it now."
+    },
+    "withdrawalPaid": {
+      "title": "Withdrawal sent",
+      "body": "{amount} was sent to your bank account."
+    },
+    "withdrawalRejected": {
+      "title": "Withdrawal not completed",
+      "body": "Your withdrawal of {amount} could not be completed. The amount is back in your wallet."
     }
   },
   "sms": {
     "offerReceived": "Argus: new offer of {amount} for \"{listingTitle}\". {url}",
     "offerCountered": "Argus: counter-offer of {amount} for \"{listingTitle}\". {url}",
     "offerAccepted": "Argus: the offer of {amount} for \"{listingTitle}\" was accepted. {url}",
-    "offerRejected": "Argus: the offer of {amount} for \"{listingTitle}\" was declined. {url}"
+    "offerRejected": "Argus: the offer of {amount} for \"{listingTitle}\" was declined. {url}",
+    "orderPaid": "Argus: \"{listingTitle}\" sold with Safe Pay. Ship it in time: {url}",
+    "orderCodPlaced": "Argus: cash on delivery order for \"{listingTitle}\". Ship it in time: {url}",
+    "shipDeadlineSoon": "Argus: ship the order for \"{listingTitle}\" within {hours} hours. {url}",
+    "orderDelivered": "Argus: \"{listingTitle}\" was delivered. Check and approve: {url}"
   },
   "categories": {
     "messages": {
@@ -63,6 +111,10 @@
     "security": {
       "label": "Security",
       "hint": "Sign-ins from new devices and password changes. Cannot be turned off."
+    },
+    "orders": {
+      "label": "Orders and wallet",
+      "hint": "Sales, shipping, delivery, reminders and withdrawals. In-app and email cannot be turned off."
     }
   },
   "channels": {

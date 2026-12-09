@@ -1,6 +1,7 @@
 import { MARKETS, type Market } from '@argus/types';
 import { Module } from '@nestjs/common';
 import { ENV, perMarket, type Env } from '../config/env.js';
+import { OrderNotifier } from '../orders/order-notifier.service.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
 import { DevPaymentProvider } from './dev-payment.provider.js';
 import { PaymentCommandsQueue } from './payment-commands.queue.js';
@@ -36,6 +37,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
   ],
   providers: [
     OrderTransitions,
+    OrderNotifier,
     PaymentsService,
     PaymentWebhooksService,
     PaymentCommandsService,
@@ -61,6 +63,6 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
       },
     },
   ],
-  exports: [OrderTransitions, PaymentsService],
+  exports: [OrderTransitions, OrderNotifier, PaymentsService],
 })
 export class PaymentsModule {}

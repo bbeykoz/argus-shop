@@ -29,10 +29,11 @@ async function setup(options: { sellerReady?: boolean } = {}) {
   const dev = new DevPaymentProvider(SECRETS, BASE);
   const providers = new PaymentProviders({ TR: dev, BG: dev });
   const queue = { enqueue: vi.fn(async () => undefined) };
-  const transitions = new OrderTransitions(databases, queue as never);
+  const notifier = { transition: vi.fn(async () => undefined), withdrawal: vi.fn() };
+  const transitions = new OrderTransitions(databases, queue as never, notifier as never);
   const webhooks = new PaymentWebhooksService(databases, providers, transitions, queue as never);
   const payments = new PaymentsService(databases, providers, new PiiCrypto(testEnv()));
-  const commands = new PaymentCommandsService(databases, providers);
+  const commands = new PaymentCommandsService(databases, providers, notifier as never);
   const db = dbs.TR;
   if (options.sellerReady !== false) {
     await db.subMerchant.create({

@@ -91,5 +91,71 @@
     "body": "The offer of {amount} for \"{listingTitle}\" was declined.",
     "action": "Open conversation",
     "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderPaid": {
+    "subject": "Your item sold",
+    "body": "\"{listingTitle}\" sold with Safe Pay. Your earnings: {amount}. Ship or hand over the order in time.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderCodPlaced": {
+    "subject": "Cash on delivery order",
+    "body": "A cash on delivery order was placed for \"{listingTitle}\". Hand the parcel to the courier in time.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderShipped": {
+    "subject": "Your order has shipped",
+    "body": "\"{listingTitle}\" was handed to the courier. Tracking is on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderDelivered": {
+    "subject": "Your order was delivered",
+    "body": "\"{listingTitle}\" was delivered. Check the item and approve it; if something is wrong, report it before the approval period ends.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderCompleted": {
+    "subject": "Order completed",
+    "body": "The order for \"{listingTitle}\" is complete. Details are on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderCancelled": {
+    "subject": "Order cancelled",
+    "body": "The order for \"{listingTitle}\" was cancelled. If a payment was taken, it is refunded to the buyer in full.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "orderIssueReported": {
+    "subject": "Problem reported on an order",
+    "body": "The buyer reported a problem with the order for \"{listingTitle}\". The payment stays on hold until it is resolved.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "shipDeadlineSoon": {
+    "subject": "Shipping deadline is near",
+    "body": "Ship the order for \"{listingTitle}\" within {hours} hours. After the deadline the buyer can cancel it.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "approveDeadlineSoon": {
+    "subject": "Approval period is ending",
+    "body": "The order for \"{listingTitle}\" will be approved automatically in {hours} hours. If something is wrong, report it now.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "withdrawalPaid": {
+    "subject": "Withdrawal sent",
+    "body": "{amount} was sent to your bank account.",
+    "action": "Open wallet",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "withdrawalRejected": {
+    "subject": "Withdrawal not completed",
+    "body": "Your withdrawal of {amount} could not be completed. The amount is back in your wallet.",
+    "action": "Open wallet",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   }
 }

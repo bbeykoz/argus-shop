@@ -118,7 +118,8 @@
       "favorites": "Favoriler",
       "savedSearches": "Kayıtlı aramalar",
       "notifications": "Bildirim ayarları",
-      "orders": "Siparişlerim"
+      "orders": "Siparişlerim",
+      "wallet": "Cüzdanım"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -978,6 +979,56 @@
         "PENDING": "Ödeme bekleniyor.",
         "SUCCEEDED": "Ödeme alındı.",
         "FAILED": "Ödeme reddedildi. Siparişten yeniden deneyebilirsiniz."
+      }
+    }
+  },
+  "wallet": {
+    "title": "Cüzdanım",
+    "description": "Güvenli Öde satışlarınızın kazancı. Para lisanslı ödeme kuruluşunda tutulur; çektiğiniz tutar doğrulanmış banka hesabınıza gönderilir.",
+    "unavailable": "Cüzdan şu anda yüklenemedi. Biraz sonra yeniden deneyin.",
+    "amounts": {
+      "available": "Çekilebilir",
+      "blocked": "Onay bekleyen",
+      "pending": "Gönderiliyor",
+      "debt": "Komisyon borcu"
+    },
+    "blockedHint": "Onay bekleyen tutar, alıcı ürünü onayladığında veya onay süresi dolduğunda çekilebilir olur.",
+    "debtHint": "Kapıda ödemeli satışların komisyonu cüzdanınızdan alınır. Borç sonraki satışlarınızdan düşülür.",
+    "notReady": "Para çekmek için kimliğinizi ve banka hesabınızı doğrulayıp satıcı hesabınızı açın.",
+    "notReadyLink": "Doğrulama sayfasına git",
+    "withdraw": {
+      "title": "Para çek",
+      "amount": "Tutar ({currency})",
+      "hint": "En az {min}. Çekim ücreti: {fee}.",
+      "submit": "Banka hesabıma gönder",
+      "sent": "Talebiniz alındı; tutar banka hesabınıza gönderiliyor.",
+      "review": "Talebiniz alındı. Güvenliğiniz için ilk ve yüksek tutarlı çekimler kısa bir incelemeden sonra gönderilir.",
+      "open": "İşlenen bir para çekme talebiniz var. O tamamlanınca yeni talep açabilirsiniz.",
+      "tooLow": "Para çekmek için bakiyeniz en az {min} (artı {fee} ücret) olmalı."
+    },
+    "withdrawals": {
+      "title": "Para çekme geçmişi",
+      "empty": "Henüz para çekmediniz.",
+      "fee": "ücret {fee}",
+      "status": {
+        "REVIEW": "İnceleniyor",
+        "PENDING": "Gönderiliyor",
+        "PAID": "Gönderildi",
+        "FAILED": "Başarısız, iade edildi",
+        "REJECTED": "Reddedildi, iade edildi"
+      }
+    },
+    "transactions": {
+      "title": "Hareketler",
+      "empty": "Henüz hareket yok.",
+      "order": "Sipariş",
+      "more": "Daha eski hareketler",
+      "kind": {
+        "sale": "Satış kazancı",
+        "codCommission": "Kapıda ödeme komisyonu",
+        "withdrawal": "Para çekme",
+        "withdrawalReturned": "Para çekme iadesi",
+        "other": "Diğer"
       }
     }
   }

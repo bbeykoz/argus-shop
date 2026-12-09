@@ -82,6 +82,7 @@ export const MARKETS_CONFIG = {
         // Proje sahibinin kararı (09.12.2026): elden teslimde 7 gün, sonra otomatik iade.
         pickupRefundDays: 7,
         approveHours: { physical: 72, digital: 24 },
+        reminderHours: 24,
       },
     },
     shipping: {
@@ -136,6 +137,12 @@ export const MARKETS_CONFIG = {
         security: {
           available: ['inApp', 'email'],
           defaults: ['inApp', 'email'],
+          locked: ['inApp', 'email'],
+        },
+        // Sipariş ve cüzdan bildirimleri (Faz 5g): uygulama içi ve e-posta kapatılamaz.
+        orders: {
+          available: ['inApp', 'email', 'sms', 'push'],
+          defaults: ['inApp', 'email', 'push'],
           locked: ['inApp', 'email'],
         },
       },
@@ -219,6 +226,7 @@ export const MARKETS_CONFIG = {
         // Proje sahibinin kararı (09.12.2026): elden teslimde 7 gün, sonra otomatik iade.
         pickupRefundDays: 7,
         approveHours: { physical: 72, digital: 24 },
+        reminderHours: 24,
       },
     },
     shipping: {
@@ -274,6 +282,12 @@ export const MARKETS_CONFIG = {
         security: {
           available: ['inApp', 'email'],
           defaults: ['inApp', 'email'],
+          locked: ['inApp', 'email'],
+        },
+        // Sipariş ve cüzdan bildirimleri (Faz 5g): uygulama içi ve e-posta kapatılamaz.
+        orders: {
+          available: ['inApp', 'email', 'sms', 'push'],
+          defaults: ['inApp', 'email', 'push'],
           locked: ['inApp', 'email'],
         },
       },

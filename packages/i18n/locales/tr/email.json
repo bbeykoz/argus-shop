@@ -91,5 +91,71 @@
     "body": "\"{listingTitle}\" için {amount} tutarındaki teklif reddedildi.",
     "action": "Sohbeti aç",
     "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderPaid": {
+    "subject": "Ürününüz satıldı",
+    "body": "\"{listingTitle}\" Güvenli Öde ile satıldı. Kazancınız {amount}. Siparişi süresi içinde gönderin veya teslim edin.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderCodPlaced": {
+    "subject": "Kapıda ödemeli sipariş",
+    "body": "\"{listingTitle}\" için kapıda ödemeli sipariş açıldı. Gönderiyi süresi içinde kargoya verin.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderShipped": {
+    "subject": "Siparişiniz kargoda",
+    "body": "\"{listingTitle}\" kargoya verildi. Takip bilgisi sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderDelivered": {
+    "subject": "Siparişiniz teslim edildi",
+    "body": "\"{listingTitle}\" teslim edildi. Ürünü kontrol edip onaylayın; sorun varsa onay süresi bitmeden bildirin.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderCompleted": {
+    "subject": "Sipariş tamamlandı",
+    "body": "\"{listingTitle}\" siparişi tamamlandı. Ayrıntılar sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderCancelled": {
+    "subject": "Sipariş iptal edildi",
+    "body": "\"{listingTitle}\" siparişi iptal edildi. Ödeme alındıysa tamamı alıcıya iade edilir.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "orderIssueReported": {
+    "subject": "Siparişte sorun bildirildi",
+    "body": "Alıcı \"{listingTitle}\" siparişi için sorun bildirdi. Ödeme, süreç sonuçlanana kadar bloke kalır.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "shipDeadlineSoon": {
+    "subject": "Kargolama süresi doluyor",
+    "body": "\"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. Süre dolarsa alıcı siparişi iptal edebilir.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "approveDeadlineSoon": {
+    "subject": "Onay süresi doluyor",
+    "body": "\"{listingTitle}\" siparişi {hours} saat içinde otomatik onaylanacak. Sorun varsa şimdi bildirin.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "withdrawalPaid": {
+    "subject": "Para çekme gönderildi",
+    "body": "{amount} banka hesabınıza gönderildi.",
+    "action": "Cüzdanı aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "withdrawalRejected": {
+    "subject": "Para çekme tamamlanamadı",
+    "body": "{amount} tutarındaki para çekme talebiniz tamamlanamadı. Tutar cüzdanınıza geri döndü.",
+    "action": "Cüzdanı aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   }
 }

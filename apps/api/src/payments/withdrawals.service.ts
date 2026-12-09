@@ -8,6 +8,7 @@ import type { OrderStatus, Withdrawal, WithdrawalStatus } from '../generated/pri
 import { DatabaseRouter } from '../infra/database-router.js';
 import { account, accountCode, ledger } from '../ledger/ledger.js';
 import { idempotent, requestHash } from '../orders/idempotency.js';
+import { OrderNotifier } from '../orders/order-notifier.service.js';
 import { PaymentCommandsQueue } from './payment-commands.queue.js';
 import { postWithdrawal } from './withdrawal-ledger.js';
 
@@ -33,6 +34,7 @@ export class WithdrawalsService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly queue: PaymentCommandsQueue,
+    private readonly notifier: OrderNotifier,
   ) {}
 
   /** Çekilebilir, blokede (emanetteki siparişler), beklemede (işlenen çekimler) ve borç. */
@@ -199,6 +201,7 @@ export class WithdrawalsService {
       if (count === 0) throw conflict('payment.errors.invalidTransition');
       await postWithdrawal(tx, w, 'reversed');
     });
+    await this.notifier.withdrawal(market, w, 'returned');
     return this.view(market, await this.find(market, publicId));
   }
 

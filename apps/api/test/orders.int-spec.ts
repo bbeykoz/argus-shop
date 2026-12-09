@@ -379,3 +379,109 @@ describe('BG kapıda ödeme + kontrol', () => {
     expect(await ledger.trialBalance(db)).toBe(0n);
   });
 });
+
+describe('BG güvenli ödeme (EUR, Faz 5g)', () => {
+  it('EUR emanet → elden teslim → cüzdan → SEPA çekim; bildirimler satıcıya', async () => {
+    const BG = 'bg.localhost';
+    const owner = await withPhone(h, BG, 'prodavach@example.bg', '+359881234567');
+    const auth = { Host: BG, ...bearer(owner) };
+    await http()
+      .post('/v1/me/kyc/identity')
+      .set(auth)
+      .send({
+        nationalId: '9001151230',
+        firstName: 'Мария',
+        lastName: 'Иванова',
+        birthDate: '1990-01-15',
+      })
+      .expect(200);
+    await http()
+      .post('/v1/me/bank-accounts')
+      .set(auth)
+      .send({ iban: 'BG80BNBG96611020345678', holderName: 'MARIA IVANOVA' })
+      .expect(201);
+    await http().post('/v1/me/seller-account').set(auth).expect(200);
+    const listingId = await listing(owner);
+    const ivan = await buyer('ivan@example.bg', BG);
+
+    const created = await order(
+      ivan,
+      'bg-pickup-key-1',
+      { listingId, fulfillment: 'PICKUP' },
+      BG,
+    ).expect(201);
+    const publicId = created.body.order.id as string;
+    expect(publicId).toMatch(/^bg_/);
+    expect(created.body.order.amounts.buyerTotal.currency).toBe('EUR');
+    const sellerNet = created.body.order.amounts.sellerNet as { amountMinor: number };
+    const sessionRef = (created.body.checkout.redirectUrl as string).split('/').at(-1)!;
+    await http()
+      .post(`/v1/dev/payments/${sessionRef}/complete`)
+      .send({ outcome: 'success' })
+      .expect(200);
+    const code = await http().get(`/v1/orders/${publicId}/handover-code`).set(auth).expect(200);
+    await http()
+      .post(`/v1/orders/${publicId}/handover`)
+      .set('Host', BG)
+      .set(bearer(ivan))
+      .send({ code: code.body.pin })
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('COMPLETED'));
+
+    const wallet = await http().get('/v1/me/wallet').set(auth).expect(200);
+    expect(wallet.body.available).toEqual({ amountMinor: sellerNet.amountMinor, currency: 'EUR' });
+    const requested = await http()
+      .post('/v1/me/withdrawals')
+      .set(auth)
+      .set('Idempotency-Key', 'bg-withdraw-key-1')
+      .send({ amountMinor: sellerNet.amountMinor })
+      .expect(201);
+    expect(requested.body).toMatchObject({
+      status: 'REVIEW',
+      amount: { amountMinor: sellerNet.amountMinor, currency: 'EUR' },
+    });
+    const admin = {
+      Authorization: `Bearer ${await staffSession(h, 'finance@example.com', ['ADMIN'], ['BG'])}`,
+    };
+    // TR yetkilisi BG çekimini onaylayamaz; BG yetkilisi onaylar.
+    await http()
+      .post(`/v1/admin/bg/withdrawals/${requested.body.id as string}/approve`)
+      .set({
+        Authorization: `Bearer ${await staffSession(h, 'finans@example.com', ['ADMIN'], ['TR'])}`,
+      })
+      .expect(403);
+    await http()
+      .post(`/v1/admin/bg/withdrawals/${requested.body.id as string}/approve`)
+      .set(admin)
+      .expect(200);
+    await h.app.get(PaymentCommandsService).executePayout('BG', uuid(requested.body.id as string));
+
+    const db = h.databases.db('BG');
+    const paid = await db.withdrawal.findUniqueOrThrow({
+      where: { id: uuid(requested.body.id as string) },
+    });
+    expect(paid).toMatchObject({ status: 'PAID', currency: 'EUR' });
+    const bank = await db.bankAccount.findUniqueOrThrow({ where: { id: paid.bankAccountId } });
+    expect(bank.country).toBe('BG');
+    expect(await ledger.balance(db, account.payoutsSent)).toBe(BigInt(sellerNet.amountMinor));
+    expect(await ledger.trialBalance(db)).toBe(0n);
+    expect(await h.databases.db('TR').order.count()).toBe(0);
+
+    const notifications = await db.notification.findMany({
+      where: { userId: uuid(owner.user.id) },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(notifications.map((n) => n.type)).toEqual([
+      'orderPaid',
+      'orderCompleted',
+      'withdrawalPaid',
+    ]);
+    const bell = await http().get('/v1/notifications').set(auth).expect(200);
+    expect(bell.body.items[0]).toMatchObject({
+      type: 'withdrawalPaid',
+      category: 'orders',
+      amount: { amountMinor: sellerNet.amountMinor, currency: 'EUR' },
+      target: { page: 'accountWallet' },
+    });
+  });
+});

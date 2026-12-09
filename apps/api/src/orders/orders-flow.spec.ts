@@ -5,6 +5,7 @@ import type { CatalogService } from '../catalog/catalog.service.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { DevPaymentProvider } from '../payments/dev-payment.provider.js';
 import { PaymentProviders } from '../payments/payment.provider.js';
 import { PaymentWebhooksService } from '../payments/payment-webhooks.service.js';
@@ -14,6 +15,7 @@ import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
 import { ShippingWebhooksService } from '../shipping/shipping-webhooks.service.js';
 import { ShippingService } from '../shipping/shipping.service.js';
 import { testEnv } from '../test-env.js';
+import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTimersService } from './order-timers.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
 import { orderActions } from './order-view.js';
@@ -63,7 +65,11 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const devPay = new DevPaymentProvider(SECRETS, BASE);
   const payProviders = new PaymentProviders({ TR: devPay, BG: devPay });
   const commandsQueue = { enqueue: vi.fn(async () => undefined) };
-  const transitions = new OrderTransitions(databases, commandsQueue as never);
+  const notifications = {
+    notifySafely: vi.fn<NotificationsService['notifySafely']>(async () => undefined),
+  };
+  const notifier = new OrderNotifier(notifications as never);
+  const transitions = new OrderTransitions(databases, commandsQueue as never, notifier);
   const payments = new PaymentsService(databases, payProviders, pii);
   const payWebhooks = new PaymentWebhooksService(
     databases,
@@ -72,12 +78,12 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     commandsQueue as never,
   );
   const catalog = { categoryKeys: vi.fn(async () => ['fashion']) } as unknown as CatalogService;
-  const orders = new OrdersService(env, databases, catalog, payments, transitions, pii);
+  const orders = new OrdersService(env, databases, catalog, payments, transitions, pii, notifier);
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
   const shipping = new ShippingService(databases, carriers, orders, transitions, pii);
   const cargoWebhooks = new ShippingWebhooksService(databases, carriers, shipping);
-  const timers = new OrderTimersService(env, databases, transitions, shipping);
+  const timers = new OrderTimersService(env, databases, transitions, shipping, notifier);
 
   const db = dbs[M];
   for (const [userId, email] of [
@@ -171,6 +177,9 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     order,
     uuid,
     commandsQueue,
+    notifications,
+    /** Gönderilen bildirimler: [tür, alıcı]. */
+    sent: () => notifications.notifySafely.mock.calls.map(([r, i]) => [i.type, r.userId]),
     as: (userId: string) => auth(userId, M),
   };
 }
@@ -356,6 +365,21 @@ describe('kargolu sipariş uçtan uca', () => {
     expect((await t.listing()).status).toBe('SOLD');
     expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(237_500n);
     expect(t.commandsQueue.enqueue).toHaveBeenCalledTimes(1);
+    // Her adımda karşı tarafa bir bildirim; tekrar gelen kargo bildirimi yeniden bildirmez.
+    expect(t.sent()).toEqual([
+      ['orderPaid', SELLER],
+      ['orderShipped', BUYER],
+      ['orderDelivered', BUYER],
+      ['orderCompleted', SELLER],
+    ]);
+    expect(t.notifications.notifySafely.mock.calls[0]?.[1]).toEqual({
+      type: 'orderPaid',
+      data: {
+        orderId: created.order.id,
+        listingTitle: 'Siyah deri bot',
+        amount: { amountMinor: 237_500, currency: 'TRY' },
+      },
+    });
   });
 
   it('elle takip numarası: hemen kargolandı, satıcının listesinde görünür', async () => {
@@ -438,6 +462,11 @@ describe('zamanlayıcılar', () => {
     expect((await t.timers.sweep('TR', new Date(autoRefundAt.getTime() - 1))).autoRefunded).toBe(0);
     expect((await t.timers.sweep('TR', autoRefundAt)).autoRefunded).toBe(1);
     expect((await t.order(firstId)).status).toBe('REFUNDED');
+    // Sistem iadesi iki tarafa da bildirilir.
+    expect(t.sent().slice(-2)).toEqual([
+      ['orderCancelled', BUYER],
+      ['orderCancelled', SELLER],
+    ]);
     expect((await t.listing()).status).toBe('ACTIVE');
 
     const second = await t.create('key-00000009');
@@ -454,6 +483,83 @@ describe('zamanlayıcılar', () => {
     expect((await t.timers.sweep('TR', deadline)).autoApproved).toBe(1);
     expect((await t.order(secondId)).status).toBe('COMPLETED');
     expect((await t.listing()).status).toBe('SOLD');
+  });
+});
+
+describe('hatırlatmalar', () => {
+  const HOUR = 3_600_000;
+  const reminders = (t: Awaited<ReturnType<typeof setup>>) =>
+    t.notifications.notifySafely.mock.calls
+      .map(([r, i]) => [i.type, r.userId, (i.data as { hours?: number }).hours])
+      .filter(([type]) => String(type).endsWith('DeadlineSoon'));
+  const at = (deadline: Date, hours: number) => new Date(deadline.getTime() - hours * HOUR);
+
+  it('kargolama ve onay süresinden 24 saat önce bir kez', async () => {
+    const t = await setup();
+    const created = await t.create();
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+    const shipDeadline = (await t.order(orderId)).shipDeadline as Date;
+
+    expect((await t.timers.sweep('TR', at(shipDeadline, 25))).shipReminders).toBe(0);
+    expect((await t.timers.sweep('TR', at(shipDeadline, 23.5))).shipReminders).toBe(1);
+    expect((await t.timers.sweep('TR', at(shipDeadline, 2))).shipReminders).toBe(0);
+    expect((await t.order(orderId)).shipReminderAt).not.toBeNull();
+
+    const shipped = await t.shipping.ship(
+      t.as(SELLER),
+      created.order.id,
+      { mode: 'PLATFORM', carrier: 'yurtici' },
+      META,
+    );
+    await t.cargo(shipped.shipment.trackingNumber!, 'DELIVERED');
+    const approveDeadline = (await t.order(orderId)).approveDeadline as Date;
+    expect((await t.timers.sweep('TR', at(approveDeadline, 30))).approveReminders).toBe(0);
+    expect((await t.timers.sweep('TR', at(approveDeadline, 10))).approveReminders).toBe(1);
+    expect((await t.timers.sweep('TR', at(approveDeadline, 1))).approveReminders).toBe(0);
+    expect(reminders(t)).toEqual([
+      ['shipDeadlineSoon', SELLER, 24],
+      ['approveDeadlineSoon', BUYER, 10],
+    ]);
+  });
+
+  it('süresi hatırlatma penceresinden kısa sipariş hatırlatılmaz, yine de işaretlenir', async () => {
+    const t = await setup();
+    const created = await t.create();
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+    const now = new Date();
+    await t.db.order.update({
+      where: { id: orderId },
+      data: {
+        status: 'DELIVERED',
+        deliveredAt: now,
+        approveDeadline: new Date(now.getTime() + 20 * HOUR),
+      },
+    });
+    expect((await t.timers.sweep('TR', now)).approveReminders).toBe(0);
+    expect((await t.order(orderId)).approveReminderAt).not.toBeNull();
+    expect(reminders(t)).toEqual([]);
+  });
+
+  it('kapıda ödemede satıcı sipariş açılınca haber alır, kargolama hatırlatılır', async () => {
+    const t = await setup({ market: 'BG' });
+    await t.db.subMerchant.deleteMany({});
+    const created = await t.create('cod-key-0009', {
+      listingId: LISTING,
+      fulfillment: 'CASH_ON_DELIVERY',
+      address: {
+        kind: 'POINT',
+        fullName: 'Иван Петров',
+        phone: '0888 123 456',
+        carrier: 'econt',
+        pointCode: 'SOF-1234',
+      },
+    });
+    expect(t.sent()).toEqual([['orderCodPlaced', SELLER]]);
+    const deadline = (await t.order(t.uuid(created.order.id))).shipDeadline as Date;
+    expect((await t.timers.sweep('BG', at(deadline, 3))).shipReminders).toBe(1);
+    expect(reminders(t)).toEqual([['shipDeadlineSoon', SELLER, 3]]);
   });
 });
 

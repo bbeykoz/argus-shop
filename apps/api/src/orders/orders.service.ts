@@ -18,6 +18,7 @@ import { account, ledger } from '../ledger/ledger.js';
 import { addBusinessDays, addDays, addHours, addMinutes } from './deadlines.js';
 import { idempotent, requestHash } from './idempotency.js';
 import type { OrderEvent } from './order-machine.js';
+import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
 import { orderSummary, quoteView, type OrderRole } from './order-view.js';
 import type { AddressInput, CreateOrderInput, QuoteInput } from './orders.schemas.js';
@@ -73,6 +74,7 @@ export class OrdersService {
     private readonly payments: PaymentsService,
     private readonly transitions: OrderTransitions,
     private readonly pii: PiiCrypto,
+    private readonly notifier: OrderNotifier,
   ) {}
 
   /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
@@ -177,7 +179,11 @@ export class OrdersService {
         throw error;
       }
       let checkout: { paymentId: string; redirectUrl: string } | null = null;
-      if (cod) return { order: orderSummary(market, order, 'buyer', now), checkout };
+      if (cod) {
+        // Kapıda ödemede ödeme olayı yok: satıcı sipariş açılınca haber alır.
+        await this.notifier.codPlaced(market, order);
+        return { order: orderSummary(market, order, 'buyer', now), checkout };
+      }
       try {
         checkout = await this.checkout(market, order, locale, meta, now);
       } catch (error) {

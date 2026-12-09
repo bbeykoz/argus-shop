@@ -38,6 +38,10 @@ export function notificationHref(target: NotificationTarget) {
       return '/account/saved-searches' as const;
     case 'accountSecurity':
       return '/account/security' as const;
+    case 'order':
+      return { pathname: '/account/orders/[id]' as const, params: { id: target.params?.id ?? '' } };
+    case 'accountWallet':
+      return '/account/wallet' as const;
     default:
       return '/account' as const;
   }
