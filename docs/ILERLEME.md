@@ -33,7 +33,7 @@ Proje sahibinin kararları (09.12.2026):
 | 5a   | Para çekirdeği: ücret hesabı, sipariş durum makinesi, çift kayıtlı defter, tekrar koruması | Tamam |
 | 5b   | `PaymentProvider` adapter'ı (TR iyzico/PayTR, BG Stripe Connect), taklit, webhook, alt üye | Tamam |
 | 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    | Tamam |
-| 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         |       |
+| 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         | Tamam |
 | 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      |       |
 | 5f   | Web: ödeme sayfası, siparişlerim, cüzdan; bildirimler; E2E kabul; kapanış                  |       |
 
@@ -66,6 +66,39 @@ Proje sahibinin kararları (09.12.2026):
 - İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
 - `IdempotencyKey` temizliği 5c'de.
 - `Listing.shippingPayer` ilan formunda henüz yok (5e, kazanç önizlemesiyle).
+
+### 5d — yapılanlar (ADR-0033)
+
+Proje sahibinin kararları (09.12.2026): elden teslimde 7 gün sonra otomatik iade; kapıda ödeme
+komisyonu satıcı cüzdanından mahsup; teslim alınmayan gönderinin dönüş kargosu satıcıda; alıcı
+başına 3 açık kapıda ödemeli sipariş, 90 günde 2 ret sınırı.
+
+- Elden teslim kodu: 6 haneli PIN ve QR (`ARGUS-HO:<sipariş>:<PIN>`). Kod saklanmaz, sipariş ve
+  kod sürümünden HMAC ile türetilir. Yanlış deneme sınırı 5, sonra kilit; satıcı yeni kod üretir.
+  Doğru kod teslimi tamamlar (defter, APPROVE komutu, ilan satıldı). Ödemeden 7 gün sonra
+  otomatik iade.
+- Kapıda ödeme (BG, Econt/Speedy): `CASH_ON_DELIVERY` teslim şekli, `AWAITING_SHIPMENT` durumu,
+  yalnızca platform gönderi kodu (tutar kuryeye gider). Teslim = tahsilat (`codCollected`), ret
+  = iptal (`codRefused`), satıcı/alıcı iptali ve süre dolunca otomatik iptal.
+- Defter `COD_COURIER`: nakit platformdan geçmez; komisyon satıcı cüzdanından (eksiye
+  düşebilir).
+- Kötüye kullanım sınırları ve satıcı borç sınırı market ayarında (`cashOnDelivery`).
+- Açık sipariş tekilliği indeksi kapalı durumlar üzerinden yeniden yazıldı.
+- Migration `20261216090000_faz5d_pickup_cod`. Yeni hata metinleri üç dilde (ICU çoğul).
+
+### 5d — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim testleri 711.
+- API entegrasyon 112/112: elden teslimde QR ile tamamlanma, yanlış kod 422; BG'de Econt
+  ofisine kapıda ödemeli sipariş, ikinci alıcı 409, tahsilat sonrası satıcı cüzdanı −komisyon ve
+  deneme dengesi sıfır (gerçek defter tetikleyicileri).
+- `docker compose up --build` sağlıklı, migration uygulandı.
+
+### 5d — teknik borç
+
+- Gerçek Econt/Speedy kapıda ödeme uyarlaması ve kurye aktarım raporu mutabakatı (5e).
+- Cüzdanda borç gösterimi ve çekimde mahsup (5e).
+- QR gösterimi ve okuyucu arayüzü (5f, mobil).
 
 ### 5c — yapılanlar (ADR-0032)
 

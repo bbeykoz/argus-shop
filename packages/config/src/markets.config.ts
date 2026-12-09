@@ -69,11 +69,14 @@ export const MARKETS_CONFIG = {
         buyerServiceFeeFixedMinor: 0,
       },
       categoryFees: {},
+      handover: { maxAttempts: 5 },
       timers: {
         paymentMinutes: 30,
         shipBusinessDays: 2,
         shipGraceHours: 24,
         autoRefundDays: 2,
+        // Proje sahibinin kararı (09.12.2026): elden teslimde 7 gün, sonra otomatik iade.
+        pickupRefundDays: 7,
         approveHours: { physical: 72, digital: 24 },
       },
     },
@@ -84,6 +87,15 @@ export const MARKETS_CONFIG = {
       pointDelivery: { enabled: false, carriers: [] },
       postalCode: { pattern: '^\\d{5}$', required: false },
       trackingPollMinutes: 60,
+    },
+    // Kapıda ödeme yalnızca Bulgaristan'da (CLAUDE.md 6.3).
+    cashOnDelivery: {
+      enabled: false,
+      carriers: [],
+      maxOpenPerBuyer: 3,
+      refusalLimit: 2,
+      refusalWindowDays: 90,
+      sellerDebtLimitMinor: 0,
     },
     messaging: {
       minKycLevel: 1,
@@ -190,11 +202,14 @@ export const MARKETS_CONFIG = {
         buyerServiceFeeFixedMinor: 0,
       },
       categoryFees: {},
+      handover: { maxAttempts: 5 },
       timers: {
         paymentMinutes: 30,
         shipBusinessDays: 2,
         shipGraceHours: 24,
         autoRefundDays: 2,
+        // Proje sahibinin kararı (09.12.2026): elden teslimde 7 gün, sonra otomatik iade.
+        pickupRefundDays: 7,
         approveHours: { physical: 72, digital: 24 },
       },
     },
@@ -206,6 +221,15 @@ export const MARKETS_CONFIG = {
       pointDelivery: { enabled: true, carriers: ['econt', 'speedy', 'boxnow'] },
       postalCode: { pattern: '^\\d{4}$', required: true },
       trackingPollMinutes: 60,
+    },
+    // Proje sahibinin kararı (09.12.2026): alıcı başına 3 açık sipariş, 90 günde 2 ret sınırı.
+    cashOnDelivery: {
+      enabled: true,
+      carriers: ['econt', 'speedy'],
+      maxOpenPerBuyer: 3,
+      refusalLimit: 2,
+      refusalWindowDays: 90,
+      sellerDebtLimitMinor: 5_000,
     },
     messaging: {
       minKycLevel: 1,

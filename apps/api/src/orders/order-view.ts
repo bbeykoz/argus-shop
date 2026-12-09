@@ -17,12 +17,14 @@ const USER_EVENTS: readonly OrderEvent[] = [
   'cancelledByBuyer',
   'cancelledBySeller',
   'issueReported',
+  'codCancelledByBuyer',
+  'codCancelledBySeller',
 ];
 
 /**
  * Kullanıcının şu anda yapabileceği işlemler: durum makinesiyle aynı kurallar (rol, durum,
  * teslim şekli, zaman koşulu). `pay` ödenmemiş siparişte alıcıya; `ship` kargolanacak siparişte
- * satıcıya.
+ * satıcıya; `handoverCode` / `handover` elden teslimde.
  */
 export function orderActions(order: Order, role: OrderRole, now: Date): string[] {
   const actor: OrderActor = role === 'buyer' ? 'BUYER' : 'SELLER';
@@ -30,8 +32,13 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   if (role === 'buyer' && order.status === 'PENDING_PAYMENT' && order.paymentDeadline > now) {
     actions.push('pay');
   }
-  if (role === 'seller' && order.status === 'PAID' && order.fulfillment === 'SHIPPING') {
-    actions.push('ship');
+  const shippable =
+    (order.status === 'PAID' && order.fulfillment === 'SHIPPING') ||
+    (order.status === 'AWAITING_SHIPMENT' && order.fulfillment === 'CASH_ON_DELIVERY');
+  if (role === 'seller' && shippable) actions.push('ship');
+  // Elden teslim: satıcı kodu gösterir, alıcı okutur (ADR-0033).
+  if (order.status === 'PAID' && order.fulfillment === 'PICKUP') {
+    actions.push(role === 'seller' ? 'handoverCode' : 'handover');
   }
   for (const event of ORDER_EVENTS) {
     if (!USER_EVENTS.includes(event)) continue;

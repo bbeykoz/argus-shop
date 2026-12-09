@@ -19,10 +19,12 @@ import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { ShippingService } from '../shipping/shipping.service.js';
 import {
   createOrderSchema,
+  handoverSchema,
   listQuerySchema,
   quoteSchema,
   shipmentSchema,
   type CreateOrderInput,
+  type HandoverInput,
   type QuoteInput,
   type ShipmentInput,
 } from './orders.schemas.js';
@@ -100,6 +102,30 @@ export class OrdersController {
   @HttpCode(HttpStatus.OK)
   cancel(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
     return this.orders.act(user, id, 'cancel', meta);
+  }
+
+  /** Elden teslim: satıcının gösterdiği tek kullanımlık kod (PIN + QR içeriği). */
+  @Get(':id/handover-code')
+  handoverCode(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.handoverCode(user, id);
+  }
+
+  @Post(':id/handover-code/rotate')
+  @HttpCode(HttpStatus.OK)
+  rotateHandoverCode(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orders.rotateHandoverCode(user, id);
+  }
+
+  /** Alıcı kodu okutur: teslim tamamlanır, para satıcıya geçer. */
+  @Post(':id/handover')
+  @HttpCode(HttpStatus.OK)
+  handover(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(handoverSchema)) body: HandoverInput,
+  ) {
+    return this.orders.handover(user, id, body.code, meta);
   }
 
   /** Sorun bildirimi: onay süresi durur; iade ve uyuşmazlık akışı Faz 7'de. */

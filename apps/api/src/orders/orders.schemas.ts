@@ -35,8 +35,8 @@ const orderTarget = {
   listingId: z.uuid(),
   /** Kabul edilen teklif (herkese açık kimlik); yoksa ilan fiyatı ("Hemen Al"). */
   offerId: z.string().max(60).optional(),
-  /** Dijital teslim Faz 6'da. */
-  fulfillment: z.enum(['SHIPPING', 'PICKUP']),
+  /** Dijital teslim Faz 6'da. Kapıda ödeme market ayarında açıksa (BG). */
+  fulfillment: z.enum(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY']),
 };
 
 export const quoteSchema = z.strictObject(orderTarget);
@@ -57,6 +57,14 @@ export const shipmentSchema = z.discriminatedUnion('mode', [
   }),
 ]);
 
+export const handoverSchema = z.strictObject({
+  /** 6 haneli PIN veya QR içeriği. */
+  code: z
+    .string()
+    .trim()
+    .regex(/^(\d{6}|ARGUS-HO:[a-z]{2}_[0-9a-f-]{36}:\d{6})$/),
+});
+
 export const listQuerySchema = z.object({
   role: z.enum(['buyer', 'seller']).default('buyer'),
   cursor: z.uuid().optional(),
@@ -66,3 +74,4 @@ export type AddressInput = z.output<typeof addressSchema>;
 export type QuoteInput = z.output<typeof quoteSchema>;
 export type CreateOrderInput = z.output<typeof createOrderSchema>;
 export type ShipmentInput = z.output<typeof shipmentSchema>;
+export type HandoverInput = z.output<typeof handoverSchema>;

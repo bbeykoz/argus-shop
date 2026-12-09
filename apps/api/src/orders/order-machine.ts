@@ -21,6 +21,11 @@ export const ORDER_EVENTS = [
   'cancelledByBuyer',
   'autoRefunded',
   'issueReported',
+  'codCollected',
+  'codRefused',
+  'codCancelledBySeller',
+  'codCancelledByBuyer',
+  'codExpired',
 ] as const;
 export type OrderEvent = (typeof ORDER_EVENTS)[number];
 
@@ -53,6 +58,7 @@ interface Rule {
 }
 
 const SHIPPED_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'CASH_ON_DELIVERY'];
+const COD: readonly Fulfillment[] = ['CASH_ON_DELIVERY'];
 
 const due = (deadline: Date | null, now: Date): GuardError | null =>
   deadline && now >= deadline ? null : 'payment.errors.notYet';
@@ -77,6 +83,23 @@ const refundLines = (o: Order): LedgerLine[] => [
   { account: account.refunds, amountMinor: o.buyerTotalMinor },
 ];
 
+/**
+ * Kapıda ödeme tahsil edildi (`COD_COURIER`, ADR-0033): alıcı nakdi kuryeye öder, kurye kargo
+ * ücretini (alıcıdansa) alır, kalanını satıcıya aktarır. Nakit platformdan geçmez; komisyon
+ * satıcının platform cüzdanından alınır (eksiye düşebilir, sonraki satışlardan mahsup).
+ */
+export const codLines = (o: Order): LedgerLine[] => {
+  const buyerShipping = o.shippingMinor - o.sellerShippingMinor;
+  const fees = o.sellerCommissionMinor + o.buyerServiceFeeMinor;
+  return [
+    { account: account.buyerPayments, amountMinor: -o.buyerTotalMinor },
+    { account: account.shipping, amountMinor: buyerShipping },
+    { account: account.codCourier, amountMinor: o.buyerTotalMinor - buyerShipping },
+    { account: account.commission, amountMinor: fees },
+    { account: account.sellerAvailable(o.sellerId), amountMinor: -fees },
+  ];
+};
+
 const completed = (_o: Order, c: MachineContext) => ({ completedAt: c.now });
 const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
 
@@ -90,6 +113,9 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     to: 'PAID',
     actors: ['PROVIDER', 'SYSTEM'],
     effects: (o, { now, payments, timeZone }) => {
+      if (o.fulfillment === 'PICKUP') {
+        return { paidAt: now, autoRefundAt: addDays(now, payments.timers.pickupRefundDays) };
+      }
       if (!SHIPPED_FULFILLMENTS.includes(o.fulfillment)) return { paidAt: now };
       const { shipBusinessDays, shipGraceHours, autoRefundDays } = payments.timers;
       const shipDeadline = addHours(
@@ -109,7 +135,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     listing: 'release',
   },
   shipped: {
-    from: ['PAID'],
+    from: ['PAID', 'AWAITING_SHIPMENT'],
     to: 'SHIPPED',
     actors: ['SELLER', 'SYSTEM'],
     fulfillments: SHIPPED_FULFILLMENTS,
@@ -119,6 +145,8 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     from: ['SHIPPED'],
     to: 'DELIVERED',
     actors: ['PROVIDER', 'SYSTEM', 'STAFF'],
+    // Kapıda ödemede teslim = tahsilat (`codCollected`).
+    fulfillments: ['SHIPPING', 'DIGITAL'],
     effects: (o, { now, payments }) => ({
       deliveredAt: now,
       approveDeadline: addHours(
@@ -194,6 +222,53 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     actors: ['BUYER'],
     guard: (o, now) =>
       o.approveDeadline && now >= o.approveDeadline ? 'payment.errors.tooLate' : null,
+  },
+  // --- Kapıda ödeme + kontrol (Faz 5d, ADR-0033) -------------------------------------------
+  codCollected: {
+    from: ['SHIPPED'],
+    to: 'COMPLETED',
+    actors: ['PROVIDER', 'SYSTEM'],
+    fulfillments: COD,
+    // Alıcı ürünü kurye ofisinde kontrol edip ödedi: teslim ve onay aynı anda.
+    effects: (_o, { now }) => ({ deliveredAt: now, completedAt: now }),
+    ledger: codLines,
+    listing: 'sold',
+  },
+  codRefused: {
+    from: ['SHIPPED'],
+    to: 'CANCELLED',
+    actors: ['PROVIDER', 'SYSTEM'],
+    fulfillments: COD,
+    // Geri dönüş kargosunu satıcı öder (proje sahibinin kararı, 09.12.2026); defter kaydı yok.
+    effects: (_o, { now }) => ({ cancelledAt: now, codRefusedAt: now }),
+    listing: 'release',
+  },
+  codCancelledBySeller: {
+    from: ['AWAITING_SHIPMENT'],
+    to: 'CANCELLED',
+    actors: ['SELLER'],
+    fulfillments: COD,
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
+  },
+  codCancelledByBuyer: {
+    from: ['AWAITING_SHIPMENT'],
+    to: 'CANCELLED',
+    actors: ['BUYER'],
+    fulfillments: COD,
+    // Satıcı kargolama süresini aşınca.
+    guard: (o, now) => due(o.shipDeadline, now),
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
+  },
+  codExpired: {
+    from: ['AWAITING_SHIPMENT'],
+    to: 'CANCELLED',
+    actors: ['SYSTEM'],
+    fulfillments: COD,
+    guard: (o, now) => due(o.autoRefundAt, now),
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
   },
 };
 

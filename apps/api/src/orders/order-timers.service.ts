@@ -13,6 +13,7 @@ export interface SweepResult {
   readonly paymentExpired: number;
   readonly autoRefunded: number;
   readonly autoApproved: number;
+  readonly codExpired: number;
   readonly polled: number;
   readonly idempotencyKeysDeleted: number;
 }
@@ -52,12 +53,25 @@ export class OrderTimersService {
       'autoApproved',
       now,
     );
+    const codExpired = await this.due(
+      market,
+      { status: 'AWAITING_SHIPMENT', autoRefundAt: { lte: now } },
+      'codExpired',
+      now,
+    );
     const polled = await this.shipping.poll(market, now);
     const ttl = this.env.IDEMPOTENCY_KEY_TTL_HOURS * 3_600_000;
     const { count: idempotencyKeysDeleted } = await this.databases
       .db(market)
       .idempotencyKey.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - ttl) } } });
-    return { paymentExpired, autoRefunded, autoApproved, polled, idempotencyKeysDeleted };
+    return {
+      paymentExpired,
+      autoRefunded,
+      autoApproved,
+      codExpired,
+      polled,
+      idempotencyKeysDeleted,
+    };
   }
 
   private async due(

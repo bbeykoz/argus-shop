@@ -54,10 +54,18 @@ export class ShippingService {
   ) {
     const market = auth.market;
     const { order, role } = await this.orders.locate(auth, publicId);
-    if (role !== 'seller' || order.fulfillment !== 'SHIPPING') {
+    const cod = order.fulfillment === 'CASH_ON_DELIVERY';
+    if (role !== 'seller' || (order.fulfillment !== 'SHIPPING' && !cod)) {
       throw conflict('payment.errors.invalidTransition');
     }
-    if (!getMarketConfig(market).shipping.carriers.includes(input.carrier)) {
+    const config = getMarketConfig(market);
+    // Kapıda ödemede kurye tahsil edeceği tutarı bilmeli: yalnızca platform kodu ve anlaşmalı
+    // kapıda ödeme firması.
+    if (
+      !config.shipping.carriers.includes(input.carrier) ||
+      (cod &&
+        (input.mode !== 'PLATFORM' || !config.cashOnDelivery.carriers.includes(input.carrier)))
+    ) {
       throw conflict('payment.errors.carrierUnavailable');
     }
     const db = this.databases.db(market);
@@ -68,7 +76,9 @@ export class ShippingService {
       }
       return this.view(market, order.id, now);
     }
-    if (order.status !== 'PAID') throw conflict('payment.errors.invalidTransition');
+    if (order.status !== (cod ? 'AWAITING_SHIPMENT' : 'PAID')) {
+      throw conflict('payment.errors.invalidTransition');
+    }
 
     if (input.mode === 'MANUAL') {
       await this.create(market, {
@@ -96,6 +106,14 @@ export class ShippingService {
       orderId: order.id,
       carrier,
       parcelSize: (order.parcelSize ?? 'M') as ParcelSize,
+      ...(cod
+        ? {
+            cashOnDelivery: {
+              amountMinor: Number(order.buyerTotalMinor),
+              currency: order.currency,
+            },
+          }
+        : {}),
       recipient,
       idempotencyKey: order.id,
     });
@@ -144,7 +162,9 @@ export class ShippingService {
     }
     const order = await db.order.findUniqueOrThrow({ where: { id: shipment.orderId } });
     const metadata = { carrier: shipment.carrier, trackingNumber: shipment.trackingNumber };
-    if (order.status === 'PAID' && update.status !== 'RETURNED') {
+    const cod = order.fulfillment === 'CASH_ON_DELIVERY';
+    const waiting = order.status === 'PAID' || order.status === 'AWAITING_SHIPMENT';
+    if (waiting && update.status !== 'RETURNED') {
       await this.transitions.apply(market, order.id, 'shipped', {
         actor: 'SYSTEM',
         metadata,
@@ -154,10 +174,21 @@ export class ShippingService {
     if (update.status === 'DELIVERED') {
       const current = await db.order.findUniqueOrThrow({ where: { id: order.id } });
       if (current.status === 'SHIPPED') {
-        await this.transitions.apply(market, order.id, 'delivered', { actor: 'SYSTEM', metadata });
+        // Kapıda ödemede teslim = alıcı kontrol edip ödedi (ADR-0033).
+        await this.transitions.apply(market, order.id, cod ? 'codCollected' : 'delivered', {
+          actor: 'SYSTEM',
+          metadata,
+        });
       }
     }
-    // İade dönüşü (RETURNED) Faz 7 uyuşmazlık akışında ele alınır; burada yalnızca kayıt.
+    if (update.status === 'RETURNED' && cod) {
+      const current = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+      // Alıcı ürünü kontrol edip almadı: gönderi satıcıya döner (dönüş kargosu satıcıda).
+      if (current.status === 'SHIPPED') {
+        await this.transitions.apply(market, order.id, 'codRefused', { actor: 'SYSTEM', metadata });
+      }
+    }
+    // Kargolu siparişte iade dönüşü (RETURNED) Faz 7 uyuşmazlık akışında; burada yalnızca kayıt.
   }
 
   /**

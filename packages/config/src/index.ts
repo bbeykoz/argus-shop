@@ -9,6 +9,7 @@ export {
   type Carrier,
   type ParcelSize,
   type ShippingConfig,
+  type CashOnDeliveryConfig,
   type FeeRule,
   type PaymentProviderName,
   type PaymentsConfig,

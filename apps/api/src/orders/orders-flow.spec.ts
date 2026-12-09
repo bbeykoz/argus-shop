@@ -30,12 +30,18 @@ const BASE = { TR: 'http://tr.localhost:3000', BG: 'http://bg.localhost:3000' };
 const META = { ip: '127.0.0.1', userAgent: 'vitest' };
 const DAY = 86_400_000;
 
-const auth = (userId: string): AuthUser => ({
+const auth = (userId: string, market: 'TR' | 'BG' = 'TR'): AuthUser => ({
   userId,
-  publicId: encodeId('TR', userId),
-  market: 'TR',
+  publicId: encodeId(market, userId),
+  market,
   sessionId: id(99),
 });
+
+/** Market başına örnek veri: BG'de EUR, Sofya ve kapıda ödeme. */
+const SAMPLE = {
+  TR: { currency: 'TRY', place: '34-kadikoy', locale: 'tr', carrier: 'yurtici' },
+  BG: { currency: 'EUR', place: 'SOF46', locale: 'bg', carrier: 'econt' },
+} as const;
 
 const ADDRESS = {
   kind: 'ADDRESS' as const,
@@ -47,7 +53,9 @@ const ADDRESS = {
   postalCode: '34710',
 };
 
-async function setup(options: { env?: Record<string, string> } = {}) {
+async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'BG' } = {}) {
+  const M = options.market ?? 'TR';
+  const sample = SAMPLE[M];
   const { dbs, router } = memoryRouter();
   const databases = router as unknown as DatabaseRouter;
   const env = testEnv(options.env);
@@ -71,21 +79,21 @@ async function setup(options: { env?: Record<string, string> } = {}) {
   const cargoWebhooks = new ShippingWebhooksService(databases, carriers, shipping);
   const timers = new OrderTimersService(env, databases, transitions, shipping);
 
-  const db = dbs.TR;
+  const db = dbs[M];
   for (const [userId, email] of [
     [SELLER, 'satici@example.com'],
     [BUYER, 'alici@example.com'],
     [OTHER, 'diger@example.com'],
   ] as const) {
     await db.user.create({
-      data: { id: userId, emailEnc: pii.encrypt('TR', email), emailHash: email } as never,
+      data: { id: userId, emailEnc: pii.encrypt(M, email), emailHash: email } as never,
     });
   }
   await db.subMerchant.create({
     data: { userId: SELLER, provider: 'dev', providerRef: 'dev-sm-1', status: 'ACTIVE' },
   });
   await db.place.create({
-    data: { id: PLACE, code: '34-kadikoy', level: 2, name: 'Kadıköy', nameLatin: 'Kadikoy' },
+    data: { id: PLACE, code: sample.place, level: 2, name: 'Kadıköy', nameLatin: 'Kadikoy' },
   });
   await db.listing.create({
     data: {
@@ -97,7 +105,7 @@ async function setup(options: { env?: Record<string, string> } = {}) {
       description: 'Az kullanılmış siyah deri bot, 42 numara.',
       originalLocale: 'tr',
       priceMinor: 250_000n,
-      currency: 'TRY',
+      currency: sample.currency,
       delivery: ['SHIPPING', 'PICKUP'],
       safePayment: true,
       parcelSize: 'M',
@@ -113,7 +121,7 @@ async function setup(options: { env?: Record<string, string> } = {}) {
       address: ADDRESS,
     },
     who = BUYER,
-  ) => orders.create(auth(who), 'tr', META, key, body as never);
+  ) => orders.create(auth(who, M), sample.locale, META, key, body as never);
 
   /** Ödeme sayfasında "öde": imzalı kuruluş bildirimi. */
   const pay = async (orderId: string) => {
@@ -121,21 +129,29 @@ async function setup(options: { env?: Record<string, string> } = {}) {
     const signed = devPay.simulate(
       {
         sessionRef: payment.sessionRef as string,
-        market: 'TR',
+        market: M,
         paymentId: payment.id as string,
         amountMinor: Number(payment.amountMinor),
-        currency: 'TRY',
+        currency: sample.currency,
         returnUrl: '',
       },
       'success',
     );
-    await payWebhooks.handle('TR', 'dev', signed.headers, signed.rawBody);
+    await payWebhooks.handle(M, 'dev', signed.headers, signed.rawBody);
   };
 
   /** Kargo firmasının bildirimi. */
-  const cargo = (trackingNumber: string, status: 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED') => {
-    const signed = devCargo.simulate({ market: 'TR', carrier: 'yurtici', trackingNumber, status });
-    return cargoWebhooks.handle('TR', 'dev', signed.headers, signed.rawBody);
+  const cargo = (
+    trackingNumber: string,
+    status: 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED',
+  ) => {
+    const signed = devCargo.simulate({
+      market: M,
+      carrier: sample.carrier,
+      trackingNumber,
+      status,
+    });
+    return cargoWebhooks.handle(M, 'dev', signed.headers, signed.rawBody);
   };
 
   const listing = () => db.listing.findUniqueOrThrow({ where: { id: LISTING } });
@@ -155,6 +171,7 @@ async function setup(options: { env?: Record<string, string> } = {}) {
     order,
     uuid,
     commandsQueue,
+    as: (userId: string) => auth(userId, M),
   };
 }
 
@@ -456,5 +473,204 @@ describe('orderActions', () => {
     expect(orderActions(base, 'buyer', new Date(now.getTime() + 2 * DAY))).toEqual([
       'cancelledByBuyer',
     ]);
+  });
+});
+
+describe('elden teslim (QR/PIN)', () => {
+  const pickup = { listingId: LISTING, fulfillment: 'PICKUP' };
+
+  it('satıcı kodu gösterir, yanlış kod sayılır, kilitlenir; yeni kodla teslim tamamlanır', async () => {
+    const t = await setup();
+    const created = await t.create('pickup-0001', pickup);
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+    const paid = await t.order(orderId);
+    // Ödemeden 7 gün sonra otomatik iade süresi.
+    expect((paid.autoRefundAt as Date).getTime() - (paid.paidAt as Date).getTime()).toBe(7 * DAY);
+    expect((await t.orders.detail(t.as(SELLER), created.order.id)).actions).toEqual([
+      'handoverCode',
+      'cancelledBySeller',
+    ]);
+    expect((await t.orders.detail(t.as(BUYER), created.order.id)).actions).toEqual([
+      'handover',
+      'cancelledByBuyer',
+    ]);
+    // Kodu yalnızca satıcı görür.
+    await expect(t.orders.handoverCode(t.as(BUYER), created.order.id)).rejects.toMatchObject({
+      key: 'payment.errors.orderNotFound',
+    });
+    const code = await t.orders.handoverCode(t.as(SELLER), created.order.id);
+    expect(code.pin).toMatch(/^\d{6}$/);
+    expect(code.qr).toBe(`ARGUS-HO:${created.order.id}:${code.pin}`);
+    expect(code.attemptsLeft).toBe(5);
+    // Kod saklanmaz: aynı sürümde aynı kod.
+    expect((await t.orders.handoverCode(t.as(SELLER), created.order.id)).pin).toBe(code.pin);
+
+    const wrong = code.pin === '000000' ? '111111' : '000000';
+    await expect(
+      t.orders.handover(t.as(BUYER), created.order.id, wrong, META),
+    ).rejects.toMatchObject({
+      key: 'payment.errors.handoverInvalid',
+      details: { values: { left: 4 } },
+    });
+    for (let i = 0; i < 4; i += 1) {
+      await t.orders.handover(t.as(BUYER), created.order.id, wrong, META).catch(() => undefined);
+    }
+    await expect(
+      t.orders.handover(t.as(BUYER), created.order.id, code.pin, META),
+    ).rejects.toMatchObject({ key: 'payment.errors.handoverLocked' });
+
+    const fresh = await t.orders.rotateHandoverCode(t.as(SELLER), created.order.id);
+    expect(fresh.attemptsLeft).toBe(5);
+    expect((await t.order(orderId)).handoverVersion).toBe(1);
+    // Başka siparişin QR'ı geçmez.
+    await expect(
+      t.orders.handover(t.as(BUYER), created.order.id, `ARGUS-HO:tr_${id(77)}:${fresh.pin}`, META),
+    ).rejects.toMatchObject({ key: 'payment.errors.handoverInvalid' });
+    const done = await t.orders.handover(t.as(BUYER), created.order.id, fresh.qr, META);
+    expect(done.status).toBe('COMPLETED');
+    expect((await t.listing()).status).toBe('SOLD');
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(237_500n);
+    expect(await t.db.paymentCommand.count({ where: { type: 'APPROVE' } })).toBe(1);
+  });
+
+  it('7 gün teslim yoksa otomatik iade', async () => {
+    const t = await setup();
+    const created = await t.create('pickup-0002', pickup);
+    const orderId = t.uuid(created.order.id);
+    await t.pay(orderId);
+    const autoRefundAt = (await t.order(orderId)).autoRefundAt as Date;
+    expect((await t.timers.sweep('TR', autoRefundAt)).autoRefunded).toBe(1);
+    expect((await t.order(orderId)).status).toBe('REFUNDED');
+    expect((await t.listing()).status).toBe('ACTIVE');
+  });
+});
+
+describe('BG kapıda ödeme + kontrol', () => {
+  const POINT = {
+    kind: 'POINT',
+    fullName: 'Иван Петров',
+    phone: '0888 123 456',
+    carrier: 'econt',
+    pointCode: 'SOF-1234',
+  };
+  const cod = { listingId: LISTING, fulfillment: 'CASH_ON_DELIVERY', address: POINT };
+
+  it('online ödeme yok; kargo kodu, tahsilat; komisyon satıcı cüzdanından', async () => {
+    const t = await setup({ market: 'BG' });
+    // Kapıda ödemede satıcının kuruluş kaydı gerekmez.
+    await t.db.subMerchant.deleteMany({});
+    const created = await t.create('cod-key-0001', cod);
+    expect(created.checkout).toBeNull();
+    expect(created.order).toMatchObject({ status: 'AWAITING_SHIPMENT', actions: [] });
+    // BG M sınıfı 6,50 €; komisyon %5.
+    expect(created.order.amounts.buyerTotal).toEqual({ amountMinor: 250_650, currency: 'EUR' });
+    const orderId = t.uuid(created.order.id);
+    expect((await t.order(orderId)).shipDeadline).not.toBeNull();
+
+    // Elle takip numarası ve kapıda ödemesiz firma reddedilir.
+    await expect(
+      t.shipping.ship(
+        t.as(SELLER),
+        created.order.id,
+        { mode: 'MANUAL', carrier: 'econt', trackingNumber: 'ECONT12345' },
+        META,
+      ),
+    ).rejects.toMatchObject({ key: 'payment.errors.carrierUnavailable' });
+    await expect(
+      t.shipping.ship(
+        t.as(SELLER),
+        created.order.id,
+        { mode: 'PLATFORM', carrier: 'boxnow' },
+        META,
+      ),
+    ).rejects.toMatchObject({ key: 'payment.errors.carrierUnavailable' });
+    const shipped = await t.shipping.ship(
+      t.as(SELLER),
+      created.order.id,
+      { mode: 'PLATFORM', carrier: 'econt' },
+      META,
+    );
+    const tracking = shipped.shipment.trackingNumber as string;
+    await t.cargo(tracking, 'ACCEPTED');
+    expect((await t.order(orderId)).status).toBe('SHIPPED');
+    await t.cargo(tracking, 'DELIVERED');
+    const done = await t.order(orderId);
+    expect(done.status).toBe('COMPLETED');
+    expect(done.deliveredAt).not.toBeNull();
+    expect((await t.listing()).status).toBe('SOLD');
+    // Nakit platformdan geçmez: satıcının cüzdanında komisyon borcu, kuryenin aktardığı tutar.
+    const db = t.db as never;
+    expect(await ledger.balance(db, account.sellerAvailable(SELLER))).toBe(-12_500n);
+    expect(await ledger.balance(db, account.codCourier)).toBe(250_000n);
+    expect(await ledger.balance(db, account.shipping)).toBe(650n);
+    expect(await ledger.balance(db, account.commission)).toBe(12_500n);
+    expect(await ledger.trialBalance(db)).toBe(0n);
+    expect(t.commandsQueue.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('alıcı teslim almazsa iptal, ilan yayına; ret sınırı ve açık sipariş sınırı', async () => {
+    const t = await setup({ market: 'BG' });
+    const refuse = async (key: string) => {
+      const created = await t.create(key, cod);
+      const shipped = await t.shipping.ship(
+        t.as(SELLER),
+        created.order.id,
+        { mode: 'PLATFORM', carrier: 'econt' },
+        META,
+      );
+      await t.cargo(shipped.shipment.trackingNumber as string, 'ACCEPTED');
+      await t.cargo(shipped.shipment.trackingNumber as string, 'RETURNED');
+      return t.uuid(created.order.id);
+    };
+    const first = await refuse('cod-key-0002');
+    const row = await t.order(first);
+    expect(row.status).toBe('CANCELLED');
+    expect(row.codRefusedAt).not.toBeNull();
+    expect((await t.listing()).status).toBe('ACTIVE');
+    // İptal edilen kapıda ödemeli sipariş satıcıya görünür.
+    expect((await t.orders.list(t.as(SELLER), 'seller', undefined)).items).toHaveLength(1);
+    await refuse('cod-key-0003');
+    await expect(t.create('cod-key-0004', cod)).rejects.toMatchObject({
+      key: 'payment.errors.codBlocked',
+    });
+  });
+
+  it('satıcı kargolamazsa alıcı iptal eder, süre dolunca kendiliğinden iptal', async () => {
+    const t = await setup({ market: 'BG' });
+    const created = await t.create('cod-key-0005', cod);
+    const orderId = t.uuid(created.order.id);
+    await expect(t.orders.act(t.as(BUYER), created.order.id, 'cancel', META)).rejects.toMatchObject(
+      { key: 'payment.errors.notYet' },
+    );
+    const row = await t.order(orderId);
+    expect((await t.timers.sweep('BG', row.autoRefundAt as Date)).codExpired).toBe(1);
+    expect((await t.order(orderId)).status).toBe('CANCELLED');
+    expect((await t.listing()).status).toBe('ACTIVE');
+  });
+
+  it('TR marketinde kapıda ödeme yok; satıcı borç sınırı', async () => {
+    const tr = await setup();
+    await expect(
+      tr.create('cod-key-0006', {
+        listingId: LISTING,
+        fulfillment: 'CASH_ON_DELIVERY',
+        address: ADDRESS,
+      }),
+    ).rejects.toMatchObject({ key: 'payment.errors.fulfillmentUnavailable' });
+
+    const t = await setup({ market: 'BG' });
+    await ledger.post(t.db as never, {
+      kind: 'test.debt',
+      idempotencyKey: 'test-debt',
+      currency: 'EUR',
+      lines: [
+        { account: account.sellerAvailable(SELLER), amountMinor: -5_001n },
+        { account: account.commission, amountMinor: 5_001n },
+      ],
+    });
+    await expect(t.create('cod-key-0007', cod)).rejects.toMatchObject({
+      key: 'payment.errors.codUnavailable',
+    });
   });
 });

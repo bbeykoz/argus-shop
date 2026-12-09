@@ -39,6 +39,11 @@ export interface CreateShipmentInput {
   readonly carrier: Carrier;
   readonly parcelSize: ParcelSize;
   readonly recipient: DeliveryAddress;
+  /**
+   * Kapıda ödeme + kontrol (наложен платеж с преглед): kurye bu tutarı alıcıdan tahsil eder,
+   * alıcı ödemeden önce ürünü açıp kontrol edebilir.
+   */
+  readonly cashOnDelivery?: { readonly amountMinor: number; readonly currency: string };
   /** Tekrar korumalı: aynı sipariş için ikinci çağrı aynı gönderiyi döner. */
   readonly idempotencyKey: string;
 }
