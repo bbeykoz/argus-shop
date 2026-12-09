@@ -55,7 +55,7 @@ export class DuplicatePhotoFinder {
         AND p."dHash" IS NOT NULL
         AND p."id" <> ${photo.id}::uuid
         AND l."sellerId" <> ${sellerId}::uuid
-        AND l."status" IN ('PENDING_REVIEW', 'ACTIVE', 'PASSIVE', 'SOLD', 'EXPIRED')
+        AND l."status" IN ('PENDING_REVIEW', 'ACTIVE', 'RESERVED', 'PASSIVE', 'SOLD', 'EXPIRED')
         AND bit_count(('x' || p."dHash")::bit(64) # ('x' || ${photo.dHash})::bit(64))
           <= ${DUPLICATE_MAX_DISTANCE}
       LIMIT ${MAX_RESULTS}`;

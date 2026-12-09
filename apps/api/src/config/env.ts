@@ -126,6 +126,26 @@ export const envSchema = z
     PAYMENT_WEBHOOK_SECRET_BG: z.string().min(32),
     /** Kuruluşa giden komutları (onay, iade) tekrar deneyen taramanın aralığı. */
     PAYMENT_COMMAND_SWEEP_MINUTES: z.coerce.number().int().min(1).max(60).default(5),
+    /**
+     * Güvenli ödemeyi API'de market ayarından bağımsız açar/kapatır (`markets.config.ts →
+     * payments.enabled`). Boşsa market ayarı geçerlidir. Web arayüzü açılana kadar (5f) geliştirme
+     * ve test ortamında siparişi denemek için.
+     */
+    PAYMENTS_ENABLED_TR: booleanString.optional(),
+    PAYMENTS_ENABLED_BG: booleanString.optional(),
+    /**
+     * Kargo firması uyarlaması, market başına (ADR-0032). `dev`: gönderi kodu, takip ve teslim
+     * bildirimlerini taklit eder. Gerçek firmalar (Yurtiçi, Aras, Econt, Speedy...) sözleşmeyle.
+     */
+    CARGO_PROVIDER_TR: z.enum(['dev']).default('dev'),
+    CARGO_PROVIDER_BG: z.enum(['dev']).default('dev'),
+    /** Kargo bildirimlerinin (webhook) imza anahtarı, market başına (en az 32 karakter). */
+    CARGO_WEBHOOK_SECRET_TR: z.string().min(32),
+    CARGO_WEBHOOK_SECRET_BG: z.string().min(32),
+    /** Sipariş zamanlayıcılarının (ödeme süresi, otomatik iade ve onay) tarama aralığı. */
+    ORDER_TIMER_SWEEP_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
+    /** Tekrar koruması kayıtlarının saklama süresi. */
+    IDEMPOTENCY_KEY_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(48),
     /** Kurumsal belge incelemesi: manual (admin, Faz 8) veya auto (yalnızca geliştirme). */
     BUSINESS_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
     /**
@@ -234,6 +254,8 @@ export const envSchema = z
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],
         ['PAYMENT_PROVIDER_TR', env.PAYMENT_PROVIDER_TR === 'dev'],
         ['PAYMENT_PROVIDER_BG', env.PAYMENT_PROVIDER_BG === 'dev'],
+        ['CARGO_PROVIDER_TR', env.CARGO_PROVIDER_TR === 'dev'],
+        ['CARGO_PROVIDER_BG', env.CARGO_PROVIDER_BG === 'dev'],
         ['BUSINESS_REVIEW_MODE', env.BUSINESS_REVIEW_MODE === 'auto'],
       ] as const;
       for (const [name, isDev] of devOnly) {
@@ -276,7 +298,10 @@ type PerMarketKey =
   | 'PII_HMAC_KEY'
   | 'IDENTITY_PROVIDER'
   | 'PAYMENT_PROVIDER'
-  | 'PAYMENT_WEBHOOK_SECRET';
+  | 'PAYMENT_WEBHOOK_SECRET'
+  | 'PAYMENTS_ENABLED'
+  | 'CARGO_PROVIDER'
+  | 'CARGO_WEBHOOK_SECRET';
 
 /** Market başına ayrılmış bir değişkeni okur; kodda `if (market === 'TR')` dallanması gerekmez. */
 export function perMarket<K extends PerMarketKey>(

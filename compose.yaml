@@ -178,6 +178,10 @@ services:
       PAYMENT_PROVIDER_BG: ${PAYMENT_PROVIDER_BG:-dev}
       PAYMENT_WEBHOOK_SECRET_TR: ${PAYMENT_WEBHOOK_SECRET_TR:-argus-local-dev-only-payment-webhook-tr}
       PAYMENT_WEBHOOK_SECRET_BG: ${PAYMENT_WEBHOOK_SECRET_BG:-argus-local-dev-only-payment-webhook-bg}
+      PAYMENTS_ENABLED_TR: ${PAYMENTS_ENABLED_TR:-true}
+      PAYMENTS_ENABLED_BG: ${PAYMENTS_ENABLED_BG:-true}
+      CARGO_WEBHOOK_SECRET_TR: ${CARGO_WEBHOOK_SECRET_TR:-argus-local-dev-only-cargo-webhook-tr-00}
+      CARGO_WEBHOOK_SECRET_BG: ${CARGO_WEBHOOK_SECRET_BG:-argus-local-dev-only-cargo-webhook-bg-00}
       CORS_ORIGINS: http://localhost:3000,http://tr.localhost:3000,http://bg.localhost:3000
     ports: ['127.0.0.1:4000:4000']
     healthcheck:

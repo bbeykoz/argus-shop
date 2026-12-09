@@ -41,7 +41,7 @@ export const EDITABLE: readonly ListingStatus[] = EDITABLE_STATUSES;
 /** Bu durumlarda kayıt tam doğrulanır (yayındaki ilan eksik alanla kalamaz). */
 export const COMPLETE_REQUIRED: readonly ListingStatus[] = ['PENDING_REVIEW', 'ACTIVE', 'PASSIVE'];
 /** Bulunduğu markette herkese görünen durumlar. */
-export const PUBLIC_STATUSES: readonly ListingStatus[] = ['ACTIVE', 'SOLD'];
+export const PUBLIC_STATUSES: readonly ListingStatus[] = ['ACTIVE', 'RESERVED', 'SOLD'];
 
 // Satır sonu hariç kontrol karakterleri ve görünmez yön işaretleri (sahte metin yönü saldırısı).
 // eslint-disable-next-line no-control-regex -- kontrol karakterleri bilerek temizlenir.

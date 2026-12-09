@@ -1,0 +1,416 @@
+import { getMarketConfig, localizedUrl, QuoteError, quoteOrder } from '@argus/config';
+import type { MessageKey } from '@argus/i18n';
+import { decodeId, encodeId, money, type Currency, type Locale, type Market } from '@argus/types';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CatalogService } from '../catalog/catalog.service.js';
+import { AppException, type FieldIssue } from '../common/app.exception.js';
+import type { RequestMeta } from '../common/request-meta.js';
+import { ENV, perMarket, type Env } from '../config/env.js';
+import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import type { Listing, Order, OrderStatus } from '../generated/prisma/client.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { PaymentsService } from '../payments/payments.service.js';
+import { normalizeMobile } from '../phone/phone-number.js';
+import type { DeliveryAddress } from '../shipping/carrier.provider.js';
+import { addMinutes } from './deadlines.js';
+import { idempotent, requestHash } from './idempotency.js';
+import type { OrderEvent } from './order-machine.js';
+import { OrderTransitions } from './order-transitions.service.js';
+import { orderSummary, quoteView, type OrderRole } from './order-view.js';
+import type { AddressInput, CreateOrderInput, QuoteInput } from './orders.schemas.js';
+import { safePaymentEnabled } from './safe-payment.js';
+
+export const ORDERS_PAGE = 20;
+/** Satıcıya gösterilmeyen durumlar: ödenmemiş veya ödenmeden düşmüş sipariş. */
+const HIDDEN_FROM_SELLER: readonly OrderStatus[] = ['PENDING_PAYMENT', 'CANCELLED'];
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
+
+const conflict = (key: MessageKey) => new AppException(key, HttpStatus.CONFLICT);
+const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
+const validation = (fields: readonly FieldIssue[]) =>
+  new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, { fields });
+const isUniqueViolation = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === 'P2002';
+
+interface Prepared {
+  readonly listing: Listing;
+  readonly offerId: string | null;
+  readonly quote: ReturnType<typeof quoteOrder>;
+  readonly sellerReady: boolean;
+}
+
+/**
+ * Siparişler (Faz 5c, ADR-0032): "Hemen Al" veya kabul edilen tekliften sipariş, ilanın
+ * rezervasyonu, ödeme sayfası, alıcı ve satıcının işlemleri. Durum değişiklikleri
+ * `OrderTransitions` üzerinden (ADR-0030).
+ */
+@Injectable()
+export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
+
+  constructor(
+    @Inject(ENV) private readonly env: Env,
+    private readonly databases: DatabaseRouter,
+    private readonly catalog: CatalogService,
+    private readonly payments: PaymentsService,
+    private readonly transitions: OrderTransitions,
+    private readonly pii: PiiCrypto,
+  ) {}
+
+  /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
+  async quote(auth: AuthUser, input: QuoteInput) {
+    const prepared = await this.prepare(auth, input);
+    const shipping = getMarketConfig(auth.market).shipping;
+    return {
+      amounts: quoteView(prepared.quote),
+      sellerReady: prepared.sellerReady,
+      pointDelivery: shipping.pointDelivery,
+      postalCode: shipping.postalCode,
+    };
+  }
+
+  /**
+   * Siparişi açar ve ilanı rezerve eder; ödeme sayfasının adresini döner. `Idempotency-Key`
+   * zorunlu: çift tıklama ve yeniden deneme tek sipariş üretir. Ödeme sayfası açılamazsa sipariş
+   * yine açılır (`checkout: null`); istemci `pay` ile yeniden dener.
+   */
+  async create(
+    auth: AuthUser,
+    locale: Locale,
+    meta: RequestMeta,
+    key: string | undefined,
+    input: CreateOrderInput,
+    now = new Date(),
+  ) {
+    if (!key || !IDEMPOTENCY_KEY.test(key)) {
+      throw new AppException('payment.errors.idempotencyKeyRequired', HttpStatus.BAD_REQUEST);
+    }
+    const market = auth.market;
+    const db = this.databases.db(market);
+    return idempotent(db, `order.create:${auth.userId}`, key, requestHash(input), async () => {
+      const { listing, offerId, quote, sellerReady } = await this.prepare(auth, input);
+      if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
+      const shipping = input.fulfillment === 'SHIPPING';
+      const address = shipping ? await this.address(market, input.address) : null;
+      const config = getMarketConfig(market);
+      const big = (m: { amountMinor: number }) => BigInt(m.amountMinor);
+      let order: Order;
+      try {
+        order = await db.$transaction(async (tx) => {
+          const { count } = await tx.listing.updateMany({
+            where: { id: listing.id, status: 'ACTIVE' },
+            data: { status: 'RESERVED' },
+          });
+          if (count === 0) throw conflict('payment.errors.listingUnavailable');
+          await tx.listingEvent.create({
+            data: {
+              listingId: listing.id,
+              fromStatus: 'ACTIVE',
+              toStatus: 'RESERVED',
+              actorId: auth.userId,
+            },
+          });
+          if (offerId && (await tx.order.findUnique({ where: { offerId } }))) {
+            throw conflict('payment.errors.offerUnavailable');
+          }
+          return tx.order.create({
+            data: {
+              listingId: listing.id,
+              listingTitle: listing.title,
+              sellerId: listing.sellerId,
+              buyerId: auth.userId,
+              offerId,
+              fulfillment: input.fulfillment,
+              currency: listing.currency,
+              itemMinor: big(quote.item),
+              shippingMinor: big(quote.shipping),
+              shippingPayer: quote.shippingPayer,
+              buyerServiceFeeMinor: big(quote.buyerServiceFee),
+              buyerTotalMinor: big(quote.buyerTotal),
+              sellerCommissionMinor: big(quote.sellerCommission),
+              sellerShippingMinor: big(quote.sellerShipping),
+              sellerNetMinor: big(quote.sellerNet),
+              paymentDeadline: addMinutes(now, config.payments.timers.paymentMinutes),
+              parcelSize: shipping ? listing.parcelSize : null,
+              deliveryAddressEnc: address
+                ? this.pii.encrypt(market, JSON.stringify(address))
+                : null,
+            },
+          });
+        });
+      } catch (error) {
+        // Aynı anda gelen ikinci sipariş: açık sipariş tekilliği (veritabanı güvencesi).
+        if (isUniqueViolation(error)) throw conflict('payment.errors.listingUnavailable');
+        throw error;
+      }
+      let checkout: { paymentId: string; redirectUrl: string } | null = null;
+      try {
+        checkout = await this.checkout(market, order, locale, meta, now);
+      } catch (error) {
+        this.logger.warn(`Ödeme sayfası açılamadı (sipariş ${order.id}): ${String(error)}`);
+      }
+      return { order: orderSummary(market, order, 'buyer', now), checkout };
+    });
+  }
+
+  /** Ödenmemiş siparişin ödeme sayfasını yeniden açar (ör. kart reddinden sonra). */
+  async pay(auth: AuthUser, locale: Locale, meta: RequestMeta, publicId: string, now = new Date()) {
+    const { order, role } = await this.locate(auth, publicId);
+    if (role !== 'buyer') throw notFound();
+    return this.checkout(auth.market, order, locale, meta, now);
+  }
+
+  async list(auth: AuthUser, role: OrderRole, cursor: string | undefined, now = new Date()) {
+    const rows = await this.databases.db(auth.market).order.findMany({
+      where:
+        role === 'buyer'
+          ? { buyerId: auth.userId }
+          : { sellerId: auth.userId, status: { notIn: [...HIDDEN_FROM_SELLER] } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: ORDERS_PAGE + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    const page = rows.slice(0, ORDERS_PAGE);
+    return {
+      items: page.map((o) => orderSummary(auth.market, o, role, now)),
+      nextCursor: rows.length > ORDERS_PAGE ? (page.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  /** Ayrıntı: olay geçmişi, gönderi ve teslim adresi (satıcıya ödemeden sonra). */
+  async detail(auth: AuthUser, publicId: string, now = new Date()) {
+    const { order, role } = await this.locate(auth, publicId);
+    const db = this.databases.db(auth.market);
+    const [events, shipment] = await Promise.all([
+      db.orderEvent.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'asc' } }),
+      db.shipment.findUnique({ where: { orderId: order.id } }),
+    ]);
+    const tracking = shipment
+      ? await db.shipmentEvent.findMany({
+          where: { shipmentId: shipment.id },
+          orderBy: { occurredAt: 'asc' },
+        })
+      : [];
+    return {
+      ...orderSummary(auth.market, order, role, now),
+      events: events.map((e) => ({
+        event: e.event,
+        from: e.from,
+        to: e.to,
+        actor: e.actor,
+        createdAt: e.createdAt.toISOString(),
+      })),
+      shipment: shipment
+        ? {
+            carrier: shipment.carrier,
+            mode: shipment.mode,
+            status: shipment.status,
+            trackingNumber: shipment.trackingNumber,
+            // Gönderi kodu ve etiket yalnızca satıcıya (kargoya veren).
+            shipmentCode: role === 'seller' ? shipment.shipmentCode : null,
+            labelUrl: role === 'seller' ? shipment.labelUrl : null,
+            events: tracking.map((t) => ({
+              status: t.status,
+              location: t.location,
+              occurredAt: t.occurredAt.toISOString(),
+            })),
+          }
+        : null,
+      address: order.deliveryAddressEnc
+        ? (JSON.parse(this.pii.decrypt(auth.market, order.deliveryAddressEnc)) as DeliveryAddress)
+        : null,
+    };
+  }
+
+  /** Alıcı veya satıcının durum işlemi (onay, iptal, sorun bildirimi). */
+  async act(
+    auth: AuthUser,
+    publicId: string,
+    action: 'approve' | 'cancel' | 'report',
+    meta: RequestMeta,
+    now = new Date(),
+  ) {
+    const { order, role } = await this.locate(auth, publicId);
+    const event: OrderEvent =
+      action === 'approve'
+        ? 'approved'
+        : action === 'report'
+          ? 'issueReported'
+          : role === 'buyer'
+            ? 'cancelledByBuyer'
+            : 'cancelledBySeller';
+    const { order: updated } = await this.transitions.apply(auth.market, order.id, event, {
+      actor: role === 'buyer' ? 'BUYER' : 'SELLER',
+      actorId: auth.userId,
+      meta,
+      now,
+    });
+    return orderSummary(auth.market, updated, role, now);
+  }
+
+  /** Siparişi tarafın gözünden bulur; taraf olmayan (veya ödenmemişte satıcı) 404 alır. */
+  async locate(auth: AuthUser, publicId: string): Promise<{ order: Order; role: OrderRole }> {
+    const decoded = decodeId(publicId);
+    if (!decoded || decoded.market !== auth.market) throw notFound();
+    const order = await this.databases
+      .db(auth.market)
+      .order.findUnique({ where: { id: decoded.uuid } });
+    if (!order) throw notFound();
+    if (order.buyerId === auth.userId) return { order, role: 'buyer' };
+    if (order.sellerId === auth.userId && !HIDDEN_FROM_SELLER.includes(order.status)) {
+      return { order, role: 'seller' };
+    }
+    throw notFound();
+  }
+
+  /**
+   * Sipariş koşulları: güvenli ödeme açık, ilan yayında ve fiyatlı, alıcı satıcı değil ve
+   * engelli değil, teslim şekli ilanda var; teklif varsa alıcının kabul edilmiş teklifi.
+   */
+  private async prepare(auth: AuthUser, input: QuoteInput): Promise<Prepared> {
+    const market = auth.market;
+    if (!safePaymentEnabled(this.env, market)) throw conflict('payment.errors.disabled');
+    const db = this.databases.db(market);
+    const listing = await db.listing.findUnique({ where: { id: input.listingId } });
+    if (!listing || listing.status !== 'ACTIVE' || listing.priceMinor === null) {
+      throw conflict('payment.errors.listingUnavailable');
+    }
+    if (listing.sellerId === auth.userId) throw conflict('payment.errors.ownListing');
+    if (!listing.safePayment) throw conflict('payment.errors.safePaymentOff');
+    if (!listing.delivery.includes(input.fulfillment)) {
+      throw conflict('payment.errors.fulfillmentUnavailable');
+    }
+    const blocked = await db.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: listing.sellerId, blockedMarket: market, blockedId: auth.userId },
+          { blockerId: auth.userId, blockedMarket: market, blockedId: listing.sellerId },
+        ],
+      },
+    });
+    if (blocked) throw conflict('payment.errors.listingUnavailable');
+
+    let itemMinor = listing.priceMinor;
+    let offerId: string | null = null;
+    if (input.offerId) {
+      const decoded = decodeId(input.offerId);
+      const offer =
+        decoded?.market === market
+          ? await db.offer.findUnique({ where: { id: decoded.uuid } })
+          : null;
+      const conversation = offer
+        ? await db.conversation.findUnique({ where: { id: offer.conversationId } })
+        : null;
+      if (
+        !offer ||
+        !conversation ||
+        offer.listingId !== listing.id ||
+        offer.status !== 'ACCEPTED' ||
+        conversation.buyerMarket !== market ||
+        conversation.buyerId !== auth.userId
+      ) {
+        throw conflict('payment.errors.offerUnavailable');
+      }
+      itemMinor = offer.amountMinor;
+      offerId = offer.id;
+    }
+
+    const config = getMarketConfig(market);
+    const currency = listing.currency as Currency;
+    const shippingMinor =
+      input.fulfillment === 'SHIPPING' ? config.shipping.parcelPrices[listing.parcelSize] : 0;
+    let quote: ReturnType<typeof quoteOrder>;
+    try {
+      quote = quoteOrder(config.payments, {
+        item: money(Number(itemMinor), currency),
+        shipping: money(shippingMinor, currency),
+        shippingPayer: listing.shippingPayer,
+        categoryKeys: await this.catalog.categoryKeys(market, listing.categoryId),
+      });
+    } catch (error) {
+      if (error instanceof QuoteError) throw conflict('payment.errors.amountTooLow');
+      throw error;
+    }
+    const seller = await db.subMerchant.findUnique({ where: { userId: listing.sellerId } });
+    const sellerReady = seller?.status === 'ACTIVE' && seller.providerRef !== null;
+    return { listing, offerId, quote, sellerReady };
+  }
+
+  /** Teslim adresi doğrulaması: market adres modeli, telefon, posta kodu, teslim noktası. */
+  private async address(market: Market, input: AddressInput | undefined): Promise<DeliveryAddress> {
+    if (!input) throw validation([{ field: 'address', code: 'required' }]);
+    const config = getMarketConfig(market);
+    const issues: FieldIssue[] = [];
+    const phone = normalizeMobile(input.phone, config.phoneRegion);
+    if (!phone) issues.push({ field: 'address.phone', code: 'invalid_value' });
+    if (input.kind === 'POINT') {
+      const points = config.shipping.pointDelivery;
+      if (!points.enabled || !points.carriers.includes(input.carrier)) {
+        issues.push({ field: 'address.carrier', code: 'invalid_value' });
+      }
+      if (issues.length > 0) throw validation(issues);
+      return {
+        kind: 'POINT',
+        fullName: input.fullName,
+        phone: phone!,
+        carrier: input.carrier,
+        pointCode: input.pointCode,
+      };
+    }
+    const place = await this.databases
+      .db(market)
+      .place.findUnique({ where: { id: input.placeId } });
+    if (!place) issues.push({ field: 'address.placeId', code: 'invalid_value' });
+    const { pattern, required } = config.shipping.postalCode;
+    if (input.postalCode ? !new RegExp(pattern).test(input.postalCode) : required) {
+      issues.push({
+        field: 'address.postalCode',
+        code: input.postalCode ? 'invalid_value' : 'required',
+      });
+    }
+    if (issues.length > 0) throw validation(issues);
+    return {
+      kind: 'ADDRESS',
+      fullName: input.fullName,
+      phone: phone!,
+      placeId: input.placeId,
+      placeCode: place!.code,
+      ...(input.neighborhood ? { neighborhood: input.neighborhood } : {}),
+      line: input.line,
+      ...(input.postalCode ? { postalCode: input.postalCode } : {}),
+    };
+  }
+
+  private async checkout(
+    market: Market,
+    order: Order,
+    locale: Locale,
+    meta: RequestMeta,
+    now: Date,
+  ) {
+    const user = await this.databases
+      .db(market)
+      .user.findUniqueOrThrow({ where: { id: order.buyerId }, select: { emailEnc: true } });
+    return this.payments.startCheckout({
+      market,
+      order,
+      buyer: {
+        userId: order.buyerId,
+        email: this.pii.decrypt(market, user.emailEnc),
+        ip: meta.ip,
+      },
+      locale,
+      returnUrl: localizedUrl(
+        perMarket(this.env, 'APP_BASE_URL', market),
+        locale,
+        'order',
+        undefined,
+        {
+          id: encodeId(market, order.id),
+        },
+      ),
+      now,
+    });
+  }
+}

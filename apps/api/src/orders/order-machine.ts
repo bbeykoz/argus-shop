@@ -45,6 +45,11 @@ interface Rule {
   readonly ledger?: (order: Order) => readonly LedgerLine[];
   /** Kuruluşa verilecek komut (ADR-0031): bloke tutarı serbest bırak veya iade et. */
   readonly command?: 'APPROVE' | 'REFUND';
+  /**
+   * Rezerve ilanın sonu (ADR-0032): `sold` satıldı, `release` yeniden yayına (süresi geçtiyse
+   * süresi doldu).
+   */
+  readonly listing?: 'sold' | 'release';
 }
 
 const SHIPPED_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'CASH_ON_DELIVERY'];
@@ -101,6 +106,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     actors: ['SYSTEM'],
     guard: (o, now) => due(o.paymentDeadline, now),
     effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
   },
   shipped: {
     from: ['PAID'],
@@ -130,6 +136,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: completed,
     ledger: releaseLines,
     command: 'APPROVE',
+    listing: 'sold',
   },
   autoApproved: {
     from: ['DELIVERED'],
@@ -139,6 +146,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: completed,
     ledger: releaseLines,
     command: 'APPROVE',
+    listing: 'sold',
   },
   handedOver: {
     from: ['PAID'],
@@ -148,6 +156,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: completed,
     ledger: releaseLines,
     command: 'APPROVE',
+    listing: 'sold',
   },
   cancelledBySeller: {
     from: ['PAID'],
@@ -156,6 +165,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: refunded,
     ledger: refundLines,
     command: 'REFUND',
+    listing: 'release',
   },
   cancelledByBuyer: {
     from: ['PAID'],
@@ -166,6 +176,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: refunded,
     ledger: refundLines,
     command: 'REFUND',
+    listing: 'release',
   },
   autoRefunded: {
     from: ['PAID'],
@@ -175,6 +186,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: refunded,
     ledger: refundLines,
     command: 'REFUND',
+    listing: 'release',
   },
   issueReported: {
     from: ['DELIVERED'],

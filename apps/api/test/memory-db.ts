@@ -81,6 +81,8 @@ const SPECS: Record<string, TableSpec> = {
       swap: false,
       delivery: [],
       safePayment: false,
+      shippingPayer: 'BUYER',
+      parcelSize: 'M',
       placeId: null,
       neighborhood: null,
       publishedAt: null,
@@ -237,6 +239,8 @@ const SPECS: Record<string, TableSpec> = {
       shippingPayer: 'BUYER',
       buyerServiceFeeMinor: 0n,
       sellerShippingMinor: 0n,
+      parcelSize: null,
+      deliveryAddressEnc: null,
       version: 0,
       shipDeadline: null,
       autoRefundAt: null,
@@ -321,6 +325,29 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
       updatedAt: now(),
     }),
+  },
+  shipment: {
+    uniques: [['id'], ['orderId'], ['carrier', 'trackingNumber']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      status: 'CREATED',
+      shipmentCode: null,
+      trackingNumber: null,
+      labelUrl: null,
+      providerRef: null,
+      lastPolledAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  shipmentEvent: {
+    uniques: [['id'], ['shipmentId', 'eventKey']],
+    defaults: () => ({ id: orderedId(), location: null, createdAt: now() }),
+  },
+  shippingWebhookEvent: {
+    uniques: [['provider', 'eventId']],
+    defaults: () => ({ processedAt: null, error: null, createdAt: now() }),
   },
   pushDevice: {
     uniques: [['id'], ['tokenHash']],
@@ -450,7 +477,9 @@ class Table {
     for (const fields of this.spec.uniques) {
       const clash = this.rows.find(
         (other) =>
-          other !== except && fields.every((f) => row[f] !== undefined && same(other[f], row[f])),
+          other !== except &&
+          // PostgreSQL gibi: NULL değerler birbirine eşit sayılmaz.
+          fields.every((f) => row[f] !== undefined && row[f] !== null && same(other[f], row[f])),
       );
       if (clash) throw new UniqueError(`${this.name}: ${fields.join(',')} tekil olmalı`);
     }
@@ -696,6 +725,9 @@ export class MemoryDb {
   readonly subMerchant: Table;
   readonly paymentWebhookEvent: Table;
   readonly paymentCommand: Table;
+  readonly shipment: Table;
+  readonly shipmentEvent: Table;
+  readonly shippingWebhookEvent: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -737,6 +769,9 @@ export class MemoryDb {
     this.subMerchant = table('subMerchant');
     this.paymentWebhookEvent = table('paymentWebhookEvent');
     this.paymentCommand = table('paymentCommand');
+    this.shipment = table('shipment');
+    this.shipmentEvent = table('shipmentEvent');
+    this.shippingWebhookEvent = table('shippingWebhookEvent');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -775,6 +810,9 @@ export class MemoryDb {
       this.subMerchant,
       this.paymentWebhookEvent,
       this.paymentCommand,
+      this.shipment,
+      this.shipmentEvent,
+      this.shippingWebhookEvent,
     ];
   }
 

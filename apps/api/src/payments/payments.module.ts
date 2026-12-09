@@ -19,7 +19,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
 
 /**
  * Güvenli ödeme (Faz 5): sipariş durum makinesi, ödeme kuruluşu, bildirimler ve komutlar
- * (ADR-0030, ADR-0031). Sipariş uçları 5c'de eklenir.
+ * (ADR-0030, ADR-0031). Sipariş uçları `OrdersModule`'da (ADR-0032).
  */
 @Module({
   controllers: [PaymentWebhooksController, SellerAccountController, DevPaymentsController],
