@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { getMarketConfig, localizedUrl, QuoteError, quoteOrder } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import { decodeId, encodeId, money, type Currency, type Locale, type Market } from '@argus/types';
@@ -13,7 +14,8 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { normalizeMobile } from '../phone/phone-number.js';
 import type { DeliveryAddress } from '../shipping/carrier.provider.js';
-import { addMinutes } from './deadlines.js';
+import { account, ledger } from '../ledger/ledger.js';
+import { addBusinessDays, addDays, addHours, addMinutes } from './deadlines.js';
 import { idempotent, requestHash } from './idempotency.js';
 import type { OrderEvent } from './order-machine.js';
 import { OrderTransitions } from './order-transitions.service.js';
@@ -22,9 +24,24 @@ import type { AddressInput, CreateOrderInput, QuoteInput } from './orders.schema
 import { safePaymentEnabled } from './safe-payment.js';
 
 export const ORDERS_PAGE = 20;
-/** Satıcıya gösterilmeyen durumlar: ödenmemiş veya ödenmeden düşmüş sipariş. */
-const HIDDEN_FROM_SELLER: readonly OrderStatus[] = ['PENDING_PAYMENT', 'CANCELLED'];
+/**
+ * Satıcıya gösterilmeyen siparişler: ödenmemiş veya ödenmeden düşmüş. Kapıda ödemede iptal
+ * edilen sipariş satıcıyı ilgilendirir (gönderi hazırlamış olabilir), görünür.
+ */
+const sellerCanSee = (o: Pick<Order, 'status' | 'fulfillment'>) =>
+  o.status !== 'PENDING_PAYMENT' &&
+  (o.status !== 'CANCELLED' || o.fulfillment === 'CASH_ON_DELIVERY');
+const SELLER_VISIBLE = {
+  OR: [
+    { status: { notIn: ['PENDING_PAYMENT', 'CANCELLED'] as OrderStatus[] } },
+    { status: 'CANCELLED' as const, fulfillment: 'CASH_ON_DELIVERY' as const },
+  ],
+};
+/** Açık kapıda ödemeli sipariş durumları (alıcı sınırı). */
+const COD_OPEN: OrderStatus[] = ['AWAITING_SHIPMENT', 'SHIPPED'];
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
+/** QR içeriği: `ARGUS-HO:<sipariş kimliği>:<PIN>`. */
+export const HANDOVER_QR_PREFIX = 'ARGUS-HO:';
 
 const conflict = (key: MessageKey) => new AppException(key, HttpStatus.CONFLICT);
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
@@ -91,9 +108,16 @@ export class OrdersService {
     return idempotent(db, `order.create:${auth.userId}`, key, requestHash(input), async () => {
       const { listing, offerId, quote, sellerReady } = await this.prepare(auth, input);
       if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
-      const shipping = input.fulfillment === 'SHIPPING';
-      const address = shipping ? await this.address(market, input.address) : null;
+      const cod = input.fulfillment === 'CASH_ON_DELIVERY';
+      const shipping = input.fulfillment === 'SHIPPING' || cod;
+      const address = shipping ? await this.address(market, input.address, cod) : null;
       const config = getMarketConfig(market);
+      if (cod) await this.assertCodAllowed(market, auth.userId, listing.sellerId, now);
+      const { shipBusinessDays, shipGraceHours, autoRefundDays } = config.payments.timers;
+      const codShipDeadline = addHours(
+        addBusinessDays(now, shipBusinessDays, config.timeZone),
+        shipGraceHours,
+      );
       const big = (m: { amountMinor: number }) => BigInt(m.amountMinor);
       let order: Order;
       try {
@@ -131,7 +155,15 @@ export class OrdersService {
               sellerCommissionMinor: big(quote.sellerCommission),
               sellerShippingMinor: big(quote.sellerShipping),
               sellerNetMinor: big(quote.sellerNet),
-              paymentDeadline: addMinutes(now, config.payments.timers.paymentMinutes),
+              // Kapıda ödemede online ödeme yok: kargolama süresi hemen başlar.
+              ...(cod
+                ? {
+                    status: 'AWAITING_SHIPMENT' as const,
+                    paymentDeadline: now,
+                    shipDeadline: codShipDeadline,
+                    autoRefundAt: addDays(codShipDeadline, autoRefundDays),
+                  }
+                : { paymentDeadline: addMinutes(now, config.payments.timers.paymentMinutes) }),
               parcelSize: shipping ? listing.parcelSize : null,
               deliveryAddressEnc: address
                 ? this.pii.encrypt(market, JSON.stringify(address))
@@ -145,6 +177,7 @@ export class OrdersService {
         throw error;
       }
       let checkout: { paymentId: string; redirectUrl: string } | null = null;
+      if (cod) return { order: orderSummary(market, order, 'buyer', now), checkout };
       try {
         checkout = await this.checkout(market, order, locale, meta, now);
       } catch (error) {
@@ -164,9 +197,7 @@ export class OrdersService {
   async list(auth: AuthUser, role: OrderRole, cursor: string | undefined, now = new Date()) {
     const rows = await this.databases.db(auth.market).order.findMany({
       where:
-        role === 'buyer'
-          ? { buyerId: auth.userId }
-          : { sellerId: auth.userId, status: { notIn: [...HIDDEN_FROM_SELLER] } },
+        role === 'buyer' ? { buyerId: auth.userId } : { sellerId: auth.userId, ...SELLER_VISIBLE },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: ORDERS_PAGE + 1,
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -232,14 +263,17 @@ export class OrdersService {
     now = new Date(),
   ) {
     const { order, role } = await this.locate(auth, publicId);
+    const cod = order.fulfillment === 'CASH_ON_DELIVERY';
+    const cancel: OrderEvent =
+      role === 'buyer'
+        ? cod
+          ? 'codCancelledByBuyer'
+          : 'cancelledByBuyer'
+        : cod
+          ? 'codCancelledBySeller'
+          : 'cancelledBySeller';
     const event: OrderEvent =
-      action === 'approve'
-        ? 'approved'
-        : action === 'report'
-          ? 'issueReported'
-          : role === 'buyer'
-            ? 'cancelledByBuyer'
-            : 'cancelledBySeller';
+      action === 'approve' ? 'approved' : action === 'report' ? 'issueReported' : cancel;
     const { order: updated } = await this.transitions.apply(auth.market, order.id, event, {
       actor: role === 'buyer' ? 'BUYER' : 'SELLER',
       actorId: auth.userId,
@@ -247,6 +281,113 @@ export class OrdersService {
       now,
     });
     return orderSummary(auth.market, updated, role, now);
+  }
+
+  /**
+   * Kapıda ödeme kötüye kullanım sınırları (market ayarı): alıcının açık sipariş sayısı, son
+   * dönemdeki ret sayısı; satıcının komisyon borcu.
+   */
+  private async assertCodAllowed(market: Market, buyerId: string, sellerId: string, now: Date) {
+    const rules = getMarketConfig(market).cashOnDelivery;
+    const db = this.databases.db(market);
+    const open = await db.order.count({
+      where: { buyerId, fulfillment: 'CASH_ON_DELIVERY', status: { in: COD_OPEN } },
+    });
+    if (open >= rules.maxOpenPerBuyer) throw conflict('payment.errors.codLimit');
+    const since = new Date(now.getTime() - rules.refusalWindowDays * 86_400_000);
+    const refused = await db.order.count({
+      where: { buyerId, fulfillment: 'CASH_ON_DELIVERY', codRefusedAt: { gte: since } },
+    });
+    if (refused >= rules.refusalLimit) throw conflict('payment.errors.codBlocked');
+    const balance = await ledger.balance(db, account.sellerAvailable(sellerId));
+    if (balance < -BigInt(rules.sellerDebtLimitMinor)) {
+      throw conflict('payment.errors.codUnavailable');
+    }
+  }
+
+  // --- Elden teslim kodu (QR/PIN, ADR-0033) ------------------------------------------------
+
+  /**
+   * Satıcının buluşmada gösterdiği tek kullanımlık kod. Kod saklanmaz: sipariş ve kod sürümünden
+   * HMAC ile türetilir; yeni kod sürümü artırır.
+   */
+  async handoverCode(auth: AuthUser, publicId: string) {
+    const { order } = await this.handoverOrder(auth, publicId, 'seller');
+    const pin = this.pin(auth.market, order);
+    const max = getMarketConfig(auth.market).payments.handover.maxAttempts;
+    return {
+      pin,
+      qr: `${HANDOVER_QR_PREFIX}${publicId}:${pin}`,
+      attemptsLeft: Math.max(0, max - order.handoverAttempts),
+    };
+  }
+
+  async rotateHandoverCode(auth: AuthUser, publicId: string) {
+    const { order } = await this.handoverOrder(auth, publicId, 'seller');
+    await this.databases.db(auth.market).order.updateMany({
+      where: { id: order.id, status: 'PAID', handoverVersion: order.handoverVersion },
+      data: { handoverVersion: { increment: 1 }, handoverAttempts: 0 },
+    });
+    return this.handoverCode(auth, publicId);
+  }
+
+  /**
+   * Alıcı satıcının kodunu okutur veya yazar: doğruysa teslim tamamlanır ve para satıcıya geçer.
+   * Yanlış deneme sayılır; sınır aşılınca kod kilitlenir, satıcı yeni kod üretir.
+   */
+  async handover(
+    auth: AuthUser,
+    publicId: string,
+    code: string,
+    meta: RequestMeta,
+    now = new Date(),
+  ) {
+    const { order } = await this.handoverOrder(auth, publicId, 'buyer');
+    const max = getMarketConfig(auth.market).payments.handover.maxAttempts;
+    if (order.handoverAttempts >= max) throw conflict('payment.errors.handoverLocked');
+    const entered = code.startsWith(HANDOVER_QR_PREFIX) ? code.split(':').at(-1)! : code;
+    const expected = this.pin(auth.market, order);
+    const ok =
+      entered.length === expected.length &&
+      timingSafeEqual(Buffer.from(entered), Buffer.from(expected)) &&
+      (!code.startsWith(HANDOVER_QR_PREFIX) ||
+        code === `${HANDOVER_QR_PREFIX}${publicId}:${expected}`);
+    if (!ok) {
+      await this.databases.db(auth.market).order.updateMany({
+        where: { id: order.id, handoverVersion: order.handoverVersion },
+        data: { handoverAttempts: { increment: 1 } },
+      });
+      const left = Math.max(0, max - order.handoverAttempts - 1);
+      throw new AppException('payment.errors.handoverInvalid', HttpStatus.UNPROCESSABLE_ENTITY, {
+        values: { left },
+      });
+    }
+    const { order: updated } = await this.transitions.apply(auth.market, order.id, 'handedOver', {
+      actor: 'BUYER',
+      actorId: auth.userId,
+      meta,
+      now,
+      metadata: { handoverVersion: order.handoverVersion },
+    });
+    return orderSummary(auth.market, updated, 'buyer', now);
+  }
+
+  private async handoverOrder(auth: AuthUser, publicId: string, role: OrderRole) {
+    const located = await this.locate(auth, publicId);
+    if (located.role !== role) throw notFound();
+    const { order } = located;
+    if (order.fulfillment !== 'PICKUP' || order.status !== 'PAID') {
+      throw conflict('payment.errors.invalidTransition');
+    }
+    return located;
+  }
+
+  private pin(market: Market, order: Order): string {
+    const digest = Buffer.from(
+      this.pii.hash(market, 'handover', `${order.id}:${order.handoverVersion}`),
+      'base64url',
+    );
+    return String(digest.readUInt32BE(0) % 1_000_000).padStart(6, '0');
   }
 
   /** Siparişi tarafın gözünden bulur; taraf olmayan (veya ödenmemişte satıcı) 404 alır. */
@@ -258,7 +399,7 @@ export class OrdersService {
       .order.findUnique({ where: { id: decoded.uuid } });
     if (!order) throw notFound();
     if (order.buyerId === auth.userId) return { order, role: 'buyer' };
-    if (order.sellerId === auth.userId && !HIDDEN_FROM_SELLER.includes(order.status)) {
+    if (order.sellerId === auth.userId && sellerCanSee(order)) {
       return { order, role: 'seller' };
     }
     throw notFound();
@@ -278,9 +419,14 @@ export class OrdersService {
     }
     if (listing.sellerId === auth.userId) throw conflict('payment.errors.ownListing');
     if (!listing.safePayment) throw conflict('payment.errors.safePaymentOff');
-    if (!listing.delivery.includes(input.fulfillment)) {
-      throw conflict('payment.errors.fulfillmentUnavailable');
-    }
+    const config = getMarketConfig(market);
+    const cod = input.fulfillment === 'CASH_ON_DELIVERY';
+    // Kapıda ödeme kargolu teslimin bir türüdür: ilanda kargo seçili ve markette açık olmalı.
+    const offered =
+      input.fulfillment === 'CASH_ON_DELIVERY'
+        ? config.cashOnDelivery.enabled && listing.delivery.includes('SHIPPING')
+        : listing.delivery.includes(input.fulfillment);
+    if (!offered) throw conflict('payment.errors.fulfillmentUnavailable');
     const blocked = await db.userBlock.findFirst({
       where: {
         OR: [
@@ -316,10 +462,9 @@ export class OrdersService {
       offerId = offer.id;
     }
 
-    const config = getMarketConfig(market);
     const currency = listing.currency as Currency;
     const shippingMinor =
-      input.fulfillment === 'SHIPPING' ? config.shipping.parcelPrices[listing.parcelSize] : 0;
+      input.fulfillment === 'PICKUP' ? 0 : config.shipping.parcelPrices[listing.parcelSize];
     let quote: ReturnType<typeof quoteOrder>;
     try {
       quote = quoteOrder(config.payments, {
@@ -333,12 +478,17 @@ export class OrdersService {
       throw error;
     }
     const seller = await db.subMerchant.findUnique({ where: { userId: listing.sellerId } });
-    const sellerReady = seller?.status === 'ACTIVE' && seller.providerRef !== null;
+    // Kapıda ödemede para kuruluştan geçmez: satıcının kuruluş kaydı gerekmez.
+    const sellerReady = cod || (seller?.status === 'ACTIVE' && seller.providerRef !== null);
     return { listing, offerId, quote, sellerReady };
   }
 
   /** Teslim adresi doğrulaması: market adres modeli, telefon, posta kodu, teslim noktası. */
-  private async address(market: Market, input: AddressInput | undefined): Promise<DeliveryAddress> {
+  private async address(
+    market: Market,
+    input: AddressInput | undefined,
+    cod = false,
+  ): Promise<DeliveryAddress> {
     if (!input) throw validation([{ field: 'address', code: 'required' }]);
     const config = getMarketConfig(market);
     const issues: FieldIssue[] = [];
@@ -346,7 +496,12 @@ export class OrdersService {
     if (!phone) issues.push({ field: 'address.phone', code: 'invalid_value' });
     if (input.kind === 'POINT') {
       const points = config.shipping.pointDelivery;
-      if (!points.enabled || !points.carriers.includes(input.carrier)) {
+      const codCarriers = config.cashOnDelivery.carriers;
+      if (
+        !points.enabled ||
+        !points.carriers.includes(input.carrier) ||
+        (cod && !codCarriers.includes(input.carrier))
+      ) {
         issues.push({ field: 'address.carrier', code: 'invalid_value' });
       }
       if (issues.length > 0) throw validation(issues);

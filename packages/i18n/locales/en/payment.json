@@ -20,6 +20,11 @@
     "fulfillmentUnavailable": "This delivery option is not offered on the listing.",
     "offerUnavailable": "This offer cannot be used to buy.",
     "amountTooLow": "Secure payment is not possible for this amount.",
-    "carrierUnavailable": "This carrier is not available."
+    "carrierUnavailable": "This carrier is not available.",
+    "codLimit": "You have reached the limit of open cash on delivery orders.",
+    "codBlocked": "Cash on delivery is unavailable because of recently refused parcels.",
+    "codUnavailable": "Cash on delivery is not available from this seller right now.",
+    "handoverLocked": "Too many wrong codes. Ask the seller for a new code.",
+    "handoverInvalid": "Wrong code. {left, plural, =0 {No attempts left.} one {# attempt left.} other {# attempts left.}}"
   }
 }

@@ -20,6 +20,11 @@
     "fulfillmentUnavailable": "Bu teslim şekli ilanda yok.",
     "offerUnavailable": "Bu teklifle satın alma yapılamaz.",
     "amountTooLow": "Bu tutarla güvenli ödeme yapılamaz.",
-    "carrierUnavailable": "Bu kargo firması kullanılamıyor."
+    "carrierUnavailable": "Bu kargo firması kullanılamıyor.",
+    "codLimit": "Açık kapıda ödemeli sipariş sınırına ulaştınız.",
+    "codBlocked": "Son dönemde teslim almadığınız gönderiler nedeniyle kapıda ödeme şu anda kapalı.",
+    "codUnavailable": "Bu satıcıdan şu anda kapıda ödemeyle sipariş verilemiyor.",
+    "handoverLocked": "Çok fazla yanlış kod girildi. Satıcıdan yeni kod isteyin.",
+    "handoverInvalid": "Kod yanlış. {left, plural, =0 {Deneme hakkınız kalmadı.} other {# deneme hakkınız kaldı.}}"
   }
 }

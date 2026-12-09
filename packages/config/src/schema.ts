@@ -173,6 +173,11 @@ export const feeRuleSchema = z.object({
   buyerServiceFeeFixedMinor: minorAmount,
 });
 
+/** Elden teslim kodu (QR/PIN, Faz 5d): yanlış deneme sınırı; aşılınca satıcı yeni kod üretir. */
+export const handoverSchema = z.object({
+  maxAttempts: z.number().int().min(3).max(10),
+});
+
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
 export const paymentsSchema = z.object({
   enabled: z.boolean(),
@@ -183,6 +188,7 @@ export const paymentsSchema = z.object({
    * atanın kuralı geçerlidir. Verilmeyen alanlar genel kuraldan gelir.
    */
   categoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
+  handover: handoverSchema,
   timers: z.object({
     /** Ödeme sayfasında bekleme: süre dolunca sipariş düşer, ilan serbest kalır. */
     paymentMinutes: z.number().int().min(5).max(1440),
@@ -191,6 +197,8 @@ export const paymentsSchema = z.object({
     shipGraceHours: z.number().int().min(0).max(72),
     /** Kargolama süresi aşıldıktan bu kadar gün sonra sipariş kendiliğinden iade edilir. */
     autoRefundDays: z.number().int().min(1).max(14),
+    /** Elden teslimde ödemeden bu kadar gün sonra teslim yoksa otomatik iade. */
+    pickupRefundDays: z.number().int().min(1).max(30),
     /** Teslimden sonra otomatik onay (saat). */
     approveHours: z.object({
       physical: z.number().int().min(24).max(336),
@@ -235,6 +243,25 @@ export const shippingSchema = z.object({
 
 export type ShippingConfig = z.infer<typeof shippingSchema>;
 
+/**
+ * Kapıda ödeme + kontrol (наложен платеж с преглед, Faz 5d, CLAUDE.md 6.3). Nakit platformdan
+ * geçmez; komisyon satıcının platform cüzdanından mahsup edilir.
+ */
+export const cashOnDeliverySchema = z.object({
+  enabled: z.boolean(),
+  /** Kapıda ödeme gönderisi oluşturabilen firmalar (`shipping.carriers` içinden). */
+  carriers: z.array(z.enum(CARRIERS)),
+  /** Alıcı başına aynı anda açık kapıda ödemeli sipariş sınırı. */
+  maxOpenPerBuyer: z.number().int().min(1).max(20),
+  /** Bu süre içinde bu kadar kez teslim almayan alıcıya kapıda ödeme kapanır. */
+  refusalLimit: z.number().int().min(1).max(10),
+  refusalWindowDays: z.number().int().min(7).max(365),
+  /** Satıcının komisyon borcu bu tutarı aşınca yeni kapıda ödemeli sipariş açılmaz (alt birim). */
+  sellerDebtLimitMinor: minorAmount,
+});
+
+export type CashOnDeliveryConfig = z.infer<typeof cashOnDeliverySchema>;
+
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
 
@@ -271,6 +298,7 @@ export const marketConfigSchema = z
     listing: listingRulesSchema,
     payments: paymentsSchema,
     shipping: shippingSchema,
+    cashOnDelivery: cashOnDeliverySchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
   })
@@ -290,6 +318,13 @@ export const marketConfigSchema = z
     (c) =>
       c.shipping.pointDelivery.carriers.every((carrier) => c.shipping.carriers.includes(carrier)),
     { message: 'Teslim noktası firmaları açık firmalar arasında olmalı', path: ['shipping'] },
+  )
+  .refine(
+    (c) => c.cashOnDelivery.carriers.every((carrier) => c.shipping.carriers.includes(carrier)),
+    {
+      message: 'Kapıda ödeme firmaları açık firmalar arasında olmalı',
+      path: ['cashOnDelivery'],
+    },
   )
   .refine((c) => c.supportedLocales.includes(c.defaultLocale), {
     message: 'defaultLocale, supportedLocales içinde olmalı',
