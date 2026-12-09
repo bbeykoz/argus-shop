@@ -28,6 +28,7 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   paid: { type: 'orderPaid', to: ['seller'], when: (o) => o.digitalDelivery !== 'INSTANT' },
   shipped: { type: 'orderShipped', to: ['buyer'] },
   delivered: { type: 'orderDelivered', to: ['buyer'] },
+  manualDelivered: { type: 'orderDelivered', to: ['buyer'] },
   digitalDelivered: [
     { type: 'digitalCodesReady', to: ['buyer'] },
     { type: 'digitalSold', to: ['seller'] },

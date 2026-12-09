@@ -2,9 +2,9 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
-import { releaseCodes, sellCodes } from '../digital/code-stock.js';
+import { releaseStock, sellStock } from '../digital/code-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { ListingStatus, Order, OrderActor } from '../generated/prisma/client.js';
+import type { ListingStatus, Order, OrderActor, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
 import { PaymentCommandsQueue } from '../payments/payment-commands.queue.js';
@@ -19,6 +19,8 @@ export interface TransitionContext {
   readonly now?: Date;
   /** Olay kaydına yazılır (ör. kargo takip numarası, sağlayıcı olay kimliği). */
   readonly metadata?: Record<string, unknown>;
+  /** Geçişle aynı işlemde yazılan sipariş alanları (ör. elle teslim notu ve kanıtı). */
+  readonly data?: Prisma.OrderUpdateManyMutationInput;
 }
 
 export interface TransitionResult {
@@ -119,7 +121,7 @@ export class OrderTransitions {
       });
       const { count } = await tx.order.updateMany({
         where: { id: order.id, status: order.status, version: order.version },
-        data: { ...effects, status: rule.to, version: { increment: 1 } },
+        data: { ...context.data, ...effects, status: rule.to, version: { increment: 1 } },
       });
       if (count === 0) throw new AppException('payment.errors.conflict', HttpStatus.CONFLICT);
 
@@ -152,10 +154,11 @@ export class OrderTransitions {
         }
       }
       if (rule.listing) await settleListing(tx, order, rule.listing, now, context.actorId);
-      if (rule.codes === 'release') await releaseCodes(tx, order);
-      if (rule.codes === 'sell') {
+      const digital = order.fulfillment === 'DIGITAL';
+      if (digital && rule.stock === 'release') await releaseStock(tx, order);
+      if (digital && rule.stock === 'sell') {
         // Anında teslimde ayrılan kodların hepsi satılmalı; eksikse teslim sayılmaz.
-        const sold = await sellCodes(tx, order, now, context.actorId ?? null);
+        const sold = await sellStock(tx, order, now, context.actorId ?? null);
         if (order.digitalDelivery === 'INSTANT' && sold !== order.quantity) {
           throw new AppException('digital.errors.outOfStock', HttpStatus.CONFLICT);
         }

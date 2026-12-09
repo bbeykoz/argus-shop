@@ -40,8 +40,22 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   if (order.status === 'PAID' && order.fulfillment === 'PICKUP') {
     actions.push(role === 'seller' ? 'handoverCode' : 'handover');
   }
+  // Elle teslimli dijital: satıcı not ve isteğe bağlı ekran görüntüsüyle teslim eder.
+  if (
+    role === 'seller' &&
+    order.status === 'PAID' &&
+    order.fulfillment === 'DIGITAL' &&
+    order.digitalDelivery === 'MANUAL'
+  ) {
+    actions.push('deliver');
+  }
   // Teslim edilmiş kodlar alıcıya her zaman açık (ADR-0038).
-  if (role === 'buyer' && order.fulfillment === 'DIGITAL' && order.deliveredAt) {
+  if (
+    role === 'buyer' &&
+    order.fulfillment === 'DIGITAL' &&
+    order.digitalDelivery === 'INSTANT' &&
+    order.deliveredAt
+  ) {
     actions.push('codes');
   }
   for (const event of ORDER_EVENTS) {

@@ -7,13 +7,17 @@ import { UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import type { DigitalCodeStatus, Listing, ListingStatus } from '../generated/prisma/client.js';
-import { DatabaseRouter, type Database } from '../infra/database-router.js';
+import type {
+  DigitalCodeStatus,
+  DigitalDelivery,
+  ListingStatus,
+} from '../generated/prisma/client.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { reopenListing } from './code-stock.js';
 import { DigitalCrypto } from './digital-crypto.service.js';
 import { codeHint, parseCodes } from './codes-parser.js';
 
 const PAGE = 50;
-type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
 /**
  * Kod yüklenebilen ilan durumları (süresi dolmuş veya reddedilmiş ilana değil). Stoku biten
  * ilan "satıldı" olur (ADR-0038); yeni kod yüklenince yeniden yayına girer.
@@ -59,10 +63,19 @@ export interface RevealedCodes {
   readonly firstViewedAt: string;
 }
 
+/** Dijital ilanın teslim türü (kategori ve `deliveryType` özelliği); dijital değilse null. */
+export function digitalDeliveryOf(
+  listingType: string,
+  attributes: unknown,
+): DigitalDelivery | null {
+  if (listingType !== 'DIGITAL') return null;
+  const type = (attributes as Record<string, unknown> | null)?.deliveryType;
+  return type === 'instant' ? 'INSTANT' : type === 'manual' ? 'MANUAL' : null;
+}
+
 /** Anında teslimli dijital ilan: dijital kategori ve "anında otomatik teslim" özelliği. */
 export const isInstantDigital = (listingType: string, attributes: unknown) =>
-  listingType === 'DIGITAL' &&
-  (attributes as Record<string, unknown> | null)?.deliveryType === 'instant';
+  digitalDeliveryOf(listingType, attributes) === 'INSTANT';
 
 /**
  * Dijital kod deposu (Faz 6a, ADR-0037). Satıcı kodları toplu yükler; kodlar şifreli, kör
@@ -117,7 +130,7 @@ export class DigitalCodesService {
         where: { id: upload.id },
         data: { added: count, duplicates: parsed.repeated + parsed.codes.length - count },
       });
-      if (count > 0 && listing.status === 'SOLD') await this.restock(tx, listing, auth.userId);
+      if (count > 0 && listing.status === 'SOLD') await reopenListing(tx, listing, auth.userId);
       return count;
     });
     return {
@@ -227,23 +240,6 @@ export class DigitalCodesService {
     const count = (status: DigitalCodeStatus) =>
       groups.find((g) => g.status === status)?._count._all ?? 0;
     return { available: count('AVAILABLE'), reserved: count('RESERVED'), sold: count('SOLD') };
-  }
-
-  /**
-   * Stoku bittiği için satılmış ilan yeni kodla yeniden yayına girer; yayın süresi geçtiyse
-   * süresi dolmuş olur (satıcı yeniler).
-   */
-  private async restock(tx: Tx, listing: Listing, actorId: string) {
-    const now = new Date();
-    const to: ListingStatus = listing.expiresAt && listing.expiresAt > now ? 'ACTIVE' : 'EXPIRED';
-    const { count } = await tx.listing.updateMany({
-      where: { id: listing.id, status: 'SOLD' },
-      data: { status: to, soldAt: null },
-    });
-    if (count === 0) return;
-    await tx.listingEvent.create({
-      data: { listingId: listing.id, fromStatus: 'SOLD', toStatus: to, actorId, reason: 'restock' },
-    });
   }
 
   /** Satıcının anında teslimli dijital ilanı; başkasınınki "bulunamadı". */

@@ -252,3 +252,86 @@ describe('anında teslimli kod siparişi', () => {
     expect(await ledger.trialBalance(db)).toBe(0n);
   });
 });
+
+describe('elle teslimli dijital sipariş (Faz 6c)', () => {
+  it('stok, teslim bilgisi, ödeme, kanıtlı teslim, iki tarafa teslim bilgisi, onay', async () => {
+    const owner = await seller();
+    const listingId = await epinListing(owner, 'manual');
+    const db = h.databases.db('TR');
+    const alice = await buyer('alici@example.com');
+
+    await http()
+      .put(`/v1/me/listings/${listingId}/stock`)
+      .set(bearer(alice))
+      .send({ stock: 2 })
+      .expect(404);
+    await http()
+      .put(`/v1/me/listings/${listingId}/stock`)
+      .set(bearer(owner))
+      .send({ stock: 2 })
+      .expect(200, { stock: 2 });
+
+    const body = { listingId, fulfillment: 'DIGITAL', quantity: 2 };
+    await http()
+      .post('/v1/orders')
+      .set(bearer(alice))
+      .set('Idempotency-Key', 'manual-key-0')
+      .send(body)
+      .expect(400)
+      .expect((r) => expect(r.body.fields).toEqual([{ field: 'buyerNote', code: 'required' }]));
+    const created = await http()
+      .post('/v1/orders')
+      .set(bearer(alice))
+      .set('Idempotency-Key', 'manual-key-1')
+      .send({ ...body, buyerNote: 'Karakter: ArgusKnight' })
+      .expect(201);
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).stock).toBe(0);
+    await payOrder(created);
+    const publicId = created.body.order.id as string;
+
+    const seen = await http().get(`/v1/orders/${publicId}/delivery`).set(bearer(owner)).expect(200);
+    expect(seen.body).toMatchObject({ role: 'seller', buyerNote: 'Karakter: ArgusKnight' });
+    expect(seen.headers['cache-control']).toBe('no-store');
+
+    await http()
+      .post(`/v1/orders/${publicId}/delivery/proofs`)
+      .set(bearer(alice))
+      .send({ contentType: 'image/png', size: 1000 })
+      .expect(404);
+    const ticket = await http()
+      .post(`/v1/orders/${publicId}/delivery/proofs`)
+      .set(bearer(owner))
+      .send({ contentType: 'image/png', size: 4 })
+      .expect(200);
+    h.storage.upload(ticket.body.key as string, new Uint8Array([1, 2, 3, 4]), 'image/png');
+
+    const delivered = await http()
+      .post(`/v1/orders/${publicId}/delivery`)
+      .set(bearer(owner))
+      .send({ note: 'İşlem no 48213', proofKeys: [ticket.body.key] })
+      .expect(200);
+    expect(delivered.body.status).toBe('DELIVERED');
+    // Son adetler teslim edildi, bekleyen sipariş yok: ilan satıldı.
+    expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe('SOLD');
+
+    const details = await http()
+      .get(`/v1/orders/${publicId}/delivery`)
+      .set(bearer(alice))
+      .expect(200);
+    expect(details.body).toMatchObject({
+      role: 'buyer',
+      note: 'İşlem no 48213',
+      proofs: [{ url: expect.stringContaining(ticket.body.key as string) }],
+    });
+    // Düz metin veritabanında yok.
+    const row = await db.order.findUniqueOrThrow({ where: { id: uuid(publicId) } });
+    expect(JSON.stringify([row.buyerNoteEnc, row.deliveryNoteEnc])).not.toMatch(/Argus|48213/);
+
+    await http()
+      .post(`/v1/orders/${publicId}/approve`)
+      .set(bearer(alice))
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('COMPLETED'));
+    expect(await ledger.trialBalance(db)).toBe(0n);
+  });
+});

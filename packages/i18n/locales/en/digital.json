@@ -7,6 +7,8 @@
     "codeNotFound": "Code not found.",
     "codeNotAvailable": "A code that is sold or reserved for an order cannot be deleted.",
     "outOfStock": "Not enough stock for this listing. Try fewer items or check back later.",
-    "notDelivered": "The codes have not been delivered yet."
+    "notDelivered": "The codes have not been delivered yet.",
+    "notManual": "This is only available for digital listings delivered by the seller.",
+    "proofMissing": "The delivery proof image is missing or invalid. Upload it again."
   }
 }
