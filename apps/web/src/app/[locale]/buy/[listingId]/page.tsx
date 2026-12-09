@@ -1,0 +1,109 @@
+import { randomUUID } from 'node:crypto';
+import { formatMoney } from '@argus/i18n';
+import { listingSlugParam } from '@argus/types';
+import { Alert, Card } from '@argus/ui';
+import type { Metadata } from 'next';
+import { getTranslations } from 'next-intl/server';
+import { notFound } from 'next/navigation';
+import { CheckoutForm } from '../../../../components/orders/checkout-form';
+import { Link } from '../../../../i18n/navigation';
+import { isUuid } from '../../../../lib/listing-api';
+import { canSafePay } from '../../../../lib/listing-seo';
+import { checkoutFulfillments, PUBLIC_ID } from '../../../../lib/orders';
+import { pageContext } from '../../../../server/context';
+import { loadPlaces, loadPublicListing } from '../../../../server/listings';
+import { loadQuote } from '../../../../server/orders';
+import { requireUser } from '../../../../server/require-user';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('web.orders');
+  return { title: t('checkout.title'), robots: { index: false } };
+}
+
+/**
+ * Güvenli Öde ile satın alma (Faz 5f): "Hemen Al" veya kabul edilen teklif (`?offer=`).
+ * Kart bilgisi burada sorulmaz; sipariş açılınca ödeme kuruluşunun sayfasına gidilir.
+ */
+export default async function BuyPage({
+  params,
+  searchParams,
+}: PageProps<'/[locale]/buy/[listingId]'>) {
+  const { listingId } = await params;
+  const query = await searchParams;
+  const offerId =
+    typeof query.offer === 'string' && PUBLIC_ID.test(query.offer) ? query.offer : undefined;
+  const me = await requireUser({
+    pathname: '/buy/[listingId]',
+    params: { listingId },
+    ...(offerId ? { query: { offer: offerId } } : {}),
+  });
+  if (!isUuid(listingId)) notFound();
+  const listing = await loadPublicListing(listingId);
+  if (!listing) notFound();
+  const t = await getTranslations('web.orders');
+  const { market, locale, config } = await pageContext();
+  const allowed = canSafePay({
+    safePayment: listing.safePayment,
+    status: listing.status,
+    paymentsEnabled: config.payments.enabled,
+    listingMarket: market,
+    viewerMarket: me.market,
+    isOwner: me.id === listing.seller.id,
+  });
+  const fulfillments = checkoutFulfillments(listing.delivery, config.cashOnDelivery.enabled);
+  const first = fulfillments[0];
+  const [quote, regions] =
+    allowed && first
+      ? await Promise.all([loadQuote(listing.id, offerId, first), loadPlaces()])
+      : [null, []];
+  const cover = listing.photos[0]?.thumb;
+
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-8" data-testid="buy-page">
+      <h1 className="text-2xl font-bold">{t('checkout.title')}</h1>
+      <Card className="flex items-center gap-3">
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={cover} alt="" className="h-16 w-16 rounded-md object-cover" />
+        ) : null}
+        <div className="flex flex-col">
+          <Link
+            href={{
+              pathname: '/listing/[slug]',
+              params: { slug: listingSlugParam(listing.slug, listing.id) },
+            }}
+            className="font-semibold hover:underline"
+          >
+            {listing.title}
+          </Link>
+          {listing.price ? (
+            <span className="text-sm text-muted-foreground">
+              {formatMoney(listing.price, locale)}
+            </span>
+          ) : null}
+        </div>
+      </Card>
+      {!allowed || !first ? (
+        <Alert tone="warning" data-testid="buy-unavailable">
+          {t('checkout.unavailable')}
+        </Alert>
+      ) : quote && !quote.ok ? (
+        <Alert tone="danger" data-testid="buy-error">
+          {quote.error.message}
+        </Alert>
+      ) : quote?.ok ? (
+        <CheckoutForm
+          listingId={listing.id}
+          {...(offerId ? { offerId } : {})}
+          locale={locale}
+          idempotencyKey={randomUUID()}
+          fulfillments={fulfillments}
+          initial={{ fulfillment: first, quote: quote.data }}
+          regions={regions}
+          codCarriers={config.cashOnDelivery.carriers}
+        />
+      ) : null}
+      <p className="text-xs text-muted-foreground">{t('checkout.cardNote')}</p>
+    </div>
+  );
+}

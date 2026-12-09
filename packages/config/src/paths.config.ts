@@ -53,6 +53,17 @@ export const LOCALIZED_PATHS = {
   notifications: { tr: '/bildirimler', bg: '/izvestiya', en: '/notifications' },
   messages: { tr: '/mesajlar', bg: '/saobshteniya', en: '/messages' },
   conversation: { tr: '/mesajlar/[id]', bg: '/saobshteniya/[id]', en: '/messages/[id]' },
+  /** Güvenli Öde ile satın alma (Hemen Al; teklif için `?offer=`). */
+  buy: { tr: '/satin-al/[listingId]', bg: '/kupi/[listingId]', en: '/buy/[listingId]' },
+  /**
+   * Geliştirme ödeme kuruluşunun sayfası (ADR-0031). Yol API'deki taklitle aynı olmalı:
+   * `/{locale}/dev-payment/{session}`. Gerçek kuruluşta kuruluşun kendi sayfası açılır.
+   */
+  devPayment: {
+    tr: '/dev-payment/[session]',
+    bg: '/dev-payment/[session]',
+    en: '/dev-payment/[session]',
+  },
   /** Kabul edilen teklifin ödeme sayfası (Güvenli Öde Faz 5'te). */
   checkout: { tr: '/odeme/[offerId]', bg: '/plashtane/[offerId]', en: '/checkout/[offerId]' },
   /** Kullanıcı içeriğindeki dış bağlantının uyarı sayfası (ADR-0025). */

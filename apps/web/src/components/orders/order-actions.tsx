@@ -1,0 +1,79 @@
+'use client';
+
+import { Alert, Button } from '@argus/ui';
+import { useTranslations } from 'next-intl';
+import { useActionState, useState } from 'react';
+import { IDLE, type FormState } from '@argus/bff';
+import type { OrderAction } from '../../lib/orders';
+import { orderActAction, payOrderAction } from '../../server/actions/orders';
+import { FormAlert, SubmitButton } from '../form-parts';
+
+type Kind = 'pay' | 'approve' | 'cancel' | 'report';
+
+const KIND: Partial<Record<OrderAction, Kind>> = {
+  pay: 'pay',
+  approved: 'approve',
+  cancelledByBuyer: 'cancel',
+  cancelledBySeller: 'cancel',
+  codCancelledByBuyer: 'cancel',
+  codCancelledBySeller: 'cancel',
+  issueReported: 'report',
+};
+
+/** Durum işlemleri: öde, onayla, iptal, sorun bildir. Geri alınamayanlar onay ister. */
+export function OrderActions({
+  orderId,
+  actions,
+}: {
+  readonly orderId: string;
+  readonly actions: readonly OrderAction[];
+}) {
+  const kinds = [...new Set(actions.map((a) => KIND[a]).filter((k): k is Kind => !!k))];
+  if (kinds.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-2" data-testid="order-actions">
+      {kinds.map((kind) => (
+        <ActionButton key={kind} orderId={orderId} kind={kind} />
+      ))}
+    </div>
+  );
+}
+
+function ActionButton({ orderId, kind }: { readonly orderId: string; readonly kind: Kind }) {
+  const t = useTranslations('web.orders');
+  const [confirming, setConfirming] = useState(false);
+  const [state, action] = useActionState(
+    async (): Promise<FormState> =>
+      kind === 'pay' ? payOrderAction(orderId) : orderActAction(orderId, kind),
+    IDLE as FormState,
+  );
+  const variant = kind === 'pay' || kind === 'approve' ? 'trust' : 'outline';
+  if (kind !== 'pay' && !confirming) {
+    return (
+      <Button
+        type="button"
+        variant={variant}
+        onClick={() => setConfirming(true)}
+        data-testid={`order-${kind}`}
+      >
+        {t(`actions.${kind}`)}
+      </Button>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      {kind !== 'pay' ? <Alert tone="warning">{t(`confirm.${kind}`)}</Alert> : null}
+      <FormAlert state={state} />
+      <div className="flex gap-2">
+        <SubmitButton variant={variant} data-testid={`order-${kind}-confirm`}>
+          {kind === 'pay' ? t('actions.pay') : t('confirm.yes')}
+        </SubmitButton>
+        {kind !== 'pay' ? (
+          <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
+            {t('confirm.no')}
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}

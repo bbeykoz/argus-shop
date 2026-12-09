@@ -22,6 +22,7 @@ import {
   metaDescription,
   serializeJsonLd,
 } from '../../../../lib/listing-seo';
+import { checkoutFulfillments } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
 import { loadFavoriteIds, loadPublicListing, loadSimilar } from '../../../../server/listings';
 import { currentUser } from '../../../../server/session';
@@ -98,14 +99,19 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       )}`;
   // Kullanıcı başka marketteyse favori ve şikâyet kendi marketinin veritabanında yapılamaz.
   const sameMarket = !me || me.market === market;
-  const safePay = canSafePay({
-    safePayment: listing.safePayment,
-    status: listing.status,
-    paymentsEnabled: config.payments.enabled,
-    listingMarket: market,
-    viewerMarket: me?.market ?? market,
-    isOwner,
-  });
+  // Dijital teslim Faz 6'da: teslim şekli yoksa düğme yerine "yakında" notu.
+  const purchasable =
+    checkoutFulfillments(listing.delivery, config.cashOnDelivery.enabled).length > 0;
+  const safePay =
+    purchasable &&
+    canSafePay({
+      safePayment: listing.safePayment,
+      status: listing.status,
+      paymentsEnabled: config.payments.enabled,
+      listingMarket: market,
+      viewerMarket: me?.market ?? market,
+      isOwner,
+    });
   const point = listing.location?.approximate;
   const mapStyle = serverEnv().mapStyleUrl;
 
@@ -173,17 +179,19 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         <aside className="flex flex-col gap-4">
           <Card className="flex flex-col gap-3" data-testid="listing-actions">
             {safePay ? (
-              <button
-                type="button"
+              <Link
+                href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
                 className={buttonVariants({ variant: 'trust', size: 'lg' })}
                 data-testid="safe-pay"
               >
                 {t('safePay')}
-              </button>
+              </Link>
             ) : null}
             {listing.safePayment && !safePay && !isOwner ? (
               <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
-                {config.payments.enabled ? t('safePayOtherMarket') : t('safePaySoon')}
+                {config.payments.enabled && purchasable
+                  ? t('safePayOtherMarket')
+                  : t('safePaySoon')}
               </p>
             ) : null}
             {!isOwner && listing.status === 'ACTIVE' ? (

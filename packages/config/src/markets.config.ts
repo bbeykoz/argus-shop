@@ -58,7 +58,8 @@ export const MARKETS_CONFIG = {
     },
     // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
     payments: {
-      enabled: false,
+      // Web'de açık (5f). Üretimde geliştirme sağlayıcısı ALLOW_DEV_PROVIDERS olmadan çalışmaz.
+      enabled: true,
       provider: 'iyzico',
       // Proje sahibinin kararı (09.12.2026): satıcıdan %5, alıcıdan ek ücret yok.
       fees: {
@@ -194,7 +195,8 @@ export const MARKETS_CONFIG = {
     },
     // Ödeme sağlayıcısı entegrasyonu Faz 5'te; o zamana kadar satın alma düğmesi gizli.
     payments: {
-      enabled: false,
+      // Web'de açık (5f). Üretimde geliştirme sağlayıcısı ALLOW_DEV_PROVIDERS olmadan çalışmaz.
+      enabled: true,
       provider: 'stripeConnect',
       // Proje sahibinin kararı (09.12.2026): satıcıdan %5, alıcıdan ek ücret yok.
       fees: {

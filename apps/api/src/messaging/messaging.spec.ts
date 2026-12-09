@@ -540,7 +540,7 @@ describe('OffersService', () => {
       offer: { amount: { amountMinor: amount(9000), currency: 'TRY' } },
       listing: { id: LISTING },
       listingAvailable: true,
-      safePayEnabled: false,
+      safePayEnabled: true,
     });
     expect((await rejection(s.offers.checkout(seller, 'tr', counter.id))).key).toBe(
       'messaging.errors.offerNotFound',

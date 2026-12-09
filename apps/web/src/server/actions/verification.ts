@@ -80,3 +80,12 @@ export async function submitBusinessAction(_: FormState, form: FormData): Promis
   const t = await getTranslations('web.verification.business');
   return success(t('submitted'));
 }
+
+/** Güvenli ödemeyle satış: ödeme kuruluşunda satıcı (alt üye işyeri) kaydı; IBAN değişince günceller. */
+export async function sellerAccountAction(): Promise<FormState> {
+  const result = await api('/v1/me/seller-account', { method: 'POST' });
+  if (!result.ok) return failure(result.error);
+  refreshPages();
+  const t = await getTranslations('web.verification.seller');
+  return success(t('saved'));
+}
