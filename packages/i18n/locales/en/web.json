@@ -117,7 +117,8 @@
       "privacy": "Privacy and data",
       "favorites": "Favorites",
       "savedSearches": "Saved searches",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "orders": "My orders"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -258,6 +259,20 @@
       },
       "statusLabel": "Status: {status}",
       "needsIdentity": "Verify your ID before applying as a business."
+    },
+    "seller": {
+      "title": "Selling with Safe Pay",
+      "body": "To sell with Safe Pay, a seller account is opened for you at a licensed payment institution. Your earnings are paid out to your IBAN through this account.",
+      "status": {
+        "NONE": "No seller account yet.",
+        "PENDING": "Seller account under review.",
+        "ACTIVE": "Seller account active: you can sell with Safe Pay.",
+        "REJECTED": "Seller account rejected."
+      },
+      "needsLevel": "Verify your identity and add an IBAN first.",
+      "open": "Open seller account",
+      "update": "Update bank details",
+      "saved": "Seller account updated."
     }
   },
   "privacy": {
@@ -751,5 +766,219 @@
     "checkoutUnavailable": "This listing is no longer for sale.",
     "checkoutSeller": "Seller",
     "backToConversation": "Back to conversation"
+  },
+  "orders": {
+    "checkout": {
+      "title": "Buy with Safe Pay",
+      "fulfillment": "Delivery method",
+      "address": "Delivery details",
+      "kind": {
+        "ADDRESS": "Home delivery",
+        "POINT": "Courier office or locker"
+      },
+      "fullName": "Full name",
+      "phone": "Mobile phone",
+      "carrier": "Courier",
+      "pointCode": "Office or locker code",
+      "pointCodeHint": "The office/locker code from the courier’s website.",
+      "neighborhood": "Neighbourhood",
+      "line": "Address (street, building, flat)",
+      "postalCode": "Postcode",
+      "region": "Region",
+      "place": "City / district",
+      "choose": "Select",
+      "pickupHint": "Meet the seller and check the item. If you like it, scan the seller’s code; only then is the money released to the seller.",
+      "summary": "Payment summary",
+      "escrowNote": "Your payment is held by a licensed payment institution. It is not released to the seller until you approve the item.",
+      "codNote": "You open and check the item at the courier office. If you like it, you pay the courier.",
+      "sellerNotReady": "The seller cannot sell with Safe Pay yet.",
+      "pay": "Pay {amount}",
+      "placeCod": "Place cash-on-delivery order",
+      "unavailable": "This listing cannot be bought with Safe Pay right now.",
+      "cardNote": "Your card details never pass through Argus servers; you enter them on the payment institution’s secure page."
+    },
+    "fulfillment": {
+      "SHIPPING": "Shipping",
+      "PICKUP": "In-person handover",
+      "CASH_ON_DELIVERY": "Cash on delivery (with inspection)",
+      "DIGITAL": "Digital delivery"
+    },
+    "fulfillmentHint": {
+      "SHIPPING": "The seller ships with a contracted courier; you approve after delivery.",
+      "PICKUP": "You meet the seller; the money is released when you scan the code.",
+      "CASH_ON_DELIVERY": "You open and check it at the courier office and pay only if you like it.",
+      "DIGITAL": "The item is delivered to your account instantly."
+    },
+    "amounts": {
+      "item": "Item",
+      "shipping": "Shipping",
+      "freeShipping": "Free (seller pays)",
+      "serviceFee": "Service fee",
+      "total": "Total",
+      "commission": "Commission",
+      "net": "You receive"
+    },
+    "carriers": {
+      "yurtici": "Yurtiçi Kargo",
+      "aras": "Aras Kargo",
+      "mng": "MNG Kargo",
+      "ptt": "PTT Kargo",
+      "surat": "Sürat Kargo",
+      "econt": "Econt",
+      "speedy": "Speedy",
+      "boxnow": "BOX NOW"
+    },
+    "actions": {
+      "pay": "Continue to payment",
+      "approve": "I received it, approve",
+      "cancel": "Cancel order",
+      "report": "Report a problem"
+    },
+    "confirm": {
+      "approve": "Approving releases the payment to the seller. This cannot be undone.",
+      "cancel": "The order will be cancelled. Any payment is refunded in full.",
+      "report": "The approval timer stops and our support team reviews the case. Keep your evidence.",
+      "yes": "Yes, continue",
+      "no": "Go back"
+    },
+    "ship": {
+      "title": "Ship the item",
+      "mode": {
+        "PLATFORM": "Contracted shipment code",
+        "MANUAL": "My own shipment (tracking number)"
+      },
+      "modeHint": {
+        "PLATFORM": "Give the code at the courier branch; shipping is paid from the order.",
+        "MANUAL": "If you shipped it yourself, enter the tracking number."
+      },
+      "codPlatformOnly": "For cash on delivery the shipment code comes from the platform so the courier knows the amount to collect.",
+      "trackingNumber": "Tracking number",
+      "submitPlatform": "Create shipment code",
+      "submitManual": "Save tracking number"
+    },
+    "handover": {
+      "sellerTitle": "Handover code",
+      "sellerHint": "At the meeting the buyer scans or enters this code. Do not share it before you hand over the item.",
+      "qrLabel": "Handover QR code",
+      "attemptsLeft": "{count, plural, =0 {No attempts left; create a new code.} one {The buyer has # attempt left.} other {The buyer has # attempts left.}}",
+      "rotate": "Create new code",
+      "buyerTitle": "I received it",
+      "buyerHint": "Check the item. If you are happy, scan the seller’s QR code or enter the 6-digit code; the payment is released to the seller.",
+      "scan": "Scan QR code with camera",
+      "stopScan": "Close camera",
+      "cameraError": "The camera could not be opened. Enter the code manually.",
+      "pinLabel": "6-digit code",
+      "submit": "Confirm handover",
+      "invalidCode": "Enter the 6-digit code or the QR content."
+    },
+    "list": {
+      "title": "My orders",
+      "description": "Items you bought and sold with Safe Pay.",
+      "tabs": "Order type",
+      "role": {
+        "buyer": "Purchases",
+        "seller": "Sales"
+      },
+      "empty": {
+        "buyer": "You have not bought anything yet.",
+        "seller": "You have no sales yet."
+      },
+      "actionNeeded": "Your turn",
+      "more": "Load more"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Awaiting payment",
+      "AWAITING_SHIPMENT": "Awaiting shipment",
+      "PAID": "Paid, held",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered, awaiting approval",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "REFUND_REQUESTED": "Refund requested",
+      "DISPUTED": "Under review",
+      "REFUNDED": "Refunded"
+    },
+    "step": {
+      "PENDING_PAYMENT": "Payment",
+      "AWAITING_SHIPMENT": "Ordered",
+      "PAID": "Paid",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled",
+      "REFUND_REQUESTED": "Refund",
+      "DISPUTED": "Review",
+      "REFUNDED": "Refunded"
+    },
+    "deadline": {
+      "payment": {
+        "buyer": "Complete the payment by {date}, otherwise the order lapses.",
+        "seller": "Waiting for the buyer’s payment (until {date})."
+      },
+      "pickup": {
+        "buyer": "If you do not collect it by {date}, your payment is refunded automatically.",
+        "seller": "Hand over the item by {date}; after that the payment is refunded to the buyer."
+      },
+      "ship": {
+        "buyer": "The seller must ship by {date}.",
+        "seller": "Ship the item by {date}."
+      },
+      "approve": {
+        "buyer": "Check the item. Unless you report a problem by {date}, the order is approved automatically.",
+        "seller": "Waiting for the buyer’s approval; it is approved automatically on {date}."
+      }
+    },
+    "detail": {
+      "title": "Order details",
+      "disputed": "The reported problem is under review. The payment stays held until a decision is made.",
+      "amounts": "Amount",
+      "shipment": "Shipment",
+      "shipmentCode": "Shipment code",
+      "trackingNumber": "Tracking number",
+      "label": "Open shipping label",
+      "address": "Delivery details",
+      "point": "Pickup point: {code}",
+      "history": "History",
+      "back": "My orders",
+      "progress": "Order steps"
+    },
+    "shipment": {
+      "CREATED": "Shipment code created",
+      "ACCEPTED": "Picked up by courier",
+      "IN_TRANSIT": "In transit",
+      "DELIVERED": "Delivered",
+      "RETURNED": "Returned to sender"
+    },
+    "events": {
+      "created": "Order created",
+      "paid": "Payment received",
+      "paymentExpired": "Payment time expired",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "approved": "Buyer approved",
+      "autoApproved": "Approved automatically",
+      "handedOver": "Handed over in person",
+      "cancelledBySeller": "Cancelled by seller",
+      "cancelledByBuyer": "Cancelled by buyer",
+      "autoRefunded": "Refunded automatically",
+      "issueReported": "Problem reported",
+      "codCollected": "Paid on delivery",
+      "codRefused": "Buyer did not collect",
+      "codCancelledBySeller": "Cancelled by seller",
+      "codCancelledByBuyer": "Cancelled by buyer",
+      "codExpired": "Expired, cancelled"
+    },
+    "dev": {
+      "title": "Test payment",
+      "banner": "TEST ENVIRONMENT: no real money is charged. With a real payment institution this page is the institution’s card form.",
+      "success": "Payment succeeds",
+      "failure": "Card declined",
+      "backToOrder": "Back to order",
+      "status": {
+        "PENDING": "Awaiting payment.",
+        "SUCCEEDED": "Payment received.",
+        "FAILED": "Payment declined. You can retry from the order."
+      }
+    }
   }
 }

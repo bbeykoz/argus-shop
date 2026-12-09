@@ -1,6 +1,7 @@
 import { Alert, Badge, Button } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
+import { SellerAccountButton } from '../../../../components/seller-account-button';
 import {
   BankAccountForm,
   BusinessDocumentForm,
@@ -27,6 +28,11 @@ interface BankAccountView {
   readonly isDefault: boolean;
 }
 
+interface SellerAccountView {
+  readonly status: 'NONE' | 'PENDING' | 'ACTIVE' | 'REJECTED';
+  readonly reason: string | null;
+}
+
 type BusinessView = BusinessValues & {
   readonly status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
   readonly reviewNote: string | null;
@@ -39,11 +45,13 @@ export default async function VerificationPage() {
   const me = await requireUser('/account/verification');
   const t = await getTranslations('web.verification');
   const { config } = await pageContext();
-  const [kyc, banks, business] = await Promise.all([
+  const [kyc, banks, business, seller] = await Promise.all([
     api<KycStatus>('/v1/me/kyc'),
     api<BankAccountView[]>('/v1/me/bank-accounts'),
     api<BusinessView | null>('/v1/me/business'),
+    api<SellerAccountView>('/v1/me/seller-account'),
   ]);
+  const sellerStatus = seller.ok ? seller.data.status : 'NONE';
   const status = kyc.ok ? kyc.data : null;
   const level = status?.level ?? me.kycLevel;
   const identityVerified = status?.identity === 'verified';
@@ -119,6 +127,20 @@ export default async function VerificationPage() {
           </>
         ) : (
           <Alert>{t('bank.needsIdentity')}</Alert>
+        )}
+      </Section>
+
+      <Section title={t('seller.title')} description={t('seller.body')}>
+        <p className="text-sm" data-testid="seller-account-status">
+          {t(`seller.status.${sellerStatus}`)}
+        </p>
+        {seller.ok && seller.data.reason ? (
+          <Alert tone="warning">{seller.data.reason}</Alert>
+        ) : null}
+        {level >= 2 ? (
+          <SellerAccountButton active={sellerStatus === 'ACTIVE'} />
+        ) : (
+          <Alert>{t('seller.needsLevel')}</Alert>
         )}
       </Section>
 

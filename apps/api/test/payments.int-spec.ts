@@ -102,6 +102,8 @@ describe('ödeme ve bildirim', () => {
       status: 'PENDING',
       amount: { amountMinor: 250_000, currency: 'TRY' },
       listingTitle: 'Siyah deri bot',
+      // Web taklit sayfası ödemeden sonra sipariş sayfasına döner.
+      orderId: expect.stringMatching(/^tr_[0-9a-f-]{36}$/),
     });
     await http().get('/v1/dev/payments/dev_tr_bozuk').expect(404);
 

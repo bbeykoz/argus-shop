@@ -28,6 +28,8 @@ export interface ApiOptions {
   readonly body?: unknown;
   /** Oturum tokenını gönder (varsayılan: evet). */
   readonly auth?: boolean;
+  /** Ek başlıklar (ör. `Idempotency-Key`). */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 /** API'ye gidecek bağlam başlıkları: market, dil, istemci IP'si ve tarayıcı. */
@@ -57,7 +59,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
   const useAuth = options.auth ?? true;
 
   const call = async (token: string | undefined) => {
-    const requestHeaders: Record<string, string> = { ...base };
+    const requestHeaders: Record<string, string> = { ...options.headers, ...base };
     if (options.body !== undefined) requestHeaders['Content-Type'] = 'application/json';
     if (useAuth && token) requestHeaders.Authorization = `Bearer ${token}`;
     return fetch(`${env.apiUrl}${path}`, {

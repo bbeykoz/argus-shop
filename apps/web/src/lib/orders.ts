@@ -1,0 +1,224 @@
+import type { Carrier, ParcelSize } from '@argus/config';
+import type { Currency } from '@argus/types';
+
+/** Sipariş görünümleri (API `orderSummary` / `detail`, ADR-0032). Tutarlar alt birimde. */
+
+export type OrderStatus =
+  | 'PENDING_PAYMENT'
+  | 'AWAITING_SHIPMENT'
+  | 'PAID'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'COMPLETED'
+  | 'CANCELLED'
+  | 'REFUND_REQUESTED'
+  | 'DISPUTED'
+  | 'REFUNDED';
+
+export type Fulfillment = 'SHIPPING' | 'PICKUP' | 'CASH_ON_DELIVERY' | 'DIGITAL';
+export type OrderRole = 'buyer' | 'seller';
+export type ShipmentStatus = 'CREATED' | 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED';
+
+/** Kullanıcının yapabileceği işlemler (API `orderActions`). */
+export type OrderAction =
+  | 'pay'
+  | 'ship'
+  | 'handoverCode'
+  | 'handover'
+  | 'approved'
+  | 'cancelledByBuyer'
+  | 'cancelledBySeller'
+  | 'issueReported'
+  | 'codCancelledByBuyer'
+  | 'codCancelledBySeller';
+
+export interface Money {
+  readonly amountMinor: number;
+  readonly currency: Currency;
+}
+
+export interface OrderAmounts {
+  readonly item: Money;
+  readonly shipping: Money;
+  readonly shippingPayer: 'BUYER' | 'SELLER';
+  readonly buyerServiceFee: Money;
+  readonly buyerTotal: Money;
+  readonly sellerCommission: Money;
+  readonly sellerShipping: Money;
+  readonly sellerNet: Money;
+}
+
+export interface OrderSummary {
+  readonly id: string;
+  readonly role: OrderRole;
+  readonly status: OrderStatus;
+  readonly fulfillment: Fulfillment;
+  readonly listing: { readonly id: string; readonly title: string };
+  readonly amounts: OrderAmounts;
+  readonly deadlines: {
+    readonly payment: string | null;
+    readonly ship: string | null;
+    readonly autoRefund: string | null;
+    readonly approve: string | null;
+  };
+  readonly paidAt: string | null;
+  readonly shippedAt: string | null;
+  readonly deliveredAt: string | null;
+  readonly completedAt: string | null;
+  readonly cancelledAt: string | null;
+  readonly createdAt: string;
+  readonly actions: readonly OrderAction[];
+}
+
+export interface DeliveryAddressView {
+  readonly kind: 'ADDRESS' | 'POINT';
+  readonly fullName: string;
+  readonly phone: string;
+  readonly placeId?: string;
+  readonly neighborhood?: string;
+  readonly line?: string;
+  readonly postalCode?: string;
+  readonly carrier?: Carrier;
+  readonly pointCode?: string;
+}
+
+export interface OrderDetail extends OrderSummary {
+  readonly events: readonly {
+    readonly event: string;
+    readonly from: OrderStatus;
+    readonly to: OrderStatus;
+    readonly actor: string;
+    readonly createdAt: string;
+  }[];
+  readonly shipment: {
+    readonly carrier: Carrier;
+    readonly mode: 'PLATFORM' | 'MANUAL';
+    readonly status: ShipmentStatus;
+    readonly trackingNumber: string | null;
+    readonly shipmentCode: string | null;
+    readonly labelUrl: string | null;
+    readonly events: readonly {
+      readonly status: ShipmentStatus;
+      readonly location: string | null;
+      readonly occurredAt: string;
+    }[];
+  } | null;
+  readonly address: DeliveryAddressView | null;
+}
+
+export interface OrderPage {
+  readonly items: readonly OrderSummary[];
+  readonly nextCursor: string | null;
+}
+
+export interface QuoteResult {
+  readonly amounts: OrderAmounts;
+  readonly sellerReady: boolean;
+  readonly pointDelivery: { readonly enabled: boolean; readonly carriers: readonly Carrier[] };
+  readonly postalCode: { readonly pattern: string; readonly required: boolean };
+}
+
+export interface CreatedOrder {
+  readonly order: OrderSummary;
+  readonly checkout: { readonly paymentId: string; readonly redirectUrl: string } | null;
+}
+
+export interface HandoverCode {
+  readonly pin: string;
+  readonly qr: string;
+  readonly attemptsLeft: number;
+}
+
+export interface DevPaymentSession {
+  readonly market: string;
+  readonly status: 'PENDING' | 'SUCCEEDED' | 'FAILED';
+  readonly amount: Money;
+  readonly listingTitle: string;
+  readonly orderId: string;
+  readonly orderStatus: OrderStatus;
+}
+
+export type { ParcelSize };
+
+/** Herkese açık kimlik (`tr_<uuid>`). */
+export const PUBLIC_ID = /^[a-z]{2}_[0-9a-f-]{36}$/;
+
+/** Kapanmış siparişler (listede soluk). */
+export const CLOSED_STATUSES: readonly OrderStatus[] = ['COMPLETED', 'CANCELLED', 'REFUNDED'];
+
+/** Durum rozeti rengi. */
+export function statusTone(status: OrderStatus): 'neutral' | 'trust' | 'accent' | 'primary' {
+  if (status === 'COMPLETED') return 'trust';
+  if (status === 'PENDING_PAYMENT' || status === 'DISPUTED' || status === 'REFUND_REQUESTED') {
+    return 'accent';
+  }
+  if (CLOSED_STATUSES.includes(status)) return 'neutral';
+  return 'primary';
+}
+
+/** İlerleme adımları (teslim şekline göre); kapanmış siparişte ilerleme çubuğu yok. */
+export function orderSteps(fulfillment: Fulfillment): readonly OrderStatus[] {
+  if (fulfillment === 'PICKUP') return ['PENDING_PAYMENT', 'PAID', 'COMPLETED'];
+  if (fulfillment === 'CASH_ON_DELIVERY') return ['AWAITING_SHIPMENT', 'SHIPPED', 'COMPLETED'];
+  return ['PENDING_PAYMENT', 'PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'];
+}
+
+/** Adım dizisinde bulunulan yer; adımlarda olmayan durumda -1. */
+export function stepIndex(fulfillment: Fulfillment, status: OrderStatus): number {
+  return orderSteps(fulfillment).indexOf(status);
+}
+
+const PIN = /^\d{6}$/;
+const QR = /^ARGUS-HO:[a-z]{2}_[0-9a-f-]{36}:\d{6}$/;
+
+/**
+ * Elden teslim kodu girdisi: 6 haneli PIN (boşluk ve tire yok sayılır) veya QR içeriği.
+ * Geçersizse null.
+ */
+export function normalizeHandoverCode(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (QR.test(trimmed)) return trimmed;
+  const digits = trimmed.replace(/[\s-]/g, '');
+  return PIN.test(digits) ? digits : null;
+}
+
+/**
+ * Ödeme kuruluşu yönlendirmesi yalnızca http(s) adrese (API'den gelir; kuruluşun sayfası
+ * başka alan adında olabilir). Başka şema (`javascript:` vb.) reddedilir.
+ */
+export function safeRedirectUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kalan süre (dakika, aşağı yuvarlanmış); geçmişse 0. */
+export function minutesLeft(deadline: string | null, now: Date): number | null {
+  if (!deadline) return null;
+  return Math.max(0, Math.floor((new Date(deadline).getTime() - now.getTime()) / 60_000));
+}
+
+/**
+ * Ödeme sayfasındaki teslim seçenekleri: ilanın teslim şekilleri; kapıda ödeme markette açıksa
+ * kargolu ilanlarda (CLAUDE.md 6.3). Dijital teslim Faz 6'da.
+ */
+export function checkoutFulfillments(
+  delivery: readonly string[],
+  cashOnDelivery: boolean,
+): Fulfillment[] {
+  const result: Fulfillment[] = [];
+  if (delivery.includes('SHIPPING')) result.push('SHIPPING');
+  if (delivery.includes('PICKUP')) result.push('PICKUP');
+  if (cashOnDelivery && delivery.includes('SHIPPING')) result.push('CASH_ON_DELIVERY');
+  return result;
+}
+
+const ATTENTION: readonly OrderAction[] = ['pay', 'ship', 'handover', 'handoverCode', 'approved'];
+
+/** Kullanıcının sırası: ödeme, kargolama, teslim kodu veya onay bekleniyor. */
+export function needsAttention(actions: readonly OrderAction[]): boolean {
+  return actions.some((a) => ATTENTION.includes(a));
+}

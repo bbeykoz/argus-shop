@@ -7,6 +7,7 @@ import { Link, usePathname } from '../i18n/navigation';
 const ITEMS = [
   { href: '/account', key: 'profile' },
   { href: '/account/listings', key: 'listings' },
+  { href: '/account/orders', key: 'orders' },
   { href: '/account/favorites', key: 'favorites' },
   { href: '/account/saved-searches', key: 'savedSearches' },
   { href: '/account/notifications', key: 'notifications' },

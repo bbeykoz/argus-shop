@@ -285,3 +285,116 @@ export async function publishEpin(page: Page, title: string): Promise<string> {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   return page.url();
 }
+
+/** API (geliştirme kargo taklidini ilerletmek için). */
+export const API = process.env.E2E_API ?? 'http://localhost:4000';
+
+/** Geçerli sağlama haneli rastgele T.C. kimlik numarası (kimlik hash'i tekil olmalı). */
+export function randomTckn(): string {
+  const d = [
+    1 + Math.floor(Math.random() * 9),
+    ...Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)),
+  ];
+  const odd = d[0]! + d[2]! + d[4]! + d[6]! + d[8]!;
+  const even = d[1]! + d[3]! + d[5]! + d[7]!;
+  const d10 = (((odd * 7 - even) % 10) + 10) % 10;
+  const d11 = (d.reduce((a, b) => a + b, 0) + d10) % 10;
+  return [...d, d10, d11].join('');
+}
+
+/** Geçerli kontrol haneli rastgele TR IBAN'ı (mod 97). */
+export function randomTrIban(): string {
+  const bban = `00061${'0'}${randomDigits(16)}`;
+  const numeric = `${bban}292700`; // T=29, R=27
+  let rest = 0;
+  for (const char of numeric) rest = (rest * 10 + Number(char)) % 97;
+  const check = String(98 - rest).padStart(2, '0');
+  return `TR${check}${bban}`;
+}
+
+/**
+ * Güvenli ödemeyle satışa hazırlık (KYC 2 + ödeme kuruluşu satıcı hesabı): kimlik, IBAN ve
+ * satıcı hesabı Doğrulama sayfasından. Telefon önceden doğrulanmış olmalı.
+ */
+export async function prepareSeller(page: Page, name: { first: string; last: string }) {
+  const t = messages('tr');
+  await accountNav(page, 'tr', 'verification').click();
+  await page
+    .getByLabel(t('verification.identity.nationalId.TCKN'), { exact: true })
+    .fill(randomTckn());
+  await page.getByLabel(t('verification.identity.firstName'), { exact: true }).fill(name.first);
+  await page.getByLabel(t('verification.identity.lastName'), { exact: true }).fill(name.last);
+  await page.getByLabel(t('verification.identity.birthDate'), { exact: true }).fill('1990-01-15');
+  await page.getByRole('button', { name: t('verification.identity.submit') }).click();
+  await expect(page.getByText(t('verification.identity.verified')).first()).toBeVisible();
+  await page.getByLabel(t('verification.bank.iban'), { exact: true }).fill(randomTrIban());
+  await page
+    .getByLabel(t('verification.bank.holder'), { exact: true })
+    .fill(`${name.first} ${name.last}`);
+  await page.getByRole('button', { name: t('verification.bank.add') }).click();
+  await expect(page.getByTestId('bank-accounts').locator('li')).toHaveCount(1);
+  await page.getByTestId('seller-account-submit').click();
+  await expect(page.getByTestId('seller-account-status')).toHaveText(
+    t('verification.seller.status.ACTIVE'),
+  );
+}
+
+/**
+ * TR moda ilanı (fotoğraflı, İstanbul/Kadıköy, Güvenli Öde açık) yayınlar; ilan sayfasının
+ * adresini döner.
+ */
+export async function publishFashion(
+  page: Page,
+  title: string,
+  delivery: readonly ('SHIPPING' | 'PICKUP')[],
+): Promise<string> {
+  const t = messages('tr');
+  const tListing = messages('tr', 'listing');
+  await page.getByTestId('nav-post-listing').click();
+  await page.getByLabel(t('wizard.category.search'), { exact: true }).fill('kadin moda');
+  await page.getByTestId('category-results').getByRole('button').first().click();
+  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+  await page
+    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+    .fill('Bir kez giyildi, lekesi ve yırtığı yok. Güvenli ödemeyle satıyorum.');
+  await page
+    .getByLabel('Kullanım durumu', { exact: true })
+    .selectOption({ label: 'Az kullanılmış' });
+  await page.getByLabel('Beden', { exact: true }).selectOption({ label: 'M' });
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=photos/);
+  await page
+    .getByTestId('photo-input')
+    .setInputFiles({ name: 'urun.png', mimeType: 'image/png', buffer: blockPng() });
+  await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
+    timeout: 30_000,
+  });
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=price/);
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('1.250,50');
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=location/);
+  await page
+    .getByLabel(t('wizard.location.levels.TR.1'), { exact: true })
+    .selectOption({ label: 'İstanbul' });
+  const district = page.getByLabel(t('wizard.location.levels.TR.2'), { exact: true });
+  await expect(district.locator('option', { hasText: 'Kadıköy' })).toHaveCount(1);
+  await district.selectOption({ label: 'Kadıköy' });
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=delivery/);
+  for (const option of delivery) {
+    await page.getByLabel(tListing(`delivery.${option}`), { exact: true }).check();
+  }
+  await page.getByTestId('safe-payment').check();
+  if (delivery.includes('SHIPPING')) {
+    // "Elinize geçecek": %5 komisyon (1.250,50 → 62,53), kargoyu alıcı öder.
+    await expect(page.getByTestId('earnings')).toContainText('1.187,97');
+  }
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=preview/);
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('published-notice')).toBeVisible();
+  await page.getByTestId('my-listings').getByRole('link', { name: title }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  return page.url();
+}

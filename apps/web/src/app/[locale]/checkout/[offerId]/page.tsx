@@ -1,6 +1,6 @@
 import { formatMoney } from '@argus/i18n';
 import { listingSlugParam } from '@argus/types';
-import { Alert, Avatar, Button, Card } from '@argus/ui';
+import { Alert, Avatar, Button, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -16,9 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Ödeme sayfası iskeleti (Faz 4d): kabul edilen teklifin kilitli tutarı, ilan ve satıcı.
- * Güvenli Öde Faz 5'te; o zamana kadar düğme kapalı ve platform dışı ödeme uyarısı görünür.
- * Komisyon önizlemesi Faz 5'te (oranlar henüz tanımlı değil).
+ * Kabul edilen teklif (Faz 4d): kilitli tutar, ilan ve satıcı. "Güvenli Öde" satın alma
+ * sayfasına teklifle gider (Faz 5f); teslim şekli, adres ve tutar dökümü orada.
  */
 export default async function CheckoutPage({ params }: PageProps<'/[locale]/checkout/[offerId]'>) {
   const { offerId } = await params;
@@ -68,14 +67,23 @@ export default async function CheckoutPage({ params }: PageProps<'/[locale]/chec
         </div>
       </Card>
       {!checkout.listingAvailable ? <Alert tone="danger">{t('checkoutUnavailable')}</Alert> : null}
-      <Button
-        variant="trust"
-        size="lg"
-        disabled={!checkout.safePayEnabled || !checkout.listingAvailable}
-        data-testid="checkout-pay"
-      >
-        {t('checkoutPay')}
-      </Button>
+      {checkout.safePayEnabled && checkout.listingAvailable && checkout.listing ? (
+        <Link
+          href={{
+            pathname: '/buy/[listingId]',
+            params: { listingId: checkout.listing.id },
+            query: { offer: offerId },
+          }}
+          className={buttonVariants({ variant: 'trust', size: 'lg' })}
+          data-testid="checkout-pay"
+        >
+          {t('checkoutPay')}
+        </Link>
+      ) : (
+        <Button variant="trust" size="lg" disabled data-testid="checkout-pay">
+          {t('checkoutPay')}
+        </Button>
+      )}
       {!checkout.safePayEnabled ? <Alert tone="warning">{t('checkoutSoon')}</Alert> : null}
       <p className="text-xs text-muted-foreground">{tPayment('offPlatformWarning')}</p>
       <Link

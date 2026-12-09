@@ -117,7 +117,8 @@
       "privacy": "Gizlilik ve veriler",
       "favorites": "Favoriler",
       "savedSearches": "Kayıtlı aramalar",
-      "notifications": "Bildirim ayarları"
+      "notifications": "Bildirim ayarları",
+      "orders": "Siparişlerim"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -258,6 +259,20 @@
       },
       "statusLabel": "Durum: {status}",
       "needsIdentity": "Kurumsal başvuru için önce kimliğini doğrula."
+    },
+    "seller": {
+      "title": "Güvenli ödemeyle satış",
+      "body": "Güvenli Öde ile satabilmeniz için lisanslı ödeme kuruluşunda satıcı hesabınız açılır. Kazançlarınız bu hesap üzerinden IBAN'ınıza aktarılır.",
+      "status": {
+        "NONE": "Satıcı hesabı açılmadı.",
+        "PENDING": "Satıcı hesabı inceleniyor.",
+        "ACTIVE": "Satıcı hesabı etkin: Güvenli Öde ile satabilirsiniz.",
+        "REJECTED": "Satıcı hesabı reddedildi."
+      },
+      "needsLevel": "Önce kimliğinizi doğrulayın ve bir IBAN ekleyin.",
+      "open": "Satıcı hesabını aç",
+      "update": "Banka bilgisini güncelle",
+      "saved": "Satıcı hesabı güncellendi."
     }
   },
   "privacy": {
@@ -751,5 +766,219 @@
     "checkoutUnavailable": "İlan artık satışta değil.",
     "checkoutSeller": "Satıcı",
     "backToConversation": "Sohbete dön"
+  },
+  "orders": {
+    "checkout": {
+      "title": "Güvenli Öde ile satın al",
+      "fulfillment": "Teslim şekli",
+      "address": "Teslimat bilgileri",
+      "kind": {
+        "ADDRESS": "Adrese teslim",
+        "POINT": "Kargo ofisi veya dolabı"
+      },
+      "fullName": "Ad soyad",
+      "phone": "Cep telefonu",
+      "carrier": "Kargo firması",
+      "pointCode": "Ofis veya dolap kodu",
+      "pointCodeHint": "Kargo firmasının sitesindeki ofis/dolap kodu.",
+      "neighborhood": "Mahalle",
+      "line": "Adres (sokak, bina, daire)",
+      "postalCode": "Posta kodu",
+      "region": "İl",
+      "place": "İlçe",
+      "choose": "Seçin",
+      "pickupHint": "Satıcıyla buluşup ürünü kontrol edin. Ürünü beğenirseniz satıcının gösterdiği kodu okutun; para ancak o zaman satıcıya geçer.",
+      "summary": "Ödeme özeti",
+      "escrowNote": "Ödemeniz lisanslı ödeme kuruluşunda bloke edilir. Siz ürünü onaylayana kadar satıcıya geçmez.",
+      "codNote": "Ürünü kargo ofisinde açıp kontrol edersiniz. Beğenirseniz ödemeyi kuryeye yaparsınız.",
+      "sellerNotReady": "Satıcı henüz güvenli ödemeyle satış yapamıyor.",
+      "pay": "{amount} öde",
+      "placeCod": "Kapıda ödemeli siparişi ver",
+      "unavailable": "Bu ilan şu anda Güvenli Öde ile satın alınamıyor.",
+      "cardNote": "Kart bilgileriniz Argus sunucularından geçmez; ödeme kuruluşunun güvenli sayfasında girilir."
+    },
+    "fulfillment": {
+      "SHIPPING": "Kargo ile",
+      "PICKUP": "Elden teslim",
+      "CASH_ON_DELIVERY": "Kapıda ödeme (kontrol ederek)",
+      "DIGITAL": "Dijital teslim"
+    },
+    "fulfillmentHint": {
+      "SHIPPING": "Satıcı anlaşmalı kargoyla gönderir; teslimden sonra onaylarsınız.",
+      "PICKUP": "Satıcıyla buluşursunuz; para kodu okutunca satıcıya geçer.",
+      "CASH_ON_DELIVERY": "Kargo ofisinde açıp kontrol edersiniz, beğenirseniz ödersiniz.",
+      "DIGITAL": "Ürün anında hesabınıza teslim edilir."
+    },
+    "amounts": {
+      "item": "Ürün",
+      "shipping": "Kargo",
+      "freeShipping": "Ücretsiz (satıcı öder)",
+      "serviceFee": "Hizmet bedeli",
+      "total": "Toplam",
+      "commission": "Komisyon",
+      "net": "Size geçecek"
+    },
+    "carriers": {
+      "yurtici": "Yurtiçi Kargo",
+      "aras": "Aras Kargo",
+      "mng": "MNG Kargo",
+      "ptt": "PTT Kargo",
+      "surat": "Sürat Kargo",
+      "econt": "Econt",
+      "speedy": "Speedy",
+      "boxnow": "BOX NOW"
+    },
+    "actions": {
+      "pay": "Ödemeye devam et",
+      "approve": "Ürünü aldım, onayla",
+      "cancel": "Siparişi iptal et",
+      "report": "Sorun bildir"
+    },
+    "confirm": {
+      "approve": "Onaylayınca ödeme satıcıya aktarılır. Bu işlem geri alınamaz.",
+      "cancel": "Sipariş iptal edilecek. Ödeme yapıldıysa tamamı iade edilir.",
+      "report": "Onay süresi durur ve destek ekibi inceler. Kanıtları saklayın.",
+      "yes": "Evet, devam et",
+      "no": "Vazgeç"
+    },
+    "ship": {
+      "title": "Kargoya ver",
+      "mode": {
+        "PLATFORM": "Anlaşmalı gönderi kodu",
+        "MANUAL": "Kendi gönderim (takip numarası)"
+      },
+      "modeHint": {
+        "PLATFORM": "Kodu kargo şubesine söyleyin; kargo ücreti siparişten ödenir.",
+        "MANUAL": "Kargoyu kendiniz gönderdiyseniz takip numarasını girin."
+      },
+      "codPlatformOnly": "Kapıda ödemede gönderi kodu platformdan alınır; kurye tahsil edeceği tutarı bu kodla bilir.",
+      "trackingNumber": "Takip numarası",
+      "submitPlatform": "Gönderi kodu oluştur",
+      "submitManual": "Takip numarasını kaydet"
+    },
+    "handover": {
+      "sellerTitle": "Teslim kodu",
+      "sellerHint": "Buluşmada alıcı bu kodu okutur veya girer. Kodu ürünü teslim etmeden paylaşmayın.",
+      "qrLabel": "Teslim QR kodu",
+      "attemptsLeft": "{count, plural, =0 {Deneme hakkı kalmadı; yeni kod üretin.} other {Alıcının # deneme hakkı var.}}",
+      "rotate": "Yeni kod üret",
+      "buyerTitle": "Teslim aldım",
+      "buyerHint": "Ürünü kontrol edin. Beğendiyseniz satıcının QR kodunu okutun veya 6 haneli kodu girin; ödeme satıcıya geçer.",
+      "scan": "QR kodu kamerayla okut",
+      "stopScan": "Kamerayı kapat",
+      "cameraError": "Kamera açılamadı. Kodu elle girin.",
+      "pinLabel": "6 haneli kod",
+      "submit": "Teslimi onayla",
+      "invalidCode": "6 haneli kodu veya QR içeriğini girin."
+    },
+    "list": {
+      "title": "Siparişlerim",
+      "description": "Güvenli Öde ile aldığınız ve sattığınız ürünler.",
+      "tabs": "Sipariş türü",
+      "role": {
+        "buyer": "Aldıklarım",
+        "seller": "Sattıklarım"
+      },
+      "empty": {
+        "buyer": "Henüz satın aldığınız bir ürün yok.",
+        "seller": "Henüz bir satışınız yok."
+      },
+      "actionNeeded": "Sıra sizde",
+      "more": "Daha fazla"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Ödeme bekleniyor",
+      "AWAITING_SHIPMENT": "Kargolanması bekleniyor",
+      "PAID": "Ödendi, bloke",
+      "SHIPPED": "Kargoda",
+      "DELIVERED": "Teslim edildi, onay bekleniyor",
+      "COMPLETED": "Tamamlandı",
+      "CANCELLED": "İptal edildi",
+      "REFUND_REQUESTED": "İade talebi",
+      "DISPUTED": "İnceleniyor",
+      "REFUNDED": "İade edildi"
+    },
+    "step": {
+      "PENDING_PAYMENT": "Ödeme",
+      "AWAITING_SHIPMENT": "Sipariş",
+      "PAID": "Ödendi",
+      "SHIPPED": "Kargoda",
+      "DELIVERED": "Teslim",
+      "COMPLETED": "Tamam",
+      "CANCELLED": "İptal",
+      "REFUND_REQUESTED": "İade",
+      "DISPUTED": "İnceleme",
+      "REFUNDED": "İade edildi"
+    },
+    "deadline": {
+      "payment": {
+        "buyer": "Ödemeyi {date} tarihine kadar tamamlayın; sonra sipariş düşer.",
+        "seller": "Alıcının ödemesi bekleniyor (son: {date})."
+      },
+      "pickup": {
+        "buyer": "{date} tarihine kadar teslim almazsanız ödemeniz otomatik iade edilir.",
+        "seller": "Ürünü {date} tarihine kadar teslim edin; sonra ödeme alıcıya iade edilir."
+      },
+      "ship": {
+        "buyer": "Satıcının {date} tarihine kadar kargolaması gerekiyor.",
+        "seller": "Ürünü {date} tarihine kadar kargoya verin."
+      },
+      "approve": {
+        "buyer": "Ürünü kontrol edin. {date} tarihine kadar sorun bildirmezseniz sipariş otomatik onaylanır.",
+        "seller": "Alıcının onayı bekleniyor; {date} tarihinde otomatik onaylanır."
+      }
+    },
+    "detail": {
+      "title": "Sipariş ayrıntısı",
+      "disputed": "Bildirilen sorun inceleniyor. Ödeme karar verilene kadar blokede kalır.",
+      "amounts": "Tutar",
+      "shipment": "Kargo",
+      "shipmentCode": "Gönderi kodu",
+      "trackingNumber": "Takip numarası",
+      "label": "Gönderi etiketini aç",
+      "address": "Teslimat bilgileri",
+      "point": "Teslim noktası: {code}",
+      "history": "Geçmiş",
+      "back": "Siparişlerim",
+      "progress": "Sipariş adımları"
+    },
+    "shipment": {
+      "CREATED": "Gönderi kodu oluşturuldu",
+      "ACCEPTED": "Kargo teslim aldı",
+      "IN_TRANSIT": "Yolda",
+      "DELIVERED": "Teslim edildi",
+      "RETURNED": "Göndericiye döndü"
+    },
+    "events": {
+      "created": "Sipariş oluşturuldu",
+      "paid": "Ödeme alındı",
+      "paymentExpired": "Ödeme süresi doldu",
+      "shipped": "Kargoya verildi",
+      "delivered": "Teslim edildi",
+      "approved": "Alıcı onayladı",
+      "autoApproved": "Otomatik onaylandı",
+      "handedOver": "Elden teslim edildi",
+      "cancelledBySeller": "Satıcı iptal etti",
+      "cancelledByBuyer": "Alıcı iptal etti",
+      "autoRefunded": "Otomatik iade edildi",
+      "issueReported": "Sorun bildirildi",
+      "codCollected": "Kapıda ödendi",
+      "codRefused": "Alıcı teslim almadı",
+      "codCancelledBySeller": "Satıcı iptal etti",
+      "codCancelledByBuyer": "Alıcı iptal etti",
+      "codExpired": "Süre doldu, iptal edildi"
+    },
+    "dev": {
+      "title": "Test ödemesi",
+      "banner": "TEST ORTAMI: Gerçek para çekilmez. Gerçek ödeme kuruluşunda bu sayfa kuruluşun kart formudur.",
+      "success": "Ödeme başarılı",
+      "failure": "Kart reddedildi",
+      "backToOrder": "Siparişe dön",
+      "status": {
+        "PENDING": "Ödeme bekleniyor.",
+        "SUCCEEDED": "Ödeme alındı.",
+        "FAILED": "Ödeme reddedildi. Siparişten yeniden deneyebilirsiniz."
+      }
+    }
   }
 }

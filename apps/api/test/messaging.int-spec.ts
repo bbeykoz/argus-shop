@@ -163,7 +163,7 @@ describe('teklif', () => {
     expect(checkout.body).toMatchObject({
       offer: { status: 'ACCEPTED', amount: { amountMinor: 230_000, currency: 'TRY' } },
       listing: { id: listingId },
-      safePayEnabled: false,
+      safePayEnabled: true,
     });
     await call('get', seller, `/v1/offers/${counter.body.id}/checkout`).expect(404);
   });

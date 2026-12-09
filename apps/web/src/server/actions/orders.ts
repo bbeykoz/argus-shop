@@ -1,0 +1,192 @@
+'use server';
+
+import type { Locale } from '@argus/types';
+import { redirect } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
+import type { FormState } from '@argus/bff';
+import { getPathname } from '../../i18n/navigation';
+import { isUuid } from '../../lib/listing-api';
+import {
+  normalizeHandoverCode,
+  PUBLIC_ID,
+  safeRedirectUrl,
+  type CreatedOrder,
+  type Fulfillment,
+  type QuoteResult,
+} from '../../lib/orders';
+import { api } from '../api';
+import { failure, refreshPages, success } from '../form';
+import { loadDevPayment } from '../orders';
+
+/** Sipariş işlemleri (Faz 5f, ADR-0032/0033). API hataları isteğin dilinde döner. */
+
+const KEY = /^[A-Za-z0-9_-]{8,120}$/;
+const FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY'];
+const ADDRESS_FIELDS = [
+  'kind',
+  'fullName',
+  'phone',
+  'placeId',
+  'neighborhood',
+  'line',
+  'postalCode',
+  'carrier',
+  'pointCode',
+] as const;
+
+async function invalid<T>(): Promise<FormState<T>> {
+  const t = await getTranslations('common');
+  return { status: 'error', message: t('errors.notFound') };
+}
+
+async function orderPath(id: string): Promise<string> {
+  const locale = (await getLocale()) as Locale;
+  return getPathname({ href: { pathname: '/account/orders/[id]', params: { id } }, locale });
+}
+
+const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
+const fulfillmentOf = (value: string): Fulfillment | null =>
+  (FULFILLMENTS as readonly string[]).includes(value) ? (value as Fulfillment) : null;
+
+/** Tutar dökümü: ödeme sayfasındaki tutar API'nin hesabıdır (istemcide hesaplanmaz). */
+export async function quoteOrderAction(
+  listingId: string,
+  offerId: string | undefined,
+  fulfillment: Fulfillment,
+): Promise<FormState<QuoteResult>> {
+  if (!isUuid(listingId) || (offerId !== undefined && !PUBLIC_ID.test(offerId))) return invalid();
+  const result = await api<QuoteResult>('/v1/orders/quote', {
+    method: 'POST',
+    body: { listingId, fulfillment, ...(offerId ? { offerId } : {}) },
+  });
+  return result.ok ? success(undefined, result.data) : failure(result.error);
+}
+
+/**
+ * Siparişi açar ve ödeme kuruluşunun sayfasına yönlendirir (kapıda ödemede sipariş sayfasına).
+ * `Idempotency-Key` sayfa açılırken üretilir: çift tıklama veya yeniden gönderim tek sipariş.
+ */
+export async function createOrderAction(
+  listingId: string,
+  offerId: string | undefined,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (!isUuid(listingId) || (offerId !== undefined && !PUBLIC_ID.test(offerId))) return invalid();
+  const key = text(form, 'idempotencyKey');
+  const fulfillment = fulfillmentOf(text(form, 'fulfillment'));
+  if (!KEY.test(key) || !fulfillment) return invalid();
+  const values = Object.fromEntries(
+    ADDRESS_FIELDS.map((f) => [`address.${f}`, text(form, `address.${f}`)]),
+  );
+  values.fulfillment = fulfillment;
+  let address: Record<string, string> | undefined;
+  if (fulfillment !== 'PICKUP') {
+    const kind = values['address.kind'] === 'POINT' ? 'POINT' : 'ADDRESS';
+    const fields =
+      kind === 'POINT'
+        ? (['fullName', 'phone', 'carrier', 'pointCode'] as const)
+        : (['fullName', 'phone', 'placeId', 'neighborhood', 'line', 'postalCode'] as const);
+    address = { kind };
+    for (const field of fields) {
+      const value = values[`address.${field}`];
+      if (value) address[field] = value;
+    }
+  }
+  const result = await api<CreatedOrder>('/v1/orders', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': key },
+    body: {
+      listingId,
+      fulfillment,
+      ...(offerId ? { offerId } : {}),
+      ...(address ? { address } : {}),
+    },
+  });
+  if (!result.ok) return failure(result.error, values);
+  refreshPages();
+  const target = result.data.checkout ? safeRedirectUrl(result.data.checkout.redirectUrl) : null;
+  redirect(target ?? (await orderPath(result.data.order.id)));
+}
+
+/** Ödenmemiş siparişin ödeme sayfasını yeniden açar. */
+export async function payOrderAction(id: string): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const result = await api<{ redirectUrl: string }>(`/v1/orders/${id}/pay`, { method: 'POST' });
+  if (!result.ok) return failure(result.error);
+  const target = safeRedirectUrl(result.data.redirectUrl);
+  if (!target) return invalid();
+  redirect(target);
+}
+
+/** Onay, iptal, sorun bildirimi. */
+export async function orderActAction(
+  id: string,
+  action: 'approve' | 'cancel' | 'report',
+): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const result = await api(`/v1/orders/${id}/${action}`, { method: 'POST' });
+  if (!result.ok) return failure(result.error);
+  refreshPages();
+  return success();
+}
+
+/** Satıcı kargolar: platform gönderi kodu veya elle takip numarası. */
+export async function shipOrderAction(
+  id: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const mode = text(form, 'mode') === 'MANUAL' ? 'MANUAL' : 'PLATFORM';
+  const carrier = text(form, 'carrier');
+  const trackingNumber = text(form, 'trackingNumber');
+  const result = await api(`/v1/orders/${id}/shipment`, {
+    method: 'POST',
+    body: mode === 'MANUAL' ? { mode, carrier, trackingNumber } : { mode, carrier },
+  });
+  if (!result.ok) return failure(result.error, { mode, carrier, trackingNumber });
+  refreshPages();
+  return success();
+}
+
+/** Satıcı yeni elden teslim kodu üretir (eski kod geçersiz, denemeler sıfırlanır). */
+export async function rotateHandoverAction(id: string): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const result = await api(`/v1/orders/${id}/handover-code/rotate`, { method: 'POST' });
+  if (!result.ok) return failure(result.error);
+  refreshPages();
+  return success();
+}
+
+/** Alıcı satıcının kodunu girer veya QR'ı okutur: teslim tamamlanır. */
+export async function handoverAction(id: string, _: FormState, form: FormData): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const raw = text(form, 'code');
+  const code = normalizeHandoverCode(raw);
+  if (!code) {
+    const t = await getTranslations('web.orders');
+    return { status: 'error', fields: { code: t('handover.invalidCode') }, values: { code: raw } };
+  }
+  const result = await api(`/v1/orders/${id}/handover`, { method: 'POST', body: { code } });
+  if (!result.ok) return failure(result.error, { code: raw });
+  refreshPages();
+  return success();
+}
+
+/** Geliştirme ödeme sayfası: sonuç imzalı bildirim olarak işlenir, sipariş sayfasına dönülür. */
+export async function completeDevPaymentAction(
+  session: string,
+  outcome: 'success' | 'failure',
+): Promise<FormState> {
+  const current = await loadDevPayment(session);
+  if (!current) return invalid();
+  const result = await api(`/v1/dev/payments/${session}/complete`, {
+    method: 'POST',
+    auth: false,
+    body: { outcome },
+  });
+  if (!result.ok) return failure(result.error);
+  refreshPages();
+  redirect(await orderPath(current.orderId));
+}

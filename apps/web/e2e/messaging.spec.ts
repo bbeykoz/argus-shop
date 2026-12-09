@@ -78,6 +78,8 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
   await buyer.getByTestId('offer-checkout').first().click();
   await expect(buyer.getByTestId('checkout')).toBeVisible();
   await expect(buyer.getByTestId('checkout-amount')).toHaveText(/10,00\s€/);
-  await expect(buyer.getByTestId('checkout-pay')).toBeDisabled();
+  // Güvenli Öde satın alma sayfasına gider; dijital teslim Faz 6'da (şimdilik satın alınamaz).
+  await buyer.getByTestId('checkout-pay').click();
+  await expect(buyer.getByTestId('buy-unavailable')).toBeVisible();
   await buyerContext.close();
 });

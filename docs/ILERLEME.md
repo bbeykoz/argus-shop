@@ -35,7 +35,8 @@ Proje sahibinin kararları (09.12.2026):
 | 5c   | Sipariş akışı: Hemen Al / teklif, rezerve, kargo adapter'ı, takip, onay, zamanlayıcılar    | Tamam |
 | 5d   | Elden teslim QR/PIN; BG kapıda ödeme (Econt/Speedy, `COD_COURIER`)                         | Tamam |
 | 5e   | Satıcı cüzdanı, para çekme, "elinize geçecek tutar", günlük mutabakat                      | Tamam |
-| 5f   | Web: ödeme sayfası, siparişlerim, cüzdan; bildirimler; E2E kabul; kapanış                  |       |
+| 5f   | Web: satın alma ve ödeme sayfası, siparişlerim, elden teslim QR, satıcı hesabı, E2E        | Tamam |
+| 5g   | Web: cüzdan ve para çekme; sipariş bildirimleri, kargolama uyarısı; Faz 5 kapanışı         |       |
 
 ### 5a — yapılanlar (ADR-0030)
 
@@ -66,6 +67,49 @@ Proje sahibinin kararları (09.12.2026):
 - İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
 - `IdempotencyKey` temizliği 5c'de.
 - ~~`Listing.shippingPayer` ilan formunda henüz yok~~ (5e'de eklendi).
+
+### 5f — yapılanlar (ADR-0035)
+
+Proje sahibinin kararları (09.12.2026): güvenli ödeme TR ve BG'de açık; elden teslimde kamerayla
+QR, desteklenmezse PIN; sipariş bildirimlerinde uygulama içi ve e-posta kilitli (5g); 5f ve 5g
+ayrı adımlar.
+
+- Satın alma sayfası `/satin-al/[ilan]` (teklifle `?offer=`). Teslim şekli, adres (il/ilçe,
+  област/град) veya BG ofis/dolap kodu. Tutar dökümü API'den, istemcide hesap yok.
+  `Idempotency-Key` sayfa çizilirken üretilir. Ödeme kuruluşuna yönlendirme yalnızca http(s).
+- Geliştirme ödeme sayfası `/dev-payment/[oturum]`: "TEST" bandı, başarılı/ret düğmeleri, kart
+  alanı yok; sonuç imzalı bildirimle işlenir, sipariş sayfasına dönülür.
+- Siparişlerim (aldıklarım / sattıklarım, "Sıra sizde") ve sipariş ayrıntısı: ilerleme, süre,
+  işlemler, tutar dökümü, kargo ve takip, teslim adresi, geçmiş. İşlemler API'nin `actions`
+  listesinden.
+- Kargoya verme formu: platform gönderi kodu veya elle takip numarası (kapıda ödemede yalnızca
+  platform kodu).
+- Elden teslim: satıcıda sunucuda üretilen QR (`qrcode`, data URL), PIN, kalan deneme ve yeni
+  kod; alıcıda kamera (`BarcodeDetector`) ve PIN.
+- Doğrulama sayfasında "Güvenli ödemeyle satış" bölümü: satıcı hesabını açma ve güncelleme.
+- `payments.enabled: true` (TR, BG). Yeni yollar `buy`, `devPayment`; hesap menüsünde
+  "Siparişlerim". Yeni metinler `web.orders` ve `web.verification.seller` üç dilde.
+- E2E `orders.spec.ts`: kargolu akış ve elden teslim. Teklif → ödeme E2E'si yeni sayfaya
+  güncellendi.
+
+### 5f — doğrulama (09.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil. API birim 727, web birim 72 (yeni
+  `lib/orders`).
+- API entegrasyon 112/112 (geliştirme ödeme oturumu sipariş kimliğini döner).
+- E2E 19/19 (`docker compose up --build`): TR kargolu akış (satıcı kimlik + IBAN + satıcı
+  hesabı, ilan formunda "Elinize geçecek" 1.187,97 ₺, Hemen Al, tutar 1.370,40 ₺, test ödemesi,
+  ilan rezerve, kargo kodu, imzalı takip bildirimi, alıcı onayı); TR elden teslim (QR + PIN,
+  yanlış kod reddi, boşluklu PIN kabulü).
+
+### 5f — teknik borç
+
+- Sipariş bildirimleri, kargolama uyarısı, cüzdan sayfası, Faz 5 kapanışı (5g).
+- BG ofis/dolap seçici (harita) Faz 9; kayıtlı adres defteri yok.
+- `BarcodeDetector` Firefox'ta yok (yalnızca PIN).
+- Web `payments.enabled` market ayarını okuyor; API'deki `PAYMENTS_ENABLED_*` geçersiz kılması
+  web'e yansımıyor (düğme görünür, API reddeder). Teklif ödeme görünümü de market ayarını
+  okuyor.
 
 ### 5e — yapılanlar (ADR-0034)
 

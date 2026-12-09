@@ -1,4 +1,4 @@
-import { isMarket, type Market } from '@argus/types';
+import { encodeId, isMarket, type Market } from '@argus/types';
 import {
   Body,
   Controller,
@@ -91,6 +91,7 @@ export class DevPaymentsController {
       status: payment.status,
       amount: { amountMinor: Number(payment.amountMinor), currency: payment.currency },
       listingTitle: order.listingTitle,
+      orderId: encodeId(market, order.id),
       orderStatus: order.status,
     };
   }

@@ -1,0 +1,63 @@
+import { cache } from 'react';
+import type { PlaceView } from '../lib/listing-api';
+import {
+  PUBLIC_ID,
+  type Fulfillment,
+  type QuoteResult,
+  type DevPaymentSession,
+  type HandoverCode,
+  type OrderDetail,
+  type OrderPage,
+  type OrderRole,
+} from '../lib/orders';
+import { api, type ApiResult } from './api';
+
+/** Sipariş okumaları (Faz 5f). Kimlikler marketi taşır (`tr_<uuid>`). */
+
+const UUID = /^[0-9a-f-]{36}$/;
+
+export async function loadOrders(role: OrderRole, cursor?: string): Promise<OrderPage> {
+  const params = new URLSearchParams({ role });
+  if (cursor && UUID.test(cursor)) params.set('cursor', cursor);
+  const result = await api<OrderPage>(`/v1/orders?${params.toString()}`);
+  return result.ok ? result.data : { items: [], nextCursor: null };
+}
+
+export const loadOrder = cache(async (id: string): Promise<OrderDetail | null> => {
+  if (!PUBLIC_ID.test(id)) return null;
+  const result = await api<OrderDetail>(`/v1/orders/${id}`);
+  return result.ok ? result.data : null;
+});
+
+/** Satıcının elden teslim kodu; yalnızca kod gösterilebilir durumdaysa. */
+export async function loadHandoverCode(id: string): Promise<HandoverCode | null> {
+  if (!PUBLIC_ID.test(id)) return null;
+  const result = await api<HandoverCode>(`/v1/orders/${id}/handover-code`);
+  return result.ok ? result.data : null;
+}
+
+/** Teslim adresindeki yerin üst yerleriyle adı (il › ilçe). */
+export async function loadPlaceChain(id: string | undefined): Promise<readonly PlaceView[]> {
+  if (!id || !UUID.test(id)) return [];
+  const result = await api<PlaceView[]>(`/v1/places/${id}/chain`, { auth: false });
+  return result.ok ? result.data : [];
+}
+
+/** Geliştirme ödeme oturumu; gerçek kuruluşta API 404 döner. */
+export async function loadDevPayment(session: string): Promise<DevPaymentSession | null> {
+  if (!/^[A-Za-z0-9_-]{8,120}$/.test(session)) return null;
+  const result = await api<DevPaymentSession>(`/v1/dev/payments/${session}`, { auth: false });
+  return result.ok ? result.data : null;
+}
+
+/** Ödeme sayfasının ilk tutar dökümü (hata da gösterilir: ör. satıcı hazır değil). */
+export async function loadQuote(
+  listingId: string,
+  offerId: string | undefined,
+  fulfillment: Fulfillment,
+): Promise<ApiResult<QuoteResult>> {
+  return api<QuoteResult>('/v1/orders/quote', {
+    method: 'POST',
+    body: { listingId, fulfillment, ...(offerId ? { offerId } : {}) },
+  });
+}
