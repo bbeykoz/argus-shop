@@ -188,6 +188,7 @@ function setup(
         updateMany: vi.fn(),
       },
       offer: { deleteMany: vi.fn() },
+      orderMessage: { updateMany: vi.fn() },
       messageReport: { deleteMany: vi.fn(), updateMany: vi.fn() },
       messagingStrike: { deleteMany: vi.fn() },
       userBlock: { deleteMany: vi.fn() },
@@ -367,6 +368,11 @@ describe('PrivacyJobs.anonymize', () => {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.userBlock.deleteMany).toHaveBeenCalledWith({ where: { blockerId: USER_ID } });
+    // Aracılı sipariş sohbetindeki iletiler içeriksizleşir (Faz 6e).
+    expect(db.orderMessage.updateMany).toHaveBeenCalledWith({
+      where: { authorMarket: 'BG', authorId: USER_ID, redactedAt: null },
+      data: { body: null, warnings: [], redactedAt: expect.any(Date) },
+    });
     expect(db.conversation.findMany).toHaveBeenCalledWith({
       where: { sellerId: USER_ID },
       select: { id: true },

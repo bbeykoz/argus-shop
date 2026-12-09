@@ -10,6 +10,7 @@ import { orderSummary } from '../orders/order-view.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { DigitalCrypto } from './digital-crypto.service.js';
+import { OrderChatService, type ChatViewer } from './order-chat.service.js';
 
 /**
  * Alıcıya gösterilen güvenlik kontrol listesi (metinleri `digital.accountChecklist.*`). Alıcı
@@ -52,6 +53,7 @@ export class AccountTransferService {
     private readonly transitions: OrderTransitions,
     private readonly crypto: DigitalCrypto,
     private readonly notifier: OrderNotifier,
+    private readonly chat: OrderChatService,
   ) {}
 
   async deliver(
@@ -69,6 +71,7 @@ export class AccountTransferService {
       `account:${order.id}`,
       JSON.stringify(credentials),
     );
+    if (order.mediated) return this.submit(auth, order, accountEnc, meta, now);
     const { order: updated } = await this.transitions.apply(market, order.id, 'accountDelivered', {
       actor: 'SELLER',
       actorId: auth.userId,
@@ -77,6 +80,50 @@ export class AccountTransferService {
       data: { accountEnc },
     });
     return orderSummary(market, updated, 'seller', now);
+  }
+
+  /**
+   * Aracılı devir (Faz 6e, ADR-0041): bilgiler destek görevlisinin doğrulamasına gider, sipariş
+   * PAID kalır. Doğrulanana kadar satıcı bilgileri düzeltebilir (sohbette görevlinin isteğiyle).
+   */
+  private async submit(
+    auth: AuthUser,
+    order: Order,
+    accountEnc: string,
+    meta: RequestMeta,
+    now: Date,
+  ) {
+    const market = auth.market;
+    if (!order.accountSubmittedAt) {
+      const { order: updated } = await this.transitions.apply(
+        market,
+        order.id,
+        'accountSubmitted',
+        { actor: 'SELLER', actorId: auth.userId, meta, now, data: { accountEnc } },
+      );
+      await this.chat.announce(market, updated, 'accountSubmitted');
+      return orderSummary(market, updated, 'seller', now);
+    }
+    const db = this.databases.db(market);
+    const { count } = await db.order.updateMany({
+      where: { id: order.id, status: 'PAID', mediationVerifiedAt: null },
+      data: { accountEnc },
+    });
+    if (count === 0) throw fail('payment.errors.invalidTransition');
+    const updated = await db.order.findUniqueOrThrow({ where: { id: order.id } });
+    await this.chat.announce(market, updated, 'accountUpdated');
+    return orderSummary(market, updated, 'seller', now);
+  }
+
+  /** Aracılı siparişin üçlü sohbeti: alıcı veya satıcı okur. */
+  async messages(auth: AuthUser, publicId: string, before?: string) {
+    const { order, viewer } = await this.chatParty(auth, publicId);
+    return this.chat.list(auth.market, order, viewer, before);
+  }
+
+  async send(auth: AuthUser, publicId: string, text: string) {
+    const { order, viewer } = await this.chatParty(auth, publicId);
+    return this.chat.post(auth.market, order, viewer, text);
   }
 
   /** Hesap bilgileri alıcıya; her gösterim zaman, IP ve cihazla kaydedilir. */
@@ -161,6 +208,17 @@ export class AccountTransferService {
     const updated = await db.order.findUniqueOrThrow({ where: { id: order.id } });
     if (held) await this.notifier.recoveryReported(market, updated);
     return { payoutHeldAt: (updated.payoutHeldAt ?? now).toISOString() };
+  }
+
+  private async chatParty(auth: AuthUser, publicId: string) {
+    const { order, role } = await this.orders.locate(auth, publicId);
+    if (order.digitalDelivery !== 'ACCOUNT') throw fail('digital.errors.notAccount');
+    const viewer: ChatViewer = {
+      side: role === 'buyer' ? 'BUYER' : 'SELLER',
+      market: auth.market,
+      userId: auth.userId,
+    };
+    return { order, viewer };
   }
 
   /** Hesap devri siparişinin tarafı; değilse "bulunamadı" veya hata. */

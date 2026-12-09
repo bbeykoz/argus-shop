@@ -15,6 +15,7 @@ import {
   EXPORT_NOTIFICATIONS,
   exportConversations,
   redactBuyerMessages,
+  redactOrderMessages,
 } from './messaging-privacy.js';
 
 const DAY_MS = 86_400_000;
@@ -293,6 +294,7 @@ export class PrivacyJobs {
     // Alıcı tarafındaki iletiler her markette ayrı işlemle içeriksizleşir; tekrar çalıştırılabilir.
     // Fotoğraflar hemen silinir: kayıttaki anahtar kalktı, sonradan bulunamazlar.
     await this.deleteFiles(await redactBuyerMessages(this.databases, market, userId, now));
+    await redactOrderMessages(this.databases, market, userId, now);
     const messageFiles: string[] = [];
     const files = [
       user.profile?.avatarKey,

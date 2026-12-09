@@ -7,6 +7,7 @@
     "moderation": "Review",
     "reports": "Listing reports",
     "messageReports": "Message reports",
+    "mediation": "Mediated transfers",
     "rules": "Rules",
     "logout": "Sign out",
     "skip": "Skip to content"
@@ -17,7 +18,8 @@
   "roles": {
     "MODERATOR": "Moderator",
     "CATALOG_ADMIN": "Catalog admin",
-    "ADMIN": "Administrator"
+    "ADMIN": "Administrator",
+    "SUPPORT": "Support agent"
   },
   "login": {
     "title": "Staff sign-in",
@@ -350,6 +352,75 @@
       "clean": "No matches.",
       "contacts": "Contact details found: {kinds}",
       "matches": "Matching rules"
+    }
+  },
+  "mediation": {
+    "title": "Mediated account transfers",
+    "body": "Mediated game account orders: take an order, run the transfer in the chat with the buyer and seller, and verify the account.",
+    "views": {
+      "label": "Queue",
+      "open": "Waiting",
+      "mine": "Taken by me"
+    },
+    "empty": {
+      "open": "No orders are waiting to be taken.",
+      "mine": "You have no ongoing orders."
+    },
+    "submitted": "Details sent",
+    "waitingSeller": "Waiting for seller",
+    "paidAt": "Paid {at}",
+    "refundAt": "Refund {at}",
+    "back": "Mediated transfers",
+    "auditNotice": "Your actions on this order and every view of the account details are written to the audit log.",
+    "chat": {
+      "title": "Order chat",
+      "empty": "No messages in the chat.",
+      "system": "System",
+      "label": "Your message",
+      "hint": "The buyer and seller see it and both get a notification. Do not write account details in the chat.",
+      "send": "Send",
+      "claimFirst": "Take the order to write.",
+      "closed": "The order is closed; the chat is read-only."
+    },
+    "status": "Status",
+    "amount": "Buyer paid",
+    "commission": "Commission",
+    "paid": "Payment",
+    "deadline": "Verification deadline (automatic refund after)",
+    "owner": "Taken by",
+    "ownerMe": "You",
+    "ownerOther": "Another agent",
+    "ownerNone": "Nobody",
+    "decision": "Actions",
+    "claim": "Take",
+    "claimHint": "The order is assigned to you and you join the chat.",
+    "verify": "Verify account",
+    "verifyHint": "The details become available to the buyer, the order becomes delivered and the approval period starts.",
+    "release": "Release",
+    "releaseHint": "The order returns to the queue so another agent can take it.",
+    "account": {
+      "submitted": "Account details",
+      "show": "Show account details",
+      "again": "Read again",
+      "notice": "Every view is logged. Do not copy or store the details elsewhere.",
+      "fields": {
+        "login": "Username",
+        "password": "Password",
+        "email": "Linked email",
+        "emailPassword": "Email password",
+        "notes": "Notes"
+      }
+    },
+    "reject": {
+      "reason": "Reason for rejection",
+      "hint": "Written to the chat and visible to both parties. The buyer is refunded.",
+      "submit": "Reject and refund"
+    },
+    "done": {
+      "claimed": "The order is assigned to you.",
+      "released": "The order was released.",
+      "verified": "Account verified; the details are available to the buyer.",
+      "rejected": "Order rejected; the refund has started."
     }
   }
 }

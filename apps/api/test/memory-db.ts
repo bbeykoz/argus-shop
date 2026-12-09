@@ -257,6 +257,11 @@ const SPECS: Record<string, TableSpec> = {
       payoutReleaseAt: null,
       payoutReleasedAt: null,
       payoutHeldAt: null,
+      accountSubmittedAt: null,
+      mediationVerifiedAt: null,
+      supportId: null,
+      supportMarket: null,
+      supportClaimedAt: null,
       version: 0,
       shipDeadline: null,
       autoRefundAt: null,
@@ -381,6 +386,20 @@ const SPECS: Record<string, TableSpec> = {
   digitalCodeUpload: {
     uniques: [['id']],
     defaults: () => ({ id: orderedId(), createdAt: now() }),
+  },
+  orderMessage: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: orderedId(),
+      side: null,
+      authorId: null,
+      authorMarket: null,
+      body: null,
+      systemCode: null,
+      warnings: [],
+      redactedAt: null,
+      createdAt: now(),
+    }),
   },
   digitalCodeView: {
     uniques: [['id']],
@@ -806,6 +825,7 @@ export class MemoryDb {
   readonly digitalCode: Table;
   readonly digitalCodeUpload: Table;
   readonly digitalCodeView: Table;
+  readonly orderMessage: Table;
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
@@ -858,6 +878,7 @@ export class MemoryDb {
     this.digitalCode = table('digitalCode');
     this.digitalCodeUpload = table('digitalCodeUpload');
     this.digitalCodeView = table('digitalCodeView');
+    this.orderMessage = table('orderMessage');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -905,6 +926,7 @@ export class MemoryDb {
       this.digitalCode,
       this.digitalCodeUpload,
       this.digitalCodeView,
+      this.orderMessage,
     ];
   }
 

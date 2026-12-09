@@ -29,6 +29,10 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   shipped: { type: 'orderShipped', to: ['buyer'] },
   delivered: { type: 'orderDelivered', to: ['buyer'] },
   manualDelivered: { type: 'orderDelivered', to: ['buyer'] },
+  accountDelivered: { type: 'orderDelivered', to: ['buyer'] },
+  // Aracılı devirde bilgiler alıcıya destek doğrulayınca açılır (ADR-0041).
+  mediationVerified: { type: 'orderDelivered', to: ['buyer'] },
+  mediationRejected: { type: 'orderCancelled', to: ['buyer', 'seller'] },
   digitalDelivered: [
     { type: 'digitalCodesReady', to: ['buyer'] },
     { type: 'digitalSold', to: ['seller'] },
@@ -112,6 +116,11 @@ export class OrderNotifier {
   /** Hesap satışında alıcı hesabın geri alındığını bildirdi: kazanç bekletiliyor. */
   recoveryReported(market: Market, order: Order) {
     return this.send(market, order, 'seller', 'orderIssueReported');
+  }
+
+  /** Aracılı siparişin sohbetinde destek görevlisinden ileti (taraflar çevrimdışı olabilir). */
+  async chatMessage(market: Market, order: Order, parties: readonly Party[]) {
+    for (const party of parties) await this.send(market, order, party, 'orderChatMessage');
   }
 
   withdrawal(market: Market, w: Withdrawal, outcome: 'paid' | 'returned') {

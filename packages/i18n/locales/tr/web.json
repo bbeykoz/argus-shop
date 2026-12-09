@@ -972,7 +972,10 @@
       "manualDelivered": "Satıcı teslim etti",
       "accountDelivered": "Hesap bilgileri iletildi",
       "accountRecoveryReported": "Hesabın geri alındığı bildirildi",
-      "payoutReleased": "Kazanç satıcıya aktarıldı"
+      "payoutReleased": "Kazanç satıcıya aktarıldı",
+      "accountSubmitted": "Hesap bilgileri doğrulamaya gönderildi",
+      "mediationVerified": "Destek hesabı doğruladı",
+      "mediationRejected": "Destek hesabı reddetti, iade edildi"
     },
     "dev": {
       "title": "Test ödemesi",

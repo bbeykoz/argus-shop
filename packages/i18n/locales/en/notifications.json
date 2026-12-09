@@ -87,6 +87,10 @@
     "withdrawalRejected": {
       "title": "Withdrawal not completed",
       "body": "Your withdrawal of {amount} could not be completed. The amount is back in your wallet."
+    },
+    "orderChatMessage": {
+      "title": "Message from support",
+      "body": "A support agent wrote a new message in the mediated transfer of your order for \"{listingTitle}\"."
     }
   },
   "sms": {

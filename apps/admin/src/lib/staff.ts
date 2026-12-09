@@ -1,6 +1,6 @@
 import { isMarket, type Locale, type Market } from '@argus/types';
 
-export type StaffRole = 'MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN';
+export type StaffRole = 'MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN' | 'SUPPORT';
 
 /** `/v1/me` yanıtının panelin kullandığı kısmı. */
 export interface Staff {
@@ -38,7 +38,8 @@ export function marketSegment(market: Market): string {
   return market.toLowerCase();
 }
 
-export type NavKey = 'catalog' | 'moderation' | 'reports' | 'messageReports' | 'rules';
+export type NavKey =
+  'catalog' | 'moderation' | 'reports' | 'messageReports' | 'mediation' | 'rules';
 
 interface NavItem {
   readonly key: NavKey;
@@ -52,6 +53,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'moderation', role: 'MODERATOR', path: '/moderation' },
   { key: 'reports', role: 'MODERATOR', path: '/reports' },
   { key: 'messageReports', role: 'MODERATOR', path: '/message-reports' },
+  { key: 'mediation', role: 'SUPPORT', path: '/mediation' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
 ];
 

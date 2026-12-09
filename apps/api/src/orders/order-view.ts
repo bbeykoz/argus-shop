@@ -53,6 +53,8 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   // bekleme süresinde geri alma bildirebilir.
   if (order.digitalDelivery === 'ACCOUNT') {
     if (role === 'seller' && order.status === 'PAID') actions.push('deliverAccount');
+    // Aracılı devirde üçlü sohbet (ADR-0041).
+    if (order.mediated) actions.push('chat');
     if (role === 'buyer' && order.deliveredAt) actions.push('account');
     if (role === 'buyer' && order.status === 'DELIVERED' && !order.checklistConfirmedAt) {
       actions.push('checklist');
@@ -130,6 +132,9 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
           mediated: order.mediated,
           codesViewedAt: iso(order.codesViewedAt),
           checklistConfirmedAt: iso(order.checklistConfirmedAt),
+          accountSubmittedAt: iso(order.accountSubmittedAt),
+          mediationVerifiedAt: iso(order.mediationVerifiedAt),
+          supportAssigned: order.supportId !== null,
           payout: order.payoutReleaseAt
             ? {
                 releaseAt: iso(order.payoutReleaseAt),

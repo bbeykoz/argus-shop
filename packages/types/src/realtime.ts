@@ -19,6 +19,8 @@ export const SERVER_EVENTS = {
   notification: 'notification:new',
   /** Bildirimler başka bir sekmede okundu; güncel okunmamış sayısı. */
   notificationRead: 'notification:read',
+  /** Aracılı siparişin üçlü sohbetinde yeni ileti (Faz 6e). Görünüm okuyanın bakışıyla (`mine`). */
+  orderMessage: 'order:message',
 } as const;
 
 /** İstemcinin gönderdiği olaylar. */

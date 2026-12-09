@@ -14,7 +14,12 @@
     "checklistRequired": "Onaylamadan önce hesap güvenliği kontrol listesini tamamlayın.",
     "accountNotViewed": "Önce hesap bilgilerini görüntüleyin.",
     "recoveryWindowClosed": "Hesabın geri alındığını bildirme süresi geçti veya bu sipariş için bildirilemez.",
-    "notAccount": "Bu işlem yalnızca hesap satışı siparişlerinde yapılabilir."
+    "notAccount": "Bu işlem yalnızca hesap satışı siparişlerinde yapılabilir.",
+    "accountNotSubmitted": "Satıcı hesap bilgilerini henüz iletmedi.",
+    "notMediated": "Bu sipariş aracılı değil; sipariş sohbeti yalnızca aracılı hesap devrinde açılır.",
+    "alreadyClaimed": "Bu siparişi başka bir destek görevlisi üstlendi.",
+    "notClaimed": "Bu işlem için siparişi üstlenmiş olmalısınız.",
+    "chatClosed": "Sipariş kapandı; sohbete yeni mesaj yazılamaz."
   },
   "accountChecklist": {
     "password": "Hesabın şifresini değiştirdim.",
@@ -22,5 +27,20 @@
     "twoFactor": "İki adımlı doğrulamayı kendi telefonumla açtım.",
     "recovery": "Kurtarma bilgilerini (telefon, güvenlik soruları, kurtarma kodları) güncelledim.",
     "sessions": "Diğer cihazlardaki oturumları kapattım."
+  },
+  "chat": {
+    "sides": {
+      "BUYER": "Alıcı",
+      "SELLER": "Satıcı",
+      "SUPPORT": "Destek"
+    },
+    "system": {
+      "supportJoined": "Destek görevlisi devri üstlendi.",
+      "supportLeft": "Destek görevlisi devri bıraktı; başka bir görevli üstlenecek.",
+      "accountSubmitted": "Satıcı hesap bilgilerini iletti; destek görevlisi doğruluyor.",
+      "accountUpdated": "Satıcı hesap bilgilerini güncelledi.",
+      "mediationVerified": "Destek görevlisi hesabı doğruladı; bilgiler alıcıya açıldı.",
+      "mediationRejected": "Destek görevlisi hesabı doğrulamadı; ödeme alıcıya iade ediliyor."
+    }
   }
 }

@@ -17,6 +17,9 @@ export const ORDER_EVENTS = [
   'digitalDelivered',
   'manualDelivered',
   'accountDelivered',
+  'accountSubmitted',
+  'mediationVerified',
+  'mediationRejected',
   'approved',
   'autoApproved',
   'handedOver',
@@ -36,7 +39,8 @@ export type GuardError =
   | 'payment.errors.notYet'
   | 'payment.errors.tooLate'
   | 'payment.errors.invalidTransition'
-  | 'digital.errors.checklistRequired';
+  | 'digital.errors.checklistRequired'
+  | 'digital.errors.accountNotSubmitted';
 
 export interface MachineContext {
   readonly now: Date;
@@ -138,6 +142,9 @@ export function payoutHoldUntil(o: Order, { now, digital }: MachineContext): Dat
   return addDays(now, digital.accountPayoutHoldDays);
 }
 const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
+/** Hesap devri siparişi; `mediated` verilirse aracılık modu da uymalı. */
+const accountTransfer = (o: Order, mediated: boolean) =>
+  o.digitalDelivery === 'ACCOUNT' && o.mediated === mediated;
 
 /**
  * Sipariş durum makinesi (ADR-0030). Tabloda olmayan geçiş reddedilir. İade ve uyuşmazlığın
@@ -222,9 +229,50 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     to: 'DELIVERED',
     actors: ['SELLER'],
     fulfillments: ['DIGITAL'],
-    guard: (o) => (o.digitalDelivery === 'ACCOUNT' ? null : 'payment.errors.invalidTransition'),
+    guard: (o) => (accountTransfer(o, false) ? null : 'payment.errors.invalidTransition'),
     effects: deliveredAt,
     stock: 'sell',
+  },
+  // Aracılı devir (Faz 6e, ADR-0041): satıcı bilgileri iletir, sipariş PAID kalır; destek
+  // görevlisi doğrulayana kadar alıcı iptal edemez, süre dolarsa otomatik iade.
+  accountSubmitted: {
+    from: ['PAID'],
+    to: 'PAID',
+    actors: ['SELLER'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) =>
+      accountTransfer(o, true) && !o.accountSubmittedAt ? null : 'payment.errors.invalidTransition',
+    effects: (_o, { now, digital }) => ({
+      accountSubmittedAt: now,
+      shipDeadline: null,
+      autoRefundAt: addHours(now, digital.mediationVerifyHours),
+    }),
+  },
+  // Destek görevlisi hesabı doğruladı: bilgiler alıcıya açılır, onay süresi başlar.
+  mediationVerified: {
+    from: ['PAID'],
+    to: 'DELIVERED',
+    actors: ['STAFF'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) =>
+      accountTransfer(o, true) && o.accountSubmittedAt
+        ? null
+        : 'digital.errors.accountNotSubmitted',
+    effects: (o, c) => ({ ...deliveredAt(o, c), mediationVerifiedAt: c.now }),
+    stock: 'sell',
+  },
+  // Destek görevlisi hesabı reddetti (bilgiler yanlış, hesap ilandakinden farklı): iade.
+  mediationRejected: {
+    from: ['PAID'],
+    to: 'REFUNDED',
+    actors: ['STAFF'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) => (accountTransfer(o, true) ? null : 'payment.errors.invalidTransition'),
+    effects: refunded,
+    ledger: refundLines,
+    command: 'REFUND',
+    listing: 'release',
+    stock: 'release',
   },
   approved: {
     from: ['DELIVERED'],

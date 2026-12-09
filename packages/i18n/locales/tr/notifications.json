@@ -87,6 +87,10 @@
     "withdrawalRejected": {
       "title": "Para çekme tamamlanamadı",
       "body": "{amount} tutarındaki para çekme talebiniz tamamlanamadı. Tutar cüzdanınıza geri döndü."
+    },
+    "orderChatMessage": {
+      "title": "Destek ekibinden mesaj",
+      "body": "\"{listingTitle}\" siparişinizin aracılı devrinde destek görevlisi yeni bir mesaj yazdı."
     }
   },
   "sms": {

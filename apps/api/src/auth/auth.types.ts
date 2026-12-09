@@ -78,6 +78,11 @@ export const AUDIT_ACTIONS = {
   messagingRestrictionLifted: 'messaging.restriction_lifted',
   messageReportViewed: 'messaging.report_viewed',
   messageReportResolved: 'messaging.report_resolved',
+  supportOrderClaimed: 'support.order_claimed',
+  supportOrderReleased: 'support.order_released',
+  supportAccountViewed: 'support.account_viewed',
+  mediationVerified: 'support.mediation_verified',
+  mediationRejected: 'support.mediation_rejected',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

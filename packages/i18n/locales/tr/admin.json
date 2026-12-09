@@ -7,6 +7,7 @@
     "moderation": "İnceleme",
     "reports": "İlan şikâyetleri",
     "messageReports": "Mesaj şikâyetleri",
+    "mediation": "Aracılı devir",
     "rules": "Kurallar",
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç"
@@ -17,7 +18,8 @@
   "roles": {
     "MODERATOR": "Moderatör",
     "CATALOG_ADMIN": "Katalog yöneticisi",
-    "ADMIN": "Yönetici"
+    "ADMIN": "Yönetici",
+    "SUPPORT": "Destek görevlisi"
   },
   "login": {
     "title": "Personel girişi",
@@ -350,6 +352,75 @@
       "clean": "Eşleşme yok.",
       "contacts": "İletişim bilgisi bulundu: {kinds}",
       "matches": "Eşleşen kurallar"
+    }
+  },
+  "mediation": {
+    "title": "Aracılı hesap devri",
+    "body": "Aracılı oyun hesabı siparişleri: üstlenin, alıcı ve satıcıyla sohbette devri yönetin, hesabı doğrulayın.",
+    "views": {
+      "label": "Kuyruk",
+      "open": "Bekleyenler",
+      "mine": "Üstlendiklerim"
+    },
+    "empty": {
+      "open": "Üstlenilmeyi bekleyen sipariş yok.",
+      "mine": "Üstlendiğiniz süren sipariş yok."
+    },
+    "submitted": "Bilgiler iletildi",
+    "waitingSeller": "Satıcı bekleniyor",
+    "paidAt": "Ödeme {at}",
+    "refundAt": "İade {at}",
+    "back": "Aracılı devir",
+    "auditNotice": "Bu siparişteki işlemleriniz ve hesap bilgilerini görüntülemeniz denetim kaydına yazılır.",
+    "chat": {
+      "title": "Sipariş sohbeti",
+      "empty": "Sohbette ileti yok.",
+      "system": "Sistem",
+      "label": "Mesajınız",
+      "hint": "Alıcı ve satıcı görür, ikisine bildirim gider. Hesap bilgilerini sohbete yazmayın.",
+      "send": "Gönder",
+      "claimFirst": "Yazmak için siparişi üstlenin.",
+      "closed": "Sipariş kapandı; sohbet salt okunur."
+    },
+    "status": "Durum",
+    "amount": "Alıcının ödediği",
+    "commission": "Komisyon",
+    "paid": "Ödeme",
+    "deadline": "Doğrulama süresi (sonra otomatik iade)",
+    "owner": "Üstlenen",
+    "ownerMe": "Siz",
+    "ownerOther": "Başka bir görevli",
+    "ownerNone": "Kimse",
+    "decision": "İşlemler",
+    "claim": "Üstlen",
+    "claimHint": "Sipariş size atanır; sohbete katılırsınız.",
+    "verify": "Hesabı doğrula",
+    "verifyHint": "Bilgiler alıcıya açılır, sipariş teslim edildi olur ve onay süresi başlar.",
+    "release": "Bırak",
+    "releaseHint": "Sipariş kuyruğa döner, başka bir görevli üstlenebilir.",
+    "account": {
+      "submitted": "Hesap bilgileri",
+      "show": "Hesap bilgilerini göster",
+      "again": "Yeniden oku",
+      "notice": "Her gösterim kaydedilir. Bilgileri kopyalayıp başka yerde saklamayın.",
+      "fields": {
+        "login": "Kullanıcı adı",
+        "password": "Şifre",
+        "email": "Bağlı e-posta",
+        "emailPassword": "E-posta şifresi",
+        "notes": "Notlar"
+      }
+    },
+    "reject": {
+      "reason": "Ret gerekçesi",
+      "hint": "Sohbete yazılır, iki taraf görür. Sipariş alıcıya iade edilir.",
+      "submit": "Reddet ve iade et"
+    },
+    "done": {
+      "claimed": "Sipariş size atandı.",
+      "released": "Sipariş bırakıldı.",
+      "verified": "Hesap doğrulandı, bilgiler alıcıya açıldı.",
+      "rejected": "Sipariş reddedildi, iade başladı."
     }
   }
 }
