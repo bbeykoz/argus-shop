@@ -30,3 +30,40 @@ export const addHours = (date: Date, hours: number) => new Date(date.getTime() +
 export const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
 export const addMinutes = (date: Date, minutes: number) =>
   new Date(date.getTime() + minutes * 60_000);
+
+/** Saat dilimindeki ofset (ms): yerel saat − UTC. */
+function zoneOffset(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(date);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const local = Date.UTC(
+    get('year'),
+    get('month') - 1,
+    get('day'),
+    get('hour'),
+    get('minute'),
+    get('second'),
+  );
+  return local - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/** Saat dilimine göre günün yerel tarihi (`YYYY-MM-DD`). */
+export function localDate(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone }).format(date);
+}
+
+/** `date` anının bulunduğu yerel günün başlangıcı (UTC anı). Yaz saati geçişinde doğru. */
+export function startOfLocalDay(date: Date, timeZone: string): Date {
+  const [y, m, d] = localDate(date, timeZone).split('-').map(Number) as [number, number, number];
+  const guess = Date.UTC(y, m - 1, d);
+  const first = guess - zoneOffset(new Date(guess), timeZone);
+  return new Date(guess - zoneOffset(new Date(first), timeZone));
+}

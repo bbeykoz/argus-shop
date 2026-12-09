@@ -1,0 +1,45 @@
+import type { Database } from '../infra/database-router.js';
+import type { SettlementRecord } from './payment.provider.js';
+
+/**
+ * Platform kayıtlarına göre [from, to) aralığında kuruluşta gerçekleşmiş olması gereken
+ * işlemler (ADR-0034): başarılı tahsilat, tamamlanmış onay ve iade komutu, ödenmiş çekim.
+ */
+export async function localSettlementRecords(
+  db: Database,
+  from: Date,
+  to: Date,
+): Promise<SettlementRecord[]> {
+  const range = { gte: from, lt: to };
+  const [payments, commands, withdrawals] = await Promise.all([
+    db.payment.findMany({
+      where: { status: 'SUCCEEDED', providerRef: { not: null }, updatedAt: range },
+    }),
+    db.paymentCommand.findMany({
+      where: { status: 'DONE', providerRef: { not: null }, updatedAt: range },
+    }),
+    db.withdrawal.findMany({
+      where: { status: 'PAID', providerRef: { not: null }, paidAt: range },
+    }),
+  ]);
+  return [
+    ...payments.map((p) => ({
+      entity: 'charge' as const,
+      reference: p.providerRef!,
+      amountMinor: Number(p.amountMinor),
+      currency: p.currency,
+    })),
+    ...commands.map((c) => ({
+      entity: c.type === 'APPROVE' ? ('approve' as const) : ('refund' as const),
+      reference: c.providerRef!,
+      amountMinor: Number(c.amountMinor),
+      currency: c.currency,
+    })),
+    ...withdrawals.map((w) => ({
+      entity: 'payout' as const,
+      reference: w.providerRef!,
+      amountMinor: Number(w.amountMinor),
+      currency: w.currency,
+    })),
+  ];
+}

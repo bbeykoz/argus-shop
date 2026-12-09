@@ -121,6 +121,12 @@ export default async function EditListingPage({
             type={type}
             delivery={listing.delivery}
             safePayment={listing.safePayment}
+            parcelSize={listing.parcelSize}
+            shippingPayer={listing.shippingPayer}
+            market={ctx.market}
+            locale={ctx.locale}
+            price={listing.price}
+            categoryKeys={listing.category.path.map((p) => p.key)}
           />
         );
       case 'preview': {

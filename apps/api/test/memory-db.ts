@@ -279,7 +279,7 @@ const SPECS: Record<string, TableSpec> = {
   },
   posting: {
     uniques: [['id']],
-    defaults: () => ({ id: randomUUID() }),
+    defaults: () => ({ id: orderedId() }),
   },
   idempotencyKey: {
     uniques: [['scope', 'key']],
@@ -351,6 +351,43 @@ const SPECS: Record<string, TableSpec> = {
   shippingWebhookEvent: {
     uniques: [['provider', 'eventId']],
     defaults: () => ({ processedAt: null, error: null, createdAt: now() }),
+  },
+  withdrawal: {
+    uniques: [['id']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      feeMinor: 0n,
+      attempts: 0,
+      providerRef: null,
+      lastError: null,
+      reviewedBy: null,
+      reviewNote: null,
+      reviewedAt: null,
+      paidAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  reconciliationRun: {
+    uniques: [['id'], ['day']],
+    defaults: () => ({
+      id: orderedId(),
+      startedAt: now(),
+      finishedAt: null,
+      checked: 0,
+      issueCount: 0,
+    }),
+  },
+  reconciliationIssue: {
+    uniques: [['id'], ['runId', 'entity', 'reference']],
+    defaults: () => ({
+      id: orderedId(),
+      expectedMinor: null,
+      actualMinor: null,
+      resolvedAt: null,
+      createdAt: now(),
+    }),
   },
   pushDevice: {
     uniques: [['id'], ['tokenHash']],
@@ -731,6 +768,9 @@ export class MemoryDb {
   readonly shipment: Table;
   readonly shipmentEvent: Table;
   readonly shippingWebhookEvent: Table;
+  readonly withdrawal: Table;
+  readonly reconciliationRun: Table;
+  readonly reconciliationIssue: Table;
   private readonly tables: Table[];
 
   constructor() {
@@ -775,6 +815,9 @@ export class MemoryDb {
     this.shipment = table('shipment');
     this.shipmentEvent = table('shipmentEvent');
     this.shippingWebhookEvent = table('shippingWebhookEvent');
+    this.withdrawal = table('withdrawal');
+    this.reconciliationRun = table('reconciliationRun');
+    this.reconciliationIssue = table('reconciliationIssue');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -816,6 +859,9 @@ export class MemoryDb {
       this.shipment,
       this.shipmentEvent,
       this.shippingWebhookEvent,
+      this.withdrawal,
+      this.reconciliationRun,
+      this.reconciliationIssue,
     ];
   }
 

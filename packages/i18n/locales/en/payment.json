@@ -25,6 +25,10 @@
     "codBlocked": "Cash on delivery is unavailable because of recently refused parcels.",
     "codUnavailable": "Cash on delivery is not available from this seller right now.",
     "handoverLocked": "Too many wrong codes. Ask the seller for a new code.",
-    "handoverInvalid": "Wrong code. {left, plural, =0 {No attempts left.} one {# attempt left.} other {# attempts left.}}"
+    "handoverInvalid": "Wrong code. {left, plural, =0 {No attempts left.} one {# attempt left.} other {# attempts left.}}",
+    "withdrawalTooSmall": "The amount is below the minimum withdrawal.",
+    "withdrawalOpen": "You already have a withdrawal being processed.",
+    "insufficientBalance": "Your available balance is not enough for this amount.",
+    "withdrawalNotFound": "Withdrawal not found."
   }
 }

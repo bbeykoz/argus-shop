@@ -25,8 +25,8 @@ const listing = {
     id: 'c',
     listingType: 'PHYSICAL' as const,
     path: [
-      { id: 'a', name: 'Spor', slug: 'spor' },
-      { id: 'b', name: 'Bisiklet', slug: 'bisiklet' },
+      { id: 'a', key: 'sport', name: 'Spor', slug: 'spor' },
+      { id: 'b', key: 'bicycle', name: 'Bisiklet', slug: 'bisiklet' },
     ],
   },
 };

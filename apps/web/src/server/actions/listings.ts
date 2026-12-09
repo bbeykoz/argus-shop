@@ -26,6 +26,8 @@ export interface ListingFields {
   readonly swap?: boolean;
   readonly delivery?: readonly DeliveryOption[];
   readonly safePayment?: boolean;
+  readonly parcelSize?: 'S' | 'M' | 'L';
+  readonly shippingPayer?: 'BUYER' | 'SELLER';
   readonly placeId?: string | null;
   readonly neighborhood?: string | null;
   readonly categoryId?: string;

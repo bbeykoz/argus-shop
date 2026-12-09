@@ -108,6 +108,7 @@ model User {
   notifications         Notification[]
   notificationPrefs     NotificationPreference[]
   pushDevices           PushDevice[]
+  withdrawals           Withdrawal[]
   subMerchant           SubMerchant?
 
   @@index([createdAt])
@@ -1207,13 +1208,15 @@ enum LedgerAccountType {
   ESCROW
   /// Satıcının çekilebilir bakiyesi (kullanıcı başına)
   SELLER_AVAILABLE
-  /// Satıcıya yapılan aktarımlar (IBAN'a çekim)
+  /// Satıcının işlenmekte olan çekim talepleri (kullanıcı başına; ödenince `PAYOUTS_SENT`)
   SELLER_PAYOUTS
   PLATFORM_COMMISSION
   SHIPPING
   REFUNDS
   /// Kapıda ödeme: kuryenin alıcıdan tahsil edip satıcıya aktardığı tutar (platform dışı nakit)
   COD_COURIER
+  /// Satıcıların IBAN'ına aktarılmış tutar (Faz 5e)
+  PAYOUTS_SENT
 }
 
 /// Defter hesabı. Bakiye saklanmaz: kayıtların toplamıdır (ADR-0030).
@@ -1434,4 +1437,81 @@ model ShippingWebhookEvent {
   createdAt   DateTime  @default(now())
 
   @@id([provider, eventId])
+}
+
+// --- Faz 5e: satıcı cüzdanı, para çekme, mutabakat (ADR-0034) -----------------------------------
+
+enum WithdrawalStatus {
+  /// Personel onayı bekliyor (büyük tutar veya ilk çekim)
+  REVIEW
+  /// Kuruluşa gönderilecek
+  PENDING
+  PAID
+  /// Kuruluş reddetti veya denemeler tükendi; tutar çekilebilir bakiyeye döndü
+  FAILED
+  /// Personel reddetti; tutar çekilebilir bakiyeye döndü
+  REJECTED
+}
+
+/// Satıcının para çekme talebi. Tutar talep anında defterde çekilebilirden "beklemede"ye geçer.
+model Withdrawal {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  userId        String           @db.Uuid
+  user          User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  amountMinor   BigInt
+  feeMinor      BigInt           @default(0)
+  currency      String           @db.Char(3)
+  status        WithdrawalStatus
+  bankAccountId String           @db.Uuid
+  attempts      Int              @default(0)
+  providerRef   String?          @db.VarChar(120)
+  lastError     String?          @db.VarChar(500)
+  reviewedBy    String?          @db.Uuid
+  reviewNote    String?          @db.VarChar(500)
+  reviewedAt    DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum ReconciliationIssueKind {
+  /// Bizde var, kuruluş raporunda yok
+  MISSING_AT_PROVIDER
+  /// Kuruluş raporunda var, bizde yok
+  MISSING_LOCALLY
+  AMOUNT_MISMATCH
+}
+
+/// Günlük mutabakat çalışması (market saatiyle gün). Aynı gün yeniden çalışırsa sonuç güncellenir.
+model ReconciliationRun {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  day        DateTime  @unique @db.Date
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  checked    Int       @default(0)
+  issueCount Int       @default(0)
+
+  issues ReconciliationIssue[]
+}
+
+/// Mutabakat farkı: elle incelenir (yönetici ekranı Faz 8).
+model ReconciliationIssue {
+  id            String                  @id @default(uuid(7)) @db.Uuid
+  runId         String                  @db.Uuid
+  run           ReconciliationRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  kind          ReconciliationIssueKind
+  /// `charge`, `refund`, `approve`, `payout`
+  entity        String                  @db.VarChar(20)
+  reference     String                  @db.VarChar(120)
+  expectedMinor BigInt?
+  actualMinor   BigInt?
+  currency      String                  @db.Char(3)
+  resolvedAt    DateTime?
+  createdAt     DateTime                @default(now())
+
+  @@unique([runId, entity, reference])
+  @@index([resolvedAt, createdAt])
 }

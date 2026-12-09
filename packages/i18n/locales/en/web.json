@@ -428,7 +428,25 @@
       },
       "required": "Select at least one delivery option.",
       "safeTitle": "Sell with Safe Pay",
-      "safeBody": "The buyer pays through Argus; the money waits at a licensed payment institution and reaches you once the buyer confirms the item. The commission is shown clearly at checkout."
+      "safeBody": "The buyer pays through Argus; the money waits at a licensed payment institution and reaches you once the buyer confirms the item. The commission is shown clearly at checkout.",
+      "parcel": {
+        "title": "Parcel size",
+        "hint": "Shipping is charged at the contracted rate for the parcel size.",
+        "S": "Small (shoe box)",
+        "M": "Medium (backpack)",
+        "L": "Large (suitcase)"
+      },
+      "payer": {
+        "title": "Who pays for shipping?",
+        "BUYER": "The buyer pays",
+        "SELLER": "I pay (free shipping)"
+      },
+      "earnings": {
+        "price": "Sale price",
+        "commission": "Commission",
+        "shipping": "Shipping",
+        "net": "You receive"
+      }
     },
     "publish": {
       "hint": "Check the preview before publishing.",

@@ -4,7 +4,9 @@ import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { account, ledger } from '../src/ledger/ledger.js';
 import { OrderTimersService } from '../src/orders/order-timers.service.js';
-import { signedUp, withPhone, type Session } from './int/flows.js';
+import { PaymentCommandsService } from '../src/payments/payment-commands.service.js';
+import { ReconciliationService } from '../src/payments/reconciliation.service.js';
+import { signedUp, staffSession, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -273,6 +275,58 @@ describe('kargolu güvenli ödeme', () => {
     const db = h.databases.db('TR');
     expect((await db.listing.findUniqueOrThrow({ where: { id: listingId } })).status).toBe('SOLD');
     expect(await ledger.trialBalance(db)).toBe(0n);
+
+    // Faz 5e: tutar hemen çekilebilir; ilk çekim personel onayından sonra kuruluşa gider.
+    const wallet = await http().get('/v1/me/wallet').set(bearer(owner)).expect(200);
+    expect(wallet.body).toMatchObject({
+      available: { amountMinor: 237_500, currency: 'TRY' },
+      blocked: { amountMinor: 0 },
+      payoutReady: true,
+    });
+    await http()
+      .post('/v1/me/withdrawals')
+      .set(bearer(owner))
+      .send({ amountMinor: 200_000 })
+      .expect(400);
+    const requested = await http()
+      .post('/v1/me/withdrawals')
+      .set(bearer(owner))
+      .set('Idempotency-Key', 'withdraw-key-1')
+      .send({ amountMinor: 200_000 })
+      .expect(201);
+    expect(requested.body.status).toBe('REVIEW');
+    await http()
+      .post(`/v1/admin/tr/withdrawals/${requested.body.id as string}/approve`)
+      .set(bearer(owner))
+      .expect(403);
+    const admin = {
+      Authorization: `Bearer ${await staffSession(h, 'finans@example.com', ['ADMIN'], ['TR'])}`,
+    };
+    const queue = await http().get('/v1/admin/tr/withdrawals').set(admin).expect(200);
+    expect(queue.body.items).toEqual([expect.objectContaining({ id: requested.body.id })]);
+    await http()
+      .post(`/v1/admin/tr/withdrawals/${requested.body.id as string}/approve`)
+      .set(admin)
+      .expect(200)
+      .expect((r) => expect(r.body.status).toBe('PENDING'));
+    const withdrawalId = uuid(requested.body.id as string);
+    await h.app.get(PaymentCommandsService).executePayout('TR', withdrawalId);
+    const list = await http().get('/v1/me/withdrawals').set(bearer(owner)).expect(200);
+    expect(list.body.items[0]).toMatchObject({ status: 'PAID' });
+    const after = await http().get('/v1/me/wallet').set(bearer(owner)).expect(200);
+    expect(after.body).toMatchObject({
+      available: { amountMinor: 37_500 },
+      pending: { amountMinor: 0 },
+    });
+    expect(await ledger.balance(db, account.payoutsSent)).toBe(200_000n);
+    expect(await ledger.trialBalance(db)).toBe(0n);
+
+    // Günlük mutabakat: geliştirme kuruluşu raporu yerel kayıtlardan üretir, fark yok.
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const recon = await h.app.get(ReconciliationService).run('TR', tomorrow);
+    expect(recon.issues).toBe(0);
+    expect(recon.checked).toBeGreaterThanOrEqual(2);
+    await http().get('/v1/admin/tr/reconciliation/issues').set(admin).expect(200, { items: [] });
   });
 });
 

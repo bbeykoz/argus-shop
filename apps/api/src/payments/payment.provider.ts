@@ -54,6 +54,17 @@ export interface ProviderCommandResult {
   readonly reason?: string;
 }
 
+/**
+ * Kuruluşun günlük mutabakat raporundaki işlem (ADR-0034). `reference` kuruluşun işlem kimliğidir
+ * (bizde `providerRef` olarak saklanır).
+ */
+export interface SettlementRecord {
+  readonly entity: 'charge' | 'refund' | 'approve' | 'payout';
+  readonly reference: string;
+  readonly amountMinor: number;
+  readonly currency: string;
+}
+
 /** Kuruluş bildirimlerinin sağlayıcıdan bağımsız biçimi. */
 export type ProviderEvent =
   | {
@@ -116,6 +127,12 @@ export abstract class PaymentProvider {
     readonly amount: Money;
     readonly idempotencyKey: string;
   }): Promise<ProviderCommandResult>;
+  /** Günlük mutabakat raporu: [from, to) aralığında kuruluşta gerçekleşen işlemler. */
+  abstract settlementReport(input: {
+    readonly market: Market;
+    readonly from: Date;
+    readonly to: Date;
+  }): Promise<readonly SettlementRecord[]>;
   /** Bildirimin imzasını doğrular ve çözer; imza geçersizse `WebhookSignatureError`. */
   abstract webhook(input: {
     readonly market: Market;

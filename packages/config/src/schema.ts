@@ -178,6 +178,18 @@ export const handoverSchema = z.object({
   maxAttempts: z.number().int().min(3).max(10),
 });
 
+/** Satıcının para çekmesi (Faz 5e, ADR-0034). */
+export const payoutsSchema = z.object({
+  /** En az çekim tutarı (alt birim). */
+  minMinor: minorAmount,
+  /** Çekim ücreti (alt birim); şimdilik sıfır. */
+  feeMinor: minorAmount,
+  /** Bu tutarın üstündeki çekim personel onayı bekler (alt birim). */
+  reviewAboveMinor: minorAmount,
+  /** Satıcının ilk çekimi personel onayı bekler. */
+  reviewFirst: z.boolean(),
+});
+
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
 export const paymentsSchema = z.object({
   enabled: z.boolean(),
@@ -189,6 +201,9 @@ export const paymentsSchema = z.object({
    */
   categoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
   handover: handoverSchema,
+  payouts: payoutsSchema,
+  /** Günlük mutabakatın çalıştığı saat (market saatiyle). */
+  reconciliationHour: z.number().int().min(0).max(23),
   timers: z.object({
     /** Ödeme sayfasında bekleme: süre dolunca sipariş düşer, ilan serbest kalır. */
     paymentMinutes: z.number().int().min(5).max(1440),
