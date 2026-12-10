@@ -51,6 +51,9 @@ export interface SweepResult {
   readonly autoApproved: number;
   readonly codExpired: number;
   readonly disputesAccepted: number;
+  readonly returnsExpired: number;
+  readonly inspectionsExpired: number;
+  readonly returnReminders: number;
   readonly shipReminders: number;
   readonly approveReminders: number;
   readonly polled: number;
@@ -111,7 +114,7 @@ export class OrderTimersService {
       'codExpired',
       now,
     );
-    const disputesAccepted = await this.disputes.sweep(market, now);
+    const disputes = await this.disputes.sweep(market, now);
     const payoutsReleased = await this.releasePayouts(market, now);
     const shipReminders = await this.remind(market, 'ship', now);
     const approveReminders = await this.remind(market, 'approve', now);
@@ -127,7 +130,10 @@ export class OrderTimersService {
       autoRefunded,
       autoApproved,
       codExpired,
-      disputesAccepted,
+      disputesAccepted: disputes.accepted,
+      returnsExpired: disputes.returnsExpired,
+      inspectionsExpired: disputes.inspectionsExpired,
+      returnReminders: disputes.returnReminders,
       shipReminders,
       approveReminders,
       polled,

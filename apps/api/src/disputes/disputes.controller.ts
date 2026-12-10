@@ -8,14 +8,18 @@ import {
   contestDisputeSchema,
   evidenceUploadSchema,
   openDisputeSchema,
+  rejectReturnSchema,
+  returnShipmentSchema,
   type AcceptDisputeInput,
   type ContestDisputeInput,
   type EvidenceUploadInput,
   type OpenDisputeInput,
+  type RejectReturnInput,
+  type ReturnShipmentInput,
 } from './disputes.schemas.js';
 import { DisputesService } from './disputes.service.js';
 
-/** Sipariş uyuşmazlığı (Faz 7a, ADR-0044): yalnızca siparişin tarafları. */
+/** Sipariş uyuşmazlığı (Faz 7a, ADR-0044) ve iade kargosu (Faz 7b, ADR-0045): yalnızca taraflar. */
 @Controller('v1/orders/:id/dispute')
 export class DisputesController {
   constructor(private readonly disputes: DisputesService) {}
@@ -71,5 +75,40 @@ export class DisputesController {
   @HttpCode(HttpStatus.OK)
   withdraw(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
     return this.disputes.withdraw(user, id, meta);
+  }
+
+  /** Alıcı iade kargo kodu alır (tekrar güvenli). */
+  @Post('return')
+  @HttpCode(HttpStatus.OK)
+  shipReturn(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(returnShipmentSchema)) body: ReturnShipmentInput,
+  ) {
+    return this.disputes.shipReturn(user, id, body, meta);
+  }
+
+  /** Satıcı iadeyi kontrol etti, sorun yok: tam iade. */
+  @Post('return/received')
+  @HttpCode(HttpStatus.OK)
+  returnReceived(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+  ) {
+    return this.disputes.returnReceived(user, id, meta);
+  }
+
+  /** Satıcı iadeye itiraz eder (eksik, farklı, hasarlı ürün döndü): hakeme geçer. */
+  @Post('return/rejected')
+  @HttpCode(HttpStatus.OK)
+  returnRejected(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(rejectReturnSchema)) body: RejectReturnInput,
+  ) {
+    return this.disputes.returnRejected(user, id, body, meta);
   }
 }

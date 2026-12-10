@@ -103,10 +103,19 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   );
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
-  const shipping = new ShippingService(databases, carriers, orders, transitions, pii);
+  // Uyuşmazlık (tarama, iade takibi) bellek veritabanında yok: entegrasyon testinde (disputes.int-spec).
+  const disputes = {
+    sweep: vi.fn(() =>
+      Promise.resolve({
+        accepted: 0,
+        returnsExpired: 0,
+        inspectionsExpired: 0,
+        returnReminders: 0,
+      }),
+    ),
+  } as unknown as DisputesService;
+  const shipping = new ShippingService(databases, carriers, orders, transitions, pii, disputes);
   const cargoWebhooks = new ShippingWebhooksService(databases, carriers, shipping);
-  // Uyuşmazlık taraması bellek veritabanında yok: entegrasyon testinde (disputes.int-spec).
-  const disputes = { sweep: vi.fn(() => Promise.resolve(0)) } as unknown as DisputesService;
   const timers = new OrderTimersService(env, databases, transitions, shipping, notifier, disputes);
   /** Depolama taklidi: yüklenmiş sayılan nesneler `objects` içinde. */
   const objects = new Map<string, { contentType: string; size: number }>();

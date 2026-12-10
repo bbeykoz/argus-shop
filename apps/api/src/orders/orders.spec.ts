@@ -284,6 +284,23 @@ describe('OrderTransitions: kargolu sipariş', () => {
     expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
   });
 
+  it('iade süresinde kargolanmazsa sistem satıcı lehine kapatır (alıcı veya satıcı kapatamaz)', async () => {
+    const s = await setup();
+    await s.apply('paid', 'PROVIDER');
+    await s.apply('shipped', 'SELLER');
+    await s.apply('delivered', 'SYSTEM');
+    await s.apply('issueReported', 'BUYER');
+    for (const actor of ['BUYER', 'SELLER'] as const) {
+      expect((await rejection(s.apply('returnExpired', actor))).key).toBe(
+        'payment.errors.invalidTransition',
+      );
+    }
+    const completed = (await s.apply('returnExpired', 'SYSTEM')).order;
+    expect(completed.status).toBe('COMPLETED');
+    expect(await s.balance(account.escrow)).toBe(0n);
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
+  });
+
   it('kapıda ödeme ve elden teslimde uyuşmazlık açılmaz (para emanette değil)', async () => {
     const s = await setup({ fulfillment: 'CASH_ON_DELIVERY', status: 'AWAITING_SHIPMENT' });
     await s.apply('shipped', 'SELLER');

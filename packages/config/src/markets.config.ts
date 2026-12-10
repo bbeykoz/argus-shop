@@ -177,6 +177,11 @@ export const MARKETS_CONFIG = {
     disputes: {
       sellerResponseHours: 48,
       notArrivedAfterDays: 7,
+      // Proje sahibinin kararları (10.12.2026): alıcı 5 günde kargoya vermezse satıcı lehine
+      // kapanır; satıcı teslimden sonra 48 saatte kontrol etmezse tam iade.
+      returnShipDays: 5,
+      returnReminderHours: 24,
+      inspectHours: 48,
       evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
     },
   },
@@ -350,6 +355,11 @@ export const MARKETS_CONFIG = {
     disputes: {
       sellerResponseHours: 48,
       notArrivedAfterDays: 7,
+      // Proje sahibinin kararları (10.12.2026): alıcı 5 günde kargoya vermezse satıcı lehine
+      // kapanır; satıcı teslimden sonra 48 saatte kontrol etmezse tam iade.
+      returnShipDays: 5,
+      returnReminderHours: 24,
+      inspectHours: 48,
       evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
     },
   },

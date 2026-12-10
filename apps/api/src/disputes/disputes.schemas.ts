@@ -1,3 +1,4 @@
+import { CARRIERS } from '@argus/config';
 import { z } from 'zod';
 import { addressSchema } from '../orders/orders.schemas.js';
 import { EVIDENCE_TYPES } from './dispute-evidence.js';
@@ -34,7 +35,15 @@ export const contestDisputeSchema = z.strictObject({
   uploadKeys,
 });
 
+/** Alıcı iade kargo kodu alır (yalnızca platform kodu, ADR-0045). */
+export const returnShipmentSchema = z.strictObject({ carrier: z.enum(CARRIERS) });
+
+/** Satıcı iadeyi beklenen durumda almadı: açıklama ve en az bir kanıt (hakeme geçer). */
+export const rejectReturnSchema = contestDisputeSchema;
+
 export type EvidenceUploadInput = z.output<typeof evidenceUploadSchema>;
 export type OpenDisputeInput = z.output<typeof openDisputeSchema>;
 export type AcceptDisputeInput = z.output<typeof acceptDisputeSchema>;
 export type ContestDisputeInput = z.output<typeof contestDisputeSchema>;
+export type ReturnShipmentInput = z.output<typeof returnShipmentSchema>;
+export type RejectReturnInput = z.output<typeof rejectReturnSchema>;

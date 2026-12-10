@@ -30,6 +30,9 @@ export type EmailTemplate =
   | 'disputeAccepted'
   | 'disputeEscalated'
   | 'disputeRefunded'
+  | 'disputeReturnSoon'
+  | 'disputeReturnDelivered'
+  | 'disputeReturnExpired'
   | 'shipDeadlineSoon'
   | 'approveDeadlineSoon'
   | 'withdrawalPaid'
@@ -73,6 +76,9 @@ const PARTS: Record<EmailTemplate, Parts> = {
   disputeAccepted: { warning: false, ignore: false, note: true },
   disputeEscalated: { warning: false, ignore: false, note: true },
   disputeRefunded: { warning: false, ignore: false, note: true },
+  disputeReturnSoon: { warning: false, ignore: false, note: true },
+  disputeReturnDelivered: { warning: false, ignore: false, note: true },
+  disputeReturnExpired: { warning: false, ignore: false, note: true },
   shipDeadlineSoon: { warning: false, ignore: false, note: true },
   approveDeadlineSoon: { warning: false, ignore: false, note: true },
   withdrawalPaid: { warning: false, ignore: false, note: true },
