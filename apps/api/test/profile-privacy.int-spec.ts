@@ -59,7 +59,7 @@ describe('Faz 1 kabul: kayıt → SMS → giriş → profil düzenleme', () => {
       bio: 'Vintage saat koleksiyoncusu',
       badges: ['phoneVerified', 'newMember'],
       trustScore: 25,
-      stats: { completedSales: null },
+      stats: { completedSales: 0, successRate: null },
     });
     expect(JSON.stringify(pub.body)).not.toMatch(/example\.com|5321234567/);
     await http().get('/v1/users/tr_00000000-0000-7000-8000-000000000000').expect(404);

@@ -386,6 +386,16 @@ export const marketConfigSchema = z
     dataExportLinkDays: z.number().int().min(1).max(7),
     /** "Yeni üye" rozetinin gösterildiği süre. */
     newMemberDays: z.number().int().min(0).max(365),
+    /**
+     * Satıcı mağaza sayfasının istatistikleri (Faz 6h, ADR-0043): son `windowDays` günde açılan
+     * siparişlerden; oran ve süreler en az `minOrders` siparişle gösterilir. Sonuç satıcı başına
+     * `cacheMinutes` önbellekte.
+     */
+    storeStats: z.object({
+      windowDays: z.number().int().min(7).max(365),
+      minOrders: z.number().int().min(1).max(100),
+      cacheMinutes: z.number().int().min(1).max(1440),
+    }),
     trustWeights: trustWeightsSchema,
     listing: listingRulesSchema,
     payments: paymentsSchema,

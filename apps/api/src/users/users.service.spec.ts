@@ -71,8 +71,28 @@ function setup(
   };
   const audit = { record: vi.fn(async () => undefined) };
   const databases = { db: vi.fn(() => db) };
-  const service = new UsersService(databases as never, pii, storage as never, audit as never);
-  return { service, db, storage, audit, databases };
+  const stats = {
+    forSeller: vi.fn(async () => ({
+      windowDays: 90,
+      completedSales: 12,
+      successRate: 0.923,
+      digitalDeliveryMinutes: 4,
+      shippingMinutes: null,
+    })),
+  };
+  const presence = {
+    status: vi.fn(async () => ({ online: true, lastSeenAt: null })),
+    visibilityChanged: vi.fn(async () => undefined),
+  };
+  const service = new UsersService(
+    databases as never,
+    pii,
+    storage as never,
+    audit as never,
+    stats as never,
+    presence as never,
+  );
+  return { service, db, storage, audit, databases, stats, presence };
 }
 
 describe('UsersService.me', () => {
@@ -161,6 +181,15 @@ describe('UsersService.updateProfile', () => {
     expect(second.db.user.update).not.toHaveBeenCalled();
   });
 
+  it('çevrimiçi durumu ayarı profilde saklanır ve izleyenlere duyurulur', async () => {
+    const { service, db, presence } = setup(userRow());
+    await service.updateProfile(auth, { showOnlineStatus: false }, meta);
+    expect(db.profile.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { showOnlineStatus: false } }),
+    );
+    expect(presence.visibilityChanged).toHaveBeenCalledWith(`bg_${USER_ID}`, false);
+  });
+
   it('silme bekleyen hesap düzenlenemez (409)', async () => {
     const { service } = setup(userRow({ status: 'PENDING_DELETION' }));
     expect((await rejection(service.updateProfile(auth, { bio: 'x' }, meta))).key).toBe(
@@ -237,9 +266,28 @@ describe('UsersService.publicProfile', () => {
       displayName: 'Ayşe',
       memberSince: createdAt.toISOString(),
       badges: ['phoneVerified'],
-      stats: { completedSales: null, rating: null, reviewCount: null, responseTimeMinutes: null },
+      stats: {
+        windowDays: 90,
+        completedSales: 12,
+        successRate: 0.923,
+        digitalDeliveryMinutes: 4,
+        shippingMinutes: null,
+        rating: null,
+        reviewCount: null,
+      },
+      presence: { online: true, lastSeenAt: null },
     });
     expect(JSON.stringify(profile)).not.toContain('example.bg');
+  });
+
+  it('çevrimiçi durumunu gizleyen satıcıda durum null ve sorgulanmaz', async () => {
+    const row = userRow();
+    const { service, presence } = setup({
+      ...row,
+      profile: { ...(row.profile as object), showOnlineStatus: false },
+    });
+    expect((await service.publicProfile(`bg_${USER_ID}`)).presence).toBeNull();
+    expect(presence.status).not.toHaveBeenCalled();
   });
 
   it('profilsiz hesapta boş ad', async () => {

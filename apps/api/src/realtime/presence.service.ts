@@ -1,6 +1,7 @@
 import type { PresenceState } from '@argus/types';
-import { SERVER_EVENTS } from '@argus/types';
+import { decodeId, SERVER_EVENTS } from '@argus/types';
 import { Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
+import { DatabaseRouter } from '../infra/database-router.js';
 import { RedisService } from '../infra/redis.service.js';
 import { presenceRoom, RealtimePublisher } from './realtime.publisher.js';
 
@@ -11,12 +12,16 @@ const REFRESH_MS = 30_000;
 const LAST_SEEN_TTL_SECONDS = 30 * 24 * 3600;
 const onlineKey = (publicId: string) => `rt:online:${publicId}`;
 const seenKey = (publicId: string) => `rt:seen:${publicId}`;
+const HIDDEN: PresenceState = { online: false, lastSeenAt: null };
 
 /**
  * Çevrimiçi durumu (ADR-0026). Her API örneği kendi bağlantılarını sayar ve Redis'teki süreli
  * anahtarı yeniler; örnek çökerse anahtar en geç 90 sn'de düşer. Son bağlantı kapanınca
  * bütün örneklere sorulur, kimse kalmadıysa "son görülme" yazılır ve izleyenlere duyurulur.
  * Redis hatası mesajlaşmayı durdurmaz: durum bilinmiyor (çevrimdışı) görünür.
+ *
+ * Kullanıcı çevrimiçi durumunu gizleyebilir (Faz 6h, ADR-0043): gizliyken her yerde (mesajlaşma,
+ * mağaza sayfası) çevrimdışı ve son görülmesi bilinmiyor görünür, değişiklik duyurulmaz.
  */
 @Injectable()
 export class PresenceService implements OnModuleDestroy {
@@ -27,6 +32,7 @@ export class PresenceService implements OnModuleDestroy {
   constructor(
     private readonly redis: RedisService,
     private readonly publisher: RealtimePublisher,
+    private readonly databases: DatabaseRouter,
   ) {}
 
   start(): void {
@@ -43,10 +49,8 @@ export class PresenceService implements OnModuleDestroy {
     const count = (this.local.get(publicId) ?? 0) + 1;
     this.local.set(publicId, count);
     if (count > 1) return;
-    await this.safely(async () => {
-      await (await this.redis.ready()).set(onlineKey(publicId), '1', 'EX', ONLINE_TTL_SECONDS);
-    });
-    this.announce(publicId, { online: true, lastSeenAt: null });
+    await this.markOnline(publicId);
+    await this.announce(publicId, { online: true, lastSeenAt: null });
   }
 
   async disconnected(publicId: string, now = new Date()): Promise<void> {
@@ -57,7 +61,9 @@ export class PresenceService implements OnModuleDestroy {
     }
     this.local.delete(publicId);
     const elsewhere = await this.safely(() => this.publisher.connections(publicId));
-    if (elsewhere === null || elsewhere > 0) return;
+    // Sayfa geçişinde soket kapanıp hemen yeniden açılır: yeni bağlantı bu bekleme sırasında
+    // gelmişse çevrimiçi anahtarı silinmez (yoksa açık sohbetteki kullanıcı çevrimdışı görünür).
+    if (elsewhere === null || elsewhere > 0 || this.local.has(publicId)) return;
     const lastSeenAt = now.toISOString();
     await this.safely(async () => {
       await (
@@ -68,10 +74,36 @@ export class PresenceService implements OnModuleDestroy {
         .set(seenKey(publicId), lastSeenAt, 'EX', LAST_SEEN_TTL_SECONDS)
         .exec();
     });
-    this.announce(publicId, { online: false, lastSeenAt });
+    if (this.local.has(publicId)) {
+      // Yazma sırasında yeniden bağlandı: silinen anahtarı geri koy.
+      await this.markOnline(publicId);
+      return;
+    }
+    await this.announce(publicId, { online: false, lastSeenAt });
   }
 
+  private async markOnline(publicId: string): Promise<void> {
+    await this.safely(async () => {
+      await (await this.redis.ready()).set(onlineKey(publicId), '1', 'EX', ONLINE_TTL_SECONDS);
+    });
+  }
+
+  /** Başkalarına gösterilen durum; gizleyen kullanıcı çevrimdışı ve son görülmesiz. */
   async status(publicId: string): Promise<PresenceState> {
+    if (await this.hidden(publicId)) return HIDDEN;
+    return this.actual(publicId);
+  }
+
+  /**
+   * Kullanıcı ayarı değiştirdi: izleyenlere hemen yeni görünen durum duyurulur (gizlenince
+   * çevrimdışı, açılınca gerçek durum).
+   */
+  async visibilityChanged(publicId: string, visible: boolean): Promise<void> {
+    const state = visible ? await this.actual(publicId) : HIDDEN;
+    this.publish(publicId, state);
+  }
+
+  private async actual(publicId: string): Promise<PresenceState> {
     const values = await this.safely(async () =>
       (await this.redis.ready()).mget(onlineKey(publicId), seenKey(publicId)),
     );
@@ -93,11 +125,29 @@ export class PresenceService implements OnModuleDestroy {
     });
   }
 
-  private announce(publicId: string, state: PresenceState): void {
+  private async announce(publicId: string, state: PresenceState): Promise<void> {
+    if (await this.hidden(publicId)) return;
+    this.publish(publicId, state);
+  }
+
+  private publish(publicId: string, state: PresenceState): void {
     this.publisher.toRoom(presenceRoom(publicId), SERVER_EVENTS.presence, {
       userId: publicId,
       ...state,
     });
+  }
+
+  /** Profilde çevrimiçi durumu gizli mi (kimlik çözülemezse veya okunamazsa görünür). */
+  private async hidden(publicId: string): Promise<boolean> {
+    const decoded = decodeId(publicId);
+    if (!decoded) return false;
+    const profile = await this.safely(() =>
+      this.databases.db(decoded.market).profile.findUnique({
+        where: { userId: decoded.uuid },
+        select: { showOnlineStatus: true },
+      }),
+    );
+    return profile?.showOnlineStatus === false;
   }
 
   private async safely<T>(work: () => Promise<T>): Promise<T | null> {

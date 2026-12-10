@@ -24,6 +24,8 @@ export async function updateProfileAction(_: FormState, form: FormData): Promise
       displayName: values.displayName,
       bio: values.bio || null,
       ...(locale ? { locale } : {}),
+      // İşaretsiz kutu formda gönderilmez: yokluğu "gizle" demektir.
+      showOnlineStatus: form.get('showOnlineStatus') === 'on',
     },
   });
   if (!result.ok) return failure(result.error, values);

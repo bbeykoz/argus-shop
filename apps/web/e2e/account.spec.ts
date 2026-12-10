@@ -59,6 +59,27 @@ test('TR: kayıt → doğrulama → giriş → SMS → profil ve fotoğraf → a
   );
   // Kişisel veri açık profilde görünmez.
   await expect(page.locator('body')).not.toContainText(account.email);
+
+  // Mağaza sayfası (Faz 6h): satışı olmayan satıcıda oran ve süreler "yeterli veri yok".
+  await expect(page.getByTestId('store-stats')).toBeVisible();
+  for (const stat of ['stat-success', 'stat-digital', 'stat-shipping']) {
+    await expect(page.getByTestId(stat)).toHaveText(t('user.stats.notEnough'));
+  }
+  await expect(page.getByTestId('store-presence')).toBeVisible();
+
+  // Çevrimiçi durumunu gizleyince mağaza sayfasında hiç gösterilmez; açınca geri gelir.
+  const setOnlineStatus = async (visible: boolean) => {
+    await page.goto(`${WEB.TR}/tr/hesabim`);
+    await page.getByTestId('show-online-status').setChecked(visible);
+    await page.getByRole('button', { name: t('profile.save') }).click();
+    await expect(page.getByText(t('profile.saved'))).toBeVisible();
+    await page.getByRole('link', { name: t('profile.viewPublic') }).click();
+    await expect(page.getByTestId('public-name')).toHaveText('Ayşe Yılmaz');
+  };
+  await setOnlineStatus(false);
+  await expect(page.getByTestId('store-presence')).toHaveCount(0);
+  await setOnlineStatus(true);
+  await expect(page.getByTestId('store-presence')).toBeVisible();
 });
 
 test('BG: Bulgarca arayüzle kayıt → doğrulama → giriş → SMS (+359) → profil', async ({ page }) => {

@@ -49,3 +49,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0040](0040-hesap-satisi-ve-kazanc-bekletme.md)                      | Hesap satışı ve kazanç bekletme                     | Kabul edildi |
 | [0041](0041-aracili-devir-ve-siparis-sohbeti.md)                     | Aracılı devir ve sipariş sohbeti                    | Kabul edildi |
 | [0042](0042-panelden-komisyon-yonetimi.md)                           | Panelden komisyon yönetimi                          | Kabul edildi |
+| [0043](0043-magaza-istatistikleri-ve-cevrimici-gizliligi.md)         | Mağaza istatistikleri ve çevrimiçi gizliliği        | Kabul edildi |

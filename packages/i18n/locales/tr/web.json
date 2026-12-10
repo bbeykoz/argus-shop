@@ -145,7 +145,9 @@
     "noBadges": "Henüz rozetin yok.",
     "viewPublic": "Herkese açık profilimi gör",
     "memberSince": "Üyelik: {date}",
-    "level": "Doğrulama seviyesi: {level}"
+    "level": "Doğrulama seviyesi: {level}",
+    "showOnlineStatus": "Çevrimiçi durumumu göster",
+    "showOnlineStatusHint": "Kapatırsanız mağaza sayfanızda ve mesajlarda çevrimiçi ve son görülme bilginiz gizlenir."
   },
   "phone": {
     "title": "Telefon doğrulama",
@@ -317,10 +319,25 @@
     "trustScore": "Güven puanı",
     "badges": "Rozetler",
     "business": "Kurumsal mağaza",
-    "statsSoon": "Satışlar ve değerlendirmeler, Güvenli Öde ile satış başladığında burada görünecek.",
     "listings": "İlanları",
     "noListings": "Yayında ilanı yok.",
-    "moreListings": "Daha fazla ilan"
+    "moreListings": "Daha fazla ilan",
+    "online": "Çevrimiçi",
+    "offline": "Çevrimdışı",
+    "lastSeen": "Son görülme: {time}",
+    "stats": {
+      "title": "Mağaza istatistikleri",
+      "window": "Son {days, number} günün siparişleri",
+      "completedSales": "Tamamlanan satış",
+      "count": "{count, number}",
+      "successRate": "Başarılı teslim",
+      "rate": "{rate, number, percent}",
+      "digitalDelivery": "Ortalama dijital teslim",
+      "shipping": "Ortalama kargolama",
+      "duration": "{unit, select, minutes {{value, number} dk} hours {{value, number} saat} other {{value, number} gün}}",
+      "notEnough": "Yeterli veri yok",
+      "hint": "Oran ve süreler en az {min, number} siparişle gösterilir. Satıcıdan kaynaklanan iptal ve süre aşımları başarısız sayılır."
+    }
   },
   "validation": {
     "too_small": "Bu alan çok kısa.",

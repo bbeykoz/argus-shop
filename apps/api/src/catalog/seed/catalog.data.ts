@@ -186,6 +186,14 @@ const server: SeedAttribute = {
   maxLength: 60,
 };
 
+/** Oyun içi rank / lig (ör. "Altın 2", "Immortal"); hesap ve boost ilanlarında. */
+const rank: SeedAttribute = {
+  key: 'rank',
+  type: 'TEXT',
+  name: t('Rank / lig', 'Ранг / лига', 'Rank / league'),
+  maxLength: 40,
+};
+
 const clothingSize: SeedAttribute = {
   key: 'size',
   type: 'SELECT',
@@ -756,6 +764,49 @@ export const CATALOG: readonly SeedCategory[] = [
             name: t('Seviye', 'Ниво', 'Level'),
             min: 0,
             max: 100_000,
+          },
+          rank,
+        ],
+      },
+      {
+        // Faz 6h (proje sahibinin kararı, 10.12.2026): boost, koçluk ve oyun içi hizmetler; satıcı
+        // hizmeti verip elle teslim eder (ADR-0039 akışı).
+        key: 'digital.boosting',
+        name: t('Boost ve Hizmet', 'Буст и услуги', 'Boosting & services'),
+        attributes: [
+          {
+            key: 'deliveryType',
+            type: 'SELECT',
+            name: t('Teslimat', 'Доставка', 'Delivery'),
+            required: true,
+            options: [
+              option(
+                'manual',
+                t('Satıcı teslim eder', 'Ръчна доставка от продавача', 'Delivered by seller'),
+              ),
+            ],
+          },
+          game,
+          server,
+          {
+            key: 'serviceType',
+            type: 'SELECT',
+            name: t('Hizmet türü', 'Вид услуга', 'Service type'),
+            required: true,
+            filterable: true,
+            options: [
+              option('rank-boost', t('Rank yükseltme', 'Повишаване на ранг', 'Rank boost')),
+              option('leveling', t('Seviye kasma', 'Качване на ниво', 'Leveling')),
+              option('coaching', t('Koçluk', 'Коучинг', 'Coaching')),
+              option('other', t('Diğer', 'Друга', 'Other')),
+            ],
+          },
+          rank,
+          {
+            key: 'targetRank',
+            type: 'TEXT',
+            name: t('Hedef rank', 'Целеви ранг', 'Target rank'),
+            maxLength: 40,
           },
         ],
       },

@@ -145,7 +145,9 @@
     "noBadges": "You have no badges yet.",
     "viewPublic": "View my public profile",
     "memberSince": "Member since {date}",
-    "level": "Verification level: {level}"
+    "level": "Verification level: {level}",
+    "showOnlineStatus": "Show my online status",
+    "showOnlineStatusHint": "If turned off, your online and last-seen status is hidden on your store page and in messages."
   },
   "phone": {
     "title": "Phone verification",
@@ -317,10 +319,25 @@
     "trustScore": "Trust score",
     "badges": "Badges",
     "business": "Business store",
-    "statsSoon": "Sales and reviews will appear here once selling with Safe Pay starts.",
     "listings": "Listings",
     "noListings": "No active listings.",
-    "moreListings": "More listings"
+    "moreListings": "More listings",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Last seen: {time}",
+    "stats": {
+      "title": "Store statistics",
+      "window": "Orders from the last {days, number} days",
+      "completedSales": "Completed sales",
+      "count": "{count, number}",
+      "successRate": "Successful delivery",
+      "rate": "{rate, number, percent}",
+      "digitalDelivery": "Average digital delivery",
+      "shipping": "Average time to ship",
+      "duration": "{unit, select, minutes {{value, number} min} hours {{value, number} h} other {{value, number} days}}",
+      "notEnough": "Not enough data",
+      "hint": "Rates and times are shown from {min, number} orders. Cancellations and missed deadlines caused by the seller count as failures."
+    }
   },
   "validation": {
     "too_small": "This field is too short.",

@@ -116,12 +116,14 @@ model User {
 }
 
 model Profile {
-  userId      String   @id @db.Uuid
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  displayName String   @db.VarChar(50)
-  bio         String?  @db.VarChar(500)
-  avatarKey   String?
-  updatedAt   DateTime @updatedAt
+  userId           String   @id @db.Uuid
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName      String   @db.VarChar(50)
+  bio              String?  @db.VarChar(500)
+  avatarKey        String?
+  /// Çevrimiçi durumu ve son görülme başkalarına gösterilsin mi (Faz 6h; her yerde geçerli)
+  showOnlineStatus Boolean  @default(true)
+  updatedAt        DateTime @updatedAt
 }
 
 /// Bir cihazdaki oturum. Yenileme tokenları bu oturuma bağlı ve her kullanımda yenilenir.

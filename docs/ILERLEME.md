@@ -8,12 +8,12 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 3 — Arama, filtreleme ve keşif
 - [x] Faz 4 — Mesajlaşma ve bildirimler
 - [x] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
-- [ ] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
+- [x] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
 - [ ] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 6 — Dijital ürün, e-pin ve oyun ticareti — devam ediyor
+## Faz 6 — Dijital ürün, e-pin ve oyun ticareti — tamamlandı
 
 Proje sahibinin kararları (09.12.2026):
 
@@ -39,7 +39,80 @@ Proje sahibinin kararları (09.12.2026):
 | 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         | Tamam |
 | 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          | Tamam |
 | 6g   | Web ekranları: dijital satın alma, teslim, hesap devri, sipariş sohbeti, kod ve stok; E2E  | Tamam |
-| 6h   | Satıcı mağaza sayfası (istatistikler, çevrimiçi durumu), Faz 6 kabul kontrolü ve kapanış   |       |
+| 6h   | Satıcı mağaza sayfası (istatistikler, çevrimiçi durumu), Faz 6 kabul kontrolü ve kapanış   | Tamam |
+
+### Faz 6 kabul kriterleri (10.12.2026)
+
+| Kriter                                                    | Kanıt                                                                                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E-pin satın alınınca kod 5 sn içinde alıcıya gösteriliyor | `digital.int-spec` (ödemede anında teslim, gerçek DB); E2E `digital.spec` (ödemeden sonra 5 sn içinde "teslim edildi", kodlar alıcıda)                 |
+| Aynı kod ikinci kez satılamıyor                           | `digital.int-spec`: iki alıcının eşzamanlı ayırmasında biri alır, diğeri 409; kör dizinle markette tekillik; E2E'de tekrar eden satır bir kez yüklenir |
+| Elle teslimde süre aşımı otomatik iadeyi tetikliyor       | `orders-flow.spec`: 1 saat sonra alıcı iptali, 24 saatte zamanlayıcıyla otomatik iade, stok geri döner                                                 |
+
+Faz 6 tamamlandı. Faz 7'ye kalanlar: uyuşmazlıkta iadeyle kapanan siparişlerin başarı oranına
+katılması, puan ve yorumlar, teslim kanıtı videosu.
+
+### 6h — yapılanlar (ADR-0043)
+
+Proje sahibinin kararları (10.12.2026):
+
+- Başarı oranı = tamamlanan / (tamamlanan + satıcı kaynaklı başarısızlık). Satıcı kaynaklı:
+  satıcı iptali, teslim veya kargolama süresi aşımıyla otomatik iade, süre geçtikten sonra
+  alıcı iptali. Alıcının vazgeçmesi ve ödenmeyen siparişler sayılmaz.
+- Çevrimiçi durumunu gizleme her yerde geçerli: mağaza sayfası ve mesajlaşma.
+- "Boost ve Hizmet" kategorisi ve `rank` alanı 6h'de.
+
+Yapılanlar:
+
+- API:
+  - `StoreStatsService`: son 90 günde tamamlanan satış, başarı oranı, dijital teslim ve
+    kargolama ortalaması; tek SQL sorgusu, 15 dakika Redis önbelleği.
+  - Market ayarı `storeStats: { windowDays, minOrders, cacheMinutes }`.
+  - Eşiğin altında oran ve süreler `null`.
+  - `GET /v1/users/:id` artık `stats` (puan ve yorum Faz 7'de `null`) ve `presence` döndürüyor.
+  - `Profile.showOnlineStatus` (göç `20261225090000_faz6h_store_page`); `PATCH /v1/me/profile`.
+  - `PresenceService`: gizleyen kullanıcı çevrimdışı ve son görülmesiz; bağlanma duyurusu yok;
+    ayar değişince izleyenlere hemen duyuru.
+- `messaging` E2E testindeki kararsız çevrimiçi durumunun iki kök nedeni düzeltildi:
+  - Gerçek zamanlı bilet ucu, giriş denemeleri için olan sıkı IP sınırındaydı (üretimde
+    dakikada 10). Sınır dolunca soket bağlanmıyordu. Artık yalnızca genel sınır geçerli.
+  - Sayfa geçişinde soket kapanıp yeniden açılırken kapanış işleyicisi yeni bağlantıdan sonra
+    çevrimiçi anahtarını siliyordu.
+- Katalog: "Boost ve Hizmet" kategorisi (`digital.boosting`; elle teslim, oyun, sunucu, hizmet
+  türü, mevcut ve hedef rank) ve oyun hesabına `rank` alanı.
+- Web:
+  - Mağaza sayfası: çevrimiçi / son görülme satırı, istatistik kartı (tamamlanan satış, başarı
+    oranı, dijital teslim, kargolama), "yeterli veri yok" ve eşik açıklaması.
+  - Profil formunda "Çevrimiçi durumumu göster" seçeneği.
+  - Süre biçimi: 120 dakikaya kadar dakika, 48 saate kadar saat, sonra gün.
+- Çeviriler üç dilde (`web.user.stats.*`, `web.user.online/offline/lastSeen`,
+  `web.profile.showOnlineStatus*`).
+
+### 6h — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Birim testleri:
+  - API 784/784: istatistik eşikleri ve önbellek (Redis yokken her istekte hesap), gizli
+    çevrimiçi durumu, ayar değişince duyuru, kapanış sırasında yeniden bağlanan kullanıcı
+    (düzeltmeden önce kırılan test), açık profil ve profil güncellemesi.
+  - Web 84/84: süre biçimi.
+- API entegrasyon testleri 122/122. Yeni `store-stats.int-spec` gerçek SQL'i doğruluyor:
+  - satıcı kaynaklı başarısızlık (satıcı iptali, süre sonrası alıcı iptali) sayılır;
+  - elden teslimde alıcı iptali, ödenmeyen sipariş, 90 gün öncesi ve başka satıcı sayılmaz;
+  - oran 0,75, dijital teslim 2 dk, kargolama eşik altında boş; önbellek;
+  - çevrimiçi durumunu gizleme ve açma.
+- `docker compose up --build` sağlıklı.
+- E2E 24/24, yeniden deneme kapalı iki tam koşuda. `account.spec`: mağaza istatistikleri ve
+  çevrimiçi durumunu gizleme / açma.
+- Kararsız `messaging` testi: paralel tekrarda (4 kopya) dördü de düşüyordu. API kaydında bilet
+  ucunun 429 döndüğü görüldü. İki düzeltmeden sonra paralel 4/4 ve 8/8 geçti (ADR-0043).
+
+### 6h — teknik borç
+
+- İstatistik önbelleği 15 dakika: yeni satış mağaza sayfasında gecikmeli görünür.
+- Birden çok API örneğinde çevrimiçi yarışı farklı örneklerdeki bağlantılar için dar bir pencerede
+  kalabilir; 30 sn'lik anahtar yenilemesi durumu düzeltir.
+- Uyuşmazlık iadeleri (Faz 7) başarı oranına henüz katılmıyor.
 
 ### 6g — yapılanlar
 
@@ -112,8 +185,8 @@ Yeni ADR gerekmedi: ekranlar ADR-0037–0042'deki API'leri kullanıyor.
 
 ### 6g — teknik borç
 
-- `messaging` E2E testindeki çevrimiçi durumu kontrolü kararsız; 6h'de kök neden incelenmeli.
-
+- ~~`messaging` E2E testindeki çevrimiçi durumu kontrolü kararsız~~: 6h'de kök neden bulundu ve
+  düzeltildi (ADR-0043).
 - Sipariş sohbetinde "yazıyor" ve okundu bilgisi yok (sohbet ekranındaki gibi).
 - Admin panelindeki destek sohbeti hâlâ gerçek zamanlı değil (6e'den).
 - Yerel veritabanında `digital.gameAccount` kategorisi eski tohumdan kapalı kalmıştı; E2E için

@@ -8,7 +8,9 @@ import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { PresenceService } from '../realtime/presence.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { StoreStatsService } from './store-stats.service.js';
 import { computeBadges, computeTrustScore, TRUST_SELECT, trustFacts } from './trust.js';
 
 /** Profil fotoğrafı türleri → uzantı. Boyutlandırma ve WebP dönüşümü Faz 2'de (sharp). */
@@ -27,6 +29,8 @@ export interface ProfileUpdate {
   readonly displayName?: string | undefined;
   readonly bio?: string | null | undefined;
   readonly locale?: Locale | undefined;
+  /** Çevrimiçi durumu başkalarına gösterilsin mi (Faz 6h). */
+  readonly showOnlineStatus?: boolean | undefined;
 }
 
 const notFound = () => new AppException('common.errors.notFound', HttpStatus.NOT_FOUND);
@@ -40,6 +44,8 @@ export class UsersService {
     private readonly pii: PiiCrypto,
     private readonly storage: StorageService,
     private readonly audit: AuditService,
+    private readonly stats: StoreStatsService,
+    private readonly presence: PresenceService,
   ) {}
 
   /** Oturum sahibinin kendi hesabı. Kişisel veri yalnızca sahibine çözülür. */
@@ -68,6 +74,7 @@ export class UsersService {
       displayName: user.profile?.displayName ?? null,
       bio: user.profile?.bio ?? null,
       avatarUrl: await this.avatarUrl(user.profile?.avatarKey),
+      showOnlineStatus: user.profile?.showOnlineStatus ?? true,
       badges: computeBadges(facts, config.newMemberDays, now),
       trustScore: computeTrustScore(facts, config.trustWeights, now),
       // Yönetim paneli menüsü ve market seçici için (ADR-0017). Yetki yine her istekte
@@ -88,6 +95,9 @@ export class UsersService {
       const profile = {
         ...(update.displayName !== undefined ? { displayName: update.displayName } : {}),
         ...(update.bio !== undefined ? { bio: update.bio || null } : {}),
+        ...(update.showOnlineStatus !== undefined
+          ? { showOnlineStatus: update.showOnlineStatus }
+          : {}),
       };
       if (Object.keys(profile).length > 0) {
         await tx.profile.upsert({
@@ -104,6 +114,12 @@ export class UsersService {
         metadata: { fields: Object.keys(update) },
       });
     });
+    if (update.showOnlineStatus !== undefined) {
+      await this.presence.visibilityChanged(
+        encodeId(auth.market, user.id),
+        update.showOnlineStatus,
+      );
+    }
     return this.me(auth);
   }
 
@@ -149,11 +165,16 @@ export class UsersService {
       select: { status: true, type: true, profile: true },
     });
     if (!user || (user.status !== 'ACTIVE' && user.status !== 'RESTRICTED')) throw notFound();
-    const facts = await this.facts(decoded.market, decoded.uuid);
+    const id = encodeId(decoded.market, decoded.uuid);
+    const [facts, stats, presence] = await Promise.all([
+      this.facts(decoded.market, decoded.uuid),
+      this.stats.forSeller(decoded.market, decoded.uuid),
+      user.profile?.showOnlineStatus === false ? null : this.presence.status(id),
+    ]);
     const config = getMarketConfig(decoded.market);
     const now = new Date();
     return {
-      id: encodeId(decoded.market, decoded.uuid),
+      id,
       market: decoded.market,
       displayName: user.profile?.displayName ?? '',
       bio: user.profile?.bio ?? null,
@@ -162,8 +183,10 @@ export class UsersService {
       memberSince: facts.createdAt.toISOString(),
       badges: computeBadges(facts, config.newMemberDays, now),
       trustScore: computeTrustScore(facts, config.trustWeights, now),
-      // Satış, puan ve yanıt süresi ilgili fazlarda (4, 5) dolacak.
-      stats: { completedSales: null, rating: null, reviewCount: null, responseTimeMinutes: null },
+      // Mağaza istatistikleri (Faz 6h, ADR-0043); puan ve yorum Faz 7'de.
+      stats: { ...stats, rating: null, reviewCount: null },
+      // Gizleyen satıcıda null (çevrimdışı ile karıştırılmasın).
+      presence,
     };
   }
 
