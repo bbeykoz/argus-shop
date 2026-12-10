@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activeDeadline,
   checkoutFulfillments,
   minutesLeft,
   needsAttention,
@@ -8,6 +9,8 @@ import {
   safeRedirectUrl,
   statusTone,
   stepIndex,
+  type DigitalSummary,
+  type OrderSummary,
 } from './orders';
 
 const ORDER = 'tr_0193a5b2-7c1e-7f00-8a00-000000000001';
@@ -47,6 +50,7 @@ describe('sipariş adımları', () => {
     expect(stepIndex('PICKUP', 'PAID')).toBe(1);
     expect(stepIndex('CASH_ON_DELIVERY', 'AWAITING_SHIPMENT')).toBe(0);
     expect(stepIndex('SHIPPING', 'CANCELLED')).toBe(-1);
+    expect(orderSteps('DIGITAL')).toEqual(['PENDING_PAYMENT', 'PAID', 'DELIVERED', 'COMPLETED']);
   });
 
   it('durum rengi', () => {
@@ -71,7 +75,7 @@ describe('checkoutFulfillments', () => {
     expect(checkoutFulfillments(['SHIPPING', 'PICKUP'], false)).toEqual(['SHIPPING', 'PICKUP']);
     expect(checkoutFulfillments(['SHIPPING'], true)).toEqual(['SHIPPING', 'CASH_ON_DELIVERY']);
     expect(checkoutFulfillments(['PICKUP'], true)).toEqual(['PICKUP']);
-    expect(checkoutFulfillments(['DIGITAL'], true)).toEqual([]);
+    expect(checkoutFulfillments(['DIGITAL'], true)).toEqual(['DIGITAL']);
   });
 });
 
@@ -80,5 +84,84 @@ describe('needsAttention', () => {
     expect(needsAttention(['cancelledByBuyer'])).toBe(false);
     expect(needsAttention(['approved', 'issueReported'])).toBe(true);
     expect(needsAttention(['ship', 'cancelledBySeller'])).toBe(true);
+  });
+
+  it('dijital teslim ve kontrol listesi sırası kullanıcıda', () => {
+    expect(needsAttention(['deliver'])).toBe(true);
+    expect(needsAttention(['deliverAccount', 'chat'])).toBe(true);
+    expect(needsAttention(['checklist', 'account'])).toBe(true);
+    expect(needsAttention(['codes', 'chat', 'recovery'])).toBe(false);
+  });
+});
+
+describe('activeDeadline', () => {
+  const DIGITAL: DigitalSummary = {
+    delivery: 'ACCOUNT',
+    mediated: true,
+    codesViewedAt: null,
+    checklistConfirmedAt: null,
+    accountSubmittedAt: null,
+    mediationVerifiedAt: null,
+    supportAssigned: false,
+    payout: null,
+  };
+  const order = (patch: Partial<OrderSummary>): OrderSummary =>
+    ({
+      status: 'PAID',
+      fulfillment: 'SHIPPING',
+      digital: null,
+      deadlines: { payment: null, ship: null, autoRefund: null, approve: null },
+      ...patch,
+    }) as OrderSummary;
+
+  it('fiziksel: kargolama, elden teslim ve onay süresi', () => {
+    expect(
+      activeDeadline(
+        order({ deadlines: { payment: null, ship: 'S', autoRefund: 'R', approve: null } }),
+      ),
+    ).toEqual({ key: 'ship', at: 'S' });
+    expect(
+      activeDeadline(
+        order({
+          fulfillment: 'PICKUP',
+          deadlines: { payment: null, ship: null, autoRefund: 'R', approve: null },
+        }),
+      ),
+    ).toEqual({ key: 'pickup', at: 'R' });
+    expect(
+      activeDeadline(
+        order({
+          status: 'DELIVERED',
+          deadlines: { payment: null, ship: null, autoRefund: null, approve: 'A' },
+        }),
+      ),
+    ).toEqual({ key: 'approve', at: 'A' });
+    expect(activeDeadline(order({ status: 'COMPLETED' }))).toBeNull();
+  });
+
+  it('dijital: teslim süresi, aracılı devirde bilgiler iletildikten sonra doğrulama süresi', () => {
+    const deadlines = { payment: null, ship: 'S', autoRefund: 'R', approve: null };
+    expect(activeDeadline(order({ fulfillment: 'DIGITAL', digital: DIGITAL, deadlines }))).toEqual({
+      key: 'digital',
+      at: 'S',
+    });
+    expect(
+      activeDeadline(
+        order({
+          fulfillment: 'DIGITAL',
+          digital: { ...DIGITAL, accountSubmittedAt: 'X' },
+          deadlines: { payment: null, ship: null, autoRefund: 'V', approve: null },
+        }),
+      ),
+    ).toEqual({ key: 'verify', at: 'V' });
+    expect(
+      activeDeadline(
+        order({
+          fulfillment: 'DIGITAL',
+          digital: DIGITAL,
+          deadlines: { payment: null, ship: null, autoRefund: null, approve: null },
+        }),
+      ),
+    ).toBeNull();
   });
 });

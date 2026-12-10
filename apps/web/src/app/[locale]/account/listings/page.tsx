@@ -32,6 +32,7 @@ export default async function MyListingsPage({
   const t = await getTranslations('web.myListings');
   const tStatus = await getTranslations('listing.status');
   const tReject = await getTranslations('listing.rejectReasons');
+  const tDigital = await getTranslations('web.digital');
   const { locale, config, date } = await pageContext();
 
   const params = new URLSearchParams();
@@ -137,6 +138,17 @@ export default async function MyListingsPage({
                   ? t('expires', { date: date(item.expiresAt) })
                   : t('updated', { date: date(item.updatedAt) })}
               </p>
+              {item.digital && item.digital.delivery !== 'ACCOUNT' ? (
+                <Link
+                  href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
+                  className="self-start text-sm text-primary hover:underline"
+                  data-testid="listing-stock-link"
+                >
+                  {item.digital.delivery === 'INSTANT'
+                    ? tDigital('codes.manage')
+                    : tDigital('stock.manage', { stock: item.digital.stock ?? 0 })}
+                </Link>
+              ) : null}
               {item.status === 'REJECTED' && item.rejectCode ? (
                 <p className="text-xs text-danger">
                   {t('rejected', { reason: tReject(item.rejectCode) })}

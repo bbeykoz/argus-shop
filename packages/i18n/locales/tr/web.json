@@ -796,7 +796,22 @@
       "pay": "{amount} öde",
       "placeCod": "Kapıda ödemeli siparişi ver",
       "unavailable": "Bu ilan şu anda Güvenli Öde ile satın alınamıyor.",
-      "cardNote": "Kart bilgileriniz Argus sunucularından geçmez; ödeme kuruluşunun güvenli sayfasında girilir."
+      "cardNote": "Kart bilgileriniz Argus sunucularından geçmez; ödeme kuruluşunun güvenli sayfasında girilir.",
+      "digital": {
+        "title": "Dijital teslim",
+        "hint": {
+          "INSTANT": "Kodlar ödemeden hemen sonra sipariş sayfanızda görünür.",
+          "MANUAL": "Satıcı ürünü oyun içinde elle teslim eder. Teslim için gereken bilgiyi aşağıya yazın.",
+          "ACCOUNT": "Satıcı hesap bilgilerini iletir; bilgileri değiştirip kontrol listesini tamamladıktan sonra onaylarsınız.",
+          "MEDIATED": "Hesap devri destek görevlisi aracılığıyla yapılır: görevli hesabı doğruladıktan sonra bilgiler size açılır."
+        },
+        "stock": "{count, plural, one {Stokta # adet var} other {Stokta # adet var}}",
+        "quantity": "Adet",
+        "quantityHint": "En çok {max, number} adet.",
+        "buyerNote": "Teslim bilgisi",
+        "buyerNoteHint": "Karakter adı, sunucu, oyun içi kullanıcı adı gibi. Yalnızca satıcı görür.",
+        "outOfStock": "Bu ilanın stoku bitti."
+      }
     },
     "fulfillment": {
       "SHIPPING": "Kargo ile",
@@ -808,7 +823,7 @@
       "SHIPPING": "Satıcı anlaşmalı kargoyla gönderir; teslimden sonra onaylarsınız.",
       "PICKUP": "Satıcıyla buluşursunuz; para kodu okutunca satıcıya geçer.",
       "CASH_ON_DELIVERY": "Kargo ofisinde açıp kontrol edersiniz, beğenirseniz ödersiniz.",
-      "DIGITAL": "Ürün anında hesabınıza teslim edilir."
+      "DIGITAL": "Ürün platform üzerinden teslim edilir; teslimden sonra kontrol edip onaylarsınız."
     },
     "amounts": {
       "item": "Ürün",
@@ -817,7 +832,8 @@
       "serviceFee": "Hizmet bedeli",
       "total": "Toplam",
       "commission": "Komisyon",
-      "net": "Size geçecek"
+      "net": "Size geçecek",
+      "quantity": "Adet"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -927,6 +943,14 @@
       "approve": {
         "buyer": "Ürünü kontrol edin. {date} tarihine kadar sorun bildirmezseniz sipariş otomatik onaylanır.",
         "seller": "Alıcının onayı bekleniyor; {date} tarihinde otomatik onaylanır."
+      },
+      "digital": {
+        "buyer": "Satıcının {date} tarihine kadar teslim etmesi gerekiyor; teslim edilmezse ödemeniz iade edilir.",
+        "seller": "Siparişi {date} tarihine kadar teslim edin; sonra ödeme alıcıya iade edilir."
+      },
+      "verify": {
+        "buyer": "Destek görevlisi hesabı doğruluyor; {date} tarihine kadar doğrulanmazsa ödemeniz iade edilir.",
+        "seller": "Destek görevlisi hesabı {date} tarihine kadar doğrulamalı; doğrulanmazsa ödeme alıcıya iade edilir."
       }
     },
     "detail": {
@@ -988,6 +1012,23 @@
         "SUCCEEDED": "Ödeme alındı.",
         "FAILED": "Ödeme reddedildi. Siparişten yeniden deneyebilirsiniz."
       }
+    },
+    "digital": {
+      "mediation": {
+        "waitingSeller": {
+          "buyer": "Satıcının hesap bilgilerini iletmesi bekleniyor. Bilgiler önce destek görevlisine gider.",
+          "seller": "Hesap bilgilerini iletin; destek görevlisi doğruladıktan sonra alıcıya açılır."
+        },
+        "verifying": {
+          "buyer": "Satıcı bilgileri iletti; destek görevlisi hesabı doğruluyor. Doğrulanınca bilgiler size açılır.",
+          "seller": "Bilgiler destek görevlisinde. Görevli isterse sohbetten yazar; doğrulanana kadar bilgileri düzeltebilirsiniz."
+        }
+      },
+      "payout": {
+        "pending": "Hesap satışında kazancınız bekleme süresinden sonra, {date} tarihinde cüzdanınıza geçer.",
+        "released": "Kazancınız {date} tarihinde cüzdanınıza aktarıldı.",
+        "held": "Alıcı hesabın geri alındığını bildirdi; kazancınız destek ekibi inceleyene kadar tutuluyor."
+      }
     }
   },
   "wallet": {
@@ -1038,6 +1079,115 @@
         "withdrawalReturned": "Para çekme iadesi",
         "other": "Diğer"
       }
+    }
+  },
+  "digital": {
+    "codes": {
+      "title": "Kodlarınız",
+      "reveal": "Kodları göster",
+      "ready": "Kodlarınız teslim edildi. Görmek için düğmeye basın.",
+      "hiddenAgain": "Kodlar güvenlik için gizlendi. Yeniden görmek için düğmeye basın.",
+      "logged": "Her gösterim tarih, IP ve cihaz bilgisiyle kaydedilir.",
+      "copy": "Kopyala",
+      "copyAll": "Tümünü kopyala",
+      "copied": "Kopyalandı",
+      "manage": "Kodları yönet",
+      "uploadTitle": "Kod yükle",
+      "paste": "Kodlar",
+      "pasteHint": "Her satıra bir kod yazın veya yapıştırın. Bir yüklemede en çok {max, number} satır.",
+      "file": "veya CSV/TXT dosyası seçin",
+      "upload": "Yükle",
+      "uploaded": "{added, plural, one {# kod eklendi} other {# kod eklendi}}. Tekrar eden: {duplicates, number}, geçersiz satır: {invalid, number}.",
+      "tooLong": "Metin çok uzun; kodları birkaç yüklemede gönderin.",
+      "delete": "Sil",
+      "filter": "Kod durumu",
+      "all": "Tümü",
+      "empty": "Bu durumda kod yok.",
+      "status": {
+        "AVAILABLE": "Satışta",
+        "RESERVED": "Ayrıldı",
+        "SOLD": "Satıldı"
+      },
+      "addedAt": "Eklendi: {date}",
+      "soldAt": "Satıldı: {date}",
+      "more": "Daha fazla"
+    },
+    "delivery": {
+      "title": "Teslim bilgileri",
+      "buyerNote": {
+        "buyer": "Satıcıya verdiğiniz teslim bilgisi",
+        "seller": "Alıcının teslim bilgisi"
+      },
+      "sellerNote": "Satıcının teslim notu",
+      "waiting": {
+        "buyer": "Satıcının teslim etmesi bekleniyor.",
+        "seller": "Teslim ettikten sonra notunuz ve ekran görüntüleriniz burada görünür."
+      },
+      "proofAlt": "Teslim kanıtı {index, number}"
+    },
+    "deliver": {
+      "title": "Teslim et",
+      "hint": "Ürünü oyun içinde teslim ettikten sonra notunuzu yazın. Ekran görüntüsü uyuşmazlıkta kanıt olur.",
+      "note": "Teslim notu",
+      "noteHint": "Ör. işlem saati, teslim edilen karakter, oyun içi işlem numarası.",
+      "proofs": "Ekran görüntüleri (isteğe bağlı, en çok {max, number})",
+      "removeProof": "Kaldır",
+      "uploading": "Görsel yükleniyor…",
+      "submit": "Teslim ettim"
+    },
+    "account": {
+      "formTitle": "Hesap bilgilerini ilet",
+      "updateTitle": "Hesap bilgilerini güncelle",
+      "directHint": "Bilgiler şifreli saklanır ve yalnızca alıcıya gösterilir.",
+      "mediatedHint": "Bilgiler şifreli saklanır; önce destek görevlisi doğrular, sonra alıcıya açılır.",
+      "fields": {
+        "login": "Kullanıcı adı veya giriş e-postası",
+        "password": "Şifre",
+        "email": "Bağlı e-posta adresi",
+        "emailPassword": "E-posta şifresi",
+        "notes": "Notlar (güvenlik sorusu, kurtarma bilgisi vb.)"
+      },
+      "submit": "Bilgileri alıcıya ilet",
+      "submitMediated": "Bilgileri doğrulamaya gönder",
+      "update": "Bilgileri güncelle",
+      "sent": "Hesap bilgileri iletildi.",
+      "revealTitle": "Hesap bilgileri",
+      "reveal": "Hesap bilgilerini göster",
+      "logged": "Her gösterim tarih, IP ve cihaz bilgisiyle kaydedilir.",
+      "checklistTitle": "Onaylamadan önce hesabı güvenceye alın",
+      "checklistConfirm": "Hepsini yaptım",
+      "checklistDone": "Güvenlik kontrol listesi tamamlandı.",
+      "checklistDoneApprove": "Kontrol listesi tamamlandı. Her şey yolundaysa siparişi onaylayabilirsiniz."
+    },
+    "recovery": {
+      "title": "Hesap geri mi alındı?",
+      "hint": "Satıcı hesabı {date} tarihine kadar geri alırsa bildirin; satıcının kazancı tutulur ve destek ekibi inceler.",
+      "open": "Hesabın geri alındığını bildir",
+      "confirm": "Bildirim destek ekibine iletilir ve satıcının kazancı tutulur. Devam edilsin mi?",
+      "submit": "Bildir",
+      "cancel": "Vazgeç"
+    },
+    "chat": {
+      "title": "Devir sohbeti",
+      "hint": "Alıcı, satıcı ve destek görevlisi bu sohbeti görür. Ödeme ve iletişim bilgilerini platform dışına taşımayın.",
+      "older": "Önceki mesajlar",
+      "empty": "Henüz mesaj yok.",
+      "you": "Siz",
+      "redacted": "Bu mesaj silindi.",
+      "label": "Mesaj",
+      "placeholder": "Mesajınızı yazın",
+      "send": "Gönder",
+      "closed": "Sipariş kapandı; sohbete yeni mesaj yazılamaz."
+    },
+    "stock": {
+      "pageTitle": "Kodlar ve stok",
+      "back": "İlanlarım",
+      "manage": "Stok: {stock, number} · Düzenle",
+      "title": "Stok adedi",
+      "hint": "Her siparişte adet kadar düşer. Stok bitince ilan satıldı görünür; stok eklerseniz yeniden yayına girer.",
+      "label": "Stok",
+      "save": "Kaydet",
+      "saved": "Stok güncellendi."
     }
   }
 }

@@ -252,6 +252,13 @@ export interface OwnListing extends Omit<ListingView, 'photos'> {
   readonly renewCount: number;
   readonly rejectCode: string | null;
   readonly rejectReason: string | null;
+  readonly digital: DigitalListing | null;
+}
+
+/** Dijital ilanın teslim türü; elle teslimde satıcının girdiği stok (Faz 6g). */
+export interface DigitalListing {
+  readonly delivery: 'INSTANT' | 'MANUAL' | 'ACCOUNT';
+  readonly stock: number | null;
 }
 
 export interface ListingSummary {
@@ -266,6 +273,7 @@ export interface ListingSummary {
   readonly updatedAt: string;
   readonly rejectCode: string | null;
   readonly rejectReason: string | null;
+  readonly digital: DigitalListing | null;
 }
 
 export interface Page<T> {

@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
-import { accountSaleBanned } from '../digital/digital-codes.service.js';
+import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
@@ -641,17 +641,19 @@ export class ListingsService {
 
   private async page(market: Market, locale: Locale, rows: ListingRow[]) {
     const items = rows.slice(0, PAGE_SIZE);
-    const [names, covers] = await Promise.all([
-      this.catalog.categoryNames(
-        market,
-        locale,
-        items.map((r) => r.categoryId),
-      ),
+    const categoryIds = [...new Set(items.map((r) => r.categoryId))];
+    const [names, covers, types] = await Promise.all([
+      this.catalog.categoryNames(market, locale, categoryIds),
       this.covers(
         market,
         items.map((r) => r.id),
       ),
+      this.databases.db(market).category.findMany({
+        where: { id: { in: categoryIds } },
+        select: { id: true, listingType: true },
+      }),
     ]);
+    const listingTypes = new Map(types.map((c) => [c.id, c.listingType as string]));
     return {
       items: items.map((r) => ({
         id: r.id,
@@ -665,9 +667,20 @@ export class ListingsService {
         updatedAt: r.updatedAt.toISOString(),
         rejectCode: r.rejectCode,
         rejectReason: r.rejectReason,
+        digital: this.digitalSummary(listingTypes.get(r.categoryId), r),
       })),
       nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /**
+   * Dijital ilanın teslim türü (İlanlarım'daki kod ve stok yönetimi bağlantısı için, Faz 6g).
+   * Elle teslimde satıcının girdiği stok; kodlu ilanda stok kodlardan sayılır (ayrı uç nokta).
+   */
+  private digitalSummary(listingType: string | undefined, row: ListingRow) {
+    const delivery = digitalDeliveryOf(listingType ?? '', row.attributes);
+    if (!delivery) return null;
+    return { delivery, stock: delivery === 'MANUAL' ? row.stock : null };
   }
 
   /** Her ilanın vitrin küçük resmi (ilk sıradaki hazır fotoğraf). */
@@ -782,6 +795,7 @@ export class ListingsService {
       renewCount: listing.renewCount,
       rejectCode: listing.rejectCode,
       rejectReason: listing.rejectReason,
+      digital: this.digitalSummary(view.category.listingType, listing),
     };
   }
 

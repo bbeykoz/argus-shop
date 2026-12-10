@@ -78,8 +78,10 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
   await buyer.getByTestId('offer-checkout').first().click();
   await expect(buyer.getByTestId('checkout')).toBeVisible();
   await expect(buyer.getByTestId('checkout-amount')).toHaveText(/10,00\s€/);
-  // Güvenli Öde satın alma sayfasına gider; dijital teslim Faz 6'da (şimdilik satın alınamaz).
+  // Güvenli Öde satın alma sayfasına gider; satıcı kod yüklemediği için stok yok (Faz 6).
   await buyer.getByTestId('checkout-pay').click();
-  await expect(buyer.getByTestId('buy-unavailable')).toBeVisible();
+  await expect(buyer.getByTestId('buy-error')).toHaveText(
+    messages('bg', 'digital')('errors.outOfStock'),
+  );
   await buyerContext.close();
 });

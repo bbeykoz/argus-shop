@@ -14,7 +14,7 @@ type LoginResponse =
   | (TokenPair & { readonly user: { readonly id: string } })
   | { readonly mfaRequired: true; readonly mfaToken: string; readonly expiresIn: number };
 
-async function localePath(href: Exclude<InternalPath, `${string}]`>): Promise<string> {
+async function localePath(href: Exclude<InternalPath, `${string}[${string}`>): Promise<string> {
   return getPathname({ href, locale: (await getLocale()) as Locale });
 }
 

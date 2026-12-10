@@ -48,12 +48,11 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   await page.goto(`${WEB.BG}/bg/obyava/${id}`);
   await expect(page).toHaveURL(url);
 
-  // Girişsiz ziyaretçi: kalp giriş sayfasına götürür; Güvenli Öde notu görünür.
+  // Girişsiz ziyaretçi: kalp giriş sayfasına götürür; dijital ilanda Güvenli Öde düğmesi var
+  // (Faz 6g; satın alma girişten sonra).
   const anonymous = await browser.newPage();
   await anonymous.goto(url);
-  await expect(anonymous.getByTestId('safe-pay-unavailable')).toHaveText(
-    t('listingPage.safePaySoon'),
-  );
+  await expect(anonymous.getByTestId('safe-pay')).toBeVisible();
   await anonymous.getByTestId('listing-actions').getByTestId('favorite-login').click();
   await expect(anonymous).toHaveURL(/\/bg\/vhod\?next=/);
   await anonymous.close();
