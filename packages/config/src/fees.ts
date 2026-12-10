@@ -54,6 +54,43 @@ export function feeRuleFor(
   return rule;
 }
 
+/** Ücret tablosu: genel kural ve kategori istisnaları (aracısız ve aracılı). */
+export type FeeTable = Pick<PaymentsConfig, 'fees' | 'categoryFees' | 'mediatedCategoryFees'>;
+
+/**
+ * Yönetim panelinden girilen istisna (Faz 6f, ADR-0042). `categoryKey` boşsa marketin genel
+ * kuralı (yalnızca aracısız); verilmeyen alanlar yapılandırmadan gelir.
+ */
+export interface FeeOverride {
+  readonly categoryKey: string | null;
+  readonly mediated: boolean;
+  readonly rule: Partial<FeeRule>;
+}
+
+/**
+ * Yapılandırmadaki tabloya paneldeki istisnaları uygular: aynı anahtarda panel alanları
+ * yapılandırmanın üzerine yazılır. Hesap sırası `feeRuleFor` ile aynı kalır.
+ */
+export function applyFeeOverrides(table: FeeTable, overrides: readonly FeeOverride[]): FeeTable {
+  let fees = table.fees;
+  const categoryFees = { ...table.categoryFees };
+  const mediatedCategoryFees = { ...table.mediatedCategoryFees };
+  for (const { categoryKey, mediated, rule } of overrides) {
+    if (categoryKey === null) {
+      if (!mediated) fees = { ...fees, ...rule };
+      continue;
+    }
+    const target = mediated ? mediatedCategoryFees : categoryFees;
+    target[categoryKey] = { ...target[categoryKey], ...rule };
+  }
+  return { fees, categoryFees, mediatedCategoryFees };
+}
+
+/** Ödeme ayarlarının ücret tablosu yerine verileni koyar. */
+export function withFeeTable(payments: PaymentsConfig, table: FeeTable): PaymentsConfig {
+  return { ...payments, ...table };
+}
+
 function clamp(value: Money, min: number, max: number | null): Money {
   const upper = max === null ? value.amountMinor : Math.min(value.amountMinor, max);
   return money(Math.max(min, upper), value.currency);

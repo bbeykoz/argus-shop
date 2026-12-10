@@ -9,6 +9,7 @@ import type { NotificationsService } from '../notifications/notifications.servic
 import { DevPaymentProvider } from '../payments/dev-payment.provider.js';
 import { PaymentProviders } from '../payments/payment.provider.js';
 import { PaymentWebhooksService } from '../payments/payment-webhooks.service.js';
+import { FeesService } from '../payments/fees.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { AccountTransferService } from '../digital/account-transfer.service.js';
 import { DigitalCrypto } from '../digital/digital-crypto.service.js';
@@ -87,7 +88,18 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     commandsQueue as never,
   );
   const catalog = { categoryKeys: vi.fn(async () => ['fashion']) } as unknown as CatalogService;
-  const orders = new OrdersService(env, databases, catalog, payments, transitions, pii, notifier);
+  const audit = new AuditService(pii);
+  const fees = new FeesService(databases, audit);
+  const orders = new OrdersService(
+    env,
+    databases,
+    catalog,
+    payments,
+    transitions,
+    pii,
+    notifier,
+    fees,
+  );
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
   const shipping = new ShippingService(databases, carriers, orders, transitions, pii);
@@ -106,7 +118,6 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     createDownload: vi.fn(async (key: string) => `http://s3/signed/${key}`),
   };
   const realtime = { toUser: vi.fn() };
-  const audit = new AuditService(pii);
   const chat = new OrderChatService(
     databases,
     new MessagingFraudService(databases, audit, env),
@@ -222,6 +233,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     accounts,
     mediation,
     realtime,
+    fees,
     objects,
     catalog,
     create,

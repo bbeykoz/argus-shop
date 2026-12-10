@@ -1657,3 +1657,21 @@ model DigitalCodeUpload {
 
   @@index([listingId, createdAt])
 }
+
+/// Yönetim panelinden girilen ücret istisnası (Faz 6f, ADR-0042). Yapılandırma dosyası varsayılan,
+/// bu kayıt onu ezer; yalnızca yeni siparişlere uygulanır (sipariş tutarı açılışta dondurulur).
+model FeeOverride {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  /// Kategori anahtarı (alt kategoriler miras alır); boş metin marketin genel kuralı
+  categoryKey     String   @db.VarChar(120)
+  /// Aracılı işlemde uygulanan istisna (yalnızca kategoride)
+  mediated        Boolean  @default(false)
+  /// Ücret kuralının verilen alanları (`feeRuleSchema.partial()`); verilmeyen alan yapılandırmadan
+  rule            Json
+  updatedById     String   @db.Uuid
+  updatedByMarket Market
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([categoryKey, mediated])
+}

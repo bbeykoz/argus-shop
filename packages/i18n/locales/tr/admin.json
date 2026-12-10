@@ -10,7 +10,8 @@
     "mediation": "Aracılı devir",
     "rules": "Kurallar",
     "logout": "Çıkış yap",
-    "skip": "İçeriğe geç"
+    "skip": "İçeriğe geç",
+    "fees": "Komisyonlar"
   },
   "market": {
     "selector": "Market seç"
@@ -422,5 +423,56 @@
       "verified": "Hesap doğrulandı, bilgiler alıcıya açıldı.",
       "rejected": "Sipariş reddedildi, iade başladı."
     }
+  },
+  "fees": {
+    "title": "Komisyon ve hizmet bedeli",
+    "body": "Yapılandırma dosyasındaki oranlar varsayılandır; burada girilen istisna onları ezer. Değişiklik yalnızca yeni siparişlere uygulanır, açılmış siparişlerin tutarı değişmez.",
+    "general": "Genel kural",
+    "categories": "Kategori istisnaları",
+    "categoriesHint": "Alt kategoriler en yakın üst kategorinin kuralını alır. Aracılı satır, aracılı işlemde (hesap devri) kategori kuralının üzerine yazılır.",
+    "empty": "Kategori istisnası yok.",
+    "add": "Yeni istisna",
+    "addHint": "Kategori anahtarını girin; aracılı işlem için ayrı bir istisna eklenebilir.",
+    "history": "Değişiklik geçmişi",
+    "historyEmpty": "Henüz değişiklik yok.",
+    "historyActions": {
+      "saved": "Kaydedildi",
+      "deleted": "Kaldırıldı"
+    },
+    "change": "Önce: {before} → Sonra: {after}",
+    "configValue": "Yapılandırmadaki değer: {rule}",
+    "none": "yok",
+    "fields": {
+      "sellerCommissionBps": "Satıcı komisyonu",
+      "sellerCommissionMinMinor": "En az komisyon",
+      "sellerCommissionMaxMinor": "En çok komisyon",
+      "buyerServiceFeeBps": "Alıcı hizmet bedeli",
+      "buyerServiceFeeFixedMinor": "Sabit hizmet bedeli"
+    },
+    "hints": {
+      "rate": "Yüzde, ör. 5,5. Boş bırakılırsa yapılandırmadan gelir.",
+      "amount": "Tutar, ör. 15,00. Boş bırakılırsa yapılandırmadan gelir."
+    },
+    "noMax": "Komisyonun üst sınırı yok",
+    "categoryKey": "Kategori anahtarı",
+    "categoryKeyHint": "Ör. digital.gameAccount",
+    "mediatedLabel": "Aracılı işlem için",
+    "modes": {
+      "direct": "Aracısız",
+      "mediated": "Aracılı"
+    },
+    "source": {
+      "config": "Yapılandırma",
+      "panel": "Panel"
+    },
+    "edit": "Düzenle",
+    "save": "Kaydet",
+    "saved": "Oran kaydedildi; yeni siparişlere uygulanıyor.",
+    "remove": "İstisnayı kaldır",
+    "removeHint": "Yapılandırmadaki değere döner.",
+    "removed": "İstisna kaldırıldı.",
+    "percent": "{rate, number, ::percent .##}",
+    "unlimited": "Sınırsız",
+    "invalid": "Formu kontrol edin."
   }
 }

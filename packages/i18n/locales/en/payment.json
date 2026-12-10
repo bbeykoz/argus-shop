@@ -29,6 +29,8 @@
     "withdrawalTooSmall": "The amount is below the minimum withdrawal.",
     "withdrawalOpen": "You already have a withdrawal being processed.",
     "insufficientBalance": "Your available balance is not enough for this amount.",
-    "withdrawalNotFound": "Withdrawal not found."
+    "withdrawalNotFound": "Withdrawal not found.",
+    "feeOverrideNotFound": "This fee override was not found.",
+    "feeRangeInvalid": "The minimum commission cannot be greater than the maximum."
   }
 }

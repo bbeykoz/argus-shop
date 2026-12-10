@@ -83,6 +83,8 @@ export const AUDIT_ACTIONS = {
   supportAccountViewed: 'support.account_viewed',
   mediationVerified: 'support.mediation_verified',
   mediationRejected: 'support.mediation_rejected',
+  feeOverrideSaved: 'fees.override_saved',
+  feeOverrideDeleted: 'fees.override_deleted',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

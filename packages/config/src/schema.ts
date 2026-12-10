@@ -217,7 +217,8 @@ export const paymentsSchema = z.object({
   categoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
   /**
    * Aracılı işlemde (ör. destek görevlisinin yürüttüğü hesap devri, Faz 6d) kategori
-   * istisnasının üzerine yazılan kural. Yönetim panelinden değiştirme Faz 6f'de.
+   * istisnasının üzerine yazılan kural. Yönetim panelindeki istisnalar (ADMIN, Faz 6f, ADR-0042)
+   * bu tabloların üzerine yazılır.
    */
   mediatedCategoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
   handover: handoverSchema,

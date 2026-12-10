@@ -1,6 +1,6 @@
 import { money } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { feeRuleFor, quoteOrder, QuoteError } from './fees.js';
+import { applyFeeOverrides, feeRuleFor, quoteOrder, QuoteError, withFeeTable } from './fees.js';
 import { getMarketConfig } from './markets.js';
 
 const tr = getMarketConfig('TR').payments;
@@ -98,5 +98,44 @@ describe('hesap satışı komisyonu (Faz 6d)', () => {
     });
     expect(quote.sellerCommission).toEqual(TRY(10_000));
     expect(quote.buyerTotal).toEqual(TRY(100_000));
+  });
+});
+
+describe('applyFeeOverrides (Faz 6f)', () => {
+  it('panel istisnası yapılandırmanın üzerine yazılır; verilmeyen alan yapılandırmadan', () => {
+    const table = applyFeeOverrides(tr, [
+      { categoryKey: null, mediated: false, rule: { sellerCommissionBps: 450 } },
+      { categoryKey: 'digital.gameAccount', mediated: true, rule: { sellerCommissionBps: 1_200 } },
+      { categoryKey: 'vehicles', mediated: false, rule: { sellerCommissionMaxMinor: null } },
+    ]);
+    expect(table.fees).toEqual({ ...tr.fees, sellerCommissionBps: 450 });
+    expect(table.mediatedCategoryFees['digital.gameAccount']).toEqual({
+      sellerCommissionBps: 1_200,
+    });
+    expect(table.categoryFees['digital.gameAccount']).toEqual({ sellerCommissionBps: 600 });
+    expect(table.categoryFees.vehicles).toEqual({
+      ...tr.categoryFees.vehicles,
+      sellerCommissionMaxMinor: null,
+    });
+    // Yapılandırma nesnesi değişmez.
+    expect(tr.fees.sellerCommissionBps).toBe(500);
+    expect(tr.mediatedCategoryFees['digital.gameAccount']).toEqual({ sellerCommissionBps: 1_000 });
+
+    const payments = withFeeTable(tr, table);
+    const keys = ['digital', 'digital.gameAccount'];
+    const item = { item: TRY(100_000), shipping: TRY(0), shippingPayer: 'BUYER' as const };
+    expect(quoteOrder(payments, { ...item, categoryKeys: ['fashion'] }).sellerCommission).toEqual(
+      TRY(4_500),
+    );
+    expect(
+      quoteOrder(payments, { ...item, categoryKeys: keys, mediated: true }).sellerCommission,
+    ).toEqual(TRY(12_000));
+  });
+
+  it('genel kuralda aracılı istisna yok sayılır', () => {
+    const table = applyFeeOverrides(tr, [
+      { categoryKey: null, mediated: true, rule: { sellerCommissionBps: 9_000 } },
+    ]);
+    expect(table.fees).toEqual(tr.fees);
   });
 });

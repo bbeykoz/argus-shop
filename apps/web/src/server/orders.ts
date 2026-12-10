@@ -1,3 +1,4 @@
+import type { FeeTable } from '@argus/config';
 import { cache } from 'react';
 import type { PlaceView } from '../lib/listing-api';
 import {
@@ -51,6 +52,15 @@ export async function loadDevPayment(session: string): Promise<DevPaymentSession
 }
 
 /** Ödeme sayfasının ilk tutar dökümü (hata da gösterilir: ör. satıcı hazır değil). */
+/**
+ * Marketin geçerli ücret tablosu (yapılandırma + yönetim panelindeki istisnalar, ADR-0042).
+ * Okunamazsa null: çağıran yapılandırmadaki tabloyu kullanır.
+ */
+export const loadFeeTable = cache(async (): Promise<FeeTable | null> => {
+  const result = await api<FeeTable>('/v1/fees', { auth: false });
+  return result.ok ? result.data : null;
+});
+
 export async function loadQuote(
   listingId: string,
   offerId: string | undefined,
