@@ -142,7 +142,25 @@
   },
   "orderIssueReported": {
     "subject": "Problem reported on an order",
-    "body": "The buyer reported a problem with the order for \"{listingTitle}\". The payment stays on hold until it is resolved.",
+    "body": "The buyer reported a problem with the order for \"{listingTitle}\". Accept it or contest it with evidence on the order page; if you do not respond in time, the request is accepted and the amount is refunded to the buyer.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "disputeAccepted": {
+    "subject": "The seller accepted your request",
+    "body": "The seller accepted your request on the order for \"{listingTitle}\". Send the item back to the return address; the return shipment details are on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "disputeEscalated": {
+    "subject": "Your request went to an arbitrator",
+    "body": "The seller contested your request on the order for \"{listingTitle}\" with evidence. An Argus arbitrator will review both sides' evidence and decide; the payment stays on hold until then.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "disputeRefunded": {
+    "subject": "Dispute ended with a refund",
+    "body": "The request on the order for \"{listingTitle}\" was accepted and the full amount paid is being refunded to the buyer. It may take a few days to appear on the card, depending on the bank.",
     "action": "Open order",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   },

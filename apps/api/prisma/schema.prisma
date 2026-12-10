@@ -1201,6 +1201,8 @@ model Order {
   shipDeadline          DateTime?
   autoRefundAt          DateTime?
   approveDeadline       DateTime?
+  /// Kargo teslim bildirmezse alıcının "ürün gelmedi" diyebileceği an (Faz 7a)
+  notArrivedAt          DateTime?
   /// Kargolama süresi hatırlatması gönderildi (bir kez, Faz 5g)
   shipReminderAt        DateTime?
   /// Onay süresi hatırlatması gönderildi (bir kez, Faz 5g)
@@ -1216,6 +1218,7 @@ model Order {
   events   OrderEvent[]
   shipment Shipment?
   messages OrderMessage[]
+  dispute  Dispute?
 
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
@@ -1228,6 +1231,95 @@ model Order {
   @@index([status, payoutReleaseAt])
   @@index([mediated, status, paidAt])
   @@index([supportMarket, supportId, status])
+}
+
+enum DisputeReason {
+  NOT_ARRIVED
+  NOT_AS_DESCRIBED
+  DAMAGED
+  COUNTERFEIT
+  MISSING_PARTS
+  /// Dijital kod veya hesap çalışmıyor / erişilemiyor
+  NOT_WORKING
+}
+
+enum DisputeStatus {
+  /// Satıcının yanıtı bekleniyor
+  AWAITING_SELLER
+  /// Satıcı kabul etti; iade kargosu bekleniyor (Faz 7b)
+  RETURN_PENDING
+  /// Satıcı itiraz etti; hakem inceliyor (Faz 7c)
+  IN_ARBITRATION
+  RESOLVED
+}
+
+enum DisputeOutcome {
+  FULL_REFUND
+  PARTIAL_REFUND
+  SELLER_FAVOR
+  WITHDRAWN
+}
+
+enum DisputeParty {
+  BUYER
+  SELLER
+  STAFF
+}
+
+enum EvidenceKind {
+  IMAGE
+  VIDEO
+}
+
+/// Sipariş uyuşmazlığı (Faz 7a, ADR-0044): siparişte en çok bir tane.
+model Dispute {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  orderId          String          @unique @db.Uuid
+  order            Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  buyerId          String          @db.Uuid
+  sellerId         String          @db.Uuid
+  reason           DisputeReason
+  description      String          @db.VarChar(2000)
+  status           DisputeStatus   @default(AWAITING_SELLER)
+  /// Satıcının yanıt süresi; dolarsa talep kabul edilmiş sayılır
+  responseDeadline DateTime
+  /// Satıcının itiraz açıklaması
+  sellerStatement  String?         @db.VarChar(2000)
+  /// Satıcının iade adresi (şifreli JSON, teslim adresi biçiminde)
+  returnAddressEnc String?
+  respondedAt      DateTime?
+  escalatedAt      DateTime?
+  resolvedAt       DateTime?
+  outcome          DisputeOutcome?
+  /// Alıcıya iade edilen tutar (alt birim)
+  refundMinor      BigInt?
+  /// İyimser kilit
+  version          Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  evidence DisputeEvidence[]
+
+  @@index([status, responseDeadline])
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+}
+
+/// Uyuşmazlık kanıtı: görsel (meta verisi temizlenmiş WebP) veya video. Yalnızca taraflar ve
+/// görevliler süreli imzalı adresle görür.
+model DisputeEvidence {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  disputeId   String       @db.Uuid
+  dispute     Dispute      @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+  party       DisputeParty
+  uploaderId  String       @db.Uuid
+  kind        EvidenceKind
+  key         String       @db.VarChar(300)
+  contentType String       @db.VarChar(60)
+  size        Int
+  createdAt   DateTime     @default(now())
+
+  @@index([disputeId, createdAt])
 }
 
 enum OrderChatSide {

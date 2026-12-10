@@ -21,6 +21,11 @@ export interface TransitionContext {
   readonly metadata?: Record<string, unknown>;
   /** Geçişle aynı işlemde yazılan sipariş alanları (ör. elle teslim notu ve kanıtı). */
   readonly data?: Prisma.OrderUpdateManyMutationInput;
+  /**
+   * Geçişle aynı işlemde çalışan ek yazma (ör. uyuşmazlık kaydı). Hata verirse geçiş de geri
+   * alınır. Tekrar gelen olayda çağrılmaz.
+   */
+  readonly within?: (tx: Tx, order: Order) => Promise<void>;
 }
 
 export interface TransitionResult {
@@ -29,7 +34,7 @@ export interface TransitionResult {
   readonly replayed: boolean;
 }
 
-type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
+export type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
 
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
 
@@ -83,6 +88,7 @@ export class OrderTransitions {
         now,
         payments: config.payments,
         digital: config.digital,
+        disputes: config.disputes,
         timeZone: config.timeZone,
       };
       const effects = rule.effects?.(order, machine);
@@ -124,6 +130,7 @@ export class OrderTransitions {
           throw new AppException('digital.errors.outOfStock', HttpStatus.CONFLICT);
         }
       }
+      if (context.within) await context.within(tx, order);
       await tx.orderEvent.create({
         data: {
           orderId: order.id,

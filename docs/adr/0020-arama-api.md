@@ -154,3 +154,10 @@ ve depo anahtarı durur.
   - Sayım boyutu 100'dür. Yüzden çok markası olan bir kategoride az ilanlı markalar sayım
     listesinde görünmez. Süzgeç yine çalışır.
   - Tarih tipli alanlar için süzgeç yoktur.
+
+## Ek (10.12.2026, Faz 7a)
+
+"Önerilen" sıralamanın yenilik puanı (`gauss`, `publishedAt`) artık sabit bir zaman çapasıyla
+hesaplanır. İlk sayfada çapa "şimdi"dir ve imlece (`o`, epoch ms) yazılır; sonraki sayfalar aynı
+çapayla puanlanır. Önceden çapa her istekte `now` olduğu için puan sayfalar arasında değişiyor,
+sayfa sınırındaki ilan tekrar geliyor veya atlanıyordu.

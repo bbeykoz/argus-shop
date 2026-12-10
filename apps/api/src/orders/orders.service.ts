@@ -145,7 +145,7 @@ export class OrdersService {
       }
       const cod = input.fulfillment === 'CASH_ON_DELIVERY';
       const shipping = input.fulfillment === 'SHIPPING' || cod;
-      const address = shipping ? await this.address(market, input.address, cod) : null;
+      const address = shipping ? await this.resolveAddress(market, input.address, cod) : null;
       const config = getMarketConfig(market);
       if (cod) await this.assertCodAllowed(market, auth.userId, listing.sellerId, now);
       const { shipBusinessDays, shipGraceHours, autoRefundDays } = config.payments.timers;
@@ -306,11 +306,11 @@ export class OrdersService {
     };
   }
 
-  /** Alıcı veya satıcının durum işlemi (onay, iptal, sorun bildirimi). */
+  /** Alıcı veya satıcının durum işlemi (onay, iptal). Uyuşmazlık `DisputesService`te. */
   async act(
     auth: AuthUser,
     publicId: string,
-    action: 'approve' | 'cancel' | 'report',
+    action: 'approve' | 'cancel',
     meta: RequestMeta,
     now = new Date(),
   ) {
@@ -324,8 +324,7 @@ export class OrdersService {
         : cod
           ? 'codCancelledBySeller'
           : 'cancelledBySeller';
-    const event: OrderEvent =
-      action === 'approve' ? 'approved' : action === 'report' ? 'issueReported' : cancel;
+    const event: OrderEvent = action === 'approve' ? 'approved' : cancel;
     const { order: updated } = await this.transitions.apply(auth.market, order.id, event, {
       actor: role === 'buyer' ? 'BUYER' : 'SELLER',
       actorId: auth.userId,
@@ -584,7 +583,8 @@ export class OrdersService {
   }
 
   /** Teslim adresi doğrulaması: market adres modeli, telefon, posta kodu, teslim noktası. */
-  private async address(
+  /** Teslim veya iade adresini doğrular ve kayda hazır biçime getirir. */
+  async resolveAddress(
     market: Market,
     input: AddressInput | undefined,
     cod = false,

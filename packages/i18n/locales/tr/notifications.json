@@ -70,7 +70,19 @@
     },
     "orderIssueReported": {
       "title": "Siparişte sorun bildirildi",
-      "body": "Alıcı \"{listingTitle}\" siparişi için sorun bildirdi. Ödeme, süreç sonuçlanana kadar bloke kalır."
+      "body": "Alıcı \"{listingTitle}\" siparişi için sorun bildirdi. Sipariş sayfasından kabul edin veya kanıtla itiraz edin; süre içinde yanıt vermezseniz talep kabul edilmiş sayılır ve tutar alıcıya iade edilir."
+    },
+    "disputeAccepted": {
+      "title": "Satıcı talebinizi kabul etti",
+      "body": "Satıcı \"{listingTitle}\" siparişindeki talebinizi kabul etti. Ürünü iade adresine geri gönderin; iade kargosu bilgileri sipariş sayfasında."
+    },
+    "disputeEscalated": {
+      "title": "Talebiniz hakeme aktarıldı",
+      "body": "Satıcı \"{listingTitle}\" siparişindeki talebinize kanıtla itiraz etti. Argus hakemi iki tarafın kanıtlarını inceleyip karar verecek; ödeme o zamana kadar bloke kalır."
+    },
+    "disputeRefunded": {
+      "title": "Uyuşmazlık iadeyle sonuçlandı",
+      "body": "\"{listingTitle}\" siparişindeki talep kabul edildi ve ödenen tutarın tamamı alıcıya iade ediliyor. Tutarın karta yansıması bankaya göre birkaç gün sürebilir."
     },
     "shipDeadlineSoon": {
       "title": "Kargolama süresi doluyor",

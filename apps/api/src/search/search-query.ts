@@ -36,6 +36,12 @@ export interface BuiltQuery {
   readonly from: number;
   readonly size: number;
   readonly sortKey: string;
+  /**
+   * "Önerilen" sıralamada yenilik puanının zaman çapası (epoch ms). Sonraki sayfa aynı çapayla
+   * istenir: puan zamanla değiştiği için çapa her istekte "şimdi" olsaydı sayfa sınırındaki ilan
+   * tekrar gelir veya atlanırdı.
+   */
+  readonly origin?: number;
 }
 
 /** Bu sayıya kadar toplam tam sayılır; ötesi "10 000+" (ADR-0020). */
@@ -300,14 +306,24 @@ function aggregations(
  * "Önerilen" sıralama: metin uygunluğu × (1 + yenilik + fotoğraf). Yeni ilan en çok iki kat,
  * fotoğraflı ilan 1,5 kat öne çıkar; eski ama çok uygun ilan kaybolmaz.
  */
-function recommended(query: estypes.QueryDslQueryContainer): estypes.QueryDslQueryContainer {
+function recommended(
+  query: estypes.QueryDslQueryContainer,
+  origin: number,
+): estypes.QueryDslQueryContainer {
   return {
     function_score: {
       query,
       functions: [
         { weight: 1 },
         {
-          gauss: { publishedAt: { origin: 'now', scale: '14d', offset: '1d', decay: 0.5 } },
+          gauss: {
+            publishedAt: {
+              origin: new Date(origin).toISOString(),
+              scale: '14d',
+              offset: '1d',
+              decay: 0.5,
+            },
+          },
           weight: 1,
         },
         { filter: { range: { photoCount: { gte: 1 } } }, weight: 0.5 },
@@ -318,9 +334,31 @@ function recommended(query: estypes.QueryDslQueryContainer): estypes.QueryDslQue
   };
 }
 
-/** İmleç: sıralama adı ve son ilanın sıralama değerleri (base64url JSON). */
-export function encodeCursor(sort: string, values: readonly estypes.FieldValue[]): string {
-  return Buffer.from(JSON.stringify({ s: sort, v: values })).toString('base64url');
+/**
+ * İmleç: sıralama adı, son ilanın sıralama değerleri ve (önerilen sıralamada) puanın zaman
+ * çapası (base64url JSON).
+ */
+export function encodeCursor(
+  sort: string,
+  values: readonly estypes.FieldValue[],
+  origin?: number,
+): string {
+  return Buffer.from(
+    JSON.stringify({ s: sort, v: values, ...(origin === undefined ? {} : { o: origin }) }),
+  ).toString('base64url');
+}
+
+/** İmleçteki zaman çapası; yoksa veya geçersizse null. */
+export function cursorOrigin(cursor: string): number | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8')) as {
+      o?: unknown;
+    } | null;
+    const origin = parsed?.o;
+    return typeof origin === 'number' && Number.isSafeInteger(origin) && origin > 0 ? origin : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Geçersiz veya başka sıralamanın imleci: null. */
@@ -346,7 +384,7 @@ export class InvalidCursorError extends Error {
 }
 
 /** Elasticsearch arama isteği (saf işlev; dizin adı servis tarafından eklenir). */
-export function buildSearchQuery(plan: QueryPlan): BuiltQuery {
+export function buildSearchQuery(plan: QueryPlan, now = new Date()): BuiltQuery {
   const { params } = plan;
   const sort: SearchSort = params.sort ?? (plan.text ? 'recommended' : 'newest');
   const key = sortKey(sort);
@@ -367,7 +405,11 @@ export function buildSearchQuery(plan: QueryPlan): BuiltQuery {
       filter: baseFilters(plan),
     },
   };
-  if (sort === 'recommended') query = recommended(query);
+  const origin =
+    sort === 'recommended'
+      ? ((params.cursor ? cursorOrigin(params.cursor) : null) ?? now.getTime())
+      : undefined;
+  if (origin !== undefined) query = recommended(query, origin);
 
   return {
     request: {
@@ -384,6 +426,7 @@ export function buildSearchQuery(plan: QueryPlan): BuiltQuery {
     from,
     size,
     sortKey: key,
+    ...(origin === undefined ? {} : { origin }),
   };
 }
 
@@ -433,7 +476,7 @@ export function readSearchResponse(
   const more = !total.exact || built.from + hits.length < total.value;
   const nextCursor =
     hits.length === built.size && more && last?.sort
-      ? encodeCursor(built.sortKey, last.sort)
+      ? encodeCursor(built.sortKey, last.sort, built.origin)
       : null;
 
   const aggs = (response.aggregations ?? {}) as Record<string, Agg>;

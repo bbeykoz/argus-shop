@@ -1,4 +1,4 @@
-import type { DigitalConfig, PaymentsConfig } from '@argus/config';
+import type { DigitalConfig, DisputesConfig, PaymentsConfig } from '@argus/config';
 import type {
   Fulfillment,
   Order,
@@ -27,6 +27,9 @@ export const ORDER_EVENTS = [
   'cancelledByBuyer',
   'autoRefunded',
   'issueReported',
+  'disputeEscalated',
+  'disputeRefunded',
+  'disputeWithdrawn',
   'codCollected',
   'codRefused',
   'codCancelledBySeller',
@@ -46,6 +49,7 @@ export interface MachineContext {
   readonly now: Date;
   readonly payments: PaymentsConfig;
   readonly digital: DigitalConfig;
+  readonly disputes: DisputesConfig;
   readonly timeZone: string;
 }
 
@@ -146,9 +150,13 @@ const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
 const accountTransfer = (o: Order, mediated: boolean) =>
   o.digitalDelivery === 'ACCOUNT' && o.mediated === mediated;
 
+/** Uyuşmazlık açılabilen teslim şekilleri: parası emanette olanlar (Faz 7a, ADR-0044). */
+export const DISPUTABLE_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'DIGITAL'];
+
 /**
- * Sipariş durum makinesi (ADR-0030). Tabloda olmayan geçiş reddedilir. İade ve uyuşmazlığın
- * ayrıntılı akışı Faz 7'de; burada yalnızca giriş geçişi (`issueReported`) var.
+ * Sipariş durum makinesi (ADR-0030). Tabloda olmayan geçiş reddedilir. Uyuşmazlık (Faz 7,
+ * ADR-0044): `issueReported` açar; satıcı kabul ederse veya süre dolarsa `disputeRefunded`,
+ * itiraz ederse `disputeEscalated` (hakem), alıcı geri çekerse `disputeWithdrawn` (onay).
  */
 export const ORDER_RULES: Record<OrderEvent, Rule> = {
   paid: {
@@ -194,7 +202,13 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     to: 'SHIPPED',
     actors: ['SELLER', 'SYSTEM'],
     fulfillments: SHIPPED_FULFILLMENTS,
-    effects: (_o, { now }) => ({ shippedAt: now }),
+    // Kargo teslim bildirmezse alıcı bu andan sonra "ürün gelmedi" diyebilir (emanetli kargo).
+    effects: (o, { now, disputes }) => ({
+      shippedAt: now,
+      ...(o.fulfillment === 'SHIPPING'
+        ? { notArrivedAt: addDays(now, disputes.notArrivedAfterDays) }
+        : {}),
+    }),
   },
   delivered: {
     from: ['SHIPPED'],
@@ -341,12 +355,49 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     listing: 'release',
     stock: 'release',
   },
+  // Uyuşmazlık açılır: teslimden sonra onay süresinde, kargo teslim bildirmediyse
+  // `notArrivedAt`ten sonra. Onay süresi durur, para emanette kalır.
   issueReported: {
-    from: ['DELIVERED'],
+    from: ['DELIVERED', 'SHIPPED'],
     to: 'REFUND_REQUESTED',
     actors: ['BUYER'],
+    fulfillments: DISPUTABLE_FULFILLMENTS,
     guard: (o, now) =>
-      o.approveDeadline && now >= o.approveDeadline ? 'payment.errors.tooLate' : null,
+      o.status === 'SHIPPED'
+        ? due(o.notArrivedAt, now)
+        : o.approveDeadline && now >= o.approveDeadline
+          ? 'payment.errors.tooLate'
+          : null,
+  },
+  // Satıcı itiraz etti: hakem inceler (Faz 7c).
+  disputeEscalated: {
+    from: ['REFUND_REQUESTED'],
+    to: 'DISPUTED',
+    actors: ['SELLER', 'SYSTEM'],
+    fulfillments: DISPUTABLE_FULFILLMENTS,
+  },
+  // Talep kabul (satıcı, süre dolunca sistem, hakem kararı): tam iade. Teslim edilen dijital
+  // kodlar stoka dönmez; fiziksel ilan yeniden yayına alınır.
+  disputeRefunded: {
+    from: ['REFUND_REQUESTED', 'DISPUTED'],
+    to: 'REFUNDED',
+    actors: ['SELLER', 'SYSTEM', 'STAFF'],
+    fulfillments: DISPUTABLE_FULFILLMENTS,
+    effects: refunded,
+    ledger: refundLines,
+    command: 'REFUND',
+    listing: 'release',
+  },
+  // Alıcı talebi geri çekti: sipariş onaylanmış sayılır.
+  disputeWithdrawn: {
+    from: ['REFUND_REQUESTED', 'DISPUTED'],
+    to: 'COMPLETED',
+    actors: ['BUYER'],
+    fulfillments: DISPUTABLE_FULFILLMENTS,
+    effects: completed,
+    ledger: releaseLines,
+    command: 'APPROVE',
+    listing: 'sold',
   },
   // --- Kapıda ödeme + kontrol (Faz 5d, ADR-0033) -------------------------------------------
   codCollected: {

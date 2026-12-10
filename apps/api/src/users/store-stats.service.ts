@@ -8,8 +8,9 @@ import { RedisService } from '../infra/redis.service.js';
 /**
  * Satıcı kaynaklı başarısızlık olayları (Faz 6h, ADR-0043): satıcı iptali, teslim veya kargolama
  * süresinin aşılmasıyla otomatik iade, kapıda ödemede süre aşımı, destek görevlisinin hesabı
- * reddetmesi. Alıcının iptali yalnızca teslim süresi geçtikten sonra (elden teslim dışında, kural
- * bunu şart koşar) satıcı kaynaklı sayılır. Uyuşmazlık iadeleri Faz 7'de bu listeye eklenecek.
+ * reddetmesi, uyuşmazlığın tam iadeyle kapanması (kabul, yanıtsızlık, hakem; Faz 7). Alıcının
+ * iptali yalnızca teslim süresi geçtikten sonra (elden teslim dışında, kural bunu şart koşar)
+ * satıcı kaynaklı sayılır.
  */
 export const SELLER_FAULT_EVENTS = [
   'cancelledBySeller',
@@ -17,6 +18,7 @@ export const SELLER_FAULT_EVENTS = [
   'autoRefunded',
   'codExpired',
   'mediationRejected',
+  'disputeRefunded',
 ] as const;
 
 /** Veritabanından gelen ham sayımlar (süreler saniye). */

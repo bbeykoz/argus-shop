@@ -24,6 +24,7 @@ import { ShippingWebhooksService } from '../shipping/shipping-webhooks.service.j
 import { ShippingService } from '../shipping/shipping.service.js';
 import { testEnv } from '../test-env.js';
 import { OrderNotifier } from './order-notifier.service.js';
+import type { DisputesService } from '../disputes/disputes.service.js';
 import { OrderTimersService } from './order-timers.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
 import { orderActions } from './order-view.js';
@@ -104,7 +105,9 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
   const shipping = new ShippingService(databases, carriers, orders, transitions, pii);
   const cargoWebhooks = new ShippingWebhooksService(databases, carriers, shipping);
-  const timers = new OrderTimersService(env, databases, transitions, shipping, notifier);
+  // Uyuşmazlık taraması bellek veritabanında yok: entegrasyon testinde (disputes.int-spec).
+  const disputes = { sweep: vi.fn(() => Promise.resolve(0)) } as unknown as DisputesService;
+  const timers = new OrderTimersService(env, databases, transitions, shipping, notifier, disputes);
   /** Depolama taklidi: yüklenmiş sayılan nesneler `objects` içinde. */
   const objects = new Map<string, { contentType: string; size: number }>();
   const storage = {

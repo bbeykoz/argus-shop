@@ -1,4 +1,5 @@
 import {
+  CopyObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
@@ -115,6 +116,27 @@ export class StorageService implements OnModuleDestroy {
         Body: body,
         ContentType: contentType,
         ...(cacheControl ? { CacheControl: cacheControl } : {}),
+      }),
+    );
+  }
+
+  /** Nesnenin ilk `bytes` baytı (dosya türünü içerikten doğrulamak için). */
+  async peek(key: string, bytes: number): Promise<Uint8Array> {
+    const result = await this.client.send(
+      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key, Range: `bytes=0-${bytes - 1}` }),
+    );
+    const body = await result.Body?.transformToByteArray();
+    if (!body) throw new Error(`Nesne okunamadı: ${key}`);
+    return body.subarray(0, bytes);
+  }
+
+  /** Nesneyi depo içinde kopyalar (ör. geçici yüklemeden kalıcı yere). */
+  async copy(from: string, to: string): Promise<void> {
+    await this.client.send(
+      new CopyObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: to,
+        CopySource: `${this.env.S3_BUCKET}/${encodeURIComponent(from).replace(/%2F/g, '/')}`,
       }),
     );
   }

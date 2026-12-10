@@ -2,6 +2,8 @@ import { MARKETS, type Market } from '@argus/types';
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
+import { DisputesController } from '../disputes/disputes.controller.js';
+import { DisputesService } from '../disputes/disputes.service.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { CarrierProviders, type CarrierProvider } from '../shipping/carrier.provider.js';
 import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
@@ -19,12 +21,18 @@ import { OrdersService } from './orders.service.js';
 const perMarketMap = <T>(build: (market: Market) => T) =>
   Object.fromEntries(MARKETS.map((m) => [m, build(m)])) as Record<Market, T>;
 
-/** Siparişler, kargo ve zamanlayıcılar (Faz 5c, ADR-0032). */
+/** Siparişler, kargo, zamanlayıcılar (Faz 5c, ADR-0032) ve uyuşmazlık (Faz 7a, ADR-0044). */
 @Module({
   imports: [PaymentsModule, CatalogModule],
-  controllers: [OrdersController, ShippingWebhooksController, DevShipmentsController],
+  controllers: [
+    OrdersController,
+    DisputesController,
+    ShippingWebhooksController,
+    DevShipmentsController,
+  ],
   providers: [
     OrdersService,
+    DisputesService,
     ShippingService,
     ShippingWebhooksService,
     OrderTimersService,
@@ -43,6 +51,6 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
       },
     },
   ],
-  exports: [OrdersService],
+  exports: [OrdersService, DisputesService],
 })
 export class OrdersModule {}

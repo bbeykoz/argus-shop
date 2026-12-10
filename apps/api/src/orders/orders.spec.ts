@@ -247,6 +247,52 @@ describe('OrderTransitions: kargolu sipariş', () => {
     expect(s.db.journalEntry.rows).toHaveLength(1);
   });
 
+  it('ürün gelmedi: kargolamadan 7 gün sonra; itiraz hakeme, tam iade emanetten', async () => {
+    const s = await setup();
+    await s.apply('paid', 'PROVIDER');
+    const shipped = (await s.apply('shipped', 'SELLER')).order;
+    expect(shipped.notArrivedAt).toEqual(new Date(WED.getTime() + 7 * 24 * HOUR));
+    const at = (days: number) => new Date(WED.getTime() + days * 24 * HOUR);
+    expect((await rejection(s.apply('issueReported', 'BUYER', at(6)))).key).toBe(
+      'payment.errors.notYet',
+    );
+    expect((await s.apply('issueReported', 'BUYER', at(7))).order.status).toBe('REFUND_REQUESTED');
+    // Alıcı itirazı kendi başına hakeme taşıyamaz; satıcı taşır.
+    expect((await rejection(s.apply('disputeEscalated', 'BUYER', at(7)))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+    expect((await s.apply('disputeEscalated', 'SELLER', at(7))).order.status).toBe('DISPUTED');
+    const refunded = (await s.apply('disputeRefunded', 'STAFF', at(8))).order;
+    expect(refunded.status).toBe('REFUNDED');
+    expect(await s.balance(account.escrow)).toBe(0n);
+    expect(await s.balance(account.refunds)).toBe(259_990n);
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(0n);
+  });
+
+  it('alıcı talebi geri çekerse sipariş onaylanır, para satıcıya', async () => {
+    const s = await setup();
+    await s.apply('paid', 'PROVIDER');
+    await s.apply('shipped', 'SELLER');
+    await s.apply('delivered', 'SYSTEM');
+    await s.apply('issueReported', 'BUYER');
+    expect((await rejection(s.apply('disputeWithdrawn', 'SELLER'))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+    const completed = (await s.apply('disputeWithdrawn', 'BUYER')).order;
+    expect(completed.status).toBe('COMPLETED');
+    expect(await s.balance(account.escrow)).toBe(0n);
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
+  });
+
+  it('kapıda ödeme ve elden teslimde uyuşmazlık açılmaz (para emanette değil)', async () => {
+    const s = await setup({ fulfillment: 'CASH_ON_DELIVERY', status: 'AWAITING_SHIPMENT' });
+    await s.apply('shipped', 'SELLER');
+    expect(
+      (await rejection(s.apply('issueReported', 'BUYER', new Date(WED.getTime() + 30 * 24 * HOUR))))
+        .key,
+    ).toBe('payment.errors.invalidTransition');
+  });
+
   it('ödeme süresi dolunca sipariş düşer; para hareketi yok', async () => {
     const s = await setup();
     expect((await rejection(s.apply('paymentExpired', 'SYSTEM'))).key).toBe(

@@ -142,7 +142,25 @@
   },
   "orderIssueReported": {
     "subject": "Siparişte sorun bildirildi",
-    "body": "Alıcı \"{listingTitle}\" siparişi için sorun bildirdi. Ödeme, süreç sonuçlanana kadar bloke kalır.",
+    "body": "Alıcı \"{listingTitle}\" siparişi için sorun bildirdi. Sipariş sayfasından kabul edin veya kanıtla itiraz edin; süre içinde yanıt vermezseniz talep kabul edilmiş sayılır ve tutar alıcıya iade edilir.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeAccepted": {
+    "subject": "Satıcı talebinizi kabul etti",
+    "body": "Satıcı \"{listingTitle}\" siparişindeki talebinizi kabul etti. Ürünü iade adresine geri gönderin; iade kargosu bilgileri sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeEscalated": {
+    "subject": "Talebiniz hakeme aktarıldı",
+    "body": "Satıcı \"{listingTitle}\" siparişindeki talebinize kanıtla itiraz etti. Argus hakemi iki tarafın kanıtlarını inceleyip karar verecek; ödeme o zamana kadar bloke kalır.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeRefunded": {
+    "subject": "Uyuşmazlık iadeyle sonuçlandı",
+    "body": "\"{listingTitle}\" siparişindeki talep kabul edildi ve ödenen tutarın tamamı alıcıya iade ediliyor. Tutarın karta yansıması bankaya göre birkaç gün sürebilir.",
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },

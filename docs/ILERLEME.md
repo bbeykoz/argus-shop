@@ -13,6 +13,101 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme — devam ediyor
+
+Proje sahibinin kararları (10.12.2026):
+
+- Satıcı 48 saatte yanıt vermezse talep kabul edilmiş sayılır. Fiziksel üründe iade adresi
+  olmadığı için tam iade hemen yapılır; ürün alıcıda kalır.
+- İade kargosunu haksız çıkan öder: satıcı kabul ederse veya hakem alıcıyı haklı bulursa
+  satıcı; hakem satıcıyı haklı bulursa ücret alıcının iadesinden düşülür.
+- Kısmi iadede komisyon satıcıda kalan tutara oranla alınır.
+- Yüksek dolandırıcılık skorunda ödeme alınır, satıcıya aktarım personel onayına kadar bekler;
+  yüksek skorlu ilan moderasyon kuyruğuna düşer.
+- "Ürün gelmedi"de kanıt isteğe bağlı; diğer sebeplerde en az bir fotoğraf veya video zorunlu.
+
+Varsayılanlar (itiraz gelmedi):
+
+- "Ürün gelmedi": kargo teslim bildirmezse kargolamadan 7 gün sonra.
+- Uyuşmazlık açıkken otomatik onay ve kazanç aktarımı durur.
+- Hakem kararına bir kez itiraz; itirazı başka hakem inceler.
+- Hesap geri alma bildirimi (6d) uyuşmazlık akışına girer.
+
+| Adım | Kapsam                                                                                       | Durum |
+| ---- | -------------------------------------------------------------------------------------------- | ----- |
+| 7a   | Uyuşmazlık açma: sebep, kanıt (görsel/video doğrulama, meta veri temizliği), satıcı yanıtı   | Tamam |
+| 7b   | İade kargosu: platform kodu, satıcının teslim alıp kontrolü, kargo ücreti                    |       |
+| 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz |       |
+| 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   |       |
+| 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi |       |
+| 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             |       |
+| 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+
+### 7a — yapılanlar (ADR-0044)
+
+- Veri: `Dispute`, `DisputeEvidence`, `Order.notArrivedAt` (göç
+  `20261226090000_faz7a_disputes`). Market ayarı `disputes`: yanıt 48 saat, gelmedi 7 gün,
+  kanıt sınırları.
+- Durum makinesi:
+  - `issueReported` artık kargoda (yalnızca "gelmedi") ve teslimden sonra açılır; yalnızca
+    kargolu ve dijital siparişte.
+  - Yeni olaylar: `disputeEscalated`; `disputeRefunded` (tam iade, defter ve iade komutu);
+    `disputeWithdrawn` (onay).
+  - `TransitionContext.within`: uyuşmazlık kaydı geçişle aynı işlemde yazılır.
+- `DisputesService` ve uç noktalar (`/v1/orders/:id/dispute`): kanıt yükleme, açma,
+  görüntüleme, kabul (iade adresiyle veya doğrudan iade), itiraz (kanıt zorunlu), geri çekme.
+- Kanıt:
+  - Görsel yeniden kodlanır: meta veri ve konum temizlenir, WebP.
+  - Video baş baytlarından doğrulanır.
+  - Geçerli dosya kalıcı gizli öneke taşınır; başarısız işlemde silinir.
+  - Depoya `peek` (baş baytlar) ve `copy` eklendi.
+- Zamanlayıcı: yanıt süresi dolan uyuşmazlık tam iadeyle kapanır (sipariş taramasında
+  `disputesAccepted`).
+- Bildirimler üç dilde: `orderIssueReported` metni güncellendi; yeni `disputeAccepted`,
+  `disputeEscalated`, `disputeRefunded`.
+- Yeni çeviri ad alanı `dispute` (hatalar, sebepler).
+- Mağaza başarı oranı: `disputeRefunded` satıcı kaynaklı başarısızlık sayılır.
+- Eski kanıtsız `POST /v1/orders/:id/report` ve web'deki "Sorun bildir" düğmesi kaldırıldı;
+  kanıtlı form 7g'de.
+- Arama sayfalama hatası düzeltildi (CI'da ara sıra kırılan test):
+  - "Önerilen" sıralamada yenilik puanı `now` çapasıyla hesaplanıyordu.
+  - İki sayfa isteği arasında saat ilerleyince puan biraz düşüyordu (0.70974994 → 0.7097499).
+    Sayfa sınırındaki ilan ikinci sayfada tekrar geliyordu; üretimde ilan tekrarlanır veya
+    atlanırdı.
+  - Çapa artık imleçte taşınıyor; sonraki sayfa ilk sayfanın çapasıyla puanlanıyor. Çapasız
+    eski imleç "şimdi"yi kullanır.
+
+### 7a — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Birim testleri:
+  - API 791/791.
+  - Durum makinesi: "gelmedi" 7 gün kuralı, itirazı yalnızca satıcı taşır, tam iadede defter
+    (emanet 0, iade = ödenen), geri çekmede kazanç satıcıya, kapıda ödemede açılmaz.
+  - Kanıt: tür listesi, videonun baş baytlarından doğrulanması (sahte uzantı reddi), sebep ve
+    teslim şekli tutarlılığı.
+- API entegrasyon testleri 125/125. Yeni `disputes.int-spec` (3 test, gerçek DB):
+  - Hasarlı ürün: kanıtsız ret, tutarsız sebep, başka siparişin anahtarı, satıcının açması
+    reddedilir. Görsel WebP'ye çevrilip taşınır. Satıcı iade adresiyle kabul eder, para
+    emanette kalır. Alıcı geri çeker, kazanç satıcıya, defter dengede.
+  - Video: uzantısı değiştirilmiş dosya reddedilir ve silinir. Satıcı kanıtsız itiraz edemez;
+    kanıtla itiraz edince sipariş `DISPUTED`.
+  - Ürün gelmedi: süreden önce ret, kanıtsız açılır. Yanıt süresi dolunca tam iade (tarama bir
+    kez), iade komutu, ilan yeniden yayında, iki tarafa bildirim.
+- `docker compose up --build` sağlıklı.
+- E2E (yeniden deneme kapalı) dört tam koşu: 22/24, 23/24, 24/24, 24/24. Düşen testler her
+  koşuda farklıydı (`admin-moderation`, aracılı hesap devri, otomobil ilanı) ve tek başına
+  geçti. 7a'nın dokunduğu akışlarla ilgisiz görünüyor; izlenecek.
+
+### 7a — teknik borç
+
+- Video meta verisi (konum dahil) temizlenmiyor; yalnızca taraflar ve görevliler görür.
+- Uyuşmazlık verisi KVKK veri dışa aktarmasında yok; saklama süresi ve silme politikası
+  belirlenmeli.
+- Görevlinin kanıtlara erişimi 7c'de.
+- Tam E2E koşusunda ara sıra ilgisiz bir test düşüyor (her seferinde farklı); kök neden
+  incelenmeli.
+
 ## Faz 6 — Dijital ürün, e-pin ve oyun ticareti — tamamlandı
 
 Proje sahibinin kararları (09.12.2026):
@@ -191,8 +286,8 @@ Yeni ADR gerekmedi: ekranlar ADR-0037–0042'deki API'leri kullanıyor.
 - Admin panelindeki destek sohbeti hâlâ gerçek zamanlı değil (6e'den).
 - Yerel veritabanında `digital.gameAccount` kategorisi eski tohumdan kapalı kalmıştı; E2E için
   yerelde SQL ile açıldı. Mevcut ortamlarda yönetim panelinden açılmalı.
-- CI'da arama sayfalama testi bir kez skor eşitliği yüzünden 6 yerine 5 sonuç verdi, yeniden
-  koşuda geçti (imleç eşit skorda kararsız).
+- ~~CI'da arama sayfalama testi ara sıra kırılıyor~~: 7a'da kök neden bulundu ve düzeltildi
+  (aşağıda).
 
 ### 6f — yapılanlar (ADR-0042)
 
