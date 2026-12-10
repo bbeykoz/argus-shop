@@ -1,0 +1,15 @@
+{
+  "errors": {
+    "notFound": "There is no dispute for this order.",
+    "evidenceRequired": "Add at least one photo or video as evidence for this reason.",
+    "evidenceInvalid": "The evidence file is missing, damaged or of an unsupported type. Upload it again."
+  },
+  "reasons": {
+    "NOT_ARRIVED": "Item did not arrive",
+    "NOT_AS_DESCRIBED": "Not as described",
+    "DAMAGED": "Damaged or faulty",
+    "COUNTERFEIT": "Counterfeit item",
+    "MISSING_PARTS": "Missing item or parts",
+    "NOT_WORKING": "Code or account does not work"
+  }
+}

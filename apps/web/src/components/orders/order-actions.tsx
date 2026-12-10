@@ -8,7 +8,7 @@ import type { OrderAction } from '../../lib/orders';
 import { orderActAction, payOrderAction } from '../../server/actions/orders';
 import { FormAlert, SubmitButton } from '../form-parts';
 
-type Kind = 'pay' | 'approve' | 'cancel' | 'report';
+type Kind = 'pay' | 'approve' | 'cancel';
 
 const KIND: Partial<Record<OrderAction, Kind>> = {
   pay: 'pay',
@@ -17,10 +17,12 @@ const KIND: Partial<Record<OrderAction, Kind>> = {
   cancelledBySeller: 'cancel',
   codCancelledByBuyer: 'cancel',
   codCancelledBySeller: 'cancel',
-  issueReported: 'report',
 };
 
-/** Durum işlemleri: öde, onayla, iptal, sorun bildir. Geri alınamayanlar onay ister. */
+/**
+ * Durum işlemleri: öde, onayla, iptal. Geri alınamayanlar onay ister. Sorun bildirimi
+ * (uyuşmazlık, kanıtlı form) ayrı ekranda (Faz 7g).
+ */
 export function OrderActions({
   orderId,
   actions,

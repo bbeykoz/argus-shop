@@ -42,6 +42,10 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   handedOver: { type: 'orderCompleted', to: ['seller'] },
   codCollected: { type: 'orderCompleted', to: ['seller'] },
   issueReported: { type: 'orderIssueReported', to: ['seller'] },
+  // Uyuşmazlık (Faz 7a, ADR-0044). İade kargolu kabul geçiş değildir: `disputeAccepted`.
+  disputeEscalated: { type: 'disputeEscalated', to: ['buyer'] },
+  disputeRefunded: { type: 'disputeRefunded', to: 'counterpart' },
+  disputeWithdrawn: { type: 'orderCompleted', to: ['seller'] },
   cancelledBySeller: { type: 'orderCancelled', to: 'counterpart' },
   cancelledByBuyer: { type: 'orderCancelled', to: 'counterpart' },
   autoRefunded: { type: 'orderCancelled', to: 'counterpart' },
@@ -111,6 +115,11 @@ export class OrderNotifier {
     return kind === 'ship'
       ? this.send(market, order, 'seller', 'shipDeadlineSoon', hours)
       : this.send(market, order, 'buyer', 'approveDeadlineSoon', hours);
+  }
+
+  /** Satıcı uyuşmazlığı kabul etti; ürün iade kargosuyla dönecek (para henüz emanette). */
+  disputeAccepted(market: Market, order: Order) {
+    return this.send(market, order, 'buyer', 'disputeAccepted');
   }
 
   /** Hesap satışında alıcı hesabın geri alındığını bildirdi: kazanç bekletiliyor. */

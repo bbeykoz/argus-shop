@@ -138,6 +138,9 @@ export const NOTIFICATION_TYPES = {
   orderCompleted: 'orders',
   orderCancelled: 'orders',
   orderIssueReported: 'orders',
+  disputeAccepted: 'orders',
+  disputeEscalated: 'orders',
+  disputeRefunded: 'orders',
   orderChatMessage: 'orders',
   shipDeadlineSoon: 'orders',
   approveDeadlineSoon: 'orders',
@@ -357,6 +360,36 @@ export const digitalSchema = z.object({
 
 export type DigitalConfig = z.infer<typeof digitalSchema>;
 
+/**
+ * Uyuşmazlık (Faz 7a, ADR-0044): satıcının yanıt süresi, "ürün gelmedi" bildiriminin
+ * kargolamadan kaç gün sonra açılabileceği ve kanıt dosyası sınırları.
+ */
+export const disputesSchema = z.object({
+  /** Satıcı bu sürede yanıt vermezse talep kabul edilmiş sayılır (tam iade). */
+  sellerResponseHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 14),
+  /** Kargo teslim bildirmediyse alıcı bu kadar gün sonra "ürün gelmedi" diyebilir. */
+  notArrivedAfterDays: z.number().int().min(1).max(60),
+  evidence: z.object({
+    /** Bir başvuruda (açma veya itiraz) en çok dosya. */
+    max: z.number().int().min(1).max(20),
+    imageMaxBytes: z
+      .number()
+      .int()
+      .min(1)
+      .max(50 * 1024 * 1024),
+    videoMaxBytes: z
+      .number()
+      .int()
+      .min(1)
+      .max(500 * 1024 * 1024),
+  }),
+});
+export type DisputesConfig = z.infer<typeof disputesSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -404,6 +437,7 @@ export const marketConfigSchema = z
     messaging: messagingSchema,
     notifications: notificationsSchema,
     digital: digitalSchema,
+    disputes: disputesSchema,
   })
   .refine(
     (c) =>

@@ -15,6 +15,7 @@ export {
   type PaymentProviderName,
   type PaymentsConfig,
   type DigitalConfig,
+  type DisputesConfig,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CHANNELS,
   NOTIFICATION_TYPES,

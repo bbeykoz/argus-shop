@@ -137,11 +137,8 @@ export async function payOrderAction(id: string): Promise<FormState> {
   redirect(target);
 }
 
-/** Onay, iptal, sorun bildirimi. */
-export async function orderActAction(
-  id: string,
-  action: 'approve' | 'cancel' | 'report',
-): Promise<FormState> {
+/** Onay veya iptal. */
+export async function orderActAction(id: string, action: 'approve' | 'cancel'): Promise<FormState> {
   if (!PUBLIC_ID.test(id)) return invalid();
   const result = await api(`/v1/orders/${id}/${action}`, { method: 'POST' });
   if (!result.ok) return failure(result.error);

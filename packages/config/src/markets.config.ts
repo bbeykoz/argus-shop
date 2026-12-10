@@ -172,6 +172,13 @@ export const MARKETS_CONFIG = {
       // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
       proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },
+    // Proje sahibinin kararları (10.12.2026): satıcı 48 saatte yanıt vermezse talep kabul
+    // edilmiş sayılır; "ürün gelmedi"de kanıt isteğe bağlı, diğer sebeplerde zorunlu.
+    disputes: {
+      sellerResponseHours: 48,
+      notArrivedAfterDays: 7,
+      evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
+    },
   },
   BG: {
     code: 'BG',
@@ -337,6 +344,13 @@ export const MARKETS_CONFIG = {
       mediationVerifyHours: 24,
       // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
       proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
+    },
+    // Proje sahibinin kararları (10.12.2026): satıcı 48 saatte yanıt vermezse talep kabul
+    // edilmiş sayılır; "ürün gelmedi"de kanıt isteğe bağlı, diğer sebeplerde zorunlu.
+    disputes: {
+      sellerResponseHours: 48,
+      notArrivedAfterDays: 7,
+      evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

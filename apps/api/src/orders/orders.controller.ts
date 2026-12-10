@@ -127,11 +127,4 @@ export class OrdersController {
   ) {
     return this.orders.handover(user, id, body.code, meta);
   }
-
-  /** Sorun bildirimi: onay süresi durur; iade ve uyuşmazlık akışı Faz 7'de. */
-  @Post(':id/report')
-  @HttpCode(HttpStatus.OK)
-  report(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
-    return this.orders.act(user, id, 'report', meta);
-  }
 }

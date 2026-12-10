@@ -30,6 +30,20 @@ export class MemoryStorage {
     const body = this.binaries.get(key);
     return body ? Promise.resolve(body) : Promise.reject(new Error(`NoSuchKey: ${key}`));
   }
+  peek(key: string, bytes: number): Promise<Uint8Array> {
+    const body = this.binaries.get(key);
+    return body
+      ? Promise.resolve(body.subarray(0, bytes))
+      : Promise.reject(new Error(`NoSuchKey: ${key}`));
+  }
+  copy(from: string, to: string): Promise<void> {
+    const object = this.objects.get(from);
+    if (!object) return Promise.reject(new Error(`NoSuchKey: ${from}`));
+    this.objects.set(to, { ...object });
+    const body = this.binaries.get(from);
+    if (body) this.binaries.set(to, body);
+    return Promise.resolve();
+  }
   put(
     key: string,
     body: string | Uint8Array,

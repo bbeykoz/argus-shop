@@ -50,3 +50,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0041](0041-aracili-devir-ve-siparis-sohbeti.md)                     | Aracılı devir ve sipariş sohbeti                    | Kabul edildi |
 | [0042](0042-panelden-komisyon-yonetimi.md)                           | Panelden komisyon yönetimi                          | Kabul edildi |
 | [0043](0043-magaza-istatistikleri-ve-cevrimici-gizliligi.md)         | Mağaza istatistikleri ve çevrimiçi gizliliği        | Kabul edildi |
+| [0044](0044-uyusmazlik-acma-ve-satici-yaniti.md)                     | Uyuşmazlık açma, kanıt ve satıcı yanıtı             | Kabul edildi |

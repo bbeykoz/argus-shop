@@ -1,0 +1,15 @@
+{
+  "errors": {
+    "notFound": "Bu sipariş için uyuşmazlık bulunamadı.",
+    "evidenceRequired": "Bu sebep için en az bir fotoğraf veya video kanıtı ekleyin.",
+    "evidenceInvalid": "Kanıt dosyası bulunamadı, bozuk veya türü desteklenmiyor. Dosyayı yeniden yükleyin."
+  },
+  "reasons": {
+    "NOT_ARRIVED": "Ürün gelmedi",
+    "NOT_AS_DESCRIBED": "İlandan farklı",
+    "DAMAGED": "Hasarlı veya arızalı",
+    "COUNTERFEIT": "Sahte ürün",
+    "MISSING_PARTS": "Eksik ürün veya parça",
+    "NOT_WORKING": "Kod veya hesap çalışmıyor"
+  }
+}

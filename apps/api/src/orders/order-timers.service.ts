@@ -2,6 +2,7 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
+import { DisputesService } from '../disputes/disputes.service.js';
 import type { Order, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { ShippingService } from '../shipping/shipping.service.js';
@@ -49,6 +50,7 @@ export interface SweepResult {
   readonly autoRefunded: number;
   readonly autoApproved: number;
   readonly codExpired: number;
+  readonly disputesAccepted: number;
   readonly shipReminders: number;
   readonly approveReminders: number;
   readonly polled: number;
@@ -70,6 +72,7 @@ export class OrderTimersService {
     private readonly transitions: OrderTransitions,
     private readonly shipping: ShippingService,
     private readonly notifier: OrderNotifier,
+    private readonly disputes: DisputesService,
   ) {}
 
   async sweep(market: Market, now = new Date()): Promise<SweepResult> {
@@ -108,6 +111,7 @@ export class OrderTimersService {
       'codExpired',
       now,
     );
+    const disputesAccepted = await this.disputes.sweep(market, now);
     const payoutsReleased = await this.releasePayouts(market, now);
     const shipReminders = await this.remind(market, 'ship', now);
     const approveReminders = await this.remind(market, 'approve', now);
@@ -123,6 +127,7 @@ export class OrderTimersService {
       autoRefunded,
       autoApproved,
       codExpired,
+      disputesAccepted,
       shipReminders,
       approveReminders,
       polled,
