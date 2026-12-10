@@ -23,6 +23,7 @@ const profileSchema = z
     displayName: z.string().trim().min(2).max(50).optional(),
     bio: z.string().trim().max(500).nullable().optional(),
     locale: z.enum(LOCALES).optional(),
+    showOnlineStatus: z.boolean().optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
 

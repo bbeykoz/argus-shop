@@ -20,6 +20,8 @@ export interface Me {
   readonly displayName: string | null;
   readonly bio: string | null;
   readonly avatarUrl: string | null;
+  /** Çevrimiçi durumu başkalarına görünür mü (Faz 6h). */
+  readonly showOnlineStatus: boolean;
   readonly badges: readonly string[];
   readonly trustScore: number;
   readonly createdAt: string;

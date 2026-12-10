@@ -29,6 +29,8 @@ export const MARKETS_CONFIG = {
     accountDeletionGraceDays: 30,
     dataExportLinkDays: 7,
     newMemberDays: 30,
+    // Proje sahibinin kararı (10.12.2026): son 90 gün, en az 5 sipariş.
+    storeStats: { windowDays: 90, minOrders: 5, cacheMinutes: 15 },
     trustWeights: {
       emailVerified: 10,
       phoneVerified: 15,
@@ -192,6 +194,8 @@ export const MARKETS_CONFIG = {
     accountDeletionGraceDays: 30,
     dataExportLinkDays: 7,
     newMemberDays: 30,
+    // Proje sahibinin kararı (10.12.2026): son 90 gün, en az 5 sipariş.
+    storeStats: { windowDays: 90, minOrders: 5, cacheMinutes: 15 },
     trustWeights: {
       emailVerified: 10,
       phoneVerified: 15,

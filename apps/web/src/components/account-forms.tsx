@@ -1,7 +1,7 @@
 'use client';
 
 import { LOCALES, type Locale } from '@argus/types';
-import { Avatar, Button, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
+import { Avatar, Button, Field, fieldAria, Input, Label, Select, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
@@ -20,10 +20,12 @@ export function ProfileForm({
   displayName,
   bio,
   locale,
+  showOnlineStatus,
 }: {
   readonly displayName: string;
   readonly bio: string;
   readonly locale: Locale;
+  readonly showOnlineStatus: boolean;
 }) {
   const t = useTranslations('web.profile');
   const tLanguage = useTranslations('common.language');
@@ -63,6 +65,25 @@ export function ProfileForm({
           ))}
         </Select>
       </Field>
+      <div className="flex flex-col gap-1">
+        <div className="flex items-start gap-2">
+          <input
+            id="field-showOnlineStatus"
+            type="checkbox"
+            name="showOnlineStatus"
+            defaultChecked={showOnlineStatus}
+            aria-describedby="field-showOnlineStatus-hint"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--argus-primary)]"
+            data-testid="show-online-status"
+          />
+          <Label htmlFor="field-showOnlineStatus" className="font-normal leading-snug">
+            {t('showOnlineStatus')}
+          </Label>
+        </div>
+        <p id="field-showOnlineStatus-hint" className="text-xs text-muted-foreground">
+          {t('showOnlineStatusHint')}
+        </p>
+      </div>
       <SubmitButton className="self-start">{t('save')}</SubmitButton>
     </form>
   );

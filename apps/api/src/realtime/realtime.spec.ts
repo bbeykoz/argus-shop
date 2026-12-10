@@ -1,6 +1,7 @@
 import { encodeId } from '@argus/types';
 import type { AuthUser } from '../auth/auth.types.js';
 import type { RedisService } from '../infra/redis.service.js';
+import type { DatabaseRouter } from '../infra/database-router.js';
 import { PresenceService } from './presence.service.js';
 import { RealtimeTicketsService, TICKET_TTL_SECONDS } from './realtime-tickets.service.js';
 import { RealtimePublisher } from './realtime.publisher.js';
@@ -74,12 +75,16 @@ describe('RealtimeTicketsService', () => {
 });
 
 describe('PresenceService', () => {
-  function setup(elsewhere = 0) {
+  function setup(elsewhere = 0, hidden: readonly string[] = []) {
     const { client, redis } = fakeRedis();
     const publisher = new RealtimePublisher();
     const toRoom = vi.spyOn(publisher, 'toRoom').mockImplementation(() => undefined);
     vi.spyOn(publisher, 'connections').mockResolvedValue(elsewhere);
-    return { client, presence: new PresenceService(redis, publisher), toRoom };
+    const findUnique = vi.fn(({ where }: { where: { userId: string } }) =>
+      Promise.resolve({ showOnlineStatus: !hidden.includes(where.userId) }),
+    );
+    const databases = { db: () => ({ profile: { findUnique } }) } as unknown as DatabaseRouter;
+    return { client, presence: new PresenceService(redis, publisher, databases), toRoom };
   }
 
   it('ilk bağlantı çevrimiçi, son bağlantı son görülme yazar ve duyurur', async () => {
@@ -114,6 +119,21 @@ describe('PresenceService', () => {
     expect(toRoom).toHaveBeenCalledTimes(1);
   });
 
+  it('sayfa geçişinde kapanış beklerken yeniden bağlanan kullanıcı çevrimiçi kalır', async () => {
+    const { presence, toRoom } = setup();
+    await presence.connected('tr_a');
+    // Kapanış, bağlantı sayımını beklerken yeni soket gelir (sayım henüz 0 döner).
+    const closing = presence.disconnected('tr_a');
+    await presence.connected('tr_a');
+    await closing;
+    expect(await presence.status('tr_a')).toEqual({ online: true, lastSeenAt: null });
+    expect(toRoom).not.toHaveBeenCalledWith(
+      'p:tr_a',
+      'presence',
+      expect.objectContaining({ online: false }),
+    );
+  });
+
   it('yenileme yalnızca bu örnekteki bağlı kullanıcıları kapsar; Redis hatası yutulur', async () => {
     const { client, presence } = setup();
     await presence.refresh();
@@ -125,6 +145,51 @@ describe('PresenceService', () => {
     expect(await presence.status('tr_a')).toEqual({ online: false, lastSeenAt: null });
     presence.start();
     presence.onModuleDestroy();
+  });
+});
+
+describe('PresenceService: gizli çevrimiçi durumu', () => {
+  const UUID = '0193a5b2-7c1e-7f00-8a00-000000000042';
+  const ID = `tr_${UUID}`;
+  function setup(hidden: boolean) {
+    const { redis } = fakeRedis();
+    const publisher = new RealtimePublisher();
+    const toRoom = vi.spyOn(publisher, 'toRoom').mockImplementation(() => undefined);
+    vi.spyOn(publisher, 'connections').mockResolvedValue(0);
+    const profile = { showOnlineStatus: !hidden };
+    const databases = {
+      db: () => ({ profile: { findUnique: () => Promise.resolve(profile) } }),
+    } as unknown as DatabaseRouter;
+    return { presence: new PresenceService(redis, publisher, databases), toRoom, profile };
+  }
+
+  it('gizleyen kullanıcı çevrimdışı ve son görülmesiz görünür; bağlantısı duyurulmaz', async () => {
+    const { presence, toRoom } = setup(true);
+    await presence.connected(ID);
+    expect(await presence.status(ID)).toEqual({ online: false, lastSeenAt: null });
+    await presence.disconnected(ID);
+    expect(await presence.status(ID)).toEqual({ online: false, lastSeenAt: null });
+    expect(toRoom).not.toHaveBeenCalled();
+  });
+
+  it('ayar değişince izleyenlere yeni görünen durum duyurulur', async () => {
+    const { presence, toRoom, profile } = setup(false);
+    await presence.connected(ID);
+    profile.showOnlineStatus = false;
+    await presence.visibilityChanged(ID, false);
+    expect(toRoom).toHaveBeenLastCalledWith(`p:${ID}`, 'presence', {
+      userId: ID,
+      online: false,
+      lastSeenAt: null,
+    });
+    profile.showOnlineStatus = true;
+    await presence.visibilityChanged(ID, true);
+    expect(toRoom).toHaveBeenLastCalledWith(`p:${ID}`, 'presence', {
+      userId: ID,
+      online: true,
+      lastSeenAt: null,
+    });
+    expect(await presence.status(ID)).toEqual({ online: true, lastSeenAt: null });
   });
 });
 

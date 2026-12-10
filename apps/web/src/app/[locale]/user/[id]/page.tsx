@@ -1,3 +1,4 @@
+import { getMarketConfig } from '@argus/config';
 import { decodeId } from '@argus/types';
 import { Avatar, Badge, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
@@ -8,18 +9,8 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { Link } from '../../../../i18n/navigation';
 import { isUuid, type ListingCard as Card_, type Page } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
+import { durationParts, type PublicProfile } from '../../../../lib/store';
 import { pageContext } from '../../../../server/context';
-
-interface PublicProfile {
-  readonly id: string;
-  readonly displayName: string;
-  readonly bio: string | null;
-  readonly avatarUrl: string | null;
-  readonly type: 'INDIVIDUAL' | 'BUSINESS';
-  readonly memberSince: string;
-  readonly badges: readonly string[];
-  readonly trustScore: number;
-}
 
 const loadProfile = cache(async (id: string): Promise<PublicProfile | null> => {
   // Geçersiz kimlik API'ye hiç gitmez (yol ekleme denemelerine karşı).
@@ -43,7 +34,12 @@ export default async function PublicProfilePage({
   if (!profile) notFound();
   const t = await getTranslations('web.user');
   const tBadges = await getTranslations('profile.badges');
-  const { date, locale } = await pageContext();
+  const { date, dateTime, locale } = await pageContext();
+  const stats = profile.stats;
+  // Satıcının marketinin kuralı (profil başka marketten görüntülenebilir).
+  const sellerMarket = decodeId(profile.id)?.market;
+  const minOrders = sellerMarket ? getMarketConfig(sellerMarket).storeStats.minOrders : null;
+  const duration = (minutes: number) => t('stats.duration', durationParts(minutes));
   const { cursor } = await searchParams;
   const listings = await api<Page<Card_>>(
     `/v1/users/${profile.id}/listings${isUuid(cursor) ? `?cursor=${cursor}` : ''}`,
@@ -60,6 +56,23 @@ export default async function PublicProfilePage({
             {profile.displayName}
           </h1>
           {profile.type === 'BUSINESS' ? <Badge tone="primary">{t('business')}</Badge> : null}
+          {profile.presence ? (
+            <p className="flex items-center gap-2 text-sm" data-testid="store-presence">
+              <span
+                aria-hidden
+                className={
+                  profile.presence.online
+                    ? 'h-2 w-2 rounded-full bg-trust'
+                    : 'h-2 w-2 rounded-full bg-muted-foreground'
+                }
+              />
+              {profile.presence.online
+                ? t('online')
+                : profile.presence.lastSeenAt
+                  ? t('lastSeen', { time: dateTime(profile.presence.lastSeenAt) })
+                  : t('offline')}
+            </p>
+          ) : null}
           <p className="text-sm text-muted-foreground">
             {t('memberSince', { date: date(profile.memberSince) })}
           </p>
@@ -79,7 +92,49 @@ export default async function PublicProfilePage({
             </li>
           ))}
         </ul>
-        <p className="text-sm text-muted-foreground">{t('statsSoon')}</p>
+      </Card>
+      <Card className="flex flex-col gap-3" data-testid="store-stats">
+        <div className="flex flex-col">
+          <h2 className="font-semibold">{t('stats.title')}</h2>
+          <p className="text-xs text-muted-foreground">
+            {t('stats.window', { days: stats.windowDays })}
+          </p>
+        </div>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="flex flex-col rounded-md border border-border p-3">
+            <dt className="text-xs text-muted-foreground">{t('stats.completedSales')}</dt>
+            <dd className="text-xl font-bold" data-testid="stat-completed">
+              {t('stats.count', { count: stats.completedSales })}
+            </dd>
+          </div>
+          <div className="flex flex-col rounded-md border border-border p-3">
+            <dt className="text-xs text-muted-foreground">{t('stats.successRate')}</dt>
+            <dd className="text-xl font-bold" data-testid="stat-success">
+              {stats.successRate === null
+                ? t('stats.notEnough')
+                : t('stats.rate', { rate: stats.successRate })}
+            </dd>
+          </div>
+          <div className="flex flex-col rounded-md border border-border p-3">
+            <dt className="text-xs text-muted-foreground">{t('stats.digitalDelivery')}</dt>
+            <dd className="text-xl font-bold" data-testid="stat-digital">
+              {stats.digitalDeliveryMinutes === null
+                ? t('stats.notEnough')
+                : duration(stats.digitalDeliveryMinutes)}
+            </dd>
+          </div>
+          <div className="flex flex-col rounded-md border border-border p-3">
+            <dt className="text-xs text-muted-foreground">{t('stats.shipping')}</dt>
+            <dd className="text-xl font-bold" data-testid="stat-shipping">
+              {stats.shippingMinutes === null
+                ? t('stats.notEnough')
+                : duration(stats.shippingMinutes)}
+            </dd>
+          </div>
+        </dl>
+        {minOrders ? (
+          <p className="text-xs text-muted-foreground">{t('stats.hint', { min: minOrders })}</p>
+        ) : null}
       </Card>
       <section aria-labelledby="seller-listings" className="flex flex-col gap-3">
         <h2 id="seller-listings" className="text-xl font-bold">

@@ -50,7 +50,12 @@ export default async function ProfilePage() {
         <AvatarForm name={name} avatarUrl={me.avatarUrl} />
       </Section>
       <Section title={t('title')}>
-        <ProfileForm displayName={me.displayName ?? ''} bio={me.bio ?? ''} locale={me.locale} />
+        <ProfileForm
+          displayName={me.displayName ?? ''}
+          bio={me.bio ?? ''}
+          locale={me.locale}
+          showOnlineStatus={me.showOnlineStatus}
+        />
       </Section>
     </>
   );
