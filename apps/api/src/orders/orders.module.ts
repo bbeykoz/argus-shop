@@ -2,6 +2,7 @@ import { MARKETS, type Market } from '@argus/types';
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
+import { DisputeDecisionsService } from '../disputes/dispute-decisions.service.js';
 import { DisputesController } from '../disputes/disputes.controller.js';
 import { DisputesService } from '../disputes/disputes.service.js';
 import { PaymentsModule } from '../payments/payments.module.js';
@@ -33,6 +34,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
   providers: [
     OrdersService,
     DisputesService,
+    DisputeDecisionsService,
     ShippingService,
     ShippingWebhooksService,
     OrderTimersService,
@@ -51,6 +53,6 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
       },
     },
   ],
-  exports: [OrdersService, DisputesService],
+  exports: [OrdersService, DisputesService, DisputeDecisionsService, CarrierProviders],
 })
 export class OrdersModule {}

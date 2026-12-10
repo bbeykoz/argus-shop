@@ -5,12 +5,14 @@ import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import {
   acceptDisputeSchema,
+  appealDisputeSchema,
   contestDisputeSchema,
   evidenceUploadSchema,
   openDisputeSchema,
   rejectReturnSchema,
   returnShipmentSchema,
   type AcceptDisputeInput,
+  type AppealDisputeInput,
   type ContestDisputeInput,
   type EvidenceUploadInput,
   type OpenDisputeInput,
@@ -110,5 +112,17 @@ export class DisputesController {
     @Body(new ZodBodyPipe(rejectReturnSchema)) body: RejectReturnInput,
   ) {
     return this.disputes.returnRejected(user, id, body, meta);
+  }
+
+  /** Taraf hakem kararına itiraz eder (bir kez, süresinde). */
+  @Post('appeal')
+  @HttpCode(HttpStatus.OK)
+  appeal(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(appealDisputeSchema)) body: AppealDisputeInput,
+  ) {
+    return this.disputes.appeal(user, id, body, meta);
   }
 }

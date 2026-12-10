@@ -351,6 +351,8 @@ enum StaffRole {
   ADMIN
   /// Aracılı hesap devrini yöneten destek görevlisi (Faz 6e)
   SUPPORT
+  /// Uyuşmazlıklarda karar veren hakem (Faz 7c)
+  ARBITER
 }
 
 /// İlan tipi: form, doğrulama ve teslimat seçenekleri buna göre değişir.
@@ -1241,6 +1243,22 @@ enum DisputeReason {
   MISSING_PARTS
   /// Dijital kod veya hesap çalışmıyor / erişilemiyor
   NOT_WORKING
+  /// Satılan hesap teslimden sonra geri alındı (Faz 6d bildirimi, hakeme düşer; Faz 7c)
+  ACCOUNT_RECOVERED
+}
+
+/// Uyuşmazlığın hakeme düşme sebebi (Faz 7c)
+enum DisputeEscalation {
+  /// Satıcı talebe kanıtla itiraz etti
+  SELLER_CONTESTED
+  /// Satıcı iade edilen ürüne itiraz etti
+  RETURN_REJECTED
+  /// İade alıcıya geri döndü (teslim edilemedi)
+  RETURN_FAILED
+  /// İade kargosu yolda takıldı (market ayarındaki süre boyunca hareket yok)
+  RETURN_LOST
+  /// Hesap satışında alıcı hesabın geri alındığını bildirdi
+  ACCOUNT_RECOVERED
 }
 
 enum DisputeStatus {
@@ -1252,8 +1270,10 @@ enum DisputeStatus {
   RETURN_IN_TRANSIT
   /// İade satıcıya teslim edildi; satıcının kontrolü bekleniyor (Faz 7b)
   AWAITING_INSPECTION
-  /// Satıcı itiraz etti; hakem inceliyor (Faz 7c)
+  /// Hakem inceliyor (ilk karar veya itiraz; Faz 7c)
   IN_ARBITRATION
+  /// Hakem karar verdi; itiraz süresi bekleniyor, para hareketi süre sonunda
+  DECIDED
   RESOLVED
 }
 
@@ -1277,46 +1297,77 @@ enum EvidenceKind {
 
 /// Sipariş uyuşmazlığı (Faz 7a, ADR-0044): siparişte en çok bir tane.
 model Dispute {
-  id                  String          @id @default(uuid(7)) @db.Uuid
-  orderId             String          @unique @db.Uuid
-  order               Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  buyerId             String          @db.Uuid
-  sellerId            String          @db.Uuid
-  reason              DisputeReason
-  description         String          @db.VarChar(2000)
-  status              DisputeStatus   @default(AWAITING_SELLER)
+  id                    String             @id @default(uuid(7)) @db.Uuid
+  orderId               String             @unique @db.Uuid
+  order                 Order              @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  buyerId               String             @db.Uuid
+  sellerId              String             @db.Uuid
+  reason                DisputeReason
+  description           String             @db.VarChar(2000)
+  status                DisputeStatus      @default(AWAITING_SELLER)
   /// Satıcının yanıt süresi; dolarsa talep kabul edilmiş sayılır
-  responseDeadline    DateTime
+  responseDeadline      DateTime
   /// Satıcının itiraz açıklaması
-  sellerStatement     String?         @db.VarChar(2000)
+  sellerStatement       String?            @db.VarChar(2000)
   /// Satıcının iade adresi (şifreli JSON, teslim adresi biçiminde)
-  returnAddressEnc    String?
-  respondedAt         DateTime?
+  returnAddressEnc      String?
+  respondedAt           DateTime?
   /// Alıcının iadeyi kargoya vermesi gereken son an (Faz 7b)
-  returnDeadline      DateTime?
+  returnDeadline        DateTime?
   /// İade kargolama süresi hatırlatması gönderildi (bir kez)
-  returnReminderAt    DateTime?
+  returnReminderAt      DateTime?
   /// İade satıcıya teslim edildi; kontrol süresi başladı
-  returnDeliveredAt   DateTime?
+  returnDeliveredAt     DateTime?
   /// Satıcının iadeyi kontrol etmesi gereken son an
-  inspectDeadline     DateTime?
-  /// İade kargosu ücreti (alt birim; haksız çıkan öder)
-  returnShippingMinor BigInt?
-  escalatedAt         DateTime?
-  resolvedAt          DateTime?
-  outcome             DisputeOutcome?
+  inspectDeadline       DateTime?
+  /// İade kargosu ücreti (alt birim; haksız çıkan öder; `returnShippingParty`)
+  returnShippingMinor   BigInt?
+  /// İade kargosu ücretini ödeyen taraf
+  returnShippingParty   DisputeParty?
+  /// Tam iadede satıcıdan alınan gidiş kargosu ücreti (Faz 7c)
+  outboundShippingMinor BigInt?
+  /// İade gönderisinin son hareketi (yolda takılma denetimi)
+  returnMovedAt         DateTime?
+  escalation            DisputeEscalation?
+  escalatedAt           DateTime?
+  /// Uyuşmazlığı üstlenen hakem (personel kendi marketinde: kimlik + market)
+  arbiterId             String?            @db.Uuid
+  arbiterMarket         Market?
+  arbiterClaimedAt      DateTime?
+  /// Hakem kararı (itiraz süresi bitince uygulanır; itirazdaki karar hemen)
+  decisionOutcome       DisputeOutcome?
+  /// Kısmi iadede alıcıya iade edilecek brüt tutar (iade kargosu bedeli bundan düşülür)
+  decisionRefundMinor   BigInt?
+  decisionReason        String?            @db.VarChar(2000)
+  /// Satıcıya dönen ürün alıcıya geri gönderilsin (kargo bedeli alıcının iadesinden)
+  decisionSendBack      Boolean            @default(false)
+  decidedAt             DateTime?
+  decidedById           String?            @db.Uuid
+  decidedByMarket       Market?
+  appealDeadline        DateTime?
+  appealedAt            DateTime?
+  appealedBy            DisputeParty?
+  appealStatement       String?            @db.VarChar(2000)
+  /// İtirazda ilk kararı veren hakem (itirazı başka hakem inceler)
+  firstArbiterId        String?            @db.Uuid
+  firstArbiterMarket    Market?
+  resolvedAt            DateTime?
+  outcome               DisputeOutcome?
   /// Alıcıya iade edilen tutar (alt birim)
-  refundMinor         BigInt?
+  refundMinor           BigInt?
   /// İyimser kilit
-  version             Int             @default(0)
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  version               Int                @default(0)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
 
   evidence DisputeEvidence[]
 
   @@index([status, responseDeadline])
   @@index([status, returnDeadline])
   @@index([status, inspectDeadline])
+  @@index([status, returnMovedAt])
+  @@index([status, appealDeadline])
+  @@index([status, escalatedAt])
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
 }
@@ -1578,6 +1629,8 @@ enum ShipmentStatus {
 enum ShipmentKind {
   OUTBOUND
   RETURN
+  /// Hakem kararıyla satıcıya dönen ürünün alıcıya yeniden gönderimi (Faz 7c)
+  REDELIVERY
 }
 
 model Shipment {

@@ -69,7 +69,7 @@ export const overrideKey = (o: { categoryKey: string | null; mediated: boolean }
 const DECIMAL = /^\d+(?:[.,]\d{1,2})?$/;
 
 /** "5", "5,5", "12.25" → yüzde yüz katı (baz puan / alt birim); geçersizse undefined. */
-function hundredths(raw: string): number | undefined {
+export function hundredths(raw: string): number | undefined {
   const text = raw.trim().replace(/\s/g, '');
   if (!DECIMAL.test(text)) return undefined;
   return Math.round(Number(text.replace(',', '.')) * 100);

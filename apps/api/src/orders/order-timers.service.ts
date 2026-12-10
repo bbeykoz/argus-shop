@@ -2,6 +2,7 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
+import { DisputeDecisionsService } from '../disputes/dispute-decisions.service.js';
 import { DisputesService } from '../disputes/disputes.service.js';
 import type { Order, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
@@ -53,6 +54,9 @@ export interface SweepResult {
   readonly disputesAccepted: number;
   readonly returnsExpired: number;
   readonly inspectionsExpired: number;
+  readonly returnsLost: number;
+  /** İtiraz süresi dolan hakem kararları uygulandı (Faz 7c). */
+  readonly decisionsApplied: number;
   readonly returnReminders: number;
   readonly shipReminders: number;
   readonly approveReminders: number;
@@ -76,6 +80,7 @@ export class OrderTimersService {
     private readonly shipping: ShippingService,
     private readonly notifier: OrderNotifier,
     private readonly disputes: DisputesService,
+    private readonly decisions: DisputeDecisionsService,
   ) {}
 
   async sweep(market: Market, now = new Date()): Promise<SweepResult> {
@@ -115,6 +120,7 @@ export class OrderTimersService {
       now,
     );
     const disputes = await this.disputes.sweep(market, now);
+    const decisionsApplied = await this.decisions.sweep(market, now);
     const payoutsReleased = await this.releasePayouts(market, now);
     const shipReminders = await this.remind(market, 'ship', now);
     const approveReminders = await this.remind(market, 'approve', now);
@@ -133,6 +139,8 @@ export class OrderTimersService {
       disputesAccepted: disputes.accepted,
       returnsExpired: disputes.returnsExpired,
       inspectionsExpired: disputes.inspectionsExpired,
+      returnsLost: disputes.returnsLost,
+      decisionsApplied,
       returnReminders: disputes.returnReminders,
       shipReminders,
       approveReminders,

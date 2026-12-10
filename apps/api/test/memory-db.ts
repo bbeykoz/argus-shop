@@ -354,6 +354,18 @@ const SPECS: Record<string, TableSpec> = {
       updatedAt: now(),
     }),
   },
+  // Uyuşmazlık akışları entegrasyon testinde; burada yalnızca hesap geri alma bildiriminin kaydı.
+  dispute: {
+    uniques: [['id'], ['orderId']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      status: 'AWAITING_SELLER',
+      version: 0,
+      decisionSendBack: false,
+      createdAt: now(),
+    }),
+  },
   shipment: {
     uniques: [['id'], ['orderId', 'kind'], ['carrier', 'trackingNumber']],
     touch: true,
@@ -825,6 +837,7 @@ export class MemoryDb {
   readonly subMerchant: Table;
   readonly paymentWebhookEvent: Table;
   readonly paymentCommand: Table;
+  readonly dispute: Table;
   readonly shipment: Table;
   readonly shipmentEvent: Table;
   readonly shippingWebhookEvent: Table;
@@ -877,6 +890,7 @@ export class MemoryDb {
     this.subMerchant = table('subMerchant');
     this.paymentWebhookEvent = table('paymentWebhookEvent');
     this.paymentCommand = table('paymentCommand');
+    this.dispute = table('dispute');
     this.shipment = table('shipment');
     this.shipmentEvent = table('shipmentEvent');
     this.shippingWebhookEvent = table('shippingWebhookEvent');

@@ -106,11 +106,15 @@ export abstract class PaymentProvider {
   abstract createSubMerchant(input: SubMerchantInput): Promise<SubMerchantResult>;
   /** Ödeme sayfası oturumu açar (3D Secure kuruluşun sayfasında). */
   abstract charge(input: ChargeInput): Promise<ChargeResult>;
-  /** Bloke tutarı satıcıya serbest bırakır. Aynı `idempotencyKey` ile tekrar zararsızdır. */
+  /**
+   * Bloke tutarı satıcıya serbest bırakır. Aynı `idempotencyKey` ile tekrar zararsızdır. Tutar
+   * satıcıya geçecek kazançtır; kısmi iadeden sonra kalem tutarından azdır (ADR-0046).
+   */
   abstract approveItem(input: {
     readonly market: Market;
     readonly providerRef: string;
     readonly itemRef: string;
+    readonly amount: Money;
     readonly idempotencyKey: string;
   }): Promise<ProviderCommandResult>;
   /** Kartına iade. Aynı `idempotencyKey` ile tekrar zararsızdır. */

@@ -96,6 +96,22 @@
       "title": "Return period has ended",
       "body": "The return for the order for \"{listingTitle}\" was not shipped in time, so the request is closed and the payment went to the seller."
     },
+    "disputeDecided": {
+      "title": "The arbiter made a decision",
+      "body": "The arbiter decided the dispute on the order for \"{listingTitle}\". See the decision and its reasons on the order page; if you disagree, you can appeal once within {hours} hours."
+    },
+    "disputeAppealed": {
+      "title": "The decision was appealed",
+      "body": "The other party appealed the arbiter's decision on the order for \"{listingTitle}\". Another arbiter will review the appeal; the decision has not been carried out."
+    },
+    "disputeSettled": {
+      "title": "Dispute ended with a partial refund",
+      "body": "The dispute on the order for \"{listingTitle}\" closed with a partial refund by the arbiter's decision. The breakdown of amounts is on the order page."
+    },
+    "disputeRejected": {
+      "title": "Your request was rejected",
+      "body": "Your request on the order for \"{listingTitle}\" was rejected by the arbiter and the payment went to the seller. The reasons are on the order page."
+    },
     "shipDeadlineSoon": {
       "title": "Shipping deadline is near",
       "body": "Ship the order for \"{listingTitle}\" within {hours} hours. After the deadline the buyer can cancel it."

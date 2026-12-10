@@ -24,6 +24,7 @@ import { ShippingWebhooksService } from '../shipping/shipping-webhooks.service.j
 import { ShippingService } from '../shipping/shipping.service.js';
 import { testEnv } from '../test-env.js';
 import { OrderNotifier } from './order-notifier.service.js';
+import type { DisputeDecisionsService } from '../disputes/dispute-decisions.service.js';
 import type { DisputesService } from '../disputes/disputes.service.js';
 import { OrderTimersService } from './order-timers.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
@@ -110,13 +111,25 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
         accepted: 0,
         returnsExpired: 0,
         inspectionsExpired: 0,
+        returnsLost: 0,
         returnReminders: 0,
       }),
     ),
   } as unknown as DisputesService;
   const shipping = new ShippingService(databases, carriers, orders, transitions, pii, disputes);
   const cargoWebhooks = new ShippingWebhooksService(databases, carriers, shipping);
-  const timers = new OrderTimersService(env, databases, transitions, shipping, notifier, disputes);
+  const decisions = {
+    sweep: vi.fn(() => Promise.resolve(0)),
+  } as unknown as DisputeDecisionsService;
+  const timers = new OrderTimersService(
+    env,
+    databases,
+    transitions,
+    shipping,
+    notifier,
+    disputes,
+    decisions,
+  );
   /** Depolama taklidi: yüklenmiş sayılan nesneler `objects` içinde. */
   const objects = new Map<string, { contentType: string; size: number }>();
   const storage = {
@@ -1459,6 +1472,13 @@ describe('hesap satışı (Faz 6d)', () => {
     const held = await t.accounts.reportRecovery(t.as(BUYER), publicId, META, done);
     expect(held.payoutHeldAt).toBe(done.toISOString());
     expect(t.sent().at(-1)).toEqual(['orderIssueReported', SELLER]);
+    // Bildirim hakem kuyruğuna düşer (Faz 7c).
+    const dispute = await t.db.dispute.findUnique({ where: { orderId: t.uuid(publicId) } });
+    expect(dispute).toMatchObject({
+      reason: 'ACCOUNT_RECOVERED',
+      status: 'IN_ARBITRATION',
+      escalation: 'ACCOUNT_RECOVERED',
+    });
 
     const later = new Date(done.getTime() + 15 * DAY);
     expect((await t.timers.sweep('TR', later)).payoutsReleased).toBe(0);

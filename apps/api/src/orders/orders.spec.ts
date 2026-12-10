@@ -5,6 +5,7 @@ import type { DatabaseRouter } from '../infra/database-router.js';
 import { account, accountCode, ledger, LedgerError } from '../ledger/ledger.js';
 import { addBusinessDays } from './deadlines.js';
 import { idempotent, requestHash } from './idempotency.js';
+import { splitSettlement } from './order-machine.js';
 import { OrderTransitions } from './order-transitions.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
@@ -301,6 +302,49 @@ describe('OrderTransitions: kargolu sipariş', () => {
     expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
   });
 
+  it('hakem kısmi iade: emanet bölüşümle dağılır, bölüşümsüz geçiş reddedilir', async () => {
+    const s = await setup();
+    await s.apply('paid', 'PROVIDER');
+    await s.apply('shipped', 'SELLER');
+    await s.apply('delivered', 'SYSTEM');
+    await s.apply('issueReported', 'BUYER');
+    await s.apply('disputeEscalated', 'SELLER');
+    expect((await rejection(s.apply('disputeSettled', 'STAFF'))).key).toBe(
+      'dispute.errors.invalidSettlement',
+    );
+    const done = await s.transitions.apply('TR', s.order.id as string, 'disputeSettled', {
+      actor: 'STAFF',
+      now: WED,
+      settlement: { refundMinor: 100_000n, buyerShippingMinor: 9_990n },
+    });
+    expect(done.order.status).toBe('COMPLETED');
+    expect(await s.balance(account.escrow)).toBe(0n);
+    // Alıcıya 100.000 − iade kargosu 9.990; kalan 159.990'dan önce gidiş kargosu 9.990,
+    // komisyon kalan 150.000'e oranla: 12.500 × 150.000 / 250.000 = 7.500.
+    expect(await s.balance(account.refunds)).toBe(90_010n);
+    expect(await s.balance(account.shipping)).toBe(19_980n);
+    expect(await s.balance(account.commission)).toBe(7_500n);
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(142_500n);
+  });
+
+  it('hakem satıcı lehine: sipariş onaylanır; hesap geri alma kararı yalnızca bekleyen kazançta', async () => {
+    const s = await setup();
+    await s.apply('paid', 'PROVIDER');
+    await s.apply('shipped', 'SELLER');
+    await s.apply('delivered', 'SYSTEM');
+    await s.apply('issueReported', 'BUYER');
+    await s.apply('disputeEscalated', 'SYSTEM');
+    expect((await rejection(s.apply('disputeRejected', 'SELLER'))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+    expect((await s.apply('disputeRejected', 'STAFF')).order.status).toBe('COMPLETED');
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
+    // Kargolu siparişte hesap geri alma geçişleri yok.
+    expect((await rejection(s.apply('recoveryRefunded', 'STAFF'))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+  });
+
   it('kapıda ödeme ve elden teslimde uyuşmazlık açılmaz (para emanette değil)', async () => {
     const s = await setup({ fulfillment: 'CASH_ON_DELIVERY', status: 'AWAITING_SHIPMENT' });
     await s.apply('shipped', 'SELLER');
@@ -376,5 +420,54 @@ describe('idempotent', () => {
       }),
     ).rejects.toThrow('boom');
     expect(await idempotent(db, 'checkout', 'x', hash, work)).toEqual({ n: 2 });
+  });
+});
+
+describe('splitSettlement (kısmi iade bölüşümü, ADR-0046)', () => {
+  // 1.000,00 toplam: 930 ürün + 20 hizmet bedeli + 50 kargo; satıcı komisyonu 50.
+  const order = {
+    id: 'o',
+    buyerTotalMinor: 100_000n,
+    shippingMinor: 5_000n,
+    sellerCommissionMinor: 5_000n,
+    buyerServiceFeeMinor: 2_000n,
+  } as Parameters<typeof splitSettlement>[0];
+
+  it('kargo önce, komisyon kalana oranla; toplam korunur', () => {
+    const split = splitSettlement(order, { refundMinor: 30_000n, buyerShippingMinor: 0n })!;
+    // Kalan 70.000 − kargo 5.000 = 65.000; ücretler 7.000 × 65.000 / 95.000 = 4.789,47 → 4.789.
+    expect(split).toEqual({
+      buyer: 30_000n,
+      shipping: 5_000n,
+      commission: 4_789n,
+      seller: 60_211n,
+    });
+    expect(split.buyer + split.shipping + split.commission + split.seller).toBe(100_000n);
+  });
+
+  it('iade kargo bedeli alıcının iadesinden düşer, kargo hesabına gider', () => {
+    expect(splitSettlement(order, { refundMinor: 30_000n, buyerShippingMinor: 3_000n })).toEqual({
+      buyer: 27_000n,
+      shipping: 8_000n,
+      commission: 4_789n,
+      seller: 60_211n,
+    });
+    // İade tam kargo bedeli kadar: alıcıya bir şey kalmaz (satıcı haklı, kargo alıcıdan).
+    expect(splitSettlement(order, { refundMinor: 3_000n, buyerShippingMinor: 3_000n })?.buyer).toBe(
+      0n,
+    );
+  });
+
+  it('geçersiz kararlar', () => {
+    expect(splitSettlement(order, { refundMinor: 0n, buyerShippingMinor: 0n })).toBeNull();
+    expect(splitSettlement(order, { refundMinor: 2_000n, buyerShippingMinor: 3_000n })).toBeNull();
+    // Kalan gidiş kargosunu karşılamalı.
+    expect(splitSettlement(order, { refundMinor: 95_001n, buyerShippingMinor: 0n })).toBeNull();
+    expect(splitSettlement(order, { refundMinor: 95_000n, buyerShippingMinor: 0n })).toEqual({
+      buyer: 95_000n,
+      shipping: 5_000n,
+      commission: 0n,
+      seller: 0n,
+    });
   });
 });

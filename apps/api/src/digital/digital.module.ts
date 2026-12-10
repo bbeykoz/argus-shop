@@ -36,6 +36,6 @@ import { OrderChatService } from './order-chat.service.js';
     OrderChatService,
     MediationService,
   ],
-  exports: [DigitalCodesService, DigitalCrypto],
+  exports: [DigitalCodesService, DigitalCrypto, OrderChatService],
 })
 export class DigitalModule {}

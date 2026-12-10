@@ -8,6 +8,7 @@
     "reports": "İlan şikâyetleri",
     "messageReports": "Mesaj şikâyetleri",
     "mediation": "Aracılı devir",
+    "disputes": "Hakem",
     "rules": "Kurallar",
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç",
@@ -422,6 +423,103 @@
       "released": "Sipariş bırakıldı.",
       "verified": "Hesap doğrulandı, bilgiler alıcıya açıldı.",
       "rejected": "Sipariş reddedildi, iade başladı."
+    }
+  },
+  "disputes": {
+    "title": "Hakem",
+    "body": "Hakeme düşen uyuşmazlıklar: üstlenin, iki tarafın kanıtını ve kayıtları inceleyin, gerekçeli karar verin.",
+    "views": {
+      "label": "Kuyruk",
+      "open": "Bekleyenler",
+      "mine": "Üstlendiklerim",
+      "decided": "İtiraz süresinde"
+    },
+    "empty": {
+      "open": "Hakem bekleyen uyuşmazlık yok.",
+      "mine": "Üstlendiğiniz süren uyuşmazlık yok.",
+      "decided": "İtiraz süresi bekleyen karar yok."
+    },
+    "escalation": {
+      "SELLER_CONTESTED": "Satıcı itirazı",
+      "RETURN_REJECTED": "İadeye itiraz",
+      "RETURN_FAILED": "İade teslim edilemedi",
+      "RETURN_LOST": "İade yolda takıldı",
+      "ACCOUNT_RECOVERED": "Hesap geri alındı"
+    },
+    "appealed": "İtiraz",
+    "escalatedAt": "Hakeme düştü {at}",
+    "appliesAt": "Uygulanacak {at}",
+    "back": "Hakem kuyruğu",
+    "system": "Sistem",
+    "auditNotice": "Bu uyuşmazlıktaki incelemeniz ve kararınız denetim kaydına yazılır. Taraflar yalnızca rolleriyle görünür.",
+    "status": {
+      "AWAITING_SELLER": "Satıcı yanıtı bekleniyor",
+      "RETURN_PENDING": "İade bekleniyor",
+      "RETURN_IN_TRANSIT": "İade yolda",
+      "AWAITING_INSPECTION": "Satıcı kontrolü bekleniyor",
+      "IN_ARBITRATION": "Hakemde",
+      "DECIDED": "Karar verildi (itiraz süresi)",
+      "RESOLVED": "Kapandı"
+    },
+    "statements": "Açıklamalar",
+    "buyerStatement": "Alıcının açıklaması",
+    "sellerStatement": "Satıcının açıklaması",
+    "appealBy": "İtiraz ({party})",
+    "previousDecision": "İlk karar: {outcome}",
+    "outcome": {
+      "FULL_REFUND": "Tam iade",
+      "PARTIAL_REFUND": "Kısmi iade",
+      "SELLER_FAVOR": "Satıcı lehine"
+    },
+    "evidence": "Kanıtlar",
+    "noEvidence": "Kanıt yok.",
+    "conversation": "İlan sohbeti",
+    "noMessages": "Taraflar arasında ileti yok.",
+    "orderChat": "Sipariş sohbeti",
+    "shipments": "Kargo kayıtları",
+    "noShipments": "Gönderi yok.",
+    "shipmentKind": {
+      "OUTBOUND": "Gidiş",
+      "RETURN": "İade",
+      "REDELIVERY": "Alıcıya yeniden gönderim"
+    },
+    "orderStatus": "Sipariş durumu",
+    "amounts": {
+      "total": "Alıcının ödediği",
+      "item": "Ürün",
+      "shipping": "Kargo",
+      "fees": "Komisyon + hizmet bedeli"
+    },
+    "owner": "Üstlenen",
+    "ownerMe": "Siz",
+    "ownerOther": "Başka bir hakem",
+    "ownerNone": "Kimse",
+    "decision": "Karar",
+    "claim": "Üstlen",
+    "claimHint": "Uyuşmazlık size atanır; karar verebilirsiniz.",
+    "release": "Bırak",
+    "releaseHint": "Uyuşmazlık kuyruğa döner, başka bir hakem üstlenebilir.",
+    "limits": {
+      "maxRefund": "En çok {amount} iade edilebilir.",
+      "returnShipping": "İade kargosu {amount}: kısmi iadede alıcının iadesinden düşülür.",
+      "sendBack": "Ürünü alıcıya geri göndermek {amount}; alıcının iadesinden düşülür."
+    },
+    "invalid": "Kararı gözden geçirin: işaretli alanları düzeltin.",
+    "done": {
+      "claimed": "Uyuşmazlık size atandı.",
+      "released": "Uyuşmazlık kuyruğa döndü.",
+      "decided": "Karar kaydedildi ve taraflara bildirildi."
+    },
+    "decide": {
+      "outcome": "Sonuç",
+      "choose": "Seçin",
+      "refund": "Alıcıya iade (brüt)",
+      "sendBack": "Satıcıya dönen ürün alıcıya geri gönderilsin",
+      "reason": "Gerekçe",
+      "reasonHint": "İki tarafa iletilir. Hangi kanıta ve kayda dayandığınızı yazın.",
+      "appealNotice": "Taraflar 48 saat içinde bir kez itiraz edebilir; para hareketi süre sonunda yapılır.",
+      "finalNotice": "Bu itiraz kararıdır: kesindir ve hemen uygulanır.",
+      "submit": "Kararı ver"
     }
   },
   "fees": {

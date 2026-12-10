@@ -6,7 +6,7 @@ import { stableId } from '../src/catalog/seed/stable-id.js';
 import { account, ledger } from '../src/ledger/ledger.js';
 import { PlacesService } from '../src/places/places.service.js';
 import { OrderTimersService } from '../src/orders/order-timers.service.js';
-import { signedUp, withPhone, type Session } from './int/flows.js';
+import { signedUp, staffSession, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -512,8 +512,14 @@ describe('uyuşmazlık: iade kargosu', () => {
     expect(refunded.status).toBe('REFUNDED');
     expect(await balance(account.escrow)).toBe(0n);
     expect(await balance(account.refunds)).toBe(refunded.buyerTotalMinor);
-    expect(await balance(account.sellerAvailable(uuid(owner.user.id)))).toBe(-RETURN_COST);
-    expect(await balance(account.shipping)).toBe(RETURN_COST);
+    // Satıcı haksız: iade kargosu ve gidiş kargosu satıcıdan (Faz 7c).
+    const charged = RETURN_COST + refunded.shippingMinor;
+    expect(await balance(account.sellerAvailable(uuid(owner.user.id)))).toBe(-charged);
+    expect(await balance(account.shipping)).toBe(charged);
+    expect(done.body.outboundShipping).toEqual({
+      amountMinor: Number(refunded.shippingMinor),
+      currency: 'TRY',
+    });
     expect(await ledger.trialBalance(db() as never)).toBe(0n);
     expect(await notified(buyer, 'disputeRefunded')).toBe(1);
     expect((await db().listing.findUniqueOrThrow({ where: { id: deal.listingId } })).status).toBe(
@@ -627,7 +633,10 @@ describe('uyuşmazlık: iade kargosu', () => {
       outcome: 'FULL_REFUND',
       returnShippingMinor: RETURN_COST,
     });
-    expect(await balance(account.sellerAvailable(uuid(first.owner.user.id)))).toBe(-RETURN_COST);
+    const firstOrder = await db().order.findUniqueOrThrow({ where: { id: dispute.orderId } });
+    expect(await balance(account.sellerAvailable(uuid(first.owner.user.id)))).toBe(
+      -(RETURN_COST + firstOrder.shippingMinor),
+    );
     await http().post(`${first.url}/return/received`).set(bearer(first.owner)).expect(409);
 
     await h.reset();
@@ -636,6 +645,266 @@ describe('uyuşmazlık: iade kargosu', () => {
     const back = await db().dispute.findUniqueOrThrow({ where: { orderId: uuid(second.orderId) } });
     expect(back.status).toBe('IN_ARBITRATION');
     const order = await db().order.findUniqueOrThrow({ where: { id: back.orderId } });
+    expect(order.status).toBe('DISPUTED');
+  });
+});
+
+const arbiter = async (
+  email: string,
+  roles: readonly ('ARBITER' | 'MODERATOR')[] = ['ARBITER'],
+) => ({
+  Authorization: `Bearer ${await staffSession(h, email, roles, ['TR'])}`,
+});
+const admin = (orderId: string) => `/v1/admin/tr/disputes/${orderId}`;
+const REASON =
+  'Kanıtlar incelendi; ürün ilandakiyle uyumlu değil, tarafların beyanları karşılaştırıldı.';
+
+/** Hasarlı ürün uyuşmazlığı; satıcı kanıtla itiraz etti (hakemde). */
+async function contested(): Promise<Deal & { readonly url: string }> {
+  const deal = await shippedOrder();
+  const url = `/v1/orders/${deal.orderId}/dispute`;
+  const key = await upload(deal.buyer, deal.orderId, PNG, 'image/png');
+  await http()
+    .post(url)
+    .set(bearer(deal.buyer))
+    .send({
+      reason: 'DAMAGED',
+      description: 'Kutudan çıktığında topuğu kırıktı, fotoğraflar ekte.',
+      uploadKeys: [key],
+    })
+    .expect(201);
+  const proof = await upload(deal.owner, deal.orderId, PNG, 'image/png');
+  await http()
+    .post(`${url}/contest`)
+    .set(bearer(deal.owner))
+    .send({ statement: 'Ürün sağlam gönderildi, paketleme fotoğrafı ekte.', uploadKeys: [proof] })
+    .expect(200);
+  return { ...deal, url };
+}
+
+describe('hakem: karar, itiraz ve uygulama', () => {
+  it('ilk karar itirazla durur; itirazı başka hakem inceler ve kararı hemen uygulanır', async () => {
+    const deal = await contested();
+    const { owner, buyer, url, orderId } = deal;
+    const moderator = await arbiter('moderator@example.com', ['MODERATOR']);
+    await http().get('/v1/admin/tr/disputes').set(moderator).expect(403);
+
+    const first = await arbiter('hakem1@example.com');
+    const second = await arbiter('hakem2@example.com');
+    const queue = await http().get('/v1/admin/tr/disputes').set(first).expect(200);
+    expect(queue.body.items).toMatchObject([
+      { id: orderId, escalation: 'SELLER_CONTESTED', status: 'IN_ARBITRATION', actions: ['claim'] },
+    ]);
+    const detail = await http().get(admin(orderId)).set(first).expect(200);
+    expect(detail.body).toMatchObject({
+      sellerStatement: 'Ürün sağlam gönderildi, paketleme fotoğrafı ekte.',
+      evidence: [{ party: 'BUYER' }, { party: 'SELLER' }],
+      shipments: [{ kind: 'OUTBOUND', status: 'DELIVERED' }],
+      limits: { returnShipping: { amountMinor: 0 }, canSendBack: false },
+    });
+    expect(detail.body.shipments[0].events.map((e: { status: string }) => e.status)).toEqual([
+      'ACCEPTED',
+      'DELIVERED',
+    ]);
+    // Kişisel veri yok: taraflar yalnızca rolleriyle.
+    expect(JSON.stringify(detail.body)).not.toContain('Ali Veli');
+
+    const decision = { outcome: 'PARTIAL_REFUND', refundMinor: 100_000, reason: REASON };
+    await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(first)
+      .send(decision)
+      .expect(403);
+    await http()
+      .post(`${admin(orderId)}/claim`)
+      .set(first)
+      .expect(200);
+    await http()
+      .post(`${admin(orderId)}/claim`)
+      .set(second)
+      .expect(409);
+    // Gerekçe zorunlu; kısmi iadede tutar zorunlu.
+    await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(first)
+      .send({ outcome: 'PARTIAL_REFUND', reason: REASON })
+      .expect(400);
+    const decided = await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(first)
+      .send(decision)
+      .expect(200);
+    expect(decided.body).toMatchObject({ status: 'DECIDED', actions: [] });
+    expect(await notified(buyer, 'disputeDecided')).toBe(1);
+    expect(await notified(owner, 'disputeDecided')).toBe(1);
+    const order = await db().order.findUniqueOrThrow({ where: { id: uuid(orderId) } });
+    expect(order.status).toBe('DISPUTED');
+
+    const buyerView = await http().get(url).set(bearer(buyer)).expect(200);
+    expect(buyerView.body).toMatchObject({
+      status: 'DECIDED',
+      decision: { outcome: 'PARTIAL_REFUND', reason: REASON, final: false },
+      actions: ['appeal'],
+    });
+    await http().post(`${url}/appeal`).set(bearer(owner)).send({ statement: 'kısa' }).expect(400);
+    await http()
+      .post(`${url}/appeal`)
+      .set(bearer(owner))
+      .send({ statement: 'Hasar kargoda oluşmuş olabilir, kargo tutanağı istiyorum.' })
+      .expect(200);
+    expect(await notified(buyer, 'disputeAppealed')).toBe(1);
+    await http()
+      .post(`${url}/appeal`)
+      .set(bearer(buyer))
+      .send({ statement: 'Ben de itiraz ediyorum, tam iade istiyorum.' })
+      .expect(409);
+
+    // İlk hakem itirazı üstlenemez.
+    await http()
+      .post(`${admin(orderId)}/claim`)
+      .set(first)
+      .expect(403);
+    await http()
+      .post(`${admin(orderId)}/claim`)
+      .set(second)
+      .expect(200);
+    const final = await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(second)
+      .send({ outcome: 'FULL_REFUND', reason: REASON })
+      .expect(200);
+    expect(final.body).toMatchObject({ status: 'RESOLVED', outcome: 'FULL_REFUND' });
+    const refunded = await db().order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(refunded.status).toBe('REFUNDED');
+    // Satıcı haksız: gidiş kargosu satıcıdan (iade yok).
+    expect(await balance(account.refunds)).toBe(refunded.buyerTotalMinor);
+    expect(await balance(account.sellerAvailable(uuid(owner.user.id)))).toBe(
+      -refunded.shippingMinor,
+    );
+    expect(await ledger.trialBalance(db() as never)).toBe(0n);
+    expect(
+      (await db().auditLog.findMany({ where: { targetId: order.id } })).map((a) => a.action),
+    ).toEqual(
+      expect.arrayContaining([
+        'arbitration.dispute_viewed',
+        'arbitration.dispute_claimed',
+        'arbitration.dispute_decided',
+      ]),
+    );
+    expect((await http().get(url).set(bearer(buyer)).expect(200)).body.decision).toMatchObject({
+      outcome: 'FULL_REFUND',
+      final: true,
+    });
+  });
+
+  it('iadeye itirazda kısmi iade: kargo bedelleri alıcıdan, ürün geri gönderilir; süre sonunda uygulanır', async () => {
+    const deal = await acceptedReturn();
+    const { owner, buyer, url, orderId } = deal;
+    await shipBack(deal, ['ACCEPTED', 'DELIVERED']);
+    const proof = await upload(owner, orderId, PNG, 'image/png');
+    await http()
+      .post(`${url}/return/rejected`)
+      .set(bearer(owner))
+      .send({ statement: 'Kutudan başka bir ayakkabı çıktı.', uploadKeys: [proof] })
+      .expect(200);
+
+    const hakem = await arbiter('hakem@example.com');
+    await http()
+      .post(`${admin(orderId)}/claim`)
+      .set(hakem)
+      .expect(200);
+    const detail = await http().get(admin(orderId)).set(hakem).expect(200);
+    expect(detail.body).toMatchObject({
+      escalation: 'RETURN_REJECTED',
+      limits: { returnShipping: { amountMinor: Number(RETURN_COST) }, canSendBack: true },
+    });
+    // Alıcıdan alınacak kargo bedeli var: satıcı lehine yerine kısmi iade.
+    await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(hakem)
+      .send({ outcome: 'SELLER_FAVOR', reason: REASON })
+      .expect(422)
+      .expect((res) => expect(res.body.code).toBe('dispute.errors.returnCostUncovered'));
+    await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(hakem)
+      .send({
+        outcome: 'PARTIAL_REFUND',
+        refundMinor: Number(RETURN_COST),
+        sendBack: true,
+        reason: REASON,
+      })
+      .expect(422)
+      .expect((res) => expect(res.body.code).toBe('dispute.errors.invalidSettlement'));
+    const refund = 2n * RETURN_COST + 50_000n;
+    const decided = await http()
+      .post(`${admin(orderId)}/decision`)
+      .set(hakem)
+      .send({
+        outcome: 'PARTIAL_REFUND',
+        refundMinor: Number(refund),
+        sendBack: true,
+        reason: REASON,
+      })
+      .expect(200);
+    const deadline = new Date(decided.body.appealDeadline as string);
+    expect(deadline.getTime() - Date.now()).toBeGreaterThan(47 * HOUR);
+
+    const timers = h.app.get(OrderTimersService);
+    expect((await timers.sweep('TR', new Date(deadline.getTime() - 1))).decisionsApplied).toBe(0);
+    expect((await timers.sweep('TR', deadline)).decisionsApplied).toBe(1);
+    expect((await timers.sweep('TR', deadline)).decisionsApplied).toBe(0);
+
+    const order = await db().order.findUniqueOrThrow({ where: { id: uuid(orderId) } });
+    expect(order.status).toBe('COMPLETED');
+    const dispute = await db().dispute.findUniqueOrThrow({ where: { orderId: order.id } });
+    expect(dispute).toMatchObject({
+      status: 'RESOLVED',
+      outcome: 'PARTIAL_REFUND',
+      refundMinor: 50_000n,
+      returnShippingMinor: 2n * RETURN_COST,
+      returnShippingParty: 'BUYER',
+    });
+    expect(await balance(account.escrow)).toBe(0n);
+    expect(await balance(account.refunds)).toBe(50_000n);
+    expect(await ledger.trialBalance(db() as never)).toBe(0n);
+    const commands = await db().paymentCommand.findMany({ where: { orderId: order.id } });
+    const seller = await balance(account.sellerAvailable(uuid(owner.user.id)));
+    expect(seller).toBeGreaterThan(0n);
+    expect(Object.fromEntries(commands.map((c) => [c.type, c.amountMinor]))).toEqual({
+      REFUND: 50_000n,
+      APPROVE: seller,
+    });
+    // Ürün alıcıya geri gönderilir: satıcı kodu görür; alıcı kargo bedelini görür.
+    const sellerView = await http().get(url).set(bearer(owner)).expect(200);
+    expect(sellerView.body.redelivery).toMatchObject({ status: 'CREATED' });
+    expect(sellerView.body.redelivery.shipmentCode).toMatch(/^DEV\d{8}$/);
+    const buyerView = await http().get(url).set(bearer(buyer)).expect(200);
+    expect(buyerView.body.returnShipping).toEqual({
+      amountMinor: Number(2n * RETURN_COST),
+      currency: 'TRY',
+    });
+    expect(await notified(buyer, 'disputeSettled')).toBe(1);
+    expect(await notified(owner, 'disputeSettled')).toBe(1);
+  });
+
+  it('iade kargosu 3 gün hareketsiz kalırsa hakeme düşer', async () => {
+    const deal = await acceptedReturn();
+    await shipBack(deal, ['ACCEPTED']);
+    const dispute = await db().dispute.findUniqueOrThrow({
+      where: { orderId: uuid(deal.orderId) },
+    });
+    expect(dispute.status).toBe('RETURN_IN_TRANSIT');
+    const moved = dispute.returnMovedAt!;
+    const timers = h.app.get(OrderTimersService);
+    const lost = new Date(moved.getTime() + 3 * 24 * HOUR);
+    expect((await timers.sweep('TR', new Date(lost.getTime() - 1))).returnsLost).toBe(0);
+    expect((await timers.sweep('TR', lost)).returnsLost).toBe(1);
+    expect(await db().dispute.findUniqueOrThrow({ where: { id: dispute.id } })).toMatchObject({
+      status: 'IN_ARBITRATION',
+      escalation: 'RETURN_LOST',
+    });
+    const order = await db().order.findUniqueOrThrow({ where: { id: dispute.orderId } });
     expect(order.status).toBe('DISPUTED');
   });
 });
