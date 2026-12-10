@@ -21,6 +21,12 @@ export const LOCALIZED_PATHS = {
   },
   accountPrivacy: { tr: '/hesabim/gizlilik', bg: '/profil/poveritelnost', en: '/account/privacy' },
   accountListings: { tr: '/hesabim/ilanlar', bg: '/profil/obyavi', en: '/account/listings' },
+  /** Dijital ilanın kodları ve stoku (satıcı, Faz 6g). */
+  accountListingStock: {
+    tr: '/hesabim/ilanlar/[id]/stok',
+    bg: '/profil/obyavi/[id]/nalichnost',
+    en: '/account/listings/[id]/stock',
+  },
   accountFavorites: { tr: '/hesabim/favoriler', bg: '/profil/lyubimi', en: '/account/favorites' },
   accountNotifications: {
     tr: '/hesabim/bildirimler',

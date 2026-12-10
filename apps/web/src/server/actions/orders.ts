@@ -21,7 +21,10 @@ import { loadDevPayment } from '../orders';
 /** Sipariş işlemleri (Faz 5f, ADR-0032/0033). API hataları isteğin dilinde döner. */
 
 const KEY = /^[A-Za-z0-9_-]{8,120}$/;
-const FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY'];
+const FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY', 'DIGITAL'];
+/** Adet: yalnızca dijitalde 1'den fazla olabilir (üst sınırı API denetler). */
+const quantityOf = (raw: string): number | null =>
+  /^\d{1,3}$/.test(raw) && Number(raw) >= 1 ? Number(raw) : null;
 const ADDRESS_FIELDS = [
   'kind',
   'fullName',
@@ -53,11 +56,19 @@ export async function quoteOrderAction(
   listingId: string,
   offerId: string | undefined,
   fulfillment: Fulfillment,
+  quantity = 1,
 ): Promise<FormState<QuoteResult>> {
   if (!isUuid(listingId) || (offerId !== undefined && !PUBLIC_ID.test(offerId))) return invalid();
+  if (!FULFILLMENTS.includes(fulfillment) || quantityOf(String(quantity)) === null)
+    return invalid();
   const result = await api<QuoteResult>('/v1/orders/quote', {
     method: 'POST',
-    body: { listingId, fulfillment, ...(offerId ? { offerId } : {}) },
+    body: {
+      listingId,
+      fulfillment,
+      ...(offerId ? { offerId } : {}),
+      ...(fulfillment === 'DIGITAL' ? { quantity } : {}),
+    },
   });
   return result.ok ? success(undefined, result.data) : failure(result.error);
 }
@@ -80,8 +91,13 @@ export async function createOrderAction(
     ADDRESS_FIELDS.map((f) => [`address.${f}`, text(form, `address.${f}`)]),
   );
   values.fulfillment = fulfillment;
+  const digital = fulfillment === 'DIGITAL';
+  const quantity = quantityOf(text(form, 'quantity') || '1');
+  const buyerNote = text(form, 'buyerNote');
+  if (digital && quantity === null) return invalid();
+  values.buyerNote = buyerNote;
   let address: Record<string, string> | undefined;
-  if (fulfillment !== 'PICKUP') {
+  if (fulfillment !== 'PICKUP' && !digital) {
     const kind = values['address.kind'] === 'POINT' ? 'POINT' : 'ADDRESS';
     const fields =
       kind === 'POINT'
@@ -101,6 +117,8 @@ export async function createOrderAction(
       fulfillment,
       ...(offerId ? { offerId } : {}),
       ...(address ? { address } : {}),
+      ...(digital ? { quantity: quantity ?? 1 } : {}),
+      ...(digital && buyerNote ? { buyerNote } : {}),
     },
   });
   if (!result.ok) return failure(result.error, values);

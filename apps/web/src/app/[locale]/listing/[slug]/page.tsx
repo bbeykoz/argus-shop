@@ -99,7 +99,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       )}`;
   // Kullanıcı başka marketteyse favori ve şikâyet kendi marketinin veritabanında yapılamaz.
   const sameMarket = !me || me.market === market;
-  // Dijital teslim Faz 6'da: teslim şekli yoksa düğme yerine "yakında" notu.
+  // Teslim şekli olmayan ilanda (iş, hizmet) Güvenli Öde düğmesi yok.
   const purchasable =
     checkoutFulfillments(listing.delivery, config.cashOnDelivery.enabled).length > 0;
   const safePay =

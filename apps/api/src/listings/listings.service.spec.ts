@@ -392,6 +392,28 @@ describe('ListingsService: yayınlama ve inceleme', () => {
     expect((await listing(digital.id)).status).toBe('ACTIVE');
     expect((await listing(job.id)).status).toBe('ACTIVE');
   });
+
+  it('ilanlarım: dijital ilanın teslim türü ve elle teslim stoku', async () => {
+    const { service, category, bike, dbs } = await setup('auto');
+    const epin = await category('epin');
+    const create = (title: string) =>
+      service.create(ME, 'tr', { categoryId: epin, title, delivery: ['DIGITAL'] });
+    const manual = await create('Elle teslim altın');
+    const instant = await create('Anında e-pin');
+    await shift(dbs.TR.listing, manual.id, { attributes: { deliveryType: 'manual' }, stock: 7 });
+    await shift(dbs.TR.listing, instant.id, { attributes: { deliveryType: 'instant' } });
+    const plain = await service.create(ME, 'tr', { categoryId: bike, title: 'Bisiklet' });
+    const { items } = await service.mine(ME, 'tr');
+    const digital = (id: string) => items.find((i) => i.id === id)?.digital;
+    expect(digital(manual.id)).toEqual({ delivery: 'MANUAL', stock: 7 });
+    expect(digital(instant.id)).toEqual({ delivery: 'INSTANT', stock: null });
+    expect(digital(plain.id)).toBeNull();
+    expect((await service.ownView(ME, 'tr', manual.id)).digital).toEqual({
+      delivery: 'MANUAL',
+      stock: 7,
+    });
+    expect((await service.ownView(ME, 'tr', plain.id)).digital).toBeNull();
+  });
 });
 
 describe('ListingsService: yayındaki ilan', () => {

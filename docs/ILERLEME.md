@@ -38,7 +38,88 @@ Proje sahibinin kararları (09.12.2026):
 | 6d   | Hesap satışı: aracılı/aracısız, şifreli hesap bilgisi, kontrol listesi, oyun yasak listesi | Tamam |
 | 6e   | Canlı destek: `SUPPORT` rolü, destek kuyruğu, üçlü sipariş sohbeti                         | Tamam |
 | 6f   | Yönetim panelinde komisyon oranları (market + kategori + aracılık), denetim kaydı          | Tamam |
-| 6g   | Satıcı mağaza sayfası, web ekranları, E2E, Faz 6 kapanışı                                  |       |
+| 6g   | Web ekranları: dijital satın alma, teslim, hesap devri, sipariş sohbeti, kod ve stok; E2E  | Tamam |
+| 6h   | Satıcı mağaza sayfası (istatistikler, çevrimiçi durumu), Faz 6 kabul kontrolü ve kapanış   |       |
+
+### 6g — yapılanlar
+
+Proje sahibinin kararları (10.12.2026):
+
+- Mağaza sayfasında çevrimiçi durumu görünür; satıcı gizleyebilir.
+- İstatistikler son 90 günden, en az 5 siparişle gösterilir.
+- Teslim süresi: dijitalde ödeme → teslim, fizikselde ödeme → kargolama; ayrı gösterilir.
+- İki PR: 6g web ekranları ve E2E; 6h mağaza sayfası ve Faz 6 kapanışı.
+
+Yapılanlar:
+
+- Ödeme sayfası (dijital ilan):
+  - Adres yok. Teslim türüne göre açıklama ve stok bilgisi.
+  - Adet seçimi (stok ve market sınırına kadar); her değişiklikte tutar API'den.
+  - Elle teslimde zorunlu teslim bilgisi (karakter adı, sunucu; yalnızca satıcı görür).
+  - Aracılı hesap devrinde adet yok, aracılık açıklaması.
+  - İlan sayfasında dijital ilanlara "Güvenli Öde" düğmesi açıldı.
+- Sipariş sayfası:
+  - Dijital ilerleme adımları (ödeme, ödendi, teslim, tamam).
+  - Süre satırı: dijital teslim süresi; aracılı devirde bilgiler iletildikten sonra destek
+    doğrulama süresi.
+  - Anında teslim: "Kodları göster" düğmesi (gösterim API'de kaydediliyor), tek tek ve toplu
+    kopyalama.
+  - Elle teslim: alıcının teslim bilgisi, satıcının notu ve kanıt görselleri. Satıcının teslim
+    formunda görseller seçilince tek tek yükleniyor (gövde sınırı görsel başına).
+  - Hesap devri:
+    - Satıcının hesap bilgisi formu; aracılı devirde doğrulanana kadar düzeltilebilir.
+    - Alıcının "Hesap bilgilerini göster" düğmesi ve 5 maddelik güvenlik kontrol listesi.
+      Liste tamamlanınca onay düğmesi açılıyor.
+    - Bekleme süresinde "hesap geri alındı" bildirimi (onay ister).
+    - Satıcıya kazanç durumu (bekliyor, aktarıldı, tutuldu).
+  - Aracılı devrin üçlü sohbeti: gerçek zamanlı (`order:message`), yeniden bağlanınca son sayfa,
+    önceki mesajlar, sistem iletileri, dolandırıcılık uyarı bandı.
+- Satıcı:
+  - İlanlarım'da dijital ilanlara "Kodları yönet" / "Stok" bağlantısı.
+  - Yeni sayfa `/hesabim/ilanlar/[id]/stok` (`/profil/obyavi/[id]/nalichnost`,
+    `/account/listings/[id]/stock`):
+    - Anında teslim: stok özeti, yapıştırma veya CSV/TXT ile kod yükleme, durum süzgeçli kod
+      listesi (yalnızca son 4 karakter), satılmamış kodu silme.
+    - Elle teslim: stok adedi.
+- API: İlanlarım listesi ve ilan sahibinin görünümü `digital: { delivery, stock }` döndürüyor.
+- Çeviriler üç dilde (`web.digital.*`, `web.orders.checkout.digital.*`,
+  `web.orders.digital.*`).
+
+Yeni ADR gerekmedi: ekranlar ADR-0037–0042'deki API'leri kullanıyor.
+
+### 6g — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Birim testleri:
+  - API 775/775: İlanlarım ve ilan sahibinin görünümünde dijital teslim türü ve stok (yeni test).
+  - Web 83/83: sohbet birleştirme, adet ve stok girdisi, kod durumu; dijital adımlar, süre
+    satırı (teslim / destek doğrulaması), dikkat gerektiren işlemler.
+- API entegrasyon testleri 119/119.
+- `docker compose up --build` sağlıklı.
+- E2E (yeni `digital.spec.ts`, 3/3):
+  - E-pin: kod yükleme (tekrar eden satır bir kez), 2 adet satın alma, ödemeden sonra durum
+    5 sn içinde "teslim edildi", kodlar alıcıda, satıcı deposunda 2 satıldı / 1 satışta.
+  - Elle teslim: stok, alıcının teslim bilgisi satıcıda, not ve ekran görüntüsüyle teslim, alıcı
+    onayı.
+  - Aracılı hesap devri: satıcı bilgileri doğrulamaya gönderir, sohbet iletisi alıcıya canlı;
+    destek görevlisi (2FA'lı personel) admin panelinde üstlenir, bilgileri görür, yazar
+    (iletisi alıcı ve satıcıya canlı), doğrular; alıcı kontrol listesini tamamlar ve onaylar.
+- Değişen E2E beklentileri: dijital ilanda Güvenli Öde düğmesi artık var (`listing-page`);
+  kodsuz e-pin ilanında satın alma sayfası "stok yok" gösteriyor (`messaging`).
+- Tam koşu 23/24: `messaging` testinde çevrimiçi durumu satırı düştü. Tek başına iki koşuda yine
+  düştü, üçüncüde geçti. Bilinen kararsız test (Faz 4–5 notları); bu adımda mesajlaşma ve
+  çevrimiçi koduna dokunulmadı.
+
+### 6g — teknik borç
+
+- `messaging` E2E testindeki çevrimiçi durumu kontrolü kararsız; 6h'de kök neden incelenmeli.
+
+- Sipariş sohbetinde "yazıyor" ve okundu bilgisi yok (sohbet ekranındaki gibi).
+- Admin panelindeki destek sohbeti hâlâ gerçek zamanlı değil (6e'den).
+- Yerel veritabanında `digital.gameAccount` kategorisi eski tohumdan kapalı kalmıştı; E2E için
+  yerelde SQL ile açıldı. Mevcut ortamlarda yönetim panelinden açılmalı.
+- CI'da arama sayfalama testi bir kez skor eşitliği yüzünden 6 yerine 5 sonuç verdi, yeniden
+  koşuda geçti (imleç eşit skorda kararsız).
 
 ### 6f — yapılanlar (ADR-0042)
 

@@ -30,7 +30,33 @@ export type OrderAction =
   | 'cancelledBySeller'
   | 'issueReported'
   | 'codCancelledByBuyer'
-  | 'codCancelledBySeller';
+  | 'codCancelledBySeller'
+  | 'deliver'
+  | 'deliverAccount'
+  | 'account'
+  | 'checklist'
+  | 'recovery'
+  | 'codes'
+  | 'chat';
+
+/** Dijital teslim türü (ADR-0037/0039/0040). */
+export type DigitalDelivery = 'INSTANT' | 'MANUAL' | 'ACCOUNT';
+
+/** Dijital siparişin özeti (API `orderSummary.digital`). */
+export interface DigitalSummary {
+  readonly delivery: DigitalDelivery;
+  readonly mediated: boolean;
+  readonly codesViewedAt: string | null;
+  readonly checklistConfirmedAt: string | null;
+  readonly accountSubmittedAt: string | null;
+  readonly mediationVerifiedAt: string | null;
+  readonly supportAssigned: boolean;
+  readonly payout: {
+    readonly releaseAt: string | null;
+    readonly releasedAt: string | null;
+    readonly heldAt: string | null;
+  } | null;
+}
 
 export interface Money {
   readonly amountMinor: number;
@@ -53,6 +79,8 @@ export interface OrderSummary {
   readonly role: OrderRole;
   readonly status: OrderStatus;
   readonly fulfillment: Fulfillment;
+  readonly quantity: number;
+  readonly digital: DigitalSummary | null;
   readonly listing: { readonly id: string; readonly title: string };
   readonly amounts: OrderAmounts;
   readonly deadlines: {
@@ -116,6 +144,13 @@ export interface QuoteResult {
   readonly sellerReady: boolean;
   readonly pointDelivery: { readonly enabled: boolean; readonly carriers: readonly Carrier[] };
   readonly postalCode: { readonly pattern: string; readonly required: boolean };
+  /** Dijital ilanda teslim türü ve stok (adet seçimi bunun içinde). */
+  readonly digital: {
+    readonly delivery: DigitalDelivery;
+    readonly available: number;
+    readonly maxQuantity: number;
+    readonly mediated: boolean;
+  } | null;
 }
 
 export interface CreatedOrder {
@@ -160,6 +195,7 @@ export function statusTone(status: OrderStatus): 'neutral' | 'trust' | 'accent' 
 export function orderSteps(fulfillment: Fulfillment): readonly OrderStatus[] {
   if (fulfillment === 'PICKUP') return ['PENDING_PAYMENT', 'PAID', 'COMPLETED'];
   if (fulfillment === 'CASH_ON_DELIVERY') return ['AWAITING_SHIPMENT', 'SHIPPED', 'COMPLETED'];
+  if (fulfillment === 'DIGITAL') return ['PENDING_PAYMENT', 'PAID', 'DELIVERED', 'COMPLETED'];
   return ['PENDING_PAYMENT', 'PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'];
 }
 
@@ -203,12 +239,13 @@ export function minutesLeft(deadline: string | null, now: Date): number | null {
 
 /**
  * Ödeme sayfasındaki teslim seçenekleri: ilanın teslim şekilleri; kapıda ödeme markette açıksa
- * kargolu ilanlarda (CLAUDE.md 6.3). Dijital teslim Faz 6'da.
+ * kargolu ilanlarda (CLAUDE.md 6.3). Dijital ilan yalnızca platform üzerinden teslim edilir.
  */
 export function checkoutFulfillments(
   delivery: readonly string[],
   cashOnDelivery: boolean,
 ): Fulfillment[] {
+  if (delivery.includes('DIGITAL')) return ['DIGITAL'];
   const result: Fulfillment[] = [];
   if (delivery.includes('SHIPPING')) result.push('SHIPPING');
   if (delivery.includes('PICKUP')) result.push('PICKUP');
@@ -216,7 +253,43 @@ export function checkoutFulfillments(
   return result;
 }
 
-const ATTENTION: readonly OrderAction[] = ['pay', 'ship', 'handover', 'handoverCode', 'approved'];
+const ATTENTION: readonly OrderAction[] = [
+  'pay',
+  'ship',
+  'handover',
+  'handoverCode',
+  'approved',
+  'deliver',
+  'deliverAccount',
+  'checklist',
+];
+
+/**
+ * Bulunulan aşamanın süresi: ödeme, kargolama veya dijital teslim, destek doğrulaması, otomatik
+ * iade ya da onay. Anahtar `web.orders.deadline.<key>.<rol>` çevirisidir.
+ */
+export function activeDeadline(order: OrderSummary): { key: string; at: string } | null {
+  const { status, fulfillment, deadlines, digital } = order;
+  if (status === 'PENDING_PAYMENT' && deadlines.payment) {
+    return { key: 'payment', at: deadlines.payment };
+  }
+  if (status === 'PAID' && fulfillment === 'PICKUP' && deadlines.autoRefund) {
+    return { key: 'pickup', at: deadlines.autoRefund };
+  }
+  if (status === 'PAID' && digital) {
+    // Aracılı devirde bilgiler iletildikten sonra destek doğrulama süresi işler (ADR-0041).
+    if (digital.accountSubmittedAt && deadlines.autoRefund) {
+      return { key: 'verify', at: deadlines.autoRefund };
+    }
+    const at = deadlines.ship ?? deadlines.autoRefund;
+    return at ? { key: 'digital', at } : null;
+  }
+  if ((status === 'PAID' || status === 'AWAITING_SHIPMENT') && deadlines.ship) {
+    return { key: 'ship', at: deadlines.ship };
+  }
+  if (status === 'DELIVERED' && deadlines.approve) return { key: 'approve', at: deadlines.approve };
+  return null;
+}
 
 /** Kullanıcının sırası: ödeme, kargolama, teslim kodu veya onay bekleniyor. */
 export function needsAttention(actions: readonly OrderAction[]): boolean {

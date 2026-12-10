@@ -3,14 +3,22 @@ import { Alert, Badge, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { AccountForm } from '../../../../../components/digital/account-form';
+import { AccountRevealCard } from '../../../../../components/digital/account-reveal';
+import { CodeReveal } from '../../../../../components/digital/code-reveal';
+import { DeliveryDetailsCard } from '../../../../../components/digital/delivery-details';
+import { ManualDeliveryForm } from '../../../../../components/digital/manual-delivery-form';
+import { OrderChat } from '../../../../../components/digital/order-chat';
+import { RecoveryReport } from '../../../../../components/digital/recovery-report';
 import { HandoverCodeCard } from '../../../../../components/orders/handover-code';
 import { HandoverEntry } from '../../../../../components/orders/handover-entry';
 import { OrderActions } from '../../../../../components/orders/order-actions';
 import { OrderProgress } from '../../../../../components/orders/order-progress';
 import { ShipForm } from '../../../../../components/orders/ship-form';
 import { Link } from '../../../../../i18n/navigation';
-import { statusTone, type OrderDetail } from '../../../../../lib/orders';
+import { activeDeadline, statusTone } from '../../../../../lib/orders';
 import { pageContext } from '../../../../../server/context';
+import { loadDeliveryDetails, loadOrderChat } from '../../../../../server/digital';
 import { loadHandoverCode, loadOrder, loadPlaceChain } from '../../../../../server/orders';
 import { requireUser } from '../../../../../server/require-user';
 
@@ -19,22 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('detail.title'), robots: { index: false } };
 }
 
-/** Bulunulan aşamanın süresi: ödeme, kargolama, otomatik iade veya onay. */
-function activeDeadline(order: OrderDetail): { key: string; at: string } | null {
-  const { status, fulfillment, deadlines } = order;
-  if (status === 'PENDING_PAYMENT' && deadlines.payment)
-    return { key: 'payment', at: deadlines.payment };
-  if (status === 'PAID' && fulfillment === 'PICKUP' && deadlines.autoRefund) {
-    return { key: 'pickup', at: deadlines.autoRefund };
-  }
-  if ((status === 'PAID' || status === 'AWAITING_SHIPMENT') && deadlines.ship) {
-    return { key: 'ship', at: deadlines.ship };
-  }
-  if (status === 'DELIVERED' && deadlines.approve) return { key: 'approve', at: deadlines.approve };
-  return null;
-}
-
-/** Sipariş ayrıntısı (Faz 5f): ilerleme, süre, işlemler, tutar, kargo, adres ve geçmiş. */
+/**
+ * Sipariş ayrıntısı (Faz 5f): ilerleme, süre, işlemler, tutar, kargo, adres ve geçmiş. Dijital
+ * siparişte (Faz 6g) kodlar, elle teslim, hesap devri ve aracılı devrin sohbeti.
+ */
 export default async function OrderPage({ params }: PageProps<'/[locale]/account/orders/[id]'>) {
   const { id } = await params;
   await requireUser({ pathname: '/account/orders/[id]', params: { id } });
@@ -45,10 +41,26 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
   const money = (m: Parameters<typeof formatMoney>[0]) => formatMoney(m, locale);
   const seller = order.role === 'seller';
   const cod = order.fulfillment === 'CASH_ON_DELIVERY';
-  const [handover, places] = await Promise.all([
+  const digital = order.digital;
+  const can = {
+    codes: order.actions.includes('codes'),
+    deliver: order.actions.includes('deliver'),
+    deliverAccount: order.actions.includes('deliverAccount'),
+    account: order.actions.includes('account'),
+    checklist: order.actions.includes('checklist'),
+    recovery: order.actions.includes('recovery'),
+    chat: order.actions.includes('chat'),
+  };
+  const manual = digital?.delivery === 'MANUAL' && order.status !== 'PENDING_PAYMENT';
+  const [handover, places, delivery, chat] = await Promise.all([
     order.actions.includes('handoverCode') ? loadHandoverCode(order.id) : null,
     loadPlaceChain(order.address?.placeId),
+    manual ? loadDeliveryDetails(order.id) : null,
+    can.chat ? loadOrderChat(order.id) : null,
   ]);
+  const awaitingSupport =
+    digital?.mediated === true && order.status === 'PAID' && !digital.mediationVerifiedAt;
+  const payout = digital?.payout ?? null;
   const deadline = activeDeadline(order);
   const a = order.amounts;
 
@@ -83,6 +95,51 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
         />
       ) : null}
       {handover ? <HandoverCodeCard orderId={order.id} code={handover} /> : null}
+      {can.codes ? (
+        <CodeReveal orderId={order.id} viewedAt={digital?.codesViewedAt ?? null} />
+      ) : null}
+      {delivery ? <DeliveryDetailsCard details={delivery} /> : null}
+      {can.deliver ? (
+        <ManualDeliveryForm orderId={order.id} maxProofs={config.digital.proofs.max} />
+      ) : null}
+      {awaitingSupport ? (
+        <Alert tone="info" data-testid="mediation-status">
+          {t(
+            `digital.mediation.${digital?.accountSubmittedAt ? 'verifying' : 'waitingSeller'}.${order.role}`,
+          )}
+        </Alert>
+      ) : null}
+      {can.deliverAccount ? (
+        <AccountForm
+          orderId={order.id}
+          mediated={digital?.mediated ?? false}
+          resubmit={Boolean(digital?.accountSubmittedAt)}
+        />
+      ) : null}
+      {can.account ? (
+        <AccountRevealCard
+          orderId={order.id}
+          checklistOpen={can.checklist}
+          checklistConfirmedAt={digital?.checklistConfirmedAt ?? null}
+        />
+      ) : null}
+      {can.recovery && payout?.releaseAt ? (
+        <RecoveryReport orderId={order.id} releaseAt={dateTime(payout.releaseAt)} />
+      ) : null}
+      {seller && payout ? (
+        <Alert tone={payout.heldAt ? 'warning' : 'info'} data-testid="payout-status">
+          {payout.heldAt
+            ? t('digital.payout.held')
+            : payout.releasedAt
+              ? t('digital.payout.released', { date: dateTime(payout.releasedAt) })
+              : t('digital.payout.pending', {
+                  date: dateTime(payout.releaseAt ?? order.createdAt),
+                })}
+        </Alert>
+      ) : null}
+      {chat ? (
+        <OrderChat orderId={order.id} initial={chat} locale={locale} timeZone={config.timeZone} />
+      ) : null}
       {order.actions.includes('handover') ? <HandoverEntry orderId={order.id} /> : null}
       <OrderActions orderId={order.id} actions={order.actions} />
 
@@ -92,6 +149,14 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
           className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm"
           data-testid="order-amounts"
         >
+          {order.quantity > 1 ? (
+            <>
+              <dt>{t('amounts.quantity')}</dt>
+              <dd className="text-right" data-testid="order-quantity">
+                {order.quantity}
+              </dd>
+            </>
+          ) : null}
           <dt>{t('amounts.item')}</dt>
           <dd className="text-right">{money(a.item)}</dd>
           {seller ? (

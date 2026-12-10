@@ -796,7 +796,22 @@
       "pay": "Pay {amount}",
       "placeCod": "Place cash-on-delivery order",
       "unavailable": "This listing cannot be bought with Safe Pay right now.",
-      "cardNote": "Your card details never pass through Argus servers; you enter them on the payment institution’s secure page."
+      "cardNote": "Your card details never pass through Argus servers; you enter them on the payment institution’s secure page.",
+      "digital": {
+        "title": "Digital delivery",
+        "hint": {
+          "INSTANT": "Your codes appear on the order page right after payment.",
+          "MANUAL": "The seller delivers in game by hand. Enter the details needed for delivery below.",
+          "ACCOUNT": "The seller sends the account details; you approve after changing them and completing the checklist.",
+          "MEDIATED": "The account transfer is mediated by a support agent: you see the details after the agent verifies the account."
+        },
+        "stock": "{count, plural, one {# in stock} other {# in stock}}",
+        "quantity": "Quantity",
+        "quantityHint": "At most {max, number}.",
+        "buyerNote": "Delivery details",
+        "buyerNoteHint": "Character name, server, in-game username, etc. Only the seller sees this.",
+        "outOfStock": "This listing is out of stock."
+      }
     },
     "fulfillment": {
       "SHIPPING": "Shipping",
@@ -808,7 +823,7 @@
       "SHIPPING": "The seller ships with a contracted courier; you approve after delivery.",
       "PICKUP": "You meet the seller; the money is released when you scan the code.",
       "CASH_ON_DELIVERY": "You open and check it at the courier office and pay only if you like it.",
-      "DIGITAL": "The item is delivered to your account instantly."
+      "DIGITAL": "Delivered through the platform; you check and approve after delivery."
     },
     "amounts": {
       "item": "Item",
@@ -817,7 +832,8 @@
       "serviceFee": "Service fee",
       "total": "Total",
       "commission": "Commission",
-      "net": "You receive"
+      "net": "You receive",
+      "quantity": "Quantity"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -927,6 +943,14 @@
       "approve": {
         "buyer": "Check the item. Unless you report a problem by {date}, the order is approved automatically.",
         "seller": "Waiting for the buyer’s approval; it is approved automatically on {date}."
+      },
+      "digital": {
+        "buyer": "The seller must deliver by {date}; otherwise your payment is refunded.",
+        "seller": "Deliver the order by {date}; after that the payment is refunded to the buyer."
+      },
+      "verify": {
+        "buyer": "A support agent is verifying the account; if not verified by {date}, your payment is refunded.",
+        "seller": "Support must verify the account by {date}; otherwise the payment is refunded to the buyer."
       }
     },
     "detail": {
@@ -988,6 +1012,23 @@
         "SUCCEEDED": "Payment received.",
         "FAILED": "Payment declined. You can retry from the order."
       }
+    },
+    "digital": {
+      "mediation": {
+        "waitingSeller": {
+          "buyer": "Waiting for the seller to send the account details. They go to a support agent first.",
+          "seller": "Send the account details; they are shown to the buyer after a support agent verifies them."
+        },
+        "verifying": {
+          "buyer": "The seller sent the details; a support agent is verifying the account. You will see the details once verified.",
+          "seller": "The details are with a support agent, who may write in the chat. You can correct them until they are verified."
+        }
+      },
+      "payout": {
+        "pending": "For account sales your earnings move to your wallet after the holding period, on {date}.",
+        "released": "Your earnings were moved to your wallet on {date}.",
+        "held": "The buyer reported that the account was taken back; your earnings are held until support reviews it."
+      }
     }
   },
   "wallet": {
@@ -1038,6 +1079,115 @@
         "withdrawalReturned": "Withdrawal returned",
         "other": "Other"
       }
+    }
+  },
+  "digital": {
+    "codes": {
+      "title": "Your codes",
+      "reveal": "Show codes",
+      "ready": "Your codes have been delivered. Press the button to see them.",
+      "hiddenAgain": "The codes are hidden for security. Press the button to see them again.",
+      "logged": "Each view is recorded with date, IP and device.",
+      "copy": "Copy",
+      "copyAll": "Copy all",
+      "copied": "Copied",
+      "manage": "Manage codes",
+      "uploadTitle": "Upload codes",
+      "paste": "Codes",
+      "pasteHint": "Write or paste one code per line. At most {max, number} lines per upload.",
+      "file": "or choose a CSV/TXT file",
+      "upload": "Upload",
+      "uploaded": "{added, plural, one {# code added} other {# codes added}}. Duplicates: {duplicates, number}, invalid lines: {invalid, number}.",
+      "tooLong": "The text is too long; send the codes in several uploads.",
+      "delete": "Delete",
+      "filter": "Code status",
+      "all": "All",
+      "empty": "No codes with this status.",
+      "status": {
+        "AVAILABLE": "For sale",
+        "RESERVED": "Reserved",
+        "SOLD": "Sold"
+      },
+      "addedAt": "Added: {date}",
+      "soldAt": "Sold: {date}",
+      "more": "Load more"
+    },
+    "delivery": {
+      "title": "Delivery details",
+      "buyerNote": {
+        "buyer": "Delivery details you gave the seller",
+        "seller": "Buyer's delivery details"
+      },
+      "sellerNote": "Seller's delivery note",
+      "waiting": {
+        "buyer": "Waiting for the seller to deliver.",
+        "seller": "After delivery your note and screenshots appear here."
+      },
+      "proofAlt": "Delivery proof {index, number}"
+    },
+    "deliver": {
+      "title": "Deliver",
+      "hint": "After delivering in game, write your note. Screenshots serve as proof in a dispute.",
+      "note": "Delivery note",
+      "noteHint": "E.g. time of trade, character delivered to, in-game transaction number.",
+      "proofs": "Screenshots (optional, at most {max, number})",
+      "removeProof": "Remove",
+      "uploading": "Uploading image…",
+      "submit": "I have delivered"
+    },
+    "account": {
+      "formTitle": "Send account details",
+      "updateTitle": "Update account details",
+      "directHint": "The details are stored encrypted and shown only to the buyer.",
+      "mediatedHint": "The details are stored encrypted; a support agent verifies them first, then the buyer sees them.",
+      "fields": {
+        "login": "Username or login email",
+        "password": "Password",
+        "email": "Linked email address",
+        "emailPassword": "Email password",
+        "notes": "Notes (security question, recovery details, etc.)"
+      },
+      "submit": "Send details to the buyer",
+      "submitMediated": "Send details for verification",
+      "update": "Update details",
+      "sent": "Account details sent.",
+      "revealTitle": "Account details",
+      "reveal": "Show account details",
+      "logged": "Each view is recorded with date, IP and device.",
+      "checklistTitle": "Secure the account before approving",
+      "checklistConfirm": "I did all of these",
+      "checklistDone": "Security checklist completed.",
+      "checklistDoneApprove": "Checklist completed. If everything is fine you can approve the order."
+    },
+    "recovery": {
+      "title": "Was the account taken back?",
+      "hint": "If the seller takes the account back before {date}, report it; the earnings are held and support reviews it.",
+      "open": "Report account taken back",
+      "confirm": "The report goes to support and the seller's earnings are held. Continue?",
+      "submit": "Report",
+      "cancel": "Cancel"
+    },
+    "chat": {
+      "title": "Transfer chat",
+      "hint": "The buyer, the seller and the support agent see this chat. Do not move payment or contact details off the platform.",
+      "older": "Earlier messages",
+      "empty": "No messages yet.",
+      "you": "You",
+      "redacted": "This message was deleted.",
+      "label": "Message",
+      "placeholder": "Write your message",
+      "send": "Send",
+      "closed": "The order is closed; no new messages can be sent."
+    },
+    "stock": {
+      "pageTitle": "Codes and stock",
+      "back": "My listings",
+      "manage": "Stock: {stock, number} · Edit",
+      "title": "Stock",
+      "hint": "Each order reduces stock by its quantity. When stock runs out the listing shows as sold; adding stock republishes it.",
+      "label": "Stock",
+      "save": "Save",
+      "saved": "Stock updated."
     }
   }
 }
