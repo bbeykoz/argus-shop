@@ -1,6 +1,7 @@
 import type { estypes } from '@elastic/elasticsearch';
 import {
   buildSearchQuery,
+  cursorOrigin,
   decodeCursor,
   encodeCursor,
   InvalidCursorError,
@@ -40,6 +41,31 @@ describe('buildSearchQuery', () => {
     expect(built.request.post_filter).toBeUndefined();
     expect(built.request.track_total_hits).toBe(10_000);
     expect(Object.keys(built.request.aggs!)).toEqual(['price']);
+  });
+
+  it('önerilen sıralamada yenilik çapası imleçle taşınır (sayfa sınırında tekrar yok)', () => {
+    const now = new Date('2026-12-10T12:00:00.000Z');
+    const first = buildSearchQuery(plan({ q: 'clio' }), now);
+    expect(first.origin).toBe(now.getTime());
+    const origin = (built: typeof first) =>
+      JSON.stringify(built.request.query).match(/"origin":"([^"]+)"/)?.[1];
+    expect(origin(first)).toBe('2026-12-10T12:00:00.000Z');
+    // Sonraki sayfa dakikalar sonra istense de ilk sayfanın çapasıyla puanlanır.
+    const cursor = encodeCursor('recommended', [0.7, 1, 'a'], first.origin);
+    const later = new Date(now.getTime() + 5 * 60_000);
+    const second = buildSearchQuery(plan({ q: 'clio', cursor }), later);
+    expect(second.origin).toBe(now.getTime());
+    expect(origin(second)).toBe('2026-12-10T12:00:00.000Z');
+    // Çapasız eski imleç ve bozuk çapa: şimdi.
+    const legacy = buildSearchQuery(
+      plan({ q: 'clio', cursor: encodeCursor('recommended', [0.7, 1, 'a']) }),
+      later,
+    );
+    expect(legacy.origin).toBe(later.getTime());
+    expect(cursorOrigin(encodeCursor('recommended', [1], -5))).toBeNull();
+    expect(cursorOrigin('bozuk')).toBeNull();
+    // Diğer sıralamalarda çapa yok.
+    expect(buildSearchQuery(plan({}), now).origin).toBeUndefined();
   });
 
   it('metinli: önerilen sıra, yenilik ve fotoğraf puanı, yazım toleransı', () => {

@@ -69,12 +69,19 @@ Varsayılanlar (itiraz gelmedi):
 - Mağaza başarı oranı: `disputeRefunded` satıcı kaynaklı başarısızlık sayılır.
 - Eski kanıtsız `POST /v1/orders/:id/report` ve web'deki "Sorun bildir" düğmesi kaldırıldı;
   kanıtlı form 7g'de.
+- Arama sayfalama hatası düzeltildi (CI'da ara sıra kırılan test):
+  - "Önerilen" sıralamada yenilik puanı `now` çapasıyla hesaplanıyordu.
+  - İki sayfa isteği arasında saat ilerleyince puan biraz düşüyordu (0.70974994 → 0.7097499).
+    Sayfa sınırındaki ilan ikinci sayfada tekrar geliyordu; üretimde ilan tekrarlanır veya
+    atlanırdı.
+  - Çapa artık imleçte taşınıyor; sonraki sayfa ilk sayfanın çapasıyla puanlanıyor. Çapasız
+    eski imleç "şimdi"yi kullanır.
 
 ### 7a — doğrulama (10.12.2026)
 
 - `pnpm lint typecheck test build i18n:check` yeşil.
 - Birim testleri:
-  - API 790/790.
+  - API 791/791.
   - Durum makinesi: "gelmedi" 7 gün kuralı, itirazı yalnızca satıcı taşır, tam iadede defter
     (emanet 0, iade = ödenen), geri çekmede kazanç satıcıya, kapıda ödemede açılmaz.
   - Kanıt: tür listesi, videonun baş baytlarından doğrulanması (sahte uzantı reddi), sebep ve
@@ -279,8 +286,8 @@ Yeni ADR gerekmedi: ekranlar ADR-0037–0042'deki API'leri kullanıyor.
 - Admin panelindeki destek sohbeti hâlâ gerçek zamanlı değil (6e'den).
 - Yerel veritabanında `digital.gameAccount` kategorisi eski tohumdan kapalı kalmıştı; E2E için
   yerelde SQL ile açıldı. Mevcut ortamlarda yönetim panelinden açılmalı.
-- CI'da arama sayfalama testi bir kez skor eşitliği yüzünden 6 yerine 5 sonuç verdi, yeniden
-  koşuda geçti (imleç eşit skorda kararsız).
+- ~~CI'da arama sayfalama testi ara sıra kırılıyor~~: 7a'da kök neden bulundu ve düzeltildi
+  (aşağıda).
 
 ### 6f — yapılanlar (ADR-0042)
 

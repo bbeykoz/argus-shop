@@ -289,7 +289,8 @@ describe('sayfalama', () => {
     } while (cursor);
     expect(seen).toEqual(newest);
 
-    // Metinli sorguda puan sırası da imleçle ilerler.
+    // Metinli sorguda puan sırası da imleçle ilerler. Yenilik puanının zaman çapası imleçte:
+    // istekler arasında saat ilerlese de sayfa sınırındaki ilan tekrar gelmez.
     const first = await search({ q: 'kod', size: 3 });
     const second = await search({ q: 'kod', size: 3, cursor: first.nextCursor });
     expect([...first.items, ...second.items].map((i: { id: string }) => i.id).sort()).toEqual(
