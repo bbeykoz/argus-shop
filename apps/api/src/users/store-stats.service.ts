@@ -20,6 +20,7 @@ export const SELLER_FAULT_EVENTS = [
   'mediationRejected',
   'disputeRefunded',
   'recoveryRefunded',
+  'riskRejected',
 ] as const;
 
 /** Veritabanından gelen ham sayımlar (süreler saniye). */

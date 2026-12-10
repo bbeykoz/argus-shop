@@ -35,6 +35,7 @@ export const ORDER_EVENTS = [
   'disputeRejected',
   'recoveryRefunded',
   'recoverySettled',
+  'riskRejected',
   'codCollected',
   'codRefused',
   'codCancelledBySeller',
@@ -208,6 +209,11 @@ export function payoutHoldUntil(o: Order, { now, digital }: MachineContext): Dat
 const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
 /** Hesap satışında alıcının geri alma bildirimiyle bekletilen, henüz dağıtılmamış kazanç. */
 export const payoutHeld = (o: Order) => o.payoutHeldAt !== null && o.payoutReleasedAt === null;
+/** Dolandırıcılık skoru yüksek, RISK görevlisi henüz incelemedi (Faz 7d, ADR-0047). */
+export const riskPending = (o: Pick<Order, 'riskHoldAt' | 'riskReviewedAt'>) =>
+  Boolean(o.riskHoldAt) && !o.riskReviewedAt;
+/** Tamamlanmış ama kazancı henüz dağıtılmamış (bekletilen) sipariş. */
+const payoutDeferred = (o: Order) => o.payoutReleaseAt !== null && o.payoutReleasedAt === null;
 /** Hesap devri siparişi; `mediated` verilirse aracılık modu da uymalı. */
 const accountTransfer = (o: Order, mediated: boolean) =>
   o.digitalDelivery === 'ACCOUNT' && o.mediated === mediated;
@@ -506,6 +512,19 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     effects: (_o, { now }) => ({ payoutReleasedAt: now }),
     ledger: settlementLines,
     command: 'SETTLE',
+  },
+  // RISK görevlisi dolandırıcılık şüphesini doğruladı (proje sahibinin kararı, 10.12.2026,
+  // ADR-0047): alıcıya tam iade. Uyuşmazlık açıkken uygulanmaz (karar hakemde); tamamlanmış
+  // siparişte yalnızca kazanç henüz dağıtılmamışsa.
+  riskRejected: {
+    from: ['PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'],
+    to: 'REFUNDED',
+    actors: ['STAFF'],
+    guard: (o) =>
+      o.status !== 'COMPLETED' || payoutDeferred(o) ? null : 'payment.errors.invalidTransition',
+    effects: refunded,
+    ledger: refundLines,
+    command: 'REFUND',
   },
   // Satıcı iade istedi, alıcı süresinde kargoya vermedi: satıcı lehine kapanır (proje sahibinin
   // kararı, 10.12.2026, ADR-0045). Ürün alıcıda kalır; satıcının kusuru değildir.

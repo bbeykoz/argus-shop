@@ -1,5 +1,6 @@
 import { MARKETS, type Market } from '@argus/types';
 import { Module } from '@nestjs/common';
+import { RiskModule } from '../risk/risk.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
 import { DisputeDecisionsService } from '../disputes/dispute-decisions.service.js';
@@ -24,7 +25,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
 
 /** Siparişler, kargo, zamanlayıcılar (Faz 5c, ADR-0032) ve uyuşmazlık (Faz 7a, ADR-0044). */
 @Module({
-  imports: [PaymentsModule, CatalogModule],
+  imports: [PaymentsModule, CatalogModule, RiskModule],
   controllers: [
     OrdersController,
     DisputesController,

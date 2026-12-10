@@ -135,6 +135,8 @@ model Session {
   userAgent      String?        @db.VarChar(400)
   /// HMAC(IP) — ham IP saklanmaz
   ipHash         String?
+  /// HMAC(istemcinin rastgele cihaz kimliği); dolandırıcılık skoru (Faz 7d)
+  deviceHash     String?
   /// Oturum ikinci adımla (TOTP veya yedek kod) açıldıysa zamanı
   secondFactorAt DateTime?
   createdAt      DateTime       @default(now())
@@ -147,6 +149,8 @@ model Session {
 
   @@index([userId, revokedAt])
   @@index([userId, createdAt])
+  @@index([ipHash, lastUsedAt])
+  @@index([deviceHash, lastUsedAt])
 }
 
 model RefreshToken {
@@ -353,6 +357,8 @@ enum StaffRole {
   SUPPORT
   /// Uyuşmazlıklarda karar veren hakem (Faz 7c)
   ARBITER
+  /// Dolandırıcılık skoru yüksek siparişleri inceleyen risk görevlisi (Faz 7d)
+  RISK
 }
 
 /// İlan tipi: form, doğrulama ve teslimat seçenekleri buna göre değişir.
@@ -584,6 +590,8 @@ enum ListingRejectCode {
   DUPLICATE
   PHOTO_POLICY
   PRICE
+  /// Dolandırıcılık şüphesi (moderatör veya risk incelemesi, Faz 7d)
+  FRAUD
   OTHER
 }
 
@@ -694,6 +702,8 @@ enum ListingFlagSource {
   DUPLICATE_PHOTO
   /// Kullanıcı şikâyetleri eşiği aştı (`listing.reportThreshold`)
   REPORT
+  /// Yayında dolandırıcılık skoru eşiği aştı (Faz 7d); `excerpt` sinyal kodları
+  FRAUD
 }
 
 /// Otomatik moderasyonun işareti: ilan incelemeye düşer, moderatör onaylayınca veya reddedince
@@ -1189,6 +1199,16 @@ model Order {
   /// Alıcı bekleme süresinde hesabın geri alındığını bildirdi: kazanç uyuşmazlık sonuna kadar
   /// bırakılmaz (Faz 7)
   payoutHeldAt          DateTime?
+  /// Sipariş açılırken hesaplanan dolandırıcılık skoru (Faz 7d, ADR-0047); ayrıntı RiskAssessment
+  riskScore             Int?
+  /// Skor eşiği aştı: kazanç RISK görevlisi onaylayana kadar bırakılmaz
+  riskHoldAt            DateTime?
+  riskReviewedAt        DateTime?
+  riskReviewedById      String?          @db.Uuid
+  riskReviewedByMarket  Market?
+  riskOutcome           RiskOutcome?
+  /// Görevlinin gerekçesi (iç kayıt)
+  riskNote              String?          @db.VarChar(1000)
   /// Aracılı devirde satıcı bilgileri iletti; destek görevlisi doğrulayana kadar sipariş PAID
   accountSubmittedAt    DateTime?
   /// Destek görevlisi hesabı doğruladı: bilgiler alıcıya açıldı (sipariş DELIVERED)
@@ -1233,6 +1253,7 @@ model Order {
   @@index([status, payoutReleaseAt])
   @@index([mediated, status, paidAt])
   @@index([supportMarket, supportId, status])
+  @@index([riskReviewedAt, riskHoldAt])
 }
 
 enum DisputeReason {
@@ -1296,6 +1317,37 @@ enum EvidenceKind {
 }
 
 /// Sipariş uyuşmazlığı (Faz 7a, ADR-0044): siparişte en çok bir tane.
+enum RiskOutcome {
+  /// Görevli onayladı: kazanç normal akışla satıcıya
+  APPROVED
+  /// Görevli reddetti: alıcıya tam iade (ADR-0047)
+  REJECTED
+}
+
+enum RiskSubject {
+  ORDER
+  LISTING
+}
+
+/// Dolandırıcılık skoru hesabı (Faz 7d, ADR-0047). Sinyaller ağırlıklarıyla saklanır; skor
+/// eşiği aşınca sipariş kazancı bekler veya ilan moderasyona düşer. Değiştirilmez.
+model RiskAssessment {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  subject   RiskSubject
+  orderId   String?     @unique @db.Uuid
+  listingId String?     @db.Uuid
+  /// İşlemi yapan (siparişte alıcı, ilanda satıcı)
+  userId    String      @db.Uuid
+  score     Int
+  /// [{ code, weight, value? }]
+  signals   Json
+  review    Boolean
+  createdAt DateTime    @default(now())
+
+  @@index([listingId, createdAt])
+  @@index([userId, createdAt])
+}
+
 model Dispute {
   id                    String             @id @default(uuid(7)) @db.Uuid
   orderId               String             @unique @db.Uuid

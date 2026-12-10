@@ -29,6 +29,8 @@ import type { DisputesService } from '../disputes/disputes.service.js';
 import { OrderTimersService } from './order-timers.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
 import { orderActions } from './order-view.js';
+import type { RiskResult } from '../risk/risk-signals.js';
+import type { RiskService } from '../risk/risk.service.js';
 import { OrdersService } from './orders.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
@@ -92,6 +94,12 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const catalog = { categoryKeys: vi.fn(async () => ['fashion']) } as unknown as CatalogService;
   const audit = new AuditService(pii);
   const fees = new FeesService(databases, audit);
+  // Skor bellek veritabanında hesaplanmaz (oturum geçmişi yok): sonuç teste göre verilir.
+  const risk = {
+    result: { score: 0, signals: [], review: false } as RiskResult,
+    assessOrder: vi.fn(async () => risk.result),
+    record: vi.fn(async () => undefined),
+  };
   const orders = new OrdersService(
     env,
     databases,
@@ -101,6 +109,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     pii,
     notifier,
     fees,
+    risk as unknown as RiskService,
   );
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
@@ -269,6 +278,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     uuid,
     commandsQueue,
     notifications,
+    risk,
     /** Gönderilen bildirimler: [tür, alıcı]. */
     sent: () => notifications.notifySafely.mock.calls.map(([r, i]) => [i.type, r.userId]),
     as: (userId: string) => auth(userId, M),
@@ -471,6 +481,64 @@ describe('kargolu sipariş uçtan uca', () => {
         amount: { amountMinor: 237_500, currency: 'TRY' },
       },
     });
+  });
+
+  it('yüksek skor: ödeme alınır, tamamlanınca kazanç RISK onayına kadar bekler', async () => {
+    const t = await setup();
+    t.risk.result = {
+      score: 70,
+      signals: [
+        { code: 'SAME_PARTY', weight: 40 },
+        { code: 'DUPLICATE_PHOTO', weight: 30 },
+      ],
+      review: true,
+    };
+    const created = await t.create();
+    const orderId = t.uuid(created.order.id);
+    expect(t.risk.assessOrder).toHaveBeenCalledWith(
+      'TR',
+      {
+        buyerId: BUYER,
+        sellerId: SELLER,
+        listingId: LISTING,
+        amountMinor: BigInt(created.order.amounts.buyerTotal.amountMinor),
+      },
+      META,
+      expect.any(Date),
+    );
+    expect(t.risk.record).toHaveBeenCalledWith(
+      expect.anything(),
+      { orderId },
+      BUYER,
+      t.risk.result,
+    );
+    const held = await t.order(orderId);
+    expect(held.riskScore).toBe(70);
+    expect(held.riskHoldAt).not.toBeNull();
+
+    await t.pay(orderId);
+    // Kargo ve teslim adımları uçtan uca testte; burada teslim edilmiş sayılır.
+    await t.db.order.update({ where: { id: orderId }, data: { status: 'DELIVERED' } });
+    const done = await t.orders.act(auth(BUYER), created.order.id, 'approve', META);
+    expect(done.status).toBe('COMPLETED');
+    const completed = await t.order(orderId);
+    expect(completed.payoutReleaseAt).not.toBeNull();
+    expect(completed.payoutReleasedAt).toBeNull();
+    // Kazanç emanette: satıcıya defter kaydı ve kuruluşa onay komutu yok.
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(0n);
+    expect(t.commandsQueue.enqueue).not.toHaveBeenCalled();
+    expect(t.sent()).toContainEqual(['riskHeld', SELLER]);
+    const view = await t.orders.detail(auth(SELLER), created.order.id);
+    expect(view.payoutReview).toBe(true);
+    // Bırakma taraması da dokunmaz.
+    await t.timers.sweep('TR', new Date(Date.now() + 60_000));
+    expect((await t.order(orderId)).payoutReleasedAt).toBeNull();
+
+    // Görevli onayladı: bırakma kazancı satıcıya geçirir.
+    await t.db.order.update({ where: { id: orderId }, data: { riskReviewedAt: new Date() } });
+    await t.timers.sweep('TR', new Date(Date.now() + 60_000));
+    expect((await t.order(orderId)).payoutReleasedAt).not.toBeNull();
+    expect(await ledger.balance(t.db as never, account.sellerAvailable(SELLER))).toBe(237_500n);
   });
 
   it('elle takip numarası: hemen kargolandı, satıcının listesinde görünür', async () => {

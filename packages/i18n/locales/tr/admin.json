@@ -9,6 +9,7 @@
     "messageReports": "Mesaj şikâyetleri",
     "mediation": "Aracılı devir",
     "disputes": "Hakem",
+    "risk": "Risk",
     "rules": "Kurallar",
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç",
@@ -193,7 +194,8 @@
     "flagCodes": {
       "CONTACT_LINK": "Fotoğrafta iletişim bilgisi",
       "DUPLICATE": "Başka ilanla aynı fotoğraf",
-      "REPORTS": "Şikâyet eşiği aşıldı"
+      "REPORTS": "Şikâyet eşiği aşıldı",
+      "FRAUD_SCORE": "Skor eşiği aşıldı"
     },
     "detail": {
       "back": "Kuyruğa dön",
@@ -520,6 +522,76 @@
       "appealNotice": "Taraflar 48 saat içinde bir kez itiraz edebilir; para hareketi süre sonunda yapılır.",
       "finalNotice": "Bu itiraz kararıdır: kesindir ve hemen uygulanır.",
       "submit": "Kararı ver"
+    }
+  },
+  "risk": {
+    "title": "Risk incelemesi",
+    "body": "Dolandırıcılık skoru eşiği aşan siparişler: ödeme alındı, kazanç sizin kararınıza kadar satıcıya geçmez.",
+    "views": {
+      "label": "Kuyruk",
+      "open": "Bekleyenler",
+      "reviewed": "İncelenenler"
+    },
+    "empty": {
+      "open": "İnceleme bekleyen sipariş yok.",
+      "reviewed": "Henüz incelenen sipariş yok."
+    },
+    "score": "Skor {score}",
+    "scoreOf": "Skor {score} (eşik {threshold})",
+    "overdue": "Süresi geçti",
+    "payoutWaiting": "Kazanç bekliyor",
+    "payoutWaitingHint": "Sipariş tamamlandı; kazanç yalnızca bu inceleme yüzünden bekliyor.",
+    "disputeOpen": "Uyuşmazlık açık",
+    "disputeOpenHint": "Siparişte açık uyuşmazlık var: karar hakemde. Ret uygulanamaz, onaylayabilirsiniz.",
+    "outcome": {
+      "APPROVED": "Onaylandı",
+      "REJECTED": "Reddedildi (iade)"
+    },
+    "orderStatus": {
+      "PENDING_PAYMENT": "Ödeme bekleniyor",
+      "AWAITING_SHIPMENT": "Kargolama bekleniyor",
+      "PAID": "Ödendi",
+      "SHIPPED": "Kargoda",
+      "DELIVERED": "Teslim edildi",
+      "COMPLETED": "Tamamlandı",
+      "CANCELLED": "İptal edildi",
+      "REFUND_REQUESTED": "İade talebi",
+      "DISPUTED": "Hakemde",
+      "REFUNDED": "İade edildi"
+    },
+    "heldAt": "İncelemeye düştü {at}",
+    "reviewedAt": "İncelendi {at}",
+    "back": "Risk kuyruğu",
+    "auditNotice": "İncelemeniz ve kararınız denetim kaydına yazılır. Taraflar yalnızca rolleriyle görünür; skor ve sinyaller taraflara gösterilmez.",
+    "signals": "Sinyaller",
+    "noSignals": "Kayıtlı sinyal yok.",
+    "buyer": "Alıcı",
+    "seller": "Satıcı",
+    "party": {
+      "age": "Hesap yaşı: {days, plural, one {# gün} other {# gün}}",
+      "kyc": "Doğrulama seviyesi: {level}",
+      "history": "Tamamlanan sipariş: {completed}, iade edilen: {refunded}"
+    },
+    "order": "Sipariş",
+    "amounts": {
+      "total": "Alıcının ödediği: {amount}",
+      "sellerNet": "Satıcının kazancı: {amount}"
+    },
+    "decision": "Karar",
+    "approve": {
+      "note": "Not (isteğe bağlı)",
+      "hint": "Kazanç normal akışla satıcıya geçer; sipariş tamamlandıysa hemen.",
+      "submit": "Onayla"
+    },
+    "reject": {
+      "note": "Gerekçe",
+      "hint": "İç kayıttır, taraflara gösterilmez. Alıcıya tam iade yapılır ve ilan kaldırılır.",
+      "submit": "Reddet ve iade et"
+    },
+    "invalid": "Notu gözden geçirin.",
+    "done": {
+      "approved": "Onaylandı.",
+      "rejected": "Reddedildi; alıcıya iade başlatıldı."
     }
   },
   "fees": {

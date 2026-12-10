@@ -112,6 +112,18 @@
       "title": "Talebiniz reddedildi",
       "body": "\"{listingTitle}\" siparişindeki talebiniz hakem kararıyla reddedildi ve ödeme satıcıya aktarıldı. Gerekçe sipariş sayfasında."
     },
+    "riskHeld": {
+      "title": "Kazancınız incelemede",
+      "body": "\"{listingTitle}\" siparişi tamamlandı. Kazancınız rutin güvenlik incelemesinde; inceleme bitince hesabınıza geçecek."
+    },
+    "riskCleared": {
+      "title": "Güvenlik incelemesi tamamlandı",
+      "body": "\"{listingTitle}\" siparişinin güvenlik incelemesi tamamlandı ve kazancınızın aktarımı serbest bırakıldı."
+    },
+    "riskRejected": {
+      "title": "Sipariş güvenlik nedeniyle iptal edildi",
+      "body": "\"{listingTitle}\" siparişi güvenlik incelemesi sonucunda iptal edildi. Ödemenin tamamı alıcıya iade ediliyor."
+    },
     "shipDeadlineSoon": {
       "title": "Kargolama süresi doluyor",
       "body": "\"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. Süre dolarsa alıcı siparişi iptal edebilir."

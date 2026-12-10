@@ -72,7 +72,10 @@ const SPECS: Record<string, TableSpec> = {
       restrictedUntil: null,
     }),
   },
-  session: { uniques: [['id']], defaults: () => ({ secondFactorAt: null }) },
+  session: {
+    uniques: [['id']],
+    defaults: () => ({ secondFactorAt: null, ipHash: null, deviceHash: null, lastUsedAt: now() }),
+  },
   place: { uniques: [['id'], ['code']], defaults: () => ({ lat: null, lng: null }) },
   listing: {
     uniques: [['id']],
@@ -262,6 +265,13 @@ const SPECS: Record<string, TableSpec> = {
       payoutReleaseAt: null,
       payoutReleasedAt: null,
       payoutHeldAt: null,
+      riskScore: null,
+      riskHoldAt: null,
+      riskReviewedAt: null,
+      riskReviewedById: null,
+      riskReviewedByMarket: null,
+      riskOutcome: null,
+      riskNote: null,
       accountSubmittedAt: null,
       mediationVerifiedAt: null,
       supportId: null,
@@ -355,6 +365,10 @@ const SPECS: Record<string, TableSpec> = {
     }),
   },
   // Uyuşmazlık akışları entegrasyon testinde; burada yalnızca hesap geri alma bildiriminin kaydı.
+  riskAssessment: {
+    uniques: [['id'], ['orderId']],
+    defaults: () => ({ id: orderedId(), orderId: null, listingId: null, createdAt: now() }),
+  },
   dispute: {
     uniques: [['id'], ['orderId']],
     touch: true,
@@ -677,12 +691,22 @@ class Table {
       take?: number;
       cursor?: Where;
       skip?: number;
+      distinct?: string[];
     } = {},
   ) => {
     let rows = sortRows(
       this.rows.filter((r) => matches(r, args.where)),
       args.orderBy,
     );
+    if (args.distinct) {
+      const seen = new Set<string>();
+      rows = rows.filter((r) => {
+        const key = JSON.stringify(args.distinct!.map((k) => r[k]));
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
     if (args.cursor) {
       const at = rows.findIndex((r) => matches(r, args.cursor));
       rows = at === -1 ? [] : rows.slice(at);
@@ -838,6 +862,7 @@ export class MemoryDb {
   readonly paymentWebhookEvent: Table;
   readonly paymentCommand: Table;
   readonly dispute: Table;
+  readonly riskAssessment: Table;
   readonly shipment: Table;
   readonly shipmentEvent: Table;
   readonly shippingWebhookEvent: Table;
@@ -891,6 +916,7 @@ export class MemoryDb {
     this.paymentWebhookEvent = table('paymentWebhookEvent');
     this.paymentCommand = table('paymentCommand');
     this.dispute = table('dispute');
+    this.riskAssessment = table('riskAssessment');
     this.shipment = table('shipment');
     this.shipmentEvent = table('shipmentEvent');
     this.shippingWebhookEvent = table('shippingWebhookEvent');
@@ -932,6 +958,7 @@ export class MemoryDb {
       this.pushDevice,
       this.order,
       this.orderEvent,
+      this.riskAssessment,
       this.ledgerAccount,
       this.journalEntry,
       this.posting,

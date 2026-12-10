@@ -24,6 +24,7 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { RiskReviewModule } from './risk/risk-review.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
@@ -113,6 +114,7 @@ export class AppModule implements NestModule {
         OrdersModule,
         DigitalModule,
         ArbitrationModule,
+        RiskReviewModule,
       ],
       controllers: [HelloController],
       providers: [

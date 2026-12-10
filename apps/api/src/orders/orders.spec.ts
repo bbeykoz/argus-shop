@@ -21,7 +21,7 @@ async function setup(overrides: Record<string, unknown> = {}) {
   const transitions = new OrderTransitions(
     router as unknown as DatabaseRouter,
     { enqueue: vi.fn(async () => undefined) } as never,
-    { transition: vi.fn(async () => undefined) } as never,
+    { transition: vi.fn(async () => undefined), riskHeld: vi.fn(async () => undefined) } as never,
   );
   const db = dbs.TR;
   // 2.500,00 ₺ ürün + 99,90 ₺ kargo (alıcıdan); %5 komisyon.
@@ -341,6 +341,37 @@ describe('OrderTransitions: kargolu sipariş', () => {
     expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
     // Kargolu siparişte hesap geri alma geçişleri yok.
     expect((await rejection(s.apply('recoveryRefunded', 'STAFF'))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+  });
+
+  it('dolandırıcılık incelemesi: tamamlanınca kazanç bekler, ret yalnızca görevli ve bekleyen kazançta', async () => {
+    const s = await setup({ riskHoldAt: WED, riskReviewedAt: null });
+    await s.apply('paid', 'PROVIDER');
+    expect((await rejection(s.apply('riskRejected', 'BUYER', WED, BUYER))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+    await s.apply('shipped', 'SELLER');
+    await s.apply('delivered', 'SYSTEM');
+    const done = await s.apply('approved', 'BUYER', WED, BUYER);
+    expect(done.order.status).toBe('COMPLETED');
+    expect(done.order.payoutReleaseAt).toEqual(WED);
+    expect(await s.balance(account.escrow)).toBe(259_990n);
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(0n);
+    const rejected = await s.apply('riskRejected', 'STAFF');
+    expect(rejected.order.status).toBe('REFUNDED');
+    expect(await s.balance(account.escrow)).toBe(0n);
+    expect(await s.balance(account.refunds)).toBe(259_990n);
+  });
+
+  it('dolandırıcılık reddi dağıtılmış kazançta uygulanmaz', async () => {
+    const s = await setup();
+    await s.apply('paid', 'PROVIDER');
+    await s.apply('shipped', 'SELLER');
+    await s.apply('delivered', 'SYSTEM');
+    await s.apply('approved', 'BUYER', WED, BUYER);
+    expect(await s.balance(account.sellerAvailable(SELLER))).toBe(237_500n);
+    expect((await rejection(s.apply('riskRejected', 'STAFF'))).key).toBe(
       'payment.errors.invalidTransition',
     );
   });

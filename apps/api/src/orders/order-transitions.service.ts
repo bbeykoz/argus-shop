@@ -12,6 +12,7 @@ import {
   ORDER_RULES,
   payoutHoldUntil,
   releaseLines,
+  riskPending,
   splitSettlement,
   type OrderEvent,
   type Settlement,
@@ -45,6 +46,11 @@ export interface TransitionResult {
 
 export type Tx = Parameters<Parameters<Database['$transaction']>[0]>[0];
 
+/** Dolandırıcılık incelemesi yok veya tamamlandı: kazanç bırakılabilir (ADR-0047). */
+export const RISK_CLEAR = {
+  OR: [{ riskHoldAt: null }, { riskReviewedAt: { not: null } }],
+} satisfies Prisma.OrderWhereInput;
+
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
 
 /**
@@ -72,6 +78,7 @@ export class OrderTransitions {
     const now = context.now ?? new Date();
     const config = getMarketConfig(market);
     const created: string[] = [];
+    let riskHeld = false;
     const result = await this.databases.db(market).$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId } });
       if (!order) throw notFound();
@@ -102,7 +109,11 @@ export class OrderTransitions {
       };
       const effects = rule.effects?.(order, machine);
       // Hesap satışında kazanç tamamlanınca bekler: defter kaydı ve kuruluş onayı bırakmada.
-      const hold = rule.command === 'APPROVE' ? payoutHoldUntil(order, machine) : null;
+      // Dolandırıcılık skoru yüksek siparişte RISK görevlisi onaylayana kadar (ADR-0047).
+      const approving = rule.command === 'APPROVE';
+      const riskHold = approving && riskPending(order);
+      const hold = (approving ? payoutHoldUntil(order, machine) : null) ?? (riskHold ? now : null);
+      if (riskHold) riskHeld = true;
       const { count } = await tx.order.updateMany({
         where: { id: order.id, status: order.status, version: order.version },
         data: {
@@ -177,6 +188,7 @@ export class OrderTransitions {
     // Bildirim işlem dışında; hatası geçişi bozmaz. Tekrar gelen olay yeniden bildirmez.
     if (result.replayed) return result;
     await this.notifier.transition(market, result.order, event, context.actor);
+    if (riskHeld) await this.notifier.riskHeld(market, result.order);
     const next = rule.next?.(result.order);
     if (!next) return result;
     // Zincir olayı ayrı işlemde: başarısız olursa ilk geçiş geçerli kalır, zamanlayıcı yeniden
@@ -206,6 +218,7 @@ export class OrderTransitions {
           payoutReleaseAt: { lte: now },
           payoutReleasedAt: null,
           payoutHeldAt: null,
+          ...RISK_CLEAR,
         },
         data: { payoutReleasedAt: now },
       });

@@ -9,7 +9,7 @@ import { NoAccess } from '../../../../../components/shell';
 import { serverEnv } from '../../../../../env';
 import { Link } from '../../../../../i18n/navigation';
 import { isUuid } from '../../../../../lib/catalog';
-import { actorKind, flagCodeKey } from '../../../../../lib/moderation';
+import { actorKind, flagCodeKey, parseFraudExcerpt } from '../../../../../lib/moderation';
 import { marketSegment } from '../../../../../lib/staff';
 import {
   approveListingAction,
@@ -178,7 +178,18 @@ export default async function ModerationListingPage({
                         {t('admin.moderation.detail.field', { field: flag.field })}
                       </span>
                     ) : null}
-                    {flag.excerpt ? (
+                    {flag.excerpt && flag.source === 'FRAUD' && parseFraudExcerpt(flag.excerpt) ? (
+                      <span className="text-xs text-muted-foreground" data-testid="fraud-signals">
+                        {[
+                          t('admin.risk.score', {
+                            score: parseFraudExcerpt(flag.excerpt)?.score ?? 0,
+                          }),
+                          ...(parseFraudExcerpt(flag.excerpt)?.codes ?? []).map((code) =>
+                            t(`risk.signals.${code}` as 'risk.signals.SAME_PARTY'),
+                          ),
+                        ].join(' · ')}
+                      </span>
+                    ) : flag.excerpt ? (
                       <code className="rounded bg-muted px-1">{flag.excerpt}</code>
                     ) : null}
                     {flag.relatedListingId ? (

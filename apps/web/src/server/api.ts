@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { serverEnv } from '../env';
 import { resolveRequestMarket } from '../lib/market';
+import { deviceCookieName, validDeviceId } from '../lib/device-cookie';
 import { cookieNames, sessionCookies } from '../lib/session-cookies';
 
 export interface FieldIssue {
@@ -43,6 +44,8 @@ export async function forwardHeaders(): Promise<Record<string, string>> {
   };
   const userAgent = incoming.get('user-agent');
   if (userAgent) result['User-Agent'] = userAgent.slice(0, 400);
+  const device = validDeviceId((await cookies()).get(deviceCookieName(env.cookieSecure))?.value);
+  if (device) result['X-Argus-Device'] = device;
   return result;
 }
 

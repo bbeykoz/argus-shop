@@ -94,7 +94,9 @@ describe('ilan uçları', () => {
     await c.own(user, ctx, ID);
     await c.update(user, ID, { title: 'x' });
     await c.remove(user, ID);
-    for (const action of ['publish', 'renew', 'activate', 'deactivate', 'sold'] as const) {
+    await c.publish(user, ID, meta);
+    expect(s.transition).toHaveBeenLastCalledWith(user, ID, 'publish', meta);
+    for (const action of ['renew', 'activate', 'deactivate', 'sold'] as const) {
       await c[action](user, ID);
       expect(s.transition).toHaveBeenLastCalledWith(user, ID, action);
     }

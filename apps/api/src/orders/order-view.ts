@@ -1,7 +1,7 @@
 import type { OrderQuote } from '@argus/config';
 import { encodeId, type Market } from '@argus/types';
 import type { Order, OrderActor } from '../generated/prisma/client.js';
-import { ORDER_EVENTS, ORDER_RULES, type OrderEvent } from './order-machine.js';
+import { ORDER_EVENTS, ORDER_RULES, riskPending, type OrderEvent } from './order-machine.js';
 
 export type OrderRole = 'buyer' | 'seller';
 
@@ -145,6 +145,8 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
         }
       : null,
     listing: { id: order.listingId, title: order.listingTitle },
+    // Satıcıya: tamamlandı ama kazanç güvenlik incelemesinde (sinyaller gösterilmez; ADR-0047).
+    payoutReview: role === 'seller' && order.status === 'COMPLETED' && riskPending(order),
     amounts: orderAmounts(order),
     deadlines: {
       payment: iso(order.paymentDeadline),

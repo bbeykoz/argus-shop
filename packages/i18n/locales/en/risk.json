@@ -1,0 +1,20 @@
+{
+  "errors": {
+    "notFound": "No such order is under review.",
+    "alreadyReviewed": "This order has already been reviewed.",
+    "disputeOpen": "This order has an open dispute. The arbiter decides it; you can't reject, but you can approve."
+  },
+  "signals": {
+    "NEW_BUYER_HIGH_AMOUNT": "New buyer account, high amount",
+    "NEW_SELLER_HIGH_AMOUNT": "New seller account, high amount",
+    "SHARED_IP": "Other accounts from the same IP",
+    "SHARED_DEVICE": "Other accounts from the same device",
+    "SAME_PARTY": "Buyer and seller on the same IP or device",
+    "ANONYMOUS_IP": "VPN, proxy or Tor",
+    "PRICE_DROP": "Sudden price drop before the sale",
+    "DUPLICATE_PHOTO": "Copy of a photo from another listing",
+    "ORDER_VELOCITY": "Many orders in a short time",
+    "LISTING_VELOCITY": "Many listings in a short time",
+    "OFF_PLATFORM": "Off-platform payment violation in messages"
+  }
+}

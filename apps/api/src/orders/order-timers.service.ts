@@ -9,7 +9,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { ShippingService } from '../shipping/shipping.service.js';
 import type { OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
-import { OrderTransitions } from './order-transitions.service.js';
+import { OrderTransitions, RISK_CLEAR } from './order-transitions.service.js';
 
 const BATCH = 100;
 const HOUR_MS = 3_600_000;
@@ -190,6 +190,7 @@ export class OrderTimersService {
         payoutReleaseAt: { lte: now },
         payoutReleasedAt: null,
         payoutHeldAt: null,
+        ...RISK_CLEAR,
       },
       select: { id: true },
       orderBy: { payoutReleaseAt: 'asc' },
