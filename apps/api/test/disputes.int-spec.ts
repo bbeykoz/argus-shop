@@ -4,6 +4,7 @@ import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { account, ledger } from '../src/ledger/ledger.js';
+import { PlacesService } from '../src/places/places.service.js';
 import { OrderTimersService } from '../src/orders/order-timers.service.js';
 import { signedUp, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
@@ -34,6 +35,8 @@ const db = () => h.databases.db('TR');
 beforeAll(async () => {
   h = await createHarness();
   await h.app.get(CatalogSeeder).seed('TR');
+  // Gerçek il/ilçe ağacı: sahte ilçe kök düzeyde kalıp il listesini bozmasın (listings.int-spec).
+  await h.app.get(PlacesService).import('TR');
 });
 afterAll(async () => {
   await h.close();
