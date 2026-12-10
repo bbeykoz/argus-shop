@@ -29,8 +29,10 @@ import {
   type ShipmentInput,
 } from './orders.schemas.js';
 import { OrdersService } from './orders.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 /** Siparişler (Faz 5c, ADR-0032). Satın alma telefon doğrulaması (KYC 1) ister. */
+@AllowSuspended()
 @Controller('v1/orders')
 export class OrdersController {
   constructor(
@@ -38,12 +40,14 @@ export class OrdersController {
     private readonly shipping: ShippingService,
   ) {}
 
+  @AllowSuspended(false)
   @Post('quote')
   @HttpCode(HttpStatus.OK)
   quote(@CurrentUser() user: AuthUser, @Body(new ZodBodyPipe(quoteSchema)) body: QuoteInput) {
     return this.orders.quote(user, body);
   }
 
+  @AllowSuspended(false)
   @Post()
   @RequireKycLevel(1)
   create(
@@ -70,6 +74,7 @@ export class OrdersController {
     return this.orders.detail(user, id);
   }
 
+  @AllowSuspended(false)
   @Post(':id/pay')
   @HttpCode(HttpStatus.OK)
   pay(

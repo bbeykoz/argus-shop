@@ -13,7 +13,9 @@
     "rules": "Rules",
     "logout": "Sign out",
     "skip": "Skip to content",
-    "fees": "Fees"
+    "fees": "Fees",
+    "penaltyAppeals": "Measure appeals",
+    "dsaNotices": "DSA notices"
   },
   "market": {
     "selector": "Select market"
@@ -644,5 +646,95 @@
     "percent": "{rate, number, ::percent .##}",
     "unlimited": "Unlimited",
     "invalid": "Check the form."
+  },
+  "penalties": {
+    "open": "Measure history",
+    "unnamed": "Unnamed user",
+    "status": {
+      "ACTIVE": "Active",
+      "RESTRICTED": "Restricted",
+      "SUSPENDED": "Suspended",
+      "BANNED": "Permanently banned",
+      "PENDING_DELETION": "Pending deletion",
+      "DELETED": "Deleted"
+    },
+    "until": "Until: {at}",
+    "memberSince": "Member since: {at}",
+    "auditNotice": "Your decision is written to the audit log. The statement is sent to the user as written; state facts and rules, not personal opinions.",
+    "history": "History",
+    "empty": "No measures have been applied to this user.",
+    "automated": "Automated",
+    "revokedBadge": "Revoked",
+    "period": "{from} – {to}",
+    "since": "Since {from}",
+    "revokeNote": "Reason for revoking: {note}",
+    "appeal": "Appeal: {status}",
+    "invalid": "Check the fields in the form.",
+    "applied": "Measure applied; the user was notified with the reasons.",
+    "revoked": "Measure revoked.",
+    "form": {
+      "title": "New measure",
+      "level": "Level",
+      "suggested": "Suggested from history: {level}. For severe violations you can skip a step.",
+      "reason": "Reason",
+      "days": "Duration (days)",
+      "daysHint": "Only for restriction and suspension. If empty: restriction {restriction}, suspension {suspension} days; at most {max} days.",
+      "statement": "Statement for the user",
+      "statementHint": "Which content, which rule, when: the user sees this text and can appeal it.",
+      "submit": "Apply measure"
+    },
+    "revoke": {
+      "note": "Reason for revoking",
+      "submit": "Revoke"
+    }
+  },
+  "appeals": {
+    "title": "Measure appeals",
+    "body": "User appeals against measures. The staff member who issued the measure cannot decide.",
+    "empty": "No pending appeals.",
+    "received": "Appealed: {at}",
+    "next": "Next page",
+    "back": "Appeal queue",
+    "userHistory": "User's measure history",
+    "penalty": "Measure",
+    "automatedStatement": "Automated measure: the reason is the type of violation.",
+    "statement": "User's statement",
+    "decision": "Decision",
+    "decidedAt": "Decided: {at}",
+    "invalid": "Check the fields in the form.",
+    "decided": "Appeal decided; the user was notified.",
+    "form": {
+      "outcome": "Outcome",
+      "UPHELD": "Uphold measure",
+      "REVOKED": "Revoke measure",
+      "note": "Reasons",
+      "noteHint": "The user sees this on the Measures page.",
+      "submit": "Save decision"
+    }
+  },
+  "dsa": {
+    "title": "DSA notices",
+    "body": "Illegal content notices sent without signing in and confirmed by email.",
+    "empty": "No notices awaiting a decision.",
+    "reference": "No. {reference}",
+    "verifiedAt": "Confirmed: {at}",
+    "listingGone": "Listing not found",
+    "back": "DSA notices",
+    "related": "{count, plural, one {# more notice} other {# more notices}} for this listing",
+    "explanation": "Notice",
+    "reporter": "{name} · {at}",
+    "listing": "Listing",
+    "sellerPenalties": "Seller's measure history",
+    "decision": "Decision",
+    "invalid": "Check the fields in the form.",
+    "resolved": "Notice decided; the decision was emailed to the submitter.",
+    "form": {
+      "decision": "Decision",
+      "rejectCode": "Listing rejection reason",
+      "rejectCodeHint": "Used only if the content is removed; the seller sees this reason.",
+      "note": "Reasons for the submitter",
+      "noteHint": "The submitter receives this text by email.",
+      "submit": "Save decision"
+    }
   }
 }

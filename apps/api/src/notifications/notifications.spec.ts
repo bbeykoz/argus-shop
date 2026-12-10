@@ -394,7 +394,7 @@ describe('NotificationDeliveryService', () => {
     expect([...s.redis.ttls.values()]).toEqual([2 * 86_400]);
 
     const last = await pending(s, 'offerReceived', 'EMAIL');
-    await s.dbs.TR.user.update({ where: { id: SELLER }, data: { status: 'SUSPENDED' } });
+    await s.dbs.TR.user.update({ where: { id: SELLER }, data: { status: 'PENDING_DELETION' } });
     expect(await s.deliveries.deliver('TR', last.id, NOON)).toBe('skipped');
   });
 

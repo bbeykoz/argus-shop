@@ -277,6 +277,12 @@ export default async function ModerationListingPage({
                 <span className="block text-xs text-muted-foreground">
                   {t('admin.moderation.detail.trust', { score: item.seller.trustScore })}
                 </span>
+                <Link
+                  href={`/${marketSegment(access.market)}/users/${item.sellerId}/penalties?listing=${item.id}`}
+                  className="block text-xs text-primary hover:underline"
+                >
+                  {t('admin.penalties.open')}
+                </Link>
               </dd>
             </dl>
           </Card>

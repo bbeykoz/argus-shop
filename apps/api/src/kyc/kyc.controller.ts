@@ -19,6 +19,7 @@ import { BusinessService, DOCUMENT_TYPES } from './business.service.js';
 import { IdentityService } from './identity.service.js';
 import { KycStatusService } from './kyc-status.service.js';
 import { RequireKycLevel } from './require-kyc.guard.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const name = z.string().trim().min(1).max(100);
 const optional = (max: number) =>
@@ -73,6 +74,7 @@ const submitSchema = z.strictObject({
   documentKeys: z.array(z.string().min(1).max(200)).min(1).max(5),
 });
 
+@AllowSuspended()
 @Controller('v1/me/kyc')
 export class KycController {
   constructor(
@@ -99,6 +101,7 @@ export class KycController {
   }
 }
 
+@AllowSuspended()
 @Controller('v1/me/bank-accounts')
 export class BankAccountsController {
   constructor(private readonly accounts: BankAccountsService) {}

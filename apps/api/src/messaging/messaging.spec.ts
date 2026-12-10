@@ -26,6 +26,7 @@ import type { RealtimePublisher } from '../realtime/realtime.publisher.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { OffersService } from './offers.service.js';
 import { testEnv } from '../test-env.js';
+import { StandingService } from '../penalties/standing.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
 const SELLER = id(1);
@@ -93,7 +94,11 @@ async function setup() {
   const storage = {
     createDownload: vi.fn(async (key: string) => `https://s3.test/${key}?sig`),
   };
-  const fraud = new MessagingFraudService(databases, new AuditService(new PiiCrypto(env)), env);
+  const audit = new AuditService(new PiiCrypto(env));
+  const standing = new StandingService(databases, audit, {
+    notifySafely: vi.fn(async () => undefined),
+  } as unknown as NotificationsService);
+  const fraud = new MessagingFraudService(databases, audit, standing, env);
   const notifications = { notifySafely: vi.fn(async () => undefined) };
   const conversations = new ConversationsService(
     databases,
@@ -125,6 +130,7 @@ async function setup() {
     offers,
     reports,
     fraud,
+    standing,
     realtime,
     storage,
     databases,
@@ -278,7 +284,7 @@ describe('dolandırıcılık önleme (ADR-0025)', () => {
     expect(s.dbs.TR.messagingStrike.rows).toHaveLength(0);
   });
 
-  it('farklı sohbetlerde tekrar eden ihlal hesabı süreli kısıtlar; süre bitince kalkar', async () => {
+  it('farklı sohbetlerde tekrar eden ihlal hesabı süreli kısıtlar (yaptırım kaydı); süre bitince kalkar', async () => {
     const s = await setup();
     const rules = getMarketConfig('TR').messaging.fraud;
     const ids: string[] = [];
@@ -297,24 +303,42 @@ describe('dolandırıcılık önleme (ADR-0025)', () => {
     expect((user.restrictedUntil as Date).getTime()).toBeGreaterThan(Date.now());
     expect(s.dbs.TR.auditLog.rows.map((r) => r.action)).toContain('messaging.restricted');
 
-    const denied = await rejection(s.conversations.send(buyer, ids[0]!, { text: 'Merhaba' }));
+    // Yaptırım kaydı (ADR-0048): otomatik, platform dışı yönlendirme gerekçesi.
+    expect(s.dbs.TR.penalty.rows).toHaveLength(1);
+    expect(s.dbs.TR.penalty.rows[0]).toMatchObject({
+      userId: BUYER,
+      level: 'RESTRICTION',
+      reason: 'OFF_PLATFORM',
+      source: 'AUTOMATED',
+    });
+
+    // Kısıtlı hesap mevcut sohbetinde yazar, yeni sohbet açamaz.
+    await s.conversations.send(buyer, ids[0]!, { text: 'Merhaba' });
+    await s.dbs.TR.listing.create({
+      data: { id: id(40), sellerId: SELLER, status: 'ACTIVE', title: 'Yeni ilan' },
+    });
+    const denied = await rejection(
+      s.conversations.start(buyer, 'TR', { listingId: id(40), text: 'Merhaba' }),
+    );
     expect(denied.key).toBe('messaging.errors.restrictedTemporary');
     expect(denied.getStatus()).toBe(403);
     expect(denied.details.values).toEqual({ hours: rules.restrictHours });
 
+    await s.dbs.TR.penalty.updateMany({ data: { endsAt: new Date(Date.now() - 1000) } });
     await s.dbs.TR.user.update({
       where: { id: BUYER },
       data: { restrictedUntil: new Date(Date.now() - 1000) },
     });
-    await s.conversations.send(buyer, ids[0]!, { text: 'Merhaba' });
+    expect(await s.standing.sweep('TR')).toBe(1);
     expect(s.dbs.TR.user.rows.find((u) => u.id === BUYER)).toMatchObject({
       status: 'ACTIVE',
       restrictedUntil: null,
     });
-    expect(s.dbs.TR.auditLog.rows.map((r) => r.action)).toContain('messaging.restriction_lifted');
+    expect(s.dbs.TR.auditLog.rows.map((r) => r.action)).toContain('account.standing_changed');
+    await s.conversations.start(buyer, 'TR', { listingId: id(40), text: 'Merhaba' });
   });
 
-  it('personelin süresiz kısıtlaması ve askıya alma ezilmez', async () => {
+  it('askıya alınmış hesaba otomatik kısıtlama eklenmez', async () => {
     const s = await setup();
     await s.dbs.TR.user.update({ where: { id: BUYER }, data: { status: 'SUSPENDED' } });
     const conversation = { market: 'TR' as const, id: id(50) };
@@ -322,7 +346,7 @@ describe('dolandırıcılık önleme (ADR-0025)', () => {
       await s.fraud.strike(buyer, { ...conversation, id: id(50 + n) }, id(60 + n), ['iban']);
     }
     expect(s.dbs.TR.user.rows.find((u) => u.id === BUYER)!.status).toBe('SUSPENDED');
-    expect(await s.fraud.liftExpired(buyer)).toBe(false);
+    expect(s.dbs.TR.penalty.rows).toHaveLength(0);
     expect(
       (await s.fraud.strike(buyer, conversation, id(70), ['phone'])).restrictedUntil,
     ).toBeNull();
@@ -367,14 +391,17 @@ describe('ConversationsService.start', () => {
     expect((await rejection(open(s))).key).toBe('listing.errors.notFound');
   });
 
-  it('telefon doğrulanmamış veya kısıtlı hesap gönderemez', async () => {
+  it('telefon doğrulanmamış, askıya alınmış veya kısıtlı hesap yeni sohbet açamaz', async () => {
     const s = await setup();
     await s.dbs.TR.user.update({ where: { id: BUYER }, data: { kycLevel: 0 } });
     expect((await rejection(open(s))).key).toBe('messaging.errors.phoneRequired');
     await s.dbs.TR.user.update({
       where: { id: BUYER },
-      data: { kycLevel: 1, status: 'RESTRICTED' },
+      data: { kycLevel: 1, status: 'SUSPENDED' },
     });
+    expect((await rejection(open(s))).key).toBe('messaging.errors.restricted');
+    // Süresiz kısıtlama: yeni sohbet yok.
+    await s.dbs.TR.user.update({ where: { id: BUYER }, data: { status: 'RESTRICTED' } });
     expect((await rejection(open(s))).key).toBe('messaging.errors.restricted');
   });
 
@@ -770,20 +797,36 @@ describe('MessageReportsService: moderatör (ADR-0029)', () => {
     ).toMatchObject({ actorId: MODERATOR, targetId: SELLER });
   });
 
-  it('süresiz kısıtlama veya askı kısa kısıtlamayla ezilmez', async () => {
+  it('süresiz kısıtlama kısa kısıtlamayla kısalmaz; askıya alınmış hesaba eklenmez', async () => {
     const s = await setup();
     const { reportId } = await reported(s);
+    await s.dbs.TR.penalty.create({
+      data: {
+        userId: SELLER,
+        level: 'RESTRICTION',
+        reason: 'OTHER',
+        source: 'MODERATOR',
+        endsAt: null,
+      },
+    });
     await s.dbs.TR.user.update({
       where: { id: SELLER },
       data: { status: 'RESTRICTED', restrictedUntil: null },
     });
     expect(
       (await s.reports.resolve('TR', reportId, 'RESTRICT', moderator, meta)).restrictedUntil,
-    ).toBeNull();
+    ).not.toBeNull();
+    expect(s.dbs.TR.penalty.rows).toHaveLength(2);
     expect(await s.dbs.TR.user.findUnique({ where: { id: SELLER } })).toMatchObject({
       status: 'RESTRICTED',
       restrictedUntil: null,
     });
+
+    await s.dbs.TR.user.update({ where: { id: SELLER }, data: { status: 'SUSPENDED' } });
+    expect(
+      await s.fraud.restrictByModerator({ market: 'TR', userId: SELLER }, moderator, {}),
+    ).toBeNull();
+    expect(s.dbs.TR.penalty.rows).toHaveLength(2);
   });
 });
 

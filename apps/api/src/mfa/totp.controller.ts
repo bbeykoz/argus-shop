@@ -6,6 +6,7 @@ import { PASSWORD_MAX_LENGTH } from '../auth/password.service.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { TotpService } from './totp.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(20) });
 const disableSchema = z.strictObject({
@@ -14,6 +15,7 @@ const disableSchema = z.strictObject({
 });
 
 @AuthThrottle()
+@AllowSuspended()
 @Controller('v1/me/2fa/totp')
 export class TotpController {
   constructor(private readonly totp: TotpService) {}

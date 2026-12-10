@@ -21,6 +21,7 @@ import { MESSAGE_MAX } from '../messaging/messaging.schemas.js';
 import { AccountTransferService } from './account-transfer.service.js';
 import { DigitalCodesService } from './digital-codes.service.js';
 import { DigitalDeliveryService, PROOF_CONTENT_TYPES } from './digital-delivery.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 /**
  * Satır başına bir kod veya CSV. JSON gövde sınırı (100 KB) içinde kalsın diye metin en çok
@@ -107,6 +108,7 @@ export class DigitalStockController {
  * Dijital siparişin teslimi: alıcının kodları (6b, her gösterim kaydedilir), elle teslimde
  * satıcının notu ve ekran görüntüleri (6c).
  */
+@AllowSuspended()
 @Controller('v1/orders/:id')
 export class DigitalOrdersController {
   constructor(

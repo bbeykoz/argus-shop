@@ -45,8 +45,27 @@ export interface WithdrawalNotificationData {
   readonly amount: { readonly amountMinor: number; readonly currency: Currency };
 }
 
+/** Yaptırım ve itiraz bildirimleri (Faz 7e, DSA md. 17): kodlar ICU `select` ile çevrilir. */
+export interface PenaltyNotificationData {
+  readonly penaltyId: string;
+  readonly level: string;
+  readonly reason: string;
+  /** Süreli yaptırımın gün sayısı; uyarı ve kalıcı kapatmada 0. */
+  readonly days?: number;
+  readonly appealDays?: number;
+  /** MODERATOR veya AUTOMATED (DSA md. 17/3-c: otomatik karar bildirilir). */
+  readonly source?: string;
+  /** İtiraz sonucu: UPHELD veya REVOKED. */
+  readonly outcome?: string;
+}
+
 export type NotificationData =
-  ConversationData | DigestData | SecurityData | OrderNotificationData | WithdrawalNotificationData;
+  | ConversationData
+  | DigestData
+  | SecurityData
+  | OrderNotificationData
+  | WithdrawalNotificationData
+  | PenaltyNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -72,6 +91,8 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   passwordChanged: 'accountSecurity',
   withdrawalPaid: 'accountWallet',
   withdrawalRejected: 'accountWallet',
+  penaltyApplied: 'accountPenalties',
+  appealDecided: 'accountPenalties',
 };
 
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
@@ -120,6 +141,16 @@ export function valuesOf(
       ...(typeof d.hours === 'number' ? { hours: d.hours } : {}),
       ...(typeof d.quantity === 'number' ? { quantity: d.quantity } : {}),
       ...money,
+    };
+  }
+  if (categoryOf(type) === 'account') {
+    return {
+      level: text(d.level),
+      reason: text(d.reason),
+      source: text(d.source),
+      outcome: text(d.outcome),
+      days: typeof d.days === 'number' ? d.days : 0,
+      appealDays: typeof d.appealDays === 'number' ? d.appealDays : 0,
     };
   }
   if (type === 'priceDrop' || type === 'savedSearch') return { count: Number(d.count ?? 0) };
@@ -220,6 +251,8 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   approveDeadlineSoon: 'approveDeadlineSoon',
   withdrawalPaid: 'withdrawalPaid',
   withdrawalRejected: 'withdrawalRejected',
+  penaltyApplied: 'penaltyApplied',
+  appealDecided: 'appealDecided',
 };
 
 /** Bildirim e-postası; e-postası olmayan tür (güvenlik: akış kendisi gönderir) null döner. */

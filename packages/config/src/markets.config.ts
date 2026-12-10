@@ -150,6 +150,12 @@ export const MARKETS_CONFIG = {
           defaults: ['inApp', 'email', 'push'],
           locked: ['inApp', 'email'],
         },
+        // Yaptırım ve itiraz kararları (Faz 7e): DSA gerekçe bildirimi kapatılamaz.
+        account: {
+          available: ['inApp', 'email'],
+          defaults: ['inApp', 'email'],
+          locked: ['inApp', 'email'],
+        },
       },
       messageEmailDelayMinutes: 15,
       smsDailyLimit: 5,
@@ -214,6 +220,16 @@ export const MARKETS_CONFIG = {
         LISTING_VELOCITY: 20,
         OFF_PLATFORM: 15,
       },
+    },
+    penalties: {
+      // Proje sahibinin kararları (10.12.2026): görevli seviyeyi seçer, sistem geçmişe göre
+      // önerir; ağır ihlalde basamak atlanır. İtiraz DSA gereği altı ay açık.
+      defaultDays: { RESTRICTION: 7, SUSPENSION: 30 },
+      maxDays: 365,
+      historyDays: 365,
+      severeReasons: ['FRAUD', 'ILLEGAL_CONTENT', 'FAKE_ACCOUNT'],
+      appealDays: 180,
+      dsaNotices: { verifyHours: 24, perEmailPerDay: 5 },
     },
   },
   BG: {
@@ -359,6 +375,12 @@ export const MARKETS_CONFIG = {
           defaults: ['inApp', 'email', 'push'],
           locked: ['inApp', 'email'],
         },
+        // Yaptırım ve itiraz kararları (Faz 7e): DSA gerekçe bildirimi kapatılamaz.
+        account: {
+          available: ['inApp', 'email'],
+          defaults: ['inApp', 'email'],
+          locked: ['inApp', 'email'],
+        },
       },
       messageEmailDelayMinutes: 15,
       smsDailyLimit: 5,
@@ -423,6 +445,16 @@ export const MARKETS_CONFIG = {
         LISTING_VELOCITY: 20,
         OFF_PLATFORM: 15,
       },
+    },
+    penalties: {
+      // Proje sahibinin kararları (10.12.2026): görevli seviyeyi seçer, sistem geçmişe göre
+      // önerir; ağır ihlalde basamak atlanır. İtiraz DSA gereği altı ay açık.
+      defaultDays: { RESTRICTION: 7, SUSPENSION: 30 },
+      maxDays: 365,
+      historyDays: 365,
+      severeReasons: ['FRAUD', 'ILLEGAL_CONTENT', 'FAKE_ACCOUNT'],
+      appealDays: 180,
+      dsaNotices: { verifyHours: 24, perEmailPerDay: 5 },
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

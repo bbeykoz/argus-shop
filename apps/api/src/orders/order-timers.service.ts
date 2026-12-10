@@ -6,6 +6,7 @@ import { DisputeDecisionsService } from '../disputes/dispute-decisions.service.j
 import { DisputesService } from '../disputes/disputes.service.js';
 import type { Order, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { StandingService } from '../penalties/standing.service.js';
 import { ShippingService } from '../shipping/shipping.service.js';
 import type { OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
@@ -62,6 +63,8 @@ export interface SweepResult {
   readonly approveReminders: number;
   readonly polled: number;
   readonly idempotencyKeysDeleted: number;
+  /** Süresi dolan kısıtlama ve askıya almalar kalktı (Faz 7e, ADR-0048). */
+  readonly standingsLifted: number;
 }
 
 /**
@@ -81,6 +84,7 @@ export class OrderTimersService {
     private readonly notifier: OrderNotifier,
     private readonly disputes: DisputesService,
     private readonly decisions: DisputeDecisionsService,
+    private readonly standing: StandingService,
   ) {}
 
   async sweep(market: Market, now = new Date()): Promise<SweepResult> {
@@ -129,6 +133,7 @@ export class OrderTimersService {
     const { count: idempotencyKeysDeleted } = await this.databases
       .db(market)
       .idempotencyKey.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - ttl) } } });
+    const standingsLifted = await this.standing.sweep(market, now);
     return {
       paymentExpired,
       digitalDelivered,
@@ -146,6 +151,7 @@ export class OrderTimersService {
       approveReminders,
       polled,
       idempotencyKeysDeleted,
+      standingsLifted,
     };
   }
 

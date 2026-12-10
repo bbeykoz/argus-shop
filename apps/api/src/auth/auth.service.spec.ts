@@ -381,9 +381,10 @@ describe('AuthService.login', () => {
     expect(passwords.verifyDummy).not.toHaveBeenCalled();
   });
 
-  it('askıdaki veya doğrulanmamış hesap 403', async () => {
+  it('giriş yapamayan durum veya doğrulanmamış hesap 403', async () => {
     const { service, dbs } = setup();
-    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { status: 'SUSPENDED' }));
+    // Askıya alınan ve kapatılan hesap sınırlı girer (ADR-0048); bilinmeyen durum girmez.
+    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { status: 'UNKNOWN' as never }));
     expect((await rejection(service.login(input, trCtx, meta))).key).toBe(
       'auth.errors.accountSuspended',
     );
@@ -453,7 +454,7 @@ describe('AuthService iki adımlı giriş', () => {
     );
     mfaChallenges.attempt.mockResolvedValueOnce(challenge);
     dbs.TR.user.findUnique.mockResolvedValueOnce(
-      user('TR', { status: 'SUSPENDED', totpEnabledAt: new Date() }),
+      user('TR', { status: 'DELETED', totpEnabledAt: new Date() }),
     );
     expect((await rejection(service.completeMfa('tr.x', '123456', meta))).key).toBe(
       'auth.errors.mfaExpired',
@@ -566,7 +567,7 @@ describe('AuthService.refresh', () => {
   it('askıya alınmış kullanıcının oturumunu kapatır', async () => {
     const { service, dbs } = setup();
     dbs.TR.refreshToken.findUnique.mockResolvedValueOnce(
-      stored({}, { user: { status: 'SUSPENDED' } }),
+      stored({}, { user: { status: 'DELETED' } }),
     );
     await rejection(service.refresh(tokens.newOpaqueToken('TR').token, meta));
     expect(dbs.TR.session.updateMany).toHaveBeenCalledWith(
@@ -645,7 +646,7 @@ describe('AuthService şifre sıfırlama', () => {
 
   it('askıdaki hesaba bağlantı göndermez', async () => {
     const { service, dbs, mail } = setup();
-    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { status: 'SUSPENDED' }));
+    dbs.TR.user.findUnique.mockResolvedValueOnce(user('TR', { status: 'DELETED' }));
     await service.requestPasswordReset('ali@example.com', trCtx, meta);
     expect(mail.sendInBackground).not.toHaveBeenCalled();
   });
@@ -698,7 +699,7 @@ describe('AuthService şifre sıfırlama', () => {
         purpose: 'PASSWORD_RESET',
         usedAt: null,
         expiresAt: future(),
-        user: user('TR', { status: 'SUSPENDED' }),
+        user: user('TR', { status: 'DELETED' }),
       },
     ],
   ])('geçersiz sıfırlama: %s', async (_name, record) => {

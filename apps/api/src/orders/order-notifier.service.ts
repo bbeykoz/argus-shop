@@ -67,6 +67,8 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   codCancelledBySeller: { type: 'orderCancelled', to: 'counterpart' },
   codCancelledByBuyer: { type: 'orderCancelled', to: 'counterpart' },
   codExpired: { type: 'orderCancelled', to: 'counterpart' },
+  // Taraflardan birinin hesabı askıya alındı (Faz 7e); ikisine de iptal bildirimi.
+  penaltyCancelled: { type: 'orderCancelled', to: ['buyer', 'seller'] },
 };
 
 const noticesOf = (event: OrderEvent): readonly Notice[] => {

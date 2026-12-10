@@ -116,6 +116,7 @@ export const NOTIFICATION_CATEGORIES = [
   'savedSearches',
   'security',
   'orders',
+  'account',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -156,6 +157,8 @@ export const NOTIFICATION_TYPES = {
   approveDeadlineSoon: 'orders',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
+  penaltyApplied: 'account',
+  appealDecided: 'account',
 } as const satisfies Record<string, NotificationCategory>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
@@ -478,6 +481,63 @@ export const fraudSchema = z.object({
 });
 export type FraudConfig = z.infer<typeof fraudSchema>;
 
+/**
+ * Hesap yaptırımları (Faz 7e, ADR-0048): uyarı → kısıtlama → askıya alma → kalıcı kapatma.
+ * Kısıtlı hesap yeni ilan yayınlayamaz ve yeni sohbet açamaz; askıya alınan veya kapatılan hesap
+ * yalnızca siparişlerine, itirazlarına ve cüzdanına girebilir.
+ */
+export const PENALTY_LEVELS = ['WARNING', 'RESTRICTION', 'SUSPENSION', 'BAN'] as const;
+export type PenaltyLevel = (typeof PENALTY_LEVELS)[number];
+
+export const PENALTY_REASONS = [
+  'OFF_PLATFORM',
+  'FRAUD',
+  'PROHIBITED_ITEM',
+  'ILLEGAL_CONTENT',
+  'IP_INFRINGEMENT',
+  'HARASSMENT',
+  'SPAM',
+  'FAKE_ACCOUNT',
+  'SELLER_PERFORMANCE',
+  'OTHER',
+] as const;
+export type PenaltyReason = (typeof PENALTY_REASONS)[number];
+
+/** DSA md. 16 bildirim gerekçeleri (giriş yapmadan yapılan yasa dışı içerik bildirimi). */
+export const DSA_NOTICE_REASONS = [
+  'ILLEGAL_PRODUCT',
+  'SCAM',
+  'IP_INFRINGEMENT',
+  'HATE_SPEECH',
+  'PERSONAL_DATA',
+  'CHILD_SAFETY',
+  'OTHER',
+] as const;
+export type DsaNoticeReason = (typeof DSA_NOTICE_REASONS)[number];
+
+const days = (max: number) => z.number().int().min(1).max(max);
+
+export const penaltiesSchema = z.object({
+  /** Görevlinin süre girmediği kısıtlama ve askıya almanın varsayılan süresi (gün). */
+  defaultDays: z.object({ RESTRICTION: days(365), SUSPENSION: days(365) }),
+  /** Süreli yaptırımın en uzun süresi; daha uzunu kalıcı kapatmadır. */
+  maxDays: days(3650),
+  /** Önerilen seviye için geriye bakılan süre: daha eski yaptırımlar sayılmaz. */
+  historyDays: days(3650),
+  /** Bu gerekçelerde öneri en az askıya almadır (ağır ihlal basamak atlar). */
+  severeReasons: z.array(z.enum(PENALTY_REASONS)),
+  /** İtiraz süresi: DSA md. 20 en az altı ay ister. */
+  appealDays: z.number().int().min(180).max(3650),
+  /** Giriş yapmadan yapılan DSA bildirimi (md. 16). */
+  dsaNotices: z.object({
+    /** E-posta onay bağlantısının ömrü (saat). */
+    verifyHours: z.number().int().min(1).max(168),
+    /** Aynı e-posta adresinden günde en fazla bildirim. */
+    perEmailPerDay: z.number().int().min(1).max(100),
+  }),
+});
+export type PenaltiesConfig = z.infer<typeof penaltiesSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -527,6 +587,7 @@ export const marketConfigSchema = z
     digital: digitalSchema,
     disputes: disputesSchema,
     fraud: fraudSchema,
+    penalties: penaltiesSchema,
   })
   .refine(
     (c) =>

@@ -25,6 +25,7 @@ import { DevPaymentProvider, parseDevSessionRef } from './dev-payment.provider.j
 import { PaymentProviders } from './payment.provider.js';
 import { PaymentWebhooksService } from './payment-webhooks.service.js';
 import { PaymentsService } from './payments.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const notFound = () => new AppException('common.errors.notFound', HttpStatus.NOT_FOUND);
 
@@ -50,6 +51,7 @@ export class PaymentWebhooksController {
 }
 
 /** Satıcının ödeme kuruluşu kaydı (alt üye işyeri). */
+@AllowSuspended()
 @Controller('v1/me/seller-account')
 export class SellerAccountController {
   constructor(private readonly payments: PaymentsService) {}

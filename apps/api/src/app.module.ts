@@ -25,6 +25,10 @@ import { RealtimeModule } from './realtime/realtime.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { RiskReviewModule } from './risk/risk-review.module.js';
+import { AccountStandingGuard } from './penalties/account-standing.guard.js';
+import { PenaltiesModule } from './penalties/penalties.module.js';
+import { StandingModule } from './penalties/standing.module.js';
+import { DsaModule } from './dsa/dsa.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
@@ -115,12 +119,17 @@ export class AppModule implements NestModule {
         DigitalModule,
         ArbitrationModule,
         RiskReviewModule,
+        StandingModule,
+        PenaltiesModule,
+        DsaModule,
       ],
       controllers: [HelloController],
       providers: [
-        // Sıra önemli: rate limit → kimlik doğrulama → KYC seviyesi → personel yetkisi.
+        // Sıra önemli: rate limit → kimlik doğrulama → hesap durumu → KYC seviyesi → personel
+        // yetkisi.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useExisting: JwtAuthGuard },
+        { provide: APP_GUARD, useExisting: AccountStandingGuard },
         { provide: APP_GUARD, useClass: RequireKycGuard },
         { provide: APP_GUARD, useClass: StaffGuard },
         { provide: APP_FILTER, useClass: AppExceptionFilter },

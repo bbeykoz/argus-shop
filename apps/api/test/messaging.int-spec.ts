@@ -239,10 +239,13 @@ describe('dolandırıcılık önleme (ADR-0025)', () => {
     }).expect(201);
     const user = await h.databases.db('TR').user.findUniqueOrThrow({ where: { id: uuid(seller) } });
     expect(user.status).toBe('RESTRICTED');
-    const denied = await call('post', seller, `/v1/conversations/${id}/messages`, {
-      text: 'Selam',
-    }).expect(403);
-    expect(denied.body.code).toBe('messaging.errors.restrictedTemporary');
+    // Kısıtlama yaptırım kaydıdır (ADR-0048): mevcut sohbet sürer, yeni yayın yapılamaz.
+    expect(
+      await h.databases.db('TR').penalty.findFirst({ where: { userId: uuid(seller) } }),
+    ).toMatchObject({ level: 'RESTRICTION', reason: 'OFF_PLATFORM', source: 'AUTOMATED' });
+    await call('post', seller, `/v1/conversations/${id}/messages`, { text: 'Selam' }).expect(201);
+    const denied = await call('post', seller, `/v1/me/listings/${listingId}/publish`).expect(403);
+    expect(denied.body.code).toBe('penalties.errors.restricted');
   });
 });
 
@@ -304,7 +307,9 @@ describe('mesaj şikâyeti moderasyonu (ADR-0029)', () => {
     expect(await db.user.findUnique({ where: { id: uuid(buyer) } })).toMatchObject({
       status: 'RESTRICTED',
     });
-    await call('post', buyer, `/v1/conversations/${id}/messages`, { text: 'Selam?' }).expect(403);
+    await call('post', buyer, `/v1/conversations/${id}/messages`, { text: 'Selam?' }).expect(201);
+    const denied = await call('post', buyer, `/v1/me/listings/${randomUUID()}/publish`).expect(403);
+    expect(denied.body.code).toBe('penalties.errors.restricted');
     await http()
       .post(`/v1/admin/tr/message-reports/${reportId}/resolve`)
       .set(mod)

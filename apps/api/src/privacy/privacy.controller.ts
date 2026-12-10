@@ -6,6 +6,7 @@ import { PASSWORD_MAX_LENGTH } from '../auth/password.service.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { PrivacyService } from './privacy.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const marketingSchema = z.strictObject({ granted: z.boolean() });
 const deletionSchema = z.strictObject({
@@ -13,6 +14,7 @@ const deletionSchema = z.strictObject({
   code: z.string().trim().min(6).max(20).optional(),
 });
 
+@AllowSuspended()
 @Controller('v1/me')
 export class PrivacyController {
   constructor(private readonly privacy: PrivacyService) {}

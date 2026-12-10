@@ -16,6 +16,8 @@ import { ConversationsService } from './conversations.service.js';
 import type { MessagingNotifier } from './messaging-notifier.service.js';
 import { MessagePhotosService, messageUploadPrefix } from './message-photos.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import { StandingService } from '../penalties/standing.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
 const SELLER = id(1);
@@ -68,7 +70,11 @@ async function setup(ocrText: string | null = null) {
     createDownload: vi.fn(async (key: string) => `https://s3.test/${key}?sig`),
   };
   const env = testEnv();
-  const fraud = new MessagingFraudService(databases, new AuditService(new PiiCrypto(env)), env);
+  const audit = new AuditService(new PiiCrypto(env));
+  const standing = new StandingService(databases, audit, {
+    notifySafely: vi.fn(async () => undefined),
+  } as unknown as NotificationsService);
+  const fraud = new MessagingFraudService(databases, audit, standing, env);
   const realtime = { toUser: vi.fn() };
   const blocks = { between: vi.fn(async () => ({ byA: false, byB: false })) };
   const conversations = new ConversationsService(

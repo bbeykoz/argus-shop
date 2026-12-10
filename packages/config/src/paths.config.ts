@@ -45,6 +45,23 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/porachki/[id]',
     en: '/account/orders/[id]',
   },
+  /** Hesap yaptırımları, gerekçeleri ve itiraz (Faz 7e; sayfa 7g'de). */
+  accountPenalties: {
+    tr: '/hesabim/yaptirimlar',
+    bg: '/profil/sanktsii',
+    en: '/account/penalties',
+  },
+  /** Giriş yapmadan yasa dışı içerik bildirimi (DSA md. 16, Faz 7e; sayfa 7g'de). */
+  dsaNotice: {
+    tr: '/yasa-disi-icerik-bildir',
+    bg: '/signal-za-nezakonno-sadarzhanie',
+    en: '/report-illegal-content',
+  },
+  dsaConfirm: {
+    tr: '/yasa-disi-icerik-bildir/onay',
+    bg: '/signal-za-nezakonno-sadarzhanie/potvarzhdenie',
+    en: '/report-illegal-content/confirm',
+  },
   /** Satıcı cüzdanı: bakiye, para çekme ve hareketler (Faz 5g). */
   accountWallet: { tr: '/hesabim/cuzdan', bg: '/profil/portfeyl', en: '/account/wallet' },
   listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },

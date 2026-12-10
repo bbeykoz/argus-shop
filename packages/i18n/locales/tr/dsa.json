@@ -1,0 +1,23 @@
+{
+  "anonymousName": "Bildirim sahibi",
+  "reasons": {
+    "ILLEGAL_PRODUCT": "Yasa dışı veya yasaklı ürün",
+    "SCAM": "Dolandırıcılık",
+    "IP_INFRINGEMENT": "Fikri mülkiyet ihlali (marka, telif)",
+    "HATE_SPEECH": "Nefret söylemi veya şiddete çağrı",
+    "PERSONAL_DATA": "Kişisel verilerin izinsiz paylaşımı",
+    "CHILD_SAFETY": "Çocukların güvenliği",
+    "OTHER": "Diğer yasa dışı içerik"
+  },
+  "decisions": {
+    "CONTENT_REMOVED": "İçerik kaldırıldı",
+    "NO_ACTION": "İşlem yapılmadı"
+  },
+  "errors": {
+    "notFound": "Bildirilen ilan bulunamadı.",
+    "tooMany": "Bu e-posta adresiyle bugün çok fazla bildirim yapıldı. Yarın tekrar deneyin.",
+    "invalidLink": "Onay bağlantısı geçersiz veya süresi dolmuş. Bildirimi yeniden gönderin.",
+    "closed": "Bu bildirim zaten karara bağlandı.",
+    "cannotRemove": "İlan bu durumda kaldırılamaz (rezerve edilmiş veya satılmış)."
+  }
+}

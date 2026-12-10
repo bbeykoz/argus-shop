@@ -103,6 +103,7 @@ function setup(
     audit as never,
     queue as never,
     jobs as never,
+    { recompute: vi.fn(async () => null) } as never,
     env,
   );
   return { service, db, passwords, totp, revocations, mail, audit, queue, jobs };

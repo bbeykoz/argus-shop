@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { ENV, type Env } from '../config/env.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { StandingService } from '../penalties/standing.service.js';
 import { scanMessage } from './fraud-scanner.js';
 
 const HOUR_MS = 3_600_000;
@@ -16,6 +17,7 @@ export interface StrikeResult {
 
 /**
  * İleti dolandırıcılık bulguları ve tekrar eden ihlalde otomatik kısıtlama (Faz 4b, ADR-0025).
+ * Kısıtlama Faz 7e'den beri yaptırım kaydıdır (ADR-0048): kısıtlı hesap yeni sohbet açamaz.
  * Eşikler gönderenin market ayarından okunur (`messaging.fraud`). İhlal kaydı ve kısıtlama
  * gönderenin kendi marketindedir; sohbet başka marketteyse de aynı sayaç işler.
  */
@@ -26,6 +28,7 @@ export class MessagingFraudService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly audit: AuditService,
+    private readonly standing: StandingService,
     @Inject(ENV) env: Env,
   ) {
     this.platformHosts = [...env.MARKET_HOSTS.keys()];
@@ -68,13 +71,25 @@ export class MessagingFraudService {
     if (conversations.size < rules.restrictAfter) return { restrictedUntil: null };
 
     const until = new Date(now.getTime() + rules.restrictHours * HOUR_MS);
-    const restricted = await db.$transaction(async (tx) => {
-      // Yalnızca etkin hesap: personelin süresiz kısıtlaması veya askıya alma ezilmez.
-      const { count } = await tx.user.updateMany({
-        where: { id: auth.userId, status: 'ACTIVE' },
-        data: { status: 'RESTRICTED', restrictedUntil: until },
+    const penalty = await db.$transaction(async (tx) => {
+      // Yalnızca etkin hesap: görevlinin yaptırımı otomatik kısıtlamayla üst üste binmez.
+      const user = await tx.user.findUnique({
+        where: { id: auth.userId },
+        select: { status: true },
       });
-      if (count === 0) return false;
+      if (user?.status !== 'ACTIVE') return null;
+      const created = await this.standing.issue(
+        tx,
+        auth.market,
+        {
+          userId: auth.userId,
+          level: 'RESTRICTION',
+          reason: 'OFF_PLATFORM',
+          source: 'AUTOMATED',
+          endsAt: until,
+        },
+        now,
+      );
       await this.audit.record(tx, auth.market, {
         action: AUDIT_ACTIONS.messagingRestricted,
         actorId: auth.userId,
@@ -83,17 +98,19 @@ export class MessagingFraudService {
           conversations: conversations.size,
           kinds,
           until: until.toISOString(),
+          penaltyId: created.id,
         },
       });
-      return true;
+      return created;
     });
-    return { restrictedUntil: restricted ? until : null };
+    if (penalty) await this.standing.notifyIssued(auth.market, penalty);
+    return { restrictedUntil: penalty ? until : null };
   }
 
   /**
    * Moderatör kararıyla kısıtlama (mesaj şikâyeti, Faz 4f): taraf kendi marketinde market
-   * ayarındaki süre kadar mesaj ve teklif gönderemez. Etkin hesap veya süreli kısıtlama uzatılır;
-   * personelin süresiz kısıtlaması ve askıya alma ezilmez. Kısıtlandıysa bitiş, değilse null.
+   * ayarındaki süre kadar yeni sohbet açamaz (ADR-0048). Askıya alınmış, kapatılmış veya silme
+   * sürecindeki hesaba yaptırım eklenmez. Kısıtlandıysa bitiş, değilse null.
    */
   async restrictByModerator(
     party: { readonly market: Market; readonly userId: string },
@@ -103,41 +120,40 @@ export class MessagingFraudService {
   ): Promise<Date | null> {
     const hours = getMarketConfig(party.market).messaging.fraud.restrictHours;
     const until = new Date(now.getTime() + hours * HOUR_MS);
-    return this.databases.db(party.market).$transaction(async (tx) => {
-      const { count } = await tx.user.updateMany({
-        where: {
-          id: party.userId,
-          OR: [
-            { status: 'ACTIVE' },
-            { status: 'RESTRICTED', restrictedUntil: { not: null, lt: until } },
-          ],
-        },
-        data: { status: 'RESTRICTED', restrictedUntil: until },
+    const penalty = await this.databases.db(party.market).$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: party.userId },
+        select: { status: true },
       });
-      if (count === 0) return null;
+      if (user?.status !== 'ACTIVE' && user?.status !== 'RESTRICTED') return null;
+      const created = await this.standing.issue(
+        tx,
+        party.market,
+        {
+          userId: party.userId,
+          level: 'RESTRICTION',
+          reason: 'OFF_PLATFORM',
+          source: 'MODERATOR',
+          endsAt: until,
+          issuedBy: { market: actor.market, userId: actor.userId },
+        },
+        now,
+      );
       await this.audit.record(tx, party.market, {
         action: AUDIT_ACTIONS.messagingRestricted,
         actorId: actor.userId,
         targetId: party.userId,
-        metadata: { ...metadata, until: until.toISOString(), by: 'moderator' },
+        metadata: {
+          ...metadata,
+          until: until.toISOString(),
+          by: 'moderator',
+          penaltyId: created.id,
+        },
       });
-      return until;
+      return created;
     });
-  }
-
-  /** Süresi dolan otomatik kısıtlamayı kaldırır; kaldırıldıysa true. */
-  async liftExpired(auth: AuthUser, now = new Date()): Promise<boolean> {
-    return this.databases.db(auth.market).$transaction(async (tx) => {
-      const { count } = await tx.user.updateMany({
-        where: { id: auth.userId, status: 'RESTRICTED', restrictedUntil: { lte: now } },
-        data: { status: 'ACTIVE', restrictedUntil: null },
-      });
-      if (count === 0) return false;
-      await this.audit.record(tx, auth.market, {
-        action: AUDIT_ACTIONS.messagingRestrictionLifted,
-        targetId: auth.userId,
-      });
-      return true;
-    });
+    if (!penalty) return null;
+    await this.standing.notifyIssued(party.market, penalty);
+    return until;
   }
 }
