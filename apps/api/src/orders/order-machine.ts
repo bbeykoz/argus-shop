@@ -31,6 +31,10 @@ export const ORDER_EVENTS = [
   'disputeRefunded',
   'disputeWithdrawn',
   'returnExpired',
+  'disputeSettled',
+  'disputeRejected',
+  'recoveryRefunded',
+  'recoverySettled',
   'codCollected',
   'codRefused',
   'codCancelledBySeller',
@@ -63,10 +67,13 @@ interface Rule {
   readonly guard?: (order: Order, now: Date) => GuardError | null;
   /** Durumla birlikte yazılan alanlar (zaman damgaları, süreler). */
   readonly effects?: (order: Order, context: MachineContext) => Prisma.OrderUpdateManyMutationInput;
-  /** Defter kaydı (para hareketi olan geçişler). */
-  readonly ledger?: (order: Order) => readonly LedgerLine[];
-  /** Kuruluşa verilecek komut (ADR-0031): bloke tutarı serbest bırak veya iade et. */
-  readonly command?: 'APPROVE' | 'REFUND';
+  /** Defter kaydı (para hareketi olan geçişler); kısmi iadede hakemin bölüşümüyle. */
+  readonly ledger?: (order: Order, settlement?: SettlementSplit) => readonly LedgerLine[];
+  /**
+   * Kuruluşa verilecek komut (ADR-0031): bloke tutarı serbest bırak, iade et veya kısmi iadede
+   * ikisi birden (`SETTLE`: alıcıya iade payı, satıcıya kalan; ADR-0046).
+   */
+  readonly command?: 'APPROVE' | 'REFUND' | 'SETTLE';
   /**
    * Rezerve ilanın sonu (ADR-0032): `sold` satıldı, `release` yeniden yayına (süresi geçtiyse
    * süresi doldu).
@@ -124,6 +131,58 @@ export const codLines = (o: Order): LedgerLine[] => {
   ];
 };
 
+/** Hakemin kısmi iade kararı (Faz 7c, ADR-0046). */
+export interface Settlement {
+  /** Alıcıya iade edilecek brüt tutar. */
+  readonly refundMinor: bigint;
+  /** Alıcının ödediği iade kargo bedelleri: brüt iadeden düşülür, kargo hesabına gider. */
+  readonly buyerShippingMinor: bigint;
+}
+
+/** Emanetteki tutarın kısmi iadede bölüşümü; toplamı alıcının ödediği tutardır. */
+export interface SettlementSplit {
+  readonly buyer: bigint;
+  readonly shipping: bigint;
+  readonly commission: bigint;
+  readonly seller: bigint;
+}
+
+/**
+ * Kısmi iade bölüşümü (proje sahibinin kararı, 10.12.2026): kalan tutardan önce gidiş kargosu
+ * ödenir; komisyon ve hizmet bedeli kargodan sonra kalan tutara oranla alınır; geri kalanı
+ * satıcının. İade kargo bedelleri alıcının iadesinden düşülür. Geçersiz kararda null (iade sıfır
+ * veya kargo bedelinden az, ya da kalan tutar gidiş kargosunu karşılamıyor).
+ */
+export function splitSettlement(o: Order, s: Settlement): SettlementSplit | null {
+  const total = o.buyerTotalMinor;
+  const goods = total - o.shippingMinor;
+  const base = total - s.refundMinor - o.shippingMinor;
+  if (s.refundMinor <= 0n || s.buyerShippingMinor < 0n || s.refundMinor < s.buyerShippingMinor) {
+    return null;
+  }
+  if (base < 0n || s.refundMinor >= total) return null;
+  const fees = o.sellerCommissionMinor + o.buyerServiceFeeMinor;
+  // Yarım yukarı yuvarlama; hizmet bedeli ve komisyon kargo dışı tutarı aşamaz, satıcı eksiye düşmez.
+  const commission = goods === 0n ? 0n : (2n * fees * base + goods) / (2n * goods);
+  return {
+    buyer: s.refundMinor - s.buyerShippingMinor,
+    shipping: o.shippingMinor + s.buyerShippingMinor,
+    commission,
+    seller: base - commission,
+  };
+}
+
+const settlementLines = (o: Order, split?: SettlementSplit): LedgerLine[] => {
+  if (!split) throw new RangeError(`Kısmi iade bölüşümü yok: ${o.id}`);
+  return [
+    { account: account.escrow, amountMinor: -o.buyerTotalMinor },
+    { account: account.refunds, amountMinor: split.buyer },
+    { account: account.shipping, amountMinor: split.shipping },
+    { account: account.commission, amountMinor: split.commission },
+    { account: account.sellerAvailable(o.sellerId), amountMinor: split.seller },
+  ];
+};
+
 const completed = (_o: Order, c: MachineContext) => ({ completedAt: c.now });
 /** Teslimden sonra onay süresi: hesap devri, dijital veya fiziksel (market ayarı). */
 const approveHours = (o: Order, { approveHours: hours }: PaymentsConfig['timers']) =>
@@ -147,6 +206,8 @@ export function payoutHoldUntil(o: Order, { now, digital }: MachineContext): Dat
   return addDays(now, digital.accountPayoutHoldDays);
 }
 const refunded = (_o: Order, c: MachineContext) => ({ cancelledAt: c.now });
+/** Hesap satışında alıcının geri alma bildirimiyle bekletilen, henüz dağıtılmamış kazanç. */
+export const payoutHeld = (o: Order) => o.payoutHeldAt !== null && o.payoutReleasedAt === null;
 /** Hesap devri siparişi; `mediated` verilirse aracılık modu da uymalı. */
 const accountTransfer = (o: Order, mediated: boolean) =>
   o.digitalDelivery === 'ACCOUNT' && o.mediated === mediated;
@@ -399,6 +460,52 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     ledger: releaseLines,
     command: 'APPROVE',
     listing: 'sold',
+  },
+  // --- Hakem kararı (Faz 7c, ADR-0046). Tam iade `disputeRefunded` (STAFF/SYSTEM). ---------
+  // Kısmi iade: emanet hakemin bölüşümüyle dağıtılır; sipariş tamamlanır.
+  disputeSettled: {
+    from: ['DISPUTED'],
+    to: 'COMPLETED',
+    actors: ['STAFF', 'SYSTEM'],
+    fulfillments: DISPUTABLE_FULFILLMENTS,
+    effects: completed,
+    ledger: settlementLines,
+    command: 'SETTLE',
+    listing: 'sold',
+  },
+  // Satıcı lehine: sipariş onaylanmış sayılır.
+  disputeRejected: {
+    from: ['DISPUTED'],
+    to: 'COMPLETED',
+    actors: ['STAFF', 'SYSTEM'],
+    fulfillments: DISPUTABLE_FULFILLMENTS,
+    effects: completed,
+    ledger: releaseLines,
+    command: 'APPROVE',
+    listing: 'sold',
+  },
+  // Hesap geri alındı (kazanç bekletiliyor, ADR-0040): hakem tam veya kısmi iade verir. Satıcı
+  // lehine kararda geçiş yok; bekletme kalkar, kazanç bırakma taramasıyla geçer.
+  recoveryRefunded: {
+    from: ['COMPLETED'],
+    to: 'REFUNDED',
+    actors: ['STAFF', 'SYSTEM'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) => (payoutHeld(o) ? null : 'payment.errors.invalidTransition'),
+    effects: refunded,
+    ledger: refundLines,
+    command: 'REFUND',
+  },
+  recoverySettled: {
+    from: ['COMPLETED'],
+    to: 'COMPLETED',
+    actors: ['STAFF', 'SYSTEM'],
+    fulfillments: ['DIGITAL'],
+    guard: (o) => (payoutHeld(o) ? null : 'payment.errors.invalidTransition'),
+    // Kazanç bu kayıtla dağıtıldı: bırakma taraması bir daha dağıtmaz.
+    effects: (_o, { now }) => ({ payoutReleasedAt: now }),
+    ledger: settlementLines,
+    command: 'SETTLE',
   },
   // Satıcı iade istedi, alıcı süresinde kargoya vermedi: satıcı lehine kapanır (proje sahibinin
   // kararı, 10.12.2026, ADR-0045). Ürün alıcıda kalır; satıcının kusuru değildir.

@@ -46,6 +46,14 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   disputeEscalated: { type: 'disputeEscalated', to: ['buyer'] },
   disputeRefunded: { type: 'disputeRefunded', to: 'counterpart' },
   disputeWithdrawn: { type: 'orderCompleted', to: ['seller'] },
+  // Hakem kararı uygulandı (Faz 7c, ADR-0046); tam iade `disputeRefunded`.
+  disputeSettled: { type: 'disputeSettled', to: ['buyer', 'seller'] },
+  disputeRejected: [
+    { type: 'disputeRejected', to: ['buyer'] },
+    { type: 'orderCompleted', to: ['seller'] },
+  ],
+  recoveryRefunded: { type: 'disputeRefunded', to: ['buyer', 'seller'] },
+  recoverySettled: { type: 'disputeSettled', to: ['buyer', 'seller'] },
   returnExpired: [
     { type: 'disputeReturnExpired', to: ['buyer'] },
     { type: 'orderCompleted', to: ['seller'] },
@@ -134,6 +142,18 @@ export class OrderNotifier {
   /** İade satıcıya teslim edildi: kontrol süresi başladı. */
   returnDelivered(market: Market, order: Order, hours: number) {
     return this.send(market, order, 'seller', 'disputeReturnDelivered', hours);
+  }
+
+  /** Hakem karar verdi: iki tarafa (gerekçe sipariş sayfasında, itiraz süresi). */
+  async disputeDecided(market: Market, order: Order, hours: number) {
+    for (const party of ['buyer', 'seller'] as const) {
+      await this.send(market, order, party, 'disputeDecided', hours);
+    }
+  }
+
+  /** Karşı taraf hakem kararına itiraz etti. */
+  disputeAppealed(market: Market, order: Order, party: Party) {
+    return this.send(market, order, party, 'disputeAppealed');
   }
 
   /** Hesap satışında alıcı hesabın geri alındığını bildirdi: kazanç bekletiliyor. */

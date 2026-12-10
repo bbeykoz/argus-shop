@@ -8,7 +8,14 @@ import type { Order, OrderActor, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
 import { PaymentCommandsQueue } from '../payments/payment-commands.queue.js';
-import { ORDER_RULES, payoutHoldUntil, releaseLines, type OrderEvent } from './order-machine.js';
+import {
+  ORDER_RULES,
+  payoutHoldUntil,
+  releaseLines,
+  splitSettlement,
+  type OrderEvent,
+  type Settlement,
+} from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
 
 export interface TransitionContext {
@@ -26,6 +33,8 @@ export interface TransitionContext {
    * alınır. Tekrar gelen olayda çağrılmaz.
    */
   readonly within?: (tx: Tx, order: Order) => Promise<void>;
+  /** Kısmi iade kararı (`SETTLE` komutlu geçişlerde zorunlu; ADR-0046). */
+  readonly settlement?: Settlement;
 }
 
 export interface TransitionResult {
@@ -106,7 +115,14 @@ export class OrderTransitions {
       });
       if (count === 0) throw new AppException('payment.errors.conflict', HttpStatus.CONFLICT);
 
-      const lines = hold ? undefined : rule.ledger?.(order);
+      const split =
+        rule.command === 'SETTLE' && context.settlement
+          ? splitSettlement(order, context.settlement)
+          : undefined;
+      if (rule.command === 'SETTLE' && !split) {
+        throw new AppException('dispute.errors.invalidSettlement', HttpStatus.UNPROCESSABLE_ENTITY);
+      }
+      const lines = hold ? undefined : rule.ledger?.(order, split ?? undefined);
       if (lines) {
         await ledger.post(tx, {
           kind: `order.${event}`,
@@ -116,7 +132,16 @@ export class OrderTransitions {
           lines,
         });
       }
-      if (rule.command && !hold) {
+      if (rule.command === 'SETTLE' && split) {
+        for (const [type, amount] of [
+          ['REFUND', split.buyer],
+          ['APPROVE', split.seller],
+        ] as const) {
+          if (amount <= 0n) continue;
+          const command = await this.command(tx, order, type, amount);
+          if (command) created.push(command);
+        }
+      } else if (rule.command && rule.command !== 'SETTLE' && !hold) {
         const command = await this.command(tx, order, rule.command);
         if (command) created.push(command);
       }
@@ -208,8 +233,16 @@ export class OrderTransitions {
     return released;
   }
 
-  /** Kuruluşa komut (onay veya iade); başarılı ödemesi olmayan sipariş (kapıda ödeme) üretmez. */
-  private async command(tx: Tx, order: Order, type: 'APPROVE' | 'REFUND'): Promise<string | null> {
+  /**
+   * Kuruluşa komut (onay veya iade); başarılı ödemesi olmayan sipariş (kapıda ödeme) üretmez.
+   * Tutar verilmezse onayda satıcının kazancı, iadede ödenen tutarın tamamı.
+   */
+  private async command(
+    tx: Tx,
+    order: Order,
+    type: 'APPROVE' | 'REFUND',
+    amount?: bigint,
+  ): Promise<string | null> {
     const payment = await tx.payment.findFirst({
       where: { orderId: order.id, status: 'SUCCEEDED', late: false },
     });
@@ -219,7 +252,7 @@ export class OrderTransitions {
         orderId: order.id,
         paymentId: payment.id,
         type,
-        amountMinor: type === 'REFUND' ? order.buyerTotalMinor : order.sellerNetMinor,
+        amountMinor: amount ?? (type === 'REFUND' ? order.buyerTotalMinor : order.sellerNetMinor),
         currency: order.currency,
       },
     });

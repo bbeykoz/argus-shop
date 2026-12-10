@@ -41,9 +41,15 @@ export const returnShipmentSchema = z.strictObject({ carrier: z.enum(CARRIERS) }
 /** Satıcı iadeyi beklenen durumda almadı: açıklama ve en az bir kanıt (hakeme geçer). */
 export const rejectReturnSchema = contestDisputeSchema;
 
+/** Taraf hakem kararına itiraz eder (bir kez). */
+export const appealDisputeSchema = z.strictObject({
+  statement: z.string().trim().min(10).max(2000),
+});
+
 export type EvidenceUploadInput = z.output<typeof evidenceUploadSchema>;
 export type OpenDisputeInput = z.output<typeof openDisputeSchema>;
 export type AcceptDisputeInput = z.output<typeof acceptDisputeSchema>;
 export type ContestDisputeInput = z.output<typeof contestDisputeSchema>;
 export type ReturnShipmentInput = z.output<typeof returnShipmentSchema>;
 export type RejectReturnInput = z.output<typeof rejectReturnSchema>;
+export type AppealDisputeInput = z.output<typeof appealDisputeSchema>;

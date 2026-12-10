@@ -96,6 +96,22 @@
       "title": "İade süresi doldu",
       "body": "\"{listingTitle}\" siparişinin iadesi süresinde kargoya verilmediği için talep kapandı ve ödeme satıcıya aktarıldı."
     },
+    "disputeDecided": {
+      "title": "Hakem karar verdi",
+      "body": "\"{listingTitle}\" siparişindeki uyuşmazlıkta hakem karar verdi. Kararı ve gerekçesini sipariş sayfasında görün; katılmıyorsanız {hours} saat içinde bir kez itiraz edebilirsiniz."
+    },
+    "disputeAppealed": {
+      "title": "Karara itiraz edildi",
+      "body": "\"{listingTitle}\" siparişindeki hakem kararına karşı taraf itiraz etti. İtirazı başka bir hakem inceleyecek; karar uygulanmadı."
+    },
+    "disputeSettled": {
+      "title": "Uyuşmazlık kısmi iadeyle sonuçlandı",
+      "body": "\"{listingTitle}\" siparişindeki uyuşmazlık hakem kararıyla kısmi iadeyle kapandı. Tutarların dökümü sipariş sayfasında."
+    },
+    "disputeRejected": {
+      "title": "Talebiniz reddedildi",
+      "body": "\"{listingTitle}\" siparişindeki talebiniz hakem kararıyla reddedildi ve ödeme satıcıya aktarıldı. Gerekçe sipariş sayfasında."
+    },
     "shipDeadlineSoon": {
       "title": "Kargolama süresi doluyor",
       "body": "\"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. Süre dolarsa alıcı siparişi iptal edebilir."

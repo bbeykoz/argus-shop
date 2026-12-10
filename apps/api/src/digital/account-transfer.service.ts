@@ -191,6 +191,47 @@ export class AccountTransferService {
         data: { payoutHeldAt: now },
       });
       if (count === 0) return false;
+      // Bildirim hakem kuyruğuna düşer (Faz 7c, ADR-0046): hakem iade veya bekletmeyi kaldırır.
+      // Önceki (kapanmış) uyuşmazlık varsa yeniden açılır; geçmişi sipariş olaylarında.
+      const arbitration = {
+        status: 'IN_ARBITRATION' as const,
+        escalation: 'ACCOUNT_RECOVERED' as const,
+        escalatedAt: now,
+      };
+      const reset = {
+        outcome: null,
+        resolvedAt: null,
+        refundMinor: null,
+        arbiterId: null,
+        arbiterMarket: null,
+        arbiterClaimedAt: null,
+        decisionOutcome: null,
+        decisionRefundMinor: null,
+        decisionReason: null,
+        decisionSendBack: false,
+        decidedAt: null,
+        decidedById: null,
+        decidedByMarket: null,
+        appealDeadline: null,
+        appealedAt: null,
+        appealedBy: null,
+        appealStatement: null,
+        firstArbiterId: null,
+        firstArbiterMarket: null,
+      };
+      await tx.dispute.upsert({
+        where: { orderId: order.id },
+        create: {
+          orderId: order.id,
+          buyerId: order.buyerId,
+          sellerId: order.sellerId,
+          reason: 'ACCOUNT_RECOVERED',
+          description: '',
+          responseDeadline: now,
+          ...arbitration,
+        },
+        update: { ...arbitration, ...reset, version: { increment: 1 } },
+      });
       await tx.orderEvent.create({
         data: {
           orderId: order.id,

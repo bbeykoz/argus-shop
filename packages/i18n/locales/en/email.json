@@ -182,6 +182,30 @@
     "action": "Open order",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   },
+  "disputeDecided": {
+    "subject": "The arbiter made a decision",
+    "body": "The arbiter decided the dispute on the order for \"{listingTitle}\". See the decision and its reasons on the order page; if you disagree, you can appeal once within {hours} hours.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "disputeAppealed": {
+    "subject": "The decision was appealed",
+    "body": "The other party appealed the arbiter's decision on the order for \"{listingTitle}\". Another arbiter will review the appeal; the decision has not been carried out.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "disputeSettled": {
+    "subject": "Dispute ended with a partial refund",
+    "body": "The dispute on the order for \"{listingTitle}\" closed with a partial refund by the arbiter's decision. The breakdown of amounts is on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "disputeRejected": {
+    "subject": "Your request was rejected",
+    "body": "Your request on the order for \"{listingTitle}\" was rejected by the arbiter and the payment went to the seller. The reasons are on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
   "shipDeadlineSoon": {
     "subject": "Shipping deadline is near",
     "body": "Ship the order for \"{listingTitle}\" within {hours} hours. After the deadline the buyer can cancel it.",

@@ -37,11 +37,78 @@ Varsayılanlar (itiraz gelmedi):
 | ---- | -------------------------------------------------------------------------------------------- | ----- |
 | 7a   | Uyuşmazlık açma: sebep, kanıt (görsel/video doğrulama, meta veri temizliği), satıcı yanıtı   | Tamam |
 | 7b   | İade kargosu: platform kodu, satıcının teslim alıp kontrolü, kargo ücreti                    | Tamam |
-| 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz |       |
+| 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz | Tamam |
 | 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   |       |
 | 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi |       |
 | 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             |       |
 | 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+
+7c kararları (10.12.2026):
+
+- Kargo kayıtlarında 3 gün hareket görmeyen iade hakeme düşer.
+- Tam iadede gidiş kargosu haksız çıkan satıcıdan alınır (7a ve 7b'deki tam iadeler dahil).
+- İade satıcıya ulaşmışsa ürünün alıcıya geri gönderilip gönderilmeyeceğini hakem seçer.
+- Hakem kararına 48 saat içinde bir kez itiraz; itirazı başka hakem inceler. Para hareketi
+  itiraz süresi bitince (veya itiraz kararında hemen) yapılır.
+- Alıcının ödemesi gereken kargo bedeli varsa hakem satıcı lehine değil kısmi iadeyle karar
+  verir; bedel alıcının iadesinden düşülür.
+- Kısmi iadede önce kargo, sonra komisyon ve hizmet bedeli kalan tutara oranla; kalanı satıcıya.
+
+### 7c — yapılanlar (ADR-0046)
+
+- Veri (göç `20261228090000_faz7c_arbitration`):
+  - `StaffRole.ARBITER`, `DisputeStatus.DECIDED`, `ShipmentKind.REDELIVERY`,
+    `DisputeReason.ACCOUNT_RECOVERED`, yeni `DisputeEscalation` (hakeme düşme sebebi).
+  - `Dispute`: hakem (`arbiterId`, `arbiterMarket`, `arbiterClaimedAt`), karar (`decision*`,
+    `decidedAt`, `decidedBy*`, `appealDeadline`), itiraz (`appealedAt`, `appealedBy`,
+    `appealStatement`, `firstArbiter*`), kargo (`returnShippingParty`, `outboundShippingMinor`,
+    `returnMovedAt`). Eski `IN_ARBITRATION` kayıtları `SELLER_CONTESTED` ile dolduruldu.
+  - Market ayarı `disputes`: `returnLostDays` 3, `appealHours` 48.
+- Durum makinesi: `disputeSettled` ve `recoverySettled` (kısmi iade, `SETTLE` komutu),
+  `disputeRejected` (satıcı lehine), `recoveryRefunded` (hesap geri alma, tam iade; satıcı
+  kaynaklı başarısızlık sayılır). `splitSettlement` bölüşümü hesaplar; geçersiz tutar 422.
+- Ödeme: `approveItem` artık tutar alır; kısmi iade aynı ödemede iade ve onay komutunu birlikte
+  açar.
+- Hakem uçları (`/v1/admin/:market/disputes`, `ARBITER`, 2FA): kuyruk (`open`, `mine`,
+  `decided`), ayrıntı (kanıt, ilan ve sipariş sohbeti, kargo hareketleri, sınırlar), üstlen,
+  bırak, karar. İnceleme, üstlenme, bırakma ve karar denetim kaydında.
+- Taraf ucu `POST /v1/orders/:id/dispute/appeal`: kararı gören taraf 48 saat içinde bir kez
+  açıklamayla itiraz eder; karşı tarafa bildirim. Görünüme karar, itiraz, yeniden gönderim ve
+  kargo payları eklendi.
+- Hesap geri alma bildirimi (6d) uyuşmazlık kaydı açar ve doğrudan hakeme düşer.
+- Zamanlayıcı: `returnsLost` (yolda takılan iade hakeme), `decisionsApplied` (süresi dolan
+  karar uygulanır).
+- Yeniden gönderim: hakem seçerse `REDELIVERY` gönderisi açılır; satıcı platform koduyla
+  kargolar, alıcının adresini görmez.
+- Yönetim paneli: "Uyuşmazlıklar" menüsü, kuyruk sekmeleri, ayrıntı sayfası (iki tarafın
+  açıklaması ve kanıtı yan yana, sohbetler, kargo, tutarlar), üstlen/bırak ve karar formu.
+- Bildirimler üç dilde: `disputeDecided`, `disputeAppealed`, `disputeSettled`,
+  `disputeRejected`.
+
+### 7c — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38 görev).
+- Birim testleri: API 797/797 (bölüşüm formülü, kısmi iade defteri, satıcı lehine karar,
+  hesap geri alma bekletmesi), yönetim paneli 30/30 (karar formu ayrıştırma).
+- API entegrasyon testleri 133/133. `disputes.int-spec` 11 test, 3'ü yeni:
+  - Satıcı lehine karar, alıcının itirazı, ilk hakem itirazı üstlenemez, ikinci hakem tam iade
+    verir; para hemen, gidiş kargosu satıcıdan, defter dengede.
+  - İade satıcıdayken kısmi iade ve geri gönderim; satıcı lehine seçilemez (kargo bedeli var).
+    Süre dolunca tarama uygular: alıcıya iade − kargo, komisyon orantılı, yeniden gönderim kodu.
+  - Yolda 3 gün hareketsiz iade hakeme düşer (süre son hareketten sayılır, bir an önce düşmez).
+- `docker compose up --build` sağlıklı; göç uygulandı.
+- E2E (yeniden deneme kapalı) 24/24.
+
+### 7c — teknik borç
+
+- Tam iadede ürün alıcıda kalır; hakem "iade kargosuyla tam iade" seçemez (kısmi iade ve geri
+  gönderim kullanılır).
+- Yeniden gönderim kodu açılamazsa günlüğe yazılır, yeniden denenmez.
+- Kullanılmayan iade kodu kargo firmasında iptal edilmiyor (7b'den).
+- Hesap geri alma kararlarının entegrasyon testi yok (durum makinesi ve birim akışı test edildi).
+- API alan hatası `refundMinor`, panel form alanı `refund`; alan altında değil formun üstünde
+  görünür.
+- Taraf ekranları (karar, itiraz, yeniden gönderim) 7g'de.
 
 7b kararları (10.12.2026):
 
@@ -100,12 +167,10 @@ Varsayılanlar (itiraz gelmedi):
 
 - Kod alınıp kullanılmayan iade gönderisi kargo firmasında iptal edilmiyor; gerçek sağlayıcı
   entegrasyonunda iptal çağrısı gerekli.
-- Yolda kaybolan iade (`RETURN_IN_TRANSIT`, teslim veya geri dönüş bildirimi yok) için süre yok;
-  7c'de hakem kuyruğunda görünmeli.
+- ~~Yolda kaybolan iade için süre yok~~: 7c'de 3 gün sonra hakeme düşüyor.
 - Kargo firması sorgusu sürekli hata verirse süresi dolan iade her taramada yeniden denenir
   (günlüğe yazılır), kapanmaz.
-- Açık soru: tam iadede gidiş kargosu kimseden alınmıyor (alıcı tamamını geri alıyor, kargo
-  hesabına kayıt yok). 7a'dan beri böyle; 7c'de karara bağlanmalı.
+- ~~Tam iadede gidiş kargosu kimseden alınmıyor~~: 7c'de satıcıdan alınıyor.
 
 ### 7a — yapılanlar (ADR-0044)
 
@@ -168,7 +233,7 @@ Varsayılanlar (itiraz gelmedi):
 - Video meta verisi (konum dahil) temizlenmiyor; yalnızca taraflar ve görevliler görür.
 - Uyuşmazlık verisi KVKK veri dışa aktarmasında yok; saklama süresi ve silme politikası
   belirlenmeli.
-- Görevlinin kanıtlara erişimi 7c'de.
+- ~~Görevlinin kanıtlara erişimi~~: 7c hakem panelinde.
 - Tam E2E koşusunda ara sıra ilgisiz bir test düşüyor (her seferinde farklı); kök neden
   incelenmeli.
 

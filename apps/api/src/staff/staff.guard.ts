@@ -11,7 +11,7 @@ import type { RequestWithAuth } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 
-export type StaffRole = 'MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN' | 'SUPPORT';
+export type StaffRole = 'MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN' | 'SUPPORT' | 'ARBITER';
 export const STAFF_ROLE = 'argus:staffRole';
 
 /**

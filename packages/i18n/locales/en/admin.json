@@ -8,6 +8,7 @@
     "reports": "Listing reports",
     "messageReports": "Message reports",
     "mediation": "Mediated transfers",
+    "disputes": "Arbitration",
     "rules": "Rules",
     "logout": "Sign out",
     "skip": "Skip to content",
@@ -422,6 +423,103 @@
       "released": "The order was released.",
       "verified": "Account verified; the details are available to the buyer.",
       "rejected": "Order rejected; the refund has started."
+    }
+  },
+  "disputes": {
+    "title": "Arbitration",
+    "body": "Disputes escalated to arbitration: take one, review both parties' evidence and records, and give a reasoned decision.",
+    "views": {
+      "label": "Queue",
+      "open": "Waiting",
+      "mine": "Taken by me",
+      "decided": "In appeal period"
+    },
+    "empty": {
+      "open": "No disputes are waiting for an arbiter.",
+      "mine": "You have no ongoing disputes.",
+      "decided": "No decisions are in the appeal period."
+    },
+    "escalation": {
+      "SELLER_CONTESTED": "Seller objected",
+      "RETURN_REJECTED": "Return objected",
+      "RETURN_FAILED": "Return not delivered",
+      "RETURN_LOST": "Return stuck in transit",
+      "ACCOUNT_RECOVERED": "Account taken back"
+    },
+    "appealed": "Appeal",
+    "escalatedAt": "Escalated {at}",
+    "appliesAt": "Applies {at}",
+    "back": "Arbitration queue",
+    "system": "System",
+    "auditNotice": "Your review and decision on this dispute are written to the audit log. Parties appear only by their roles.",
+    "status": {
+      "AWAITING_SELLER": "Waiting for seller",
+      "RETURN_PENDING": "Waiting for return",
+      "RETURN_IN_TRANSIT": "Return in transit",
+      "AWAITING_INSPECTION": "Waiting for seller's check",
+      "IN_ARBITRATION": "In arbitration",
+      "DECIDED": "Decided (appeal period)",
+      "RESOLVED": "Closed"
+    },
+    "statements": "Statements",
+    "buyerStatement": "Buyer's statement",
+    "sellerStatement": "Seller's statement",
+    "appealBy": "Appeal ({party})",
+    "previousDecision": "First decision: {outcome}",
+    "outcome": {
+      "FULL_REFUND": "Full refund",
+      "PARTIAL_REFUND": "Partial refund",
+      "SELLER_FAVOR": "In the seller's favour"
+    },
+    "evidence": "Evidence",
+    "noEvidence": "No evidence.",
+    "conversation": "Listing conversation",
+    "noMessages": "No messages between the parties.",
+    "orderChat": "Order chat",
+    "shipments": "Shipment records",
+    "noShipments": "No shipments.",
+    "shipmentKind": {
+      "OUTBOUND": "Outbound",
+      "RETURN": "Return",
+      "REDELIVERY": "Sent back to buyer"
+    },
+    "orderStatus": "Order status",
+    "amounts": {
+      "total": "Paid by buyer",
+      "item": "Item",
+      "shipping": "Shipping",
+      "fees": "Commission + service fee"
+    },
+    "owner": "Taken by",
+    "ownerMe": "You",
+    "ownerOther": "Another arbiter",
+    "ownerNone": "Nobody",
+    "decision": "Decision",
+    "claim": "Take",
+    "claimHint": "The dispute is assigned to you so you can decide it.",
+    "release": "Release",
+    "releaseHint": "The dispute goes back to the queue for another arbiter.",
+    "limits": {
+      "maxRefund": "At most {amount} can be refunded.",
+      "returnShipping": "Return shipping is {amount}: in a partial refund it is deducted from the buyer's refund.",
+      "sendBack": "Sending the item back to the buyer costs {amount}; it is deducted from the buyer's refund."
+    },
+    "invalid": "Check the decision: fix the marked fields.",
+    "done": {
+      "claimed": "The dispute is assigned to you.",
+      "released": "The dispute is back in the queue.",
+      "decided": "The decision is saved and both parties are notified."
+    },
+    "decide": {
+      "outcome": "Outcome",
+      "choose": "Choose",
+      "refund": "Refund to buyer (gross)",
+      "sendBack": "Send the item returned to the seller back to the buyer",
+      "reason": "Reasons",
+      "reasonHint": "Sent to both parties. Write which evidence and records you relied on.",
+      "appealNotice": "The parties can appeal once within 48 hours; money moves when the period ends.",
+      "finalNotice": "This is an appeal decision: it is final and applies immediately.",
+      "submit": "Decide"
     }
   },
   "fees": {

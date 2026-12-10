@@ -182,6 +182,10 @@ export const MARKETS_CONFIG = {
       returnShipDays: 5,
       returnReminderHours: 24,
       inspectHours: 48,
+      // Proje sahibinin kararları (10.12.2026): 3 gün hareketsiz iade hakeme düşer; karara
+      // 48 saat içinde bir kez itiraz.
+      returnLostDays: 3,
+      appealHours: 48,
       evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
     },
   },
@@ -360,6 +364,10 @@ export const MARKETS_CONFIG = {
       returnShipDays: 5,
       returnReminderHours: 24,
       inspectHours: 48,
+      // Proje sahibinin kararları (10.12.2026): 3 gün hareketsiz iade hakeme düşer; karara
+      // 48 saat içinde bir kez itiraz.
+      returnLostDays: 3,
+      appealHours: 48,
       evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
     },
   },

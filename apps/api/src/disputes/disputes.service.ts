@@ -20,11 +20,10 @@ import type {
   ShipmentStatus,
 } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { account, ledger } from '../ledger/ledger.js';
 import { ImageRejected, processMessageImage } from '../listings/image-processor.js';
 import { ORDER_RULES, type OrderEvent } from '../orders/order-machine.js';
 import { OrderNotifier } from '../orders/order-notifier.service.js';
-import { OrderTransitions, type Tx } from '../orders/order-transitions.service.js';
+import { OrderTransitions } from '../orders/order-transitions.service.js';
 import type { OrderRole } from '../orders/order-view.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { CarrierProviders, type DeliveryAddress } from '../shipping/carrier.provider.js';
@@ -39,8 +38,16 @@ import {
   SNIFF_BYTES,
   videoMatches,
 } from './dispute-evidence.js';
+import {
+  chargeSeller,
+  HANDED_OVER,
+  moveDispute,
+  outboundShipped,
+  parcelCost,
+} from './dispute-money.js';
 import type {
   AcceptDisputeInput,
+  AppealDisputeInput,
   ContestDisputeInput,
   EvidenceUploadInput,
   OpenDisputeInput,
@@ -58,9 +65,18 @@ const WITHDRAWABLE: readonly DisputeStatus[] = [
   'IN_ARBITRATION',
 ];
 
-/** İade gönderisi kargo firmasınca teslim alındı (yolda, teslim edildi veya geri döndü). */
-const HANDED_OVER: readonly ShipmentStatus[] = ['ACCEPTED', 'IN_TRANSIT', 'DELIVERED', 'RETURNED'];
 const HOUR = 3_600_000;
+
+const shipmentView = (shipment: Shipment | null) =>
+  shipment
+    ? {
+        carrier: shipment.carrier,
+        status: shipment.status,
+        shipmentCode: shipment.shipmentCode,
+        trackingNumber: shipment.trackingNumber,
+        labelUrl: shipment.labelUrl,
+      }
+    : null;
 
 const fail = (key: MessageKey, status = HttpStatus.CONFLICT) => new AppException(key, status);
 const invalid = (field: string, code = 'invalid_value') =>
@@ -69,7 +85,6 @@ const invalid = (field: string, code = 'invalid_value') =>
   });
 const notAllowed = () => fail('payment.errors.invalidTransition');
 const notFound = () => fail('dispute.errors.notFound', HttpStatus.NOT_FOUND);
-const conflict = () => fail('payment.errors.conflict');
 
 interface StoredEvidence {
   readonly kind: EvidenceKind;
@@ -87,6 +102,8 @@ export interface DisputeSweepResult {
   readonly returnsExpired: number;
   /** Satıcı teslim edilen iadeyi süresinde kontrol etmedi: tam iade. */
   readonly inspectionsExpired: number;
+  /** İade kargosu yolda takıldı: hakeme düştü (Faz 7c). */
+  readonly returnsLost: number;
   readonly returnReminders: number;
 }
 
@@ -230,7 +247,7 @@ export class DisputesService {
     const address = await this.orders.resolveAddress(market, input.returnAddress);
     const days = getMarketConfig(market).disputes.returnShipDays;
     await this.databases.db(market).$transaction(async (tx) => {
-      await this.move(tx, dispute, 'AWAITING_SELLER', {
+      await moveDispute(tx, dispute, 'AWAITING_SELLER', {
         status: 'RETURN_PENDING',
         respondedAt: now,
         returnAddressEnc: this.pii.encrypt(market, JSON.stringify(address)),
@@ -275,8 +292,9 @@ export class DisputesService {
         meta,
         now,
         within: async (tx) => {
-          await this.move(tx, dispute, 'AWAITING_SELLER', {
+          await moveDispute(tx, dispute, 'AWAITING_SELLER', {
             status: 'IN_ARBITRATION',
+            escalation: 'SELLER_CONTESTED',
             sellerStatement: input.statement,
             respondedAt: now,
             escalatedAt: now,
@@ -302,7 +320,7 @@ export class DisputesService {
       meta,
       now,
       within: async (tx) => {
-        await this.move(tx, dispute, dispute.status, {
+        await moveDispute(tx, dispute, dispute.status, {
           status: 'RESOLVED',
           outcome: 'WITHDRAWN',
           resolvedAt: now,
@@ -396,9 +414,18 @@ export class DisputesService {
     const now = new Date();
     if (HANDED_OVER.includes(status) && dispute.status === 'RETURN_PENDING') {
       await db.$transaction((tx) =>
-        this.move(tx, dispute!, 'RETURN_PENDING', { status: 'RETURN_IN_TRANSIT' }),
+        moveDispute(tx, dispute!, 'RETURN_PENDING', {
+          status: 'RETURN_IN_TRANSIT',
+          returnMovedAt: now,
+        }),
       );
       dispute = (await this.find(market, shipment.orderId))!;
+    } else if (dispute.status === 'RETURN_IN_TRANSIT') {
+      // Her hareket yolda takılma süresini yeniden başlatır (ADR-0046).
+      await db.dispute.updateMany({
+        where: { id: dispute.id, status: 'RETURN_IN_TRANSIT' },
+        data: { returnMovedAt: now },
+      });
     }
     if (status === 'DELIVERED' && dispute.status === 'RETURN_IN_TRANSIT') {
       const hours = getMarketConfig(market).disputes.inspectHours;
@@ -406,7 +433,7 @@ export class DisputesService {
       const start = at > now ? at : now;
       const current = dispute;
       await db.$transaction((tx) =>
-        this.move(tx, current, 'RETURN_IN_TRANSIT', {
+        moveDispute(tx, current, 'RETURN_IN_TRANSIT', {
           status: 'AWAITING_INSPECTION',
           returnDeliveredAt: at,
           inspectDeadline: new Date(start.getTime() + hours * HOUR),
@@ -421,8 +448,9 @@ export class DisputesService {
         actor: 'SYSTEM',
         metadata: { dispute: current.id, returnShipment: 'RETURNED' },
         within: async (tx) => {
-          await this.move(tx, current, 'RETURN_IN_TRANSIT', {
+          await moveDispute(tx, current, 'RETURN_IN_TRANSIT', {
             status: 'IN_ARBITRATION',
+            escalation: 'RETURN_FAILED',
             escalatedAt: now,
           });
         },
@@ -467,8 +495,9 @@ export class DisputesService {
         now,
         metadata: { dispute: dispute.id, returnRejected: true },
         within: async (tx) => {
-          await this.move(tx, dispute, 'AWAITING_INSPECTION', {
+          await moveDispute(tx, dispute, 'AWAITING_INSPECTION', {
             status: 'IN_ARBITRATION',
+            escalation: 'RETURN_REJECTED',
             sellerStatement: input.statement,
             escalatedAt: now,
             evidence: { create: this.evidenceRows(evidence, 'SELLER', auth.userId) },
@@ -476,6 +505,59 @@ export class DisputesService {
         },
       }),
     );
+    return this.view(auth, publicId, now);
+  }
+
+  /**
+   * Taraf hakem kararına itiraz eder (bir kez, süresinde; ADR-0046). Karar uygulanmaz, uyuşmazlık
+   * kuyruğa döner; itirazı ilk kararı veren hakem inceleyemez.
+   */
+  async appeal(
+    auth: AuthUser,
+    publicId: string,
+    input: AppealDisputeInput,
+    meta: RequestMeta,
+    now = new Date(),
+  ) {
+    const market = auth.market;
+    const { order, role } = await this.orders.locate(auth, publicId);
+    const dispute = await this.find(market, order.id);
+    if (!dispute) throw notFound();
+    if (
+      dispute.status !== 'DECIDED' ||
+      dispute.appealedAt ||
+      !dispute.appealDeadline ||
+      dispute.appealDeadline <= now
+    ) {
+      throw fail('dispute.errors.appealClosed');
+    }
+    await this.databases.db(market).$transaction(async (tx) => {
+      await moveDispute(tx, dispute, 'DECIDED', {
+        status: 'IN_ARBITRATION',
+        appealedAt: now,
+        appealedBy: role === 'buyer' ? 'BUYER' : 'SELLER',
+        appealStatement: input.statement,
+        firstArbiterId: dispute.decidedById,
+        firstArbiterMarket: dispute.decidedByMarket,
+        arbiterId: null,
+        arbiterMarket: null,
+        arbiterClaimedAt: null,
+        escalatedAt: now,
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId: order.id,
+          event: 'disputeAppealed',
+          from: order.status,
+          to: order.status,
+          actor: role === 'buyer' ? 'BUYER' : 'SELLER',
+          actorId: auth.userId,
+          ip: meta.ip ?? null,
+          userAgent: meta.userAgent ?? null,
+        },
+      });
+    });
+    await this.notifier.disputeAppealed(market, order, role === 'buyer' ? 'seller' : 'buyer');
     return this.view(auth, publicId, now);
   }
 
@@ -537,6 +619,29 @@ export class DisputesService {
         return true;
       },
     );
+    const lostDays = getMarketConfig(market).disputes.returnLostDays;
+    const returnsLost = await each(
+      {
+        status: 'RETURN_IN_TRANSIT',
+        returnMovedAt: { lte: new Date(now.getTime() - lostDays * 24 * HOUR) },
+      },
+      { returnMovedAt: 'asc' },
+      async (order, dispute) => {
+        await this.transitions.apply(market, order.id, 'disputeEscalated', {
+          actor: 'SYSTEM',
+          now,
+          metadata: { dispute: dispute.id, returnLost: true },
+          within: async (tx) => {
+            await moveDispute(tx, dispute, 'RETURN_IN_TRANSIT', {
+              status: 'IN_ARBITRATION',
+              escalation: 'RETURN_LOST',
+              escalatedAt: now,
+            });
+          },
+        });
+        return true;
+      },
+    );
     const hours = getMarketConfig(market).disputes.returnReminderHours;
     const returnReminders = await each(
       {
@@ -560,7 +665,7 @@ export class DisputesService {
         return true;
       },
     );
-    return { accepted, returnsExpired, inspectionsExpired, returnReminders };
+    return { accepted, returnsExpired, inspectionsExpired, returnsLost, returnReminders };
   }
 
   /**
@@ -570,11 +675,12 @@ export class DisputesService {
   private async expireReturn(market: Market, order: Order, dispute: Dispute, now: Date) {
     const shipment = await this.returnShipment(market, order.id);
     if (shipment && (await this.handedOver(market, shipment))) {
-      await this.databases
-        .db(market)
-        .$transaction((tx) =>
-          this.move(tx, dispute, 'RETURN_PENDING', { status: 'RETURN_IN_TRANSIT' }),
-        );
+      await this.databases.db(market).$transaction((tx) =>
+        moveDispute(tx, dispute, 'RETURN_PENDING', {
+          status: 'RETURN_IN_TRANSIT',
+          returnMovedAt: now,
+        }),
+      );
       return false;
     }
     await this.transitions.apply(market, order.id, 'returnExpired', {
@@ -582,7 +688,7 @@ export class DisputesService {
       now,
       metadata: { dispute: dispute.id },
       within: async (tx) => {
-        await this.move(tx, dispute, 'RETURN_PENDING', {
+        await moveDispute(tx, dispute, 'RETURN_PENDING', {
           status: 'RESOLVED',
           outcome: 'SELLER_FAVOR',
           resolvedAt: now,
@@ -603,8 +709,10 @@ export class DisputesService {
   }
 
   /**
-   * Tam iade. İade kargosuyla dönen üründe kargo ücreti (anlaşmalı tarife, paket boyutu) satıcının
-   * bakiyesinden kargo hesabına alınır; bakiye eksiye düşebilir, sonraki satışlardan mahsup edilir.
+   * Tam iade; satıcı haksız çıkmıştır. Gidiş kargosu (kargolu siparişte, gönderi yapıldıysa) ve
+   * iade kargosuyla dönen üründe iade kargosu bedeli (anlaşmalı tarife, paket boyutu) satıcının
+   * bakiyesinden kargo hesabına alınır; bakiye eksiye düşebilir, sonraki satışlardan mahsup
+   * edilir (ADR-0045, ADR-0046).
    */
   private async refund(
     market: Market,
@@ -615,55 +723,30 @@ export class DisputesService {
     chargeReturn = false,
   ) {
     const event: OrderEvent = 'disputeRefunded';
+    const outbound = await outboundShipped(this.databases.db(market), order);
     await this.transitions.apply(market, order.id, event, {
       ...context,
       metadata: { dispute: dispute.id },
       within: async (tx, current) => {
-        const cost = chargeReturn ? this.returnShippingCost(market, current) : null;
-        await this.move(tx, dispute, from, {
+        const returnCost = chargeReturn ? parcelCost(market, current) : null;
+        const outboundCost = outbound && current.shippingMinor > 0n ? current.shippingMinor : null;
+        await moveDispute(tx, dispute, from, {
           status: 'RESOLVED',
           outcome: 'FULL_REFUND',
           refundMinor: current.buyerTotalMinor,
-          returnShippingMinor: cost,
+          returnShippingMinor: returnCost,
+          returnShippingParty: returnCost ? 'SELLER' : null,
+          outboundShippingMinor: outboundCost,
           ...(from === 'AWAITING_SELLER'
             ? { respondedAt: context.actor === 'SELLER' ? context.now : null }
             : {}),
           resolvedAt: context.now,
         });
-        if (cost) {
-          await ledger.post(tx, {
-            kind: 'dispute.returnShipping',
-            idempotencyKey: `dispute:${dispute.id}:returnShipping`,
-            currency: current.currency,
-            orderId: current.id,
-            lines: [
-              { account: account.sellerAvailable(current.sellerId), amountMinor: -cost },
-              { account: account.shipping, amountMinor: cost },
-            ],
-          });
-        }
+        if (returnCost) await chargeSeller(tx, current, dispute, 'returnShipping', returnCost);
+        if (outboundCost)
+          await chargeSeller(tx, current, dispute, 'outboundShipping', outboundCost);
       },
     });
-  }
-
-  private returnShippingCost(market: Market, order: Order): bigint {
-    const size = (order.parcelSize ?? 'M') as ParcelSize;
-    return BigInt(getMarketConfig(market).shipping.parcelPrices[size]);
-  }
-
-  /** Uyuşmazlığın durumunu iyimser kilitle değiştirir; arada değiştiyse çakışma. */
-  private async move(
-    tx: Tx,
-    dispute: Dispute,
-    from: DisputeStatus,
-    data: Prisma.DisputeUpdateInput,
-  ): Promise<void> {
-    const { count } = await tx.dispute.updateMany({
-      where: { id: dispute.id, status: from, version: dispute.version },
-      data: { version: { increment: 1 } },
-    });
-    if (count === 0) throw conflict();
-    await tx.dispute.update({ where: { id: dispute.id }, data });
   }
 
   private async awaitingSeller(auth: AuthUser, publicId: string, now: Date) {
@@ -830,8 +913,21 @@ export class DisputesService {
     role: OrderRole,
     now: Date,
   ) {
-    const shipment = await this.returnShipment(market, order.id);
+    const [shipment, redelivery] = await Promise.all([
+      this.returnShipment(market, order.id),
+      this.databases.db(market).shipment.findUnique({
+        where: { orderId_kind: { orderId: order.id, kind: 'REDELIVERY' } },
+      }),
+    ]);
     const actions: string[] = [];
+    if (
+      dispute.status === 'DECIDED' &&
+      !dispute.appealedAt &&
+      dispute.appealDeadline &&
+      dispute.appealDeadline > now
+    ) {
+      actions.push('appeal');
+    }
     if (role === 'seller') {
       if (dispute.status === 'AWAITING_SELLER' && dispute.responseDeadline > now) {
         actions.push('accept', 'contest');
@@ -870,18 +966,38 @@ export class DisputesService {
       returnAddress:
         role === 'seller' && dispute.returnAddressEnc ? this.returnAddress(market, dispute) : null,
       returnDeadline: dispute.returnDeadline?.toISOString() ?? null,
-      returnShipment: shipment
+      returnShipment: shipmentView(shipment),
+      // Hakem kararıyla ürün alıcıya geri gönderilir: satıcı bu kodla kargolar (ADR-0046).
+      redelivery: shipmentView(redelivery),
+      escalation: dispute.escalation,
+      decision:
+        dispute.decisionOutcome && dispute.decidedAt
+          ? {
+              outcome: dispute.decisionOutcome,
+              refund: money(dispute.decisionRefundMinor),
+              reason: dispute.decisionReason,
+              sendBack: dispute.decisionSendBack,
+              decidedAt: dispute.decidedAt.toISOString(),
+              appealDeadline: dispute.appealDeadline?.toISOString() ?? null,
+              final: dispute.appealedAt !== null || dispute.status === 'RESOLVED',
+            }
+          : null,
+      appeal: dispute.appealedAt
         ? {
-            carrier: shipment.carrier,
-            status: shipment.status,
-            shipmentCode: shipment.shipmentCode,
-            trackingNumber: shipment.trackingNumber,
-            labelUrl: shipment.labelUrl,
+            by: dispute.appealedBy,
+            statement: dispute.appealStatement,
+            at: dispute.appealedAt.toISOString(),
           }
         : null,
       returnDeliveredAt: dispute.returnDeliveredAt?.toISOString() ?? null,
       inspectDeadline: dispute.inspectDeadline?.toISOString() ?? null,
-      returnShipping: role === 'seller' ? money(dispute.returnShippingMinor) : null,
+      // Satıcıdan alınan kargo bedelleri yalnızca satıcıya; alıcının iadesinden düşülen iade kargosu
+      // iki tarafa.
+      returnShipping:
+        dispute.returnShippingParty === 'BUYER' || role === 'seller'
+          ? money(dispute.returnShippingMinor)
+          : null,
+      outboundShipping: role === 'seller' ? money(dispute.outboundShippingMinor) : null,
       createdAt: dispute.createdAt.toISOString(),
       respondedAt: dispute.respondedAt?.toISOString() ?? null,
       resolvedAt: dispute.resolvedAt?.toISOString() ?? null,

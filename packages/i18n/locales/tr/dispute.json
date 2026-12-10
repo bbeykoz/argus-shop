@@ -2,7 +2,13 @@
   "errors": {
     "notFound": "Bu sipariş için uyuşmazlık bulunamadı.",
     "evidenceRequired": "Bu sebep için en az bir fotoğraf veya video kanıtı ekleyin.",
-    "evidenceInvalid": "Kanıt dosyası bulunamadı, bozuk veya türü desteklenmiyor. Dosyayı yeniden yükleyin."
+    "evidenceInvalid": "Kanıt dosyası bulunamadı, bozuk veya türü desteklenmiyor. Dosyayı yeniden yükleyin.",
+    "invalidSettlement": "Kısmi iade tutarı geçersiz: sıfırdan büyük, iade kargo bedelinden az olmayan ve gidiş kargosunu karşılayacak tutar kalacak şekilde girin.",
+    "returnCostUncovered": "Bu uyuşmazlıkta alıcının ödemesi gereken iade kargo bedeli var. Satıcı lehine karar yerine en az bu bedel kadar kısmi iade seçin.",
+    "notClaimed": "Bu uyuşmazlığı önce üstlenmelisiniz.",
+    "alreadyClaimed": "Bu uyuşmazlığı başka bir hakem üstlendi.",
+    "sameArbiter": "İtirazı ilk kararı veren hakem inceleyemez.",
+    "appealClosed": "Bu karara itiraz süresi doldu veya itiraz daha önce yapıldı."
   },
   "reasons": {
     "NOT_ARRIVED": "Ürün gelmedi",
@@ -10,6 +16,7 @@
     "DAMAGED": "Hasarlı veya arızalı",
     "COUNTERFEIT": "Sahte ürün",
     "MISSING_PARTS": "Eksik ürün veya parça",
-    "NOT_WORKING": "Kod veya hesap çalışmıyor"
+    "NOT_WORKING": "Kod veya hesap çalışmıyor",
+    "ACCOUNT_RECOVERED": "Hesap geri alındı"
   }
 }

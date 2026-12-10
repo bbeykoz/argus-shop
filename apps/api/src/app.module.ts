@@ -19,6 +19,7 @@ import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { DigitalModule } from './digital/digital.module.js';
+import { ArbitrationModule } from './disputes/arbitration.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -111,6 +112,7 @@ export class AppModule implements NestModule {
         PaymentsModule,
         OrdersModule,
         DigitalModule,
+        ArbitrationModule,
       ],
       controllers: [HelloController],
       providers: [

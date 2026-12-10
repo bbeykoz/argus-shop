@@ -182,6 +182,30 @@
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
+  "disputeDecided": {
+    "subject": "Hakem karar verdi",
+    "body": "\"{listingTitle}\" siparişindeki uyuşmazlıkta hakem karar verdi. Kararı ve gerekçesini sipariş sayfasında görün; katılmıyorsanız {hours} saat içinde bir kez itiraz edebilirsiniz.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeAppealed": {
+    "subject": "Karara itiraz edildi",
+    "body": "\"{listingTitle}\" siparişindeki hakem kararına karşı taraf itiraz etti. İtirazı başka bir hakem inceleyecek; karar uygulanmadı.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeSettled": {
+    "subject": "Uyuşmazlık kısmi iadeyle sonuçlandı",
+    "body": "\"{listingTitle}\" siparişindeki uyuşmazlık hakem kararıyla kısmi iadeyle kapandı. Tutarların dökümü sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeRejected": {
+    "subject": "Talebiniz reddedildi",
+    "body": "\"{listingTitle}\" siparişindeki talebiniz hakem kararıyla reddedildi ve ödeme satıcıya aktarıldı. Gerekçe sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
   "shipDeadlineSoon": {
     "subject": "Kargolama süresi doluyor",
     "body": "\"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. Süre dolarsa alıcı siparişi iptal edebilir.",

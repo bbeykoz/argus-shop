@@ -39,6 +39,10 @@ export class PaymentCommandsService {
             market,
             providerRef: payment.providerRef,
             itemRef: payment.itemRef ?? payment.providerRef,
+            amount: {
+              amountMinor: Number(command.amountMinor),
+              currency: command.currency as 'TRY',
+            },
             idempotencyKey: command.id,
           })
         : await provider.refund({
