@@ -5,6 +5,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import { DisputesService } from '../disputes/disputes.service.js';
 import type { Order, Shipment, ShipmentStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
@@ -42,6 +43,7 @@ export class ShippingService {
     private readonly orders: OrdersService,
     private readonly transitions: OrderTransitions,
     private readonly pii: PiiCrypto,
+    private readonly disputes: DisputesService,
   ) {}
 
   /** Satıcı kargolar. Aynı istek tekrar gelirse mevcut gönderi döner. */
@@ -69,7 +71,9 @@ export class ShippingService {
       throw conflict('payment.errors.carrierUnavailable');
     }
     const db = this.databases.db(market);
-    const existing = await db.shipment.findUnique({ where: { orderId: order.id } });
+    const existing = await db.shipment.findUnique({
+      where: { orderId_kind: { orderId: order.id, kind: 'OUTBOUND' } },
+    });
     if (existing) {
       if (existing.mode !== input.mode || existing.carrier !== input.carrier) {
         throw conflict('payment.errors.invalidTransition');
@@ -160,6 +164,11 @@ export class ShippingService {
         data: { status: update.status },
       });
     }
+    // İade gönderisi siparişin durumunu değil uyuşmazlığı ilerletir (Faz 7b, ADR-0045).
+    if (shipment.kind === 'RETURN') {
+      await this.disputes.returnTracked(market, shipment, update.status, update.occurredAt);
+      return;
+    }
     const order = await db.order.findUniqueOrThrow({ where: { id: shipment.orderId } });
     const metadata = { carrier: shipment.carrier, trackingNumber: shipment.trackingNumber };
     const cod = order.fulfillment === 'CASH_ON_DELIVERY';
@@ -188,7 +197,6 @@ export class ShippingService {
         await this.transitions.apply(market, order.id, 'codRefused', { actor: 'SYSTEM', metadata });
       }
     }
-    // Kargolu siparişte iade dönüşü (RETURNED) Faz 7 uyuşmazlık akışında; burada yalnızca kayıt.
   }
 
   /**
@@ -255,7 +263,9 @@ export class ShippingService {
     const db = this.databases.db(market);
     const [order, shipment] = await Promise.all([
       db.order.findUniqueOrThrow({ where: { id: orderId } }),
-      db.shipment.findUniqueOrThrow({ where: { orderId } }),
+      db.shipment.findUniqueOrThrow({
+        where: { orderId_kind: { orderId, kind: 'OUTBOUND' } },
+      }),
     ]);
     return {
       order: orderSummary(market, order, 'seller', now),

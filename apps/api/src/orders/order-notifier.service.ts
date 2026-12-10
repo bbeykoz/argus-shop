@@ -46,6 +46,10 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   disputeEscalated: { type: 'disputeEscalated', to: ['buyer'] },
   disputeRefunded: { type: 'disputeRefunded', to: 'counterpart' },
   disputeWithdrawn: { type: 'orderCompleted', to: ['seller'] },
+  returnExpired: [
+    { type: 'disputeReturnExpired', to: ['buyer'] },
+    { type: 'orderCompleted', to: ['seller'] },
+  ],
   cancelledBySeller: { type: 'orderCancelled', to: 'counterpart' },
   cancelledByBuyer: { type: 'orderCancelled', to: 'counterpart' },
   autoRefunded: { type: 'orderCancelled', to: 'counterpart' },
@@ -120,6 +124,16 @@ export class OrderNotifier {
   /** Satıcı uyuşmazlığı kabul etti; ürün iade kargosuyla dönecek (para henüz emanette). */
   disputeAccepted(market: Market, order: Order) {
     return this.send(market, order, 'buyer', 'disputeAccepted');
+  }
+
+  /** İade kargolama süresi dolmak üzere: alıcı ürünü kargoya vermeli. */
+  returnReminder(market: Market, order: Order, hours: number) {
+    return this.send(market, order, 'buyer', 'disputeReturnSoon', hours);
+  }
+
+  /** İade satıcıya teslim edildi: kontrol süresi başladı. */
+  returnDelivered(market: Market, order: Order, hours: number) {
+    return this.send(market, order, 'seller', 'disputeReturnDelivered', hours);
   }
 
   /** Hesap satışında alıcı hesabın geri alındığını bildirdi: kazanç bekletiliyor. */

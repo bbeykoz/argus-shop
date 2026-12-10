@@ -267,7 +267,9 @@ export class OrdersService {
     const db = this.databases.db(auth.market);
     const [events, shipment] = await Promise.all([
       db.orderEvent.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'asc' } }),
-      db.shipment.findUnique({ where: { orderId: order.id } }),
+      db.shipment.findUnique({
+        where: { orderId_kind: { orderId: order.id, kind: 'OUTBOUND' } },
+      }),
     ]);
     const tracking = shipment
       ? await db.shipmentEvent.findMany({

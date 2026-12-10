@@ -1215,10 +1215,10 @@ model Order {
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
-  events   OrderEvent[]
-  shipment Shipment?
-  messages OrderMessage[]
-  dispute  Dispute?
+  events    OrderEvent[]
+  shipments Shipment[]
+  messages  OrderMessage[]
+  dispute   Dispute?
 
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
@@ -1246,8 +1246,12 @@ enum DisputeReason {
 enum DisputeStatus {
   /// Satıcının yanıtı bekleniyor
   AWAITING_SELLER
-  /// Satıcı kabul etti; iade kargosu bekleniyor (Faz 7b)
+  /// Satıcı kabul etti; alıcının iade kargosu bekleniyor (Faz 7b)
   RETURN_PENDING
+  /// İade kargo firmasınca teslim alındı, yolda (Faz 7b)
+  RETURN_IN_TRANSIT
+  /// İade satıcıya teslim edildi; satıcının kontrolü bekleniyor (Faz 7b)
+  AWAITING_INSPECTION
   /// Satıcı itiraz etti; hakem inceliyor (Faz 7c)
   IN_ARBITRATION
   RESOLVED
@@ -1273,34 +1277,46 @@ enum EvidenceKind {
 
 /// Sipariş uyuşmazlığı (Faz 7a, ADR-0044): siparişte en çok bir tane.
 model Dispute {
-  id               String          @id @default(uuid(7)) @db.Uuid
-  orderId          String          @unique @db.Uuid
-  order            Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  buyerId          String          @db.Uuid
-  sellerId         String          @db.Uuid
-  reason           DisputeReason
-  description      String          @db.VarChar(2000)
-  status           DisputeStatus   @default(AWAITING_SELLER)
+  id                  String          @id @default(uuid(7)) @db.Uuid
+  orderId             String          @unique @db.Uuid
+  order               Order           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  buyerId             String          @db.Uuid
+  sellerId            String          @db.Uuid
+  reason              DisputeReason
+  description         String          @db.VarChar(2000)
+  status              DisputeStatus   @default(AWAITING_SELLER)
   /// Satıcının yanıt süresi; dolarsa talep kabul edilmiş sayılır
-  responseDeadline DateTime
+  responseDeadline    DateTime
   /// Satıcının itiraz açıklaması
-  sellerStatement  String?         @db.VarChar(2000)
+  sellerStatement     String?         @db.VarChar(2000)
   /// Satıcının iade adresi (şifreli JSON, teslim adresi biçiminde)
-  returnAddressEnc String?
-  respondedAt      DateTime?
-  escalatedAt      DateTime?
-  resolvedAt       DateTime?
-  outcome          DisputeOutcome?
+  returnAddressEnc    String?
+  respondedAt         DateTime?
+  /// Alıcının iadeyi kargoya vermesi gereken son an (Faz 7b)
+  returnDeadline      DateTime?
+  /// İade kargolama süresi hatırlatması gönderildi (bir kez)
+  returnReminderAt    DateTime?
+  /// İade satıcıya teslim edildi; kontrol süresi başladı
+  returnDeliveredAt   DateTime?
+  /// Satıcının iadeyi kontrol etmesi gereken son an
+  inspectDeadline     DateTime?
+  /// İade kargosu ücreti (alt birim; haksız çıkan öder)
+  returnShippingMinor BigInt?
+  escalatedAt         DateTime?
+  resolvedAt          DateTime?
+  outcome             DisputeOutcome?
   /// Alıcıya iade edilen tutar (alt birim)
-  refundMinor      BigInt?
+  refundMinor         BigInt?
   /// İyimser kilit
-  version          Int             @default(0)
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
+  version             Int             @default(0)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
 
   evidence DisputeEvidence[]
 
   @@index([status, responseDeadline])
+  @@index([status, returnDeadline])
+  @@index([status, inspectDeadline])
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
 }
@@ -1558,10 +1574,17 @@ enum ShipmentStatus {
   RETURNED
 }
 
+/// Gönderi yönü: satıcıdan alıcıya veya uyuşmazlıkta alıcıdan satıcıya iade (Faz 7b).
+enum ShipmentKind {
+  OUTBOUND
+  RETURN
+}
+
 model Shipment {
   id             String         @id @default(uuid(7)) @db.Uuid
-  orderId        String         @unique @db.Uuid
+  orderId        String         @db.Uuid
   order          Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  kind           ShipmentKind   @default(OUTBOUND)
   carrier        String         @db.VarChar(20)
   mode           ShipmentMode
   status         ShipmentStatus @default(CREATED)
@@ -1576,6 +1599,7 @@ model Shipment {
 
   events ShipmentEvent[]
 
+  @@unique([orderId, kind])
   @@unique([carrier, trackingNumber])
   @@index([mode, status, lastPolledAt])
 }

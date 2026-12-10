@@ -36,12 +36,76 @@ Varsayılanlar (itiraz gelmedi):
 | Adım | Kapsam                                                                                       | Durum |
 | ---- | -------------------------------------------------------------------------------------------- | ----- |
 | 7a   | Uyuşmazlık açma: sebep, kanıt (görsel/video doğrulama, meta veri temizliği), satıcı yanıtı   | Tamam |
-| 7b   | İade kargosu: platform kodu, satıcının teslim alıp kontrolü, kargo ücreti                    |       |
+| 7b   | İade kargosu: platform kodu, satıcının teslim alıp kontrolü, kargo ücreti                    | Tamam |
 | 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz |       |
 | 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   |       |
 | 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi |       |
 | 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             |       |
 | 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+
+7b kararları (10.12.2026):
+
+- Alıcı iadeyi 5 gün içinde kargoya vermezse uyuşmazlık satıcı lehine kapanır; süre dolmadan
+  hatırlatma gider.
+- İade satıcıya teslim edildikten sonra satıcı 48 saat içinde kontrol etmezse tam iade.
+- İade yalnızca platform kargo koduyla; alıcı satıcının adresini görmez.
+
+### 7b — yapılanlar (ADR-0045)
+
+- Veri (göç `20261227090000_faz7b_return_shipping`):
+  - `Shipment.kind` (`OUTBOUND`, `RETURN`); siparişte her türden bir gönderi
+    (`@@unique([orderId, kind])`). Gönderi sorguları bileşik anahtara geçti.
+  - `Dispute`: `returnDeadline`, `returnReminderAt`, `returnDeliveredAt`, `inspectDeadline`,
+    `returnShippingMinor`. Yeni durumlar `RETURN_IN_TRANSIT`, `AWAITING_INSPECTION`.
+  - Market ayarı `disputes`: `returnShipDays` 5, `returnReminderHours` 24, `inspectHours` 48.
+- Uç noktalar (`/v1/orders/:id/dispute`):
+  - `POST return`: alıcı iade kargo kodu alır (tekrar güvenli). Gönderi satıcının şifreli
+    adresine açılır; alıcıya yalnızca kod ve takip numarası döner.
+  - `POST return/received`: satıcı onaylar, tam iade.
+  - `POST return/rejected`: satıcı açıklama ve kanıtla itiraz eder, hakeme geçer. Satıcı bu
+    aşamada kanıt yükleyebilir.
+- İade takibi: `ShippingService.applyUpdate` iade gönderisinde uyuşmazlığı ilerletir, siparişe
+  dokunmaz. Teslim alındı: yolda. Teslim edildi: kontrol süresi başlar, satıcıya bildirim.
+  Alıcıya geri döndü: hakem.
+- Yeni sipariş olayı `returnExpired` (sistem): onayla aynı defter kaydı ve komut; ilan satıldı.
+- Zamanlayıcı (sipariş taraması): iade hatırlatması (bir kez), kargolama süresi (önce kargo
+  firmasına sorulur; teslim alınmışsa iade yolda sayılır), kontrol süresi (tam iade).
+  Tarama sonucunda `returnsExpired`, `inspectionsExpired`, `returnReminders`.
+- İade kargosu ücreti: iadeyle biten uyuşmazlıkta satıcı bakiyesinden kargo hesabına
+  (paket boyutu tarifesi, anahtar `dispute:<id>:returnShipping`). Tutar yalnızca satıcıya
+  gösterilir.
+- Görünüm: iade adresi yalnızca satıcıya; iki tarafa iade gönderisi ve süreler; role göre
+  `shipReturn`, `returnReceived`, `returnRejected`.
+- Bildirimler üç dilde: `disputeAccepted` metni güncellendi; yeni `disputeReturnSoon`,
+  `disputeReturnDelivered`, `disputeReturnExpired`.
+
+### 7b — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38 görev).
+- Birim testleri: API 792/792. Yeni: `returnExpired` yalnızca sistem uygular, kazanç satıcıya.
+- API entegrasyon testleri 130/130. `disputes.int-spec` 8 test, 5'i yeni:
+  - Kod alma (satıcı alamaz, markette olmayan firma reddi, tekrar güvenli), alıcı adresi görmez.
+    Kargo teslim alınca yolda, sipariş durumu değişmez. Teslimde kontrol süresi ve tek bildirim
+    (tekrar gelen teslim yeniden başlatmaz). Satıcı onaylar: tam iade, satıcı bakiyesi −ücret,
+    kargo hesabı +ücret, defter dengede, ilan yeniden yayında.
+  - Hatırlatma bir kez. Kod alınmış ama kargoya verilmemiş iade süre sonunda satıcı lehine
+    kapanır; kazanç satıcıya, ilan satıldı; geç gelen kargo hareketi kapanmış uyuşmazlığı açmaz.
+  - Süre dolduğunda kargo teslim almışsa iade yolda sayılır, kapanmaz.
+  - Satıcı kanıtsız itiraz edemez; kanıtla itiraz edince sipariş `DISPUTED`, para emanette.
+  - Kontrol süresi dolunca tam iade ve ücret; iade alıcıya geri dönerse hakem.
+- `docker compose up --build` sağlıklı; göç uygulandı.
+- E2E (yeniden deneme kapalı) 24/24.
+
+### 7b — teknik borç ve açık sorular
+
+- Kod alınıp kullanılmayan iade gönderisi kargo firmasında iptal edilmiyor; gerçek sağlayıcı
+  entegrasyonunda iptal çağrısı gerekli.
+- Yolda kaybolan iade (`RETURN_IN_TRANSIT`, teslim veya geri dönüş bildirimi yok) için süre yok;
+  7c'de hakem kuyruğunda görünmeli.
+- Kargo firması sorgusu sürekli hata verirse süresi dolan iade her taramada yeniden denenir
+  (günlüğe yazılır), kapanmaz.
+- Açık soru: tam iadede gidiş kargosu kimseden alınmıyor (alıcı tamamını geri alıyor, kargo
+  hesabına kayıt yok). 7a'dan beri böyle; 7c'de karara bağlanmalı.
 
 ### 7a — yapılanlar (ADR-0044)
 

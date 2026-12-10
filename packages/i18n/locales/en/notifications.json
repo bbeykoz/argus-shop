@@ -74,7 +74,7 @@
     },
     "disputeAccepted": {
       "title": "The seller accepted your request",
-      "body": "The seller accepted your request on the order for \"{listingTitle}\". Send the item back to the return address; the return shipment details are on the order page."
+      "body": "The seller accepted your request on the order for \"{listingTitle}\". Get the return shipment code on the order page and hand the item to the carrier in time; return shipping is paid by the party found at fault."
     },
     "disputeEscalated": {
       "title": "Your request went to an arbitrator",
@@ -83,6 +83,18 @@
     "disputeRefunded": {
       "title": "Dispute ended with a refund",
       "body": "The request on the order for \"{listingTitle}\" was accepted and the full amount paid is being refunded to the buyer. It may take a few days to appear on the card, depending on the bank."
+    },
+    "disputeReturnSoon": {
+      "title": "Return shipping period is ending",
+      "body": "If you do not hand the return for the order for \"{listingTitle}\" to the carrier within {hours} hours, the request closes and the payment goes to the seller."
+    },
+    "disputeReturnDelivered": {
+      "title": "The returned item reached you",
+      "body": "The return for the order for \"{listingTitle}\" was delivered. Check the item within {hours} hours and confirm or object on the order page; if you do not respond, the full amount is refunded to the buyer."
+    },
+    "disputeReturnExpired": {
+      "title": "Return period has ended",
+      "body": "The return for the order for \"{listingTitle}\" was not shipped in time, so the request is closed and the payment went to the seller."
     },
     "shipDeadlineSoon": {
       "title": "Shipping deadline is near",

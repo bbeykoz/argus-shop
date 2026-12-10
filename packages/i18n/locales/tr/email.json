@@ -148,7 +148,7 @@
   },
   "disputeAccepted": {
     "subject": "Satıcı talebinizi kabul etti",
-    "body": "Satıcı \"{listingTitle}\" siparişindeki talebinizi kabul etti. Ürünü iade adresine geri gönderin; iade kargosu bilgileri sipariş sayfasında.",
+    "body": "Satıcı \"{listingTitle}\" siparişindeki talebinizi kabul etti. Sipariş sayfasından iade kargo kodunu alın ve ürünü süresi içinde kargoya verin; iade kargosu ücretini haksız çıkan taraf öder.",
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
@@ -161,6 +161,24 @@
   "disputeRefunded": {
     "subject": "Uyuşmazlık iadeyle sonuçlandı",
     "body": "\"{listingTitle}\" siparişindeki talep kabul edildi ve ödenen tutarın tamamı alıcıya iade ediliyor. Tutarın karta yansıması bankaya göre birkaç gün sürebilir.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeReturnSoon": {
+    "subject": "İade kargolama süresi doluyor",
+    "body": "\"{listingTitle}\" siparişinin iadesini {hours} saat içinde kargoya vermezseniz talep kapanır ve ödeme satıcıya aktarılır.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeReturnDelivered": {
+    "subject": "İade ürün size ulaştı",
+    "body": "\"{listingTitle}\" siparişinin iadesi teslim edildi. Ürünü {hours} saat içinde kontrol edip sipariş sayfasından onaylayın veya itiraz edin; yanıt vermezseniz tutarın tamamı alıcıya iade edilir.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "disputeReturnExpired": {
+    "subject": "İade süresi doldu",
+    "body": "\"{listingTitle}\" siparişinin iadesi süresinde kargoya verilmediği için talep kapandı ve ödeme satıcıya aktarıldı.",
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },

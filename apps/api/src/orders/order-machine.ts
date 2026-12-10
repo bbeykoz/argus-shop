@@ -30,6 +30,7 @@ export const ORDER_EVENTS = [
   'disputeEscalated',
   'disputeRefunded',
   'disputeWithdrawn',
+  'returnExpired',
   'codCollected',
   'codRefused',
   'codCancelledBySeller',
@@ -394,6 +395,18 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     to: 'COMPLETED',
     actors: ['BUYER'],
     fulfillments: DISPUTABLE_FULFILLMENTS,
+    effects: completed,
+    ledger: releaseLines,
+    command: 'APPROVE',
+    listing: 'sold',
+  },
+  // Satıcı iade istedi, alıcı süresinde kargoya vermedi: satıcı lehine kapanır (proje sahibinin
+  // kararı, 10.12.2026, ADR-0045). Ürün alıcıda kalır; satıcının kusuru değildir.
+  returnExpired: {
+    from: ['REFUND_REQUESTED'],
+    to: 'COMPLETED',
+    actors: ['SYSTEM'],
+    fulfillments: ['SHIPPING'],
     effects: completed,
     ledger: releaseLines,
     command: 'APPROVE',

@@ -355,10 +355,11 @@ const SPECS: Record<string, TableSpec> = {
     }),
   },
   shipment: {
-    uniques: [['id'], ['orderId'], ['carrier', 'trackingNumber']],
+    uniques: [['id'], ['orderId', 'kind'], ['carrier', 'trackingNumber']],
     touch: true,
     defaults: () => ({
       id: orderedId(),
+      kind: 'OUTBOUND',
       status: 'CREATED',
       shipmentCode: null,
       trackingNumber: null,

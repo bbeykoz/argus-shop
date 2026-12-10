@@ -141,6 +141,9 @@ export const NOTIFICATION_TYPES = {
   disputeAccepted: 'orders',
   disputeEscalated: 'orders',
   disputeRefunded: 'orders',
+  disputeReturnSoon: 'orders',
+  disputeReturnDelivered: 'orders',
+  disputeReturnExpired: 'orders',
   orderChatMessage: 'orders',
   shipDeadlineSoon: 'orders',
   approveDeadlineSoon: 'orders',
@@ -373,6 +376,16 @@ export const disputesSchema = z.object({
     .max(24 * 14),
   /** Kargo teslim bildirmediyse alıcı bu kadar gün sonra "ürün gelmedi" diyebilir. */
   notArrivedAfterDays: z.number().int().min(1).max(60),
+  /** Satıcı iade adresiyle kabul edince alıcının ürünü kargoya vermesi için süre (gün). */
+  returnShipDays: z.number().int().min(1).max(30),
+  /** İade kargolama süresi dolmadan bu kadar saat önce alıcıya bir kez hatırlatma. */
+  returnReminderHours: z.number().int().min(1).max(72),
+  /** İade satıcıya teslim edilince kontrol süresi (saat); dolarsa tam iade. */
+  inspectHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 14),
   evidence: z.object({
     /** Bir başvuruda (açma veya itiraz) en çok dosya. */
     max: z.number().int().min(1).max(20),

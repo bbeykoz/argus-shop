@@ -74,7 +74,7 @@
     },
     "disputeAccepted": {
       "title": "Satıcı talebinizi kabul etti",
-      "body": "Satıcı \"{listingTitle}\" siparişindeki talebinizi kabul etti. Ürünü iade adresine geri gönderin; iade kargosu bilgileri sipariş sayfasında."
+      "body": "Satıcı \"{listingTitle}\" siparişindeki talebinizi kabul etti. Sipariş sayfasından iade kargo kodunu alın ve ürünü süresi içinde kargoya verin; iade kargosu ücretini haksız çıkan taraf öder."
     },
     "disputeEscalated": {
       "title": "Talebiniz hakeme aktarıldı",
@@ -83,6 +83,18 @@
     "disputeRefunded": {
       "title": "Uyuşmazlık iadeyle sonuçlandı",
       "body": "\"{listingTitle}\" siparişindeki talep kabul edildi ve ödenen tutarın tamamı alıcıya iade ediliyor. Tutarın karta yansıması bankaya göre birkaç gün sürebilir."
+    },
+    "disputeReturnSoon": {
+      "title": "İade kargolama süresi doluyor",
+      "body": "\"{listingTitle}\" siparişinin iadesini {hours} saat içinde kargoya vermezseniz talep kapanır ve ödeme satıcıya aktarılır."
+    },
+    "disputeReturnDelivered": {
+      "title": "İade ürün size ulaştı",
+      "body": "\"{listingTitle}\" siparişinin iadesi teslim edildi. Ürünü {hours} saat içinde kontrol edip sipariş sayfasından onaylayın veya itiraz edin; yanıt vermezseniz tutarın tamamı alıcıya iade edilir."
+    },
+    "disputeReturnExpired": {
+      "title": "İade süresi doldu",
+      "body": "\"{listingTitle}\" siparişinin iadesi süresinde kargoya verilmediği için talep kapandı ve ödeme satıcıya aktarıldı."
     },
     "shipDeadlineSoon": {
       "title": "Kargolama süresi doluyor",
