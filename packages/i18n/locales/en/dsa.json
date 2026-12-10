@@ -1,0 +1,23 @@
+{
+  "anonymousName": "Notice submitter",
+  "reasons": {
+    "ILLEGAL_PRODUCT": "Illegal or prohibited product",
+    "SCAM": "Scam",
+    "IP_INFRINGEMENT": "Intellectual property infringement (trademark, copyright)",
+    "HATE_SPEECH": "Hate speech or incitement to violence",
+    "PERSONAL_DATA": "Sharing personal data without consent",
+    "CHILD_SAFETY": "Child safety",
+    "OTHER": "Other illegal content"
+  },
+  "decisions": {
+    "CONTENT_REMOVED": "Content removed",
+    "NO_ACTION": "No action taken"
+  },
+  "errors": {
+    "notFound": "The reported listing was not found.",
+    "tooMany": "Too many notices were sent from this email address today. Try again tomorrow.",
+    "invalidLink": "The confirmation link is invalid or has expired. Please send the notice again.",
+    "closed": "This notice has already been decided.",
+    "cannotRemove": "The listing cannot be removed in its current state (reserved or sold)."
+  }
+}

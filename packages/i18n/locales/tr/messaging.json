@@ -16,7 +16,7 @@
     "tooManyBlocks": "Engelleme sınırına ulaştınız.",
     "reportNoteRequired": "Lütfen şikâyetinizi kısaca açıklayın.",
     "alreadyReported": "Bu sohbet için açık bir şikâyetiniz zaten var.",
-    "restrictedTemporary": "Platform dışı iletişim ve ödeme yönlendirmeleri tekrarlandığı için hesabınız geçici olarak mesaj gönderemiyor. Kısıtlama {hours, plural, one {# saat} other {# saat}} içinde kalkar.",
+    "restrictedTemporary": "Hesabınız kısıtlı olduğu için yeni sohbet başlatamazsınız; mevcut sohbetlerinize yazabilirsiniz. Kısıtlama {hours, plural, one {# saat} other {# saat}} içinde kalkar.",
     "photoInvalid": "Fotoğraf okunamadı. JPEG, PNG veya WebP bir görsel gönderin.",
     "reportClosed": "Bu şikâyet zaten sonuçlandırıldı."
   },

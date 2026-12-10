@@ -67,10 +67,17 @@ export interface SessionView {
 
 type UserWithProfile = User & { profile: Profile | null };
 
-/** Giriş yapabilen durumlar. RESTRICTED: giriş var, bazı işlemler (ilerideki fazlarda) kısıtlı. */
+/** Giriş yapabilen durumlar; ne yapabileceğini hesap durumu guard'ı belirler (ADR-0048). */
 function canSignIn(status: UserStatus): boolean {
   // Silme bekleyen hesap giriş yapabilir: talebini iptal edebilmesi için (Faz 1d).
-  return status === 'ACTIVE' || status === 'RESTRICTED' || status === 'PENDING_DELETION';
+  // Askıya alınan ve kapatılan hesap sınırlı girer (siparişler, itiraz, cüzdan; ADR-0048).
+  return (
+    status === 'ACTIVE' ||
+    status === 'RESTRICTED' ||
+    status === 'SUSPENDED' ||
+    status === 'BANNED' ||
+    status === 'PENDING_DELETION'
+  );
 }
 
 function isUniqueViolation(error: unknown): boolean {

@@ -36,6 +36,7 @@ export const ORDER_EVENTS = [
   'recoveryRefunded',
   'recoverySettled',
   'riskRejected',
+  'penaltyCancelled',
   'codCollected',
   'codRefused',
   'codCancelledBySeller',
@@ -575,6 +576,18 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     guard: (o, now) => due(o.shipDeadline, now),
     effects: (_o, { now }) => ({ cancelledAt: now }),
     listing: 'release',
+  },
+  /**
+   * Askıya alınan veya kapatılan hesabın ödenmemiş siparişi (Faz 7e, ADR-0048): ödeme bekleyen ve
+   * kapıda ödemeli kargolanmamış siparişler iptal olur; ödenmişler emanette tamamlanır.
+   */
+  penaltyCancelled: {
+    from: ['PENDING_PAYMENT', 'AWAITING_SHIPMENT'],
+    to: 'CANCELLED',
+    actors: ['SYSTEM'],
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
+    stock: 'release',
   },
   codExpired: {
     from: ['AWAITING_SHIPMENT'],

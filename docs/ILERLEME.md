@@ -39,9 +39,83 @@ Varsayılanlar (itiraz gelmedi):
 | 7b   | İade kargosu: platform kodu, satıcının teslim alıp kontrolü, kargo ücreti                    | Tamam |
 | 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz | Tamam |
 | 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   | Tamam |
-| 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi |       |
+| 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi | Tamam |
 | 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             |       |
 | 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+
+7e kararları (10.12.2026):
+
+- Cezanın seviyesini ve sebebini görevli seçer; sistem geçmişe göre sonraki seviyeyi önerir. Ağır
+  ihlalde basamak atlanabilir.
+- Kısıtlama: yeni ilan yayını ve yeni sohbet yok; mevcut ilan, sohbet ve siparişler sürer.
+  Mesajlaşma kısıtlaması bu modele taşındı.
+- Askıya alma ve kalıcı kapatma: ilanlar kalkar, ödenmemiş siparişler iptal, ödenmişler escrow
+  ile tamamlanır. Giriş yalnızca siparişler, itiraz ve bakiye çekimi için.
+- DSA bildirimi e-posta bağlantısıyla doğrulanınca kuyruğa girer; alındı ve karar aynı adrese.
+
+### 7e — yapılanlar (ADR-0048)
+
+- Veri (göç `20261230090000_faz7e_penalties`):
+  - `Penalty`, `PenaltyAppeal`, `DsaNotice`; `UserStatus.BANNED`.
+  - Mevcut `RESTRICTED` kullanıcılar için `AUTOMATED` kısıtlama kaydı (veri göçü).
+  - Market ayarı `penalties`: varsayılan süreler (kısıtlama 7, askıya alma 30 gün), en çok 365
+    gün, geçmiş 365 gün, ağır sebepler, itiraz 180 gün, DSA doğrulama 24 saat ve e-posta başına
+    günde 5 bildirim.
+- Hesap durumu (`src/penalties`): etkin cezalardan hesaplanır (`BAN > SUSPENSION >
+RESTRICTION`). `recompute` kullanıcı satırını kilitler; süresi dolan ceza istek anında ve
+  sipariş zamanlayıcısı taramasında kalkar. Silme iptali durumu yeniden hesaplar.
+- Genel koruyucu `AccountStandingGuard`: `@Restrictable()` (ilan yayını, yenileme,
+  etkinleştirme) ve `@AllowSuspended()` (giriş, profil okuma, sipariş, uyuşmazlık, cüzdan, banka,
+  KYC, 2FA, gizlilik, bildirim, gerçek zamanlı, cezalar). Sipariş açma, teklif ve ödeme askıda
+  kapalı.
+- Ceza uçları:
+  - Kullanıcı: `GET /v1/me/penalties`, `POST /v1/me/penalties/:id/appeal`.
+  - Görevli (`MODERATOR`): kullanıcı geçmişi ve öneri, ceza verme, geri alma, itiraz kuyruğu,
+    ayrıntı ve karar. Cezayı veren itirazı karara bağlayamaz.
+  - Askıya alma ve kapatmada ilanlar kalkar; ödenmemiş siparişler yeni `penaltyCancelled`
+    olayıyla iptal.
+- Mesajlaşma: otomatik ihlal kısıtlaması ve moderatör kısıtlaması `Penalty` kaydı oluşturur.
+  Kısıtlı kullanıcı mevcut sohbette yazar, yeni sohbet açamaz.
+- Bildirim: yeni `account` kategorisi (kapatılamaz), `penaltyApplied` (gerekçe bildirimi) ve
+  `appealDecided`; askıdaki ve kapatılan hesaplara da bildirim gider.
+- DSA (`src/dsa`): girişsiz `POST /v1/dsa/notices` ve `POST /v1/dsa/notices/confirm`; e-posta
+  özeti ve şifreli değer saklanır; moderatör kuyruğu, ayrıntı (aynı ilana gelen diğer
+  bildirimler, e-posta yok) ve karar (`CONTENT_REMOVED` ilanı ret koduyla kaldırır, `NO_ACTION`).
+  Doğrulama, alındı ve karar e-postaları.
+- Yönetim paneli: kullanıcı ceza sayfası, "Ceza itirazları" ve "DSA bildirimleri" menüleri,
+  kuyruk ve ayrıntı sayfaları; moderasyon ekranından satıcının cezalarına bağlantı.
+- Web yolları tanımlandı (`accountPenalties`, `dsaNotice`, `dsaConfirm`); sayfalar 7g'de.
+- Çeviriler üç dilde: yeni `penalties` ve `dsa` ad alanları, bildirim ve e-posta şablonları,
+  `admin.penalties`, `admin.appeals`, `admin.dsa`.
+
+### 7e — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38 görev); API dal kapsamı %80,56.
+- Birim testleri:
+  - API 851/851. Yeni: ceza kuralları (durum, öneri, süre, itiraz süresi), koruyucu,
+    `PenaltiesService` (öneri, kendine ceza, süre sınırı, sipariş iptali, geri alma, itiraz ve
+    karar), `DsaService` (doğrulama, günlük sınır, karar, kaldırılmış ilan). Mesajlaşma
+    kısıtlama testleri yeni modele göre yeniden yazıldı.
+  - Yönetim paneli 40/40.
+- API entegrasyon testleri 141/141. Yeni `penalties.int-spec` (4 test, gerçek DB):
+  - Askıya alma: ilan gizlenir, yalnızca izinli uçlar açık; başka görevli itirazla cezayı
+    kaldırır.
+  - Kısıtlı hesap yayın yapamaz ama diğer uçları kullanır; süre bitince kısıtlama kalkar.
+  - Girdi doğrulaması ve yetki.
+  - DSA: e-posta onayıyla kuyruğa girer; içerik kaldırılır, bildirene karar gider.
+- `docker compose up --build` sağlıklı; göç uygulandı.
+- E2E (yeniden deneme kapalı) 24/24.
+
+### 7e — teknik borç ve açık sorular
+
+- Web'de DSA formu, doğrulama sayfası, ceza ve itiraz sayfası, askıdaki kullanıcı deneyimi ve
+  E2E 7g'de.
+- E-posta alt bilgisi "hesabınızla ilgili" diyor; hesabı olmayan DSA bildirenler için uygun değil.
+- DSA bildirimi cezaya otomatik bağlanmıyor (`Penalty.dsaNoticeId` arayüzden dolmuyor).
+- DSA için IP başına ayrı sınır yok; kimlik doğrulama hız sınırı kullanılıyor.
+- `messagingRestrictionLifted` denetim sabiti artık kullanılmıyor (eski kayıtlar için duruyor).
+- Süre taraması 200'lük partilerle; çok sayıda eşzamanlı bitişte birkaç tur sürer.
+- AB şeffaflık veritabanına gerekçe gönderimi ve şeffaflık raporu (Faz 8) hukukçuyla netleşmeli.
 
 7d kararları (10.12.2026):
 

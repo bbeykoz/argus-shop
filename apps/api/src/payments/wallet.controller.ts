@@ -19,6 +19,7 @@ import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { ReconciliationService } from './reconciliation.service.js';
 import { WithdrawalsService } from './withdrawals.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const withdrawalSchema = z.strictObject({
   amountMinor: z.number().int().positive().refine(Number.isSafeInteger),
@@ -37,6 +38,7 @@ const pageOf = (value: unknown) => {
 };
 
 /** Satıcı cüzdanı (Faz 5e, ADR-0034). */
+@AllowSuspended()
 @Controller('v1/me')
 export class WalletController {
   constructor(private readonly withdrawals: WithdrawalsService) {}

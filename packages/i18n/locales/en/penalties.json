@@ -1,0 +1,47 @@
+{
+  "levels": {
+    "WARNING": "Warning",
+    "RESTRICTION": "Restriction",
+    "SUSPENSION": "Suspension",
+    "BAN": "Permanent ban"
+  },
+  "reasons": {
+    "OFF_PLATFORM": "Off-platform contact or payment requests",
+    "FRAUD": "Fraud",
+    "PROHIBITED_ITEM": "Prohibited item",
+    "ILLEGAL_CONTENT": "Illegal content",
+    "IP_INFRINGEMENT": "Intellectual property infringement",
+    "HARASSMENT": "Harassment or abuse",
+    "SPAM": "Spam",
+    "FAKE_ACCOUNT": "Fake account",
+    "SELLER_PERFORMANCE": "Seller performance (repeated cancellations and delays)",
+    "OTHER": "Other rule violation"
+  },
+  "effects": {
+    "WARNING": "Your account is not affected; repeated violations may lead to a stronger measure.",
+    "RESTRICTION": "You cannot publish new listings or start new conversations. Your existing listings, conversations and orders continue.",
+    "SUSPENSION": "Your listings are taken down and unpaid orders are cancelled. You can only access your orders, appeals and wallet.",
+    "BAN": "Your account has been closed permanently. Paid orders are completed; you can withdraw your balance and appeal the decision."
+  },
+  "appealStatus": {
+    "PENDING": "Appeal under review",
+    "UPHELD": "Measure upheld",
+    "REVOKED": "Measure revoked"
+  },
+  "errors": {
+    "notFound": "Measure not found.",
+    "alreadyAppealed": "You have already appealed this decision.",
+    "revoked": "This measure has been revoked.",
+    "appealExpired": "The appeal period for this decision has ended.",
+    "self": "You cannot apply a measure to your own account.",
+    "userUnavailable": "This account is being deleted or has been deleted; no measure can be applied.",
+    "listingMismatch": "The selected listing does not belong to this user.",
+    "sameReviewer": "The staff member who issued the measure cannot decide the appeal.",
+    "appealClosed": "This appeal has already been decided.",
+    "restricted": "Your account is restricted: you cannot publish new listings or start new conversations. The restriction ends in {hours, plural, one {# hour} other {# hours}}.",
+    "restrictedIndefinite": "Your account is restricted: you cannot publish new listings or start new conversations. See the Measures page in your account for details.",
+    "suspended": "Your account is suspended. You can only access your orders, appeals and wallet. The suspension ends in {hours, plural, one {# hour} other {# hours}}.",
+    "suspendedIndefinite": "Your account is suspended. You can only access your orders, appeals and wallet.",
+    "banned": "Your account has been closed permanently. You can only access your orders, appeals and wallet."
+  }
+}

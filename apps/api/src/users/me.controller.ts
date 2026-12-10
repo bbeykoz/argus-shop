@@ -17,6 +17,7 @@ import { CurrentUser, Public } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { AVATAR_TYPES, UsersService } from './users.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const profileSchema = z
   .strictObject({
@@ -37,6 +38,7 @@ const avatarSchema = z.strictObject({ key: z.string().min(1).max(200) });
 export class MeController {
   constructor(private readonly users: UsersService) {}
 
+  @AllowSuspended()
   @Get()
   me(@CurrentUser() user: AuthUser) {
     return this.users.me(user);

@@ -143,6 +143,14 @@
     "orderChatMessage": {
       "title": "Message from support",
       "body": "A support agent wrote a new message in the mediated transfer of your order for \"{listingTitle}\"."
+    },
+    "penaltyApplied": {
+      "title": "A decision about your account",
+      "body": "{level, select, WARNING {Your account received a warning} RESTRICTION {Your account has been restricted for {days, plural, one {# day} other {# days}}} SUSPENSION {Your account has been suspended for {days, plural, one {# day} other {# days}}} other {Your account has been closed permanently}}. Reason: {reason, select, OFF_PLATFORM {off-platform contact or payment requests} FRAUD {fraud} PROHIBITED_ITEM {prohibited item} ILLEGAL_CONTENT {illegal content} IP_INFRINGEMENT {intellectual property infringement} HARASSMENT {harassment or abuse} SPAM {spam} FAKE_ACCOUNT {fake account} SELLER_PERFORMANCE {seller performance} other {other rule violation}}.{source, select, AUTOMATED { The decision was made automatically.} other {}} See the Measures page for details and to appeal."
+    },
+    "appealDecided": {
+      "title": "Your appeal has been decided",
+      "body": "{outcome, select, REVOKED {Your appeal was accepted and the measure has been revoked.} other {Your appeal was reviewed and the measure was upheld. The reasons are on the Measures page.}}"
     }
   },
   "sms": {
@@ -179,6 +187,10 @@
     "orders": {
       "label": "Orders and wallet",
       "hint": "Sales, shipping, delivery, reminders and withdrawals. In-app and email cannot be turned off."
+    },
+    "account": {
+      "label": "Account decisions",
+      "hint": "Measures applied to your account and appeal results. In-app and email cannot be turned off."
     }
   },
   "channels": {

@@ -71,10 +71,13 @@ export interface Located {
 
 const forbidden = (key: 'restricted' | 'phoneRequired' | 'blocked') =>
   new AppException(`messaging.errors.${key}`, HttpStatus.FORBIDDEN);
-const restrictedFor = (until: Date, now: Date) =>
-  new AppException('messaging.errors.restrictedTemporary', HttpStatus.FORBIDDEN, {
-    values: { hours: Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 3_600_000)) },
-  });
+/** Kısıtlı hesap yeni sohbet açamaz (ADR-0048); süresizse destek yönlendirmesi. */
+const restrictedFor = (until: Date | null, now: Date) =>
+  until
+    ? new AppException('messaging.errors.restrictedTemporary', HttpStatus.FORBIDDEN, {
+        values: { hours: Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 3_600_000)) },
+      })
+    : forbidden('restricted');
 
 /**
  * İlana bağlı sohbetler ve iletiler (Faz 4a, ADR-0024). Sohbet ilanın marketinde tutulur;
@@ -111,23 +114,22 @@ export class ConversationsService {
   }
 
   /**
-   * Gönderen hesabı: etkin, KYC seviyesi yeterli. Kısıtlı hesap ileti gönderemez; süresi dolan
-   * otomatik kısıtlama (ADR-0025) burada kalkar.
+   * Gönderen hesabı: etkin veya kısıtlı, KYC seviyesi yeterli. Kısıtlı hesap mevcut sohbetlerinde
+   * yazmaya devam eder, yeni sohbet açamaz (ADR-0048); süresi dolan yaptırım hesap durumu
+   * guard'ında kalkar. Hesap durumunu döner.
    */
-  async assertCanSend(auth: AuthUser, now = new Date()): Promise<void> {
+  async assertCanSend(auth: AuthUser): Promise<{ readonly restrictedUntil: Date | null } | null> {
     const user = await this.databases.db(auth.market).user.findUnique({
       where: { id: auth.userId },
       select: { status: true, kycLevel: true, restrictedUntil: true },
     });
-    if (user?.status === 'RESTRICTED' && user.restrictedUntil) {
-      if (user.restrictedUntil > now) throw restrictedFor(user.restrictedUntil, now);
-      await this.fraud.liftExpired(auth, now);
-    } else if (!user || user.status !== 'ACTIVE') {
+    if (!user || (user.status !== 'ACTIVE' && user.status !== 'RESTRICTED')) {
       throw forbidden('restricted');
     }
     if (user.kycLevel < getMarketConfig(auth.market).messaging.minKycLevel) {
       throw forbidden('phoneRequired');
     }
+    return user.status === 'RESTRICTED' ? { restrictedUntil: user.restrictedUntil } : null;
   }
 
   /** İki taraf arasında engel varsa ileti gönderilmez. */
@@ -150,7 +152,7 @@ export class ConversationsService {
     input: { readonly listingId: string; readonly text: string },
   ): Promise<{ id: string }> {
     const body = this.text(input.text);
-    await this.assertCanSend(auth);
+    const restriction = await this.assertCanSend(auth);
     const db = this.databases.db(market);
     const listing = await db.listing.findUnique({
       where: { id: input.listingId },
@@ -169,6 +171,7 @@ export class ConversationsService {
     const key = { listingId: listing.id, buyerMarket: auth.market, buyerId: auth.userId };
     let conversation = await db.conversation.findFirst({ where: key });
     if (!conversation) {
+      if (restriction) throw restrictedFor(restriction.restrictedUntil, new Date());
       await this.assertConversationQuota(auth);
       const parties = {
         sellerId: listing.sellerId,

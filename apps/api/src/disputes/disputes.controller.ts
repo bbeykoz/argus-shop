@@ -20,8 +20,10 @@ import {
   type ReturnShipmentInput,
 } from './disputes.schemas.js';
 import { DisputesService } from './disputes.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 /** Sipariş uyuşmazlığı (Faz 7a, ADR-0044) ve iade kargosu (Faz 7b, ADR-0045): yalnızca taraflar. */
+@AllowSuspended()
 @Controller('v1/orders/:id/dispute')
 export class DisputesController {
   constructor(private readonly disputes: DisputesService) {}

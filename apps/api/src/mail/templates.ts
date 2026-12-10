@@ -43,7 +43,12 @@ export type EmailTemplate =
   | 'shipDeadlineSoon'
   | 'approveDeadlineSoon'
   | 'withdrawalPaid'
-  | 'withdrawalRejected';
+  | 'withdrawalRejected'
+  | 'penaltyApplied'
+  | 'appealDecided'
+  | 'dsaNoticeConfirm'
+  | 'dsaNoticeReceived'
+  | 'dsaNoticeDecided';
 
 /**
  * Şablonun hangi bölümleri var: uyarı paragrafı, "siz yapmadıysanız yok sayın" kapanışı ve
@@ -97,6 +102,12 @@ const PARTS: Record<EmailTemplate, Parts> = {
   approveDeadlineSoon: { warning: false, ignore: false, note: true },
   withdrawalPaid: { warning: false, ignore: false, note: true },
   withdrawalRejected: { warning: false, ignore: false, note: true },
+  penaltyApplied: { warning: false, ignore: false, note: true },
+  appealDecided: { warning: false, ignore: false },
+  // DSA bildirimi (Faz 7e): bildiren hesap sahibi olmayabilir; kapanış ve not yok.
+  dsaNoticeConfirm: { warning: false, ignore: true },
+  dsaNoticeReceived: { warning: false, ignore: false },
+  dsaNoticeDecided: { warning: false, ignore: false },
 };
 
 export interface RenderedEmail {

@@ -247,5 +247,29 @@
     "body": "Your withdrawal of {amount} could not be completed. The amount is back in your wallet.",
     "action": "Open wallet",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "penaltyApplied": {
+    "subject": "A decision about your account",
+    "body": "{level, select, WARNING {Your account received a warning} RESTRICTION {Your account has been restricted for {days, plural, one {# day} other {# days}}} SUSPENSION {Your account has been suspended for {days, plural, one {# day} other {# days}}} other {Your account has been closed permanently}}. Reason: {reason, select, OFF_PLATFORM {off-platform contact or payment requests} FRAUD {fraud} PROHIBITED_ITEM {prohibited item} ILLEGAL_CONTENT {illegal content} IP_INFRINGEMENT {intellectual property infringement} HARASSMENT {harassment or abuse} SPAM {spam} FAKE_ACCOUNT {fake account} SELLER_PERFORMANCE {seller performance} other {other rule violation}}.{source, select, AUTOMATED { The decision was made automatically.} other {}} See the Measures page for details and to appeal. You can appeal this decision within {appealDays, plural, one {# day} other {# days}}; your appeal is reviewed by a staff member who did not make the decision.",
+    "action": "See details and appeal",
+    "note": "This email cannot be turned off: every measure applied to your account is notified with its reasons."
+  },
+  "appealDecided": {
+    "subject": "Your appeal has been decided",
+    "body": "{outcome, select, REVOKED {Your appeal was accepted and the measure has been revoked.} other {Your appeal was reviewed and the measure was upheld. The reasons are on the Measures page.}}",
+    "action": "Open the Measures page"
+  },
+  "dsaNoticeConfirm": {
+    "subject": "Confirm your notice",
+    "body": "We received your notice of illegal content in a listing on Argus. Confirm it within {hours, plural, one {# hour} other {# hours}} so that it can be reviewed.",
+    "action": "Confirm notice"
+  },
+  "dsaNoticeReceived": {
+    "subject": "Your notice is under review",
+    "body": "Your notice has been registered under number {reference}. We will email the outcome to this address."
+  },
+  "dsaNoticeDecided": {
+    "subject": "Your notice has been decided",
+    "body": "Notice {reference} has been reviewed: {decision, select, CONTENT_REMOVED {the content was removed} other {no action was taken on the content}}. Reasons: {note} If you disagree, you can contact our support team or the competent authorities."
   }
 }

@@ -50,6 +50,8 @@ enum UserStatus {
   PENDING_DELETION
   /// Kişisel veriler anonimleştirildi (geri alınamaz).
   DELETED
+  /// Kalıcı kapatma (Faz 7e): yalnızca siparişlere, itirazlara ve cüzdana girebilir.
+  BANNED
 }
 
 model User {
@@ -68,7 +70,8 @@ model User {
   /// 0: göz atma, 1: telefon doğrulandı, 2: kimlik + IBAN, 3: kurumsal belge
   kycLevel             Int         @default(0) @db.SmallInt
   status               UserStatus  @default(ACTIVE)
-  /// RESTRICTED süresi (otomatik kısıtlama, ADR-0025). Boşsa kısıtlamayı personel kaldırır.
+  /// RESTRICTED veya SUSPENDED durumunun bitişi; boşsa süresiz. Durum etkin yaptırımlardan
+  /// hesaplanır (ADR-0048); doğrudan yazılmaz.
   restrictedUntil      DateTime?
   totpSecretEnc        String?
   totpEnabledAt        DateTime?
@@ -110,6 +113,7 @@ model User {
   pushDevices           PushDevice[]
   withdrawals           Withdrawal[]
   subMerchant           SubMerchant?
+  penalties             Penalty[]
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -1897,4 +1901,145 @@ model FeeOverride {
   updatedAt       DateTime @updatedAt
 
   @@unique([categoryKey, mediated])
+}
+
+enum PenaltyLevel {
+  WARNING
+  RESTRICTION
+  SUSPENSION
+  BAN
+}
+
+enum PenaltyReason {
+  OFF_PLATFORM
+  FRAUD
+  PROHIBITED_ITEM
+  ILLEGAL_CONTENT
+  IP_INFRINGEMENT
+  HARASSMENT
+  SPAM
+  FAKE_ACCOUNT
+  SELLER_PERFORMANCE
+  OTHER
+}
+
+enum PenaltySource {
+  /// Görevli kararı
+  MODERATOR
+  /// Otomatik (tekrar eden ileti ihlali, ADR-0025)
+  AUTOMATED
+}
+
+enum PenaltyAppealStatus {
+  PENDING
+  /// Yaptırım yerinde bulundu
+  UPHELD
+  /// Yaptırım kaldırıldı
+  REVOKED
+}
+
+/**
+ * Hesap yaptırımı (Faz 7e, ADR-0048). Kayıtlar değişmez; kaldırma `revokedAt` ile işaretlenir.
+ * Kullanıcının durumu (RESTRICTED/SUSPENDED/BANNED) etkin yaptırımlardan hesaplanır.
+ */
+model Penalty {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  userId          String         @db.Uuid
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level           PenaltyLevel
+  reason          PenaltyReason
+  /// Kullanıcıya gösterilen gerekçe (DSA md. 17); otomatik yaptırımda boş, metin gerekçeden gelir
+  statement       String?        @db.VarChar(2000)
+  source          PenaltySource
+  /// İlgili içerik (ilan) veya DSA bildirimi
+  listingId       String?        @db.Uuid
+  dsaNoticeId     String?        @db.Uuid
+  startsAt        DateTime       @default(now())
+  /// Kısıtlama ve askıya almada bitiş; uyarıda ve kalıcı kapatmada boş
+  endsAt          DateTime?
+  issuedById      String?        @db.Uuid
+  issuedByMarket  Market?
+  revokedAt       DateTime?
+  revokedById     String?        @db.Uuid
+  revokedByMarket Market?
+  revokeNote      String?        @db.VarChar(1000)
+  createdAt       DateTime       @default(now())
+  appeal          PenaltyAppeal?
+
+  @@index([userId, createdAt])
+  @@index([endsAt])
+}
+
+/**
+ * Yaptırıma itiraz (DSA md. 20): yaptırımı veren görevli karar veremez.
+ */
+model PenaltyAppeal {
+  id              String              @id @default(uuid(7)) @db.Uuid
+  penaltyId       String              @unique @db.Uuid
+  penalty         Penalty             @relation(fields: [penaltyId], references: [id], onDelete: Cascade)
+  userId          String              @db.Uuid
+  statement       String              @db.VarChar(2000)
+  status          PenaltyAppealStatus @default(PENDING)
+  decisionNote    String?             @db.VarChar(1000)
+  decidedAt       DateTime?
+  decidedById     String?             @db.Uuid
+  decidedByMarket Market?
+  createdAt       DateTime            @default(now())
+
+  @@index([status, createdAt])
+}
+
+enum DsaNoticeReason {
+  ILLEGAL_PRODUCT
+  SCAM
+  IP_INFRINGEMENT
+  HATE_SPEECH
+  PERSONAL_DATA
+  CHILD_SAFETY
+  OTHER
+}
+
+enum DsaNoticeStatus {
+  /// E-posta onayı bekleniyor; kuyrukta görünmez
+  UNVERIFIED
+  OPEN
+  RESOLVED
+}
+
+enum DsaDecision {
+  CONTENT_REMOVED
+  NO_ACTION
+}
+
+/**
+ * Giriş yapmadan yasa dışı içerik bildirimi (DSA md. 16, Faz 7e). Bildiren e-posta bağlantısıyla
+ * onaylayınca kuyruğa girer; alındı ve karar aynı adrese gider.
+ */
+model DsaNotice {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  listingId         String          @db.Uuid
+  reason            DsaNoticeReason
+  explanation       String          @db.VarChar(5000)
+  reporterName      String?         @db.VarChar(100)
+  /// HMAC(normalize(e-posta)) — günlük sınır; adres şifreli
+  reporterEmailHash String
+  reporterEmailEnc  String
+  locale            Locale
+  /// Bildirenin iyi niyet beyanı (md. 16/2-d)
+  goodFaith         Boolean
+  ipHash            String?
+  status            DsaNoticeStatus @default(UNVERIFIED)
+  tokenHash         String?         @unique
+  tokenExpiresAt    DateTime?
+  verifiedAt        DateTime?
+  decision          DsaDecision?
+  decisionNote      String?         @db.VarChar(2000)
+  decidedAt         DateTime?
+  decidedById       String?         @db.Uuid
+  decidedByMarket   Market?
+  createdAt         DateTime        @default(now())
+
+  @@index([status, createdAt])
+  @@index([reporterEmailHash, createdAt])
+  @@index([listingId])
 }

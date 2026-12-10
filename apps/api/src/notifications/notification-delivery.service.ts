@@ -18,8 +18,16 @@ import {
 } from './notification-render.js';
 import { PushProvider } from './push.provider.js';
 
-/** Bildirim alabilen hesap durumları. */
-export const NOTIFIABLE_STATUSES: readonly string[] = ['ACTIVE', 'RESTRICTED'];
+/**
+ * Bildirim alabilen hesap durumları. Askıya alınan ve kapatılan hesap da sipariş ve yaptırım
+ * bildirimlerini alır (ADR-0048).
+ */
+export const NOTIFIABLE_STATUSES: readonly string[] = [
+  'ACTIVE',
+  'RESTRICTED',
+  'SUSPENDED',
+  'BANNED',
+];
 /** Tarama, gecikmiş bekleyen gönderimleri bu kadar süre sonra yeniden kuyruğa koyar. */
 export const SWEEP_GRACE_MS = 2 * 60_000;
 export const SWEEP_BATCH = 500;

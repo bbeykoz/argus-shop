@@ -17,10 +17,12 @@ import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { deviceSchema, preferenceSchema } from './notifications.schemas.js';
 import { NotificationsService } from './notifications.service.js';
 import { NotificationPreferencesService } from './preferences.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
 /** Bildirim merkezi (Faz 4e, ADR-0028): zil listesi, okundu, kanal tercihleri. */
+@AllowSuspended()
 @Controller('v1/notifications')
 export class NotificationsController {
   constructor(
@@ -66,6 +68,7 @@ export class NotificationsController {
 }
 
 /** Push cihaz kaydı (mobil uygulama Faz 9'da; uçlar şimdiden hazır). */
+@AllowSuspended()
 @Controller('v1/devices')
 export class DevicesController {
   constructor(private readonly preferences: NotificationPreferencesService) {}

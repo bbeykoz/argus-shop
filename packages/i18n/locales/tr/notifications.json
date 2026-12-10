@@ -143,6 +143,14 @@
     "orderChatMessage": {
       "title": "Destek ekibinden mesaj",
       "body": "\"{listingTitle}\" siparişinizin aracılı devrinde destek görevlisi yeni bir mesaj yazdı."
+    },
+    "penaltyApplied": {
+      "title": "Hesabınızla ilgili karar",
+      "body": "{level, select, WARNING {Hesabınıza uyarı verildi} RESTRICTION {Hesabınıza {days} günlük kısıtlama uygulandı} SUSPENSION {Hesabınız {days} gün askıya alındı} other {Hesabınız kalıcı olarak kapatıldı}}. Gerekçe: {reason, select, OFF_PLATFORM {platform dışı iletişim veya ödeme yönlendirmesi} FRAUD {dolandırıcılık} PROHIBITED_ITEM {yasaklı ürün} ILLEGAL_CONTENT {yasa dışı içerik} IP_INFRINGEMENT {fikri mülkiyet ihlali} HARASSMENT {taciz veya hakaret} SPAM {spam} FAKE_ACCOUNT {sahte hesap} SELLER_PERFORMANCE {satıcı performansı} other {diğer kural ihlali}}.{source, select, AUTOMATED { Karar otomatik olarak verildi.} other {}} Ayrıntılar ve itiraz için Yaptırımlar sayfasına bakın."
+    },
+    "appealDecided": {
+      "title": "İtirazınız sonuçlandı",
+      "body": "{outcome, select, REVOKED {İtirazınız kabul edildi ve yaptırım kaldırıldı.} other {İtirazınız incelendi; yaptırım yerinde bulundu. Kararın gerekçesi Yaptırımlar sayfasında.}}"
     }
   },
   "sms": {
@@ -179,6 +187,10 @@
     "orders": {
       "label": "Siparişler ve cüzdan",
       "hint": "Satış, kargo, teslim, hatırlatmalar ve para çekme. Uygulama içi ve e-posta kapatılamaz."
+    },
+    "account": {
+      "label": "Hesap kararları",
+      "hint": "Hesabınıza uygulanan yaptırımlar ve itiraz sonuçları. Uygulama içi ve e-posta kapatılamaz."
     }
   },
   "channels": {

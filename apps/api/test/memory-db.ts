@@ -365,6 +365,54 @@ const SPECS: Record<string, TableSpec> = {
     }),
   },
   // Uyuşmazlık akışları entegrasyon testinde; burada yalnızca hesap geri alma bildiriminin kaydı.
+  penalty: {
+    uniques: [['id']],
+    defaults: () => ({
+      id: orderedId(),
+      statement: null,
+      listingId: null,
+      dsaNoticeId: null,
+      startsAt: now(),
+      endsAt: null,
+      issuedById: null,
+      issuedByMarket: null,
+      revokedAt: null,
+      revokedById: null,
+      revokedByMarket: null,
+      revokeNote: null,
+      createdAt: now(),
+    }),
+  },
+  penaltyAppeal: {
+    uniques: [['id'], ['penaltyId']],
+    defaults: () => ({
+      id: orderedId(),
+      status: 'PENDING',
+      decisionNote: null,
+      decidedAt: null,
+      decidedById: null,
+      decidedByMarket: null,
+      createdAt: now(),
+    }),
+  },
+  dsaNotice: {
+    uniques: [['id'], ['tokenHash']],
+    defaults: () => ({
+      id: orderedId(),
+      status: 'UNVERIFIED',
+      reporterName: null,
+      ipHash: null,
+      tokenHash: null,
+      tokenExpiresAt: null,
+      verifiedAt: null,
+      decision: null,
+      decisionNote: null,
+      decidedAt: null,
+      decidedById: null,
+      decidedByMarket: null,
+      createdAt: now(),
+    }),
+  },
   riskAssessment: {
     uniques: [['id'], ['orderId']],
     defaults: () => ({ id: orderedId(), orderId: null, listingId: null, createdAt: now() }),
@@ -568,10 +616,17 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
 
 const clone = <T>(value: T): T => structuredClone(value);
 
-/** İlişki alanı: tablo adı ve yabancı anahtar (`select`/`include` içinde iç içe okuma). */
-const RELATIONS: Record<string, Record<string, readonly [string, string]>> = {
+/**
+ * İlişki alanı: tablo adı ve yabancı anahtar (`select`/`include` içinde iç içe okuma). `reverse`:
+ * anahtar karşı tablodadır (bire bir ters ilişki, ör. kullanıcının profili).
+ */
+type Relation = readonly [string, string] | readonly [string, string, 'reverse'];
+const RELATIONS: Record<string, Record<string, Relation>> = {
   listing: { seller: ['user', 'sellerId'] },
   message: { offer: ['offer', 'offerId'] },
+  user: { profile: ['profile', 'userId', 'reverse'] },
+  penalty: { appeal: ['penaltyAppeal', 'penaltyId', 'reverse'] },
+  penaltyAppeal: { penalty: ['penalty', 'penaltyId'] },
 };
 
 function project(row: Row, select: Record<string, unknown> | undefined): Row {
@@ -621,22 +676,38 @@ class Table {
     return result;
   }
 
-  private related(row: Row, key: string, select?: Record<string, unknown>): Row | null {
+  private target(row: Row, key: string): { table: Table; row: Row | undefined } {
     const relation = RELATIONS[this.name]?.[key];
     if (!relation) throw new Error(`${this.name}.${key}: ilişki tanımsız`);
-    const [table, foreignKey] = relation;
-    const target = (this.db as unknown as Record<string, Table>)[table]!.rows.find(
-      (r) => r.id === row[foreignKey],
+    const [name, foreignKey, direction] = relation;
+    const table = (this.db as unknown as Record<string, Table>)[name]!;
+    const found = table.rows.find((r) =>
+      direction === 'reverse' ? r[foreignKey] === row.id : r.id === row[foreignKey],
     );
-    return target ? project(target, select) : null;
+    return { table, row: found };
   }
 
-  private withRelations(row: Row, args: { include?: Record<string, unknown> }): Row {
+  private related(row: Row, key: string, select?: Record<string, unknown>): Row | null {
+    const found = this.target(row, key).row;
+    return found ? project(found, select) : null;
+  }
+
+  withRelations(row: Row, args: { include?: Record<string, unknown> }): Row {
     const result = clone(row);
     const include = args.include;
     if (!include) return result;
     for (const key of Object.keys(RELATIONS[this.name] ?? {})) {
-      if (include[key]) result[key] = this.related(row, key);
+      const spec = include[key];
+      if (!spec) continue;
+      // İç içe `include` (ör. `penalty: { include: { appeal: true } }`).
+      const nested =
+        typeof spec === 'object' ? (spec as { include?: Record<string, unknown> }) : {};
+      const { table, row: found } = this.target(row, key);
+      result[key] = !found
+        ? null
+        : nested.include
+          ? table.withRelations(found, nested)
+          : project(found, undefined);
     }
     if (include.slugs) {
       const select = (include.slugs as { select?: Record<string, unknown> }).select;
@@ -655,9 +726,14 @@ class Table {
     return result;
   }
 
-  findUnique = async (args: { where: Where; select?: Record<string, unknown> }) => {
+  findUnique = async (args: {
+    where: Where;
+    select?: Record<string, unknown>;
+    include?: Record<string, unknown>;
+  }) => {
     const row = this.one(args.where);
-    return row ? this.select(row, args.select) : null;
+    if (!row) return null;
+    return args.select ? this.select(row, args.select) : this.withRelations(row, args);
   };
 
   findUniqueOrThrow = async (args: { where: Where; select?: Record<string, unknown> }) => {
@@ -863,6 +939,9 @@ export class MemoryDb {
   readonly paymentCommand: Table;
   readonly dispute: Table;
   readonly riskAssessment: Table;
+  readonly penalty: Table;
+  readonly penaltyAppeal: Table;
+  readonly dsaNotice: Table;
   readonly shipment: Table;
   readonly shipmentEvent: Table;
   readonly shippingWebhookEvent: Table;
@@ -917,6 +996,9 @@ export class MemoryDb {
     this.paymentCommand = table('paymentCommand');
     this.dispute = table('dispute');
     this.riskAssessment = table('riskAssessment');
+    this.penalty = table('penalty');
+    this.penaltyAppeal = table('penaltyAppeal');
+    this.dsaNotice = table('dsaNotice');
     this.shipment = table('shipment');
     this.shipmentEvent = table('shipmentEvent');
     this.shippingWebhookEvent = table('shippingWebhookEvent');
@@ -959,6 +1041,9 @@ export class MemoryDb {
       this.order,
       this.orderEvent,
       this.riskAssessment,
+      this.penalty,
+      this.penaltyAppeal,
+      this.dsaNotice,
       this.ledgerAccount,
       this.journalEntry,
       this.posting,

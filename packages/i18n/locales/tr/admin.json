@@ -13,7 +13,9 @@
     "rules": "Kurallar",
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç",
-    "fees": "Komisyonlar"
+    "fees": "Komisyonlar",
+    "penaltyAppeals": "Yaptırım itirazları",
+    "dsaNotices": "DSA bildirimleri"
   },
   "market": {
     "selector": "Market seç"
@@ -644,5 +646,95 @@
     "percent": "{rate, number, ::percent .##}",
     "unlimited": "Sınırsız",
     "invalid": "Formu kontrol edin."
+  },
+  "penalties": {
+    "open": "Yaptırım geçmişi",
+    "unnamed": "Adsız kullanıcı",
+    "status": {
+      "ACTIVE": "Etkin",
+      "RESTRICTED": "Kısıtlı",
+      "SUSPENDED": "Askıda",
+      "BANNED": "Kalıcı kapalı",
+      "PENDING_DELETION": "Silme sürecinde",
+      "DELETED": "Silindi"
+    },
+    "until": "Bitiş: {at}",
+    "memberSince": "Üyelik: {at}",
+    "auditNotice": "Kararınız denetim kaydına yazılır. Gerekçe kullanıcıya olduğu gibi gönderilir; kişisel görüş değil, olgu ve kural yazın.",
+    "history": "Geçmiş",
+    "empty": "Bu kullanıcıya yaptırım uygulanmamış.",
+    "automated": "Otomatik",
+    "revokedBadge": "Kaldırıldı",
+    "period": "{from} – {to}",
+    "since": "{from} tarihinden beri",
+    "revokeNote": "Kaldırma gerekçesi: {note}",
+    "appeal": "İtiraz: {status}",
+    "invalid": "Formdaki alanları gözden geçirin.",
+    "applied": "Yaptırım uygulandı; kullanıcıya gerekçesiyle bildirildi.",
+    "revoked": "Yaptırım kaldırıldı.",
+    "form": {
+      "title": "Yeni yaptırım",
+      "level": "Seviye",
+      "suggested": "Geçmişe göre önerilen: {level}. Ağır ihlalde basamak atlayabilirsiniz.",
+      "reason": "Gerekçe",
+      "days": "Süre (gün)",
+      "daysHint": "Yalnızca kısıtlama ve askıya almada. Boş bırakılırsa kısıtlama {restriction}, askı {suspension} gün; en çok {max} gün.",
+      "statement": "Kullanıcıya gidecek açıklama",
+      "statementHint": "Hangi içerik, hangi kural, ne zaman: kullanıcı bu metni görür ve itiraz eder.",
+      "submit": "Yaptırımı uygula"
+    },
+    "revoke": {
+      "note": "Kaldırma gerekçesi",
+      "submit": "Kaldır"
+    }
+  },
+  "appeals": {
+    "title": "Yaptırım itirazları",
+    "body": "Kullanıcıların yaptırımlara itirazları. Yaptırımı veren görevli karar veremez.",
+    "empty": "Bekleyen itiraz yok.",
+    "received": "İtiraz: {at}",
+    "next": "Sonraki sayfa",
+    "back": "İtiraz kuyruğu",
+    "userHistory": "Kullanıcının yaptırım geçmişi",
+    "penalty": "Yaptırım",
+    "automatedStatement": "Otomatik yaptırım: gerekçe kural ihlalinin türüdür.",
+    "statement": "Kullanıcının açıklaması",
+    "decision": "Karar",
+    "decidedAt": "Karar: {at}",
+    "invalid": "Formdaki alanları gözden geçirin.",
+    "decided": "İtiraz karara bağlandı; kullanıcıya bildirildi.",
+    "form": {
+      "outcome": "Sonuç",
+      "UPHELD": "Yaptırım yerinde",
+      "REVOKED": "Yaptırımı kaldır",
+      "note": "Gerekçe",
+      "noteHint": "Kullanıcı Yaptırımlar sayfasında görür.",
+      "submit": "Kararı kaydet"
+    }
+  },
+  "dsa": {
+    "title": "DSA bildirimleri",
+    "body": "Giriş yapmadan gönderilen, e-postayla onaylanmış yasa dışı içerik bildirimleri.",
+    "empty": "Karar bekleyen bildirim yok.",
+    "reference": "No. {reference}",
+    "verifiedAt": "Onay: {at}",
+    "listingGone": "İlan bulunamadı",
+    "back": "DSA bildirimleri",
+    "related": "Aynı ilana {count, plural, one {# bildirim daha} other {# bildirim daha}}",
+    "explanation": "Bildirim",
+    "reporter": "{name} · {at}",
+    "listing": "İlan",
+    "sellerPenalties": "Satıcının yaptırım geçmişi",
+    "decision": "Karar",
+    "invalid": "Formdaki alanları gözden geçirin.",
+    "resolved": "Bildirim karara bağlandı; bildirene e-postayla gönderildi.",
+    "form": {
+      "decision": "Karar",
+      "rejectCode": "İlan ret gerekçesi",
+      "rejectCodeHint": "Yalnızca içerik kaldırılırsa kullanılır; satıcı bu gerekçeyi görür.",
+      "note": "Bildirene gidecek gerekçe",
+      "noteHint": "Bildiren bu metni e-postayla alır.",
+      "submit": "Kararı kaydet"
+    }
   }
 }

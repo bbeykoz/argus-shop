@@ -247,5 +247,29 @@
     "body": "{amount} tutarındaki para çekme talebiniz tamamlanamadı. Tutar cüzdanınıza geri döndü.",
     "action": "Cüzdanı aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "penaltyApplied": {
+    "subject": "Hesabınızla ilgili karar",
+    "body": "{level, select, WARNING {Hesabınıza uyarı verildi} RESTRICTION {Hesabınıza {days} günlük kısıtlama uygulandı} SUSPENSION {Hesabınız {days} gün askıya alındı} other {Hesabınız kalıcı olarak kapatıldı}}. Gerekçe: {reason, select, OFF_PLATFORM {platform dışı iletişim veya ödeme yönlendirmesi} FRAUD {dolandırıcılık} PROHIBITED_ITEM {yasaklı ürün} ILLEGAL_CONTENT {yasa dışı içerik} IP_INFRINGEMENT {fikri mülkiyet ihlali} HARASSMENT {taciz veya hakaret} SPAM {spam} FAKE_ACCOUNT {sahte hesap} SELLER_PERFORMANCE {satıcı performansı} other {diğer kural ihlali}}.{source, select, AUTOMATED { Karar otomatik olarak verildi.} other {}} Ayrıntılar ve itiraz için Yaptırımlar sayfasına bakın. Bu karara {appealDays} gün içinde itiraz edebilirsiniz; itirazınızı kararı vermeyen bir görevli inceler.",
+    "action": "Ayrıntıları ve itirazı gör",
+    "note": "Bu e-posta kapatılamaz: hesabınıza uygulanan her yaptırım gerekçesiyle bildirilir."
+  },
+  "appealDecided": {
+    "subject": "İtirazınız sonuçlandı",
+    "body": "{outcome, select, REVOKED {İtirazınız kabul edildi ve yaptırım kaldırıldı.} other {İtirazınız incelendi; yaptırım yerinde bulundu. Kararın gerekçesi Yaptırımlar sayfasında.}}",
+    "action": "Yaptırımlar sayfasını aç"
+  },
+  "dsaNoticeConfirm": {
+    "subject": "Bildiriminizi onaylayın",
+    "body": "Argus'taki bir ilan için yasa dışı içerik bildiriminiz alındı. İncelemeye alınması için {hours} saat içinde onaylayın.",
+    "action": "Bildirimi onayla"
+  },
+  "dsaNoticeReceived": {
+    "subject": "Bildiriminiz incelemeye alındı",
+    "body": "Bildiriminiz {reference} numarasıyla kayda alındı. İncelemenin sonucunu bu adrese e-postayla bildireceğiz."
+  },
+  "dsaNoticeDecided": {
+    "subject": "Bildiriminiz sonuçlandı",
+    "body": "{reference} numaralı bildiriminiz incelendi: {decision, select, CONTENT_REMOVED {içerik kaldırıldı} other {içerikte işlem yapılmadı}}. Gerekçe: {note} Karara katılmıyorsanız destek ekibimize veya yetkili mercilere başvurabilirsiniz."
   }
 }

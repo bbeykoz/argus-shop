@@ -12,6 +12,7 @@ import { ENV, perMarket, type Env } from '../config/env.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { LegalDocumentType } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { StandingService } from '../penalties/standing.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { renderEmail } from '../mail/templates.js';
 import { TotpService } from '../mfa/totp.service.js';
@@ -50,6 +51,7 @@ export class PrivacyService {
     private readonly audit: AuditService,
     private readonly queue: PrivacyQueue,
     private readonly jobs: PrivacyJobs,
+    private readonly standing: StandingService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -227,6 +229,8 @@ export class PrivacyService {
         where: { userId: user.id, type: 'DELETION', status: 'PENDING' },
         data: { status: 'CANCELLED', completedAt: new Date() },
       });
+      // Silme sürecinde yaptırım kalkmaz: durum etkin yaptırımlardan yeniden hesaplanır.
+      await this.standing.recompute(tx, auth.market, user.id);
       await this.audit.record(tx, auth.market, {
         action: AUDIT_ACTIONS.deletionCancelled,
         actorId: user.id,

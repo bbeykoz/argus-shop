@@ -29,6 +29,7 @@ import {
   photoUploadSchema,
 } from './listings.schemas.js';
 import { ListingsService } from './listings.service.js';
+import { Restrictable } from '../penalties/account-standing.guard.js';
 
 const status = (value: unknown): ListingStatus | undefined =>
   (LISTING_STATUSES as readonly unknown[]).includes(value) ? (value as ListingStatus) : undefined;
@@ -118,6 +119,7 @@ export class MyListingsController {
     await this.listings.remove(user, id);
   }
 
+  @Restrictable()
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)
@@ -125,6 +127,7 @@ export class MyListingsController {
     return this.listings.transition(user, id, 'publish', meta);
   }
 
+  @Restrictable()
   @Post(':id/renew')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)
@@ -132,6 +135,7 @@ export class MyListingsController {
     return this.listings.transition(user, id, 'renew');
   }
 
+  @Restrictable()
   @Post(':id/activate')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)

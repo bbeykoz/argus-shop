@@ -1,0 +1,47 @@
+{
+  "levels": {
+    "WARNING": "Uyarı",
+    "RESTRICTION": "Kısıtlama",
+    "SUSPENSION": "Askıya alma",
+    "BAN": "Kalıcı kapatma"
+  },
+  "reasons": {
+    "OFF_PLATFORM": "Platform dışı iletişim veya ödeme yönlendirmesi",
+    "FRAUD": "Dolandırıcılık",
+    "PROHIBITED_ITEM": "Yasaklı ürün",
+    "ILLEGAL_CONTENT": "Yasa dışı içerik",
+    "IP_INFRINGEMENT": "Fikri mülkiyet ihlali",
+    "HARASSMENT": "Taciz veya hakaret",
+    "SPAM": "Spam",
+    "FAKE_ACCOUNT": "Sahte hesap",
+    "SELLER_PERFORMANCE": "Satıcı performansı (tekrarlanan iptal ve gecikme)",
+    "OTHER": "Diğer kural ihlali"
+  },
+  "effects": {
+    "WARNING": "Hesabınız etkilenmez; ihlal tekrarlanırsa daha ağır yaptırım uygulanabilir.",
+    "RESTRICTION": "Yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız. Mevcut ilanlarınız, sohbetleriniz ve siparişleriniz sürer.",
+    "SUSPENSION": "İlanlarınız yayından kalkar ve ödenmemiş siparişler iptal edilir. Yalnızca siparişlerinize, itirazlarınıza ve cüzdanınıza erişebilirsiniz.",
+    "BAN": "Hesabınız kalıcı olarak kapatıldı. Ödenmiş siparişleriniz tamamlanır; bakiyenizi çekebilir ve karara itiraz edebilirsiniz."
+  },
+  "appealStatus": {
+    "PENDING": "İtiraz inceleniyor",
+    "UPHELD": "Yaptırım yerinde bulundu",
+    "REVOKED": "Yaptırım kaldırıldı"
+  },
+  "errors": {
+    "notFound": "Yaptırım bulunamadı.",
+    "alreadyAppealed": "Bu karara zaten itiraz ettiniz.",
+    "revoked": "Bu yaptırım kaldırılmış.",
+    "appealExpired": "Bu karar için itiraz süresi doldu.",
+    "self": "Kendi hesabınıza yaptırım uygulayamazsınız.",
+    "userUnavailable": "Bu hesap silme sürecinde veya silinmiş; yaptırım uygulanamaz.",
+    "listingMismatch": "Seçilen ilan bu kullanıcıya ait değil.",
+    "sameReviewer": "Yaptırımı veren görevli itirazı karara bağlayamaz.",
+    "appealClosed": "Bu itiraz zaten karara bağlandı.",
+    "restricted": "Hesabınız kısıtlı: yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız. Kısıtlama {hours, plural, one {# saat} other {# saat}} içinde kalkar.",
+    "restrictedIndefinite": "Hesabınız kısıtlı: yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız. Ayrıntılar hesabınızdaki Yaptırımlar sayfasında.",
+    "suspended": "Hesabınız askıya alındı. Yalnızca siparişlerinize, itirazlarınıza ve cüzdanınıza erişebilirsiniz. Askı {hours, plural, one {# saat} other {# saat}} içinde kalkar.",
+    "suspendedIndefinite": "Hesabınız askıya alındı. Yalnızca siparişlerinize, itirazlarınıza ve cüzdanınıza erişebilirsiniz.",
+    "banned": "Hesabınız kalıcı olarak kapatıldı. Yalnızca siparişlerinize, itirazlarınıza ve cüzdanınıza erişebilirsiniz."
+  }
+}

@@ -32,6 +32,7 @@ import { orderActions } from './order-view.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import type { RiskService } from '../risk/risk.service.js';
 import { OrdersService } from './orders.service.js';
+import { StandingService } from '../penalties/standing.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
 const SELLER = id(1);
@@ -130,6 +131,9 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const decisions = {
     sweep: vi.fn(() => Promise.resolve(0)),
   } as unknown as DisputeDecisionsService;
+  const standing = new StandingService(databases, audit, {
+    notifySafely: vi.fn(async () => undefined),
+  } as unknown as NotificationsService);
   const timers = new OrderTimersService(
     env,
     databases,
@@ -138,6 +142,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     notifier,
     disputes,
     decisions,
+    standing,
   );
   /** Depolama taklidi: yüklenmiş sayılan nesneler `objects` içinde. */
   const objects = new Map<string, { contentType: string; size: number }>();
@@ -154,7 +159,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const realtime = { toUser: vi.fn() };
   const chat = new OrderChatService(
     databases,
-    new MessagingFraudService(databases, audit, env),
+    new MessagingFraudService(databases, audit, standing, env),
     realtime as never,
     notifier,
   );

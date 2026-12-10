@@ -15,10 +15,12 @@ import {
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth.types.js';
 import { AuthThrottle, CurrentUser, Public } from './decorators.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const ACCEPTED = { status: 'accepted' } as const;
 
 @AuthThrottle()
+@AllowSuspended()
 @Controller('v1/auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}

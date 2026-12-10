@@ -5,11 +5,13 @@ import { AuthThrottle, CurrentUser } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { PhoneService } from './phone.service.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const sendSchema = z.strictObject({ phone: z.string().trim().min(5).max(32) });
 const verifySchema = z.strictObject({ code: z.string().regex(/^\d{6}$/) });
 
 @AuthThrottle()
+@AllowSuspended()
 @Controller('v1/me/phone')
 export class PhoneController {
   constructor(private readonly phones: PhoneService) {}
