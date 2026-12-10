@@ -34,6 +34,7 @@
     "DUPLICATE": "Duplicate listing",
     "PHOTO_POLICY": "Photos don't follow the rules",
     "PRICE": "Unrealistic price",
+    "FRAUD": "Suspected fraud",
     "OTHER": "Other"
   },
   "photoFailReasons": {

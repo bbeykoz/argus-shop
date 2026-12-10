@@ -38,10 +38,91 @@ Varsayılanlar (itiraz gelmedi):
 | 7a   | Uyuşmazlık açma: sebep, kanıt (görsel/video doğrulama, meta veri temizliği), satıcı yanıtı   | Tamam |
 | 7b   | İade kargosu: platform kodu, satıcının teslim alıp kontrolü, kargo ücreti                    | Tamam |
 | 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz | Tamam |
-| 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   |       |
+| 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   | Tamam |
 | 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi |       |
 | 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             |       |
 | 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+
+7d kararları (10.12.2026):
+
+- Cihaz rastgele birinci taraf kimlikle tanınır (web çerezi, mobil kurulum kimliği); tarayıcı
+  parmak izi yok.
+- Bekletilen kazancı yeni `RISK` rolü inceler.
+- Ret alıcıya tam iadedir; ilan kaldırılır, satıcı kaynaklı başarısızlık sayılır.
+- İncelenmeyen bekletme süresiz bekler; otomatik bırakma yok, süreyi aşan kuyrukta işaretli.
+
+### 7d — yapılanlar (ADR-0047)
+
+- Veri (göç `20261229090000_faz7d_fraud_score`):
+  - `RiskAssessment` (değiştirilmez skor kaydı: konu, kullanıcı, skor, sinyaller, inceleme).
+  - `Order`: `riskScore`, `riskHoldAt`, `riskReviewedAt`, `riskReviewedBy*`, `riskOutcome`,
+    `riskNote`.
+  - `Session.deviceHash` (HMAC); IP ve cihaz özetine dizin.
+  - `StaffRole.RISK`, `ListingFlagSource.FRAUD`, `ListingRejectCode.FRAUD`.
+  - Market ayarı `fraud`: eşik 60, inceleme süresi 72 saat, yeni hesap 7 gün, yüksek tutar
+    (TR 10.000 TL, BG 500 €), pencereler, 11 sinyalin ağırlıkları.
+- Skor (`src/risk`): saf hesap (`risk-signals.ts`) ve veri toplama (`RiskService`).
+  - Sinyaller: yeni hesap + yüksek tutar (alıcı, satıcı), paylaşılan IP, paylaşılan cihaz,
+    alıcı-satıcı aynı IP/cihaz, VPN/vekil/Tor, satıştan önce fiyat düşüşü, kopya fotoğraf, hızlı
+    sipariş, hızlı yayın, platform dışı ödeme ihlali.
+  - Yerel ağ ve geri döngü adresi IP sinyali vermez.
+  - `IpReputationProvider` adaptörü; geliştirme taklidi yalnızca 203.0.113.0/24'ü anonim sayar.
+- Sipariş: skor sipariş açılırken (kapıda ödeme hariç) siparişle aynı işlemde kaydedilir.
+  Eşikte ödeme alınır. Kazancı bırakan her geçişte defter kaydı ve onay komutu yerine bekletme
+  (`payoutReleaseAt`) olur ve satıcıya `riskHeld` gider. Bırakma taraması inceleme bitmeden
+  çalışmaz. Satıcı görünümünde `payoutReview`.
+- Yeni sipariş olayı `riskRejected` (görevli): alıcıya tam iade; tamamlanmış siparişte yalnızca
+  kazanç dağıtılmamışsa.
+- Risk uçları (`/v1/admin/:market/risk`, `RISK`, 2FA):
+  - Kuyruk: bekleyenler (süresi geçenler işaretli) ve incelenenler.
+  - Ayrıntı: sinyaller ve tarafların hesap yaşı, doğrulama seviyesi ve geçmişi; kişisel veri yok.
+  - Onay: tamamlanmışsa kazanç hemen bırakılır, `riskCleared`.
+  - Ret: iade, ilan `FRAUD` koduyla kaldırılır, iki tarafa `riskRejected`. Uyuşmazlık açıkken
+    ret yok.
+  - İnceleme ve kararlar denetim kaydında.
+- İlan: yayına gönderilirken skor; eşikte `FRAUD` işaretiyle moderasyon kuyruğuna. Moderatörün
+  onayladığı ilanda yeniden açılmaz.
+- Web: `__Host-argus_device` çerezi (ilk ziyarette, httpOnly, 2 yıl), BFF'den `X-Argus-Device`
+  başlığı.
+- Yönetim paneli:
+  - "Risk" menüsü, kuyruk ve ayrıntı sayfası, onay ve ret formları.
+  - Moderasyon ekranında dolandırıcılık işaretinin sinyalleri çevrilmiş görünür.
+- Çeviriler üç dilde: yeni `risk` ad alanı (hatalar, sinyaller), bildirim ve e-posta
+  (`riskHeld`, `riskCleared`, `riskRejected`), `admin.risk`, ret kodu ve işaret kaynağı.
+
+### 7d — doğrulama (10.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38 görev).
+- Birim testleri:
+  - API 820/820. Yeni: skor hesabı (eşikler, sınır, ağırlık 0), `RiskService` (bellek DB:
+    paylaşılan IP/cihaz, aynı taraf, fiyat düşüşü, kopya fotoğraf, ihlal, hız, sağlayıcı hatası),
+    `RiskReviewService` (kuyruk, onay öncesi/sonrası, ret, uyuşmazlık), durum makinesi
+    (`riskRejected`), sipariş akışında bekletme.
+  - Yönetim paneli 33/33.
+  - Web: cihaz çerezi.
+- API entegrasyon testleri 137/137. Yeni `risk.int-spec` (4 test, gerçek DB):
+  - Aynı cihaz + VPN: skor 60. Ödeme alınır, tamamlanınca kazanç ve onay komutu yok, satıcıya
+    bildirim. Moderatör kuyruğu göremez. Ayrıntıda kişisel veri yok. Onay kazancı bırakır, onay
+    komutu açılır, ikinci karar 409.
+  - Ret: iade komutu, defter dengede, ilan `FRAUD`, iki tarafa bildirim. Uyuşmazlık açıkken
+    ret 409.
+  - Yerel ağdan sipariş: skor 0.
+  - Yeni satıcı + VPN + paylaşılan cihaz: ilan `PENDING_REVIEW`, `FRAUD` işareti (skor 75).
+- `docker compose up --build` sağlıklı; göç uygulandı.
+- E2E (yeniden deneme kapalı):
+  - İlk koşu 23/24. Aracılı hesap devri testi düştü; tek başına geçti. Bu, 7a'dan beri bilinen
+    ara sıra düşen test.
+  - İkinci koşu 24/24. E2E siparişlerinin hepsinin skoru 0, bekletme yok.
+
+### 7d — teknik borç ve açık sorular
+
+- Gerçek IP itibarı sağlayıcısı seçilmedi (üretimde taklit kullanılamaz).
+- Cihaz çerezi aydınlatma metnine ve çerez politikasına eklenmeli (hukukçu, Faz 9 çerez bannerı).
+- Kısmi iade (`SETTLE`) bekletmeyi atlar; hakem kararı personel kararıdır.
+- Skor yalnızca sipariş açılırken hesaplanır; sonradan gelen sinyaller (ör. sonradan açılan kopya
+  fotoğraf işareti) bekletme açmaz.
+- Web'de satıcıya "kazanç incelemede" gösterimi ve E2E 7g'de.
+- Ağırlıklar ve eşikler gerçek veriyle ayarlanmalı (yanlış pozitif oranı izlenmeli).
 
 7c kararları (10.12.2026):
 

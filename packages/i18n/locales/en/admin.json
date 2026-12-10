@@ -9,6 +9,7 @@
     "messageReports": "Message reports",
     "mediation": "Mediated transfers",
     "disputes": "Arbitration",
+    "risk": "Risk",
     "rules": "Rules",
     "logout": "Sign out",
     "skip": "Skip to content",
@@ -193,7 +194,8 @@
     "flagCodes": {
       "CONTACT_LINK": "Contact details in photo",
       "DUPLICATE": "Same photo as another listing",
-      "REPORTS": "Report threshold reached"
+      "REPORTS": "Report threshold reached",
+      "FRAUD_SCORE": "Score threshold exceeded"
     },
     "detail": {
       "back": "Back to queue",
@@ -520,6 +522,76 @@
       "appealNotice": "The parties can appeal once within 48 hours; money moves when the period ends.",
       "finalNotice": "This is an appeal decision: it is final and applies immediately.",
       "submit": "Decide"
+    }
+  },
+  "risk": {
+    "title": "Risk review",
+    "body": "Orders whose fraud score is over the threshold: payment was taken, and the seller's earnings wait for your decision.",
+    "views": {
+      "label": "Queue",
+      "open": "Pending",
+      "reviewed": "Reviewed"
+    },
+    "empty": {
+      "open": "No orders are waiting for review.",
+      "reviewed": "No orders have been reviewed yet."
+    },
+    "score": "Score {score}",
+    "scoreOf": "Score {score} (threshold {threshold})",
+    "overdue": "Overdue",
+    "payoutWaiting": "Earnings waiting",
+    "payoutWaitingHint": "The order is complete; the earnings are waiting only for this review.",
+    "disputeOpen": "Dispute open",
+    "disputeOpenHint": "The order has an open dispute: the arbiter decides it. You can't reject, but you can approve.",
+    "outcome": {
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected (refund)"
+    },
+    "orderStatus": {
+      "PENDING_PAYMENT": "Awaiting payment",
+      "AWAITING_SHIPMENT": "Awaiting shipment",
+      "PAID": "Paid",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "REFUND_REQUESTED": "Refund requested",
+      "DISPUTED": "With arbiter",
+      "REFUNDED": "Refunded"
+    },
+    "heldAt": "Flagged {at}",
+    "reviewedAt": "Reviewed {at}",
+    "back": "Risk queue",
+    "auditNotice": "Your review and decision are written to the audit log. The parties appear only by role; the score and signals are never shown to them.",
+    "signals": "Signals",
+    "noSignals": "No signals recorded.",
+    "buyer": "Buyer",
+    "seller": "Seller",
+    "party": {
+      "age": "Account age: {days, plural, one {# day} other {# days}}",
+      "kyc": "Verification level: {level}",
+      "history": "Completed orders: {completed}, refunded: {refunded}"
+    },
+    "order": "Order",
+    "amounts": {
+      "total": "Paid by buyer: {amount}",
+      "sellerNet": "Seller's earnings: {amount}"
+    },
+    "decision": "Decision",
+    "approve": {
+      "note": "Note (optional)",
+      "hint": "The earnings go to the seller as usual; right away if the order is complete.",
+      "submit": "Approve"
+    },
+    "reject": {
+      "note": "Reason",
+      "hint": "Internal record, never shown to the parties. The buyer gets a full refund and the listing is removed.",
+      "submit": "Reject and refund"
+    },
+    "invalid": "Check the note.",
+    "done": {
+      "approved": "Approved.",
+      "rejected": "Rejected; the buyer's refund has started."
     }
   },
   "fees": {

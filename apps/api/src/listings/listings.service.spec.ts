@@ -5,6 +5,7 @@ import type { SeedCategory } from '../catalog/seed/catalog.data.js';
 import { testEnv } from '../test-env.js';
 import { PlacesService, placeId } from '../places/places.service.js';
 import type { UsersService } from '../users/users.service.js';
+import type { RiskService } from '../risk/risk.service.js';
 import { PAGE_SIZE, ListingsService } from './listings.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { fakeOcr, moderationParts } from '../../test/moderation-helpers.js';
@@ -100,6 +101,7 @@ async function setup(mode: 'manual' | 'auto' | 'market' = 'manual') {
     storage as unknown as StorageService,
     parts.processor,
     parts.moderation,
+    {} as RiskService,
   );
   const category = async (key: string) =>
     ((await dbs.TR.category.findUnique({ where: { key } })) as { id: string }).id;

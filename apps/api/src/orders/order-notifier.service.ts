@@ -54,6 +54,8 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   ],
   recoveryRefunded: { type: 'disputeRefunded', to: ['buyer', 'seller'] },
   recoverySettled: { type: 'disputeSettled', to: ['buyer', 'seller'] },
+  // Dolandırıcılık incelemesinde ret (Faz 7d, ADR-0047): alıcıya iade, satıcıya gerekçesiz bilgi.
+  riskRejected: { type: 'riskRejected', to: ['buyer', 'seller'] },
   returnExpired: [
     { type: 'disputeReturnExpired', to: ['buyer'] },
     { type: 'orderCompleted', to: ['seller'] },
@@ -159,6 +161,16 @@ export class OrderNotifier {
   /** Hesap satışında alıcı hesabın geri alındığını bildirdi: kazanç bekletiliyor. */
   recoveryReported(market: Market, order: Order) {
     return this.send(market, order, 'seller', 'orderIssueReported');
+  }
+
+  /** Sipariş tamamlandı ama kazanç güvenlik incelemesinde (sinyaller söylenmez). */
+  riskHeld(market: Market, order: Order) {
+    return this.send(market, order, 'seller', 'riskHeld');
+  }
+
+  /** Güvenlik incelemesi onaylandı: kazanç satıcıya geçti veya tamamlanınca geçecek. */
+  riskCleared(market: Market, order: Order) {
+    return this.send(market, order, 'seller', 'riskCleared');
   }
 
   /** Aracılı siparişin sohbetinde destek görevlisinden ileti (taraflar çevrimdışı olabilir). */

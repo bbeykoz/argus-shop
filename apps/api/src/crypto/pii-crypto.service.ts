@@ -12,6 +12,7 @@ export type HashPurpose =
   | 'email'
   | 'phone'
   | 'ip'
+  | 'device'
   | 'login'
   | 'otp'
   | 'recovery'

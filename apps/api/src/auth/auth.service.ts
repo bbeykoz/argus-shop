@@ -638,6 +638,7 @@ export class AuthService {
         deviceName: deviceName ?? null,
         userAgent: meta.userAgent ?? null,
         ipHash: this.pii.hash(market, 'ip', meta.ip),
+        deviceHash: meta.deviceId ? this.pii.hash(market, 'device', meta.deviceId) : null,
         // Personel uçları yalnızca ikinci adımla açılmış oturumlarda çalışır (ADR-0010).
         secondFactorAt: secondFactor ? new Date() : null,
         expiresAt,

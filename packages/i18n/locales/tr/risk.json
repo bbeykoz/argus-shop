@@ -1,0 +1,20 @@
+{
+  "errors": {
+    "notFound": "İncelemede böyle bir sipariş bulunamadı.",
+    "alreadyReviewed": "Bu sipariş zaten incelendi.",
+    "disputeOpen": "Siparişte açık bir uyuşmazlık var. Karar hakemde; ret uygulanamaz, onay verebilirsiniz."
+  },
+  "signals": {
+    "NEW_BUYER_HIGH_AMOUNT": "Yeni alıcı hesabı, yüksek tutar",
+    "NEW_SELLER_HIGH_AMOUNT": "Yeni satıcı hesabı, yüksek tutar",
+    "SHARED_IP": "Aynı IP'den başka hesaplar",
+    "SHARED_DEVICE": "Aynı cihazdan başka hesaplar",
+    "SAME_PARTY": "Alıcı ve satıcı aynı IP veya cihazda",
+    "ANONYMOUS_IP": "VPN, vekil sunucu veya Tor",
+    "PRICE_DROP": "Satıştan önce ani fiyat düşüşü",
+    "DUPLICATE_PHOTO": "Başka ilandaki fotoğrafın kopyası",
+    "ORDER_VELOCITY": "Kısa sürede çok sipariş",
+    "LISTING_VELOCITY": "Kısa sürede çok ilan",
+    "OFF_PLATFORM": "Mesajlarda platform dışı ödeme ihlali"
+  }
+}

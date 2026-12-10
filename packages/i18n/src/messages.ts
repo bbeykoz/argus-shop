@@ -21,6 +21,7 @@ export const NAMESPACES = [
   'notifications',
   'digital',
   'dispute',
+  'risk',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

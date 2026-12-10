@@ -6,6 +6,7 @@ import createMiddleware from 'next-intl/middleware';
 import { serverEnv } from './env';
 import { routing } from './i18n/routing';
 import { resolveRequestMarket } from './lib/market';
+import { deviceCookieName, newDeviceCookie, validDeviceId } from './lib/device-cookie';
 import { clearedSessionCookies, cookieNames, sessionCookies } from './lib/session-cookies';
 
 /**
@@ -32,12 +33,14 @@ async function refreshSession(request: NextRequest, market: Market): Promise<Nex
   if (!refresh || !needsRefresh(request.cookies.get(names.access)?.value, Date.now())) return null;
 
   const userAgent = request.headers.get('user-agent');
+  const device = validDeviceId(request.cookies.get(deviceCookieName(env.cookieSecure))?.value);
   const result = await refreshTokens(refresh, {
     apiUrl: env.apiUrl,
     headers: {
       'X-Argus-Market': market,
       'X-Forwarded-For': clientIp(request.headers, env.trustedProxyHops),
       ...(userAgent ? { 'User-Agent': userAgent.slice(0, 400) } : {}),
+      ...(device ? { 'X-Argus-Device': device } : {}),
     },
   });
   if (result === 'unavailable') return null;
@@ -51,8 +54,15 @@ async function refreshSession(request: NextRequest, market: Market): Promise<Nex
 }
 
 export default async function proxy(request: NextRequest) {
-  const market = resolveRequestMarket(request.headers, serverEnv());
-  return (await refreshSession(request, market)) ?? intlByMarket[market](request);
+  const env = serverEnv();
+  const market = resolveRequestMarket(request.headers, env);
+  const response = (await refreshSession(request, market)) ?? intlByMarket[market](request);
+  // Cihaz kimliği ilk ziyarette yazılır (dolandırıcılık skoru, ADR-0047).
+  if (!validDeviceId(request.cookies.get(deviceCookieName(env.cookieSecure))?.value)) {
+    const cookie = newDeviceCookie(env.cookieSecure);
+    response.cookies.set(cookie.name, cookie.value, cookie.options);
+  }
+  return response;
 }
 
 export const config = {

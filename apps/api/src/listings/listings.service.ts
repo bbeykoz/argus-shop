@@ -34,6 +34,8 @@ import {
   type DeliveryOption,
   type ListingStatus,
 } from './listing-rules.js';
+import { RiskService } from '../risk/risk.service.js';
+import type { RiskResult } from '../risk/risk-signals.js';
 import { ListingModeration, type TextHit } from './listing-moderation.service.js';
 import { minPhotos } from './listing-photos.service.js';
 import {
@@ -75,6 +77,7 @@ export const REJECT_CODES = [
   'DUPLICATE',
   'PHOTO_POLICY',
   'PRICE',
+  'FRAUD',
   'OTHER',
 ] as const;
 export type RejectCode = (typeof REJECT_CODES)[number];
@@ -114,6 +117,7 @@ export class ListingsService {
     private readonly storage: StorageService,
     private readonly processor: PhotoProcessor,
     private readonly moderation: ListingModeration,
+    private readonly risk: RiskService,
   ) {}
 
   private rules(market: Market) {
@@ -331,6 +335,7 @@ export class ListingsService {
     auth: AuthUser,
     id: string,
     action: 'publish' | 'deactivate' | 'activate' | 'sold' | 'renew',
+    meta?: RequestMeta,
   ): Promise<{ status: ListingStatus }> {
     const market = auth.market;
     const listing = await this.owned(auth, id);
@@ -343,7 +348,16 @@ export class ListingsService {
       const category = await this.catalog.listingCategory(market, 'tr', listing.categoryId);
       await this.assertComplete(market, listing, category.listingType, category.leaf);
       const hits = await this.moderation.scan(market, listing);
-      return { status: await this.publish(market, listing, hits, auth.userId, now) };
+      // Dolandırıcılık skoru (ADR-0047): eşiği aşan ilan moderatöre düşer.
+      const risk = meta
+        ? await this.risk.assessListing(
+            market,
+            { id: listing.id, sellerId: listing.sellerId, priceMinor: listing.priceMinor },
+            meta,
+            now,
+          )
+        : null;
+      return { status: await this.publish(market, listing, hits, auth.userId, now, risk) };
     }
     let to: ListingStatus;
     const data: Prisma.ListingUncheckedUpdateManyInput = {};
@@ -388,10 +402,15 @@ export class ListingsService {
     hits: readonly TextHit[],
     actorId: string,
     now: Date,
+    risk: RiskResult | null = null,
   ): Promise<ListingStatus> {
     const auto = this.moderation.reviewMode(market) === 'auto';
     return this.databases.db(market).$transaction(async (tx) => {
-      const open = await this.moderation.syncTextFlags(tx, listing.id, hits);
+      let open = await this.moderation.syncTextFlags(tx, listing.id, hits);
+      if (risk) {
+        await this.risk.record(tx, { listingId: listing.id }, actorId, risk);
+        open = await this.moderation.syncFraudFlag(tx, listing.id, risk);
+      }
       const to: ListingStatus =
         auto && open === 0 && listing.status !== 'REJECTED' ? 'ACTIVE' : 'PENDING_REVIEW';
       const { count } = await tx.listing.updateMany({

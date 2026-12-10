@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { RiskModule } from '../risk/risk.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { ModerationModule } from '../moderation/moderation.module.js';
 import { PlacesModule } from '../places/places.module.js';
@@ -18,7 +19,7 @@ import { PhotoQueue } from './photo.queue.js';
 import { ListingsService } from './listings.service.js';
 
 @Module({
-  imports: [CatalogModule, PlacesModule, UsersModule, ModerationModule],
+  imports: [CatalogModule, PlacesModule, UsersModule, ModerationModule, RiskModule],
   controllers: [
     MyListingsController,
     PublicListingsController,

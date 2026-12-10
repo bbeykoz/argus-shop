@@ -206,6 +206,24 @@
     "action": "Open order",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   },
+  "riskHeld": {
+    "subject": "Your earnings are under review",
+    "body": "The order for \"{listingTitle}\" is complete. Your earnings are in a routine security review and will reach your balance when it ends.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "riskCleared": {
+    "subject": "Security review complete",
+    "body": "The security review of the order for \"{listingTitle}\" is complete and your earnings have been released.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "riskRejected": {
+    "subject": "Order cancelled for security reasons",
+    "body": "The order for \"{listingTitle}\" was cancelled after a security review. The full payment is being refunded to the buyer.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
   "shipDeadlineSoon": {
     "subject": "Shipping deadline is near",
     "body": "Ship the order for \"{listingTitle}\" within {hours} hours. After the deadline the buyer can cancel it.",

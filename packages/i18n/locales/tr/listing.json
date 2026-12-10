@@ -34,6 +34,7 @@
     "DUPLICATE": "Kopya ilan",
     "PHOTO_POLICY": "Fotoğraflar kurallara uygun değil",
     "PRICE": "Gerçekçi olmayan fiyat",
+    "FRAUD": "Dolandırıcılık şüphesi",
     "OTHER": "Diğer"
   },
   "photoFailReasons": {

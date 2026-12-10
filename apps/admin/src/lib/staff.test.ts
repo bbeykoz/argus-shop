@@ -50,11 +50,13 @@ describe('personel yetkileri', () => {
       'messageReports',
       'mediation',
       'disputes',
+      'risk',
       'rules',
       'fees',
     ]);
     expect(navFor(staff({ staffRoles: ['SUPPORT'] })).map((i) => i.key)).toEqual(['mediation']);
     expect(navFor(staff({ staffRoles: ['ARBITER'] })).map((i) => i.key)).toEqual(['disputes']);
+    expect(navFor(staff({ staffRoles: ['RISK'] })).map((i) => i.key)).toEqual(['risk']);
     expect(navFor(staff({ staffRoles: [] }))).toEqual([]);
   });
 

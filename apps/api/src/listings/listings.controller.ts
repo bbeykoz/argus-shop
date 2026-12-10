@@ -14,6 +14,7 @@ import {
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Public } from '../auth/decorators.js';
+import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
@@ -120,8 +121,8 @@ export class MyListingsController {
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)
-  publish(@CurrentUser() user: AuthUser, @Param('id') id: string) {
-    return this.listings.transition(user, id, 'publish');
+  publish(@CurrentUser() user: AuthUser, @Param('id') id: string, @Meta() meta: RequestMeta) {
+    return this.listings.transition(user, id, 'publish', meta);
   }
 
   @Post(':id/renew')

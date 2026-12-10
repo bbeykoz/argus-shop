@@ -206,6 +206,24 @@
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
+  "riskHeld": {
+    "subject": "Kazancınız incelemede",
+    "body": "\"{listingTitle}\" siparişi tamamlandı. Kazancınız rutin güvenlik incelemesinde; inceleme bitince hesabınıza geçecek.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "riskCleared": {
+    "subject": "Güvenlik incelemesi tamamlandı",
+    "body": "\"{listingTitle}\" siparişinin güvenlik incelemesi tamamlandı ve kazancınızın aktarımı serbest bırakıldı.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "riskRejected": {
+    "subject": "Sipariş güvenlik nedeniyle iptal edildi",
+    "body": "\"{listingTitle}\" siparişi güvenlik incelemesi sonucunda iptal edildi. Ödemenin tamamı alıcıya iade ediliyor.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
   "shipDeadlineSoon": {
     "subject": "Kargolama süresi doluyor",
     "body": "\"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. Süre dolarsa alıcı siparişi iptal edebilir.",

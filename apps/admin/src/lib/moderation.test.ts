@@ -3,6 +3,7 @@ import {
   actorKind,
   flagCodeKey,
   flaggedFilter,
+  parseFraudExcerpt,
   ruleBody,
   ruleQuery,
   sortedReasons,
@@ -95,5 +96,15 @@ describe('kural formu', () => {
     expect(ruleQuery({ q: ' tabanca ', cursor: 'abc', action: ['BLOCK'] })).toBe(
       '?q=tabanca&cursor=abc',
     );
+  });
+});
+
+describe('parseFraudExcerpt', () => {
+  it('skor ve sinyal kodları; biçim tutmazsa null', () => {
+    expect(parseFraudExcerpt('75: NEW_SELLER_HIGH_AMOUNT, SHARED_DEVICE')).toEqual({
+      score: 75,
+      codes: ['NEW_SELLER_HIGH_AMOUNT', 'SHARED_DEVICE'],
+    });
+    expect(parseFraudExcerpt('serbest metin')).toBeNull();
   });
 });

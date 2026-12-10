@@ -7,7 +7,7 @@ export interface MoneyView {
   readonly currency: Currency;
 }
 
-export type FlagSource = 'TEXT' | 'PHOTO_TEXT' | 'DUPLICATE_PHOTO' | 'REPORT';
+export type FlagSource = 'TEXT' | 'PHOTO_TEXT' | 'DUPLICATE_PHOTO' | 'REPORT' | 'FRAUD';
 
 export interface QueueItem {
   readonly id: string;
@@ -201,6 +201,18 @@ export function flagCodeKey(code: string): string {
   return (RULE_REASONS as readonly string[]).includes(code)
     ? `moderation.reasons.${code}`
     : `admin.moderation.flagCodes.${code}`;
+}
+
+/**
+ * Dolandırıcılık skoru işaretinin özeti (`75: SHARED_DEVICE, ANONYMOUS_IP`, ADR-0047): skor ve
+ * sinyal kodları. Biçim tutmazsa null (ham metin gösterilir).
+ */
+export function parseFraudExcerpt(
+  excerpt: string,
+): { readonly score: number; readonly codes: readonly string[] } | null {
+  const match = /^(\d{1,3}): ([A-Z_]+(?:, [A-Z_]+)*)$/.exec(excerpt);
+  if (!match) return null;
+  return { score: Number(match[1]), codes: match[2]!.split(', ') };
 }
 
 /** Olayı kimin yaptığı: satıcı, personel veya sistem (otomatik moderasyon, süre dolumu). */

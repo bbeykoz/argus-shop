@@ -11,6 +11,8 @@ import { blocking, scanFields, type ScanField, type TermHit } from '../moderatio
 type Tx = Prisma.TransactionClient;
 export type ReviewMode = 'manual' | 'auto';
 export type FlagSource = 'TEXT' | 'PHOTO_TEXT' | 'DUPLICATE_PHOTO';
+/** Dolandırıcılık skoru işaretinin kodu (Faz 7d). */
+export const FRAUD_FLAG_CODE = 'FRAUD_SCORE';
 
 export interface FlagInput {
   readonly source: FlagSource;
@@ -115,6 +117,37 @@ export class ListingModeration {
           field: hit.field,
           ruleId: hit.ruleId,
           excerpt: hit.excerpt,
+        },
+      });
+    }
+    return this.recount(tx, listingId);
+  }
+
+  /**
+   * Dolandırıcılık skoru işareti (Faz 7d, ADR-0047): açık eski işaret kalkar; skor eşiği
+   * aşarsa yenisi açılır. Moderatörün daha önce onayladığı (incelenmiş) ilanda yeniden açılmaz.
+   * `excerpt`: skor ve sinyal kodları. Açık işaret sayısını döner.
+   */
+  async syncFraudFlag(
+    tx: Tx,
+    listingId: string,
+    risk: {
+      readonly score: number;
+      readonly review: boolean;
+      readonly signals: readonly { code: string }[];
+    },
+  ): Promise<number> {
+    await tx.listingFlag.deleteMany({ where: { listingId, source: 'FRAUD', resolvedAt: null } });
+    const vetted = await tx.listingFlag.count({
+      where: { listingId, source: 'FRAUD', resolution: 'APPROVED' },
+    });
+    if (risk.review && vetted === 0) {
+      await tx.listingFlag.create({
+        data: {
+          listingId,
+          source: 'FRAUD',
+          code: FRAUD_FLAG_CODE,
+          excerpt: `${risk.score}: ${risk.signals.map((s) => s.code).join(', ')}`.slice(0, 300),
         },
       });
     }

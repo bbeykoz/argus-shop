@@ -188,6 +188,33 @@ export const MARKETS_CONFIG = {
       appealHours: 48,
       evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
     },
+    fraud: {
+      // Proje sahibinin kararları (10.12.2026): yüksek skorda ödeme alınır, kazanç RISK
+      // görevlisinin onayına kadar bekler (otomatik bırakma yok); ilan moderasyona düşer.
+      reviewScore: 60,
+      reviewSlaHours: 72,
+      newAccountDays: 7,
+      highAmountMinor: 1_000_000, // 10.000 TL
+      lookbackDays: 30,
+      sharedIpAccounts: 3,
+      sharedDeviceAccounts: 2,
+      priceDropBps: 3000,
+      priceDropHours: 48,
+      velocity: { windowMinutes: 60, orders: 5, listings: 10 },
+      weights: {
+        NEW_BUYER_HIGH_AMOUNT: 25,
+        NEW_SELLER_HIGH_AMOUNT: 30,
+        SHARED_IP: 15,
+        SHARED_DEVICE: 25,
+        SAME_PARTY: 40,
+        ANONYMOUS_IP: 20,
+        PRICE_DROP: 20,
+        DUPLICATE_PHOTO: 30,
+        ORDER_VELOCITY: 20,
+        LISTING_VELOCITY: 20,
+        OFF_PLATFORM: 15,
+      },
+    },
   },
   BG: {
     code: 'BG',
@@ -369,6 +396,33 @@ export const MARKETS_CONFIG = {
       returnLostDays: 3,
       appealHours: 48,
       evidence: { max: 10, imageMaxBytes: 10 * 1024 * 1024, videoMaxBytes: 100 * 1024 * 1024 },
+    },
+    fraud: {
+      // Proje sahibinin kararları (10.12.2026): yüksek skorda ödeme alınır, kazanç RISK
+      // görevlisinin onayına kadar bekler (otomatik bırakma yok); ilan moderasyona düşer.
+      reviewScore: 60,
+      reviewSlaHours: 72,
+      newAccountDays: 7,
+      highAmountMinor: 50_000, // 500 €
+      lookbackDays: 30,
+      sharedIpAccounts: 3,
+      sharedDeviceAccounts: 2,
+      priceDropBps: 3000,
+      priceDropHours: 48,
+      velocity: { windowMinutes: 60, orders: 5, listings: 10 },
+      weights: {
+        NEW_BUYER_HIGH_AMOUNT: 25,
+        NEW_SELLER_HIGH_AMOUNT: 30,
+        SHARED_IP: 15,
+        SHARED_DEVICE: 25,
+        SAME_PARTY: 40,
+        ANONYMOUS_IP: 20,
+        PRICE_DROP: 20,
+        DUPLICATE_PHOTO: 30,
+        ORDER_VELOCITY: 20,
+        LISTING_VELOCITY: 20,
+        OFF_PLATFORM: 15,
+      },
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

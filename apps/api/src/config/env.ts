@@ -109,6 +109,11 @@ export const envSchema = z
      */
     PUSH_PROVIDER: z.enum(['dev']).default('dev'),
     /**
+     * IP itibarı (VPN, vekil, Tor; Faz 7d). `dev`: yalnızca belgeleme aralığı 203.0.113.0/24
+     * anonim sayılır (testler için).
+     */
+    IP_REPUTATION_PROVIDER: z.enum(['dev']).default('dev'),
+    /**
      * İşlem e-postaları (doğrulama, şifre sıfırlama) kalıcı kuyruktan (BullMQ) gider. Kapalıysa
      * doğrudan gönderilir (birim testleri).
      */
@@ -257,6 +262,7 @@ export const envSchema = z
       const devOnly = [
         ['SMS_PROVIDER', env.SMS_PROVIDER === 'dev'],
         ['PUSH_PROVIDER', env.PUSH_PROVIDER === 'dev'],
+        ['IP_REPUTATION_PROVIDER', env.IP_REPUTATION_PROVIDER === 'dev'],
         ['IDENTITY_PROVIDER_TR', env.IDENTITY_PROVIDER_TR === 'dev'],
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],

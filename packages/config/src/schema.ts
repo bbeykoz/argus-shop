@@ -148,6 +148,9 @@ export const NOTIFICATION_TYPES = {
   disputeAppealed: 'orders',
   disputeSettled: 'orders',
   disputeRejected: 'orders',
+  riskHeld: 'orders',
+  riskCleared: 'orders',
+  riskRejected: 'orders',
   orderChatMessage: 'orders',
   shipDeadlineSoon: 'orders',
   approveDeadlineSoon: 'orders',
@@ -415,6 +418,66 @@ export const disputesSchema = z.object({
 });
 export type DisputesConfig = z.infer<typeof disputesSchema>;
 
+/** Dolandırıcılık skoru sinyalleri (Faz 7d, ADR-0047). Ağırlıklar toplanır, en fazla 100. */
+export const RISK_SIGNALS = [
+  'NEW_BUYER_HIGH_AMOUNT',
+  'NEW_SELLER_HIGH_AMOUNT',
+  'SHARED_IP',
+  'SHARED_DEVICE',
+  'SAME_PARTY',
+  'ANONYMOUS_IP',
+  'PRICE_DROP',
+  'DUPLICATE_PHOTO',
+  'ORDER_VELOCITY',
+  'LISTING_VELOCITY',
+  'OFF_PLATFORM',
+] as const;
+export type RiskSignal = (typeof RISK_SIGNALS)[number];
+
+const weight = z.number().int().min(0).max(100);
+
+export const fraudSchema = z.object({
+  /** Bu skordan itibaren sipariş kazancı personel onayına kadar bekler, ilan incelemeye düşer. */
+  reviewScore: z.number().int().min(1).max(100),
+  /** İncelenmeyen bekletme bu kadar saatten sonra kuyrukta gecikmiş görünür (otomatik bırakma yok). */
+  reviewSlaHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30),
+  /** Hesap bu kadar günden yeniyse yüksek tutarlı işlem sinyal verir. */
+  newAccountDays: z.number().int().min(1).max(365),
+  /** Yüksek tutar eşiği (alt birim). */
+  highAmountMinor: minorAmount,
+  /** Paylaşılan IP/cihaz ve ihlal sayımında geriye bakılan süre (gün). */
+  lookbackDays: z.number().int().min(1).max(365),
+  /** Aynı IP'den bu kadar başka hesap varsa sinyal. */
+  sharedIpAccounts: z.number().int().min(1).max(100),
+  /** Aynı cihazdan bu kadar başka hesap varsa sinyal. */
+  sharedDeviceAccounts: z.number().int().min(1).max(100),
+  /** Siparişten önceki pencerede bu orandan (baz puan) büyük fiyat düşüşü sinyal verir. */
+  priceDropBps: z.number().int().min(1).max(10_000),
+  priceDropHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 30),
+  /** Hızlı ardışık işlem: pencerede bu kadar sipariş veya yayın. */
+  velocity: z.object({
+    windowMinutes: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 60),
+    orders: z.number().int().min(1).max(1000),
+    listings: z.number().int().min(1).max(1000),
+  }),
+  weights: z.object(
+    Object.fromEntries(RISK_SIGNALS.map((s) => [s, weight])) as Record<RiskSignal, typeof weight>,
+  ),
+});
+export type FraudConfig = z.infer<typeof fraudSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -463,6 +526,7 @@ export const marketConfigSchema = z
     notifications: notificationsSchema,
     digital: digitalSchema,
     disputes: disputesSchema,
+    fraud: fraudSchema,
   })
   .refine(
     (c) =>

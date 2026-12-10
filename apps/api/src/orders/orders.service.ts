@@ -16,6 +16,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { FeesService } from '../payments/fees.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
 import { normalizeMobile } from '../phone/phone-number.js';
+import { RiskService } from '../risk/risk.service.js';
 import type { DeliveryAddress } from '../shipping/carrier.provider.js';
 import { account, ledger } from '../ledger/ledger.js';
 import { addBusinessDays, addDays, addHours, addMinutes } from './deadlines.js';
@@ -93,6 +94,7 @@ export class OrdersService {
     private readonly pii: PiiCrypto,
     private readonly notifier: OrderNotifier,
     private readonly fees: FeesService,
+    private readonly risk: RiskService,
   ) {}
 
   /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
@@ -154,6 +156,21 @@ export class OrdersService {
         shipGraceHours,
       );
       const big = (m: { amountMinor: number }) => BigInt(m.amountMinor);
+      // Dolandırıcılık skoru (ADR-0047): ödeme alınır, yüksek skorda kazanç RISK onayına kadar
+      // bekler. Kapıda ödemede emanet yok: skor hesaplanmaz.
+      const risk = cod
+        ? null
+        : await this.risk.assessOrder(
+            market,
+            {
+              buyerId: auth.userId,
+              sellerId: listing.sellerId,
+              listingId: listing.id,
+              amountMinor: big(quote.buyerTotal),
+            },
+            meta,
+            now,
+          );
       const data = {
         listingId: listing.id,
         listingTitle: listing.title,
@@ -185,6 +202,8 @@ export class OrdersService {
         parcelSize: shipping ? listing.parcelSize : null,
         deliveryAddressEnc: address ? this.pii.encrypt(market, JSON.stringify(address)) : null,
         buyerNoteEnc: buyerNote ? this.pii.encrypt(market, buyerNote) : null,
+        riskScore: risk?.score ?? null,
+        riskHoldAt: risk?.review ? now : null,
       };
       let order: Order | null = null;
       for (let attempt = 1; !order; attempt += 1) {
@@ -193,11 +212,16 @@ export class OrdersService {
             if (offerId && (await tx.order.findUnique({ where: { offerId } }))) {
               throw conflict('payment.errors.offerUnavailable');
             }
+            // Skor kaydı siparişle aynı işlemde (sipariş yoksa kayıt da yok).
+            const assessed = async (created: Order) => {
+              if (risk) await this.risk.record(tx, { orderId: created.id }, auth.userId, risk);
+              return created;
+            };
             // Dijital kodda ilan yayında kalır; stok siparişe ayrılan kodlarla düşer (ADR-0038).
             if (digital) {
               const created = await tx.order.create({ data });
               if (!(await reserveStock(tx, created, now, auth.userId))) throw outOfStock();
-              return created;
+              return assessed(created);
             }
             const { count } = await tx.listing.updateMany({
               where: { id: listing.id, status: 'ACTIVE' },
@@ -212,7 +236,7 @@ export class OrdersService {
                 actorId: auth.userId,
               },
             });
-            return tx.order.create({ data });
+            return assessed(await tx.order.create({ data }));
           });
         } catch (error) {
           if (error instanceof CodeRaceError) {
