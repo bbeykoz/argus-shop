@@ -265,6 +265,37 @@ export const MARKETS_CONFIG = {
       // DAC7 AB direktifidir; Türkiye'de uygulanmaz.
       dac7: null,
     },
+    // Doping ve vitrin (Faz 8e). Fiyatlar KDV dahil yer tutucudur; satış ekibi belirleyecek.
+    promotions: {
+      products: {
+        SHOWCASE: [
+          { days: 7, priceMinor: 249_00 },
+          { days: 14, priceMinor: 449_00 },
+          { days: 30, priceMinor: 849_00 },
+        ],
+        TOP: [
+          { days: 7, priceMinor: 199_00 },
+          { days: 14, priceMinor: 349_00 },
+          { days: 30, priceMinor: 649_00 },
+        ],
+        URGENT: [
+          { days: 7, priceMinor: 79_00 },
+          { days: 14, priceMinor: 139_00 },
+        ],
+        BOLD: [
+          { days: 7, priceMinor: 49_00 },
+          { days: 14, priceMinor: 89_00 },
+        ],
+        FRAME: [
+          { days: 7, priceMinor: 59_00 },
+          { days: 14, priceMinor: 99_00 },
+        ],
+      },
+      maxDaysAhead: 90,
+      topBandSize: 4,
+      showcaseSize: 8,
+      rotationMinutes: 10,
+    },
   },
   BG: {
     code: 'BG',
@@ -528,6 +559,37 @@ export const MARKETS_CONFIG = {
         collectFromActivities: 25,
         collectFromConsiderationMinor: 150_000,
       },
+    },
+    // Doping ve vitrin (Faz 8e). Fiyatlar ДДС dahil yer tutucudur.
+    promotions: {
+      products: {
+        SHOWCASE: [
+          { days: 7, priceMinor: 9_90 },
+          { days: 14, priceMinor: 17_90 },
+          { days: 30, priceMinor: 32_90 },
+        ],
+        TOP: [
+          { days: 7, priceMinor: 7_90 },
+          { days: 14, priceMinor: 13_90 },
+          { days: 30, priceMinor: 24_90 },
+        ],
+        URGENT: [
+          { days: 7, priceMinor: 2_90 },
+          { days: 14, priceMinor: 4_90 },
+        ],
+        BOLD: [
+          { days: 7, priceMinor: 1_90 },
+          { days: 14, priceMinor: 3_40 },
+        ],
+        FRAME: [
+          { days: 7, priceMinor: 2_40 },
+          { days: 14, priceMinor: 3_90 },
+        ],
+      },
+      maxDaysAhead: 90,
+      topBandSize: 4,
+      showcaseSize: 8,
+      rotationMinutes: 10,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

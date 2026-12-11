@@ -53,7 +53,9 @@
     "latestEmpty": "Henüz yayında ilan yok.",
     "recentTitle": "Son gezdiğin ilanlar",
     "recentClear": "Listeyi temizle",
-    "recentNote": "Bu liste yalnızca bu tarayıcıda tutulur."
+    "recentNote": "Bu liste yalnızca bu tarayıcıda tutulur.",
+    "showcaseTitle": "Vitrin",
+    "showcaseNote": "Vitrindeki ilanlar ücretli olarak öne çıkarılmıştır."
   },
   "auth": {
     "register": {
@@ -533,7 +535,9 @@
     "description": "Açıklama",
     "location": "Konum: {place}",
     "sold": "Satıldı",
-    "gallery": "Fotoğraf galerisi"
+    "gallery": "Fotoğraf galerisi",
+    "urgent": "Acil",
+    "promoted": "Öne çıkan"
   },
   "myListings": {
     "title": "İlanlarım",
@@ -568,7 +572,8 @@
       "activate": "İlan yeniden yayında.",
       "sold": "İlan satıldı olarak işaretlendi.",
       "delete": "Taslak silindi."
-    }
+    },
+    "promote": "Öne çıkar"
   },
   "listingPage": {
     "breadcrumb": "Kategori yolu",
@@ -706,7 +711,11 @@
     "previous": "Önceki",
     "next": "Sonraki",
     "page": "Sayfa {page}",
-    "filteredTitle": "{filter} – {category}"
+    "filteredTitle": "{filter} – {category}",
+    "promoted": {
+      "title": "Öne çıkan ilanlar",
+      "note": "Bu ilanlar satıcıları tarafından ücretli olarak öne çıkarılmıştır."
+    }
   },
   "messages": {
     "title": "Mesajlar",
@@ -1048,7 +1057,8 @@
         "PENDING": "Ödeme bekleniyor.",
         "SUCCEEDED": "Ödeme alındı.",
         "FAILED": "Ödeme reddedildi. Siparişten yeniden deneyebilirsiniz."
-      }
+      },
+      "backToPromotion": "Öne çıkarma sayfasına dön"
     },
     "digital": {
       "mediation": {
@@ -1505,6 +1515,39 @@
       "verifying": "Bildiriminiz doğrulanıyor…",
       "missing": "Doğrulama bağlantısı eksik. E-postadaki bağlantıyı yeniden açın.",
       "done": "Bildiriminiz doğrulandı ve incelemeye alındı. Karar e-postayla bildirilecek."
+    }
+  },
+  "promote": {
+    "title": "İlanı öne çıkar",
+    "description": "Seçtiğiniz ürünler ilanınızı belirttiğiniz süre boyunca öne çıkarır.",
+    "back": "İlanlarıma dön",
+    "notActive": "Yalnızca yayındaki ilanlar öne çıkarılabilir. Süre dolmuş veya pasif ilanı önce yeniden yayınlayın.",
+    "products": "Ürünler",
+    "duration": "Süre",
+    "option": "{days} gün – {price}",
+    "activeUntil": "Etkin: {date} tarihine kadar. Yeni süre bunun ardından başlar.",
+    "total": "Toplam (KDV dahil): {amount}",
+    "nothingSelected": "En az bir ürün seçin.",
+    "methodTitle": "Ödeme yöntemi",
+    "method": {
+      "CARD": "Kart",
+      "WALLET": "Cüzdan"
+    },
+    "methodCard": "Kartla öde (ödeme kuruluşunun güvenli sayfasında)",
+    "methodWallet": "Cüzdan bakiyesinden öde (bakiye: {amount})",
+    "walletShort": "Cüzdan bakiyesi bu tutar için yetmiyor.",
+    "submit": "Öde ve öne çıkar",
+    "noRefund": "Doping ücreti iade edilmez. İlan satılsa, yayından kalksa veya süresi dolsa da doping süresi işlemeye devam eder.",
+    "paid": "Ödeme alındı, ilanınız öne çıkarıldı.",
+    "pending": "Ödemeniz bekleniyor. Onaylanınca ilanınız öne çıkar.",
+    "failed": "Ödeme tamamlanmadı. Yeniden deneyebilirsiniz.",
+    "history": "Son alımlar",
+    "historyEmpty": "Bu ilan için henüz doping alınmadı.",
+    "item": "{product} · {days} gün",
+    "status": {
+      "PENDING": "Ödeme bekleniyor",
+      "PAID": "Ödendi",
+      "FAILED": "Ödenmedi"
     }
   }
 }

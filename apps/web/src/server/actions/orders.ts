@@ -11,6 +11,7 @@ import {
   PUBLIC_ID,
   safeRedirectUrl,
   type CreatedOrder,
+  type DevPaymentSession,
   type Fulfillment,
   type QuoteResult,
 } from '../../lib/orders';
@@ -196,12 +197,24 @@ export async function completeDevPaymentAction(
 ): Promise<FormState> {
   const current = await loadDevPayment(session);
   if (!current) return invalid();
-  const result = await api(`/v1/dev/payments/${session}/complete`, {
-    method: 'POST',
-    auth: false,
-    body: { outcome },
-  });
+  const result = await api<{ status: DevPaymentSession['status'] }>(
+    `/v1/dev/payments/${session}/complete`,
+    {
+      method: 'POST',
+      auth: false,
+      body: { outcome },
+    },
+  );
   if (!result.ok) return failure(result.error);
   refreshPages();
-  redirect(await orderPath(current.orderId));
+  if (current.purpose === 'promotion' && current.listingId) {
+    const locale = (await getLocale()) as Locale;
+    const path = getPathname({
+      href: { pathname: '/account/listings/[id]/promote', params: { id: current.listingId } },
+      locale,
+    });
+    const status = { SUCCEEDED: 'paid', FAILED: 'failed', PENDING: 'pending' }[result.data.status];
+    redirect(`${path}?promoted=${status}`);
+  }
+  redirect(await orderPath(current.orderId!));
 }

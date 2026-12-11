@@ -33,7 +33,9 @@ export interface InvoiceView {
   readonly issuer: InvoiceParty & { readonly email: string };
   readonly recipient: InvoiceParty;
   readonly lines: readonly {
-    readonly orderId: string;
+    readonly kind: 'COMMISSION' | 'PROMOTION';
+    /** Komisyonda sipariş, dopingde satın alma kimliği. */
+    readonly reference: string;
     readonly description: string;
     readonly day: string;
     readonly netMinor: bigint;
@@ -51,7 +53,7 @@ export interface InvoiceDocument {
   readonly recipient: readonly string[];
   /** Tarih, açıklama, net, KDV, toplam */
   readonly columns: readonly string[];
-  /** Hücreler sütun sırasıyla; `reference` açıklamanın altında küçük yazılır (sipariş no). */
+  /** Hücreler sütun sırasıyla; `reference` açıklamanın altında küçük yazılır (sipariş / alım no). */
   readonly rows: readonly { readonly cells: readonly string[]; readonly reference: string }[];
   readonly totals: readonly (readonly [string, string])[];
   readonly notes: readonly string[];
@@ -102,14 +104,25 @@ export function invoiceDocument(view: InvoiceView, t: Translator): InvoiceDocume
         money(line.vatMinor),
         money(line.grossMinor),
       ],
-      reference: `${t('payment.invoice.columns.order')}: ${encodeId(view.market, line.orderId)}`,
+      reference: `${t(
+        line.kind === 'COMMISSION'
+          ? 'payment.invoice.columns.order'
+          : 'payment.invoice.columns.purchase',
+      )}: ${encodeId(view.market, line.reference)}`,
     })),
     totals: [
       [t('payment.invoice.totals.net'), money(view.netMinor)],
       [t('payment.invoice.totals.vat', { rate }), money(view.vatMinor)],
       [t('payment.invoice.totals.gross'), money(view.grossMinor)],
     ],
-    notes: [t('payment.invoice.notes.service'), t('payment.invoice.notes.vatIncluded')],
+    notes: [
+      ...(view.lines.some((l) => l.kind === 'COMMISSION')
+        ? [t('payment.invoice.notes.service'), t('payment.invoice.notes.vatIncluded')]
+        : []),
+      ...(view.lines.some((l) => l.kind === 'PROMOTION')
+        ? [t('payment.invoice.notes.promotion')]
+        : []),
+    ],
     pageLabel: (page, pages) => t('payment.invoice.page', { page, pages }),
   };
 }

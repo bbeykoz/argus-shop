@@ -27,6 +27,12 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/obyavi/[id]/nalichnost',
     en: '/account/listings/[id]/stock',
   },
+  /** İlanı öne çıkarma: doping ve vitrin satın alma (Faz 8e). */
+  accountListingPromote: {
+    tr: '/hesabim/ilanlar/[id]/one-cikar',
+    bg: '/profil/obyavi/[id]/promotsiya',
+    en: '/account/listings/[id]/promote',
+  },
   accountFavorites: { tr: '/hesabim/favoriler', bg: '/profil/lyubimi', en: '/account/favorites' },
   accountNotifications: {
     tr: '/hesabim/bildirimler',

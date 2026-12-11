@@ -6,7 +6,7 @@ import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { getPathname, Link } from '../../i18n/navigation';
 import { routing } from '../../i18n/routing';
-import type { SearchResult } from '../../lib/listing-api';
+import type { ListingCard as ListingCardData, SearchResult } from '../../lib/listing-api';
 import { api } from '../../server/api';
 import { pageContext } from '../../server/context';
 import { loadCategoryTree } from '../../server/listings';
@@ -22,10 +22,11 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations('web.home');
-  const [me, categories, latest, { market }] = await Promise.all([
+  const [me, categories, latest, showcase, { market }] = await Promise.all([
     currentUser(),
     loadCategoryTree(),
     api<SearchResult>(`/v1/search?sort=newest&size=${LATEST_COUNT}`, { auth: false }),
+    api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
     pageContext(),
   ]);
   const searchPath = getPathname({ href: '/search', locale });
@@ -120,6 +121,24 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           ))}
         </ul>
       </section>
+
+      {showcase.ok && showcase.data.items.length > 0 ? (
+        <section aria-labelledby="showcase" className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 id="showcase" className="text-2xl font-bold">
+              {t('showcaseTitle')}
+            </h2>
+            <p className="text-xs text-muted-foreground">{t('showcaseNote')}</p>
+          </div>
+          <CardGrid testId="home-showcase">
+            {showcase.data.items.map((card) => (
+              <li key={card.id}>
+                <ListingCard card={card} locale={locale} promoted />
+              </li>
+            ))}
+          </CardGrid>
+        </section>
+      ) : null}
 
       <RecentlyViewed market={market} locale={locale} />
 

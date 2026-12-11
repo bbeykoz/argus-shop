@@ -24,7 +24,11 @@
     "contactInfo": "{kind, select, phone {Telefon numarası} iban {IBAN} email {E-posta adresi} link {Bağlantı} social {Sosyal medya hesabı} other {İletişim bilgisi}} ilanda paylaşılamaz. Alıcılar size Argus mesajlarıyla ulaşır; ödeme yalnızca Argus'ta yapılır.",
     "prohibited": "İlan, platformda satışı yasak bir içerik barındırıyor ({reason, select, WEAPONS {silah ve mühimmat} DRUGS {uyuşturucu} PRESCRIPTION_DRUGS {reçeteli ilaç} FAKE_DOCUMENTS {sahte belge} COUNTERFEIT {taklit ürün} PROTECTED_ANIMALS {koruma altındaki hayvanlar} ALCOHOL {alkollü içki} HUMAN_ORGANS {i̇nsan organı ve doku} GAMBLING {kumar ve bahis} OTHER {diğer} other {yasaklı içerik}}). Metni düzeltin. Bir yanlışlık olduğunu düşünüyorsanız destekle iletişime geçin.",
     "rejectNoteRequired": "Diğer nedeniyle reddederken satıcıya bir not yazın.",
-    "photosBelowMinimum": "İlanda yeterli fotoğraf kalmadı. Onaylanamaz; reddedin."
+    "photosBelowMinimum": "İlanda yeterli fotoğraf kalmadı. Onaylanamaz; reddedin.",
+    "promotionNotActive": "Yalnızca yayındaki ilanlar öne çıkarılabilir.",
+    "promotionUnavailable": "Seçilen ürün veya süre bu pazarda satılmıyor.",
+    "promotionDuplicate": "Bir üründen tek alımda yalnızca bir süre seçebilirsiniz.",
+    "promotionTooLong": "Bu ürünün süresi çok ileri uzanıyor. Mevcut süre bitmeye yaklaşınca yeniden alın."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",
@@ -88,6 +92,30 @@
       "OFFENSIVE": "Saldırgan veya uygunsuz içerik",
       "IP_INFRINGEMENT": "Marka veya telif hakkı ihlali",
       "OTHER": "Diğer"
+    }
+  },
+  "promotions": {
+    "kinds": {
+      "SHOWCASE": {
+        "name": "Vitrin",
+        "description": "İlanınız ana sayfadaki vitrinde gösterilir."
+      },
+      "TOP": {
+        "name": "Üst sıra",
+        "description": "İlanınız arama sonuçlarının üstündeki öne çıkanlar bandında gösterilir."
+      },
+      "URGENT": {
+        "name": "Acil",
+        "description": "İlan kartında “Acil” etiketi görünür."
+      },
+      "BOLD": {
+        "name": "Kalın başlık",
+        "description": "İlan başlığı listelerde kalın yazılır."
+      },
+      "FRAME": {
+        "name": "Renkli çerçeve",
+        "description": "İlan kartı renkli çerçeveyle öne çıkar."
+      }
     }
   }
 }

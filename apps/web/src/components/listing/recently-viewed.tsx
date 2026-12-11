@@ -74,7 +74,13 @@ export function RecentlyViewed({
   );
   const cards = useMemo(() => parseRecent(raw), [raw]);
   if (cards.length === 0) return null;
-  const labels = { noPrice: tl('noPrice'), sold: tl('sold'), safePayment: tl('safePayment') };
+  const labels = {
+    noPrice: tl('noPrice'),
+    sold: tl('sold'),
+    safePayment: tl('safePayment'),
+    urgent: tl('urgent'),
+    promoted: tl('promoted'),
+  };
   return (
     <section
       aria-labelledby="recently-viewed"

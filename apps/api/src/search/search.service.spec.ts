@@ -37,8 +37,22 @@ const source = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-function setup() {
+const FUTURE = '2999-01-01T00:00:00.000Z';
+const PAST = '2000-01-01T00:00:00.000Z';
+
+function setup(options: { promotedFails?: boolean } = {}) {
   const search = vi.fn(async (request: estypes.SearchRequest) => {
+    // Öne çıkanlar sorgusu: sayım yok.
+    if (request.track_total_hits === false) {
+      if (options.promotedFails) throw new Error('es down');
+      return {
+        hits: {
+          hits: [
+            { _source: source('p', { urgentUntil: FUTURE, boldUntil: PAST, frameUntil: null }) },
+          ],
+        },
+      };
+    }
     if (request.query && 'match_bool_prefix' in request.query) {
       return {
         hits: {
@@ -124,8 +138,10 @@ function setup() {
   } as unknown as PlacesService;
   const storage = { publicUrl: (key: string) => `https://cdn/${key}` } as StorageService;
   const service = new SearchService(index, catalog, places, storage);
-  const last = () => search.mock.calls.at(-1)![0];
-  return { service, search, last, catalog, places, facets };
+  const main = () => search.mock.calls.filter((c) => c[0].track_total_hits !== false);
+  const last = () => main().at(-1)![0];
+  const promotedCalls = () => search.mock.calls.filter((c) => c[0].track_total_hits === false);
+  return { service, search, last, promotedCalls, catalog, places, facets };
 }
 
 const params = (query: Record<string, string>) => searchQuerySchema.parse(query);
@@ -162,8 +178,12 @@ describe('SearchService.search', () => {
         place: ['Kadıköy', 'İstanbul'],
         safePayment: true,
         publishedAt: '2026-12-01T00:00:00.000Z',
+        highlights: { urgent: false, bold: false, frame: false },
       },
       expect.objectContaining({ id: 'b', price: null, cover: null, place: [] }),
+    ]);
+    expect(result.promoted).toEqual([
+      expect.objectContaining({ id: 'p', highlights: { urgent: true, bold: false, frame: false } }),
     ]);
     expect(facets.labels).toHaveBeenCalledWith(new Map([['brand', ['renault', 'ghost']]]));
     expect(result.facets).toEqual({
@@ -184,6 +204,37 @@ describe('SearchService.search', () => {
         { key: 'km', type: 'NUMBER', name: 'KM', unit: 'km', dependsOn: null, min: 10, max: 20 },
       ],
     });
+  });
+
+  it('öne çıkanlar bandı: aynı süzgeçler, yalnızca süren doping, rastgele sıra; ilk sayfada', async () => {
+    const { service, promotedCalls } = setup();
+    await service.search('TR', 'tr', params({ q: 'clio', category: CAT, safePay: 'true' }));
+    const band = promotedCalls().at(-1)![0];
+    expect(band.size).toBe(4);
+    const text = JSON.stringify(band.query);
+    expect(text).toContain('"topUntil":{"gt"');
+    expect(text).toContain(`{"term":{"categoryPath":"${CAT}"}}`);
+    expect(text).toContain('{"term":{"safePayment":true}}');
+    expect(text).toContain('"query":"clio"');
+    expect(text).toContain('"random_score"');
+
+    const next = await service.search('TR', 'tr', params({ q: 'clio', page: '2' }));
+    expect(next.promoted).toEqual([]);
+    expect(promotedCalls()).toHaveLength(1);
+  });
+
+  it('bant okunamazsa sonuçlar yine döner; vitrin ayrı sorgu', async () => {
+    const failing = setup({ promotedFails: true });
+    const result = await failing.service.search('TR', 'tr', params({ q: 'clio' }));
+    expect(result.items).toHaveLength(2);
+    expect(result.promoted).toEqual([]);
+
+    const { service, promotedCalls } = setup();
+    const showcase = await service.showcase('TR', 'tr');
+    expect(showcase.items.map((c) => c.id)).toEqual(['p']);
+    const request = promotedCalls().at(-1)![0];
+    expect(request.size).toBe(8);
+    expect(JSON.stringify(request.query)).toContain('"showcaseUntil":{"gt"');
   });
 
   it('yorum kapalıyken, açık yer veya konum verilince yer adı metinde kalır', async () => {

@@ -157,8 +157,8 @@
       "body": "{decision, select, APPROVED {Your business documents were approved; your account is now a business store.} other {Your business documents were not approved. See the reason on the Verification page, correct your details and submit again.}}"
     },
     "invoiceIssued": {
-      "title": "Your commission invoice is ready",
-      "body": "Your commission invoice for {period} ({number}) has been issued. Total: {amount}."
+      "title": "Your invoice is ready",
+      "body": "Your service invoice for {period} ({number}) has been issued. Total: {amount}."
     }
   },
   "sms": {

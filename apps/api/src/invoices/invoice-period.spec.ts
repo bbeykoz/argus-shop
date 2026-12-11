@@ -90,7 +90,8 @@ describe('fatura dönemi', () => {
     expect([...result.keys()]).toEqual([S1, S2]);
     expect(result.get(S1)).toEqual([
       {
-        orderId: 'o1',
+        kind: 'COMMISSION',
+        reference: 'o1',
         description: 'Kazak',
         day: '2027-01-05',
         grossMinor: 12_000n,
@@ -98,7 +99,8 @@ describe('fatura dönemi', () => {
         vatMinor: 2_000n,
       },
       {
-        orderId: 'o2',
+        kind: 'COMMISSION',
+        reference: 'o2',
         description: 'Ayakkabı',
         day: '2027-01-09',
         grossMinor: 3_000n,
@@ -108,7 +110,7 @@ describe('fatura dönemi', () => {
     ]);
     const s2 = result.get(S2)!;
     expect(s2).toHaveLength(1);
-    expect(s2[0]).toMatchObject({ orderId: 'o4', grossMinor: 6_000n, netMinor: 5_000n });
+    expect(s2[0]).toMatchObject({ reference: 'o4', grossMinor: 6_000n, netMinor: 5_000n });
     expect(s2[0]!.description).toHaveLength(200);
     expect(totalsOf(result.get(S1)!)).toEqual({
       grossMinor: 15_000n,

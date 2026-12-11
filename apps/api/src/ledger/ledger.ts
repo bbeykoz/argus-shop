@@ -20,6 +20,7 @@ const SYSTEM_CODES: Partial<Record<LedgerAccountType, string>> = {
   REFUNDS: 'refunds',
   COD_COURIER: 'cod_courier',
   PAYOUTS_SENT: 'payouts_sent',
+  PROMOTION_REVENUE: 'promotion_revenue',
 };
 const USER_CODES: Partial<Record<LedgerAccountType, string>> = {
   SELLER_AVAILABLE: 'seller_available',
@@ -45,6 +46,7 @@ export const account = {
   refunds: { type: 'REFUNDS' },
   codCourier: { type: 'COD_COURIER' },
   payoutsSent: { type: 'PAYOUTS_SENT' },
+  promotionRevenue: { type: 'PROMOTION_REVENUE' },
   sellerAvailable: (userId: string): AccountRef => ({ type: 'SELLER_AVAILABLE', userId }),
   sellerPayouts: (userId: string): AccountRef => ({ type: 'SELLER_PAYOUTS', userId }),
 } as const satisfies Record<string, AccountRef | ((userId: string) => AccountRef)>;

@@ -45,6 +45,7 @@ describe('kuruluş raporu karşılaştırması', () => {
       payment: {
         findMany: vi.fn(async () => [{ providerRef: 'c1', amountMinor: 100n, currency: 'TRY' }]),
       },
+      promotionPurchase: empty,
       paymentCommand: empty,
       withdrawal: empty,
     };

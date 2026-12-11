@@ -29,8 +29,10 @@ export class RedisService implements OnModuleDestroy {
       this.connecting ??= this.client.connect().finally(() => {
         this.connecting = undefined;
       });
-      await this.connecting;
     }
+    // Eşzamanlı çağıranlar da aynı bağlantı denemesini bekler ("connecting" durumunda komut
+    // çevrimdışı kuyruk kapalı olduğu için hemen düşerdi).
+    if (this.connecting) await this.connecting;
     return this.client;
   }
 

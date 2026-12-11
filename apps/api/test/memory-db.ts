@@ -347,6 +347,25 @@ const SPECS: Record<string, TableSpec> = {
       updatedAt: now(),
     }),
   },
+  promotionPurchase: {
+    uniques: [['id'], ['sessionRef']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      status: 'PENDING',
+      provider: null,
+      sessionRef: null,
+      providerRef: null,
+      failureCode: null,
+      paidAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  listingPromotion: {
+    uniques: [['id'], ['purchaseId', 'kind']],
+    defaults: () => ({ id: orderedId(), createdAt: now() }),
+  },
   paymentWebhookEvent: {
     uniques: [['provider', 'eventId']],
     defaults: () => ({ processedAt: null, error: null, createdAt: now() }),
@@ -964,6 +983,8 @@ export class MemoryDb {
   readonly subMerchant: Table;
   readonly paymentWebhookEvent: Table;
   readonly paymentCommand: Table;
+  readonly promotionPurchase: Table;
+  readonly listingPromotion: Table;
   readonly dispute: Table;
   readonly riskAssessment: Table;
   readonly penalty: Table;
@@ -1023,6 +1044,8 @@ export class MemoryDb {
     this.subMerchant = table('subMerchant');
     this.paymentWebhookEvent = table('paymentWebhookEvent');
     this.paymentCommand = table('paymentCommand');
+    this.promotionPurchase = table('promotionPurchase');
+    this.listingPromotion = table('listingPromotion');
     this.dispute = table('dispute');
     this.riskAssessment = table('riskAssessment');
     this.penalty = table('penalty');
@@ -1085,6 +1108,8 @@ export class MemoryDb {
       this.subMerchant,
       this.paymentWebhookEvent,
       this.paymentCommand,
+      this.promotionPurchase,
+      this.listingPromotion,
       this.shipment,
       this.shipmentEvent,
       this.shippingWebhookEvent,
@@ -1108,6 +1133,19 @@ export class MemoryDb {
       this.tables.forEach((t, i) => (t.rows = snapshot[i]!));
       throw error;
     }
+  };
+
+  /** Yalnızca ilan satırı kilidi (`SELECT "id" FROM "Listing" ... FOR UPDATE`, ADR-0056). */
+  $queryRaw = async (query: {
+    readonly strings: readonly string[];
+    readonly values: unknown[];
+  }) => {
+    const sql = query.strings.join('?');
+    if (!sql.includes('FROM "Listing"') || !sql.includes('FOR UPDATE')) {
+      throw new Error(`Desteklenmeyen sorgu: ${sql}`);
+    }
+    const id = query.values[0];
+    return this.listing.rows.filter((r) => r.id === id).map((r) => ({ id: r.id }));
   };
 
   /** Yalnızca kategori taşıma sorgusu (yol öneki ve derinlik). */

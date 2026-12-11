@@ -174,9 +174,18 @@ export interface DevPaymentSession {
   readonly status: 'PENDING' | 'SUCCEEDED' | 'FAILED';
   readonly amount: Money;
   readonly listingTitle: string;
-  readonly orderId: string;
-  readonly orderStatus: OrderStatus;
+  /** Sipariş ödemesi veya doping alımı (Faz 8e). */
+  readonly purpose: 'order' | 'promotion';
+  readonly orderId: string | null;
+  readonly orderStatus: OrderStatus | null;
+  /** Doping alımında ilan (öne çıkarma sayfasına dönüş). */
+  readonly listingId: string | null;
 }
+
+/** Geliştirme ödeme sayfasında sonuç seçilebilir mi. */
+export const devPaymentPending = (session: DevPaymentSession) =>
+  session.status === 'PENDING' &&
+  (session.purpose === 'promotion' || session.orderStatus === 'PENDING_PAYMENT');
 
 export type { ParcelSize };
 

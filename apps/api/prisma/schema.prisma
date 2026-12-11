@@ -587,6 +587,7 @@ model Listing {
   reports       ListingReport[]
   conversations Conversation[]
   offers        Offer[]
+  promotions    ListingPromotion[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -1521,6 +1522,8 @@ enum LedgerAccountType {
   COD_COURIER
   /// Satıcıların IBAN'ına aktarılmış tutar (Faz 5e)
   PAYOUTS_SENT
+  /// Doping ve vitrin geliri (Faz 8e; KDV dahil, komisyon gibi)
+  PROMOTION_REVENUE
 }
 
 /// Defter hesabı. Bakiye saklanmaz: kayıtların toplamıdır (ADR-0030).
@@ -2241,14 +2244,25 @@ model Invoice {
 }
 
 /// Faturadaki sipariş satırı: dönemde satıcıdan kesilen komisyon (KDV dahil tutar ayrılmış).
+enum InvoiceLineKind {
+  /// Sipariş komisyonu (hizmet bedeli düşülmüş)
+  COMMISSION
+  /// Doping / vitrin satın alımı (Faz 8e)
+  PROMOTION
+}
+
 model InvoiceLine {
-  id          String   @id @default(uuid(7)) @db.Uuid
-  invoiceId   String   @db.Uuid
-  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  orderId     String   @db.Uuid
-  description String   @db.VarChar(200)
-  /// Komisyonun deftere yazıldığı yerel gün
-  day         DateTime @db.Date
+  id          String          @id @default(uuid(7)) @db.Uuid
+  invoiceId   String          @db.Uuid
+  invoice     Invoice         @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  kind        InvoiceLineKind @default(COMMISSION)
+  /// Komisyon satırında sipariş
+  orderId     String?         @db.Uuid
+  /// Doping satırında satın alım (`PromotionPurchase`)
+  purchaseId  String?         @db.Uuid
+  description String          @db.VarChar(200)
+  /// Komisyonun deftere yazıldığı veya dopingin ödendiği yerel gün
+  day         DateTime        @db.Date
   netMinor    BigInt
   vatMinor    BigInt
   grossMinor  BigInt
@@ -2260,4 +2274,73 @@ model InvoiceLine {
 model InvoiceSequence {
   key  String @id @db.VarChar(10)
   last Int
+}
+
+// --- Doping ve vitrin (Faz 8e, ADR-0056) ---------------------------------------------------
+
+enum PromotionKind {
+  SHOWCASE
+  TOP
+  URGENT
+  BOLD
+  FRAME
+}
+
+enum PromotionMethod {
+  /// Kartla, ödeme kuruluşunun sayfasında (emanetsiz tahsilat)
+  CARD
+  /// Satıcının çekilebilir bakiyesinden
+  WALLET
+}
+
+enum PromotionPurchaseStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+/// Bir ilan için tek seferde alınan doping ürünleri. Tutar ve kalemler satın alma anında sabitlenir.
+model PromotionPurchase {
+  id           String                  @id @default(uuid(7)) @db.Uuid
+  userId       String                  @db.Uuid
+  /// İlan silinse de kayıt kalır (defter ve fatura); başlık ayrıca saklanır
+  listingId    String                  @db.Uuid
+  listingTitle String                  @db.VarChar(100)
+  method       PromotionMethod
+  status       PromotionPurchaseStatus @default(PENDING)
+  /// `[{ kind, days, priceMinor }]`
+  items        Json
+  amountMinor  BigInt
+  currency     String                  @db.Char(3)
+  provider     String?                 @db.VarChar(30)
+  sessionRef   String?                 @unique @db.VarChar(120)
+  providerRef  String?                 @db.VarChar(120)
+  failureCode  String?                 @db.VarChar(60)
+  paidAt       DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  promotions   ListingPromotion[]
+
+  @@index([userId, createdAt])
+  @@index([status, paidAt])
+  @@index([listingId, createdAt])
+}
+
+/// İlanda etkin (veya sırası gelecek) doping. Aynı ürün üst üste alınırsa önceki bitişten başlar.
+model ListingPromotion {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  listingId  String            @db.Uuid
+  listing    Listing           @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  purchaseId String            @db.Uuid
+  purchase   PromotionPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  kind       PromotionKind
+  days       Int
+  priceMinor BigInt
+  startsAt   DateTime
+  endsAt     DateTime
+  createdAt  DateTime          @default(now())
+
+  @@unique([purchaseId, kind])
+  @@index([listingId, kind, endsAt])
+  @@index([kind, endsAt])
 }

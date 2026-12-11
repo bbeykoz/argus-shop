@@ -152,6 +152,15 @@ export default async function MyListingsPage({
                     : tDigital('stock.manage', { stock: item.digital.stock ?? 0 })}
                 </Link>
               ) : null}
+              {item.status === 'ACTIVE' ? (
+                <Link
+                  href={{ pathname: '/account/listings/[id]/promote', params: { id: item.id } }}
+                  className="self-start text-sm font-medium text-accent hover:underline"
+                  data-testid="listing-promote-link"
+                >
+                  {t('promote')}
+                </Link>
+              ) : null}
               {item.status === 'REJECTED' && item.rejectCode ? (
                 <p className="text-xs text-danger">
                   {t('rejected', { reason: tReject(item.rejectCode) })}

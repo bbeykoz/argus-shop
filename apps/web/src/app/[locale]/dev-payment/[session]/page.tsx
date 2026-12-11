@@ -7,6 +7,7 @@ import { DevPaymentButtons } from '../../../../components/orders/dev-payment-but
 import { Link } from '../../../../i18n/navigation';
 import { pageContext } from '../../../../server/context';
 import { loadDevPayment } from '../../../../server/orders';
+import { devPaymentPending } from '../../../../lib/orders';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.orders');
@@ -26,7 +27,7 @@ export default async function DevPaymentPage({
   if (!payment) notFound();
   const t = await getTranslations('web.orders');
   const { locale } = await pageContext();
-  const pending = payment.status === 'PENDING' && payment.orderStatus === 'PENDING_PAYMENT';
+  const pending = devPaymentPending(payment);
 
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-10" data-testid="dev-payment">
@@ -45,12 +46,21 @@ export default async function DevPaymentPage({
           {t(`dev.status.${payment.status}`)}
         </Alert>
       )}
-      <Link
-        href={{ pathname: '/account/orders/[id]', params: { id: payment.orderId } }}
-        className="text-center text-sm text-primary hover:underline"
-      >
-        {t('dev.backToOrder')}
-      </Link>
+      {payment.orderId ? (
+        <Link
+          href={{ pathname: '/account/orders/[id]', params: { id: payment.orderId } }}
+          className="text-center text-sm text-primary hover:underline"
+        >
+          {t('dev.backToOrder')}
+        </Link>
+      ) : payment.listingId ? (
+        <Link
+          href={{ pathname: '/account/listings/[id]/promote', params: { id: payment.listingId } }}
+          className="text-center text-sm text-primary hover:underline"
+        >
+          {t('dev.backToPromotion')}
+        </Link>
+      ) : null}
     </div>
   );
 }

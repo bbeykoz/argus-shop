@@ -5,6 +5,7 @@ import {
   WebhookSignatureError,
   type ChargeInput,
   type ChargeResult,
+  type DirectChargeInput,
   type ProviderCommandResult,
   type ProviderEvent,
   type SettlementRecord,
@@ -77,6 +78,15 @@ export class DevPaymentProvider extends PaymentProvider {
 
   charge(input: ChargeInput): Promise<ChargeResult> {
     const sessionRef = devSessionRef(input.market, input.paymentId);
+    const base = this.appBaseUrl[input.market].replace(/\/$/, '');
+    return Promise.resolve({
+      sessionRef,
+      redirectUrl: `${base}/${input.locale}/dev-payment/${sessionRef}`,
+    });
+  }
+
+  chargeDirect(input: DirectChargeInput): Promise<ChargeResult> {
+    const sessionRef = devSessionRef(input.market, input.reference);
     const base = this.appBaseUrl[input.market].replace(/\/$/, '');
     return Promise.resolve({
       sessionRef,

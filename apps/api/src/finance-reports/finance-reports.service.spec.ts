@@ -39,6 +39,7 @@ function setup() {
   const db = {
     reportExport,
     payment: empty,
+    promotionPurchase: empty,
     paymentCommand: empty,
     withdrawal: empty,
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),

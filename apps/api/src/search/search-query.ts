@@ -82,6 +82,9 @@ export const CARD_SOURCE = [
   'safePayment',
   'publishedAt',
   'categoryId',
+  'urgentUntil',
+  'boldUntil',
+  'frameUntil',
 ] as const;
 
 export type CardSource = Pick<
@@ -95,6 +98,9 @@ export type CardSource = Pick<
     safePayment: boolean;
     publishedAt: string | null;
     categoryId: string;
+    urgentUntil: string | null;
+    boldUntil: string | null;
+    frameUntil: string | null;
   },
   (typeof CARD_SOURCE)[number]
 >;
@@ -427,6 +433,44 @@ export function buildSearchQuery(plan: QueryPlan, now = new Date()): BuiltQuery 
     size,
     sortKey: key,
     ...(origin === undefined ? {} : { origin }),
+  };
+}
+
+/**
+ * Doping ile öne çıkan ilanlar (ADR-0056): ürünün bitişi "şimdi"den sonra olanlar arasından
+ * rastgele sıra (tohum `rotationMinutes` boyunca sabit). `TOP` bandı aramanın bütün
+ * süzgeçlerini izler; `SHOWCASE` ana sayfa vitrinidir (süzgeçsiz). Sayım yok.
+ */
+export function buildPromotedQuery(
+  input: {
+    readonly field: 'topUntil' | 'showcaseUntil';
+    readonly size: number;
+    readonly seed: number;
+    readonly plan?: QueryPlan;
+  },
+  now: Date,
+): Omit<estypes.SearchRequest, 'index'> {
+  const { plan } = input;
+  const filters: estypes.QueryDslQueryContainer[] = [
+    { range: { [input.field]: { gt: now.toISOString() } } },
+  ];
+  if (plan) filters.push(...baseFilters(plan), ...facetFilters(plan).values());
+  return {
+    query: {
+      function_score: {
+        query: {
+          bool: {
+            ...(plan?.text ? { must: [textQuery(plan.text)] } : {}),
+            filter: filters,
+          },
+        },
+        functions: [{ random_score: { seed: input.seed, field: '_seq_no' } }],
+        boost_mode: 'replace',
+      },
+    },
+    size: input.size,
+    track_total_hits: false,
+    _source: [...CARD_SOURCE],
   };
 }
 

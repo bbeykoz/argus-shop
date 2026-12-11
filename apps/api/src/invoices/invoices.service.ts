@@ -18,10 +18,13 @@ import { nextInvoiceNumber } from './invoice-number.js';
 import {
   isClosedPeriod,
   isPeriod,
+  mergeLines,
   periodCommissions,
+  periodPromotions,
   totalsOf,
   type InvoiceLineDraft,
 } from './invoice-period.js';
+import { storedItems } from '../promotions/promotion-settlement.js';
 import { invoiceDocument, renderInvoicePdf, type InvoiceView } from './invoice-pdf.js';
 
 export const INVOICE_PAGE_SIZE = 20;
@@ -72,7 +75,24 @@ export class InvoicesService {
       throw new AppException('payment.errors.invoicePeriod', HttpStatus.UNPROCESSABLE_ENTITY);
     }
     const db = this.databases.db(market);
-    const bySeller = await periodCommissions(db, period, config.timeZone, vatRateBps);
+    const t = createTranslator(config.defaultLocale);
+    // Doping satırı açıklaması belge dilinde: "Vitrin (7 gün), Acil (7 gün) – <ilan başlığı>".
+    const describe = (purchase: { readonly items: unknown; readonly listingTitle: string }) =>
+      t('payment.invoice.promotionLine', {
+        items: storedItems(purchase.items)
+          .map((item) =>
+            t('payment.invoice.promotionItem', {
+              product: t(`listing.promotions.kinds.${item.kind}.name`),
+              days: item.days,
+            }),
+          )
+          .join(', '),
+        title: purchase.listingTitle,
+      });
+    const bySeller = mergeLines(
+      await periodCommissions(db, period, config.timeZone, vatRateBps),
+      await periodPromotions(db, period, config.timeZone, vatRateBps, describe),
+    );
     const existing = new Set(
       (
         await db.invoice.findMany({
@@ -324,7 +344,9 @@ export class InvoicesService {
             recipientAddressEnc: input.recipient.addressEnc,
             lines: {
               create: input.lines.map((line) => ({
-                orderId: line.orderId,
+                kind: line.kind,
+                orderId: line.kind === 'COMMISSION' ? line.reference : null,
+                purchaseId: line.kind === 'PROMOTION' ? line.reference : null,
                 description: line.description,
                 day: new Date(`${line.day}T00:00:00Z`),
                 netMinor: line.netMinor,
@@ -429,9 +451,11 @@ export class InvoicesService {
         address: open(invoice.recipientAddressEnc),
       },
       lines: [...invoice.lines]
-        .sort((a, b) => a.day.getTime() - b.day.getTime() || a.orderId.localeCompare(b.orderId))
+        .map((l) => ({ ...l, reference: l.orderId ?? l.purchaseId ?? '' }))
+        .sort((a, b) => a.day.getTime() - b.day.getTime() || a.reference.localeCompare(b.reference))
         .map((l) => ({
-          orderId: l.orderId,
+          kind: l.kind,
+          reference: l.reference,
           description: l.description,
           day: l.day.toISOString().slice(0, 10),
           netMinor: l.netMinor,

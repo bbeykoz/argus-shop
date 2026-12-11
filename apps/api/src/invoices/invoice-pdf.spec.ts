@@ -33,7 +33,8 @@ const view = (over: Partial<InvoiceView> = {}): InvoiceView => ({
   },
   lines: [
     {
-      orderId: ORDER,
+      kind: 'COMMISSION' as const,
+      reference: ORDER,
       description: 'Yeşil kazak',
       day: '2027-01-05',
       netMinor: 10_000n,
@@ -41,7 +42,8 @@ const view = (over: Partial<InvoiceView> = {}): InvoiceView => ({
       grossMinor: 12_000n,
     },
     {
-      orderId: ORDER,
+      kind: 'COMMISSION' as const,
+      reference: ORDER,
       description: 'Ayakkabı',
       day: '2027-01-09',
       netMinor: 2_500n,
@@ -83,6 +85,28 @@ describe('fatura belgesi', () => {
       ['Ödenecek tutar', '₺150,00'],
     ]);
     expect(doc.pageLabel(1, 3)).toBe('Sayfa 1 / 3');
+    expect(doc.notes).toHaveLength(2);
+  });
+
+  it('doping satırı alım numarasıyla; yalnızca dopingse komisyon notu yok', () => {
+    const doc = invoiceDocument(
+      view({
+        lines: [
+          {
+            kind: 'PROMOTION',
+            reference: ORDER,
+            description: 'Vitrin (7 gün) – Yeşil kazak',
+            day: '2027-01-12',
+            netMinor: 20_750n,
+            vatMinor: 4_150n,
+            grossMinor: 24_900n,
+          },
+        ],
+      }),
+      createTranslator('tr'),
+    );
+    expect(doc.rows[0]?.reference).toBe(`Doping alımı: tr_${ORDER}`);
+    expect(doc.notes).toEqual([expect.stringContaining('Doping ve vitrin')]);
   });
 
   it('BG: Bulgarca belge, avro biçimi', () => {

@@ -5,6 +5,7 @@ import type { Payment } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
+import { fulfillPurchase } from '../promotions/promotion-settlement.js';
 import { PaymentCommandsQueue } from './payment-commands.queue.js';
 import { PaymentProviders, WebhookSignatureError, type ProviderEvent } from './payment.provider.js';
 
@@ -95,7 +96,10 @@ export class PaymentWebhooksService {
     switch (event.type) {
       case 'payment.succeeded': {
         const payment = await db.payment.findUnique({ where: { sessionRef: event.sessionRef } });
-        if (!payment) throw new Error(`Bilinmeyen ödeme oturumu: ${event.sessionRef}`);
+        if (!payment) {
+          await this.promotionPaid(market, event);
+          return;
+        }
         if (
           BigInt(event.amount.amountMinor) !== payment.amountMinor ||
           event.amount.currency !== payment.currency
@@ -128,6 +132,10 @@ export class PaymentWebhooksService {
           where: { sessionRef: event.sessionRef, status: 'PENDING' },
           data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
         });
+        await db.promotionPurchase.updateMany({
+          where: { sessionRef: event.sessionRef, status: 'PENDING' },
+          data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
+        });
         return;
       case 'subMerchant.updated':
         await db.subMerchant.updateMany({
@@ -136,6 +144,28 @@ export class PaymentWebhooksService {
         });
         return;
     }
+  }
+
+  /**
+   * Doping alımının kartla ödemesi (emanetsiz, ADR-0056). Reddedilmiş görünen alım sonradan
+   * başarılı bildirilirse yine kesinleşir: para alınmıştır, hizmet verilir.
+   */
+  private async promotionPaid(
+    market: Market,
+    event: Extract<ProviderEvent, { type: 'payment.succeeded' }>,
+  ): Promise<void> {
+    const db = this.databases.db(market);
+    const purchase = await db.promotionPurchase.findUnique({
+      where: { sessionRef: event.sessionRef },
+    });
+    if (!purchase) throw new Error(`Bilinmeyen ödeme oturumu: ${event.sessionRef}`);
+    if (
+      BigInt(event.amount.amountMinor) !== purchase.amountMinor ||
+      event.amount.currency !== purchase.currency
+    ) {
+      throw new Error(`Doping ödemesi tutarı uyuşmuyor: ${purchase.id}`);
+    }
+    await db.$transaction((tx) => fulfillPurchase(tx, purchase, new Date(), event.providerRef));
   }
 
   /**

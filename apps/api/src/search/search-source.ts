@@ -4,6 +4,7 @@ import { mergeAttributes, type AttributeDef } from '../catalog/attribute-schema.
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PlacesService } from '../places/places.service.js';
+import { latestEnds } from '../promotions/promotion-plan.js';
 import type { DocumentAttribute, DocumentSource } from './search-document.js';
 
 /** Satıcısı bu durumlardaysa ilan herkese açıktır (ilan sayfasıyla aynı kural). */
@@ -76,7 +77,8 @@ export class SearchSourceLoader {
 
     const chainIds = [...new Set(publicListings.flatMap((l) => visibleChain(l.categoryId) ?? []))];
     const listingIds = publicListings.map((l) => l.id);
-    const [categoryNames, definitions, photos] = await Promise.all([
+    const now = new Date();
+    const [categoryNames, definitions, photos, promotions] = await Promise.all([
       loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
       db.attributeDefinition.findMany({
         where: { categoryId: { in: chainIds }, archivedAt: null },
@@ -85,6 +87,10 @@ export class SearchSourceLoader {
         where: { listingId: { in: listingIds }, status: 'READY' },
         orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
         select: { listingId: true, publicKey: true },
+      }),
+      db.listingPromotion.findMany({
+        where: { listingId: { in: listingIds }, endsAt: { gt: now } },
+        select: { listingId: true, kind: true, endsAt: true },
       }),
     ]);
 
@@ -162,6 +168,10 @@ export class SearchSourceLoader {
             : null,
         sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
         photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
+        promotions: latestEnds(
+          promotions.filter((p) => p.listingId === listing.id),
+          now,
+        ),
       });
     }
     return result;

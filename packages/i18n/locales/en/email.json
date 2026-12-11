@@ -279,8 +279,8 @@
     "action": "Open the Verification page"
   },
   "invoiceIssued": {
-    "subject": "Your commission invoice is ready",
-    "body": "Your commission invoice for {period} ({number}) has been issued. Total: {amount}. You can download it from your wallet page.",
+    "subject": "Your invoice is ready",
+    "body": "Your service invoice for {period} ({number}) has been issued. Total: {amount}. You can download it from your wallet page.",
     "action": "View invoices",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
   }

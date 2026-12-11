@@ -279,8 +279,8 @@
     "action": "Doğrulama sayfasını aç"
   },
   "invoiceIssued": {
-    "subject": "Komisyon faturanız kesildi",
-    "body": "{period} dönemi komisyon faturanız ({number}) kesildi. Toplam: {amount}. Faturayı cüzdan sayfanızdan indirebilirsiniz.",
+    "subject": "Faturanız kesildi",
+    "body": "{period} dönemi hizmet faturanız ({number}) kesildi. Toplam: {amount}. Faturayı cüzdan sayfanızdan indirebilirsiniz.",
     "action": "Faturaları gör",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   }

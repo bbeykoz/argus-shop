@@ -53,7 +53,9 @@
     "latestEmpty": "No listings published yet.",
     "recentTitle": "Recently viewed",
     "recentClear": "Clear list",
-    "recentNote": "This list is kept only in this browser."
+    "recentNote": "This list is kept only in this browser.",
+    "showcaseTitle": "Showcase",
+    "showcaseNote": "Listings in the showcase are featured for a fee."
   },
   "auth": {
     "register": {
@@ -533,7 +535,9 @@
     "description": "Description",
     "location": "Location: {place}",
     "sold": "Sold",
-    "gallery": "Photo gallery"
+    "gallery": "Photo gallery",
+    "urgent": "Urgent",
+    "promoted": "Featured"
   },
   "myListings": {
     "title": "My listings",
@@ -568,7 +572,8 @@
       "activate": "The listing is online again.",
       "sold": "The listing was marked as sold.",
       "delete": "The draft was deleted."
-    }
+    },
+    "promote": "Promote"
   },
   "listingPage": {
     "breadcrumb": "Category path",
@@ -706,7 +711,11 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page}",
-    "filteredTitle": "{filter} – {category}"
+    "filteredTitle": "{filter} – {category}",
+    "promoted": {
+      "title": "Featured listings",
+      "note": "These listings are featured by their sellers for a fee."
+    }
   },
   "messages": {
     "title": "Messages",
@@ -1048,7 +1057,8 @@
         "PENDING": "Awaiting payment.",
         "SUCCEEDED": "Payment received.",
         "FAILED": "Payment declined. You can retry from the order."
-      }
+      },
+      "backToPromotion": "Back to promotion"
     },
     "digital": {
       "mediation": {
@@ -1505,6 +1515,39 @@
       "verifying": "Confirming your report…",
       "missing": "The confirmation link is incomplete. Open the link in the email again.",
       "done": "Your report is confirmed and under review. You will be informed of the decision by email."
+    }
+  },
+  "promote": {
+    "title": "Promote listing",
+    "description": "The products you choose feature your listing for the selected period.",
+    "back": "Back to my listings",
+    "notActive": "Only published listings can be promoted. Republish an expired or inactive listing first.",
+    "products": "Products",
+    "duration": "Duration",
+    "option": "{days, plural, one {# day} other {# days}} – {price}",
+    "activeUntil": "Active until {date}. The new period starts after that.",
+    "total": "Total (VAT included): {amount}",
+    "nothingSelected": "Choose at least one product.",
+    "methodTitle": "Payment method",
+    "method": {
+      "CARD": "Card",
+      "WALLET": "Wallet"
+    },
+    "methodCard": "Pay by card (on the payment institution's secure page)",
+    "methodWallet": "Pay from wallet balance (balance: {amount})",
+    "walletShort": "Your wallet balance does not cover this amount.",
+    "submit": "Pay and promote",
+    "noRefund": "Promotion fees are not refunded. The period keeps running even if the listing is sold, removed or expires.",
+    "paid": "Payment received. Your listing is now promoted.",
+    "pending": "Waiting for your payment. Your listing is promoted once it is confirmed.",
+    "failed": "The payment was not completed. You can try again.",
+    "history": "Recent purchases",
+    "historyEmpty": "No promotions have been bought for this listing yet.",
+    "item": "{product} · {days, plural, one {# day} other {# days}}",
+    "status": {
+      "PENDING": "Awaiting payment",
+      "PAID": "Paid",
+      "FAILED": "Not paid"
     }
   }
 }
