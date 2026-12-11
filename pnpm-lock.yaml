@@ -159,6 +159,9 @@ importers:
       bullmq:
         specifier: ^6.7.13
         version: 6.7.13(ioredis@6.1.1)(pg@8.23.1)
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       helmet:
         specifier: ^8.3.0
         version: 8.3.0
@@ -4661,6 +4664,9 @@ packages:
 
   fetch-nodeshim@0.4.11:
     resolution: {integrity: sha512-mdKkKZtNfL3PAK940FSnTgA5XhsGP2IZTE4mv6UoJxixPnslS2oG02Oz06BzH88QwDOJtXRaFqABIJ2Zha6h2A==}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
@@ -11214,6 +11220,8 @@ snapshots:
       picomatch: 4.0.7
 
   fetch-nodeshim@0.4.11: {}
+
+  fflate@0.8.4: {}
 
   file-entry-cache@11.1.5:
     dependencies:

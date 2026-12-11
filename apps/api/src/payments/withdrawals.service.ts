@@ -5,6 +5,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { OrderStatus, Withdrawal, WithdrawalStatus } from '../generated/prisma/client.js';
+import { taxInfoState } from '../finance-reports/dac7.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { account, accountCode, ledger } from '../ledger/ledger.js';
 import { idempotent, requestHash } from '../orders/idempotency.js';
@@ -128,6 +129,10 @@ export class WithdrawalsService {
       if (seller?.status !== 'ACTIVE' || !seller.providerRef || !seller.bankAccountId) {
         throw conflict('payment.errors.sellerNotReady');
       }
+      // DAC7 (ADR-0054): toplama eşiğini geçen bireysel AB satıcısı vergi bilgisini vermeden
+      // para çekemez; bakiyesi korunur.
+      const tax = await taxInfoState(db, market, auth.userId, now);
+      if (tax.required && !tax.completed) throw conflict('payment.errors.taxInfoRequired');
       const amount = BigInt(input.amountMinor);
       const fee = BigInt(rules.feeMinor);
       const withdrawal = await db.$transaction(async (tx) => {

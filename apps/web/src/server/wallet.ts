@@ -20,3 +20,23 @@ export async function loadWithdrawals(): Promise<readonly WithdrawalView[]> {
   const result = await api<{ items: WithdrawalView[] }>('/v1/me/withdrawals');
   return result.ok ? result.data.items : [];
 }
+
+/** DAC7 vergi bilgisi durumu (Faz 8c, ADR-0054); yalnızca AB marketinin bireysel satıcısı. */
+export interface TaxInfoView {
+  readonly applies: boolean;
+  readonly required: boolean;
+  readonly completed: boolean;
+  readonly needsBirthDate: boolean;
+  readonly birthDate: string | null;
+  readonly address: {
+    readonly line: string;
+    readonly city: string;
+    readonly postalCode: string;
+    readonly country: string;
+  } | null;
+}
+
+export async function loadTaxInfo(): Promise<TaxInfoView | null> {
+  const result = await api<TaxInfoView>('/v1/me/tax-info');
+  return result.ok ? result.data : null;
+}

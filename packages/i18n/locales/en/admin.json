@@ -23,7 +23,8 @@
     "finance": "Finance",
     "withdrawals": "Withdrawals",
     "paymentCommands": "Provider commands",
-    "reconciliation": "Reconciliation"
+    "reconciliation": "Reconciliation",
+    "financeReports": "Reports"
   },
   "market": {
     "selector": "Select market"
@@ -1106,6 +1107,125 @@
         "AMOUNT_MISMATCH": "Amount difference"
       },
       "resolvedAt": "Resolved: {at}"
+    }
+  },
+  "financeReports": {
+    "title": "Reports",
+    "body": "Reports are prepared in the background and downloaded here when ready. Each download is written to the audit log. Files are deleted after {days} days.",
+    "request": {
+      "title": "New report",
+      "kind": "Report type",
+      "from": "From",
+      "to": "To",
+      "year": "Year",
+      "submit": "Prepare report",
+      "hint": "If left empty, the last 30 days. Up to 366 days.",
+      "settlementHint": "The provider report covers up to 31 days.",
+      "dac7Hint": "Calendar year. Quarterly amounts, commission and number of sales per seller; includes identity, address and IBAN."
+    },
+    "kind": {
+      "COMMISSION": "Commission report",
+      "SETTLEMENT": "Payment provider report",
+      "DAC7": "DAC7 seller report"
+    },
+    "status": {
+      "PENDING": "Preparing",
+      "DONE": "Ready",
+      "FAILED": "Failed",
+      "EXPIRED": "Expired"
+    },
+    "list": {
+      "title": "Requested reports",
+      "empty": "No reports requested yet.",
+      "period": "{from} – {to}",
+      "year": "Year {year}",
+      "rows": "{count, plural, one {# row} other {# rows}}",
+      "createdAt": "Requested: {at}",
+      "expiresAt": "Deleted on: {at}",
+      "download": "Download",
+      "pending": "The report is being prepared; the page refreshes by itself.",
+      "error": "Error: {error}"
+    },
+    "done": {
+      "requested": "Report request received."
+    },
+    "invalid": "Check the report request.",
+    "file": {
+      "other": "Not linked to an order",
+      "total": "Total",
+      "yes": "Yes",
+      "no": "No",
+      "sellerType": {
+        "INDIVIDUAL": "Individual",
+        "BUSINESS": "Business"
+      },
+      "fulfillment": {
+        "SHIPPING": "Shipping",
+        "PICKUP": "Pickup",
+        "CASH_ON_DELIVERY": "Cash on delivery",
+        "DIGITAL": "Digital"
+      },
+      "columns": {
+        "day": "Day",
+        "order": "Order",
+        "listing": "Listing",
+        "category": "Category",
+        "seller": "Seller",
+        "sellerName": "Seller name",
+        "sellerType": "Seller type",
+        "fulfillment": "Delivery",
+        "itemPrice": "Item price",
+        "commissionGross": "Commission (incl. VAT)",
+        "commissionNet": "Commission (net)",
+        "vat": "VAT",
+        "orders": "Orders",
+        "entity": "Operation",
+        "reference": "Provider reference",
+        "localAmount": "Our amount",
+        "providerAmount": "Provider amount",
+        "difference": "Difference",
+        "status": "Status",
+        "records": "Records",
+        "name": "Name / legal name",
+        "tin": "Tax ID",
+        "tinCountry": "Country",
+        "vatNumber": "VAT number",
+        "birthDate": "Date of birth",
+        "address": "Address",
+        "iban": "IBAN",
+        "accountHolder": "Account holder",
+        "totalConsideration": "Annual consideration",
+        "totalFees": "Annual commission",
+        "totalActivities": "Annual sales",
+        "reportable": "Reportable",
+        "missing": "Missing details"
+      },
+      "commission": {
+        "summary": "Summary",
+        "detail": "Orders"
+      },
+      "settlement": {
+        "records": "Records",
+        "summary": "Summary"
+      },
+      "entity": {
+        "charge": "Collection",
+        "refund": "Refund",
+        "approve": "Transfer to seller",
+        "payout": "Withdrawal"
+      },
+      "match": {
+        "MATCHED": "Matched",
+        "AMOUNT_MISMATCH": "Amount difference",
+        "MISSING_AT_PROVIDER": "Missing from provider report",
+        "MISSING_LOCALLY": "No local record"
+      },
+      "dac7": {
+        "sellers": "Sellers",
+        "consideration": "Q{quarter} consideration",
+        "fees": "Q{quarter} commission",
+        "activities": "Q{quarter} sales"
+      }
     }
   }
 }

@@ -33,7 +33,7 @@ raporunu Excel olarak indirebiliyor.
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | 8a   | Personel ve kullanıcı yönetimi: `FINANCE` rolü, rol verme ekranı, kullanıcı arama/detay, kurumsal KYC belge onayı, denetim kaydı görüntüleyici | Tamam    |
 | 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Tamam    |
-| 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Bekliyor |
+| 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam    |
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Bekliyor |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Bekliyor |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Bekliyor |
@@ -44,6 +44,51 @@ raporunu Excel olarak indirebiliyor.
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8c — yapılanlar (ADR-0054)
+
+Proje sahibinin kararları (11.12.2026): komisyon oranları KDV dahil, raporda net ve KDV ayrı; DAC7 verileri vergi bilgisi formuyla eşiğe yaklaşınca toplanır, form eksikse para çekilemez; DAC7 çıktısı şimdilik .xlsx çalışma dosyası; raporlar arka plan işinde üretilir.
+
+- Yapılandırma: market başına `finance` bölümü (`vatRateBps`, `reportRetentionDays`, `dac7` eşikleri). TR'de `dac7: null`, BG'de 30 satış / €2.000 raporlama ve 25 satış / €1.500 bilgi toplama eşiği. `EU_COUNTRIES` listesi.
+- Veri modeli (`20270103090000_faz8c_reports`):
+  - `ReportExport` (tür, durum, dönem, dil, dosya anahtarı, satır sayısı, saklama sonu).
+  - `SellerTaxInfo` (şifreli doğum tarihi ve adres).
+  - `Order(sellerId, completedAt)` indeksi.
+- API (`finance-reports` modülü, `FINANCE` rolü, `/v1/admin/:market/finance-reports`):
+  - İstek (aynı dönem için bekleyen istek tekrar oluşturulmaz), liste, 5 dakikalık indirme bağlantısı. İstek ve indirme denetlenir.
+  - BullMQ `finance-reports` kuyruğu: dosya üretimi ve 6 saatte bir süresi dolan dosyaları silme (30 gün).
+  - Komisyon raporu: defterden sipariş ve gün bazında; kategori × satıcı türü özeti ve ayrıntı; net/KDV ayrımı.
+  - Kuruluş raporu (en fazla 31 gün): yerel kayıtlar ile kuruluş raporunun karşılaştırması; farklar başta.
+  - DAC7 (yalnızca BG): satıcı başına çeyreklik bedel, ücret ve işlem sayısı; kimlik, vergi numarası, doğum tarihi, adres, IBAN (çözülmüş); raporlanabilirlik ve eksik alanlar.
+  - Kendi xlsx yazıcısı (`fflate`): `exceljs` güvenlik uyarıları nedeniyle reddedildi.
+  - Vergi bilgisi (`GET|PUT /v1/me/tax-info`): EGN'den çıkarılabiliyorsa doğum tarihi sorulmaz. Eşiği geçen ve formu doldurmamış satıcının para çekme talebi `payment.errors.taxInfoRequired` ile reddedilir.
+- Yönetim paneli: Raporlar sayfası (tür seçimi, DAC7 için yıl, diğerleri için tarih aralığı; bekleyen rapor varken liste kendini yeniler; indirme düğmesi). Menüde `FINANCE` ve `ADMIN` görür.
+- Web: Doğrulama sayfasında vergi bilgisi bölümü (BG, kimliği doğrulanmış satıcı); cüzdan sayfasında form eksikken çekim formu yerine uyarı ve bağlantı.
+- Metinler üç dilde; rapor dosyası istek dilinde üretilir.
+
+### 8c — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil.
+- Birim testleri:
+  - API 949/949, dal kapsamı %81,51. Yeni testler: xlsx yazıcısı, dönem ve KDV ayrımı, komisyon, kuruluş ve DAC7 raporları, rapor servisi, uçlar ve kuyruk, vergi bilgisi servisi.
+  - Yönetim paneli 55/55. Yeni testler: `lib/finance-reports.test.ts` ve menü.
+  - Web 109/109.
+- API entegrasyon testleri 151/151. Yeni `finance-reports.int-spec`:
+  - Komisyon raporu gerçek defterden; tekrar istek aynı kaydı döner; hazır olmadan indirme 409; xlsx içinde net/KDV; denetim kaydı. Moderatör ve diğer market 403; TR'de DAC7 422.
+  - BG satıcı eşiği geçince para çekemez; vergi formu (adres şifreli) sonrası çekebilir; DAC7 dosyasında çözülmüş EGN, IBAN, doğum tarihi ve adres.
+  - `orders.int-spec` BG SEPA çekim akışına vergi formu adımı eklendi (€2.500 satış eşiği aşar).
+- Bulunan hata: finans rapor uçları ilk sürümde moderasyonun `/v1/admin/:market/reports` adresiyle çakışıyordu; adres `finance-reports` oldu.
+- `docker compose up --build` sağlıklı.
+- E2E (yeniden deneme kapalı) 32/32. Yeni test: finans görevlisi komisyon raporu ister, durum "Hazır" olur ve xlsx indirilir; TR'de DAC7 seçeneği yok. `listing-page` BG testi paralel çalıştırmada bir kez zaman aşımına düştü, tek başına geçti (kararsız).
+
+### 8c — teknik borç ve açık sorular
+
+- Resmî DAC7 XML biçimi (НАП şeması) ve elektronik gönderim yok.
+- KVKK/GDPR silme talebi ile DAC7'nin 10 yıllık saklama yükümlülüğü çakışıyor; hukukçuyla netleştirilmeli.
+- Mobil uygulamada vergi bilgisi formu yok; çekim hata mesajıyla reddedilir.
+- DAC7 tutarları yaklaşık (ücret = komisyon hareketleri − alıcı hizmet bedeli; kargo hariç); muhasebeciyle doğrulanmalı.
+- Büyük dönemlerde rapor sorguları tek seferde belleğe alınır; hacim büyüyünce akışlı yazma gerekir.
+- `listing-page` BG E2E testi paralel yükte kararsız.
 
 ### 8b — yapılanlar (ADR-0053)
 

@@ -101,6 +101,7 @@ model User {
   identityVerifications IdentityVerification[]
   bankAccounts          BankAccount[]
   business              BusinessProfile?
+  taxInfo               SellerTaxInfo?
   dataRequests          DataRequest[]
   favorites             Favorite[]
   favoriteLists         FavoriteList[]
@@ -1267,6 +1268,8 @@ model Order {
   @@index([mediated, status, paidAt])
   @@index([supportMarket, supportId, status])
   @@index([riskReviewedAt, riskHoldAt])
+  /// DAC7 ve vergi bilgisi eşiği: satıcının yıl içinde tamamlanan siparişleri (Faz 8c)
+  @@index([sellerId, completedAt])
 }
 
 enum DisputeReason {
@@ -1833,6 +1836,60 @@ model ReconciliationIssue {
 
   @@unique([runId, entity, reference])
   @@index([resolvedAt, createdAt])
+}
+
+// --- Faz 8c: finans raporları ve DAC7 vergi bilgileri (ADR-0054) -----------------------
+
+enum ReportKind {
+  /// Dönemsel komisyon geliri (net + KDV), sipariş ayrıntılı
+  COMMISSION
+  /// Ödeme kuruluşu raporu ile yerel kayıtların karşılaştırması
+  SETTLEMENT
+  /// DAC7: satıcı başına yıllık ve çeyreklik satış, işlem sayısı ve komisyon (yalnızca AB)
+  DAC7
+}
+
+enum ReportStatus {
+  PENDING
+  DONE
+  FAILED
+  /// Saklama süresi doldu, dosya silindi
+  EXPIRED
+}
+
+/// Finans görevlisinin istediği rapor dosyası; arka plan işinde üretilir, özel depoda saklanır.
+model ReportExport {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  kind          ReportKind
+  status        ReportStatus @default(PENDING)
+  /// Dönem (marketin yerel günleri, ikisi de dahil); DAC7'de takvim yılı
+  fromDay       DateTime     @db.Date
+  toDay         DateTime     @db.Date
+  /// Sütun başlıklarının dili (isteyen görevlinin arayüz dili)
+  locale        String       @db.VarChar(5)
+  requestedById String       @db.Uuid
+  fileKey       String?      @db.VarChar(200)
+  rowCount      Int?
+  error         String?      @db.VarChar(500)
+  createdAt     DateTime     @default(now())
+  completedAt   DateTime?
+  expiresAt     DateTime?
+
+  @@index([createdAt])
+  @@index([status, expiresAt])
+}
+
+/// Bireysel satıcının DAC7 vergi bilgileri (yalnızca AB marketi): doğum tarihi ve adres.
+/// Vergi kimlik numarası doğrulanmış kimlikten (`User.nationalIdEnc`). PiiCrypto ile şifreli.
+model SellerTaxInfo {
+  userId       String   @id @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// `yyyy-aa-gg`
+  birthDateEnc String
+  /// JSON: line, city, postalCode, country (ISO 3166-1 alfa-2)
+  addressEnc   String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 // --- Faz 6a: dijital kod deposu (ADR-0037) ----------------------------------------------

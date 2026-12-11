@@ -19,6 +19,7 @@ import { BusinessService, DOCUMENT_TYPES } from './business.service.js';
 import { IdentityService } from './identity.service.js';
 import { KycStatusService } from './kyc-status.service.js';
 import { RequireKycLevel } from './require-kyc.guard.js';
+import { TaxInfoService, taxInfoSchema, type TaxInfoInput } from './tax-info.service.js';
 import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const name = z.string().trim().min(1).max(100);
@@ -164,5 +165,25 @@ export class BusinessController {
     @Meta() meta: RequestMeta,
   ) {
     return this.business.submit(user, body.documentKeys, meta);
+  }
+}
+
+/** DAC7 vergi bilgileri (Faz 8c, ADR-0054): yalnızca AB marketinin bireysel satıcısı. */
+@Controller('v1/me/tax-info')
+export class TaxInfoController {
+  constructor(private readonly taxInfo: TaxInfoService) {}
+
+  @Get()
+  get(@CurrentUser() user: AuthUser) {
+    return this.taxInfo.get(user);
+  }
+
+  @Put()
+  save(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodBodyPipe(taxInfoSchema)) body: TaxInfoInput,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.taxInfo.save(user, body, meta);
   }
 }

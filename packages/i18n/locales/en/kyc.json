@@ -22,6 +22,9 @@
     "documentMissing": "The uploaded document was not found. Upload it again.",
     "invalidDocument": "The document must be a PDF, JPEG or PNG of at most {megabytes} MB.",
     "businessNotPending": "This application is not awaiting review; it may already have been decided.",
-    "businessSelfReview": "You cannot decide on your own business application; leave it to another staff member."
+    "businessSelfReview": "You cannot decide on your own business application; leave it to another staff member.",
+    "taxInfoNotApplicable": "Tax details are not needed for this account.",
+    "birthDateRequired": "Enter your date of birth.",
+    "invalidBirthDate": "The date of birth is not valid."
   }
 }

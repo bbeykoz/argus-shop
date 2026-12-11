@@ -1,13 +1,15 @@
 'use client';
 
 import { Field, fieldAria, Input, Select } from '@argus/ui';
-import { useTranslations } from 'next-intl';
+import { EU_COUNTRIES } from '@argus/config';
+import { useLocale, useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
 import { LIMITS } from '../lib/limits';
 import {
   addBankAccountAction,
   saveBusinessAction,
+  saveTaxInfoAction,
   submitBusinessAction,
   verifyIdentityAction,
 } from '../server/actions/verification';
@@ -206,6 +208,103 @@ export function BusinessDocumentForm() {
         />
       </Field>
       <SubmitButton className="self-start">{t('submit')}</SubmitButton>
+    </form>
+  );
+}
+
+export interface TaxInfoValues {
+  readonly needsBirthDate: boolean;
+  readonly birthDate: string | null;
+  readonly address: {
+    readonly line: string;
+    readonly city: string;
+    readonly postalCode: string;
+    readonly country: string;
+  } | null;
+}
+
+/**
+ * DAC7 vergi bilgileri (ADR-0054). Doğum tarihi ЕГН'den çıkarılabiliyorsa yalnızca gösterilir;
+ * ülke adları arayüz dilinde (`Intl.DisplayNames`).
+ */
+export function TaxInfoForm({
+  initial,
+  market,
+  birthDateText,
+}: {
+  readonly initial: TaxInfoValues;
+  readonly market: string;
+  readonly birthDateText: string | null;
+}) {
+  const t = useTranslations('web.verification.taxInfo');
+  const locale = useLocale();
+  const [state, action] = useActionState<FormState, FormData>(saveTaxInfoAction, IDLE);
+  const names = new Intl.DisplayNames([locale], { type: 'region' });
+  const countries = [...EU_COUNTRIES]
+    .map((code) => ({ code, name: names.of(code) ?? code }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
+  const countryError = state.fields?.country;
+  const address = initial.address;
+  return (
+    <form action={action} className="grid gap-4 sm:grid-cols-2" data-testid="tax-info-form">
+      <div className="sm:col-span-2">
+        <FormAlert state={state} />
+      </div>
+      {initial.needsBirthDate ? (
+        <TextField
+          name="birthDate"
+          type="date"
+          label={t('birthDate')}
+          state={state}
+          defaultValue={initial.birthDate ?? undefined}
+          required
+        />
+      ) : birthDateText ? (
+        <p className="text-sm text-muted-foreground sm:col-span-2" data-testid="tax-birth-date">
+          {t('fromIdentity', { date: birthDateText })}
+        </p>
+      ) : null}
+      <TextField
+        name="line"
+        label={t('line')}
+        state={state}
+        defaultValue={address?.line}
+        autoComplete="street-address"
+        className="sm:col-span-2"
+        required
+      />
+      <TextField
+        name="city"
+        label={t('city')}
+        state={state}
+        defaultValue={address?.city}
+        autoComplete="address-level2"
+        required
+      />
+      <TextField
+        name="postalCode"
+        label={t('postalCode')}
+        state={state}
+        defaultValue={address?.postalCode}
+        autoComplete="postal-code"
+        required
+      />
+      <Field id="field-country" label={t('country')} error={countryError}>
+        <Select
+          name="country"
+          defaultValue={state.values?.country ?? address?.country ?? market}
+          {...fieldAria('field-country', countryError)}
+        >
+          {countries.map((country) => (
+            <option key={country.code} value={country.code}>
+              {country.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <div className="sm:col-span-2">
+        <SubmitButton variant="outline">{t('submit')}</SubmitButton>
+      </div>
     </form>
   );
 }

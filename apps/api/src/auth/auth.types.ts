@@ -113,6 +113,9 @@ export const AUDIT_ACTIONS = {
   paymentCommandRetried: 'finance.command_retried',
   paymentCommandResolved: 'finance.command_resolved',
   reconciliationResolved: 'finance.reconciliation_resolved',
+  reportRequested: 'finance.report_requested',
+  reportDownloaded: 'finance.report_downloaded',
+  taxInfoSaved: 'kyc.tax_info_saved',
   feeOverrideDeleted: 'fees.override_deleted',
 } as const;
 

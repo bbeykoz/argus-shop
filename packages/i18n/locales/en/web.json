@@ -278,6 +278,21 @@
       "open": "Open seller account",
       "update": "Update bank details",
       "saved": "Seller account updated."
+    },
+    "taxInfo": {
+      "title": "Tax details (DAC7)",
+      "body": "Under EU rules, details of sellers who pass a certain number or amount of sales are reported once a year to the tax authority. Your details are stored encrypted.",
+      "required": "Your sales this year are near the reporting limit. Complete your details to withdraw.",
+      "completed": "Your tax details are saved. Update them if they change.",
+      "notRequired": "Not needed for now. You will be asked when your sales get near the limit.",
+      "birthDate": "Date of birth",
+      "fromIdentity": "Date of birth taken from your national ID: {date}",
+      "line": "Address",
+      "city": "City",
+      "postalCode": "Postal code",
+      "country": "Country",
+      "submit": "Save",
+      "saved": "Your tax details are saved."
     }
   },
   "privacy": {
@@ -1101,6 +1116,10 @@
         "withdrawalReturned": "Withdrawal returned",
         "other": "Other"
       }
+    },
+    "taxInfo": {
+      "required": "Complete your tax details to withdraw.",
+      "link": "Complete tax details"
     }
   },
   "digital": {

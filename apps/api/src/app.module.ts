@@ -15,6 +15,7 @@ import { HealthModule } from './health/health.module.js';
 import { HelloController } from './hello/hello.controller.js';
 import { InfraModule } from './infra/infra.module.js';
 import { FinanceModule } from './finance/finance.module.js';
+import { FinanceReportsModule } from './finance-reports/finance-reports.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
@@ -128,6 +129,7 @@ export class AppModule implements NestModule {
         PhishingModule,
         StaffAdminModule,
         FinanceModule,
+        FinanceReportsModule,
       ],
       controllers: [HelloController],
       providers: [

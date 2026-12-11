@@ -89,3 +89,19 @@ export async function sellerAccountAction(): Promise<FormState> {
   const t = await getTranslations('web.verification.seller');
   return success(t('saved'));
 }
+
+const TAX_FIELDS = ['birthDate', 'line', 'city', 'postalCode', 'country'] as const;
+
+/** DAC7 vergi bilgileri (ADR-0054): doğum tarihi yalnızca kimlikten çıkarılamıyorsa gönderilir. */
+export async function saveTaxInfoAction(_: FormState, form: FormData): Promise<FormState> {
+  const values: Record<string, string> = {};
+  for (const field of TAX_FIELDS) {
+    const value = text(form, field);
+    if (value) values[field] = value;
+  }
+  const result = await api('/v1/me/tax-info', { method: 'PUT', body: values });
+  if (!result.ok) return failure(result.error, values);
+  refreshPages();
+  const t = await getTranslations('web.verification.taxInfo');
+  return success(t('saved'));
+}
