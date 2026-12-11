@@ -1,10 +1,12 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
-  API,
+  advanceShipment,
   messageWithSubject,
   messages,
+  orderBuyer,
+  orderSeller,
   PASSWORD,
-  prepareSeller,
+  payOnProviderPage,
   publishFashion,
   randomDigits,
   registerAndLogin,
@@ -24,51 +26,6 @@ const t = messages('tr');
 const to = (key: string) => t(`orders.${key}`);
 const tn = messages('tr', 'notifications');
 
-async function seller(page: Page): Promise<string> {
-  const email = uniqueEmail('e2e-satici-tr');
-  await registerAndLogin(page, WEB.TR, 'tr', { email, password: PASSWORD, displayName: 'Ayşe' });
-  const subscriber = `532${randomDigits(7)}`;
-  await verifyPhone(page, 'tr', `0${subscriber}`, `+90${subscriber}`);
-  await prepareSeller(page, { first: 'Ayşe', last: 'Yılmaz' });
-  return email;
-}
-
-async function buyer(browser: Browser, market: 'TR' | 'BG' = 'TR'): Promise<Page> {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const locale = market === 'TR' ? 'tr' : 'bg';
-  await registerAndLogin(page, WEB[market], locale, {
-    email: uniqueEmail(`e2e-alici-${locale}`),
-    password: PASSWORD,
-    displayName: 'Mehmet',
-  });
-  const subscriber = market === 'TR' ? `533${randomDigits(7)}` : `89${randomDigits(7)}`;
-  const code = market === 'TR' ? '+90' : '+359';
-  await verifyPhone(page, locale, `0${subscriber}`, `${code}${subscriber}`);
-  return page;
-}
-
-/** Geliştirme kargo firmasının imzalı takip bildirimleri. */
-async function advance(market: 'tr' | 'bg', tracking: string, statuses: readonly string[]) {
-  for (const status of statuses) {
-    const response = await fetch(`${API}/v1/dev/shipments/${market}/${tracking}/advance`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    expect(response.status).toBe(200);
-  }
-}
-
-/** Ödeme kuruluşunun (taklit) sayfasında öder; sipariş sayfasına dönülür. */
-async function payOnProviderPage(page: Page, amount: RegExp): Promise<void> {
-  await expect(page.getByTestId('dev-payment')).toBeVisible();
-  await expect(page.getByTestId('dev-payment-amount')).toHaveText(amount);
-  await page.getByTestId('dev-pay-success').click();
-  await expect(page.getByTestId('order-page')).toBeVisible();
-  await expect(page.getByTestId('order-status')).toHaveText(to('status.PAID'));
-}
-
 async function openSale(page: Page, title: string, base = `${WEB.TR}/tr/hesabim/siparisler`) {
   await page.goto(base);
   await page.getByTestId('orders-tab-seller').click();
@@ -81,12 +38,12 @@ test('TR: kargolu Güvenli Öde → ödeme → kargo kodu → teslim → alıcı
   browser,
 }) => {
   test.setTimeout(300_000);
-  const sellerEmail = await seller(page);
+  const sellerEmail = await orderSeller(page);
   const title = `Kırmızı elbise ${randomDigits(5)}`;
   const listingUrl = await publishFashion(page, title, ['SHIPPING']);
 
   // Alıcı: ilan sayfası → satın alma sayfası; tutar sunucunun hesabı (1.250,50 + 119,90 kargo).
-  const shopper = await buyer(browser);
+  const shopper = await orderBuyer(browser);
   await shopper.goto(listingUrl);
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('buy-page')).toBeVisible();
@@ -127,7 +84,7 @@ test('TR: kargolu Güvenli Öde → ödeme → kargo kodu → teslim → alıcı
   expect(tracking).toMatch(/^\d{12}$/);
 
   // Kargo firmasının imzalı takip bildirimleri (geliştirme taklidi).
-  await advance('tr', tracking, ['ACCEPTED', 'DELIVERED']);
+  await advanceShipment('tr', tracking, ['ACCEPTED', 'DELIVERED']);
 
   // Alıcı onaylar: para satıcıya geçer.
   await shopper.goto(`${WEB.TR}/tr/hesabim/siparisler`);
@@ -163,11 +120,11 @@ test('TR: elden teslim → ödeme → satıcının kodu → tamamlandı; yanlı�
   browser,
 }) => {
   test.setTimeout(300_000);
-  await seller(page);
+  await orderSeller(page);
   const title = `Mavi ceket ${randomDigits(5)}`;
   const listingUrl = await publishFashion(page, title, ['PICKUP']);
 
-  const shopper = await buyer(browser);
+  const shopper = await orderBuyer(browser);
   await shopper.goto(listingUrl);
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('checkout-total')).toHaveText(/1\.250,50/);
@@ -215,7 +172,7 @@ test('BG: Econt ofisine kapıda ödeme → gönderi kodu → tahsilat; komisyon 
   const title = `Червена рокля ${randomDigits(5)}`;
   const listingUrl = await publishFashion(page, title, ['SHIPPING'], 'BG');
 
-  const shopper = await buyer(browser, 'BG');
+  const shopper = await orderBuyer(browser, 'BG');
   await shopper.goto(listingUrl);
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('buy-page')).toBeVisible();
@@ -242,7 +199,7 @@ test('BG: Econt ofisine kapıda ödeme → gönderi kodu → tahsilat; komisyon 
   await page.getByTestId('ship-submit').click();
   await expect(page.getByTestId('shipment-code')).toBeVisible();
   const tracking = (await page.getByTestId('tracking-number').textContent())?.trim() ?? '';
-  await advance('bg', tracking, ['ACCEPTED', 'DELIVERED']);
+  await advanceShipment('bg', tracking, ['ACCEPTED', 'DELIVERED']);
   await page.reload();
   await expect(page.getByTestId('order-status')).toHaveText(ob('status.COMPLETED'));
 

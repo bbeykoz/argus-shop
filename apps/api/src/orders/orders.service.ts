@@ -289,10 +289,14 @@ export class OrdersService {
   async detail(auth: AuthUser, publicId: string, now = new Date()) {
     const { order, role } = await this.locate(auth, publicId);
     const db = this.databases.db(auth.market);
-    const [events, shipment] = await Promise.all([
+    const [events, shipment, dispute] = await Promise.all([
       db.orderEvent.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'asc' } }),
       db.shipment.findUnique({
         where: { orderId_kind: { orderId: order.id, kind: 'OUTBOUND' } },
+      }),
+      db.dispute.findUnique({
+        where: { orderId: order.id },
+        select: { status: true, outcome: true },
       }),
     ]);
     const tracking = shipment
@@ -303,6 +307,8 @@ export class OrdersService {
       : [];
     return {
       ...orderSummary(auth.market, order, role, now),
+      // Uyuşmazlık sayfasının bağlantısı için (ayrıntı `GET /v1/orders/:id/dispute`, Faz 7g).
+      dispute: dispute ? { status: dispute.status, outcome: dispute.outcome } : null,
       events: events.map((e) => ({
         event: e.event,
         from: e.from,

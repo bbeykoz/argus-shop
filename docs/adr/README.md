@@ -56,3 +56,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0047](0047-dolandiricilik-skoru.md)                                 | Dolandırıcılık skoru ve risk incelemesi             | Kabul edildi |
 | [0048](0048-yaptirim-ve-dsa-bildirimi.md)                            | Yaptırım sistemi, itiraz ve DSA bildirimi           | Kabul edildi |
 | [0049](0049-oltalama-korumasi.md)                                    | Oltalama koruması ve sahte alan adı izleme          | Kabul edildi |
+| [0050](0050-uyusmazlik-ekranlari.md)                                 | Uyuşmazlık ekranları (web)                          | Kabul edildi |

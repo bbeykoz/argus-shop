@@ -5,14 +5,14 @@ import { formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Alert, Card, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState, useState, useTransition, type InputHTMLAttributes } from 'react';
+import { useActionState, useState, useTransition } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
 import type { PlaceView } from '../../lib/listing-api';
 import { parseQuantity } from '../../lib/digital';
 import type { Fulfillment, QuoteResult } from '../../lib/orders';
-import { placeChildrenAction } from '../../server/actions/listings';
 import { createOrderAction, quoteOrderAction } from '../../server/actions/orders';
 import { FormAlert, SubmitButton } from '../form-parts';
+import { PlacePicker, TextInput } from './address-fields';
 
 export interface CheckoutFormProps {
   readonly listingId: string;
@@ -324,94 +324,5 @@ export function CheckoutForm(props: CheckoutFormProps) {
         {cod ? t('checkout.placeCod') : t('checkout.pay', { amount: money(amounts.buyerTotal) })}
       </SubmitButton>
     </form>
-  );
-}
-
-function TextInput({
-  name,
-  label,
-  hint,
-  state,
-  ...props
-}: {
-  readonly name: string;
-  readonly label: string;
-  readonly hint?: string;
-  readonly state: FormState;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'name'>) {
-  const id = name.replace('.', '-');
-  const error = state.fields?.[name];
-  return (
-    <Field id={id} label={label} hint={hint} error={error}>
-      <Input
-        name={name}
-        defaultValue={state.values?.[name]}
-        maxLength={250}
-        {...fieldAria(id, error, hint)}
-        {...props}
-      />
-    </Field>
-  );
-}
-
-/** İl → ilçe (TR) veya област → град (BG). Gönderilen değer en alt seçili yer. */
-function PlacePicker({
-  regions,
-  state,
-}: {
-  readonly regions: readonly PlaceView[];
-  readonly state: FormState;
-}) {
-  const t = useTranslations('web.orders');
-  const [region, setRegion] = useState('');
-  const [children, setChildren] = useState<readonly PlaceView[]>([]);
-  const [place, setPlace] = useState('');
-  const [loading, startLoad] = useTransition();
-  const error = state.fields?.['address.placeId'];
-
-  const pickRegion = (id: string) => {
-    setRegion(id);
-    setPlace('');
-    setChildren([]);
-    if (!id) return;
-    startLoad(async () => setChildren(await placeChildrenAction(id)));
-  };
-
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <input type="hidden" name="address.placeId" value={place || region} />
-      <Field id="address-region" label={t('checkout.region')} error={error}>
-        <Select
-          value={region}
-          onChange={(e) => pickRegion(e.target.value)}
-          required
-          {...fieldAria('address-region', error)}
-          data-testid="address-region"
-        >
-          <option value="">{t('checkout.choose')}</option>
-          {regions.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field id="address-place" label={t('checkout.place')}>
-        <Select
-          value={place}
-          onChange={(e) => setPlace(e.target.value)}
-          disabled={loading || children.length === 0}
-          required={children.length > 0}
-          data-testid="address-place"
-        >
-          <option value="">{t('checkout.choose')}</option>
-          {children.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </Select>
-      </Field>
-    </div>
   );
 }

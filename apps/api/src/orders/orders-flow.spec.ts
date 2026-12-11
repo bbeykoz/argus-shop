@@ -464,6 +464,7 @@ describe('kargolu sipariş uçtan uca', () => {
 
     const detail = await t.orders.detail(auth(BUYER), created.order.id);
     expect(detail.actions).toEqual(['approved', 'issueReported']);
+    expect(detail.dispute).toBeNull();
     expect(detail.shipment).toMatchObject({ status: 'DELIVERED', shipmentCode: null });
     expect(detail.shipment?.events.map((e) => e.status)).toEqual(['ACCEPTED', 'DELIVERED']);
 

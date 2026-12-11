@@ -45,7 +45,13 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/porachki/[id]',
     en: '/account/orders/[id]',
   },
-  /** Hesap yaptırımları, gerekçeleri ve itiraz (Faz 7e; sayfa 7g'de). */
+  /** Siparişin uyuşmazlık ekranı: sorun bildirme, yanıt, iade, hakem kararı, itiraz (Faz 7g). */
+  orderDispute: {
+    tr: '/hesabim/siparisler/[id]/sorun',
+    bg: '/profil/porachki/[id]/problem',
+    en: '/account/orders/[id]/dispute',
+  },
+  /** Hesap yaptırımları, gerekçeleri ve itiraz (Faz 7e; sayfa 7h'de). */
   accountPenalties: {
     tr: '/hesabim/yaptirimlar',
     bg: '/profil/sanktsii',

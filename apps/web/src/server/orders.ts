@@ -1,5 +1,6 @@
 import type { FeeTable } from '@argus/config';
 import { cache } from 'react';
+import type { DisputeView } from '../lib/disputes';
 import type { PlaceView } from '../lib/listing-api';
 import {
   PUBLIC_ID,
@@ -27,6 +28,13 @@ export async function loadOrders(role: OrderRole, cursor?: string): Promise<Orde
 export const loadOrder = cache(async (id: string): Promise<OrderDetail | null> => {
   if (!PUBLIC_ID.test(id)) return null;
   const result = await api<OrderDetail>(`/v1/orders/${id}`);
+  return result.ok ? result.data : null;
+});
+
+/** Siparişin uyuşmazlığı (taraflara; kanıt adresleri kısa süreli imzalı). Yoksa null. */
+export const loadDispute = cache(async (id: string): Promise<DisputeView | null> => {
+  if (!PUBLIC_ID.test(id)) return null;
+  const result = await api<DisputeView>(`/v1/orders/${id}/dispute`);
   return result.ok ? result.data : null;
 });
 
