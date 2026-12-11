@@ -1499,6 +1499,7 @@ model OrderEvent {
   createdAt DateTime     @default(now())
 
   @@index([orderId, createdAt])
+  @@index([to, createdAt])
 }
 
 enum LedgerAccountType {
@@ -1547,6 +1548,7 @@ model JournalEntry {
   postings Posting[]
 
   @@index([orderId])
+  @@index([createdAt])
 }
 
 /// Kayıt satırı: artı borç (debit), eksi alacak (credit), alt birim.
@@ -1655,18 +1657,22 @@ enum PaymentCommandStatus {
 
 /// Kuruluşa verilecek komut (outbox): durum geçişiyle aynı işlemde yazılır, kuyrukla gönderilir.
 model PaymentCommand {
-  id          String               @id @default(uuid(7)) @db.Uuid
-  orderId     String               @db.Uuid
-  paymentId   String               @db.Uuid
-  type        PaymentCommandType
-  status      PaymentCommandStatus @default(PENDING)
-  amountMinor BigInt
-  currency    String               @db.Char(3)
-  attempts    Int                  @default(0)
-  providerRef String?              @db.VarChar(120)
-  lastError   String?              @db.VarChar(500)
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+  id             String               @id @default(uuid(7)) @db.Uuid
+  orderId        String               @db.Uuid
+  paymentId      String               @db.Uuid
+  type           PaymentCommandType
+  status         PaymentCommandStatus @default(PENDING)
+  amountMinor    BigInt
+  currency       String               @db.Char(3)
+  attempts       Int                  @default(0)
+  providerRef    String?              @db.VarChar(120)
+  lastError      String?              @db.VarChar(500)
+  /// Başarısız komut kuruluş panelinde elle çözüldü (Faz 8b): DONE yapılır, not ve görevli saklanır
+  resolvedAt     DateTime?
+  resolvedById   String?              @db.Uuid
+  resolutionNote String?              @db.VarChar(500)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 
   @@unique([paymentId, type])
   @@index([status, createdAt])
@@ -1809,18 +1815,21 @@ model ReconciliationRun {
 
 /// Mutabakat farkı: elle incelenir (yönetici ekranı Faz 8).
 model ReconciliationIssue {
-  id            String                  @id @default(uuid(7)) @db.Uuid
-  runId         String                  @db.Uuid
-  run           ReconciliationRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
-  kind          ReconciliationIssueKind
+  id             String                  @id @default(uuid(7)) @db.Uuid
+  runId          String                  @db.Uuid
+  run            ReconciliationRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
+  kind           ReconciliationIssueKind
   /// `charge`, `refund`, `approve`, `payout`
-  entity        String                  @db.VarChar(20)
-  reference     String                  @db.VarChar(120)
-  expectedMinor BigInt?
-  actualMinor   BigInt?
-  currency      String                  @db.Char(3)
-  resolvedAt    DateTime?
-  createdAt     DateTime                @default(now())
+  entity         String                  @db.VarChar(20)
+  reference      String                  @db.VarChar(120)
+  expectedMinor  BigInt?
+  actualMinor    BigInt?
+  currency       String                  @db.Char(3)
+  resolvedAt     DateTime?
+  /// Çözüldü işaretini koyan finans görevlisi ve notu (Faz 8b)
+  resolvedById   String?                 @db.Uuid
+  resolutionNote String?                 @db.VarChar(500)
+  createdAt      DateTime                @default(now())
 
   @@unique([runId, entity, reference])
   @@index([resolvedAt, createdAt])

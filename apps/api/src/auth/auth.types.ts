@@ -108,6 +108,11 @@ export const AUDIT_ACTIONS = {
   mediationVerified: 'support.mediation_verified',
   mediationRejected: 'support.mediation_rejected',
   feeOverrideSaved: 'fees.override_saved',
+  withdrawalApproved: 'finance.withdrawal_approved',
+  withdrawalRejected: 'finance.withdrawal_rejected',
+  paymentCommandRetried: 'finance.command_retried',
+  paymentCommandResolved: 'finance.command_resolved',
+  reconciliationResolved: 'finance.reconciliation_resolved',
   feeOverrideDeleted: 'fees.override_deleted',
 } as const;
 

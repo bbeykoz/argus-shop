@@ -300,7 +300,7 @@ describe('kargolu güvenli ödeme', () => {
       .set(bearer(owner))
       .expect(403);
     const admin = {
-      Authorization: `Bearer ${await staffSession(h, 'finans@example.com', ['ADMIN'], ['TR'])}`,
+      Authorization: `Bearer ${await staffSession(h, 'finans@example.com', ['FINANCE'], ['TR'])}`,
     };
     const queue = await http().get('/v1/admin/tr/withdrawals').set(admin).expect(200);
     expect(queue.body.items).toEqual([expect.objectContaining({ id: requested.body.id })]);
@@ -326,7 +326,10 @@ describe('kargolu güvenli ödeme', () => {
     const recon = await h.app.get(ReconciliationService).run('TR', tomorrow);
     expect(recon.issues).toBe(0);
     expect(recon.checked).toBeGreaterThanOrEqual(2);
-    await http().get('/v1/admin/tr/reconciliation/issues').set(admin).expect(200, { items: [] });
+    await http()
+      .get('/v1/admin/tr/reconciliation/issues')
+      .set(admin)
+      .expect(200, { items: [], hasMore: false });
   });
 });
 
@@ -447,7 +450,7 @@ describe('BG güvenli ödeme (EUR, Faz 5g)', () => {
     await http()
       .post(`/v1/admin/bg/withdrawals/${requested.body.id as string}/approve`)
       .set({
-        Authorization: `Bearer ${await staffSession(h, 'finans@example.com', ['ADMIN'], ['TR'])}`,
+        Authorization: `Bearer ${await staffSession(h, 'finans@example.com', ['FINANCE'], ['TR'])}`,
       })
       .expect(403);
     await http()

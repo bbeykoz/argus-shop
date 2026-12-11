@@ -19,7 +19,11 @@
     "phishing": "Fake domains",
     "users": "Users",
     "businessReviews": "Business applications",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "finance": "Finance",
+    "withdrawals": "Withdrawals",
+    "paymentCommands": "Provider commands",
+    "reconciliation": "Reconciliation"
   },
   "market": {
     "selector": "Select market"
@@ -948,5 +952,160 @@
     "targetValue": "Target: {id}",
     "metadata": "Details",
     "userAgent": "Browser: {agent}"
+  },
+  "finance": {
+    "title": "Finance dashboard",
+    "body": "Amounts are calculated from the double-entry ledger. Days follow the market's time zone.",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "rangeHint": "Up to 366 days. If left empty, the last 30 days are shown.",
+    "alerts": {
+      "title": "Pending work",
+      "withdrawalsInReview": "Withdrawals in review",
+      "failedPayouts": "Failed withdrawals",
+      "failedCommands": "Failed provider commands",
+      "openReconciliationIssues": "Open reconciliation differences"
+    },
+    "snapshot": {
+      "title": "Current balances",
+      "escrow": "Held in secure payment",
+      "sellerAvailable": "Sellers' withdrawable balance",
+      "payoutsInProgress": "Withdrawals being transferred"
+    },
+    "totals": {
+      "title": "Period totals ({from} – {to})"
+    },
+    "series": {
+      "collections": "Collections",
+      "payouts": "Seller payouts",
+      "commission": "Commission revenue",
+      "refunds": "Refunds",
+      "cod": "Cash on delivery"
+    },
+    "refundRate": {
+      "title": "Refund rate (amount)",
+      "none": "No collections",
+      "noOrders": "No orders settled in this period",
+      "orders": "By orders {rate, number, ::percent .##} ({refunded} / {settled})"
+    },
+    "percent": "{rate, number, ::percent .##}",
+    "chart": "Daily {series}",
+    "chartBar": "{day}: {amount}",
+    "chartEmpty": "No activity in this period.",
+    "table": "Daily table",
+    "day": "Day",
+    "lastError": "Last error ({attempts} attempts): {error}",
+    "note": "Note: {note}",
+    "invalid": "Check the note.",
+    "done": {
+      "withdrawalApproved": "Withdrawal approved; the payment is being sent to the provider.",
+      "withdrawalReject": "Withdrawal rejected; the amount was returned to the seller's balance.",
+      "commandRetried": "Command queued again.",
+      "commandResolve": "Command marked as resolved manually.",
+      "issueResolve": "Difference marked as resolved."
+    },
+    "forms": {
+      "withdrawalReject": {
+        "note": "Reason for rejection",
+        "hint": "Shown to the seller. State clearly what must be corrected (10–500 characters).",
+        "submit": "Reject"
+      },
+      "commandResolve": {
+        "note": "Resolution note",
+        "hint": "Describe how the operation was done in the provider's panel and add a reference if there is one (10–500 characters). The ledger does not change.",
+        "submit": "Resolved manually"
+      },
+      "issueResolve": {
+        "note": "Explanation",
+        "hint": "Describe the cause of the difference and how it was fixed (10–500 characters).",
+        "submit": "Mark as resolved"
+      }
+    },
+    "withdrawals": {
+      "title": "Withdrawals",
+      "body": "Large amounts and a seller's first withdrawal need approval. An approved withdrawal is sent to the payment provider. A rejected amount returns to the seller's balance.",
+      "views": {
+        "label": "Request status",
+        "REVIEW": "In review",
+        "PENDING": "In transfer",
+        "FAILED": "Failed"
+      },
+      "empty": {
+        "REVIEW": "No requests waiting for review.",
+        "PENDING": "No requests in transfer.",
+        "FAILED": "No failed requests."
+      },
+      "status": {
+        "REVIEW": "In review",
+        "PENDING": "In transfer",
+        "PAID": "Paid",
+        "FAILED": "Failed",
+        "REJECTED": "Rejected"
+      },
+      "noIban": "No IBAN found",
+      "fee": "Fee {fee}",
+      "requestedAt": "Requested: {at}",
+      "noName": "Unnamed seller",
+      "kyc": "Verification level {level}",
+      "accountAge": "{days, plural, =0 {Account opened today} one {# day old account} other {# days old account}}",
+      "approve": "Approve",
+      "approveHint": "Approve if the IBAN holder matches the seller's details."
+    },
+    "commands": {
+      "title": "Provider commands",
+      "body": "Seller transfer and refund commands that could not reach the payment provider are listed here. A retry uses the same idempotency key, so the operation is not done twice. If the operation was done manually in the provider's panel, mark it as resolved with a note.",
+      "views": {
+        "label": "Command status",
+        "FAILED": "Failed",
+        "RESOLVED": "Resolved manually"
+      },
+      "empty": {
+        "FAILED": "No failed commands.",
+        "RESOLVED": "No manually resolved commands."
+      },
+      "order": "Order {id}",
+      "createdAt": "Created: {at}",
+      "resolvedAt": "Resolved: {at}",
+      "type": {
+        "APPROVE": "Transfer to seller",
+        "REFUND": "Refund"
+      },
+      "status": {
+        "PENDING": "Waiting",
+        "DONE": "Done",
+        "FAILED": "Failed"
+      },
+      "retry": "Retry",
+      "retryHint": "Queues the command again if the provider's problem is fixed."
+    },
+    "reconciliation": {
+      "title": "Reconciliation",
+      "body": "The payment provider's daily report is compared with local records. Review each difference and mark it as resolved with its cause. The mark does not change the ledger.",
+      "views": {
+        "label": "Difference status",
+        "open": "Open",
+        "resolved": "Resolved"
+      },
+      "empty": {
+        "open": "No open differences.",
+        "resolved": "No resolved differences."
+      },
+      "none": "none",
+      "day": "Report day {day}",
+      "entity": {
+        "charge": "Collection",
+        "refund": "Refund",
+        "approve": "Transfer to seller",
+        "payout": "Withdrawal"
+      },
+      "amounts": "Expected {expected}, at provider {actual}",
+      "kind": {
+        "MISSING_AT_PROVIDER": "Missing from provider report",
+        "MISSING_LOCALLY": "No local record",
+        "AMOUNT_MISMATCH": "Amount difference"
+      },
+      "resolvedAt": "Resolved: {at}"
+    }
   }
 }

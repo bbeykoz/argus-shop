@@ -32,7 +32,7 @@ raporunu Excel olarak indirebiliyor.
 | Adım | Kapsam                                                                                                                                         | Durum    |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | 8a   | Personel ve kullanıcı yönetimi: `FINANCE` rolü, rol verme ekranı, kullanıcı arama/detay, kurumsal KYC belge onayı, denetim kaydı görüntüleyici | Tamam    |
-| 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Bekliyor |
+| 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Tamam    |
 | 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Bekliyor |
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Bekliyor |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Bekliyor |
@@ -44,6 +44,43 @@ raporunu Excel olarak indirebiliyor.
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8b — yapılanlar (ADR-0053)
+
+Proje sahibinin kararları (11.12.2026): finans ekranları ve eylemleri `FINANCE` rolüne açık; başarısız kuruluş komutu için "yeniden dene" ve "elle çözüldü" eylemleri.
+
+- Veri modeli (`20270102090000_faz8b_finance`):
+  - `PaymentCommand` ve `ReconciliationIssue` tablolarına `resolvedById` ve `resolutionNote` eklendi. `PaymentCommand` tablosuna ayrıca `resolvedAt` eklendi.
+  - `JournalEntry(createdAt)` ve `OrderEvent(to, createdAt)` indeksleri eklendi.
+- API (`finance` modülü, `FINANCE` rolü):
+  - Faz 5'teki `FinanceAdminController` buraya taşındı. Adresler aynı, gerekli rol `ADMIN` yerine `FINANCE`.
+  - Pano (`GET finance/overview?from&to`): defterden dönem toplamları ve günlük seriler (tahsilat, satıcıya ödeme, komisyon, iade, kapıda ödeme), anlık bakiyeler, iade oranı (tutar ve sipariş) ve bekleyen işler. Günler marketin saat diliminde. Varsayılan son 30 gün, en fazla 366 gün.
+  - Para çekme kuyruğu: maskeli IBAN, satıcı adı, durum, KYC seviyesi ve hesap yaşıyla. Onay ve gerekçeli ret denetim kaydına yazılır.
+  - Başarısız kuruluş komutları: yeniden dene (koşullu `FAILED` → `PENDING`, aynı tekrar anahtarıyla kuyruğa) ve notla elle çözüldü (`DONE`, defter değişmez).
+  - Mutabakat farkı notla çözüldü işaretlenir.
+  - Yeni denetim kaydı eylemleri: `finance.withdrawal_approved`, `finance.withdrawal_rejected`, `finance.command_retried`, `finance.command_resolved`, `finance.reconciliation_resolved`.
+- Yönetim paneli: Finans (pano, günlük sütun grafiği ve tablo), Para çekme, Kuruluş komutları ve Mutabakat sayfaları. Menüde yalnızca `FINANCE` ve `ADMIN` görür. Metinler üç dilde.
+
+### 8b — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: altyapı açıkken 38/38 görev yeşil.
+- Birim testleri:
+  - API 924/924, dal kapsamı %81,36. Yeni testler: dönem kuralları, pano eşlemesi, finans servisi ve uçları.
+  - Yönetim paneli 52/52. Yeni testler: `lib/finance.test.ts` ve finans menüsü.
+  - Web 109/109.
+- API entegrasyon testleri 148/148. Yeni `finance.int-spec`:
+  - Gerçek veritabanında pano: günlük seri, toplamlar ve anlık bakiyeler.
+  - Çekim reddi (bakiye geri döner) ve onayı, denetim kaydı. Diğer roller ve diğer market için 403.
+  - Başarısız komutu yeniden deneme (kuruluşa gider, `DONE`) ve notla elle çözme.
+  - Mutabakat farkını çözme; ikinci işaret 409.
+- `docker compose up --build` sağlıklı.
+- E2E (yeniden deneme kapalı) 31/31. Yeni `finance.spec`: elden teslimli satıştan sonra satıcı para çekme ister. Finans görevlisi panoda bekleyen işi görür, talebi gerekçeyle reddeder (tutar bakiyeye döner), yeni talebi onaylar. Kuruluş komutları ve mutabakat sayfaları açılır.
+
+### 8b — teknik borç ve açık sorular
+
+- Pano her istekte defter satırlarını toplar. Hacim büyüyünce günlük özet tablosu veya materyalleştirilmiş görünüm gerekir.
+- Başarısız para çekme (`FAILED`) panelde yalnızca izlenir. Bu talepler için elle yeniden gönderme eylemi yok; tutar zaten satıcının bakiyesine dönüyor.
+- Pano grafikleri tek serilidir (tahsilat ve komisyon). Diğer seriler tabloda.
 
 ### 8a — yapılanlar (ADR-0052)
 

@@ -18,7 +18,7 @@ import { ReconciliationService } from './reconciliation.service.js';
 import { localSettlementRecords } from './settlement-records.js';
 import { FeesAdminController, FeesController } from './fees.controller.js';
 import { FeesService } from './fees.service.js';
-import { FinanceAdminController, WalletController } from './wallet.controller.js';
+import { WalletController } from './wallet.controller.js';
 import { WithdrawalsService } from './withdrawals.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 
@@ -35,7 +35,6 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
     SellerAccountController,
     DevPaymentsController,
     WalletController,
-    FinanceAdminController,
     FeesController,
     FeesAdminController,
   ],
@@ -68,6 +67,13 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
       },
     },
   ],
-  exports: [OrderTransitions, OrderNotifier, PaymentsService, FeesService],
+  exports: [
+    OrderTransitions,
+    OrderNotifier,
+    PaymentsService,
+    FeesService,
+    WithdrawalsService,
+    PaymentCommandsQueue,
+  ],
 })
 export class PaymentsModule {}
