@@ -20,6 +20,7 @@
     "businessLocked": "İncelemedeki veya onaylanmış kurumsal bilgiler değiştirilemez.",
     "businessMissing": "Önce kurumsal bilgilerinizi kaydedin.",
     "documentMissing": "Yüklenen belge bulunamadı. Belgeyi yeniden yükleyin.",
-    "invalidDocument": "Belge PDF, JPEG veya PNG olmalı ve en fazla {megabytes} MB olabilir."
+    "invalidDocument": "Belge PDF, JPEG veya PNG olmalı ve en fazla {megabytes} MB olabilir.",
+    "businessNotPending": "Bu başvuru incelemede değil; karar zaten verilmiş olabilir."
   }
 }

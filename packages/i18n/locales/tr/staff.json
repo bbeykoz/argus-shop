@@ -2,6 +2,10 @@
   "errors": {
     "forbidden": "Bu işlem için yetkiniz yok.",
     "secondFactorRequired": "Yönetim işlemleri için iki adımlı doğrulamayla giriş yapın.",
-    "marketForbidden": "Bu marketi yönetme yetkiniz yok."
+    "marketForbidden": "Bu marketi yönetme yetkiniz yok.",
+    "selfRoles": "Kendi personel rollerinizi değiştiremezsiniz; başka bir yöneticiden isteyin.",
+    "userNotActive": "Personel rolü yalnızca etkin bir hesaba verilebilir.",
+    "twoFactorRequired": "Personel rolü vermek için kullanıcının iki adımlı doğrulamayı açmış olması gerekir.",
+    "marketsRequired": "Personelin yöneteceği en az bir market seçin."
   }
 }

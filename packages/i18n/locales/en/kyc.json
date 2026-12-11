@@ -20,6 +20,7 @@
     "businessLocked": "Business details under review or already approved cannot be changed.",
     "businessMissing": "Save your business details first.",
     "documentMissing": "The uploaded document was not found. Upload it again.",
-    "invalidDocument": "The document must be a PDF, JPEG or PNG of at most {megabytes} MB."
+    "invalidDocument": "The document must be a PDF, JPEG or PNG of at most {megabytes} MB.",
+    "businessNotPending": "This application is not awaiting review; it may already have been decided."
   }
 }

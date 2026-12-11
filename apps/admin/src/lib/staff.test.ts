@@ -26,6 +26,8 @@ describe('personel yetkileri', () => {
     expect(hasRole(staff(), 'CATALOG_ADMIN')).toBe(true);
     expect(hasRole(staff(), 'MODERATOR')).toBe(false);
     expect(hasRole(staff({ staffRoles: ['ADMIN'] }), 'MODERATOR')).toBe(true);
+    expect(hasRole(staff(), ['MODERATOR', 'CATALOG_ADMIN'])).toBe(true);
+    expect(hasRole(staff(), ['MODERATOR', 'FINANCE'])).toBe(false);
   });
 
   it('personel: en az bir rol ve market', () => {
@@ -38,7 +40,9 @@ describe('personel yetkileri', () => {
 
   it('menü role göre', () => {
     expect(navFor(staff()).map((i) => i.key)).toEqual(['catalog']);
+    expect(navFor(staff({ staffRoles: ['FINANCE'] })).map((i) => i.key)).toEqual(['users']);
     expect(navFor(staff({ staffRoles: ['MODERATOR'] })).map((i) => i.key)).toEqual([
+      'users',
       'moderation',
       'reports',
       'messageReports',
@@ -46,6 +50,7 @@ describe('personel yetkileri', () => {
       'dsaNotices',
     ]);
     expect(navFor(staff({ staffRoles: ['ADMIN'] })).map((i) => i.key)).toEqual([
+      'users',
       'catalog',
       'moderation',
       'reports',
@@ -56,12 +61,25 @@ describe('personel yetkileri', () => {
       'disputes',
       'risk',
       'phishing',
+      'businessReviews',
       'rules',
       'fees',
+      'auditLog',
     ]);
-    expect(navFor(staff({ staffRoles: ['SUPPORT'] })).map((i) => i.key)).toEqual(['mediation']);
-    expect(navFor(staff({ staffRoles: ['ARBITER'] })).map((i) => i.key)).toEqual(['disputes']);
-    expect(navFor(staff({ staffRoles: ['RISK'] })).map((i) => i.key)).toEqual(['risk', 'phishing']);
+    expect(navFor(staff({ staffRoles: ['SUPPORT'] })).map((i) => i.key)).toEqual([
+      'users',
+      'mediation',
+    ]);
+    expect(navFor(staff({ staffRoles: ['ARBITER'] })).map((i) => i.key)).toEqual([
+      'users',
+      'disputes',
+    ]);
+    expect(navFor(staff({ staffRoles: ['RISK'] })).map((i) => i.key)).toEqual([
+      'users',
+      'risk',
+      'phishing',
+      'businessReviews',
+    ]);
     expect(navFor(staff({ staffRoles: [] }))).toEqual([]);
   });
 

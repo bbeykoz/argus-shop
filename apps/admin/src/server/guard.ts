@@ -31,7 +31,10 @@ export type StaffAccess =
  * Market sayfası: oturum yoksa giriş sayfasına gönderir; geçersiz market parçası 404'tür.
  * Rol veya market yetkisi yoksa `ok: false` döner (sayfa "erişim yok" gösterir).
  */
-export async function staffAccess(segment: string, role?: StaffRole): Promise<StaffAccess> {
+export async function staffAccess(
+  segment: string,
+  role?: StaffRole | readonly StaffRole[],
+): Promise<StaffAccess> {
   const market = marketFromSegment(segment);
   if (!market) notFound();
   const staff = await requireSignedIn();

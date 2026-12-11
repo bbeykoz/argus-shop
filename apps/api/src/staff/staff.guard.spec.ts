@@ -8,12 +8,15 @@ const AUTH = { userId: 'u', sessionId: 's', market: 'TR' as const };
 
 function setup(options: {
   role?: StaffRole;
+  roles?: StaffRole[];
   user?: Record<string, unknown> | null;
   secondFactor?: boolean;
   params?: Record<string, string>;
   auth?: typeof AUTH | null;
 }) {
-  const reflector = { getAllAndOverride: vi.fn(() => options.role) } as unknown as Reflector;
+  const reflector = {
+    getAllAndOverride: vi.fn(() => options.roles ?? (options.role ? [options.role] : undefined)),
+  } as unknown as Reflector;
   const user =
     options.user === null
       ? null
@@ -83,5 +86,13 @@ describe('StaffGuard', () => {
       const error = await rejection(guard.canActivate(context));
       expect([error.key, error.getStatus()]).toEqual([code, status]);
     }
+  });
+
+  it('sayılan rollerden biri yeter', async () => {
+    const one = setup({ roles: ['MODERATOR', 'CATALOG_ADMIN'] });
+    await expect(one.guard.canActivate(one.context)).resolves.toBe(true);
+    const none = setup({ roles: ['MODERATOR', 'FINANCE'] });
+    const error = await rejection(none.guard.canActivate(none.context));
+    expect(error.key).toBe('staff.errors.forbidden');
   });
 });

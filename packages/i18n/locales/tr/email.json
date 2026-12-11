@@ -272,5 +272,10 @@
   "dsaNoticeDecided": {
     "subject": "Bildiriminiz sonuçlandı",
     "body": "{reference} numaralı bildiriminiz incelendi: {decision, select, CONTENT_REMOVED {içerik kaldırıldı} other {içerikte işlem yapılmadı}}. Gerekçe: {note} Karara katılmıyorsanız destek ekibimize veya yetkili mercilere başvurabilirsiniz."
+  },
+  "businessReviewed": {
+    "subject": "Kurumsal başvurunuz sonuçlandı",
+    "body": "{decision, select, APPROVED {Kurumsal belgeleriniz onaylandı; hesabınız artık kurumsal mağaza.} other {Kurumsal belgeleriniz onaylanmadı. Gerekçeyi Doğrulama sayfasında görüp bilgilerinizi düzelterek yeniden gönderebilirsiniz.}}",
+    "action": "Doğrulama sayfasını aç"
   }
 }

@@ -151,6 +151,10 @@
     "appealDecided": {
       "title": "İtirazınız sonuçlandı",
       "body": "{outcome, select, REVOKED {İtirazınız kabul edildi ve yaptırım kaldırıldı.} other {İtirazınız incelendi; yaptırım yerinde bulundu. Kararın gerekçesi Yaptırımlar sayfasında.}}"
+    },
+    "businessReviewed": {
+      "title": "Kurumsal başvurunuz sonuçlandı",
+      "body": "{decision, select, APPROVED {Kurumsal belgeleriniz onaylandı; hesabınız artık kurumsal mağaza.} other {Kurumsal belgeleriniz onaylanmadı. Gerekçeyi Doğrulama sayfasında görüp bilgilerinizi düzelterek yeniden gönderebilirsiniz.}}"
     }
   },
   "sms": {

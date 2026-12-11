@@ -159,6 +159,7 @@ export const NOTIFICATION_TYPES = {
   withdrawalRejected: 'orders',
   penaltyApplied: 'account',
   appealDecided: 'account',
+  businessReviewed: 'account',
 } as const satisfies Record<string, NotificationCategory>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 

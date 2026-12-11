@@ -58,3 +58,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0049](0049-oltalama-korumasi.md)                                    | Oltalama koruması ve sahte alan adı izleme                | Kabul edildi |
 | [0050](0050-uyusmazlik-ekranlari.md)                                 | Uyuşmazlık ekranları (web)                                | Kabul edildi |
 | [0051](0051-yaptirim-ekranlari-ve-dsa-formu.md)                      | Yaptırım ekranları, yaptırım altındaki hesap ve DSA formu | Kabul edildi |
+| [0052](0052-personel-ve-kullanici-yonetimi.md)                       | Personel ve kullanıcı yönetimi                            | Kabul edildi |

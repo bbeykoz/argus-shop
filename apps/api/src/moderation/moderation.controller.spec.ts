@@ -18,7 +18,7 @@ describe('ModerationController', () => {
       test: vi.fn(async () => ({ contacts: [], terms: [] })),
     };
     const c = new ModerationController(rules as unknown as ModerationRulesService);
-    expect(Reflect.getMetadata(STAFF_ROLE, ModerationController)).toBe('ADMIN');
+    expect(Reflect.getMetadata(STAFF_ROLE, ModerationController)).toEqual(['ADMIN']);
 
     await c.list('bg', { reason: 'DRUGS', active: 'false', q: 'x' });
     expect(rules.list).toHaveBeenCalledWith('BG', { reason: 'DRUGS', active: false, q: 'x' });

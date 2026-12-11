@@ -151,6 +151,10 @@
     "appealDecided": {
       "title": "Your appeal has been decided",
       "body": "{outcome, select, REVOKED {Your appeal was accepted and the measure has been revoked.} other {Your appeal was reviewed and the measure was upheld. The reasons are on the Measures page.}}"
+    },
+    "businessReviewed": {
+      "title": "Your business application has been reviewed",
+      "body": "{decision, select, APPROVED {Your business documents were approved; your account is now a business store.} other {Your business documents were not approved. See the reason on the Verification page, correct your details and submit again.}}"
     }
   },
   "sms": {

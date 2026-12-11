@@ -193,7 +193,7 @@ describe('şikâyet uçları', () => {
     });
     expect(s.report).toHaveBeenCalledWith(user, LISTING, { reason: 'FRAUD' });
     const c = new ReportsModerationController(s as unknown as ReportsService);
-    expect(Reflect.getMetadata(STAFF_ROLE, ReportsModerationController)).toBe('MODERATOR');
+    expect(Reflect.getMetadata(STAFF_ROLE, ReportsModerationController)).toEqual(['MODERATOR']);
     await c.queue('bg', '2');
     await c.queue('tr', '-1');
     await c.queue('tr', ['x']);

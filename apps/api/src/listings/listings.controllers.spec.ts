@@ -117,7 +117,7 @@ describe('ilan uçları', () => {
       s as unknown as ListingsService,
       p as unknown as ListingPhotosService,
     );
-    expect(Reflect.getMetadata(STAFF_ROLE, ListingsModerationController)).toBe('MODERATOR');
+    expect(Reflect.getMetadata(STAFF_ROLE, ListingsModerationController)).toEqual(['MODERATOR']);
     await c.queue('bg', 'cur', 'true');
     await c.queue('tr', 5, 'false');
     await c.queue('tr', undefined, 'x');

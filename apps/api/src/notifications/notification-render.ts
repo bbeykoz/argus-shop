@@ -59,13 +59,19 @@ export interface PenaltyNotificationData {
   readonly outcome?: string;
 }
 
+/** Kurumsal belge kararı (Faz 8a): APPROVED veya REJECTED; ret gerekçesi doğrulama sayfasında. */
+export interface BusinessReviewData {
+  readonly decision: string;
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
   | SecurityData
   | OrderNotificationData
   | WithdrawalNotificationData
-  | PenaltyNotificationData;
+  | PenaltyNotificationData
+  | BusinessReviewData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -93,6 +99,7 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   withdrawalRejected: 'accountWallet',
   penaltyApplied: 'accountPenalties',
   appealDecided: 'accountPenalties',
+  businessReviewed: 'accountVerification',
 };
 
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
@@ -149,6 +156,7 @@ export function valuesOf(
       reason: text(d.reason),
       source: text(d.source),
       outcome: text(d.outcome),
+      decision: text(d.decision),
       days: typeof d.days === 'number' ? d.days : 0,
       appealDays: typeof d.appealDays === 'number' ? d.appealDays : 0,
     };
@@ -253,6 +261,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   withdrawalRejected: 'withdrawalRejected',
   penaltyApplied: 'penaltyApplied',
   appealDecided: 'appealDecided',
+  businessReviewed: 'businessReviewed',
 };
 
 /** Bildirim e-postası; e-postası olmayan tür (güvenlik: akış kendisi gönderir) null döner. */

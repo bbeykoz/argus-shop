@@ -16,7 +16,10 @@
     "fees": "Fees",
     "penaltyAppeals": "Measure appeals",
     "dsaNotices": "DSA notices",
-    "phishing": "Fake domains"
+    "phishing": "Fake domains",
+    "users": "Users",
+    "businessReviews": "Business applications",
+    "auditLog": "Audit log"
   },
   "market": {
     "selector": "Select market"
@@ -25,7 +28,10 @@
     "MODERATOR": "Moderator",
     "CATALOG_ADMIN": "Catalog admin",
     "ADMIN": "Administrator",
-    "SUPPORT": "Support agent"
+    "SUPPORT": "Support agent",
+    "ARBITER": "Arbiter",
+    "RISK": "Risk officer",
+    "FINANCE": "Finance"
   },
   "login": {
     "title": "Staff sign-in",
@@ -798,5 +804,149 @@
       "takedownNote": "Note (where it was filed, date, response)",
       "saveTakedown": "Save"
     }
+  },
+  "users": {
+    "title": "Users",
+    "body": "Find a user by public ID, full email address, full phone number or display name.",
+    "search": "Search",
+    "statusLabel": "Account status",
+    "any": "All",
+    "status": {
+      "ACTIVE": "Active",
+      "RESTRICTED": "Restricted",
+      "SUSPENDED": "Suspended",
+      "PENDING_DELETION": "Deletion pending",
+      "DELETED": "Deleted",
+      "BANNED": "Permanently closed"
+    },
+    "staffOnly": "Staff only",
+    "submit": "Search",
+    "hint": "Type the full email or phone number (records are matched by hash). Name search needs at least 3 characters.",
+    "empty": "No results.",
+    "unnamed": "Unnamed user",
+    "business": "Business",
+    "kyc": "KYC {level}",
+    "joined": "Joined: {at}",
+    "pages": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "until": "Until: {at}",
+    "auditNotice": "Opening this page was recorded in the audit log. Contact details are masked.",
+    "account": "Account",
+    "fields": {
+      "publicId": "ID",
+      "email": "Email",
+      "phone": "Phone",
+      "kycLevel": "Verification level",
+      "identity": "Identity verified",
+      "twoFactor": "Two-step verification",
+      "language": "Language",
+      "createdAt": "Joined",
+      "deletion": "Scheduled for deletion"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "contact": "{value} ({verified, select, true {verified} other {not verified}})",
+    "none": "None",
+    "activity": "Activity",
+    "counts": {
+      "listings": "Listings",
+      "activeListings": "Live listings",
+      "ordersAsBuyer": "Orders as buyer",
+      "ordersAsSeller": "Orders as seller",
+      "openDisputes": "Open disputes",
+      "penalties": "Measures",
+      "activePenalties": "Measures in force"
+    },
+    "links": {
+      "penalties": "Measure history",
+      "audit": "Audit records",
+      "business": "Review the business application"
+    },
+    "businessTitle": "Business application",
+    "roles": {
+      "title": "Staff roles",
+      "roles": "Roles",
+      "markets": "Markets they can manage",
+      "hint": "Roles can only be granted to an active account with two-step verification on. Only the markets you manage are changed. Removing all roles also removes market access.",
+      "submit": "Save roles",
+      "saved": "Roles saved."
+    }
+  },
+  "businessReviews": {
+    "title": "Business applications",
+    "body": "Compare the business documents with the application details. Approval makes the account a business store (verification level 3).",
+    "views": {
+      "label": "Application status",
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "empty": {
+      "PENDING": "No applications are awaiting review.",
+      "APPROVED": "No approved applications.",
+      "REJECTED": "No rejected applications."
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PENDING": "In review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "documents": "{count, plural, one {# document} other {# documents}}",
+    "reviewedAt": "Decided: {at}",
+    "submittedAt": "Submitted: {at}",
+    "auditNotice": "Opening this page was recorded in the audit log. The tax number and documents are for the review only.",
+    "company": "Company details",
+    "fields": {
+      "taxIdType": "Number type",
+      "taxId": "Tax / registration number",
+      "legalName": "Legal name",
+      "taxOffice": "Tax office",
+      "vatNumber": "VAT number",
+      "address": "Address",
+      "invoiceEmail": "Invoice email"
+    },
+    "owner": "Applicant",
+    "verifiedName": "Verified identity name",
+    "openUser": "Open user details",
+    "documentsTitle": "Documents",
+    "documentsHint": "Links are valid for 10 minutes; reload the page if they expire.",
+    "document": "Document {number} ({type})",
+    "decision": "Decision",
+    "approve": "Approve",
+    "approveHint": "Approve if the documents match the details. The user is notified.",
+    "note": "Reason: {note}",
+    "invalid": "Check the rejection reason.",
+    "done": {
+      "approved": "Application approved.",
+      "rejected": "Application rejected; the reason will be shown to the user."
+    },
+    "reject": {
+      "note": "Rejection reason",
+      "hint": "Shown to the user: say clearly what is missing or wrong (10–500 characters).",
+      "submit": "Reject"
+    }
+  },
+  "auditLog": {
+    "title": "Audit log",
+    "body": "Important actions by users and staff. Records cannot be changed.",
+    "action": "Action",
+    "anyAction": "All actions",
+    "groups": "Areas",
+    "group": "{group} (all)",
+    "actions": "Actions",
+    "actor": "Performed by (ID)",
+    "target": "Target (ID)",
+    "from": "From",
+    "to": "To",
+    "submit": "Filter",
+    "hint": "Enter a user ID in the ID fields (e.g. tr_… or a UUID). Days are in UTC; the end day is included.",
+    "empty": "No records.",
+    "by": "By: {actor}",
+    "system": "system",
+    "targetValue": "Target: {id}",
+    "metadata": "Details",
+    "userAgent": "Browser: {agent}"
   }
 }

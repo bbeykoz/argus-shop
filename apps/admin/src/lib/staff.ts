@@ -1,6 +1,25 @@
 import { isMarket, type Locale, type Market } from '@argus/types';
 
-export type StaffRole = 'MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN' | 'SUPPORT' | 'ARBITER' | 'RISK';
+/** API'deki `STAFF_ROLES` ile aynı sıra (rol verme ekranı bu sırayla listeler). */
+export const STAFF_ROLES = [
+  'MODERATOR',
+  'CATALOG_ADMIN',
+  'ADMIN',
+  'SUPPORT',
+  'ARBITER',
+  'RISK',
+  'FINANCE',
+] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/** Kullanıcı arama ve ayrıntısını görebilen roller (API `StaffUsersController`). */
+export const USER_VIEW_ROLES: readonly StaffRole[] = [
+  'MODERATOR',
+  'SUPPORT',
+  'ARBITER',
+  'RISK',
+  'FINANCE',
+];
 
 /** `/v1/me` yanıtının panelin kullandığı kısmı. */
 export interface Staff {
@@ -14,9 +33,13 @@ export interface Staff {
   readonly staffMarkets: readonly Market[];
 }
 
-/** ADMIN her rolün yetkisine sahiptir (API'deki StaffGuard ile aynı kural, ADR-0010). */
-export function hasRole(staff: Staff, role: StaffRole): boolean {
-  return staff.staffRoles.includes('ADMIN') || staff.staffRoles.includes(role);
+/**
+ * ADMIN her rolün yetkisine sahiptir; birden çok rol verilirse biri yeter (API'deki StaffGuard
+ * ile aynı kural, ADR-0010).
+ */
+export function hasRole(staff: Staff, role: StaffRole | readonly StaffRole[]): boolean {
+  const roles: readonly StaffRole[] = typeof role === 'string' ? [role] : role;
+  return staff.staffRoles.includes('ADMIN') || roles.some((r) => staff.staffRoles.includes(r));
 }
 
 /** Panele girebilir mi: en az bir rol ve en az bir market. */
@@ -50,16 +73,20 @@ export type NavKey =
   | 'risk'
   | 'phishing'
   | 'rules'
-  | 'fees';
+  | 'fees'
+  | 'users'
+  | 'businessReviews'
+  | 'auditLog';
 
 interface NavItem {
   readonly key: NavKey;
-  readonly role: StaffRole;
+  readonly role: StaffRole | readonly StaffRole[];
   readonly path: string;
 }
 
 /** Menü: her bölüm bir role bağlıdır; personel yalnızca rolünün bölümlerini görür. */
 export const NAV_ITEMS: readonly NavItem[] = [
+  { key: 'users', role: USER_VIEW_ROLES, path: '/users' },
   { key: 'catalog', role: 'CATALOG_ADMIN', path: '/catalog' },
   { key: 'moderation', role: 'MODERATOR', path: '/moderation' },
   { key: 'reports', role: 'MODERATOR', path: '/reports' },
@@ -70,8 +97,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'disputes', role: 'ARBITER', path: '/disputes' },
   { key: 'risk', role: 'RISK', path: '/risk' },
   { key: 'phishing', role: 'RISK', path: '/phishing' },
+  { key: 'businessReviews', role: 'RISK', path: '/business-reviews' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
   { key: 'fees', role: 'ADMIN', path: '/fees' },
+  { key: 'auditLog', role: 'ADMIN', path: '/audit-log' },
 ];
 
 export function navFor(staff: Staff): readonly NavItem[] {

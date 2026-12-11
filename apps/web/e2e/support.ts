@@ -323,6 +323,19 @@ export function randomTckn(): string {
   return [...d, d10, d11].join('');
 }
 
+/** Geçerli sağlama haneli rastgele vergi kimlik numarası (GİB algoritması; özet tekil olmalı). */
+export function randomVkn(): string {
+  const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  let sum = 0;
+  for (let i = 0; i < 9; i += 1) {
+    const tmp = (d[i]! + 9 - i) % 10;
+    let v = (tmp * 2 ** (9 - i)) % 9;
+    if (tmp !== 0 && v === 0) v = 9;
+    sum += v;
+  }
+  return [...d, (10 - (sum % 10)) % 10].join('');
+}
+
 /** Geçerli kontrol haneli rastgele TR IBAN'ı (mod 97). */
 export function randomTrIban(): string {
   const bban = `00061${'0'}${randomDigits(16)}`;
@@ -500,14 +513,23 @@ export async function adminSession(
   role: string,
   market: 'TR' | 'BG' = 'TR',
 ): Promise<Page> {
-  const ta = messages('tr', 'admin');
   const email = uniqueEmail(`e2e-${role.toLowerCase()}`);
   const site = await (await browser.newContext()).newPage();
   await registerAndLogin(site, WEB.TR, 'tr', { email, password: PASSWORD, displayName: 'Selin' });
   const secret = await enableTwoFactor(site, 'tr');
   await site.context().close();
   grantRole(email, role, market);
+  return adminLogin(browser, email, secret, market);
+}
 
+/** Rolü verilmiş, 2FA'sı açık hesapla yönetim paneline giriş (yeni tarayıcı bağlamı). */
+export async function adminLogin(
+  browser: Browser,
+  email: string,
+  secret: string,
+  market: 'TR' | 'BG' = 'TR',
+): Promise<Page> {
+  const ta = messages('tr', 'admin');
   const admin = await (await browser.newContext()).newPage();
   await admin.goto(`${ADMIN}/tr/login`);
   await admin.getByLabel(ta('login.email'), { exact: true }).fill(email);
