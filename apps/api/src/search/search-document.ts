@@ -1,3 +1,4 @@
+import type { PromotionKind } from '@argus/config';
 import type { AttributeType } from '../catalog/attribute-schema.js';
 
 /**
@@ -32,6 +33,15 @@ export interface ListingDocument {
   readonly coverKey: string | null;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
+  /**
+   * Doping bitişleri (ADR-0056): sorgu ve kart "şimdi" ile karşılaştırır, bitince yeniden
+   * dizinleme gerekmez.
+   */
+  readonly showcaseUntil: string | null;
+  readonly topUntil: string | null;
+  readonly urgentUntil: string | null;
+  readonly boldUntil: string | null;
+  readonly frameUntil: string | null;
 }
 
 export interface DocumentAttribute {
@@ -76,6 +86,8 @@ export interface DocumentSource {
   } | null;
   readonly sellerBusiness: boolean;
   readonly photos: { readonly count: number; readonly coverKey: string | null };
+  /** Bitmemiş dopinglerin ürün başına en geç bitişi. */
+  readonly promotions?: ReadonlyMap<PromotionKind, Date>;
 }
 
 /** Alan değerinin dizindeki adı: tipe göre önek (eşlemedeki dinamik şablonlar). */
@@ -158,5 +170,13 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     coverKey: source.photos.coverKey,
     publishedAt: listing.publishedAt?.toISOString() ?? null,
     updatedAt: listing.updatedAt.toISOString(),
+    showcaseUntil: until(source, 'SHOWCASE'),
+    topUntil: until(source, 'TOP'),
+    urgentUntil: until(source, 'URGENT'),
+    boldUntil: until(source, 'BOLD'),
+    frameUntil: until(source, 'FRAME'),
   };
 }
+
+const until = (source: DocumentSource, kind: PromotionKind) =>
+  source.promotions?.get(kind)?.toISOString() ?? null;

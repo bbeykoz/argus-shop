@@ -146,6 +146,12 @@ export interface ListingCard {
   readonly place: readonly string[];
   readonly safePayment: boolean;
   readonly publishedAt: string | null;
+  /** Etkin dopingler (Faz 8e); eski kayıtlarda (son gezilenler) yok. */
+  readonly highlights?: {
+    readonly urgent: boolean;
+    readonly bold: boolean;
+    readonly frame: boolean;
+  };
 }
 
 export interface FavoriteItem {
@@ -205,6 +211,8 @@ export interface SearchResult {
   readonly page: number | null;
   readonly size: number;
   readonly nextCursor: string | null;
+  /** Ücretli öne çıkarılmış ilanlar (yalnızca ilk sayfada; Faz 8e). */
+  readonly promoted?: readonly ListingCard[];
   /** Sorgudaki yer adı süzgece çevrildiyse: yer ve kalan metin. */
   readonly interpreted: {
     readonly placeId: string;

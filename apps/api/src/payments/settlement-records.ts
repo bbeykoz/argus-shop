@@ -3,7 +3,8 @@ import type { SettlementRecord } from './payment.provider.js';
 
 /**
  * Platform kayıtlarına göre [from, to) aralığında kuruluşta gerçekleşmiş olması gereken
- * işlemler (ADR-0034): başarılı tahsilat, tamamlanmış onay ve iade komutu, ödenmiş çekim.
+ * işlemler (ADR-0034): başarılı tahsilat (doping kart ödemeleri dahil), tamamlanmış onay ve
+ * iade komutu, ödenmiş çekim.
  */
 export async function localSettlementRecords(
   db: Database,
@@ -11,9 +12,13 @@ export async function localSettlementRecords(
   to: Date,
 ): Promise<SettlementRecord[]> {
   const range = { gte: from, lt: to };
-  const [payments, commands, withdrawals] = await Promise.all([
+  const [payments, promotions, commands, withdrawals] = await Promise.all([
     db.payment.findMany({
       where: { status: 'SUCCEEDED', providerRef: { not: null }, updatedAt: range },
+    }),
+    // Doping kart ödemeleri de kuruluşta tahsilattır (emanetsiz, ADR-0056).
+    db.promotionPurchase.findMany({
+      where: { method: 'CARD', status: 'PAID', providerRef: { not: null }, paidAt: range },
     }),
     db.paymentCommand.findMany({
       where: { status: 'DONE', providerRef: { not: null }, updatedAt: range },
@@ -24,6 +29,12 @@ export async function localSettlementRecords(
   ]);
   return [
     ...payments.map((p) => ({
+      entity: 'charge' as const,
+      reference: p.providerRef!,
+      amountMinor: Number(p.amountMinor),
+      currency: p.currency,
+    })),
+    ...promotions.map((p) => ({
       entity: 'charge' as const,
       reference: p.providerRef!,
       amountMinor: Number(p.amountMinor),

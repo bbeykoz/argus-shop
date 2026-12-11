@@ -44,7 +44,9 @@ const invoice = (over: Record<string, unknown> = {}) => ({
     {
       id: 'l1',
       invoiceId: INV,
+      kind: 'COMMISSION',
       orderId: ORDER,
+      purchaseId: null,
       description: 'Yeşil kazak',
       day: new Date('2027-01-05T00:00:00Z'),
       netMinor: 10_000n,
@@ -65,10 +67,15 @@ const commissionRow = (sellerId: string, orderId = ORDER) => ({
   sellerCommissionMinor: 12_000n,
 });
 
-function setup(options: { users?: Record<string, unknown>; rows?: unknown[] } = {}) {
+function setup(
+  options: { users?: Record<string, unknown>; rows?: unknown[]; purchases?: unknown[] } = {},
+) {
   const store = { current: invoice() as Record<string, unknown> };
   const db = {
     $queryRaw: vi.fn(async (..._args: unknown[]) => options.rows ?? []),
+    promotionPurchase: {
+      findMany: vi.fn(async (..._args: unknown[]) => options.purchases ?? []),
+    },
     invoice: {
       findMany: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
       findUnique: vi.fn(async (..._args: unknown[]) => store.current as unknown),
@@ -195,6 +202,48 @@ describe('aylık fatura dönemi', () => {
     // İkinci çalıştırma: satıcının o dönem faturası var.
     db.invoice.findMany.mockResolvedValueOnce([{ userId: SELLER }, { userId: OTHER }]);
     expect(await service.runPeriod('TR', '2027-01', NOW)).toEqual([]);
+  });
+
+  it('doping alımları aynı aylık faturada; yalnızca doping alan kullanıcıya da fatura', async () => {
+    const purchase = (id: string, userId: string, amountMinor: bigint) => ({
+      id,
+      userId,
+      listingTitle: 'Yeşil kazak',
+      items: [
+        { kind: 'SHOWCASE', days: 7, priceMinor: 24_900 },
+        { kind: 'URGENT', days: 7, priceMinor: 7_900 },
+      ],
+      amountMinor,
+      paidAt: new Date('2027-01-20T09:00:00Z'),
+    });
+    const { service, db } = setup({
+      rows: [commissionRow(SELLER)],
+      purchases: [purchase('p1', SELLER, 32_800n), purchase('p2', OTHER, 32_800n)],
+      users: { [SELLER]: individual, [OTHER]: business },
+    });
+    expect(await service.runPeriod('TR', '2027-01', NOW)).toEqual([INV, INV]);
+    const first = db.invoice.create.mock.calls[0]![0].data as {
+      grossMinor: bigint;
+      lines: { create: unknown[] };
+    };
+    expect(first.grossMinor).toBe(12_000n + 32_800n);
+    expect(first.lines.create).toEqual([
+      expect.objectContaining({ kind: 'COMMISSION', orderId: ORDER, purchaseId: null }),
+      {
+        kind: 'PROMOTION',
+        orderId: null,
+        purchaseId: 'p1',
+        description: 'Vitrin (7 gün), Acil (7 gün) – Yeşil kazak',
+        day: new Date('2027-01-20T00:00:00Z'),
+        grossMinor: 32_800n,
+        netMinor: 27_333n,
+        vatMinor: 5_467n,
+      },
+    ]);
+    expect(db.invoice.create.mock.calls[1]![0].data).toMatchObject({
+      userId: OTHER,
+      grossMinor: 32_800n,
+    });
   });
 
   it('BG bireysel satıcı: vergi formundaki adres; eşzamanlı çalıştırmada tekil kısıt atlanır', async () => {

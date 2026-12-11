@@ -250,6 +250,9 @@ describe('readSearchResponse', () => {
       safePayment: false,
       publishedAt: null,
       categoryId: CAT,
+      urgentUntil: null,
+      boldUntil: null,
+      frameUntil: null,
     },
     sort: ['2026-12-01', id],
   });

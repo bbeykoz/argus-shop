@@ -35,7 +35,7 @@ raporunu Excel olarak indirebiliyor.
 | 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Tamam    |
 | 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam    |
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
-| 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Bekliyor |
+| 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Bekliyor |
 | 8g   | Reklam alanları                                                                                                                                | Bekliyor |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
@@ -44,6 +44,40 @@ raporunu Excel olarak indirebiliyor.
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8e — yapılanlar (ADR-0056)
+
+Proje sahibinin kararları (12.12.2026): paket yok, tekil ürün + süre; aramada ayrı öne çıkanlar bandı, organik sıralama değişmez; doping geliri aylık hizmet faturasına satır olarak girer; doping ücreti iade edilmez.
+
+- Yapılandırma: market başına `promotions` (ürün başına süre/fiyat seçenekleri, `maxDaysAhead` 90, bant 4, vitrin 8, dönüş 10 dakika). Ürünler: vitrin, üst sıra, acil, kalın başlık, renkli çerçeve. Fiyatlar KDV dahil, yer tutucu.
+- Veri modeli (`20270105090000_faz8e_promotions`): `PromotionPurchase`, `ListingPromotion`, `InvoiceLine.kind` + `purchaseId`, `PROMOTION_REVENUE` defter hesabı; `ListingPromotion` eklemesi arama outbox'ına yazan tetikleyici.
+- API (`promotions` modülü):
+  - `GET/POST /v1/me/listings/:id/promotions`: seçenekler, etkin süreler, cüzdan bakiyesi, son alımlar; alım (`Idempotency-Key`, yalnızca `ACTIVE` ilan, kısıtlı hesapta kapalı).
+  - Kart: `PaymentProvider.chargeDirect` (escrow dışı tahsilat), webhook ile tamamlama ve tutar kontrolü; başarısız ödeme alımı `FAILED` yapar.
+  - Cüzdan: çekilebilir bakiyeden, para çekmeyle aynı kilitle, tek işlemde.
+  - Süre: süren doping varsa onun bitişinden uzatılır; ilan satırı kilitli.
+  - Finans (`FINANCE`): `GET /v1/admin/:market/promotions` (ay ve durum süzgeci, toplam).
+  - Finans panosunda doping geliri serisi; mutabakatta ödenmiş kart alımları tahsilat sayılır; aylık faturada doping satırları.
+- Arama: eşleme sürümü 2 (bitiş tarihi alanları); ilk sayfada öne çıkanlar bandı (aynı süzgeçler, 10 dakikalık tohumla `random_score`); `GET /v1/search/showcase`; kartlarda `highlights` (acil, kalın, çerçeve), veritabanı kartlarında da.
+- Web: İlanlarım'da "Öne çıkar" bağlantısı; öne çıkarma sayfası (ürün ve süre, canlı toplam, kart/cüzdan, iade yok notu, son alımlar); arama bandı ve ana sayfa vitrini ("ücretli olarak öne çıkarılmıştır" açıklamasıyla); kart vurguları; geliştirme ödeme sayfası doping alımına geri döner.
+- Yönetim paneli: Doping sayfası ve finans panosunda yeni seri.
+- Metinler üç dilde. Fatura bildirimi ve e-postası "hizmet faturası" oldu.
+- Ek düzeltme: `RedisService.ready()` bağlantı sürerken gelen eşzamanlı çağrıyı beklemiyordu; açılışta TR dizin yeniden kurulumu "Stream isn't writeable" ile düşüyordu. Artık aynı bağlantı denemesini bekliyor (birim testiyle).
+
+### 8e — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. İlk çalıştırmada yönetim paneli typecheck'i eşzamanlı build yarışı yüzünden (`.next/types`) bir kez düştü; tekrarında geçti.
+- Birim testleri: API 996/996, dal kapsamı %81,58 (yeni: süre ve fiyat planı, servis akışları, uçlar, bant ve vitrin sorguları, fatura satırları, Redis eşzamanlı bağlantı). Web 112/112, yönetim paneli 58/58.
+- API entegrasyon testleri 155/155. Yeni `promotions.int-spec`: kartla alım ve webhook, arama bandı ve kart vurguları; cüzdanla alım, vitrin, yetersiz bakiye, pasif ilan, aylık fatura satırı, finans listesi.
+- `docker compose up --build` sağlıklı; dizin sürüm 2 ile yeniden kuruldu (TR 250, BG 243 ilan).
+- E2E 34/34. Yeni test: TR'de kartla üst sıra + acil alımı, geliştirme ödeme sayfası, arama bandında acil etiketli ilan, yönetim panelinde doping listesi.
+
+### 8e — teknik borç ve açık sorular
+
+- Cüzdan ödemesinde sağlayıcı tarafında gerçek transfer komutu yok; yalnızca defter kaydı.
+- Tamamlanmayan `PENDING` kart alımları için zaman aşımı işi yok.
+- Kategori sayfası vitrini yok; doping başlangıç/bitiş bildirimi yok.
+- Fiyatlar yer tutucu; iade edilmezlik koşulu kullanıcı sözleşmesine ve mesafeli satış kurallarına göre hukukçuyla netleşmeli.
 
 ### 8d — yapılanlar (ADR-0055)
 

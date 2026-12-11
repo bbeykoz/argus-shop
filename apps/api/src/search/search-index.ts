@@ -12,8 +12,11 @@ import type { Market } from '@argus/types';
  * "kadin" ve "kadın" aynı terimdir. Dile özgü alt alanlar (`tr`, `bg`, `en`) kök bulur.
  */
 
-/** Eşleme sürümü: alan eklenince artırılır; uygulama açılışta eski sürümü yeniden kurar. */
-export const INDEX_MAPPING_VERSION = 1;
+/**
+ * Eşleme sürümü: alan eklenince artırılır; uygulama açılışta eski sürümü yeniden kurar.
+ * 2: doping bitiş tarihleri (Faz 8e).
+ */
+export const INDEX_MAPPING_VERSION = 2;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -224,5 +227,10 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     coverKey: { type: 'keyword', index: false, doc_values: false },
     publishedAt: { type: 'date' },
     updatedAt: { type: 'date' },
+    showcaseUntil: { type: 'date' },
+    topUntil: { type: 'date' },
+    urgentUntil: { type: 'date' },
+    boldUntil: { type: 'date' },
+    frameUntil: { type: 'date' },
   },
 };

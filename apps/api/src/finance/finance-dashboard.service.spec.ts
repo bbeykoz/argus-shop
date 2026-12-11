@@ -64,6 +64,7 @@ describe('FinanceDashboardService.overview', () => {
       [
         { day: '2026-12-10', type: 'ESCROW', inflow: 100_000n, net: 0n },
         { day: '2026-12-10', type: 'PLATFORM_COMMISSION', inflow: 5_000n, net: 4_000n },
+        { day: '2026-12-11', type: 'PROMOTION_REVENUE', inflow: 2_490n, net: 2_490n },
         { day: '2026-12-11', type: 'REFUNDS', inflow: 10_000n, net: 10_000n },
         { day: '2026-12-11', type: 'PAYOUTS_SENT', inflow: 50_000n, net: 50_000n },
         { day: '2026-12-11', type: 'COD_COURIER', inflow: 7_000n, net: 7_000n },
@@ -87,6 +88,7 @@ describe('FinanceDashboardService.overview', () => {
         collections: 100_000,
         payouts: 0,
         commission: 4_000,
+        promotions: 0,
         refunds: 0,
         cod: 0,
       },
@@ -95,6 +97,7 @@ describe('FinanceDashboardService.overview', () => {
         collections: 0,
         payouts: 50_000,
         commission: 0,
+        promotions: 2_490,
         refunds: 10_000,
         cod: 7_000,
       },
@@ -102,6 +105,7 @@ describe('FinanceDashboardService.overview', () => {
     expect(result.totals).toMatchObject({
       collections: { amountMinor: 100_000, currency: 'TRY' },
       commission: { amountMinor: 4_000 },
+      promotions: { amountMinor: 2_490 },
     });
     expect(result.snapshot).toEqual({
       escrow: { amountMinor: 90_000, currency: 'TRY' },

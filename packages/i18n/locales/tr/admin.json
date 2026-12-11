@@ -25,7 +25,8 @@
     "paymentCommands": "Kuruluş komutları",
     "reconciliation": "Mutabakat",
     "financeReports": "Raporlar",
-    "invoices": "Faturalar"
+    "invoices": "Faturalar",
+    "promotions": "Doping satışları"
   },
   "market": {
     "selector": "Market seç"
@@ -983,7 +984,8 @@
       "payouts": "Satıcıya ödeme",
       "commission": "Komisyon geliri",
       "refunds": "İade",
-      "cod": "Kapıda ödeme"
+      "cod": "Kapıda ödeme",
+      "promotions": "Doping geliri"
     },
     "refundRate": {
       "title": "İade oranı (tutar)",
@@ -1273,5 +1275,32 @@
     },
     "download": "PDF indir",
     "invalid": "Bilgileri kontrol edin."
+  },
+  "promotions": {
+    "title": "Doping ve vitrin satışları",
+    "body": "Satıcıların ilanları için aldığı doping ürünleri. Gelir KDV dahildir ve aylık faturaya eklenir; doping ücreti iade edilmez.",
+    "filter": {
+      "status": "Durum",
+      "period": "Dönem",
+      "apply": "Uygula"
+    },
+    "status": {
+      "PENDING": "Ödeme bekleniyor",
+      "PAID": "Ödendi",
+      "FAILED": "Ödenmedi"
+    },
+    "method": {
+      "CARD": "Kart",
+      "WALLET": "Cüzdan"
+    },
+    "summary": "{count} alım · toplam {sum}",
+    "list": {
+      "empty": "Bu süzgeçte alım yok.",
+      "seller": "Satıcı: {id}",
+      "item": "{product} · {days} gün",
+      "paidAt": "Ödeme: {date}",
+      "createdAt": "Oluşturma: {date}"
+    },
+    "invalid": "Dönem ay biçiminde olmalı (ör. 2027-01)."
   }
 }

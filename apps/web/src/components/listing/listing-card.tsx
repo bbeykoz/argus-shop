@@ -11,7 +11,13 @@ export async function ListingCard(props: Omit<ListingCardViewProps, 'labels'>) {
   return (
     <ListingCardView
       {...props}
-      labels={{ noPrice: t('noPrice'), sold: t('sold'), safePayment: t('safePayment') }}
+      labels={{
+        noPrice: t('noPrice'),
+        sold: t('sold'),
+        safePayment: t('safePayment'),
+        urgent: t('urgent'),
+        promoted: t('promoted'),
+      }}
     />
   );
 }

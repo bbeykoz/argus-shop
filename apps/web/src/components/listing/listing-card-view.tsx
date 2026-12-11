@@ -11,10 +11,14 @@ export interface ListingCardViewProps {
   readonly action?: ReactNode;
   /** `row`: liste görünümü (küçük resim solda). */
   readonly layout?: 'card' | 'row';
+  /** Ücretli öne çıkarılmış yerde (bant, vitrin): "öne çıkan" etiketi gösterilir. */
+  readonly promoted?: boolean;
   readonly labels: {
     readonly noPrice: string;
     readonly sold: string;
     readonly safePayment: string;
+    readonly urgent: string;
+    readonly promoted: string;
   };
 }
 
@@ -27,16 +31,21 @@ export function ListingCardView({
   locale,
   action,
   layout = 'card',
+  promoted = false,
   labels,
 }: ListingCardViewProps) {
   const row = layout === 'row';
+  const highlights = card.highlights;
+  // Renkli çerçeve dopingi (Faz 8e): kalın vurgu rengi kenarlık.
+  const border = highlights?.frame ? 'border-2 border-accent' : 'border border-border';
   return (
     <article
       className={
         row
-          ? 'relative flex h-full overflow-hidden rounded-xl border border-border bg-card'
-          : 'relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card'
+          ? `relative flex h-full overflow-hidden rounded-xl ${border} bg-card`
+          : `relative flex h-full flex-col overflow-hidden rounded-xl ${border} bg-card`
       }
+      data-frame={highlights?.frame ? 'true' : undefined}
     >
       <Link
         href={{
@@ -78,7 +87,12 @@ export function ListingCardView({
             row ? 'flex min-w-0 flex-1 flex-col gap-1 p-3 pr-12' : 'flex flex-1 flex-col gap-1 p-3'
           }
         >
-          <h3 className="line-clamp-2 text-sm font-medium">{card.title}</h3>
+          <h3
+            className={`line-clamp-2 text-sm ${highlights?.bold ? 'font-extrabold' : 'font-medium'}`}
+            data-bold={highlights?.bold ? 'true' : undefined}
+          >
+            {card.title}
+          </h3>
           {card.price ? (
             <p className="font-bold text-accent">{formatMoney(card.price, locale)}</p>
           ) : (
@@ -88,6 +102,12 @@ export function ListingCardView({
             <p className="truncate text-xs text-muted-foreground">{card.place.join(', ')}</p>
           ) : null}
           <div className="mt-auto flex flex-wrap gap-1 pt-1">
+            {promoted ? <Badge tone="neutral">{labels.promoted}</Badge> : null}
+            {highlights?.urgent ? (
+              <Badge tone="primary" data-testid="listing-card-urgent">
+                {labels.urgent}
+              </Badge>
+            ) : null}
             {card.status === 'SOLD' ? <Badge tone="accent">{labels.sold}</Badge> : null}
             {card.safePayment ? <Badge tone="trust">{labels.safePayment}</Badge> : null}
           </div>

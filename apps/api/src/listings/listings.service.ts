@@ -11,6 +11,7 @@ import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PlacesService } from '../places/places.service.js';
+import { cardHighlights, NO_HIGHLIGHTS } from '../promotions/promotion-highlights.js';
 import { StorageService } from '../storage/storage.service.js';
 import { UsersService } from '../users/users.service.js';
 import {
@@ -766,10 +767,11 @@ export class ListingsService {
 
   /** Vitrin kartı: liste, favoriler ve benzer ilanlarda ortak. */
   async cards(market: Market, locale: Locale, rows: readonly ListingRow[]) {
-    const covers = await this.covers(
-      market,
-      rows.map((r) => r.id),
-    );
+    const ids = rows.map((r) => r.id);
+    const [covers, highlights] = await Promise.all([
+      this.covers(market, ids),
+      cardHighlights(this.databases.db(market), ids),
+    ]);
     return Promise.all(
       rows.map(async (r) => ({
         id: r.id,
@@ -781,6 +783,7 @@ export class ListingsService {
         place: r.placeId ? await this.places.shortName(market, locale, r.placeId) : [],
         safePayment: r.safePayment,
         publishedAt: r.publishedAt?.toISOString() ?? null,
+        highlights: highlights.get(r.id) ?? NO_HIGHLIGHTS,
       })),
     );
   }

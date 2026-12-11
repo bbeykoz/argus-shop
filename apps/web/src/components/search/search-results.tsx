@@ -32,6 +32,7 @@ export async function SearchResults({
   const t = await getTranslations('web.search');
   if (!result.ok) return <Alert tone="danger">{result.error.message}</Alert>;
   const { total, items, interpreted } = result.data;
+  const promoted = result.data.promoted ?? [];
   const view = state.view ?? 'gallery';
   const { page: _page, ...firstPage } = state;
   const page = state.page ?? 1;
@@ -71,6 +72,28 @@ export async function SearchResults({
             {t('interpretedRemove')}
           </a>
         </Alert>
+      ) : null}
+
+      {promoted.length > 0 ? (
+        <section
+          aria-labelledby="promoted-title"
+          className="flex flex-col gap-2 rounded-xl bg-accent-muted/40 p-3"
+          data-testid="search-promoted"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <h2 id="promoted-title" className="text-sm font-semibold">
+              {t('promoted.title')}
+            </h2>
+            <p className="text-xs text-muted-foreground">{t('promoted.note')}</p>
+          </div>
+          <CardGrid>
+            {promoted.map((card) => (
+              <li key={card.id}>
+                <ListingCard card={card} locale={locale} promoted action={action?.(card)} />
+              </li>
+            ))}
+          </CardGrid>
+        </section>
       ) : null}
 
       {items.length === 0 ? (

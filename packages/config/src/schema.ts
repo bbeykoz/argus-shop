@@ -20,7 +20,7 @@ export const trustWeightsSchema = z.object({
   accountAgeMax: z.number().int().min(0).max(100),
 });
 
-/** İlan kuralları (Faz 2b). Doping fiyatları ve ücretli ilan limitleri Faz 8'de. */
+/** İlan kuralları (Faz 2b). Doping ürünleri ayrı (`promotions`, Faz 8e). */
 export const listingRulesSchema = z.object({
   /** Yayına alındıktan veya yenilendikten sonra ilanın yayında kalacağı gün. */
   durationDays: z.number().int().min(1).max(365),
@@ -664,6 +664,46 @@ export const financeSchema = z.object({
 });
 export type FinanceConfig = z.infer<typeof financeSchema>;
 
+/**
+ * Doping ve vitrin ürünleri (Faz 8e, ADR-0056). Her ürün ilana ayrı ayrı alınır, süre seçeneği
+ * ve fiyatı markete göredir. Fiyatlar KDV dahil alt birimdir (komisyonla aynı kural).
+ * - `SHOWCASE`: ana sayfa vitrini
+ * - `TOP`: arama sonuçlarının üstündeki "öne çıkanlar" bandı
+ * - `URGENT`: "Acil" rozeti
+ * - `BOLD`: kalın başlık
+ * - `FRAME`: renkli çerçeve
+ */
+export const PROMOTION_KINDS = ['SHOWCASE', 'TOP', 'URGENT', 'BOLD', 'FRAME'] as const;
+export type PromotionKind = (typeof PROMOTION_KINDS)[number];
+
+const promotionOptionSchema = z.object({
+  days: z.number().int().min(1).max(90),
+  priceMinor: z.number().int().positive().refine(Number.isSafeInteger),
+});
+
+export const promotionsSchema = z.object({
+  /** Satın alınabilen ürünler ve süre seçenekleri; listede olmayan ürün markette satılmaz. */
+  products: z.partialRecord(
+    z.enum(PROMOTION_KINDS),
+    z
+      .array(promotionOptionSchema)
+      .nonempty()
+      .max(6)
+      .refine((options) => new Set(options.map((o) => o.days)).size === options.length, {
+        message: 'Aynı süre bir üründe iki kez olamaz',
+      }),
+  ),
+  /** Bir ilanda bir ürünün en çok kaç gün ileriye uzatılabileceği (üst üste alımlar dahil). */
+  maxDaysAhead: z.number().int().min(1).max(365),
+  /** Arama sonuçlarının üstündeki öne çıkanlar bandında en çok ilan. */
+  topBandSize: z.number().int().min(1).max(12),
+  /** Ana sayfa vitrinindeki ilan sayısı. */
+  showcaseSize: z.number().int().min(4).max(48),
+  /** Bandın ve vitrinin rastgele sırası bu kadar dakikada bir değişir (önbellek dostu). */
+  rotationMinutes: z.number().int().min(1).max(1440),
+});
+export type PromotionsConfig = z.infer<typeof promotionsSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -716,6 +756,7 @@ export const marketConfigSchema = z
     penalties: penaltiesSchema,
     phishing: phishingSchema,
     finance: financeSchema,
+    promotions: promotionsSchema,
   })
   .refine(
     (c) =>

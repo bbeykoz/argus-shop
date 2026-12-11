@@ -43,6 +43,22 @@ export interface ChargeInput {
   readonly expiresAt: Date;
 }
 
+/**
+ * Emanetsiz tahsilat: platformun kendi geliri (doping, vitrin; Faz 8e, ADR-0056). Tutar satıcıya
+ * bölünmez, kuruluşta platformun hesabına geçer. Kart verisi yine kuruluşun sayfasında girilir.
+ */
+export interface DirectChargeInput {
+  readonly market: Market;
+  /** Platformdaki tahsilat kaydının kimliği (oturum bununla eşleşir). */
+  readonly reference: string;
+  readonly amount: Money;
+  /** Ödeme sayfasında ve ekstrede görünen açıklama. */
+  readonly description: string;
+  readonly buyer: { readonly userId: string; readonly email: string; readonly ip: string };
+  readonly locale: Locale;
+  readonly returnUrl: string;
+}
+
 export interface ChargeResult {
   readonly sessionRef: string;
   readonly redirectUrl: string;
@@ -106,6 +122,8 @@ export abstract class PaymentProvider {
   abstract createSubMerchant(input: SubMerchantInput): Promise<SubMerchantResult>;
   /** Ödeme sayfası oturumu açar (3D Secure kuruluşun sayfasında). */
   abstract charge(input: ChargeInput): Promise<ChargeResult>;
+  /** Emanetsiz tahsilat oturumu (platform geliri); sonucu aynı `payment.*` bildirimleriyle gelir. */
+  abstract chargeDirect(input: DirectChargeInput): Promise<ChargeResult>;
   /**
    * Bloke tutarı satıcıya serbest bırakır. Aynı `idempotencyKey` ile tekrar zararsızdır. Tutar
    * satıcıya geçecek kazançtır; kısmi iadeden sonra kalem tutarından azdır (ADR-0046).

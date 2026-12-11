@@ -24,7 +24,11 @@
     "contactInfo": "{kind, select, phone {Phone number} iban {IBAN} email {Email address} link {Link} social {Social media account} other {Contact details}} can't be shared in a listing. Buyers reach you through Argus messages, and payment happens only on Argus.",
     "prohibited": "The listing contains content that can't be sold on the platform ({reason, select, WEAPONS {weapons and ammunition} DRUGS {drugs} PRESCRIPTION_DRUGS {prescription medicine} FAKE_DOCUMENTS {fake documents} COUNTERFEIT {counterfeit goods} PROTECTED_ANIMALS {protected animals} ALCOHOL {alcoholic drinks} HUMAN_ORGANS {human organs and tissue} GAMBLING {gambling and betting} OTHER {other} other {prohibited content}}). Edit the text. If you think this is a mistake, contact support.",
     "rejectNoteRequired": "Write a note to the seller when rejecting for another reason.",
-    "photosBelowMinimum": "The listing doesn't have enough photos left. It can't be approved; reject it."
+    "photosBelowMinimum": "The listing doesn't have enough photos left. It can't be approved; reject it.",
+    "promotionNotActive": "Only published listings can be promoted.",
+    "promotionUnavailable": "The selected product or duration is not sold in this market.",
+    "promotionDuplicate": "You can choose only one duration per product in a purchase.",
+    "promotionTooLong": "This product would run too far ahead. Buy again when the current period is close to its end."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Item not allowed on the platform",
@@ -88,6 +92,30 @@
       "OFFENSIVE": "Offensive or inappropriate content",
       "IP_INFRINGEMENT": "Trademark or copyright infringement",
       "OTHER": "Other"
+    }
+  },
+  "promotions": {
+    "kinds": {
+      "SHOWCASE": {
+        "name": "Showcase",
+        "description": "Your listing appears in the showcase on the home page."
+      },
+      "TOP": {
+        "name": "Top spot",
+        "description": "Your listing appears in the featured strip above search results."
+      },
+      "URGENT": {
+        "name": "Urgent",
+        "description": "The listing card shows an “Urgent” label."
+      },
+      "BOLD": {
+        "name": "Bold title",
+        "description": "The listing title is shown in bold in lists."
+      },
+      "FRAME": {
+        "name": "Coloured frame",
+        "description": "The listing card stands out with a coloured frame."
+      }
     }
   }
 }

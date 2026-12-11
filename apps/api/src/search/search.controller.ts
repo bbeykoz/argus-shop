@@ -17,6 +17,12 @@ export class SearchController {
     return this.search.search(ctx.market, ctx.locale, query);
   }
 
+  /** Ana sayfa vitrini (Faz 8e). */
+  @Get('showcase')
+  showcase(@Ctx() ctx: RequestContext) {
+    return this.search.showcase(ctx.market, ctx.locale);
+  }
+
   @Get('suggest')
   suggest(
     @Ctx() ctx: RequestContext,

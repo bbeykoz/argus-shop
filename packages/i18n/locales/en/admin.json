@@ -25,7 +25,8 @@
     "paymentCommands": "Provider commands",
     "reconciliation": "Reconciliation",
     "financeReports": "Reports",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "promotions": "Promotion sales"
   },
   "market": {
     "selector": "Select market"
@@ -983,7 +984,8 @@
       "payouts": "Seller payouts",
       "commission": "Commission revenue",
       "refunds": "Refunds",
-      "cod": "Cash on delivery"
+      "cod": "Cash on delivery",
+      "promotions": "Promotion revenue"
     },
     "refundRate": {
       "title": "Refund rate (amount)",
@@ -1273,5 +1275,32 @@
     },
     "download": "Download PDF",
     "invalid": "Check the details."
+  },
+  "promotions": {
+    "title": "Promotion and showcase sales",
+    "body": "Promotion products sellers bought for their listings. Revenue includes VAT and is added to the monthly invoice; promotion fees are not refunded.",
+    "filter": {
+      "status": "Status",
+      "period": "Period",
+      "apply": "Apply"
+    },
+    "status": {
+      "PENDING": "Awaiting payment",
+      "PAID": "Paid",
+      "FAILED": "Not paid"
+    },
+    "method": {
+      "CARD": "Card",
+      "WALLET": "Wallet"
+    },
+    "summary": "{count, plural, one {# purchase} other {# purchases}} · total {sum}",
+    "list": {
+      "empty": "No purchases for this filter.",
+      "seller": "Seller: {id}",
+      "item": "{product} · {days, plural, one {# day} other {# days}}",
+      "paidAt": "Paid: {date}",
+      "createdAt": "Created: {date}"
+    },
+    "invalid": "Period must be a month (e.g. 2027-01)."
   }
 }

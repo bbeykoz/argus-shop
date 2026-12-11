@@ -1,4 +1,5 @@
 import type { estypes } from '@elastic/elasticsearch';
+import { getMarketConfig } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
 import type { Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
@@ -6,10 +7,12 @@ import { CatalogService, type CategoryNode, type FacetSchema } from '../catalog/
 import { AppException } from '../common/app.exception.js';
 import { variantKey } from '../listings/listing-photos.js';
 import { PlacesService } from '../places/places.service.js';
+import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
 import { PlaceMatcher } from './place-matcher.js';
 import { SearchIndexService } from './search-index.service.js';
 import {
+  buildPromotedQuery,
   buildSearchQuery,
   InvalidCursorError,
   readSearchResponse,
@@ -112,11 +115,17 @@ export class SearchService {
       ...(options.publishedAfter ? { publishedAfter: options.publishedAfter } : {}),
     };
     const built = this.build(plan);
-    const response = await this.run(market, built);
+    // Öne çıkanlar bandı yalnızca ilk sayfada (kayıtlı arama özetinde yok).
+    const firstPage = !params.cursor && (params.page ?? 1) === 1 && !options.publishedAfter;
+    const [response, promoted] = await Promise.all([
+      this.run(market, built),
+      firstPage ? this.promoted(market, 'topUntil', plan) : [],
+    ]);
     const result = readSearchResponse(plan, built, response);
 
-    const [items, attributes, place] = await Promise.all([
+    const [items, promotedCards, attributes, place] = await Promise.all([
       this.cards(market, locale, result.hits),
+      this.cards(market, locale, promoted),
       facets ? this.facetViews(facets, result) : [],
       interpreted ? this.places.shortName(market, locale, interpreted.placeId) : null,
     ]);
@@ -126,6 +135,8 @@ export class SearchService {
       page: params.cursor ? null : (params.page ?? 1),
       size: built.size,
       nextCursor: result.nextCursor,
+      /** Ücretli öne çıkarılmış ilanlar (sonuçların üstünde, "öne çıkan" etiketiyle). */
+      promoted: promotedCards,
       interpreted: interpreted && { ...interpreted, place },
       facets: {
         categories: children
@@ -135,6 +146,44 @@ export class SearchService {
         attributes,
       },
     };
+  }
+
+  /** Ana sayfa vitrini: vitrin dopingi süren ilanlar, rastgele sırayla. */
+  async showcase(market: Market, locale: Locale) {
+    return {
+      items: await this.cards(market, locale, await this.promoted(market, 'showcaseUntil')),
+    };
+  }
+
+  /**
+   * Öne çıkan ilanlar. Bant ve vitrin yardımcıdır: arama motoru yanıt vermezse boş döner,
+   * asıl sonuçlar etkilenmez.
+   */
+  private async promoted(
+    market: Market,
+    field: 'topUntil' | 'showcaseUntil',
+    plan?: QueryPlan,
+  ): Promise<CardSource[]> {
+    const { promotions } = getMarketConfig(market);
+    const now = new Date();
+    try {
+      const response = await this.index.client.search<CardSource>({
+        index: this.index.alias(market),
+        ...buildPromotedQuery(
+          {
+            field,
+            size: field === 'topUntil' ? promotions.topBandSize : promotions.showcaseSize,
+            seed: rotationSeed(now, promotions.rotationMinutes),
+            ...(plan ? { plan } : {}),
+          },
+          now,
+        ),
+      });
+      return response.hits.hits.flatMap((h) => (h._source ? [h._source] : []));
+    } catch (error) {
+      this.logger.warn(`Öne çıkanlar (${market}) okunamadı: ${(error as Error).message}`);
+      return [];
+    }
   }
 
   /** Arama kutusu önerileri: kategori adları ve ilan başlıkları (harf harf yazarken). */
@@ -184,6 +233,7 @@ export class SearchService {
 
   /** Arama kartı: ilan listeleriyle aynı biçim (`ListingsService.cards`). */
   private cards(market: Market, locale: Locale, hits: readonly CardSource[]) {
+    const now = new Date();
     return Promise.all(
       hits.map(async (hit) => ({
         id: hit.id,
@@ -196,6 +246,14 @@ export class SearchService {
         place: hit.placeId ? await this.places.shortName(market, locale, hit.placeId) : [],
         safePayment: hit.safePayment,
         publishedAt: hit.publishedAt,
+        highlights: highlightsAt(
+          {
+            urgent: hit.urgentUntil ?? null,
+            bold: hit.boldUntil ?? null,
+            frame: hit.frameUntil ?? null,
+          },
+          now,
+        ),
       })),
     );
   }

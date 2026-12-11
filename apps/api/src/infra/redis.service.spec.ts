@@ -52,6 +52,33 @@ describe('RedisService', () => {
     expect(instances[0]!.connect).toHaveBeenCalledOnce();
   });
 
+  it('bağlantı sürerken gelen çağrı bağlantının bitmesini bekler', async () => {
+    const service = new RedisService(testEnv());
+    const fake = instances[0]!;
+    let finish!: () => void;
+    fake.connect.mockImplementationOnce(() => {
+      fake.status = 'connecting';
+      return new Promise<void>((resolve) => {
+        finish = () => {
+          fake.status = 'ready';
+          resolve();
+        };
+      });
+    });
+    const first = service.ready();
+    let secondDone = false;
+    const second = service.ready().then((client) => {
+      secondDone = true;
+      return client;
+    });
+    await Promise.resolve();
+    expect(secondDone).toBe(false);
+    finish();
+    await Promise.all([first, second]);
+    expect(fake.status).toBe('ready');
+    expect(fake.connect).toHaveBeenCalledOnce();
+  });
+
   it('beklenmeyen yanıtta hata verir', async () => {
     const service = new RedisService(testEnv());
     instances[0]!.pingReply = 'NOPE';

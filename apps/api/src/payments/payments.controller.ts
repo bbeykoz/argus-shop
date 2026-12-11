@@ -87,14 +87,16 @@ export class DevPaymentsController {
 
   @Get(':session')
   async session(@Param('session') sessionRef: string) {
-    const { market, payment, order } = await this.find(sessionRef);
+    const target = await this.find(sessionRef);
     return {
-      market,
-      status: payment.status,
-      amount: { amountMinor: Number(payment.amountMinor), currency: payment.currency },
-      listingTitle: order.listingTitle,
-      orderId: encodeId(market, order.id),
-      orderStatus: order.status,
+      market: target.market,
+      status: target.status,
+      amount: { amountMinor: Number(target.amountMinor), currency: target.currency },
+      listingTitle: target.title,
+      purpose: target.order ? ('order' as const) : ('promotion' as const),
+      orderId: target.order ? encodeId(target.market, target.order.id) : null,
+      orderStatus: target.order?.status ?? null,
+      listingId: target.order ? null : target.listingId,
     };
   }
 
@@ -104,25 +106,23 @@ export class DevPaymentsController {
     @Param('session') sessionRef: string,
     @Body(new ZodBodyPipe(outcomeSchema)) body: z.output<typeof outcomeSchema>,
   ) {
-    const { market, payment, provider } = await this.find(sessionRef);
-    const { headers, rawBody } = provider.simulate(
+    const target = await this.find(sessionRef);
+    const { headers, rawBody } = target.provider.simulate(
       {
         sessionRef,
-        market,
-        paymentId: payment.id,
-        amountMinor: Number(payment.amountMinor),
-        currency: payment.currency,
+        market: target.market,
+        paymentId: target.id,
+        amountMinor: Number(target.amountMinor),
+        currency: target.currency,
         returnUrl: '',
       },
       body.outcome,
     );
-    await this.webhooks.handle(market, provider.name, headers, rawBody);
-    const updated = await this.databases
-      .db(market)
-      .payment.findUniqueOrThrow({ where: { id: payment.id } });
-    return { status: updated.status };
+    await this.webhooks.handle(target.market, target.provider.name, headers, rawBody);
+    return { status: (await this.find(sessionRef)).status };
   }
 
+  /** Oturumun sahibi: sipariş ödemesi veya doping alımı (ADR-0056). */
   private async find(sessionRef: string) {
     const parsed = parseDevSessionRef(sessionRef);
     if (!parsed) throw notFound();
@@ -131,8 +131,32 @@ export class DevPaymentsController {
     if (!(provider instanceof DevPaymentProvider)) throw notFound();
     const db = this.databases.db(market);
     const payment = await db.payment.findUnique({ where: { sessionRef } });
-    if (!payment) throw notFound();
-    const order = await db.order.findUniqueOrThrow({ where: { id: payment.orderId } });
-    return { market, payment, order, provider };
+    if (payment) {
+      const order = await db.order.findUniqueOrThrow({ where: { id: payment.orderId } });
+      return {
+        market,
+        provider,
+        id: payment.id,
+        status: payment.status,
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        title: order.listingTitle,
+        order: { id: order.id, status: order.status },
+        listingId: order.listingId,
+      };
+    }
+    const purchase = await db.promotionPurchase.findUnique({ where: { sessionRef } });
+    if (!purchase) throw notFound();
+    return {
+      market,
+      provider,
+      id: purchase.id,
+      status: purchase.status === 'PAID' ? ('SUCCEEDED' as const) : purchase.status,
+      amountMinor: purchase.amountMinor,
+      currency: purchase.currency,
+      title: purchase.listingTitle,
+      order: null,
+      listingId: purchase.listingId,
+    };
   }
 }

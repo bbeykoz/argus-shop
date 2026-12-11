@@ -35,8 +35,12 @@ export function isClosedPeriod(period: string, now: Date, timeZone: string): boo
   return period < localDate(now, timeZone).slice(0, 7);
 }
 
+export type InvoiceLineKind = 'COMMISSION' | 'PROMOTION';
+
 export interface InvoiceLineDraft {
-  readonly orderId: string;
+  readonly kind: InvoiceLineKind;
+  /** Komisyonda sipariş, dopingde satın alma kimliği. */
+  readonly reference: string;
   readonly description: string;
   readonly day: string;
   readonly grossMinor: bigint;
@@ -91,7 +95,8 @@ export async function periodCommissions(
     const { net, vat } = vatSplit(gross, vatRateBps);
     const lines = bySeller.get(row.sellerId) ?? [];
     lines.push({
-      orderId: row.orderId,
+      kind: 'COMMISSION',
+      reference: row.orderId,
       description: row.listingTitle.slice(0, 200),
       day: row.day,
       grossMinor: gross,
@@ -101,6 +106,53 @@ export async function periodCommissions(
     bySeller.set(row.sellerId, lines);
   }
   return bySeller;
+}
+
+/**
+ * Dönemde ödenen doping ve vitrin alımları, kullanıcı bazında (ADR-0056). Kartla veya cüzdanla
+ * ödenmiş olması fark etmez; fiyat KDV dahildir. Açıklama belge dilinde çağırandan gelir.
+ */
+export async function periodPromotions(
+  db: Database,
+  period: string,
+  timeZone: string,
+  vatRateBps: number,
+  describe: (purchase: { readonly items: unknown; readonly listingTitle: string }) => string,
+): Promise<Map<string, InvoiceLineDraft[]>> {
+  const { from, to } = periodRange(period, timeZone);
+  const rows = await db.promotionPurchase.findMany({
+    where: { status: 'PAID', paidAt: { gte: from, lt: to } },
+    orderBy: [{ userId: 'asc' }, { paidAt: 'asc' }, { id: 'asc' }],
+  });
+  const byUser = new Map<string, InvoiceLineDraft[]>();
+  for (const row of rows) {
+    const { net, vat } = vatSplit(row.amountMinor, vatRateBps);
+    const lines = byUser.get(row.userId) ?? [];
+    lines.push({
+      kind: 'PROMOTION',
+      reference: row.id,
+      description: describe(row).slice(0, 200),
+      day: localDate(row.paidAt!, timeZone),
+      grossMinor: row.amountMinor,
+      netMinor: net,
+      vatMinor: vat,
+    });
+    byUser.set(row.userId, lines);
+  }
+  return byUser;
+}
+
+/** İki satır kümesini kullanıcı bazında birleştirir (aylık tek fatura). */
+export function mergeLines(
+  ...sources: readonly ReadonlyMap<string, readonly InvoiceLineDraft[]>[]
+): Map<string, InvoiceLineDraft[]> {
+  const result = new Map<string, InvoiceLineDraft[]>();
+  for (const source of sources) {
+    for (const [userId, lines] of source) {
+      result.set(userId, [...(result.get(userId) ?? []), ...lines]);
+    }
+  }
+  return result;
 }
 
 /** Satırların toplamı; net + KDV = brüt her satırda olduğu için toplamda da sağlanır. */

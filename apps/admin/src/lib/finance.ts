@@ -2,7 +2,14 @@ import { decodeId, type Market } from '@argus/types';
 import type { MoneyView } from './moderation';
 
 /** Finans ekranları (API `FinanceController` görünümleri, ADR-0053). */
-export const FINANCE_SERIES = ['collections', 'payouts', 'commission', 'refunds', 'cod'] as const;
+export const FINANCE_SERIES = [
+  'collections',
+  'payouts',
+  'commission',
+  'promotions',
+  'refunds',
+  'cod',
+] as const;
 export type FinanceSeries = (typeof FINANCE_SERIES)[number];
 
 export type DailyRow = { readonly day: string } & Readonly<Record<FinanceSeries, number>>;
