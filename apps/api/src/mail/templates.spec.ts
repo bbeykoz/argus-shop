@@ -56,6 +56,17 @@ describe('renderEmail', () => {
     expect(mail.html.match(/<li /g)).toHaveLength(2);
   });
 
+  it('DSA bildirimi e-postasında alt bilgi hesaba değil bildirime atıf yapar', () => {
+    const mail = renderEmail('tr', 'dsaNoticeReceived', {
+      name: 'Deniz',
+      values: { reference: 'ABC123' },
+    });
+    expect(mail.text).toContain('içerik bildirimi nedeniyle');
+    expect(mail.text).not.toContain('hesabınızla ilgili');
+    const account = renderEmail('tr', 'passwordChanged', { name: 'Deniz', values: { date: '1' } });
+    expect(account.text).toContain('hesabınızla ilgili');
+  });
+
   it('escapeHtml', () => {
     expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
       '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;',

@@ -57,7 +57,7 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/sanktsii',
     en: '/account/penalties',
   },
-  /** Giriş yapmadan yasa dışı içerik bildirimi (DSA md. 16, Faz 7e; sayfa 7g'de). */
+  /** Giriş yapmadan yasa dışı içerik bildirimi (DSA md. 16, Faz 7e; sayfa 7h'de). */
   dsaNotice: {
     tr: '/yasa-disi-icerik-bildir',
     bg: '/signal-za-nezakonno-sadarzhanie',

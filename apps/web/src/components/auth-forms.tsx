@@ -193,7 +193,7 @@ export function MfaForm({ next }: { readonly next?: string }) {
 }
 
 /** Tek kullanımlık token URL parçasında (#token=…) gelir: sunucuya ve loglara gitmez. */
-function useFragmentToken(): string | null | undefined {
+export function useFragmentToken(): string | null | undefined {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     const value = new URLSearchParams(window.location.hash.slice(1)).get('token');

@@ -21,7 +21,8 @@
   },
   "footer": {
     "rights": "© {year} Argus",
-    "safety": "Ödemelerinizi yalnızca Argus üzerinden yapın. Argus sizden hiçbir zaman IBAN'a havale veya site dışı bağlantıdan ödeme istemez."
+    "safety": "Ödemelerinizi yalnızca Argus üzerinden yapın. Argus sizden hiçbir zaman IBAN'a havale veya site dışı bağlantıdan ödeme istemez.",
+    "reportIllegal": "Yasa dışı içerik bildir"
   },
   "home": {
     "heroTitle": "Al, sat, Güvenli Öde ile rahat et.",
@@ -119,7 +120,8 @@
       "savedSearches": "Kayıtlı aramalar",
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
-      "wallet": "Cüzdanım"
+      "wallet": "Cüzdanım",
+      "penalties": "Yaptırımlar"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -568,7 +570,8 @@
     "sellerListings": "Satıcının diğer ilanları",
     "mapLabel": "İlanın yaklaşık konumu",
     "approximate": "Konum yaklaşıktır; tam adres paylaşılmaz.",
-    "similar": "Benzer ilanlar"
+    "similar": "Benzer ilanlar",
+    "reportIllegal": "Yasa dışı içerik bildir"
   },
   "favorites": {
     "title": "Favorilerim",
@@ -1401,6 +1404,73 @@
       "decided": "Hakem karar verdi",
       "appealed": "Karara itiraz edildi",
       "resolved": "Uyuşmazlık kapandı"
+    }
+  },
+  "standing": {
+    "banner": {
+      "restricted": "Hesabınız {date} tarihine kadar kısıtlı: yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız.",
+      "restrictedIndefinite": "Hesabınız kısıtlı: yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız.",
+      "suspended": "Hesabınız {date} tarihine kadar askıda: yalnızca siparişlerinize, cüzdanınıza ve itirazlarınıza erişebilirsiniz.",
+      "suspendedIndefinite": "Hesabınız askıda: yalnızca siparişlerinize, cüzdanınıza ve itirazlarınıza erişebilirsiniz.",
+      "banned": "Hesabınız kalıcı olarak kapatıldı: yalnızca siparişlerinize, cüzdanınıza ve itirazlarınıza erişebilirsiniz."
+    },
+    "details": "Gerekçe ve itiraz",
+    "note": {
+      "restricted": "Hesabınız kısıtlı olduğu için bu işlem kapalı.",
+      "suspended": "Hesabınız askıda olduğu için bu işlem kapalı.",
+      "banned": "Hesabınız kapatıldığı için bu işlem kapalı."
+    },
+    "postListingClosed": "Hesabınız yaptırım altında: yeni ilan yayınlayamazsınız.",
+    "postListingTitle": "İlan ver"
+  },
+  "penalties": {
+    "title": "Yaptırımlar",
+    "description": "Hesabınıza uygulanan yaptırımlar, gerekçeleri ve itiraz hakkınız.",
+    "empty": "Hesabınızda yaptırım yok.",
+    "state": {
+      "active": "Sürüyor",
+      "ended": "Sona erdi",
+      "revoked": "Kaldırıldı"
+    },
+    "issued": "Verildi: {date}",
+    "ends": "Bitiş: {date}",
+    "automated": "Otomatik karar",
+    "statement": "Gerekçe",
+    "decisionNote": "Görevlinin notu: {note}",
+    "appealUntil": "{date} tarihine kadar itiraz edebilirsiniz. İtirazı kararı vermeyen başka bir görevli inceler.",
+    "appeal": {
+      "button": "İtiraz et",
+      "statement": "İtirazınız",
+      "hint": "Kararın neden yanlış olduğunu açıklayın (en az 20 karakter).",
+      "submit": "İtirazı gönder",
+      "cancel": "Vazgeç"
+    }
+  },
+  "dsa": {
+    "title": "Yasa dışı içerik bildir",
+    "intro": "Yasa dışı olduğunu düşündüğünüz bir ilanı bildirin. Giriş yapmanız gerekmez. Bildiriminizi e-postanıza gelen bağlantıyla doğrulamanız gerekir; doğrulanan bildirimler incelenir ve sonuç size e-postayla bildirilir.",
+    "otherIssues": "Kural ihlali, yanlış kategori veya şüpheli satıcı gibi durumlar için ilan sayfasındaki \"İlanı şikâyet et\" seçeneğini kullanın.",
+    "selected": "Bildirilen ilan: {title}",
+    "form": {
+      "listing": "İlan adresi",
+      "listingHint": "İlan sayfasının adresini yapıştırın.",
+      "listingInvalid": "Geçerli bir ilan adresi girin.",
+      "reason": "Sebep",
+      "explanation": "Açıklama",
+      "explanationHint": "İçeriğin neden yasa dışı olduğunu açıklayın (en az 30 karakter).",
+      "name": "Adınız soyadınız",
+      "nameOptional": "Adınız soyadınız (isteğe bağlı)",
+      "email": "E-posta",
+      "emailHint": "Doğrulama bağlantısı ve karar bu adrese gönderilir.",
+      "goodFaith": "Bu bildirimdeki bilgilerin ve açıklamanın doğru ve eksiksiz olduğuna iyi niyetle inanıyorum.",
+      "submit": "Bildirimi gönder",
+      "sent": "Bildiriminiz alındı. Kuyruğa girmesi için e-postanıza gönderdiğimiz bağlantıya tıklayın."
+    },
+    "confirm": {
+      "title": "Bildirimi doğrula",
+      "verifying": "Bildiriminiz doğrulanıyor…",
+      "missing": "Doğrulama bağlantısı eksik. E-postadaki bağlantıyı yeniden açın.",
+      "done": "Bildiriminiz doğrulandı ve incelemeye alındı. Karar e-postayla bildirilecek."
     }
   }
 }

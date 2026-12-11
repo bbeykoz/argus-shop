@@ -21,7 +21,8 @@
   },
   "footer": {
     "rights": "© {year} Argus",
-    "safety": "Only pay through Argus. Argus never asks you to pay by bank transfer to an IBAN or through a link outside the site."
+    "safety": "Only pay through Argus. Argus never asks you to pay by bank transfer to an IBAN or through a link outside the site.",
+    "reportIllegal": "Report illegal content"
   },
   "home": {
     "heroTitle": "Buy, sell and relax with Safe Pay.",
@@ -119,7 +120,8 @@
       "savedSearches": "Saved searches",
       "notifications": "Notifications",
       "orders": "My orders",
-      "wallet": "Wallet"
+      "wallet": "Wallet",
+      "penalties": "Penalties"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -568,7 +570,8 @@
     "sellerListings": "Seller's other listings",
     "mapLabel": "Approximate location of the listing",
     "approximate": "The location is approximate; the exact address is not shown.",
-    "similar": "Similar listings"
+    "similar": "Similar listings",
+    "reportIllegal": "Report illegal content"
   },
   "favorites": {
     "title": "Favorites",
@@ -1401,6 +1404,73 @@
       "decided": "Arbiter decided",
       "appealed": "Decision appealed",
       "resolved": "Dispute closed"
+    }
+  },
+  "standing": {
+    "banner": {
+      "restricted": "Your account is restricted until {date}: you cannot publish new listings or start new conversations.",
+      "restrictedIndefinite": "Your account is restricted: you cannot publish new listings or start new conversations.",
+      "suspended": "Your account is suspended until {date}: you can only access your orders, wallet and appeals.",
+      "suspendedIndefinite": "Your account is suspended: you can only access your orders, wallet and appeals.",
+      "banned": "Your account has been permanently closed: you can only access your orders, wallet and appeals."
+    },
+    "details": "Reasons and appeal",
+    "note": {
+      "restricted": "This action is unavailable because your account is restricted.",
+      "suspended": "This action is unavailable because your account is suspended.",
+      "banned": "This action is unavailable because your account is closed."
+    },
+    "postListingClosed": "Your account is under a penalty: you cannot publish new listings.",
+    "postListingTitle": "Post a listing"
+  },
+  "penalties": {
+    "title": "Penalties",
+    "description": "Penalties on your account, their reasons and your right to appeal.",
+    "empty": "There are no penalties on your account.",
+    "state": {
+      "active": "Active",
+      "ended": "Ended",
+      "revoked": "Revoked"
+    },
+    "issued": "Issued: {date}",
+    "ends": "Ends: {date}",
+    "automated": "Automated decision",
+    "statement": "Reason",
+    "decisionNote": "Reviewer's note: {note}",
+    "appealUntil": "You can appeal until {date}. A different staff member from the one who decided reviews the appeal.",
+    "appeal": {
+      "button": "Appeal",
+      "statement": "Your appeal",
+      "hint": "Explain why the decision is wrong (at least 20 characters).",
+      "submit": "Send appeal",
+      "cancel": "Cancel"
+    }
+  },
+  "dsa": {
+    "title": "Report illegal content",
+    "intro": "Report a listing you believe is illegal. You do not need to sign in. You must confirm your report with the link sent to your email; confirmed reports are reviewed and you are informed of the outcome by email.",
+    "otherIssues": "For rule violations, wrong categories or suspicious sellers, use \"Report listing\" on the listing page.",
+    "selected": "Reported listing: {title}",
+    "form": {
+      "listing": "Listing address",
+      "listingHint": "Paste the address of the listing page.",
+      "listingInvalid": "Enter a valid listing address.",
+      "reason": "Reason",
+      "explanation": "Explanation",
+      "explanationHint": "Explain why the content is illegal (at least 30 characters).",
+      "name": "Your full name",
+      "nameOptional": "Your full name (optional)",
+      "email": "Email",
+      "emailHint": "The confirmation link and the decision are sent to this address.",
+      "goodFaith": "I believe in good faith that the information and explanation in this report are accurate and complete.",
+      "submit": "Send report",
+      "sent": "Your report was received. Click the link we sent to your email so it enters the review queue."
+    },
+    "confirm": {
+      "title": "Confirm your report",
+      "verifying": "Confirming your report…",
+      "missing": "The confirmation link is incomplete. Open the link in the email again.",
+      "done": "Your report is confirmed and under review. You will be informed of the decision by email."
     }
   }
 }

@@ -124,6 +124,16 @@ describe('UsersService.me', () => {
     ).resolves.toMatchObject({ staffRoles: [], staffMarkets: [] });
   });
 
+  it('kısıtlama ve askının bitişi; kalıcı kapatmada ve etkin hesapta yok (Faz 7h)', async () => {
+    const until = new Date('2027-01-10T00:00:00Z');
+    const me = (status: string, restrictedUntil: Date | null) =>
+      setup(userRow({ status, restrictedUntil })).service.me(auth);
+    expect((await me('SUSPENDED', until)).statusUntil).toBe(until.toISOString());
+    expect((await me('RESTRICTED', null)).statusUntil).toBeNull();
+    expect((await me('BANNED', until)).statusUntil).toBeNull();
+    expect((await me('ACTIVE', null)).statusUntil).toBeNull();
+  });
+
   it('telefonsuz, profilsiz ve silme bekleyen hesap', async () => {
     const scheduled = new Date('2027-01-06T00:00:00Z');
     const { service } = setup(

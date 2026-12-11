@@ -26,6 +26,8 @@ import { checkoutFulfillments } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
 import { loadFavoriteIds, loadPublicListing, loadSimilar } from '../../../../server/listings';
 import { currentUser } from '../../../../server/session';
+import { StandingNote } from '../../../../components/standing';
+import { isBlocked } from '../../../../lib/standing';
 import { PhishingNotice } from '../../../../components/phishing-notice';
 
 const listingHref = (slug: string) => ({ pathname: '/listing/[slug]' as const, params: { slug } });
@@ -115,6 +117,13 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     });
   const point = listing.location?.approximate;
   const mapStyle = serverEnv().mapStyleUrl;
+  // Yaptırım altındaki hesapta kapalı işlemler (Faz 7h): düğme yerine kısa açıklama.
+  const closed = {
+    buy: isBlocked(me?.status, 'buy'),
+    contact: isBlocked(me?.status, 'startConversation'),
+    favorite: isBlocked(me?.status, 'favorite'),
+    report: isBlocked(me?.status, 'report'),
+  };
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
@@ -179,7 +188,8 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         />
         <aside className="flex flex-col gap-4">
           <Card className="flex flex-col gap-3" data-testid="listing-actions">
-            {safePay ? (
+            {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
+            {safePay && !closed.buy ? (
               <Link
                 href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
                 className={buttonVariants({ variant: 'trust', size: 'lg' })}
@@ -196,7 +206,13 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
               </p>
             ) : null}
             {!isOwner && listing.status === 'ACTIVE' ? (
-              <ContactSeller listingId={listing.id} loginHref={login} />
+              closed.contact ? (
+                safePay && closed.buy ? null : (
+                  <StandingNote testId="contact-closed" />
+                )
+              ) : (
+                <ContactSeller listingId={listing.id} loginHref={login} />
+              )
             ) : null}
             {!isOwner ? <PhishingNotice /> : null}
             {isOwner ? (
@@ -209,7 +225,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
               </Link>
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
-              {!isOwner && sameMarket ? (
+              {!isOwner && sameMarket && !closed.favorite ? (
                 <FavoriteButton
                   listingId={listing.id}
                   initial={favorites.has(listing.id)}
@@ -224,10 +240,20 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
               </p>
             ) : null}
             <p className="text-xs text-muted-foreground">{t('safetyTip')}</p>
-            {!isOwner && sameMarket ? (
+            {!isOwner && sameMarket && !closed.report ? (
               <div className="self-start">
                 <ReportDialog listingId={listing.id} loginHref={login} />
               </div>
+            ) : null}
+            {!isOwner ? (
+              // DSA md. 16: giriş gerektirmeyen yasa dışı içerik bildirimi (Faz 7h).
+              <Link
+                href={{ pathname: '/report-illegal-content', query: { listing: listing.id } }}
+                className="self-start text-xs text-muted-foreground underline-offset-4 hover:underline"
+                data-testid="dsa-link"
+              >
+                {t('reportIllegal')}
+              </Link>
             ) : null}
           </Card>
           <SellerCard seller={listing.seller} date={date} />
@@ -257,7 +283,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
                   card={card}
                   locale={locale}
                   action={
-                    sameMarket ? (
+                    sameMarket && !closed.favorite ? (
                       <FavoriteButton
                         listingId={card.id}
                         initial={similarFavorites.has(card.id)}

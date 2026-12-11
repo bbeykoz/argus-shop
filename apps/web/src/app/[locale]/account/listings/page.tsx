@@ -5,7 +5,9 @@ import { getTranslations } from 'next-intl/server';
 import { MyListingActions } from '../../../../components/listing/my-listing-actions';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
+import { StandingNote } from '../../../../components/standing';
 import { listingActions } from '../../../../lib/listing-actions';
+import { allowedListingActions } from '../../../../lib/standing';
 import { isUuid, type ListingSummary, type Page } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
@@ -24,7 +26,7 @@ const isStatus = (value: unknown): value is ListingStatus =>
 export default async function MyListingsPage({
   searchParams,
 }: PageProps<'/[locale]/account/listings'>) {
-  await requireUser('/account/listings');
+  const me = await requireUser('/account/listings');
   const query = await searchParams;
   const status = isStatus(query.status) ? query.status : undefined;
   const cursor = isUuid(query.cursor) ? query.cursor : undefined;
@@ -49,6 +51,7 @@ export default async function MyListingsPage({
 
   return (
     <Section title={t('title')} description={t('description')}>
+      <StandingNote testId="my-listings-closed" />
       {published ? (
         <Alert tone="success" data-testid="published-notice">
           {published === 'ACTIVE' ? t('published.active') : t('published.review')}
@@ -159,7 +162,7 @@ export default async function MyListingsPage({
             <MyListingActions
               id={item.id}
               status={item.status}
-              actions={listingActions(item, config.listing, now)}
+              actions={allowedListingActions(me.status, listingActions(item, config.listing, now))}
             />
           </li>
         ))}

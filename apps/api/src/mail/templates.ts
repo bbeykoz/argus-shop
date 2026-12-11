@@ -58,6 +58,11 @@ interface Parts {
   readonly warning: boolean;
   readonly ignore: boolean;
   readonly note?: boolean;
+  /**
+   * Alıcının hesabı olmayabilir (girişsiz DSA bildirimi): alt bilgi "hesabınızla ilgili" yerine
+   * bildirime atıf yapar (Faz 7h).
+   */
+  readonly noAccount?: boolean;
 }
 const PARTS: Record<EmailTemplate, Parts> = {
   verify: { warning: false, ignore: true },
@@ -105,9 +110,9 @@ const PARTS: Record<EmailTemplate, Parts> = {
   penaltyApplied: { warning: false, ignore: false, note: true },
   appealDecided: { warning: false, ignore: false },
   // DSA bildirimi (Faz 7e): bildiren hesap sahibi olmayabilir; kapanış ve not yok.
-  dsaNoticeConfirm: { warning: false, ignore: true },
-  dsaNoticeReceived: { warning: false, ignore: false },
-  dsaNoticeDecided: { warning: false, ignore: false },
+  dsaNoticeConfirm: { warning: false, ignore: true, noAccount: true },
+  dsaNoticeReceived: { warning: false, ignore: false, noAccount: true },
+  dsaNoticeDecided: { warning: false, ignore: false, noAccount: true },
 };
 
 export interface RenderedEmail {
@@ -156,7 +161,7 @@ export function renderEmail(
   const closing = PARTS[template].ignore ? t('email.ignore') : undefined;
   const note = PARTS[template].note ? t(key('note')) : undefined;
   const items = input.items ?? [];
-  const footer = t('email.footer');
+  const footer = t(PARTS[template].noAccount ? 'email.footerNotice' : 'email.footer');
 
   const textParts = [greeting, body];
   if (items.length > 0) textParts.push(items.map((i) => `- ${i.text}\n  ${i.url}`).join('\n'));

@@ -13,6 +13,15 @@ export async function SiteFooter() {
             {tSafety('title')}
           </Link>
         </p>
+        <p>
+          <Link
+            href="/report-illegal-content"
+            className="underline underline-offset-2"
+            data-testid="footer-dsa"
+          >
+            {t('reportIllegal')}
+          </Link>
+        </p>
         <p>{t('rights', { year: new Date().getFullYear() })}</p>
       </div>
     </footer>

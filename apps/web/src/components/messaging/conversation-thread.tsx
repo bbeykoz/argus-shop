@@ -6,7 +6,7 @@ import type { Currency, Locale } from '@argus/types';
 import { Alert, Button, Input, Label, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from 'react';
 import { getPathname } from '../../i18n/navigation';
 import {
   lastReadMine,
@@ -39,6 +39,8 @@ export interface ConversationThreadProps {
   readonly timeZone: string;
   readonly currency: Currency;
   readonly platformHosts: readonly string[];
+  /** Hesap yaptırım altında ileti yazamıyorsa yazma alanının yerine gösterilir (Faz 7h). */
+  readonly closedNote?: ReactNode;
 }
 
 /**
@@ -64,7 +66,7 @@ export function ConversationThread(props: ConversationThreadProps) {
   const photoInput = useRef<HTMLInputElement>(null);
 
   const blocked = detail.blockedByMe || detail.blockedByThem;
-  const canSend = !blocked && detail.counterpart.available;
+  const canSend = !blocked && detail.counterpart.available && !props.closedNote;
   const offersEnabled = detail.offersEnabled && canSend && detail.listing?.status === 'ACTIVE';
 
   const markRead = () => {
@@ -253,6 +255,8 @@ export function ConversationThread(props: ConversationThreadProps) {
 
       {blocked ? (
         <Alert tone="warning">{detail.blockedByMe ? t('blockedByMe') : t('blockedByThem')}</Alert>
+      ) : props.closedNote ? (
+        props.closedNote
       ) : canSend ? (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
           <div className="flex flex-wrap gap-2" aria-label={t('quickTitle')}>

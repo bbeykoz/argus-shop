@@ -10,6 +10,7 @@ import type { ApiResult } from '../../server/api';
 import { pageContext } from '../../server/context';
 import { loadFavoriteIds } from '../../server/listings';
 import { loadPlaceFilter } from '../../server/search';
+import { isBlocked } from '../../lib/standing';
 import { currentUser } from '../../server/session';
 import { FavoriteButton } from '../listing/favorite-button';
 import { SaveSearchForm } from '../listing/save-search-form';
@@ -64,7 +65,8 @@ export async function SearchShell({
     ? undefined
     : `${getPathname({ href: '/login', locale })}?next=${encodeURIComponent(here)}`;
   // Diğer marketin kullanıcısı bu marketin ilanını favoriye ekleyemez (Faz 2e).
-  const canFavorite = !me || me.market === config.code;
+  const saveClosed = isBlocked(me?.status, 'saveSearch');
+  const canFavorite = (!me || me.market === config.code) && !isBlocked(me?.status, 'favorite');
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
@@ -98,12 +100,14 @@ export async function SearchShell({
             currency={config.currency}
             locale={locale}
           />
-          <SaveSearchForm
-            categoryId={state.categoryId ?? null}
-            filters={savedFilters(state)}
-            defaultName={saveName}
-            loginHref={login}
-          />
+          {saveClosed ? null : (
+            <SaveSearchForm
+              categoryId={state.categoryId ?? null}
+              filters={savedFilters(state)}
+              defaultName={saveName}
+              loginHref={login}
+            />
+          )}
         </aside>
         <section aria-label={t('results')}>
           <SearchResults
