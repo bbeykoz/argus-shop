@@ -1120,6 +1120,21 @@
     "taxInfo": {
       "required": "Para çekmek için vergi bilgilerinizi tamamlayın.",
       "link": "Vergi bilgilerini tamamla"
+    },
+    "invoices": {
+      "title": "Komisyon faturaları",
+      "description": "Her ayın başında önceki ayın komisyonları için tek fatura kesilir.",
+      "empty": "Henüz faturanız yok.",
+      "period": "Dönem: {period}",
+      "amounts": "Net {net} · KDV {vat} · Toplam {gross}",
+      "status": {
+        "PENDING": "Hazırlanıyor",
+        "ISSUED": "Kesildi",
+        "FAILED": "Hazırlanıyor",
+        "CANCELLED": "İptal edildi"
+      },
+      "download": "PDF indir",
+      "unavailable": "Fatura şu anda indirilemiyor. Biraz sonra tekrar deneyin."
     }
   },
   "digital": {

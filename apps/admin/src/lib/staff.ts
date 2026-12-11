@@ -81,6 +81,7 @@ export type NavKey =
   | 'paymentCommands'
   | 'reconciliation'
   | 'financeReports'
+  | 'invoices'
   | 'auditLog';
 
 interface NavItem {
@@ -108,6 +109,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'paymentCommands', role: 'FINANCE', path: '/payment-commands' },
   { key: 'reconciliation', role: 'FINANCE', path: '/reconciliation' },
   { key: 'financeReports', role: 'FINANCE', path: '/finance-reports' },
+  { key: 'invoices', role: 'FINANCE', path: '/invoices' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
   { key: 'fees', role: 'ADMIN', path: '/fees' },
   { key: 'auditLog', role: 'ADMIN', path: '/audit-log' },

@@ -2187,3 +2187,77 @@ model PhishingReport {
   @@index([domainId, createdAt])
   @@index([ipHash, createdAt])
 }
+
+enum InvoiceStatus {
+  /// Numara verildi, sağlayıcıya gönderilecek
+  PENDING
+  ISSUED
+  /// Sağlayıcı veya PDF üretimi son denemede de düştü; görevli yeniden dener
+  FAILED
+  /// Sağlayıcıda iptal edildi; numara boşa düşmez, kayıt kalır
+  CANCELLED
+}
+
+/// Satıcıya aylık toplu komisyon faturası (Faz 8d, ADR-0055). Mali kayıt olduğu için kullanıcı
+/// silinse de saklanır (kullanıcıya yabancı anahtar yok). Alıcı bilgileri kesim anındaki
+/// hâliyle, kişisel veriler PiiCrypto ile şifreli.
+model Invoice {
+  id                  String        @id @default(uuid(7)) @db.Uuid
+  /// Kesintisiz fatura numarası (`InvoiceSequence`)
+  number              String        @unique @db.VarChar(20)
+  userId              String        @db.Uuid
+  /// Faturalanan ay (yerel takvim), `YYYY-MM`
+  period              String        @db.Char(7)
+  status              InvoiceStatus @default(PENDING)
+  currency            String        @db.Char(3)
+  vatRateBps          Int
+  netMinor            BigInt
+  vatMinor            BigInt
+  grossMinor          BigInt
+  /// Belge dili (marketin varsayılan dili)
+  locale              String        @db.VarChar(5)
+  /// Kurumsal (onaylı ticari unvanla) veya bireysel alıcı
+  recipientBusiness   Boolean
+  recipientNameEnc    String
+  recipientTaxIdEnc   String?
+  recipientTaxOffice  String?       @db.VarChar(100)
+  recipientVatNumber  String?       @db.VarChar(20)
+  recipientAddressEnc String?
+  providerRef         String?       @db.VarChar(100)
+  fileKey             String?       @db.VarChar(200)
+  error               String?       @db.VarChar(500)
+  issuedAt            DateTime?
+  cancelledAt         DateTime?
+  cancelledById       String?       @db.Uuid
+  cancelNote          String?       @db.VarChar(500)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  lines               InvoiceLine[]
+
+  @@unique([userId, period])
+  @@index([status, createdAt])
+  @@index([period, createdAt])
+  @@index([userId, createdAt])
+}
+
+/// Faturadaki sipariş satırı: dönemde satıcıdan kesilen komisyon (KDV dahil tutar ayrılmış).
+model InvoiceLine {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  invoiceId   String   @db.Uuid
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  orderId     String   @db.Uuid
+  description String   @db.VarChar(200)
+  /// Komisyonun deftere yazıldığı yerel gün
+  day         DateTime @db.Date
+  netMinor    BigInt
+  vatMinor    BigInt
+  grossMinor  BigInt
+
+  @@index([invoiceId])
+}
+
+/// Kesintisiz fatura numarası sayacı; anahtar yıl (`2027`) veya yıllık değilse `ALL`.
+model InvoiceSequence {
+  key  String @id @db.VarChar(10)
+  last Int
+}

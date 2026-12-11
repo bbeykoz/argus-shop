@@ -277,5 +277,11 @@
     "subject": "Your business application has been reviewed",
     "body": "{decision, select, APPROVED {Your business documents were approved; your account is now a business store.} other {Your business documents were not approved. See the reason on the Verification page, correct your details and submit again.}}",
     "action": "Open the Verification page"
+  },
+  "invoiceIssued": {
+    "subject": "Your commission invoice is ready",
+    "body": "Your commission invoice for {period} ({number}) has been issued. Total: {amount}. You can download it from your wallet page.",
+    "action": "View invoices",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
   }
 }

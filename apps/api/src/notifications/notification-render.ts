@@ -45,6 +45,14 @@ export interface WithdrawalNotificationData {
   readonly amount: { readonly amountMinor: number; readonly currency: Currency };
 }
 
+/** Aylık komisyon faturası kesildi (Faz 8d): numara, dönem (`AA.YYYY`) ve toplam. */
+export interface InvoiceNotificationData {
+  readonly invoiceId: string;
+  readonly number: string;
+  readonly period: string;
+  readonly amount: { readonly amountMinor: number; readonly currency: Currency };
+}
+
 /** Yaptırım ve itiraz bildirimleri (Faz 7e, DSA md. 17): kodlar ICU `select` ile çevrilir. */
 export interface PenaltyNotificationData {
   readonly penaltyId: string;
@@ -70,6 +78,7 @@ export type NotificationData =
   | SecurityData
   | OrderNotificationData
   | WithdrawalNotificationData
+  | InvoiceNotificationData
   | PenaltyNotificationData
   | BusinessReviewData;
 
@@ -97,6 +106,7 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   passwordChanged: 'accountSecurity',
   withdrawalPaid: 'accountWallet',
   withdrawalRejected: 'accountWallet',
+  invoiceIssued: 'accountWallet',
   penaltyApplied: 'accountPenalties',
   appealDecided: 'accountPenalties',
   businessReviewed: 'accountVerification',
@@ -147,6 +157,7 @@ export function valuesOf(
       listingTitle: text(d.listingTitle),
       ...(typeof d.hours === 'number' ? { hours: d.hours } : {}),
       ...(typeof d.quantity === 'number' ? { quantity: d.quantity } : {}),
+      ...(typeof d.number === 'string' ? { number: d.number, period: text(d.period) } : {}),
       ...money,
     };
   }
@@ -259,6 +270,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   approveDeadlineSoon: 'approveDeadlineSoon',
   withdrawalPaid: 'withdrawalPaid',
   withdrawalRejected: 'withdrawalRejected',
+  invoiceIssued: 'invoiceIssued',
   penaltyApplied: 'penaltyApplied',
   appealDecided: 'appealDecided',
   businessReviewed: 'businessReviewed',

@@ -47,6 +47,7 @@ describe('personel yetkileri', () => {
       'paymentCommands',
       'reconciliation',
       'financeReports',
+      'invoices',
     ]);
     expect(navFor(staff({ staffRoles: ['MODERATOR'] })).map((i) => i.key)).toEqual([
       'users',
@@ -74,6 +75,7 @@ describe('personel yetkileri', () => {
       'paymentCommands',
       'reconciliation',
       'financeReports',
+      'invoices',
       'rules',
       'fees',
       'auditLog',

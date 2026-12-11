@@ -57,6 +57,8 @@ test('TR: finans panosu, para çekme reddi ve onayı', async ({ page, browser })
   // İlk para çekme incelemeye düşer.
   const wallet = `${WEB.TR}/tr/hesabim/cuzdan`;
   await page.goto(wallet);
+  // Aylık komisyon faturaları bölümü (Faz 8d); ilk ayda henüz fatura yok.
+  await expect(page.getByRole('heading', { name: tw('invoices.title') })).toBeVisible();
   await page.getByTestId('withdraw-submit').click();
   await expect(page.getByTestId('withdrawal-row').first()).toContainText(
     tw('withdrawals.status.REVIEW'),
@@ -141,4 +143,25 @@ test('TR: komisyon raporu kuyruğa alınır ve xlsx indirilir', async ({ browser
   const download = admin.waitForEvent('download');
   await item.getByTestId('report-download').getByRole('button').click();
   expect((await download).suggestedFilename()).toMatch(/^argus-tr-commission-.*\.xlsx$/);
+});
+
+/**
+ * Faz 8d (ADR-0055): finans görevlisi Faturalar sayfasında önceki ayı elle çalıştırır (faturası
+ * olan satıcı atlanır), durum süzgeci çalışır. Kesim ve PDF entegrasyon testinde doğrulanır:
+ * defter değiştirilemez olduğundan geçmiş aya E2E'de satış yazılamaz.
+ */
+test('TR: fatura dönemi elle çalıştırılır ve liste süzülür', async ({ browser }) => {
+  test.setTimeout(120_000);
+  const admin = await adminSession(browser, 'FINANCE');
+  await admin.getByRole('link', { name: ta('nav.invoices'), exact: true }).click();
+  await expect(admin.getByRole('heading', { level: 1, name: ta('invoices.title') })).toBeVisible();
+  const form = admin.getByTestId('invoice-run');
+  await expect(form.getByLabel(ta('invoices.run.period'))).toHaveValue(/^\d{4}-\d{2}$/);
+  await form.getByRole('button', { name: ta('invoices.run.submit') }).click();
+  await expect(form.getByRole('status')).toBeVisible();
+  await admin.getByRole('link', { name: ta('invoices.status.FAILED'), exact: true }).click();
+  await expect(admin).toHaveURL(/status=FAILED/);
+  await expect(
+    admin.getByRole('link', { name: ta('invoices.status.FAILED'), exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
 });

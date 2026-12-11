@@ -44,6 +44,7 @@ export type EmailTemplate =
   | 'approveDeadlineSoon'
   | 'withdrawalPaid'
   | 'withdrawalRejected'
+  | 'invoiceIssued'
   | 'penaltyApplied'
   | 'appealDecided'
   | 'businessReviewed'
@@ -108,6 +109,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   approveDeadlineSoon: { warning: false, ignore: false, note: true },
   withdrawalPaid: { warning: false, ignore: false, note: true },
   withdrawalRejected: { warning: false, ignore: false, note: true },
+  invoiceIssued: { warning: false, ignore: false, note: true },
   penaltyApplied: { warning: false, ignore: false, note: true },
   appealDecided: { warning: false, ignore: false },
   businessReviewed: { warning: false, ignore: false },

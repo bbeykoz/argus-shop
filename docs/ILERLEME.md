@@ -34,7 +34,7 @@ raporunu Excel olarak indirebiliyor.
 | 8a   | Personel ve kullanıcı yönetimi: `FINANCE` rolü, rol verme ekranı, kullanıcı arama/detay, kurumsal KYC belge onayı, denetim kaydı görüntüleyici | Tamam    |
 | 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Tamam    |
 | 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam    |
-| 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Bekliyor |
+| 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Bekliyor |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Bekliyor |
 | 8g   | Reklam alanları                                                                                                                                | Bekliyor |
@@ -44,6 +44,45 @@ raporunu Excel olarak indirebiliyor.
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8d — yapılanlar (ADR-0055)
+
+Proje sahibinin kararları (11.12.2026): işlem başına fatura yok, satıcı başına aylık toplu komisyon faturası; alıcıya hizmet bedeli faturası şimdilik yok; belge dili marketin dili; iade faturası / кредитно известие sonraya.
+
+- Yapılandırma: `finance.invoicing` (sağlayıcı adı, kime kesileceği, numara kuralı, düzenleyen şirket bilgileri). TR numarası `ARG2027000000001` (e-Arşiv biçimi), BG 10 haneli. Şirket bilgileri yer tutucu.
+- Veri modeli (`20270104090000_faz8d_invoices`): `Invoice` (satıcı + dönem tekil, şifreli alıcı bilgileri, kullanıcıya yabancı anahtar yok), `InvoiceLine`, `InvoiceSequence`.
+- API (`invoices` modülü):
+  - Aylık dönem işi (her ayın 1'i 04:00, market saatinde): satırlar defterden, satıcı payı = komisyon − alıcı hizmet bedeli (satıcı komisyonuyla sınırlı), KDV ayrımı; numara aynı işlemde kesintisiz.
+  - Kesim işi: PDF (pdfkit, gömülü Noto Sans; Kiril ve Türkçe), `EInvoiceProvider` (geliştirme stub'ı), özel depo, `invoiceIssued` bildirimi (üç dilde). 5 deneme, sonra `FAILED`.
+  - Satıcı: `GET /v1/me/invoices`, indirme (5 dakikalık bağlantı).
+  - Finans (`FINANCE`): liste ve süzgeç, dönemi elle çalıştırma, yeniden deneme, gerekçeli iptal, indirme; hepsi denetim kaydında.
+- Web: cüzdan sayfasında "Komisyon faturaları" bölümü ve PDF indirme.
+- Yönetim paneli: Faturalar sayfası (dönem çalıştırma, durum süzgeci, yeniden dene, iptal, indir; bekleyen varken kendini yeniler).
+- Metinler (PDF dahil) üç dilde.
+
+### 8d — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. İlk çalıştırmada web typecheck, eşzamanlı build'in `.next/types` klasörünü silmesiyle bir kez düştü; tekrarında geçti.
+- Birim testleri:
+  - API 975/975, dal kapsamı %81,57. Yeni testler: numara biçimi ve sayaç, dönem ve saat dilimi, satır hesabı, PDF içeriği ve çok sayfalı çıktı, e-fatura sağlayıcısı, fatura servisi, uçlar ve kuyruk.
+  - Yönetim paneli 57/57 (`lib/invoices.test.ts`, menü). Web 110/110.
+- PDF'ler göz kontrolünden geçti: TR tek sayfa, BG 120 satırlık 7 sayfa; Kiril karakterler, sütun başlığı tekrarı ve sayfa numaraları doğru. API imajında yazı tipleri var ve PDF üretiliyor.
+- API entegrasyon testleri 153/153. Yeni `invoices.int-spec`:
+  - Kapanmamış ay 422; dönem işi iki satıcıya ardışık numara verir; tekrar çalıştırma yeni fatura üretmez.
+  - Kesim PDF'i depoya yazar ve bildirim gider; satıcı kendi faturasını görür ve indirir, başkasınınkini indiremez (404).
+  - Finans listesi alıcı adını çözer; iptal gerekçesi doğrulanır, iptal sonrası fatura satıcıda kalır; denetim kaydı. Moderatör ve diğer market 403.
+  - BG: 10 haneli numara, avro, Bulgarca belge.
+- `docker compose up --build` sağlıklı.
+- E2E (yeniden deneme kapalı) 33 testten 32'si ilk çalıştırmada geçti. Yeni test: finans görevlisi Faturalar sayfasında önceki ayı çalıştırır, durum süzgeci çalışır; cüzdanda fatura bölümü görünür. `digital.spec` aracılı hesap devri testi paralel yükte bir kez düştü (sohbet mesajı gecikti), tek başına geçti.
+
+### 8d — teknik borç ve açık sorular
+
+- Gerçek e-fatura entegratörü (TR GİB) yok; `dev` sağlayıcısı. Düzenleyen şirket bilgileri yer tutucu.
+- Bireysel satıcıya fatura gerekip gerekmediği ve alıcı hizmet bedelinin belgelenmesi mali müşavirle netleşmeli (`recipients: 'BUSINESS'` seçeneği hazır).
+- İade faturası / кредитно известие yok; dönem sonrası komisyon iadesi belgelenmiyor. İptal edilen faturanın yerine yeni fatura otomatik kesilmez.
+- Fatura saklama süresi (TR 5 yıl, BG 10 yıl) ile KVKK/GDPR silme talebinin ilişkisi hukukçuyla netleşmeli.
+- E2E'de kesilmiş fatura akışı yok: defter değiştirilemez olduğu için geçmiş aya satış yazılamıyor. Akış entegrasyon testinde doğrulanıyor.
+- `digital.spec` aracılı hesap devri E2E testi paralel yükte kararsız.
 
 ### 8c — yapılanlar (ADR-0054)
 

@@ -38,6 +38,28 @@ export interface WithdrawalView {
   readonly paidAt: string | null;
 }
 
+/** Aylık komisyon faturası (Faz 8d, ADR-0055). */
+export type InvoiceStatus = 'PENDING' | 'ISSUED' | 'FAILED' | 'CANCELLED';
+
+export interface InvoiceSummary {
+  readonly id: string;
+  readonly number: string;
+  /** `YYYY-MM` */
+  readonly period: string;
+  readonly status: InvoiceStatus;
+  readonly net: Money;
+  readonly vat: Money;
+  readonly gross: Money;
+  readonly issuedAt: string | null;
+  readonly cancelledAt: string | null;
+}
+
+/** `2027-01` → `01.2027` (fatura dönemi gösterimi). */
+export function periodText(period: string): string {
+  const [year, month] = period.split('-');
+  return month && year ? `${month}.${year}` : period;
+}
+
 export const TRANSACTION_KINDS = [
   'sale',
   'codCommission',
