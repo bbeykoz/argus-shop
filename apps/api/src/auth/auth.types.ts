@@ -119,6 +119,10 @@ export const AUDIT_ACTIONS = {
   invoiceRetried: 'finance.invoice_retried',
   invoiceCancelled: 'finance.invoice_cancelled',
   invoiceDownloaded: 'finance.invoice_downloaded',
+  storeUpdated: 'store.updated',
+  storeImageChanged: 'store.image_changed',
+  storeSubscriptionExtended: 'finance.store_subscription_extended',
+  storeSubscriptionCancelled: 'finance.store_subscription_cancelled',
   taxInfoSaved: 'kyc.tax_info_saved',
   feeOverrideDeleted: 'fees.override_deleted',
 } as const;

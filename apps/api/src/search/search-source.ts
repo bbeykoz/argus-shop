@@ -78,21 +78,47 @@ export class SearchSourceLoader {
     const chainIds = [...new Set(publicListings.flatMap((l) => visibleChain(l.categoryId) ?? []))];
     const listingIds = publicListings.map((l) => l.id);
     const now = new Date();
-    const [categoryNames, definitions, photos, promotions] = await Promise.all([
-      loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
-      db.attributeDefinition.findMany({
-        where: { categoryId: { in: chainIds }, archivedAt: null },
-      }) as Promise<AttributeDef[]>,
-      db.listingPhoto.findMany({
-        where: { listingId: { in: listingIds }, status: 'READY' },
-        orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
-        select: { listingId: true, publicKey: true },
+    const sellerIds = [...new Set(publicListings.map((l) => l.sellerId))];
+    const [categoryNames, definitions, photos, promotions, stores, subscriptions] =
+      await Promise.all([
+        loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
+        db.attributeDefinition.findMany({
+          where: { categoryId: { in: chainIds }, archivedAt: null },
+        }) as Promise<AttributeDef[]>,
+        db.listingPhoto.findMany({
+          where: { listingId: { in: listingIds }, status: 'READY' },
+          orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
+          select: { listingId: true, publicKey: true },
+        }),
+        db.listingPromotion.findMany({
+          where: { listingId: { in: listingIds }, endsAt: { gt: now } },
+          select: { listingId: true, kind: true, endsAt: true },
+        }),
+        db.store.findMany({
+          where: { userId: { in: sellerIds } },
+          select: { userId: true, slug: true, name: true },
+        }),
+        db.storeSubscription.findMany({
+          where: { userId: { in: sellerIds }, cancelledAt: null, endsAt: { gt: now } },
+          select: { userId: true, endsAt: true },
+        }),
+      ]);
+    // Mağaza yalnızca etkin abonelikte; bitiş sorguda karşılaştırılır (ADR-0057).
+    const storeOf = new Map(
+      stores.flatMap((store) => {
+        const ends = subscriptions
+          .filter((s) => s.userId === store.userId)
+          .map((s) => s.endsAt.getTime());
+        return ends.length > 0
+          ? [
+              [
+                store.userId,
+                { slug: store.slug, name: store.name, until: new Date(Math.max(...ends)) },
+              ] as const,
+            ]
+          : [];
       }),
-      db.listingPromotion.findMany({
-        where: { listingId: { in: listingIds }, endsAt: { gt: now } },
-        select: { listingId: true, kind: true, endsAt: true },
-      }),
-    ]);
+    );
 
     const schemaOf = (chain: readonly string[]) =>
       mergeAttributes(chain.map((id) => definitions.filter((d) => d.categoryId === id)));
@@ -172,6 +198,7 @@ export class SearchSourceLoader {
           promotions.filter((p) => p.listingId === listing.id),
           now,
         ),
+        store: storeOf.get(listing.sellerId) ?? null,
       });
     }
     return result;

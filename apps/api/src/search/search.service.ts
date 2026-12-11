@@ -254,6 +254,10 @@ export class SearchService {
           },
           now,
         ),
+        store:
+          hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now
+            ? { slug: hit.storeSlug, name: hit.storeName }
+            : null,
       })),
     );
   }

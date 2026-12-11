@@ -33,7 +33,7 @@ export interface InvoiceView {
   readonly issuer: InvoiceParty & { readonly email: string };
   readonly recipient: InvoiceParty;
   readonly lines: readonly {
-    readonly kind: 'COMMISSION' | 'PROMOTION';
+    readonly kind: 'COMMISSION' | 'PROMOTION' | 'SUBSCRIPTION';
     /** Komisyonda sipariş, dopingde satın alma kimliği. */
     readonly reference: string;
     readonly description: string;
@@ -104,11 +104,7 @@ export function invoiceDocument(view: InvoiceView, t: Translator): InvoiceDocume
         money(line.vatMinor),
         money(line.grossMinor),
       ],
-      reference: `${t(
-        line.kind === 'COMMISSION'
-          ? 'payment.invoice.columns.order'
-          : 'payment.invoice.columns.purchase',
-      )}: ${encodeId(view.market, line.reference)}`,
+      reference: `${t(REFERENCE_LABELS[line.kind])}: ${encodeId(view.market, line.reference)}`,
     })),
     totals: [
       [t('payment.invoice.totals.net'), money(view.netMinor)],
@@ -122,10 +118,20 @@ export function invoiceDocument(view: InvoiceView, t: Translator): InvoiceDocume
       ...(view.lines.some((l) => l.kind === 'PROMOTION')
         ? [t('payment.invoice.notes.promotion')]
         : []),
+      ...(view.lines.some((l) => l.kind === 'SUBSCRIPTION')
+        ? [t('payment.invoice.notes.subscription')]
+        : []),
     ],
     pageLabel: (page, pages) => t('payment.invoice.page', { page, pages }),
   };
 }
+
+/** Satır türüne göre referans etiketi: sipariş, doping alımı, abonelik alımı. */
+const REFERENCE_LABELS = {
+  COMMISSION: 'payment.invoice.columns.order',
+  PROMOTION: 'payment.invoice.columns.purchase',
+  SUBSCRIPTION: 'payment.invoice.columns.subscription',
+} as const;
 
 const PAGE = { width: 595.28, height: 841.89, margin: 40 };
 const CONTENT = PAGE.width - PAGE.margin * 2;

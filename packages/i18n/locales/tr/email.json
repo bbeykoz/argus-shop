@@ -283,5 +283,29 @@
     "body": "{period} dönemi hizmet faturanız ({number}) kesildi. Toplam: {amount}. Faturayı cüzdan sayfanızdan indirebilirsiniz.",
     "action": "Faturaları gör",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "storeExpiring": {
+    "subject": "Mağaza aboneliğiniz bitiyor",
+    "body": "{renew, select, auto {Mağaza aboneliğiniz {days, plural, =0 {bugün} other {# gün sonra}} bitiyor. Süre dolmadan cüzdanınızdan {amount} ödenerek otomatik yenilenecek; bakiyenizi kontrol edin.} other {Mağaza aboneliğiniz {days, plural, =0 {bugün} other {# gün sonra}} bitiyor. Mağazanızın görünür kalması ve ilan kotanızın korunması için aboneliğinizi yenileyin.}}",
+    "action": "Mağazama git",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "storeRenewed": {
+    "subject": "Mağaza aboneliğiniz yenilendi",
+    "body": "Mağaza aboneliğiniz cüzdanınızdan {amount} ödenerek {months} ay uzatıldı.",
+    "action": "Mağazama git",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "storeRenewalFailed": {
+    "subject": "Mağaza aboneliğiniz yenilenemedi",
+    "body": "{reason, select, planUnavailable {Planınızın bu dönemi artık satılmıyor; aboneliğinizi Mağazam sayfasından yenileyin.} other {Cüzdan bakiyeniz otomatik yenileme için yetmedi ({amount}). Aboneliğiniz {days, plural, =0 {bugün} other {# gün sonra}} bitiyor; kartla yenileyebilirsiniz.}}",
+    "action": "Mağazama git",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "storeExpired": {
+    "subject": "Mağaza aboneliğiniz sona erdi",
+    "body": "Mağaza sayfanız ve rozetiniz kaldırıldı. Ücretsiz kotanın üstündeki ilanlarınız süreleri dolana kadar yayında kalır; yeni ilan ve yenileme için aboneliğinizi yenileyin.",
+    "action": "Mağazama git",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   }
 }

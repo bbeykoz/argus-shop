@@ -45,6 +45,10 @@ export type EmailTemplate =
   | 'withdrawalPaid'
   | 'withdrawalRejected'
   | 'invoiceIssued'
+  | 'storeExpiring'
+  | 'storeRenewed'
+  | 'storeRenewalFailed'
+  | 'storeExpired'
   | 'penaltyApplied'
   | 'appealDecided'
   | 'businessReviewed'
@@ -110,6 +114,10 @@ const PARTS: Record<EmailTemplate, Parts> = {
   withdrawalPaid: { warning: false, ignore: false, note: true },
   withdrawalRejected: { warning: false, ignore: false, note: true },
   invoiceIssued: { warning: false, ignore: false, note: true },
+  storeExpiring: { warning: false, ignore: false, note: true },
+  storeRenewed: { warning: false, ignore: false, note: true },
+  storeRenewalFailed: { warning: false, ignore: false, note: true },
+  storeExpired: { warning: false, ignore: false, note: true },
   penaltyApplied: { warning: false, ignore: false, note: true },
   appealDecided: { warning: false, ignore: false },
   businessReviewed: { warning: false, ignore: false },

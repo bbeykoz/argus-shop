@@ -26,7 +26,8 @@
     "reconciliation": "Mutabakat",
     "financeReports": "Raporlar",
     "invoices": "Faturalar",
-    "promotions": "Doping satışları"
+    "promotions": "Doping satışları",
+    "stores": "Mağaza abonelikleri"
   },
   "market": {
     "selector": "Market seç"
@@ -985,7 +986,8 @@
       "commission": "Komisyon geliri",
       "refunds": "İade",
       "cod": "Kapıda ödeme",
-      "promotions": "Doping geliri"
+      "promotions": "Doping geliri",
+      "subscriptions": "Abonelik geliri"
     },
     "refundRate": {
       "title": "İade oranı (tutar)",
@@ -1302,5 +1304,59 @@
       "createdAt": "Oluşturma: {date}"
     },
     "invalid": "Dönem ay biçiminde olmalı (ör. 2027-01)."
+  },
+  "stores": {
+    "title": "Mağaza abonelikleri",
+    "body": "Kurumsal satıcıların mağaza planları. Ücret KDV dahildir, aylık faturaya eklenir ve iade edilmez. Uzatma ve iptal gerekçeyle denetim kaydına yazılır.",
+    "view": {
+      "active": "Etkin",
+      "ended": "Biten",
+      "sales": "Satışlar"
+    },
+    "filter": {
+      "view": "Görünüm",
+      "status": "Durum",
+      "period": "Dönem",
+      "apply": "Uygula"
+    },
+    "status": {
+      "PENDING": "Ödeme bekleniyor",
+      "PAID": "Ödendi",
+      "FAILED": "Ödenmedi"
+    },
+    "method": {
+      "CARD": "Kart",
+      "WALLET": "Cüzdan"
+    },
+    "summary": "{count} alım · toplam {sum}",
+    "count": "{count} abonelik",
+    "list": {
+      "empty": "Bu görünümde kayıt yok.",
+      "seller": "Satıcı: {id}",
+      "plan": "{plan} · {months} ay",
+      "paidAt": "Ödeme: {date}",
+      "createdAt": "Oluşturma: {date}",
+      "renewal": "Otomatik yenileme",
+      "active": "Etkin",
+      "ended": "Bitti",
+      "autoRenew": "Otomatik yenileme açık",
+      "renewalFailed": "Yenileme başarısız",
+      "store": "{name} (/{slug})",
+      "noStore": "Mağaza vitrini yok",
+      "period": "{start} – {end}",
+      "cancelledAt": "İptal: {date}"
+    },
+    "extend": {
+      "days": "Gün",
+      "note": "Uzatma gerekçesi",
+      "submit": "Uzat",
+      "done": "Abonelik uzatıldı."
+    },
+    "cancel": {
+      "note": "İptal gerekçesi",
+      "submit": "İptal et",
+      "done": "Abonelik iptal edildi."
+    },
+    "invalid": "Bilgileri kontrol edin: gün 1–365, gerekçe 10–500 karakter."
   }
 }

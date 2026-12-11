@@ -283,5 +283,29 @@
     "body": "Your service invoice for {period} ({number}) has been issued. Total: {amount}. You can download it from your wallet page.",
     "action": "View invoices",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
+  },
+  "storeExpiring": {
+    "subject": "Your store subscription is ending",
+    "body": "{renew, select, auto {Your store subscription ends {days, plural, =0 {today} one {in # day} other {in # days}}. It will renew automatically for {amount} from your wallet; check your balance.} other {Your store subscription ends {days, plural, =0 {today} one {in # day} other {in # days}}. Renew it to keep your store visible and your listing limit.}}",
+    "action": "Go to my store",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
+  },
+  "storeRenewed": {
+    "subject": "Your store subscription was renewed",
+    "body": "Your store subscription was extended by {months, plural, one {# month} other {# months}}; {amount} was paid from your wallet.",
+    "action": "Go to my store",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
+  },
+  "storeRenewalFailed": {
+    "subject": "Your store subscription could not be renewed",
+    "body": "{reason, select, planUnavailable {Your plan's period is no longer offered; renew your subscription on the My store page.} other {Your wallet balance was not enough for the automatic renewal ({amount}). Your subscription ends {days, plural, =0 {today} one {in # day} other {in # days}}; you can renew it by card.}}",
+    "action": "Go to my store",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
+  },
+  "storeExpired": {
+    "subject": "Your store subscription has ended",
+    "body": "Your store page and badge were removed. Listings above the free limit stay live until they expire; renew your subscription to publish or renew listings.",
+    "action": "Go to my store",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Secure Pay."
   }
 }

@@ -28,7 +28,8 @@
     "promotionNotActive": "Yalnızca yayındaki ilanlar öne çıkarılabilir.",
     "promotionUnavailable": "Seçilen ürün veya süre bu pazarda satılmıyor.",
     "promotionDuplicate": "Bir üründen tek alımda yalnızca bir süre seçebilirsiniz.",
-    "promotionTooLong": "Bu ürünün süresi çok ileri uzanıyor. Mevcut süre bitmeye yaklaşınca yeniden alın."
+    "promotionTooLong": "Bu ürünün süresi çok ileri uzanıyor. Mevcut süre bitmeye yaklaşınca yeniden alın.",
+    "quotaExceeded": "Bu kategoride en fazla {limit} aktif ilanınız olabilir. Yeni ilan veya yenileme için bir ilanı yayından kaldırın ya da mağaza aboneliği alın."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",
@@ -115,6 +116,22 @@
       "FRAME": {
         "name": "Renkli çerçeve",
         "description": "İlan kartı renkli çerçeveyle öne çıkar."
+      }
+    }
+  },
+  "stores": {
+    "plans": {
+      "gallery": {
+        "name": "Galeri",
+        "description": "Vasıta ilanlarında yüksek kota, mağaza sayfası ve mağaza rozeti."
+      },
+      "realEstateOffice": {
+        "name": "Emlak ofisi",
+        "description": "Emlak ilanlarında yüksek kota, mağaza sayfası ve mağaza rozeti."
+      },
+      "epinDealer": {
+        "name": "E-pin bayisi",
+        "description": "Dijital ürünlerde mağaza sayfası ve mağaza rozeti."
       }
     }
   }

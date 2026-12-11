@@ -39,6 +39,35 @@ describe('sipariş bildirimleri (Faz 5g)', () => {
     );
   });
 
+  it('mağaza aboneliği: kalan gün, yenileme türü ve neden; hedef Mağazam', () => {
+    const data = {
+      plan: 'gallery',
+      days: 3,
+      renew: 'auto',
+      amount: { amountMinor: 149_900, currency: 'TRY' as const },
+    };
+    expect(valuesOf('storeExpiring', data, 'tr')).toEqual({
+      listingTitle: '',
+      days: 3,
+      renew: 'auto',
+      amount: '₺1.499,00',
+    });
+    expect(renderPush('tr', 'storeExpiring', data).body).toBe(
+      'Mağaza aboneliğiniz 3 gün sonra bitiyor. Süre dolmadan cüzdanınızdan ₺1.499,00 ödenerek otomatik yenilenecek; bakiyenizi kontrol edin.',
+    );
+    expect(
+      renderPush('bg', 'storeRenewalFailed', {
+        plan: 'gallery',
+        reason: 'planUnavailable',
+        days: 1,
+      }).body,
+    ).toContain('вече не се предлага');
+    expect(renderPush('en', 'storeRenewed', { ...data, months: 3 }).body).toMatch(
+      /^Your store subscription was extended by 3 months; TRY\s1,499\.00 was paid from your wallet\.$/,
+    );
+    expect(targetOf('storeExpired', { plan: 'gallery' })).toEqual({ page: 'accountStore' });
+  });
+
   it('zil görünümü tutarı istemciye bırakır', () => {
     const view = notificationView('TR', {
       id: '0193a5b2-7c1e-7f00-8a00-000000000009',

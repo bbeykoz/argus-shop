@@ -109,6 +109,27 @@ describe('fatura belgesi', () => {
     expect(doc.notes).toEqual([expect.stringContaining('Doping ve vitrin')]);
   });
 
+  it('abonelik satırı abonelik numarasıyla ve iade notuyla', () => {
+    const doc = invoiceDocument(
+      view({
+        lines: [
+          {
+            kind: 'SUBSCRIPTION',
+            reference: ORDER,
+            description: 'Mağaza aboneliği: Galeri (1 ay)',
+            day: '2027-01-12',
+            netMinor: 124_917n,
+            vatMinor: 24_983n,
+            grossMinor: 149_900n,
+          },
+        ],
+      }),
+      createTranslator('tr'),
+    );
+    expect(doc.rows[0]?.reference).toBe(`Abonelik alımı: tr_${ORDER}`);
+    expect(doc.notes).toEqual(['Mağaza aboneliği ücreti iade edilmez.']);
+  });
+
   it('BG: Bulgarca belge, avro biçimi', () => {
     const doc = invoiceDocument(
       view({

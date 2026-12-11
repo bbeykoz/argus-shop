@@ -33,6 +33,10 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/obyavi/[id]/promotsiya',
     en: '/account/listings/[id]/promote',
   },
+  /** Mağazam: mağaza bilgileri, abonelik planları ve otomatik yenileme (Faz 8f). */
+  accountStore: { tr: '/hesabim/magaza', bg: '/profil/magazin', en: '/account/store' },
+  /** Herkese açık mağaza sayfası (Faz 8f). */
+  store: { tr: '/magaza/[slug]', bg: '/magazin/[slug]', en: '/store/[slug]' },
   accountFavorites: { tr: '/hesabim/favoriler', bg: '/profil/lyubimi', en: '/account/favorites' },
   accountNotifications: {
     tr: '/hesabim/bildirimler',

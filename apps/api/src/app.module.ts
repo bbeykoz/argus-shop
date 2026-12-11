@@ -18,6 +18,7 @@ import { FinanceModule } from './finance/finance.module.js';
 import { FinanceReportsModule } from './finance-reports/finance-reports.module.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { PromotionsModule } from './promotions/promotions.module.js';
+import { StoresModule } from './stores/stores.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
@@ -134,6 +135,7 @@ export class AppModule implements NestModule {
         FinanceReportsModule,
         InvoicesModule,
         PromotionsModule,
+        StoresModule,
       ],
       controllers: [HelloController],
       providers: [

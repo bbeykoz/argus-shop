@@ -35,7 +35,7 @@ export function isClosedPeriod(period: string, now: Date, timeZone: string): boo
   return period < localDate(now, timeZone).slice(0, 7);
 }
 
-export type InvoiceLineKind = 'COMMISSION' | 'PROMOTION';
+export type InvoiceLineKind = 'COMMISSION' | 'PROMOTION' | 'SUBSCRIPTION';
 
 export interface InvoiceLineDraft {
   readonly kind: InvoiceLineKind;
@@ -130,6 +130,40 @@ export async function periodPromotions(
     const lines = byUser.get(row.userId) ?? [];
     lines.push({
       kind: 'PROMOTION',
+      reference: row.id,
+      description: describe(row).slice(0, 200),
+      day: localDate(row.paidAt!, timeZone),
+      grossMinor: row.amountMinor,
+      netMinor: net,
+      vatMinor: vat,
+    });
+    byUser.set(row.userId, lines);
+  }
+  return byUser;
+}
+
+/**
+ * Dönemde ödenen mağaza abonelikleri, kullanıcı bazında (ADR-0057). Otomatik yenilemeler dahil;
+ * fiyat KDV dahildir. Açıklama belge dilinde çağırandan gelir.
+ */
+export async function periodSubscriptions(
+  db: Database,
+  period: string,
+  timeZone: string,
+  vatRateBps: number,
+  describe: (purchase: { readonly plan: string; readonly months: number }) => string,
+): Promise<Map<string, InvoiceLineDraft[]>> {
+  const { from, to } = periodRange(period, timeZone);
+  const rows = await db.storePurchase.findMany({
+    where: { status: 'PAID', paidAt: { gte: from, lt: to } },
+    orderBy: [{ userId: 'asc' }, { paidAt: 'asc' }, { id: 'asc' }],
+  });
+  const byUser = new Map<string, InvoiceLineDraft[]>();
+  for (const row of rows) {
+    const { net, vat } = vatSplit(row.amountMinor, vatRateBps);
+    const lines = byUser.get(row.userId) ?? [];
+    lines.push({
+      kind: 'SUBSCRIPTION',
       reference: row.id,
       description: describe(row).slice(0, 200),
       day: localDate(row.paidAt!, timeZone),

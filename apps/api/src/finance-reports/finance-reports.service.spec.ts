@@ -40,6 +40,7 @@ function setup() {
     reportExport,
     payment: empty,
     promotionPurchase: empty,
+    storePurchase: empty,
     paymentCommand: empty,
     withdrawal: empty,
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),

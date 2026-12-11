@@ -27,7 +27,7 @@ export interface AttributeFilter {
 
 /**
  * Sorgu dizesi: `?q=&category=&place=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
- * &business=true&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
+ * &business=true&store=true&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
  * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
  */
 export const searchQuerySchema = z
@@ -49,6 +49,8 @@ export const searchQuerySchema = z
     priceMax: amount.optional(),
     safePay: flag.optional(),
     business: flag.optional(),
+    /** Yalnızca etkin mağaza aboneliği olan satıcıların ilanları (Faz 8f). */
+    store: flag.optional(),
     photos: flag.optional(),
     since: z.enum(Object.keys(SINCE_WINDOWS) as [keyof typeof SINCE_WINDOWS]).optional(),
     sort: z
@@ -128,6 +130,7 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'priceMax',
     'safePay',
     'business',
+    'store',
     'photos',
     'since',
     'sort',
@@ -148,6 +151,7 @@ interface SearchParamsBase {
   readonly priceMax?: number;
   readonly safePay?: boolean;
   readonly business?: boolean;
+  readonly store?: boolean;
   readonly photos?: boolean;
   readonly since?: keyof typeof SINCE_WINDOWS;
   readonly sort?: SearchSort;

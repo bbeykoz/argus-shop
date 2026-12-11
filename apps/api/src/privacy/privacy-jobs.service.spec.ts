@@ -146,6 +146,8 @@ function setup(
       recoveryCode: { deleteMany: vi.fn() },
       bankAccount: { deleteMany: vi.fn() },
       businessProfile: { deleteMany: vi.fn() },
+      store: { deleteMany: vi.fn() },
+      storeSubscription: { deleteMany: vi.fn() },
       identityVerification: { deleteMany: vi.fn() },
       profile: {
         deleteMany: vi.fn(),

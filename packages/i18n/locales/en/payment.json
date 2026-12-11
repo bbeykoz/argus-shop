@@ -57,7 +57,8 @@
       "net": "Net",
       "vat": "VAT",
       "gross": "Total",
-      "purchase": "Promotion"
+      "purchase": "Promotion",
+      "subscription": "Subscription purchase"
     },
     "totals": {
       "net": "Net total",
@@ -67,10 +68,12 @@
     "notes": {
       "service": "Intermediation service commission for sales completed on the Argus marketplace during the period.",
       "vatIncluded": "Commission rates include VAT; amounts were deducted from the seller's wallet.",
-      "promotion": "Promotion and showcase: featuring the listing for the stated period. Prices include VAT and were paid at purchase."
+      "promotion": "Promotion and showcase: featuring the listing for the stated period. Prices include VAT and were paid at purchase.",
+      "subscription": "Store subscription fees are non-refundable."
     },
     "page": "Page {page} of {pages}",
     "promotionLine": "{items} – {title}",
-    "promotionItem": "{product} ({days, plural, one {# day} other {# days}})"
+    "promotionItem": "{product} ({days, plural, one {# day} other {# days}})",
+    "subscriptionLine": "Store subscription: {plan} ({months, plural, one {# month} other {# months}})"
   }
 }

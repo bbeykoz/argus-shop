@@ -253,6 +253,9 @@ describe('readSearchResponse', () => {
       urgentUntil: null,
       boldUntil: null,
       frameUntil: null,
+      storeSlug: null,
+      storeName: null,
+      storeUntil: null,
     },
     sort: ['2026-12-01', id],
   });

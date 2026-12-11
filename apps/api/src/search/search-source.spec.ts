@@ -84,6 +84,30 @@ describe('arama kaynağı', () => {
     });
   });
 
+  it('mağaza: yalnızca etkin abonelikte, en geç bitişle', async () => {
+    const { db, loader, user, listing } = await setup();
+    const sellerId = await user('ACTIVE', 'BUSINESS');
+    const id = await listing({ sellerId, categoryId: CARS });
+    expect((await loader.load('TR', [id])).get(id)!.store).toBeNull();
+    await db.store.create({ data: { userId: sellerId, slug: 'oto-yildiz', name: 'Oto Yıldız' } });
+    const day = 86_400_000;
+    const subscription = (plan: string, endsAt: Date, cancelledAt: Date | null = null) =>
+      db.storeSubscription.create({
+        data: { userId: sellerId, plan, startsAt: new Date(), endsAt, renewMonths: 1, cancelledAt },
+      });
+    await subscription('gallery', new Date(Date.now() - day));
+    expect((await loader.load('TR', [id])).get(id)!.store).toBeNull();
+    const later = new Date(Date.now() + 30 * day);
+    await subscription('epinDealer', new Date(Date.now() + 10 * day));
+    await subscription('realEstateOffice', later);
+    await subscription('other', new Date(Date.now() + 60 * day), new Date());
+    expect((await loader.load('TR', [id])).get(id)!.store).toEqual({
+      slug: 'oto-yildiz',
+      name: 'Oto Yıldız',
+      until: later,
+    });
+  });
+
   it('herkese açık olmayan ilan null: yayında değil, satıcı askıda, kategori kapalı', async () => {
     const { db, loader, user, listing } = await setup();
     const active = await user();

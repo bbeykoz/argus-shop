@@ -36,7 +36,7 @@ raporunu Excel olarak indirebiliyor.
 | 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam    |
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
-| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Bekliyor |
+| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Sürüyor  |
 | 8g   | Reklam alanları                                                                                                                                | Bekliyor |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
 | 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
@@ -44,6 +44,60 @@ raporunu Excel olarak indirebiliyor.
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8f — kararlar ve bölümleme (ADR-0057)
+
+Proje sahibinin kararları (12.12.2026):
+
+- Kota yalnızca vasıta ve emlakta; planı olmayan satıcı her birinde en çok 3 aktif ilan. Diğer kategoriler sınırsız.
+- Peşin dönem (1/3/12 ay), kart veya cüzdan; satıcı isterse cüzdandan otomatik yenileme.
+- Faydalar: mağaza sayfası ve rozet, yüksek kota, aylık doping kredisi, çalışan hesapları.
+- Çalışan: ilan ve mesaj; sipariş, para ve abonelik yalnızca sahipte.
+- Kota aşımında fazladaki ilanlar süresi dolana kadar kalır; sınırın altına inene kadar yeni yayın ve yenileme yok.
+- E-pin bayisi API'si ayrı adıma bırakıldı.
+
+| Alt adım | Kapsam                                                                                        | Durum    |
+| -------- | --------------------------------------------------------------------------------------------- | -------- |
+| 8f-1     | Vitrin, abonelik alımı (kart + cüzdan), otomatik yenileme işi, kota, arama, fatura, yönetim   | Tamam    |
+| 8f-2     | Aylık dahil doping kredisi, çalışan hesapları                                                 | Bekliyor |
+| 8f-3     | Web: Mağazam, mağaza sayfası, kartta mağaza adı, "sadece mağazalar" süzgeci, kota hatası; E2E | Bekliyor |
+
+### 8f-1 — yapılanlar
+
+- Yapılandırma: market başına `stores` (ücretsiz kota, planlar ve dönem fiyatları, hatırlatma 7 gün, yenileme 1 gün önce). Planlar `gallery`, `realEstateOffice`, `epinDealer`; fiyatlar yer tutucu. Yeni sayfa yolları `accountStore` ve `store`.
+- Veri modeli (`20270106090000_faz8f_stores`): `Store`, `StoreSubscription`, `StorePurchase`, `SUBSCRIPTION_REVENUE`, `InvoiceLineKind.SUBSCRIPTION`; vitrin ve abonelik değişiminde satıcıyı arama outbox'ına yazan tetikleyici.
+- API (`stores` modülü):
+  - `GET/PUT /v1/me/store`, logo ve kapak yükleme; `POST /v1/me/store/subscriptions` (`Idempotency-Key`), `PATCH /v1/me/store/subscriptions/:plan` (otomatik yenileme). Yazma uçları KYC 3 ve kısıtlı hesapta kapalı.
+  - `GET /v1/stores/:slug`: yalnızca etkin abonelikte.
+  - Kart: `chargeDirect` ve bildirimle tamamlama (webhook önce doping, sonra abonelik alımına bakar). Cüzdan: ortak `reserveWalletBalance` (doping de buna taşındı).
+  - Saatlik iş: otomatik yenileme, bitiş hatırlatması, bitiş bildirimi (`storeExpiring`, `storeRenewed`, `storeRenewalFailed`, `storeExpired`; uygulama içi ve e-posta, üç dilde).
+  - Finans (`FINANCE`): abonelik listesi, satışlar, gerekçeli uzatma ve iptal (denetim kaydı).
+- Kota: yayına gönderme, yeniden etkinleştirme ve yenilemede; satıcı satırı kilitli, yayında, incelemede ve siparişteki ilanlar sayılır. Hata `listing.errors.quotaExceeded`.
+- Arama: eşleme sürümü 3 (`storeSlug`, `storeName`, `storeUntil`), `store=true` süzgeci, kartta `store`.
+- Fatura: abonelik satırı ("Mağaza aboneliği: Galeri (3 ay)"), "Abonelik alımı" referansı ve iade notu. Finans panosunda abonelik geliri serisi; mutabakatta kartla ödenen abonelikler.
+- Gizlilik: anonimleştirmede vitrin, görseller ve abonelik durumu silinir; alımlar kalır.
+- Yönetim paneli: Mağaza abonelikleri sayfası (etkin, biten, satışlar; uzatma ve iptal formları).
+
+### 8f-1 — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil.
+- Birim testleri: API 1029/1029, dal kapsamı %81,81 (yeni: plan ve süre hesabı, kota, vitrin, kart ve cüzdan alımı, webhook, yenileme işi, finans eylemleri, uçlar, arama kaynağı, fatura satırı ve PDF, bildirim metinleri). Yönetim paneli 61/61.
+- API entegrasyon testleri 157/157. Yeni `stores.int-spec`:
+  - Bireysel satıcı vitrin açamaz; vitrinsiz abonelik 409.
+  - Ücretsiz kotada dördüncü ilan etkinleştirilemez; abonelikten sonra etkinleşir.
+  - Tetikleyici satıcının ilanlarını yeniden dizinletir; `store=true` süzgeci ve kartta mağaza adı.
+  - Mağaza sayfası; kartla ikinci plan (geliştirme ödeme sayfası `purpose: 'store'`); defter dengesi.
+  - Otomatik yenileme ve bildirim; aylık faturada iki abonelik satırı.
+  - Finans listesi, satışlar, uzatma ve iptal; moderatör 403. İptalden sonra sayfa 404 ve kota 3'e döner.
+- `docker compose up --build` sağlıklı; dizin sürüm 3 ile iki markette sorunsuz kuruldu.
+- E2E 34/34 (kota mevcut akışları bozmadı).
+
+### 8f-1 — teknik borç ve açık sorular
+
+- Web ekranları 8f-3'te. O zamana kadar geliştirme ödeme sayfası abonelik ödemesinden sonra doğru sayfaya dönmüyor (API `purpose: 'store'` veriyor).
+- Mağaza adı ve tanıtımı otomatik moderasyondan geçmiyor; adres değişince eski adres yönlendirilmiyor.
+- Ödenmeyen `PENDING` kart alımları için zaman aşımı işi yok (doping ile ortak).
+- Fiyatlar yer tutucu; iade edilmezlik hukukçuyla netleşmeli.
 
 ### 8e — yapılanlar (ADR-0056)
 

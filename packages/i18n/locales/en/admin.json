@@ -26,7 +26,8 @@
     "reconciliation": "Reconciliation",
     "financeReports": "Reports",
     "invoices": "Invoices",
-    "promotions": "Promotion sales"
+    "promotions": "Promotion sales",
+    "stores": "Store subscriptions"
   },
   "market": {
     "selector": "Select market"
@@ -985,7 +986,8 @@
       "commission": "Commission revenue",
       "refunds": "Refunds",
       "cod": "Cash on delivery",
-      "promotions": "Promotion revenue"
+      "promotions": "Promotion revenue",
+      "subscriptions": "Subscription revenue"
     },
     "refundRate": {
       "title": "Refund rate (amount)",
@@ -1302,5 +1304,59 @@
       "createdAt": "Created: {date}"
     },
     "invalid": "Period must be a month (e.g. 2027-01)."
+  },
+  "stores": {
+    "title": "Store subscriptions",
+    "body": "Business sellers' store plans. Fees include VAT, are added to the monthly invoice and are non-refundable. Extensions and cancellations are written to the audit log with a reason.",
+    "view": {
+      "active": "Active",
+      "ended": "Ended",
+      "sales": "Sales"
+    },
+    "filter": {
+      "view": "View",
+      "status": "Status",
+      "period": "Period",
+      "apply": "Apply"
+    },
+    "status": {
+      "PENDING": "Awaiting payment",
+      "PAID": "Paid",
+      "FAILED": "Not paid"
+    },
+    "method": {
+      "CARD": "Card",
+      "WALLET": "Wallet"
+    },
+    "summary": "{count, plural, one {# purchase} other {# purchases}} · total {sum}",
+    "count": "{count, plural, one {# subscription} other {# subscriptions}}",
+    "list": {
+      "empty": "No records in this view.",
+      "seller": "Seller: {id}",
+      "plan": "{plan} · {months, plural, one {# month} other {# months}}",
+      "paidAt": "Paid: {date}",
+      "createdAt": "Created: {date}",
+      "renewal": "Automatic renewal",
+      "active": "Active",
+      "ended": "Ended",
+      "autoRenew": "Automatic renewal on",
+      "renewalFailed": "Renewal failed",
+      "store": "{name} (/{slug})",
+      "noStore": "No store page",
+      "period": "{start} – {end}",
+      "cancelledAt": "Cancelled: {date}"
+    },
+    "extend": {
+      "days": "Days",
+      "note": "Reason for extension",
+      "submit": "Extend",
+      "done": "Subscription extended."
+    },
+    "cancel": {
+      "note": "Reason for cancellation",
+      "submit": "Cancel subscription",
+      "done": "Subscription cancelled."
+    },
+    "invalid": "Check the details: 1–365 days, reason 10–500 characters."
   }
 }

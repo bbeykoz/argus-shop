@@ -296,6 +296,45 @@ export const MARKETS_CONFIG = {
       showcaseSize: 8,
       rotationMinutes: 10,
     },
+    // Kurumsal mağaza abonelikleri (Faz 8f). Fiyatlar KDV dahil yer tutucudur.
+    stores: {
+      // Planı olmayan satıcıya vasıta ve emlakta aktif ilan sınırı; diğer kategoriler sınırsız.
+      freeQuotas: { vehicles: 3, realEstate: 3 },
+      plans: [
+        {
+          code: 'gallery',
+          categories: ['vehicles'],
+          quotas: { vehicles: 100 },
+          periods: [
+            { months: 1, priceMinor: 1_499_00 },
+            { months: 3, priceMinor: 3_999_00 },
+            { months: 12, priceMinor: 14_999_00 },
+          ],
+        },
+        {
+          code: 'realEstateOffice',
+          categories: ['realEstate'],
+          quotas: { realEstate: 200 },
+          periods: [
+            { months: 1, priceMinor: 1_299_00 },
+            { months: 3, priceMinor: 3_499_00 },
+            { months: 12, priceMinor: 12_999_00 },
+          ],
+        },
+        {
+          code: 'epinDealer',
+          categories: ['digital'],
+          quotas: {},
+          periods: [
+            { months: 1, priceMinor: 999_00 },
+            { months: 3, priceMinor: 2_699_00 },
+            { months: 12, priceMinor: 9_999_00 },
+          ],
+        },
+      ],
+      reminderDays: 7,
+      renewLeadDays: 1,
+    },
   },
   BG: {
     code: 'BG',
@@ -590,6 +629,45 @@ export const MARKETS_CONFIG = {
       topBandSize: 4,
       showcaseSize: 8,
       rotationMinutes: 10,
+    },
+    // Kurumsal mağaza abonelikleri (Faz 8f). Fiyatlar KDV dahil yer tutucudur.
+    stores: {
+      // Planı olmayan satıcıya vasıta ve emlakta aktif ilan sınırı; diğer kategoriler sınırsız.
+      freeQuotas: { vehicles: 3, realEstate: 3 },
+      plans: [
+        {
+          code: 'gallery',
+          categories: ['vehicles'],
+          quotas: { vehicles: 100 },
+          periods: [
+            { months: 1, priceMinor: 59_00 },
+            { months: 3, priceMinor: 159_00 },
+            { months: 12, priceMinor: 599_00 },
+          ],
+        },
+        {
+          code: 'realEstateOffice',
+          categories: ['realEstate'],
+          quotas: { realEstate: 200 },
+          periods: [
+            { months: 1, priceMinor: 49_00 },
+            { months: 3, priceMinor: 129_00 },
+            { months: 12, priceMinor: 499_00 },
+          ],
+        },
+        {
+          code: 'epinDealer',
+          categories: ['digital'],
+          quotas: {},
+          periods: [
+            { months: 1, priceMinor: 39_00 },
+            { months: 3, priceMinor: 99_00 },
+            { months: 12, priceMinor: 399_00 },
+          ],
+        },
+      ],
+      reminderDays: 7,
+      renewLeadDays: 1,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;
