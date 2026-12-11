@@ -16,7 +16,10 @@
     "fees": "Komisyonlar",
     "penaltyAppeals": "Yaptırım itirazları",
     "dsaNotices": "DSA bildirimleri",
-    "phishing": "Sahte alan adları"
+    "phishing": "Sahte alan adları",
+    "users": "Kullanıcılar",
+    "businessReviews": "Kurumsal başvurular",
+    "auditLog": "Denetim kaydı"
   },
   "market": {
     "selector": "Market seç"
@@ -25,7 +28,10 @@
     "MODERATOR": "Moderatör",
     "CATALOG_ADMIN": "Katalog yöneticisi",
     "ADMIN": "Yönetici",
-    "SUPPORT": "Destek görevlisi"
+    "SUPPORT": "Destek görevlisi",
+    "ARBITER": "Hakem",
+    "RISK": "Risk görevlisi",
+    "FINANCE": "Finans"
   },
   "login": {
     "title": "Personel girişi",
@@ -798,5 +804,149 @@
       "takedownNote": "Not (başvurulan yer, tarih, yanıt)",
       "saveTakedown": "Kaydet"
     }
+  },
+  "users": {
+    "title": "Kullanıcılar",
+    "body": "Kullanıcıyı herkese açık kimliği, tam e-posta adresi, tam telefon numarası veya görünen adıyla bulun.",
+    "search": "Ara",
+    "statusLabel": "Hesap durumu",
+    "any": "Tümü",
+    "status": {
+      "ACTIVE": "Etkin",
+      "RESTRICTED": "Kısıtlı",
+      "SUSPENDED": "Askıda",
+      "PENDING_DELETION": "Silme bekliyor",
+      "DELETED": "Silindi",
+      "BANNED": "Kalıcı kapatıldı"
+    },
+    "staffOnly": "Yalnızca personel",
+    "submit": "Ara",
+    "hint": "E-posta ve telefon tam yazılmalıdır (kayıtlar özetle eşleşir). Ad araması en az 3 karakterle yapılır.",
+    "empty": "Sonuç yok.",
+    "unnamed": "Adsız kullanıcı",
+    "business": "Kurumsal",
+    "kyc": "KYC {level}",
+    "joined": "Üyelik: {at}",
+    "pages": "Sayfalar",
+    "previous": "Önceki sayfa",
+    "next": "Sonraki sayfa",
+    "until": "Bitiş: {at}",
+    "auditNotice": "Bu sayfayı açmanız denetim kaydına yazıldı. İletişim bilgileri maskelidir.",
+    "account": "Hesap",
+    "fields": {
+      "publicId": "Kimlik",
+      "email": "E-posta",
+      "phone": "Telefon",
+      "kycLevel": "Doğrulama seviyesi",
+      "identity": "Kimlik doğrulandı",
+      "twoFactor": "İki adımlı doğrulama",
+      "language": "Dil",
+      "createdAt": "Üyelik tarihi",
+      "deletion": "Silinecek"
+    },
+    "yes": "Evet",
+    "no": "Hayır",
+    "contact": "{value} ({verified, select, true {doğrulandı} other {doğrulanmadı}})",
+    "none": "Yok",
+    "activity": "Etkinlik",
+    "counts": {
+      "listings": "İlanlar",
+      "activeListings": "Yayındaki ilanlar",
+      "ordersAsBuyer": "Alıcı olarak siparişler",
+      "ordersAsSeller": "Satıcı olarak siparişler",
+      "openDisputes": "Açık uyuşmazlıklar",
+      "penalties": "Yaptırımlar",
+      "activePenalties": "Yürürlükteki yaptırımlar"
+    },
+    "links": {
+      "penalties": "Yaptırım geçmişi",
+      "audit": "Denetim kayıtları",
+      "business": "Kurumsal başvuruyu incele"
+    },
+    "businessTitle": "Kurumsal başvuru",
+    "roles": {
+      "title": "Personel rolleri",
+      "roles": "Roller",
+      "markets": "Yönetebileceği marketler",
+      "hint": "Rol yalnızca iki adımlı doğrulaması açık, etkin bir hesaba verilir. Yalnızca sizin yönettiğiniz marketler değiştirilir. Tüm roller kaldırılınca market yetkileri de kalkar.",
+      "submit": "Rolleri kaydet",
+      "saved": "Roller kaydedildi."
+    }
+  },
+  "businessReviews": {
+    "title": "Kurumsal başvurular",
+    "body": "Kurumsal belgeleri başvuru bilgileriyle karşılaştırın. Onay hesabı kurumsal mağaza yapar (doğrulama seviyesi 3).",
+    "views": {
+      "label": "Başvuru durumu",
+      "PENDING": "Bekleyenler",
+      "APPROVED": "Onaylananlar",
+      "REJECTED": "Reddedilenler"
+    },
+    "empty": {
+      "PENDING": "İnceleme bekleyen başvuru yok.",
+      "APPROVED": "Onaylanan başvuru yok.",
+      "REJECTED": "Reddedilen başvuru yok."
+    },
+    "status": {
+      "DRAFT": "Taslak",
+      "PENDING": "İncelemede",
+      "APPROVED": "Onaylandı",
+      "REJECTED": "Reddedildi"
+    },
+    "documents": "{count, plural, one {# belge} other {# belge}}",
+    "reviewedAt": "Karar: {at}",
+    "submittedAt": "Gönderim: {at}",
+    "auditNotice": "Bu sayfayı açmanız denetim kaydına yazıldı. Vergi numarası ve belgeler yalnızca inceleme içindir.",
+    "company": "Şirket bilgileri",
+    "fields": {
+      "taxIdType": "Numara türü",
+      "taxId": "Vergi / sicil numarası",
+      "legalName": "Unvan",
+      "taxOffice": "Vergi dairesi",
+      "vatNumber": "KDV numarası",
+      "address": "Adres",
+      "invoiceEmail": "Fatura e-postası"
+    },
+    "owner": "Başvuran",
+    "verifiedName": "Doğrulanmış kimlik adı",
+    "openUser": "Kullanıcı ayrıntısını aç",
+    "documentsTitle": "Belgeler",
+    "documentsHint": "Bağlantılar 10 dakika geçerlidir; süre dolarsa sayfayı yenileyin.",
+    "document": "Belge {number} ({type})",
+    "decision": "Karar",
+    "approve": "Onayla",
+    "approveHint": "Belgeler bilgilerle uyuşuyorsa onaylayın. Kullanıcıya bildirim gider.",
+    "note": "Gerekçe: {note}",
+    "invalid": "Ret gerekçesini kontrol edin.",
+    "done": {
+      "approved": "Başvuru onaylandı.",
+      "rejected": "Başvuru reddedildi; gerekçe kullanıcıya gösterilecek."
+    },
+    "reject": {
+      "note": "Ret gerekçesi",
+      "hint": "Kullanıcıya gösterilir: neyin eksik veya hatalı olduğunu açıkça yazın (10–500 karakter).",
+      "submit": "Reddet"
+    }
+  },
+  "auditLog": {
+    "title": "Denetim kaydı",
+    "body": "Kullanıcıların ve personelin önemli işlemleri. Kayıtlar değiştirilemez.",
+    "action": "Eylem",
+    "anyAction": "Tüm eylemler",
+    "groups": "Alanlar",
+    "group": "{group} (tümü)",
+    "actions": "Eylemler",
+    "actor": "İşlemi yapan (kimlik)",
+    "target": "Hedef (kimlik)",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "submit": "Süz",
+    "hint": "Kimlik alanlarına kullanıcı kimliği yazın (ör. tr_… veya UUID). Günler UTC'dir; bitiş günü dahildir.",
+    "empty": "Kayıt yok.",
+    "by": "Yapan: {actor}",
+    "system": "sistem",
+    "targetValue": "Hedef: {id}",
+    "metadata": "Ayrıntılar",
+    "userAgent": "Tarayıcı: {agent}"
   }
 }

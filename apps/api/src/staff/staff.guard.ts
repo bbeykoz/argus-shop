@@ -11,14 +11,24 @@ import type { RequestWithAuth } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 
-export type StaffRole = 'MODERATOR' | 'CATALOG_ADMIN' | 'ADMIN' | 'SUPPORT' | 'ARBITER' | 'RISK';
+export const STAFF_ROLES = [
+  'MODERATOR',
+  'CATALOG_ADMIN',
+  'ADMIN',
+  'SUPPORT',
+  'ARBITER',
+  'RISK',
+  'FINANCE',
+] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
 export const STAFF_ROLE = 'argus:staffRole';
 
 /**
- * Personel ucu. ADMIN her rolün yetkisine sahiptir. Yol parametresi `:market` varsa personel o
- * marketi yönetebilmelidir (ADR-0010).
+ * Personel ucu: sayılan rollerden biri yeter. ADMIN her rolün yetkisine sahiptir. Yol parametresi
+ * `:market` varsa personel o marketi yönetebilmelidir (ADR-0010).
  */
-export const RequireStaff = (role: StaffRole) => SetMetadata(STAFF_ROLE, role);
+export const RequireStaff = (...roles: [StaffRole, ...StaffRole[]]) =>
+  SetMetadata(STAFF_ROLE, roles);
 
 interface StaffRequest extends RequestWithAuth {
   params?: Record<string, string>;
@@ -38,11 +48,11 @@ export class StaffGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const role = this.reflector.getAllAndOverride<StaffRole | undefined>(STAFF_ROLE, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (!role) return true;
+    const required = this.reflector.getAllAndOverride<readonly StaffRole[] | undefined>(
+      STAFF_ROLE,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!required?.length) return true;
     const request = context.switchToHttp().getRequest<StaffRequest>();
     const auth = request.authUser;
     if (!auth) return false;
@@ -57,7 +67,7 @@ export class StaffGuard implements CanActivate {
       db.session.findUnique({ where: { id: auth.sessionId }, select: { secondFactorAt: true } }),
     ]);
     const roles = user?.status === 'ACTIVE' ? user.staffRoles : [];
-    if (!roles.includes('ADMIN') && !roles.includes(role)) {
+    if (!roles.includes('ADMIN') && !required.some((role) => roles.includes(role))) {
       throw new AppException('staff.errors.forbidden', HttpStatus.FORBIDDEN);
     }
     if (!session?.secondFactorAt) {

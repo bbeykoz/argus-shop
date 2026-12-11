@@ -46,6 +46,7 @@ export type EmailTemplate =
   | 'withdrawalRejected'
   | 'penaltyApplied'
   | 'appealDecided'
+  | 'businessReviewed'
   | 'dsaNoticeConfirm'
   | 'dsaNoticeReceived'
   | 'dsaNoticeDecided';
@@ -109,6 +110,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   withdrawalRejected: { warning: false, ignore: false, note: true },
   penaltyApplied: { warning: false, ignore: false, note: true },
   appealDecided: { warning: false, ignore: false },
+  businessReviewed: { warning: false, ignore: false },
   // DSA bildirimi (Faz 7e): bildiren hesap sahibi olmayabilir; kapanış ve not yok.
   dsaNoticeConfirm: { warning: false, ignore: true, noAccount: true },
   dsaNoticeReceived: { warning: false, ignore: false, noAccount: true },

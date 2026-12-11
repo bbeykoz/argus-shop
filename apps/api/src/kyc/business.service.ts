@@ -41,7 +41,7 @@ const EDITABLE = new Set<BusinessProfile['status']>(['DRAFT', 'REJECTED']);
 /**
  * Kurumsal mağaza bilgileri ve belgeleri (KYC seviye 3). Vergi levhası / ticaret sicili gibi
  * belgeler istemciden doğrudan depolamaya yüklenir; gönderimden sonra inceleme beklenir
- * (yönetim ekranı Faz 8). `BUSINESS_REVIEW_MODE=auto` yalnızca yerel geliştirme içindir.
+ * (yönetim ekranı: Faz 8a, ADR-0052). `BUSINESS_REVIEW_MODE=auto` yalnızca yerel geliştirme içindir.
  */
 @Injectable()
 export class BusinessService {
@@ -165,6 +165,7 @@ export class BusinessService {
           submittedAt: now,
           reviewedAt: autoApprove ? now : null,
           reviewNote: null,
+          reviewedById: null,
         },
       });
       await recalculateKycLevel(tx, user.id);

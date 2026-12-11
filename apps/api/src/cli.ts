@@ -21,7 +21,7 @@ import { PlacesService } from './places/places.service.js';
 import { SavedSearchDigestService } from './saved-searches/saved-search-digest.service.js';
 import { SearchIndexer } from './search/search-indexer.service.js';
 import { SearchModule } from './search/search.module.js';
-import type { StaffRole } from './staff/staff.guard.js';
+import { STAFF_ROLES, type StaffRole } from './staff/staff.guard.js';
 
 /**
  * Yönetim komutları (HTTP yok). Örnekler:
@@ -58,15 +58,6 @@ class CliModule {
   }
 }
 /* v8 ignore stop */
-
-const ROLES: readonly StaffRole[] = [
-  'MODERATOR',
-  'CATALOG_ADMIN',
-  'ADMIN',
-  'SUPPORT',
-  'ARBITER',
-  'RISK',
-];
 
 export function parseArgs(argv: readonly string[]): Record<string, string> {
   const args: Record<string, string> = {};
@@ -150,7 +141,7 @@ export async function runCommand(
   if (command === 'grant-role' || command === 'revoke-roles') {
     const email = normalizeEmail(args.email ?? '');
     const role = args.role as StaffRole;
-    if (command === 'grant-role' && !ROLES.includes(role)) {
+    if (command === 'grant-role' && !STAFF_ROLES.includes(role)) {
       throw new Error(`Geçersiz rol: ${args.role ?? ''}`);
     }
     const granted = command === 'grant-role' ? markets(args.markets) : [];

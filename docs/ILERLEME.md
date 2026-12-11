@@ -13,6 +13,80 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 8 — Yönetim paneli, gelir modelleri ve raporlama — devam ediyor
+
+Proje sahibinin kararları (11.12.2026):
+
+- Roller: yeni `FINANCE` rolü eklenir. `ADMIN` süper admindir: rol verir ve ayarları yönetir.
+  Ayrı bir `SUPER_ADMIN` rolü yoktur.
+- Doping, vitrin ve abonelik ödemesi: kart (mevcut ödeme sağlayıcı adapter'ı üzerinden, escrow
+  değil doğrudan tahsilat) veya satıcının cüzdandaki kazanç bakiyesi.
+- Canlı destek: platformun kendi talep (ticket) sistemi ve dış canlı destek aracı için adapter
+  (Crisp, Intercom vb.), geliştirmede stub.
+- Ek kapsam: puan ve yorumlar; komisyon faturası PDF'i ve e-fatura adapter'ı; market
+  ayarlarının panelden düzenlenmesi; araç ve emlak kaporası.
+
+Kabul kriterleri: moderatör ilan onaylayıp reddedebiliyor; finans kullanıcısı dönemsel komisyon
+raporunu Excel olarak indirebiliyor.
+
+| Adım | Kapsam                                                                                                                                         | Durum    |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 8a   | Personel ve kullanıcı yönetimi: `FINANCE` rolü, rol verme ekranı, kullanıcı arama/detay, kurumsal KYC belge onayı, denetim kaydı görüntüleyici | Tamam    |
+| 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Bekliyor |
+| 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Bekliyor |
+| 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Bekliyor |
+| 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Bekliyor |
+| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Bekliyor |
+| 8g   | Reklam alanları                                                                                                                                | Bekliyor |
+| 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
+| 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
+| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
+| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
+| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
+| 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8a — yapılanlar (ADR-0052)
+
+- Veri modeli (`20270101090000_faz8a_staff_admin`):
+  - `StaffRole` listesine `FINANCE` eklendi.
+  - `BusinessProfile.reviewedById` alanı ve `(status, submittedAt)` indeksi eklendi.
+  - `AuditLog(targetId, createdAt)` indeksi eklendi.
+- API (`staff-admin` modülü):
+  - `RequireStaff` birden çok rol alır; sayılan rollerden biri yeter.
+  - Kullanıcı arama ve ayrıntı (`GET /v1/admin/:market/users[/:id]`): kimlik, tam e-posta, tam telefon veya görünen adla arama. E-posta ve telefon maskeli. Ayrıntı denetlenir. Katalog yöneticisi hariç tüm personel rollerine açık.
+  - Personel rolleri (`PUT users/:id/roles`, ADMIN): kendi rolü değiştirilemez; rol yalnızca etkin, 2FA'lı hesaba verilir; yalnızca yöneticinin yönettiği marketler değişir; denetim kaydında öncekiyle birlikte yazılır.
+  - Kurumsal belge incelemesi (`business-reviews`, RISK): kuyruk, ayrıntı (vergi numarası açık, belgeler imzalı bağlantıyla), onay (KYC seviyesi yeniden hesaplanır) ve gerekçeli ret. Yalnızca bekleyen başvuruya karar verilir; görevli kendi başvurusuna karar veremez.
+  - Kullanıcıya `businessReviewed` bildirimi gider (uygulama içi ve e-posta, üç dilde).
+  - Denetim kaydı görüntüleyici (`audit-log`, ADMIN): eylem veya alan, işlemi yapan, hedef, gün aralığı; sayfalı.
+  - Komut satırı aracı rol listesini API'den (`STAFF_ROLES`) okur.
+- Yönetim paneli:
+  - Yeni sayfalar: Kullanıcılar (arama ve ayrıntı), Kurumsal başvurular (kuyruk ve ayrıntı), Denetim kaydı.
+  - Rol verme formu kullanıcı ayrıntısında, yalnızca ADMIN'e görünür.
+  - Menü öğeleri rol listesi alabilir. Rol adları üç dilde tamamlandı (`ARBITER`, `RISK`, `FINANCE` eksikti).
+- `compose.yaml` ve `.env.example`: `BUSINESS_REVIEW_MODE=manual` (inceleme artık panelde). CI duman testi kurumsal gönderimden sonra `PENDING` bekler.
+- E2E yardımcıları: `adminLogin` (`adminSession`'dan ayrıldı) ve `randomVkn`.
+
+### 8a — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: altyapı açıkken 38/38 görev yeşil.
+- Birim testleri:
+  - API 909/909, dal kapsamı %81,06. Yeni testler: maskeleme, kullanıcı servisi, kurumsal inceleme, denetim kaydı, uçlar, çok rollü personel koruması.
+  - Yönetim paneli 48/48. Yeni testler: `lib/users.test.ts`, menü ve çok rollü yetki.
+  - Web 109/109.
+- API entegrasyon testleri 146/146. Yeni `staff-admin.int-spec`: arama türleri ve maskeli ayrıntı, rol kuralları ve denetim kaydı, ret, yeniden gönderim ve onayla seviye 3.
+- `docker compose up --build` sağlıklı.
+- E2E (yeniden deneme kapalı) 30/30. Yeni `staff-admin.spec`:
+  - Yönetici kullanıcıyı e-postayla bulur. 2FA kapalıyken rol verilemez; açıldıktan sonra `FINANCE` verilir. Finans görevlisi panele girer, yalnızca kendi menüsünü görür, denetim kaydına erişemez. Yönetici değişikliği denetim kaydında görür.
+  - Kurumsal başvuru: risk görevlisi gerekçeyle reddeder, kullanıcı gerekçeyi Doğrulama sayfasında görür. Yeniden gönderim onaylanır; hesap seviye 3 ve kurumsal olur.
+  - İlk tam çalıştırmada `digital.spec` aracılı devir testi bir kez düştü. Tek başına ve ikinci tam çalıştırmada geçti. Bu adımla ilgisi görülmedi; kararsız test olarak izleniyor.
+
+### 8a — teknik borç ve açık sorular
+
+- Kısmi e-posta veya telefonla arama yok (şifreli alan, bilinçli tercih).
+- Görünen ad araması `ILIKE` ile tam tarama yapar. Kullanıcı sayısı büyüyünce trigram indeksi gerekir.
+- Belge bağlantıları 10 dakika geçerli; görevli sayfayı yenileyerek yenisini alır.
+- `digital.spec` aracılı devir E2E testi kararsız; nedeni araştırılmalı.
+
 ## Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme — tamamlandı (11.12.2026)
 
 Proje sahibinin kararları (10.12.2026):

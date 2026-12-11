@@ -248,8 +248,9 @@ jobs:
             "$(echo "$ticket" | jq -r '.uploadUrl')"
           key=$(echo "$ticket" | jq -r '.key')
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/business/submit \
-            -d "{\"documentKeys\":[\"$key\"]}" | grep -q '"status":"APPROVED"'
-          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me/kyc | grep -q '"level":3'
+            -d "{\"documentKeys\":[\"$key\"]}" | grep -q '"status":"PENDING"'
+          # Kurumsal belge panelde elle incelenir (ADR-0052); onay → seviye 3 akışını E2E sınar.
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me/kyc | grep -q '"business":"PENDING"'
 
       - name: Profil, veri indirme (BullMQ + RustFS) ve hesap silme
         run: |
@@ -257,7 +258,7 @@ jobs:
           curl -fsS -X PATCH "${auth[@]}" http://localhost:4000/v1/me/profile \
             -d '{"displayName":"Smoke Satıcı","bio":"Duman testi"}' | grep -q '"bio":"Duman testi"'
           id=$(curl -fsS http://localhost:4000/v1/me -H "Authorization: Bearer $access" | jq -r '.id')
-          curl -fsS "http://localhost:4000/v1/users/$id" | grep -q '"businessStore"'
+          curl -fsS "http://localhost:4000/v1/users/$id" | grep -q '"displayName":"Smoke Satıcı"'
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/data-export
           for i in $(seq 1 30); do
             msg=$(curl -fsS 'http://localhost:8025/api/v1/search?query=subject:%22indirilmeye%22' | jq -r '.messages[0].ID // empty')

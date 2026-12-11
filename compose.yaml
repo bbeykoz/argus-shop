@@ -157,7 +157,7 @@ services:
       SMS_PROVIDER: ${SMS_PROVIDER:-dev}
       PUSH_PROVIDER: ${PUSH_PROVIDER:-dev}
       ALLOW_DEV_PROVIDERS: 'true'
-      BUSINESS_REVIEW_MODE: ${BUSINESS_REVIEW_MODE:-auto}
+      BUSINESS_REVIEW_MODE: ${BUSINESS_REVIEW_MODE:-manual}
       S3_PUBLIC_ENDPOINT: http://s3.localhost:9000
       # İstemci IP'si yalnızca konteyner ağındaki vekilden (web) okunur (ADR-0009).
       TRUST_PROXY: uniquelocal

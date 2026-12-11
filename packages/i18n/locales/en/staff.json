@@ -2,6 +2,10 @@
   "errors": {
     "forbidden": "You are not allowed to do this.",
     "secondFactorRequired": "Sign in with two-step verification to use admin functions.",
-    "marketForbidden": "You are not allowed to manage this market."
+    "marketForbidden": "You are not allowed to manage this market.",
+    "selfRoles": "You cannot change your own staff roles; ask another administrator.",
+    "userNotActive": "Staff roles can only be granted to an active account.",
+    "twoFactorRequired": "The user must turn on two-step verification before getting a staff role.",
+    "marketsRequired": "Choose at least one market for the staff member to manage."
   }
 }
