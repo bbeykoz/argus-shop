@@ -1,0 +1,39 @@
+{
+  "notice": {
+    "text": "Argus never asks you to pay through a link outside the platform. Pay only on Argus's official address, with Safe Pay.",
+    "link": "Our official addresses"
+  },
+  "page": {
+    "title": "Safe shopping",
+    "description": "Argus's official domains, how to protect yourself from fake sites, and reporting a fake site.",
+    "officialTitle": "Our official domains",
+    "officialBody": "Argus runs only on the addresses below and their subdomains. If you see a page that looks like Argus on any other address, do not enter sign-in or payment details.",
+    "market": "{market, select, TR {Türkiye} BG {Bulgaria} other {{market}}}",
+    "rulesTitle": "How to protect yourself",
+    "rules": {
+      "noLink": "Argus never sends payment links by email, SMS or message. You pay only with the Safe Pay button on the listing, offer or order page.",
+      "addressBar": "Before you sign in or pay, check our official domain in the browser's address bar. Watch for look-alike letters (e.g. \"arqus\", \"argus-pay\").",
+      "offPlatform": "If the other party sends you to WhatsApp, Telegram or another site, do not pay there. Payments outside the platform are not protected by Safe Pay.",
+      "codes": "Never share the verification codes you receive. Argus staff never ask for codes or passwords."
+    },
+    "reportTitle": "Report a fake site",
+    "reportBody": "If you saw a site, an email link or a message imitating Argus, send us its address. You do not need to sign in.",
+    "urlLabel": "Address of the fake site",
+    "urlPlaceholder": "e.g. argus-pay.com/login",
+    "noteLabel": "Where did you see it? (optional)",
+    "submit": "Report",
+    "sent": "Thank you. Your report has reached our security team."
+  },
+  "outbound": {
+    "blockedTitle": "This site is blocked",
+    "blockedBody": "{host} is a confirmed fake site imitating Argus. Do not enter sign-in, card or verification code details there.",
+    "safety": "About safe shopping"
+  },
+  "errors": {
+    "notFound": "Record not found.",
+    "invalidUrl": "Enter a valid web address.",
+    "official": "This address is an official Argus domain.",
+    "tooMany": "You have sent too many reports today. Please try again tomorrow.",
+    "notConfirmed": "Takedown tracking is only available for confirmed fake domains."
+  }
+}

@@ -538,6 +538,40 @@ export const penaltiesSchema = z.object({
 });
 export type PenaltiesConfig = z.infer<typeof penaltiesSchema>;
 
+/** Şüpheli alan adının nereden geldiği (Faz 7f, ADR-0049). */
+export const PHISHING_SOURCES = ['PERMUTATION', 'CERT_LOG', 'USER_REPORT', 'STAFF'] as const;
+export type PhishingSource = (typeof PHISHING_SOURCES)[number];
+
+export const PHISHING_STATUSES = ['NEW', 'CONFIRMED', 'DISMISSED'] as const;
+export type PhishingStatus = (typeof PHISHING_STATUSES)[number];
+
+export const TAKEDOWN_STATUSES = ['NONE', 'REQUESTED', 'DONE'] as const;
+export type TakedownStatus = (typeof TAKEDOWN_STATUSES)[number];
+
+const domainLabel = z
+  .string()
+  .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/)
+  .max(63);
+
+/**
+ * Oltalama koruması (Faz 7f, ADR-0049): taklit alan adı taraması ve kullanıcı bildirimi.
+ * Taranan resmî alan adları ortama bağlı olduğu için burada değil, `OFFICIAL_DOMAINS` ortam
+ * değişkenindedir.
+ */
+export const phishingSchema = z.object({
+  /** Taklit alan adı taramasının aralığı (saat). */
+  scanHours: z.number().int().min(1).max(168),
+  /** Bir taramada DNS'e sorulan en fazla aday alan adı (resmî alan adı başına). */
+  maxCandidates: z.number().int().min(10).max(5000),
+  /** Marka adıyla birleştirilen sözcükler ("argus-odeme"); aksansız, küçük harf. */
+  keywords: z.array(domainLabel).min(1),
+  /** Adayların denendiği uzantılar ("com", "com.tr"). */
+  tlds: z.array(z.string().regex(/^[a-z]{2,24}(?:\.[a-z]{2,24})?$/)).min(1),
+  /** Aynı IP'den günde en fazla sahte site bildirimi. */
+  reportsPerIpPerDay: z.number().int().min(1).max(100),
+});
+export type PhishingConfig = z.infer<typeof phishingSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -588,6 +622,7 @@ export const marketConfigSchema = z
     disputes: disputesSchema,
     fraud: fraudSchema,
     penalties: penaltiesSchema,
+    phishing: phishingSchema,
   })
   .refine(
     (c) =>

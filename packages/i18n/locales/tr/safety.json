@@ -1,0 +1,39 @@
+{
+  "notice": {
+    "text": "Argus sizden asla platform dışı bir bağlantıyla ödeme istemez. Ödemeyi yalnızca Argus'un resmî adresinde, Güvenli Öde ile yapın.",
+    "link": "Resmî adreslerimiz"
+  },
+  "page": {
+    "title": "Güvenli alışveriş",
+    "description": "Argus'un resmî alan adları, sahte sitelerden korunma yolları ve sahte site bildirimi.",
+    "officialTitle": "Resmî alan adlarımız",
+    "officialBody": "Argus yalnızca aşağıdaki adreslerde ve bunların alt alan adlarında çalışır. Başka bir adreste Argus görünümlü bir sayfa görürseniz giriş ve ödeme bilgisi girmeyin.",
+    "market": "{market, select, TR {Türkiye} BG {Bulgaristan} other {{market}}}",
+    "rulesTitle": "Kendinizi nasıl korursunuz",
+    "rules": {
+      "noLink": "Argus ödeme için size e-posta, SMS veya mesajla bağlantı göndermez. Ödeme yalnızca ilan, teklif veya sipariş sayfasındaki Güvenli Öde düğmesiyle yapılır.",
+      "addressBar": "Giriş veya ödeme yapmadan önce tarayıcının adres çubuğunda resmî alan adımızı görün. Benzer harflere dikkat edin (ör. \"arqus\", \"argus-odeme\").",
+      "offPlatform": "Karşı taraf sizi WhatsApp, Telegram veya başka bir siteye yönlendirirse ödemeyi orada yapmayın. Platform dışındaki ödemeler Güvenli Öde korumasında değildir.",
+      "codes": "Size gelen doğrulama kodlarını kimseyle paylaşmayın. Argus görevlileri sizden kod veya şifre istemez."
+    },
+    "reportTitle": "Sahte site bildir",
+    "reportBody": "Argus'u taklit eden bir site, e-postadaki bir bağlantı veya mesaj gördüyseniz adresini bize bildirin. Giriş yapmanız gerekmez.",
+    "urlLabel": "Sahte sitenin adresi",
+    "urlPlaceholder": "ör. argus-odeme.com/giris",
+    "noteLabel": "Nerede gördünüz? (isteğe bağlı)",
+    "submit": "Bildir",
+    "sent": "Teşekkürler. Bildiriminiz güvenlik ekibimize ulaştı."
+  },
+  "outbound": {
+    "blockedTitle": "Bu site engellendi",
+    "blockedBody": "{host} Argus'u taklit eden, doğrulanmış bir sahte sitedir. Bu adreste giriş, kart veya doğrulama kodu bilgisi girmeyin.",
+    "safety": "Güvenli alışveriş hakkında"
+  },
+  "errors": {
+    "notFound": "Kayıt bulunamadı.",
+    "invalidUrl": "Geçerli bir web adresi girin.",
+    "official": "Bu adres Argus'un resmî alan adıdır.",
+    "tooMany": "Bugün çok fazla bildirim gönderdiniz. Lütfen yarın tekrar deneyin.",
+    "notConfirmed": "Kaldırma takibi yalnızca doğrulanmış sahte alan adlarında yapılır."
+  }
+}

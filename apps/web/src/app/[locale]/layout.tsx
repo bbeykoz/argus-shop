@@ -27,6 +27,7 @@ const CLIENT_NAMESPACES = [
   'payment',
   'messaging',
   'notifications',
+  'safety',
 ] as const;
 
 export function generateStaticParams() {

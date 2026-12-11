@@ -18,7 +18,8 @@
     "alreadyReported": "You already have an open report for this conversation.",
     "restrictedTemporary": "Your account is restricted, so you can't start new conversations; you can still write in existing ones. The restriction ends in {hours, plural, one {# hour} other {# hours}}.",
     "photoInvalid": "The photo couldn't be read. Send a JPEG, PNG or WebP image.",
-    "reportClosed": "This report has already been resolved."
+    "reportClosed": "This report has already been resolved.",
+    "phishingLink": "This message was not sent: its link leads to a confirmed fake site imitating Argus. Pay only with Safe Pay."
   },
   "warnings": {
     "iban": "This message contains an IBAN. Don't pay in advance by bank transfer.",

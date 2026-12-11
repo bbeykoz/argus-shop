@@ -14,6 +14,7 @@ import { pageContext } from '../../../../server/context';
 import { loadPlaces, loadPublicListing } from '../../../../server/listings';
 import { loadQuote } from '../../../../server/orders';
 import { requireUser } from '../../../../server/require-user';
+import { PhishingNotice } from '../../../../components/phishing-notice';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.orders');
@@ -61,6 +62,7 @@ export default async function BuyPage({
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-8" data-testid="buy-page">
       <h1 className="text-2xl font-bold">{t('checkout.title')}</h1>
+      <PhishingNotice />
       <Card className="flex items-center gap-3">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element

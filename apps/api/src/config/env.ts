@@ -114,6 +114,25 @@ export const envSchema = z
      */
     IP_REPUTATION_PROVIDER: z.enum(['dev']).default('dev'),
     /**
+     * Taklit alan adı DNS sorgusu (Faz 7f). `dns`: sistem çözümleyicisi. `dev`: yalnızca
+     * `DEV_PHISHING_DOMAINS` listesindekiler kayıtlı sayılır (ağa çıkılmaz).
+     */
+    DOMAIN_RESOLVER: z.enum(['dev', 'dns']).default('dev'),
+    /**
+     * Sertifika şeffaflık kaydı araması (Faz 7f). `crtsh`: crt.sh. `dev`: yalnızca
+     * `DEV_PHISHING_DOMAINS` listesinde aranan adı içerenler döner.
+     */
+    CERT_LOG_PROVIDER: z.enum(['dev', 'crtsh']).default('dev'),
+    DEV_PHISHING_DOMAINS: z
+      .string()
+      .default('argus-odeme.com,arqus.com.tr,argus-plashtane.bg')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((d) => d.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    /**
      * İşlem e-postaları (doğrulama, şifre sıfırlama) kalıcı kuyruktan (BullMQ) gider. Kapalıysa
      * doğrudan gönderilir (birim testleri).
      */
@@ -220,6 +239,22 @@ export const envSchema = z
           return z.NEVER;
         }
       }),
+    /**
+     * Markanın resmî alan adları (Faz 7f, ADR-0049): sahte alan adı taramasının kaynağı ve
+     * "Güvenli alışveriş" sayfasındaki liste. Biçim `MARKET_HOSTS` ile aynı (`host=MARKET`).
+     */
+    OFFICIAL_DOMAINS: z
+      .string()
+      .min(1)
+      .default('argus.com.tr=TR,argus.bg=BG')
+      .transform((value, ctx): MarketHostMap => {
+        try {
+          return parseMarketHosts(value);
+        } catch (error) {
+          ctx.addIssue({ code: 'custom', message: (error as Error).message });
+          return z.NEVER;
+        }
+      }),
     DEFAULT_MARKET: marketSchema.default('TR'),
     /**
      * Express `trust proxy`: X-Forwarded-For hangi vekillerden kabul edilir. Sayı (atlama sayısı),
@@ -263,6 +298,8 @@ export const envSchema = z
         ['SMS_PROVIDER', env.SMS_PROVIDER === 'dev'],
         ['PUSH_PROVIDER', env.PUSH_PROVIDER === 'dev'],
         ['IP_REPUTATION_PROVIDER', env.IP_REPUTATION_PROVIDER === 'dev'],
+        ['DOMAIN_RESOLVER', env.DOMAIN_RESOLVER === 'dev'],
+        ['CERT_LOG_PROVIDER', env.CERT_LOG_PROVIDER === 'dev'],
         ['IDENTITY_PROVIDER_TR', env.IDENTITY_PROVIDER_TR === 'dev'],
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],

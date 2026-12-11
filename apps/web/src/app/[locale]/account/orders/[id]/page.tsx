@@ -21,6 +21,7 @@ import { pageContext } from '../../../../../server/context';
 import { loadDeliveryDetails, loadOrderChat } from '../../../../../server/digital';
 import { loadHandoverCode, loadOrder, loadPlaceChain } from '../../../../../server/orders';
 import { requireUser } from '../../../../../server/require-user';
+import { PhishingNotice } from '../../../../../components/phishing-notice';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.orders');
@@ -66,6 +67,7 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
 
   return (
     <div className="flex flex-col gap-4" data-testid="order-page">
+      <PhishingNotice />
       <Card className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex flex-col">

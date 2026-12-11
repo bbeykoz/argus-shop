@@ -12,6 +12,7 @@ import { pageContext } from '../../../../server/context';
 import { loadConversation, loadMessages } from '../../../../server/messaging';
 import { requireUser } from '../../../../server/require-user';
 import { counterpartName } from '../../../../lib/messaging';
+import { PhishingNotice } from '../../../../components/phishing-notice';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.messages');
@@ -34,6 +35,7 @@ export default async function ConversationPage({ params }: PageProps<'/[locale]/
       <Link href="/messages" className="text-sm text-primary hover:underline">
         ← {t('back')}
       </Link>
+      <PhishingNotice />
       <Card className="flex flex-wrap items-center gap-3 p-3" data-testid="conversation-header">
         <Avatar name={name} src={detail.counterpart.avatarUrl} size={40} decorative />
         <div className="flex min-w-0 flex-1 flex-col">

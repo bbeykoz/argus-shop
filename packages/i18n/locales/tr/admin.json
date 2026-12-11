@@ -15,7 +15,8 @@
     "skip": "İçeriğe geç",
     "fees": "Komisyonlar",
     "penaltyAppeals": "Yaptırım itirazları",
-    "dsaNotices": "DSA bildirimleri"
+    "dsaNotices": "DSA bildirimleri",
+    "phishing": "Sahte alan adları"
   },
   "market": {
     "selector": "Market seç"
@@ -735,6 +736,67 @@
       "note": "Bildirene gidecek gerekçe",
       "noteHint": "Bildiren bu metni e-postayla alır.",
       "submit": "Kararı kaydet"
+    }
+  },
+  "phishing": {
+    "title": "Sahte alan adları",
+    "body": "Argus'u taklit eden alan adları: tarama, sertifika kayıtları, kullanıcı bildirimleri ve görevli girişi. Doğrulanan alan adı mesajlarda engellenir.",
+    "tabs": {
+      "NEW": "Bekleyen",
+      "CONFIRMED": "Doğrulanmış",
+      "DISMISSED": "Reddedilen"
+    },
+    "empty": "Bu durumda alan adı yok.",
+    "sources": {
+      "PERMUTATION": "Tarama",
+      "CERT_LOG": "Sertifika kaydı",
+      "USER_REPORT": "Kullanıcı bildirimi",
+      "STAFF": "Görevli"
+    },
+    "status": {
+      "NEW": "Bekliyor",
+      "CONFIRMED": "Doğrulandı",
+      "DISMISSED": "Reddedildi"
+    },
+    "takedown": {
+      "NONE": "Kaldırma başvurusu yok",
+      "REQUESTED": "Kaldırma istendi",
+      "DONE": "Kaldırıldı"
+    },
+    "lookalikeOf": "Benzediği: {domain}",
+    "reportCount": "{count, plural, one {# bildirim} other {# bildirim}}",
+    "seen": "İlk görülme {first} · son görülme {last}",
+    "dnsTitle": "DNS",
+    "dnsNone": "Son taramada adres kaydı yok.",
+    "mx": "E-posta (MX) kaydı var: oltalama e-postası gönderebilir.",
+    "back": "Sahte alan adları",
+    "reportsTitle": "Bildirimler",
+    "reportsEmpty": "Bildirim yok.",
+    "staffEntry": "Görevli girişi",
+    "decisionTitle": "Karar",
+    "decidedAt": "Karar: {at}",
+    "decided": "Karar kaydedildi.",
+    "takedownTitle": "Kaldırma takibi",
+    "takedownAt": "Güncelleme: {at}",
+    "takedownSaved": "Kaldırma durumu kaydedildi.",
+    "addTitle": "Alan adı ekle",
+    "added": "Alan adı eklendi.",
+    "invalid": "Formdaki alanları gözden geçirin.",
+    "form": {
+      "domain": "Alan adı veya adres",
+      "domainHint": "Kayıtlı alan adı olarak saklanır (ör. odeme.argus-pay.com → argus-pay.com).",
+      "note": "Not",
+      "noteHint": "Kaynağı ve kanıtı yazın (ör. banka ihbarı, ekran görüntüsü).",
+      "confirm": "Hemen doğrula: mesajlarda engellensin",
+      "add": "Ekle",
+      "decision": "Karar",
+      "confirmOption": "Sahte site: doğrula ve engelle",
+      "dismissOption": "Sahte değil: reddet",
+      "decisionNote": "Gerekçe",
+      "decide": "Kararı kaydet",
+      "takedownStatus": "Kaldırma durumu",
+      "takedownNote": "Not (başvurulan yer, tarih, yanıt)",
+      "saveTakedown": "Kaydet"
     }
   }
 }

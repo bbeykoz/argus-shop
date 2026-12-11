@@ -231,6 +231,15 @@ export const MARKETS_CONFIG = {
       appealDays: 180,
       dsaNotices: { verifyHours: 24, perEmailPerDay: 5 },
     },
+    phishing: {
+      // Proje sahibinin kararları (11.12.2026): permütasyon + DNS, sertifika kayıtları,
+      // kullanıcı bildirimi ve personel girişi; inceleme RISK rolünde.
+      scanHours: 24,
+      maxCandidates: 600,
+      keywords: ['odeme', 'guvenli', 'guvenliodeme', 'pay', 'secure', 'destek', 'giris', 'login'],
+      tlds: ['com', 'com.tr', 'net', 'org', 'net.tr', 'info', 'online', 'site', 'shop', 'xyz'],
+      reportsPerIpPerDay: 10,
+    },
   },
   BG: {
     code: 'BG',
@@ -455,6 +464,14 @@ export const MARKETS_CONFIG = {
       severeReasons: ['FRAUD', 'ILLEGAL_CONTENT', 'FAKE_ACCOUNT'],
       appealDays: 180,
       dsaNotices: { verifyHours: 24, perEmailPerDay: 5 },
+    },
+    phishing: {
+      // Proje sahibinin kararları (11.12.2026): TR ile aynı kaynaklar ve RISK incelemesi.
+      scanHours: 24,
+      maxCandidates: 600,
+      keywords: ['plashtane', 'plateno', 'sigurno', 'pay', 'secure', 'login', 'vhod', 'support'],
+      tlds: ['com', 'bg', 'eu', 'net', 'org', 'info', 'online', 'site', 'shop', 'xyz'],
+      reportsPerIpPerDay: 10,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

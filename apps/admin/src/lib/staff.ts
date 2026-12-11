@@ -48,6 +48,7 @@ export type NavKey =
   | 'mediation'
   | 'disputes'
   | 'risk'
+  | 'phishing'
   | 'rules'
   | 'fees';
 
@@ -68,6 +69,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'mediation', role: 'SUPPORT', path: '/mediation' },
   { key: 'disputes', role: 'ARBITER', path: '/disputes' },
   { key: 'risk', role: 'RISK', path: '/risk' },
+  { key: 'phishing', role: 'RISK', path: '/phishing' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
   { key: 'fees', role: 'ADMIN', path: '/fees' },
 ];

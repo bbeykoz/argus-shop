@@ -16,6 +16,7 @@ import { ConversationsService } from './conversations.service.js';
 import type { MessagingNotifier } from './messaging-notifier.service.js';
 import { MessagePhotosService, messageUploadPrefix } from './message-photos.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import { PhishingBlocklist } from '../phishing/phishing-blocklist.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { StandingService } from '../penalties/standing.service.js';
 
@@ -74,7 +75,13 @@ async function setup(ocrText: string | null = null) {
   const standing = new StandingService(databases, audit, {
     notifySafely: vi.fn(async () => undefined),
   } as unknown as NotificationsService);
-  const fraud = new MessagingFraudService(databases, audit, standing, env);
+  const fraud = new MessagingFraudService(
+    databases,
+    audit,
+    standing,
+    new PhishingBlocklist(databases),
+    env,
+  );
   const realtime = { toUser: vi.fn() };
   const blocks = { between: vi.fn(async () => ({ byA: false, byB: false })) };
   const conversations = new ConversationsService(
@@ -145,6 +152,20 @@ describe('MessagePhotosService', () => {
     const view = await s.photos.send(buyer, conversationId, key);
     expect(view.warnings).toEqual(['iban']);
     expect(s.dbs.TR.messagingStrike.rows).toHaveLength(1);
+  });
+
+  it('fotoğraftaki doğrulanmış sahte alan adı (OCR) iletiyi engeller; dosya saklanmaz', async () => {
+    const s = await setup('Ödeme: argus-odeme.com/kart');
+    await s.dbs.TR.phishingDomain.create({
+      data: { domain: 'argus-odeme.com', status: 'CONFIRMED' } as never,
+    });
+    const key = `${prefix}${id(31)}`;
+    s.storage.objects.set(key, { body: await png(), contentType: 'image/png' });
+    const error = await rejection(s.photos.send(buyer, conversationId, key));
+    expect(error.key).toBe('messaging.errors.phishingLink');
+    expect(s.storage.objects.size).toBe(0);
+    expect(s.dbs.TR.message.rows).toHaveLength(0);
+    expect(s.dbs.TR.messagingStrike.rows[0]).toMatchObject({ kinds: ['phishingDomain'] });
   });
 
   it('yabancı anahtar, eksik dosya ve okunamayan görsel reddedilir', async () => {

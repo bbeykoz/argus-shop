@@ -63,6 +63,20 @@ export class MessagePhotosService {
       await this.storage.delete(uploadKey);
       throw new AppException('messaging.errors.photoInvalid', HttpStatus.UNPROCESSABLE_ENTITY);
     }
+    // Okunan metinde doğrulanmış sahte alan adı varsa fotoğraf saklanmaz (ADR-0049).
+    const full = processed.variants.at(-1)!.body;
+    const text = this.ocr.enabled ? await this.ocr.read(full) : null;
+    if (text) {
+      const conversation = { market: located.market, id: located.conversation.id };
+      try {
+        await this.fraud.assertNoPhishing(auth, conversation, text);
+      } catch (error) {
+        await this.storage.delete(uploadKey);
+        throw error;
+      }
+    }
+    const warnings = text ? this.fraud.scan(text) : [];
+
     const photoKey = photoKeyFor(located.market, located.conversation.id);
     await Promise.all(
       processed.variants.map((v) =>
@@ -70,10 +84,6 @@ export class MessagePhotosService {
       ),
     );
     await this.storage.delete(uploadKey);
-
-    const full = processed.variants.at(-1)!.body;
-    const text = this.ocr.enabled ? await this.ocr.read(full) : null;
-    const warnings = text ? this.fraud.scan(text) : [];
     const message = await this.conversations.append(located, {
       kind: 'PHOTO',
       side: located.side,

@@ -15,7 +15,8 @@
     "skip": "Skip to content",
     "fees": "Fees",
     "penaltyAppeals": "Measure appeals",
-    "dsaNotices": "DSA notices"
+    "dsaNotices": "DSA notices",
+    "phishing": "Fake domains"
   },
   "market": {
     "selector": "Select market"
@@ -735,6 +736,67 @@
       "note": "Reasons for the submitter",
       "noteHint": "The submitter receives this text by email.",
       "submit": "Save decision"
+    }
+  },
+  "phishing": {
+    "title": "Fake domains",
+    "body": "Domains imitating Argus: scanning, certificate logs, user reports and staff entries. A confirmed domain is blocked in messages.",
+    "tabs": {
+      "NEW": "Pending",
+      "CONFIRMED": "Confirmed",
+      "DISMISSED": "Dismissed"
+    },
+    "empty": "No domains in this state.",
+    "sources": {
+      "PERMUTATION": "Scan",
+      "CERT_LOG": "Certificate log",
+      "USER_REPORT": "User report",
+      "STAFF": "Staff"
+    },
+    "status": {
+      "NEW": "Pending",
+      "CONFIRMED": "Confirmed",
+      "DISMISSED": "Dismissed"
+    },
+    "takedown": {
+      "NONE": "No takedown request",
+      "REQUESTED": "Takedown requested",
+      "DONE": "Taken down"
+    },
+    "lookalikeOf": "Imitates: {domain}",
+    "reportCount": "{count, plural, one {# report} other {# reports}}",
+    "seen": "First seen {first} · last seen {last}",
+    "dnsTitle": "DNS",
+    "dnsNone": "No address record in the last scan.",
+    "mx": "Has a mail (MX) record: it can send phishing emails.",
+    "back": "Fake domains",
+    "reportsTitle": "Reports",
+    "reportsEmpty": "No reports.",
+    "staffEntry": "Staff entry",
+    "decisionTitle": "Decision",
+    "decidedAt": "Decided: {at}",
+    "decided": "Decision saved.",
+    "takedownTitle": "Takedown tracking",
+    "takedownAt": "Updated: {at}",
+    "takedownSaved": "Takedown status saved.",
+    "addTitle": "Add a domain",
+    "added": "Domain added.",
+    "invalid": "Check the fields in the form.",
+    "form": {
+      "domain": "Domain or address",
+      "domainHint": "Stored as the registered domain (e.g. pay.argus-pay.com → argus-pay.com).",
+      "note": "Note",
+      "noteHint": "Give the source and evidence (e.g. bank report, screenshot).",
+      "confirm": "Confirm now: block in messages",
+      "add": "Add",
+      "decision": "Decision",
+      "confirmOption": "Fake site: confirm and block",
+      "dismissOption": "Not fake: dismiss",
+      "decisionNote": "Reason",
+      "decide": "Save decision",
+      "takedownStatus": "Takedown status",
+      "takedownNote": "Note (where it was filed, date, response)",
+      "saveTakedown": "Save"
     }
   }
 }

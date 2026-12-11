@@ -18,6 +18,7 @@ import { MediationService } from '../digital/mediation.service.js';
 import { OrderChatService } from '../digital/order-chat.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { MessagingFraudService } from '../messaging/messaging-fraud.service.js';
+import { PhishingBlocklist } from '../phishing/phishing-blocklist.service.js';
 import { CarrierProviders } from '../shipping/carrier.provider.js';
 import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
 import { ShippingWebhooksService } from '../shipping/shipping-webhooks.service.js';
@@ -159,7 +160,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const realtime = { toUser: vi.fn() };
   const chat = new OrderChatService(
     databases,
-    new MessagingFraudService(databases, audit, standing, env),
+    new MessagingFraudService(databases, audit, standing, new PhishingBlocklist(databases), env),
     realtime as never,
     notifier,
   );

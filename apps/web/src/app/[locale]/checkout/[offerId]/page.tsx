@@ -9,6 +9,7 @@ import { pageContext } from '../../../../server/context';
 import { loadCheckout } from '../../../../server/messaging';
 import { requireUser } from '../../../../server/require-user';
 import { counterpartName } from '../../../../lib/messaging';
+import { PhishingNotice } from '../../../../components/phishing-notice';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.messages');
@@ -25,7 +26,6 @@ export default async function CheckoutPage({ params }: PageProps<'/[locale]/chec
   const checkout = await loadCheckout(offerId);
   if (!checkout) notFound();
   const t = await getTranslations('web.messages');
-  const tPayment = await getTranslations('payment');
   const { locale } = await pageContext();
   const { listing, offer, seller } = checkout;
   const sellerName = counterpartName(seller) ?? t('deletedUser');
@@ -85,7 +85,7 @@ export default async function CheckoutPage({ params }: PageProps<'/[locale]/chec
         </Button>
       )}
       {!checkout.safePayEnabled ? <Alert tone="warning">{t('checkoutSoon')}</Alert> : null}
-      <p className="text-xs text-muted-foreground">{tPayment('offPlatformWarning')}</p>
+      <PhishingNotice />
       <Link
         href={{ pathname: '/messages/[id]', params: { id: checkout.conversationId } }}
         className="text-sm text-primary hover:underline"

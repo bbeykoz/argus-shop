@@ -1,11 +1,13 @@
 import { getMarketConfig, type MessageWarning } from '@argus/config';
 import type { Market } from '@argus/types';
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
+import { AppException } from '../common/app.exception.js';
 import { ENV, type Env } from '../config/env.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { StandingService } from '../penalties/standing.service.js';
+import { PhishingBlocklist } from '../phishing/phishing-blocklist.service.js';
 import { scanMessage } from './fraud-scanner.js';
 
 const HOUR_MS = 3_600_000;
@@ -29,9 +31,10 @@ export class MessagingFraudService {
     private readonly databases: DatabaseRouter,
     private readonly audit: AuditService,
     private readonly standing: StandingService,
+    private readonly blocklist: PhishingBlocklist,
     @Inject(ENV) env: Env,
   ) {
-    this.platformHosts = [...env.MARKET_HOSTS.keys()];
+    this.platformHosts = [...new Set([...env.MARKET_HOSTS.keys(), ...env.OFFICIAL_DOMAINS.keys()])];
   }
 
   scan(text: string): MessageWarning[] {
@@ -52,6 +55,39 @@ export class MessagingFraudService {
     const rules = getMarketConfig(auth.market).messaging.fraud;
     const kinds = warnings.filter((w) => rules.strikeKinds.includes(w));
     if (kinds.length === 0) return { restrictedUntil: null };
+    return this.recordStrike(auth, conversation, messageId, kinds, now);
+  }
+
+  /**
+   * Doğrulanmış sahte alan adı içeren metin gönderilmez (Faz 7f, ADR-0049): ihlal sayılır
+   * (`phishingDomain`, ileti yazılmadığı için ileti kimliği boş) ve 422 döner.
+   */
+  async assertNoPhishing(
+    auth: AuthUser,
+    conversation: { readonly market: Market; readonly id: string },
+    text: string,
+    now = new Date(),
+  ): Promise<void> {
+    const domains = await this.blocklist.findInText(text);
+    if (domains.length === 0) return;
+    await this.audit.record(this.databases.db(auth.market), auth.market, {
+      action: AUDIT_ACTIONS.messagingPhishingBlocked,
+      actorId: auth.userId,
+      targetId: conversation.id,
+      metadata: { conversationMarket: conversation.market, domains },
+    });
+    await this.recordStrike(auth, conversation, null, ['phishingDomain'], now);
+    throw new AppException('messaging.errors.phishingLink', HttpStatus.UNPROCESSABLE_ENTITY);
+  }
+
+  private async recordStrike(
+    auth: AuthUser,
+    conversation: { readonly market: Market; readonly id: string },
+    messageId: string | null,
+    kinds: readonly string[],
+    now: Date,
+  ): Promise<StrikeResult> {
+    const rules = getMarketConfig(auth.market).messaging.fraud;
     const db = this.databases.db(auth.market);
     await db.messagingStrike.create({
       data: {
@@ -59,7 +95,7 @@ export class MessagingFraudService {
         conversationMarket: conversation.market,
         conversationId: conversation.id,
         messageId,
-        kinds,
+        kinds: [...kinds],
       },
     });
     const since = new Date(now.getTime() - rules.strikeWindowDays * 24 * HOUR_MS);
