@@ -70,6 +70,11 @@ export class UsersService {
       type: user.type,
       kycLevel: user.kycLevel,
       status: user.status,
+      // Kısıtlama veya askının bitişi (boşsa süresiz); arayüzdeki hesap durumu bandı için (Faz 7h).
+      statusUntil:
+        user.status === 'RESTRICTED' || user.status === 'SUSPENDED'
+          ? (user.restrictedUntil?.toISOString() ?? null)
+          : null,
       deletionScheduledFor: user.deletionScheduledFor?.toISOString() ?? null,
       displayName: user.profile?.displayName ?? null,
       bio: user.profile?.bio ?? null,

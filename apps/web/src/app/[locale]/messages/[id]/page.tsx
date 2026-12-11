@@ -11,6 +11,8 @@ import { Link } from '../../../../i18n/navigation';
 import { pageContext } from '../../../../server/context';
 import { loadConversation, loadMessages } from '../../../../server/messaging';
 import { requireUser } from '../../../../server/require-user';
+import { blocked } from '../../../../server/standing';
+import { StandingNote } from '../../../../components/standing';
 import { counterpartName } from '../../../../lib/messaging';
 import { PhishingNotice } from '../../../../components/phishing-notice';
 
@@ -68,6 +70,9 @@ export default async function ConversationPage({ params }: PageProps<'/[locale]/
         nextBefore={page.nextBefore}
         locale={locale}
         timeZone={config.timeZone}
+        closedNote={
+          (await blocked('message')) ? <StandingNote testId="message-closed" /> : undefined
+        }
         currency={getMarketConfig(detail.market).currency}
         platformHosts={[...serverEnv().marketHosts.keys()]}
       />

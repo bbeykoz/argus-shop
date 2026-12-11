@@ -2,6 +2,7 @@
   "greeting": "Merhaba {name},",
   "ignore": "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.",
   "footer": "Bu e-postayı Argus hesabınızla ilgili bir işlem nedeniyle aldınız.",
+  "footerNotice": "Bu e-postayı Argus'a yaptığınız bir içerik bildirimi nedeniyle aldınız.",
   "linkFallback": "Düğme çalışmazsa bu adresi tarayıcınıza yapıştırın:",
   "verify": {
     "subject": "E-posta adresinizi doğrulayın",

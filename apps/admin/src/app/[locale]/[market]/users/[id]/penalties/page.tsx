@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { PenaltyForm, RevokeForm } from '../../../../../../components/penalties/forms';
 import { NoAccess } from '../../../../../../components/shell';
+import { Link } from '../../../../../../i18n/navigation';
 import { isUuid } from '../../../../../../lib/penalties';
+import { marketSegment } from '../../../../../../lib/staff';
 import { formatters } from '../../../../../../server/format';
 import { staffAccess } from '../../../../../../server/guard';
 import { loadPenaltyHistory } from '../../../../../../server/penalties';
@@ -87,11 +89,15 @@ export default async function UserPenaltiesPage({
                     </p>
                   ) : null}
                   {p.appeal ? (
-                    <p className="text-sm">
+                    <Link
+                      href={`/${marketSegment(access.market)}/penalty-appeals/${p.appeal.id}`}
+                      className="text-sm text-primary hover:underline"
+                      data-testid="penalty-appeal-link"
+                    >
                       {t('admin.penalties.appeal', {
                         status: t(`penalties.appealStatus.${p.appeal.status}`),
                       })}
-                    </p>
+                    </Link>
                   ) : null}
                   {p.active ? <RevokeForm market={segment} penaltyId={p.id} /> : null}
                 </li>

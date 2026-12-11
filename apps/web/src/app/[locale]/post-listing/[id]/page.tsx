@@ -1,3 +1,4 @@
+import { Card } from '@argus/ui';
 import { EDITABLE_STATUSES } from '@argus/types';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -10,6 +11,8 @@ import { LocationStep } from '../../../../components/listing/location-step';
 import { PhotosStep } from '../../../../components/listing/photos-step';
 import { PriceStep } from '../../../../components/listing/price-step';
 import { PublishPanel } from '../../../../components/listing/publish-panel';
+import { StandingNote } from '../../../../components/standing';
+import { isBlocked } from '../../../../lib/standing';
 import { WizardFrame } from '../../../../components/listing/wizard-frame';
 import { redirect } from '../../../../i18n/navigation';
 import type { OwnListing, PhotoView } from '../../../../lib/listing-api';
@@ -59,6 +62,7 @@ export default async function EditListingPage({
 }: PageProps<'/[locale]/post-listing/[id]'>) {
   const { id } = await params;
   const me = await requireUser({ pathname: '/post-listing/[id]', params: { id } });
+  const publishClosed = isBlocked(me.status, 'publish');
   const listing = await loadOwnListing(id);
   if (!listing) notFound();
   const ctx = await pageContext();
@@ -138,12 +142,18 @@ export default async function EditListingPage({
         return (
           <>
             <ListingPreview listing={listing} photos={readyPhotos(listing)} date={ctx.date} />
-            <PublishPanel
-              context={context}
-              status={listing.status}
-              phoneVerified={me.kycLevel >= 1}
-              attributeNames={names}
-            />
+            {publishClosed ? (
+              <Card>
+                <StandingNote testId="publish-closed" />
+              </Card>
+            ) : (
+              <PublishPanel
+                context={context}
+                status={listing.status}
+                phoneVerified={me.kycLevel >= 1}
+                attributeNames={names}
+              />
+            )}
           </>
         );
       }

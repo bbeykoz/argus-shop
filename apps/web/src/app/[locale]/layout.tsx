@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { SiteFooter } from '../../components/site-footer';
+import { StandingBanner } from '../../components/standing';
 import { SiteHeader } from '../../components/site-header';
 import { routing } from '../../i18n/routing';
 import { parseTheme, THEME_COOKIE } from '../../lib/theme';
@@ -68,6 +69,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
         </a>
         <NextIntlClientProvider messages={clientMessages}>
           <SiteHeader theme={theme} />
+          <StandingBanner />
           <main id="main" className="flex-1">
             {children}
           </main>

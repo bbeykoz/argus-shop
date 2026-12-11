@@ -9,11 +9,11 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 4 — Mesajlaşma ve bildirimler
 - [x] Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi
 - [x] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
-- [ ] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
+- [x] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [ ] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
-## Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme — devam ediyor
+## Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme — tamamlandı (11.12.2026)
 
 Proje sahibinin kararları (10.12.2026):
 
@@ -42,7 +42,65 @@ Varsayılanlar (itiraz gelmedi):
 | 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi | Tamam |
 | 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             | Tamam |
 | 7g   | Uyuşmazlık ekranları, "kazanç incelemede" gösterimi, uyuşmazlık E2E'si                       | Tamam |
-| 7h   | Yaptırım/itiraz sayfası, askıdaki hesap deneyimi, girişsiz DSA formu, Faz 7 kapanışı         |       |
+| 7h   | Yaptırım/itiraz sayfası, askıdaki hesap deneyimi, girişsiz DSA formu, Faz 7 kapanışı         | Tamam |
+
+### Faz 7 kabul kriterleri (11.12.2026)
+
+| Kriter                                                                            | Kanıt                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uyuşmazlık açma → kanıt → hakem kararı → otomatik para hareketi akışı test edildi | E2E `disputes.spec`: alıcı kanıtla bildirir, satıcı kanıtla itiraz eder, hakem karar verir, itirazdaki kesin karar parayı hemen hareket ettirir. `disputes.int-spec`: itiraz süresi dolunca kararı zamanlayıcı uygular; iade kargosu, kısmi iade, satıcı lehine karar ve yeniden gönderim |
+| Kararlar ledger'a doğru yansıyor                                                  | E2E `disputes.spec`: siparişin defter kayıtları (bloke 0, tam iade, gidiş kargosu satıcıdan, toplam 0). `disputes.int-spec`: her karar türünde hesap bakiyeleri ve deneme dengesi 0                                                                                                       |
+
+Faz 7 tamamlandı. Faz 8'e kalanlar:
+
+- puan ve yorumlar
+- teslim kanıtı videosu
+- 10 MB üstü kanıt videosunun web'den yüklenmesi
+- DSA bildiriminin cezaya bağlanması
+- DSA şeffaflık raporu
+
+7h kararları (11.12.2026):
+
+- "Yaptırımlar" menü bağlantısı her zaman görünür; yaptırım yoksa sayfa bunu söyler.
+- Oturum açıksa DSA formunda ad ve e-posta hesaptan dolar, değiştirilebilir; e-posta doğrulaması yine yapılır.
+
+### 7h — yapılanlar (ADR-0051)
+
+- API:
+  - `GET /v1/me` `statusUntil` döner (kısıtlama veya askı bitişi).
+  - DSA e-postalarında alt bilgi `email.footerNotice` (hesap değil bildirim); şablon tablosunda `noAccount` bayrağı.
+- Web:
+  - Yaptırımlar sayfası (`/tr/hesabim/yaptirimlar`): durum, gerekçe, etki, itiraz formu ve sonucu. Hesap menüsünde her zaman var.
+  - Hesap durumu bandı her sayfada (kısıtlı, askıda, kapatıldı; süreli veya süresiz); yaptırımlar sayfasına bağlanır.
+  - Kapalı işlemler (`lib/standing.ts`, API kuralıyla aynı):
+    - Başlıkta "İlan ver" kapalı.
+    - Yeni ilan sayfası ve önizlemedeki yayın paneli yerine açıklama.
+    - İlanlarım'da yayın, yenileme ve etkinleştirme gizli (askıda tüm işlemler).
+    - İlan sayfasında Güvenli Öde ve "Satıcıya yaz" yerine açıklama; favori ve şikâyet gizli.
+    - Sohbette yazma alanı yerine açıklama.
+    - Aramada kayıtlı arama ve favori gizli.
+  - DSA formu (`/tr/yasa-disi-icerik-bildir`): ilan sayfasındaki bağlantıyla ilan seçili; alt bilgideki bağlantıyla adres yapıştırılır. Doğrulama sayfası (`/onay#token=`).
+- Yönetim paneli: kullanıcının yaptırım geçmişinden itirazın ayrıntısına bağlantı.
+- Çeviriler üç dilde: `web.standing`, `web.penalties`, `web.dsa`, menü, ilan sayfası ve alt bilgi bağlantıları, `email.footerNotice`.
+
+### 7h — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: altyapı kapalıyken 38 görevin 37'si yeşil. API testi Redis kapalıyken bilinen 3 işlenmemiş hatayı veriyor; altyapı açıkken yeşil.
+- Birim testleri:
+  - API 878/878, dal kapsamı %80,6. Yeni testler: `statusUntil`, DSA e-posta alt bilgisi.
+  - Web 109/109. Yeni testler: `lib/standing.test.ts`, `lib/dsa.test.ts`.
+  - Yönetim paneli 43/43.
+- API entegrasyon testleri 143/143.
+- `docker compose up --build` sağlıklı. BG ve EN DSA sayfaları 200 döndü.
+- E2E (yeniden deneme kapalı) 28/28. Yeni `penalties.spec`:
+  - Moderatör kısıtlar. Bant görünür, "İlan ver" kapanır, sihirbaz açılmaz. Kullanıcı itiraz eder; başka moderatör yaptırımı kaldırır; bant kalkar.
+  - Girişsiz ziyaretçi ilan sayfasından bildirir. E-postada bildirim alt bilgisi var; bağlantı bildirimi doğrular; bildirim moderatör kuyruğunda görünür. Alt bilgiden yapıştırılan geçersiz adres reddedilir.
+
+### 7h — teknik borç ve açık sorular
+
+- Kapalı işlem kuralı web'de API'den ayrı bir kopya. Kural değişirse ikisi birlikte güncellenmeli.
+- Mobil uygulamada bant, kapalı düğmeler ve DSA formu Faz 9'da.
+- DSA bildirimi cezaya otomatik bağlanmıyor; şeffaflık raporu Faz 8'de.
 
 7g kararları (11.12.2026):
 

@@ -2,6 +2,7 @@
   "greeting": "Hello {name},",
   "ignore": "If you did not make this request, you can ignore this email.",
   "footer": "You received this email because of an action on your Argus account.",
+  "footerNotice": "You received this email because of a content report you submitted to Argus.",
   "linkFallback": "If the button does not work, paste this address into your browser:",
   "verify": {
     "subject": "Verify your email address",

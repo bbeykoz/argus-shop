@@ -10,6 +10,8 @@ import { wizardSteps } from '../../../lib/listing-wizard';
 import { loadCategorySchema, loadCategoryTree } from '../../../server/listings';
 import { pageContext } from '../../../server/context';
 import { requireUser } from '../../../server/require-user';
+import { blocked } from '../../../server/standing';
+import { StandingNote } from '../../../components/standing';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.wizard');
@@ -24,6 +26,18 @@ export default async function NewListingPage({
   searchParams,
 }: PageProps<'/[locale]/post-listing'>) {
   await requireUser('/post-listing');
+  // Kısıtlı, askıdaki veya kapatılan hesap yeni ilan yayınlayamaz (Faz 7h): sihirbaz açılmaz.
+  if (await blocked('publish')) {
+    const tStanding = await getTranslations('web.standing');
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">
+        <h1 className="text-2xl font-bold">{tStanding('postListingTitle')}</h1>
+        <Card>
+          <StandingNote testId="post-listing-closed" />
+        </Card>
+      </div>
+    );
+  }
   const { category } = await searchParams;
   const { locale } = await pageContext();
   const t = await getTranslations('web.wizard.category');

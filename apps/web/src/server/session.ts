@@ -16,6 +16,8 @@ export interface Me {
   readonly type: 'INDIVIDUAL' | 'BUSINESS';
   readonly kycLevel: number;
   readonly status: string;
+  /** Kısıtlama veya askının bitişi; süresizse ya da yaptırım yoksa null (Faz 7h). */
+  readonly statusUntil: string | null;
   readonly deletionScheduledFor: string | null;
   readonly displayName: string | null;
   readonly bio: string | null;
