@@ -10,7 +10,12 @@ import { Link } from '../../../../i18n/navigation';
 import { maxWithdrawal, transactionKind, withdrawalTone } from '../../../../lib/wallet';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
-import { loadWallet, loadWalletTransactions, loadWithdrawals } from '../../../../server/wallet';
+import {
+  loadTaxInfo,
+  loadWallet,
+  loadWalletTransactions,
+  loadWithdrawals,
+} from '../../../../server/wallet';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.wallet');
@@ -24,10 +29,11 @@ export default async function WalletPage({ searchParams }: PageProps<'/[locale]/
   const cursor = typeof query.cursor === 'string' ? query.cursor : undefined;
   const t = await getTranslations('web.wallet');
   const { locale, dateTime } = await pageContext();
-  const [wallet, withdrawals, transactions] = await Promise.all([
+  const [wallet, withdrawals, transactions, taxInfo] = await Promise.all([
     loadWallet(),
     loadWithdrawals(),
     loadWalletTransactions(cursor),
+    loadTaxInfo(),
   ]);
   if (!wallet) {
     return (
@@ -38,6 +44,8 @@ export default async function WalletPage({ searchParams }: PageProps<'/[locale]/
   }
   const money = (value: Money) => formatMoney(value, locale);
   const max = maxWithdrawal(wallet);
+  // DAC7 (ADR-0054): eşiği geçen satıcı vergi bilgisini vermeden para çekemez.
+  const taxBlocked = Boolean(taxInfo?.required && !taxInfo.completed);
   const open = withdrawals.some((w) => w.status === 'REVIEW' || w.status === 'PENDING');
   const key = randomUUID();
   const amounts = [
@@ -69,6 +77,13 @@ export default async function WalletPage({ searchParams }: PageProps<'/[locale]/
           {t('notReady')}{' '}
           <Link href="/account/verification" className="font-medium underline">
             {t('notReadyLink')}
+          </Link>
+        </Alert>
+      ) : taxBlocked ? (
+        <Alert tone="warning" data-testid="wallet-tax-info">
+          {t('taxInfo.required')}{' '}
+          <Link href="/account/verification" className="font-medium underline">
+            {t('taxInfo.link')}
           </Link>
         </Alert>
       ) : open ? (

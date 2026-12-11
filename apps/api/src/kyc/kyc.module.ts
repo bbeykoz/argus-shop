@@ -5,7 +5,13 @@ import { BankAccountsService } from './bank-accounts.service.js';
 import { BusinessService } from './business.service.js';
 import { IdentityService } from './identity.service.js';
 import { KycStatusService } from './kyc-status.service.js';
-import { BankAccountsController, BusinessController, KycController } from './kyc.controller.js';
+import {
+  BankAccountsController,
+  BusinessController,
+  KycController,
+  TaxInfoController,
+} from './kyc.controller.js';
+import { TaxInfoService } from './tax-info.service.js';
 import {
   DevIbanVerifier,
   DevIdentityProvider,
@@ -23,12 +29,13 @@ const IBAN_VERIFIERS: Record<Env['IBAN_VERIFIER'], () => IbanVerifier> = {
 };
 
 @Module({
-  controllers: [KycController, BankAccountsController, BusinessController],
+  controllers: [KycController, BankAccountsController, BusinessController, TaxInfoController],
   providers: [
     KycStatusService,
     IdentityService,
     BankAccountsService,
     BusinessService,
+    TaxInfoService,
     {
       provide: IdentityProviders,
       inject: [ENV],

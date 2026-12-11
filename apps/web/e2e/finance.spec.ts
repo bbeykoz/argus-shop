@@ -110,3 +110,35 @@ test('TR: finans panosu, para çekme reddi ve onayı', async ({ page, browser })
     admin.getByRole('heading', { name: ta('finance.reconciliation.title') }),
   ).toBeVisible();
 });
+
+/**
+ * Faz 8c (ADR-0054): finans görevlisi komisyon raporu ister; dosya arka plan işinde üretilir,
+ * liste kendini yeniler ve hazır olunca kısa ömürlü bağlantıyla xlsx indirilir. TR'de DAC7
+ * seçeneği yoktur.
+ */
+test('TR: komisyon raporu kuyruğa alınır ve xlsx indirilir', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const admin = await adminSession(browser, 'FINANCE');
+  await admin.getByRole('link', { name: ta('nav.financeReports'), exact: true }).click();
+  await expect(
+    admin.getByRole('heading', { level: 1, name: ta('financeReports.title') }),
+  ).toBeVisible();
+
+  const form = admin.getByTestId('report-form');
+  const kind = form.getByLabel(ta('financeReports.request.kind'));
+  await expect(kind.locator('option')).toHaveText([
+    ta('financeReports.kind.COMMISSION'),
+    ta('financeReports.kind.SETTLEMENT'),
+  ]);
+  await form.getByRole('button', { name: ta('financeReports.request.submit') }).click();
+  await expect(form.getByText(ta('financeReports.done.requested'))).toBeVisible();
+
+  const item = admin.getByTestId('report-item').first();
+  await expect(item).toContainText(ta('financeReports.kind.COMMISSION'));
+  await expect(item.getByTestId('report-status')).toHaveText(ta('financeReports.status.DONE'), {
+    timeout: 60_000,
+  });
+  const download = admin.waitForEvent('download');
+  await item.getByTestId('report-download').getByRole('button').click();
+  expect((await download).suggestedFilename()).toMatch(/^argus-tr-commission-.*\.xlsx$/);
+});

@@ -74,6 +74,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
     FeesService,
     WithdrawalsService,
     PaymentCommandsQueue,
+    PaymentProviders,
   ],
 })
 export class PaymentsModule {}

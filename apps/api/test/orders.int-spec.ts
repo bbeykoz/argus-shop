@@ -433,6 +433,12 @@ describe('BG güvenli ödeme (EUR, Faz 5g)', () => {
 
     const wallet = await http().get('/v1/me/wallet').set(auth).expect(200);
     expect(wallet.body.available).toEqual({ amountMinor: sellerNet.amountMinor, currency: 'EUR' });
+    // €2.500 satış DAC7 bilgi toplama eşiğini aşar: vergi bilgisi formu çekimden önce (Faz 8c).
+    await http()
+      .put('/v1/me/tax-info')
+      .set(auth)
+      .send({ line: 'ул. Витоша 1', city: 'София', postalCode: '1000', country: 'BG' })
+      .expect(200);
     const requested = await http()
       .post('/v1/me/withdrawals')
       .set(auth)

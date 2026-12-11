@@ -1,3 +1,4 @@
+import { formatDate } from '@argus/i18n';
 import { Alert, Badge, Button } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
@@ -7,6 +8,7 @@ import {
   BusinessDocumentForm,
   BusinessForm,
   IdentityForm,
+  TaxInfoForm,
   type BusinessValues,
 } from '../../../../components/verification-forms';
 import { Link } from '../../../../i18n/navigation';
@@ -14,6 +16,7 @@ import { removeBankAccountAction } from '../../../../server/actions/verification
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
+import { loadTaxInfo } from '../../../../server/wallet';
 
 interface KycStatus {
   readonly level: number;
@@ -44,18 +47,29 @@ const EDITABLE = new Set(['DRAFT', 'REJECTED']);
 export default async function VerificationPage() {
   const me = await requireUser('/account/verification');
   const t = await getTranslations('web.verification');
-  const { config } = await pageContext();
-  const [kyc, banks, business, seller] = await Promise.all([
+  const { config, locale } = await pageContext();
+  const [kyc, banks, business, seller, taxInfo] = await Promise.all([
     api<KycStatus>('/v1/me/kyc'),
     api<BankAccountView[]>('/v1/me/bank-accounts'),
     api<BusinessView | null>('/v1/me/business'),
     api<SellerAccountView>('/v1/me/seller-account'),
+    loadTaxInfo(),
   ]);
   const sellerStatus = seller.ok ? seller.data.status : 'NONE';
   const status = kyc.ok ? kyc.data : null;
   const level = status?.level ?? me.kycLevel;
   const identityVerified = status?.identity === 'verified';
   const businessView = business.ok ? business.data : null;
+  const birthDateText = taxInfo?.birthDate
+    ? formatDate(new Date(`${taxInfo.birthDate}T00:00:00Z`), locale, 'UTC')
+    : null;
+  const taxStatus = !taxInfo
+    ? null
+    : taxInfo.completed
+      ? 'completed'
+      : taxInfo.required
+        ? 'required'
+        : 'notRequired';
 
   return (
     <>
@@ -143,6 +157,20 @@ export default async function VerificationPage() {
           <Alert>{t('seller.needsLevel')}</Alert>
         )}
       </Section>
+
+      {taxInfo?.applies && identityVerified && taxStatus ? (
+        <Section title={t('taxInfo.title')} description={t('taxInfo.body')}>
+          <Alert
+            tone={
+              taxStatus === 'required' ? 'warning' : taxStatus === 'completed' ? 'success' : 'info'
+            }
+            data-testid="tax-info-status"
+          >
+            {t(`taxInfo.${taxStatus}`)}
+          </Alert>
+          <TaxInfoForm initial={taxInfo} market={config.code} birthDateText={birthDateText} />
+        </Section>
+      ) : null}
 
       <Section title={t('business.title')} description={t('business.body')}>
         {identityVerified ? (

@@ -240,6 +240,13 @@ export const MARKETS_CONFIG = {
       tlds: ['com', 'com.tr', 'net', 'org', 'net.tr', 'info', 'online', 'site', 'shop', 'xyz'],
       reportsPerIpPerDay: 10,
     },
+    finance: {
+      // Proje sahibinin kararı (11.12.2026): komisyon oranları KDV dahil; KDV %20.
+      vatRateBps: 2_000,
+      reportRetentionDays: 30,
+      // DAC7 AB direktifidir; Türkiye'de uygulanmaz.
+      dac7: null,
+    },
   },
   BG: {
     code: 'BG',
@@ -472,6 +479,19 @@ export const MARKETS_CONFIG = {
       keywords: ['plashtane', 'plateno', 'sigurno', 'pay', 'secure', 'login', 'vhod', 'support'],
       tlds: ['com', 'bg', 'eu', 'net', 'org', 'info', 'online', 'site', 'shop', 'xyz'],
       reportsPerIpPerDay: 10,
+    },
+    finance: {
+      // Bulgaristan'da standart ДДС %20 (CLAUDE.md 6.5); komisyon oranları KDV dahil.
+      vatRateBps: 2_000,
+      reportRetentionDays: 30,
+      // DAC7 (Directive (EU) 2021/514): 30 satış veya 2.000 € üstü raporlanır. Vergi bilgileri
+      // eşikten önce istenir (proje sahibinin kararı, 11.12.2026).
+      dac7: {
+        reportableMinActivities: 30,
+        reportableMaxConsiderationMinor: 200_000,
+        collectFromActivities: 25,
+        collectFromConsiderationMinor: 150_000,
+      },
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

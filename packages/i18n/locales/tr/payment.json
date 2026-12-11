@@ -31,6 +31,10 @@
     "insufficientBalance": "Çekilebilir bakiyeniz bu tutar için yetersiz.",
     "withdrawalNotFound": "Para çekme talebi bulunamadı.",
     "feeOverrideNotFound": "Bu ücret istisnası bulunamadı.",
-    "feeRangeInvalid": "Komisyonun alt sınırı üst sınırından büyük olamaz."
+    "feeRangeInvalid": "Komisyonun alt sınırı üst sınırından büyük olamaz.",
+    "reportNotReady": "Rapor henüz hazır değil veya süresi doldu.",
+    "reportUnavailable": "Bu rapor bu markette yok.",
+    "reportPeriod": "Rapor dönemi geçersiz.",
+    "taxInfoRequired": "Para çekmek için önce Doğrulama sayfasında vergi bilgilerinizi tamamlayın."
   }
 }

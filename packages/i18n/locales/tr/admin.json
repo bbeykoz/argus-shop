@@ -23,7 +23,8 @@
     "finance": "Finans",
     "withdrawals": "Para çekme",
     "paymentCommands": "Kuruluş komutları",
-    "reconciliation": "Mutabakat"
+    "reconciliation": "Mutabakat",
+    "financeReports": "Raporlar"
   },
   "market": {
     "selector": "Market seç"
@@ -1106,6 +1107,125 @@
         "AMOUNT_MISMATCH": "Tutar farkı"
       },
       "resolvedAt": "Çözüm: {at}"
+    }
+  },
+  "financeReports": {
+    "title": "Raporlar",
+    "body": "Raporlar arka planda hazırlanır. Hazır olunca buradan indirilir. Her indirme denetim kaydına yazılır. Dosyalar {days} gün sonra silinir.",
+    "request": {
+      "title": "Yeni rapor",
+      "kind": "Rapor türü",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "year": "Yıl",
+      "submit": "Raporu hazırla",
+      "hint": "Boş bırakılırsa son 30 gün. En fazla 366 gün.",
+      "settlementHint": "Kuruluş raporu en fazla 31 gün içindir.",
+      "dac7Hint": "Takvim yılı. Satıcı başına çeyreklik tutar, komisyon ve işlem sayısı; kimlik, adres ve IBAN içerir."
+    },
+    "kind": {
+      "COMMISSION": "Komisyon raporu",
+      "SETTLEMENT": "Ödeme kuruluşu raporu",
+      "DAC7": "DAC7 satıcı raporu"
+    },
+    "status": {
+      "PENDING": "Hazırlanıyor",
+      "DONE": "Hazır",
+      "FAILED": "Başarısız",
+      "EXPIRED": "Süresi doldu"
+    },
+    "list": {
+      "title": "İstenen raporlar",
+      "empty": "Henüz rapor istenmedi.",
+      "period": "{from} – {to}",
+      "year": "{year} yılı",
+      "rows": "{count, plural, one {# satır} other {# satır}}",
+      "createdAt": "İstek: {at}",
+      "expiresAt": "Silinme: {at}",
+      "download": "İndir",
+      "pending": "Rapor hazırlanıyor; sayfa kendiliğinden yenilenir.",
+      "error": "Hata: {error}"
+    },
+    "done": {
+      "requested": "Rapor isteği alındı."
+    },
+    "invalid": "Rapor isteğini kontrol edin.",
+    "file": {
+      "other": "Siparişe bağlı olmayan",
+      "total": "Toplam",
+      "yes": "Evet",
+      "no": "Hayır",
+      "sellerType": {
+        "INDIVIDUAL": "Bireysel",
+        "BUSINESS": "Kurumsal"
+      },
+      "fulfillment": {
+        "SHIPPING": "Kargo",
+        "PICKUP": "Elden teslim",
+        "CASH_ON_DELIVERY": "Kapıda ödeme",
+        "DIGITAL": "Dijital"
+      },
+      "columns": {
+        "day": "Gün",
+        "order": "Sipariş",
+        "listing": "İlan",
+        "category": "Kategori",
+        "seller": "Satıcı",
+        "sellerName": "Satıcı adı",
+        "sellerType": "Satıcı türü",
+        "fulfillment": "Teslim",
+        "itemPrice": "Ürün bedeli",
+        "commissionGross": "Komisyon (KDV dahil)",
+        "commissionNet": "Komisyon (net)",
+        "vat": "KDV",
+        "orders": "Sipariş sayısı",
+        "entity": "İşlem",
+        "reference": "Kuruluş referansı",
+        "localAmount": "Bizdeki tutar",
+        "providerAmount": "Kuruluştaki tutar",
+        "difference": "Fark",
+        "status": "Durum",
+        "records": "Kayıt",
+        "name": "Ad soyad / unvan",
+        "tin": "Vergi kimlik no",
+        "tinCountry": "Ülke",
+        "vatNumber": "KDV no",
+        "birthDate": "Doğum tarihi",
+        "address": "Adres",
+        "iban": "IBAN",
+        "accountHolder": "Hesap sahibi",
+        "totalConsideration": "Yıllık bedel",
+        "totalFees": "Yıllık komisyon",
+        "totalActivities": "Yıllık satış",
+        "reportable": "Raporlanır",
+        "missing": "Eksik bilgi"
+      },
+      "commission": {
+        "summary": "Özet",
+        "detail": "Siparişler"
+      },
+      "settlement": {
+        "records": "Kayıtlar",
+        "summary": "Özet"
+      },
+      "entity": {
+        "charge": "Tahsilat",
+        "refund": "İade",
+        "approve": "Satıcıya aktarım",
+        "payout": "Para çekme"
+      },
+      "match": {
+        "MATCHED": "Eşleşti",
+        "AMOUNT_MISMATCH": "Tutar farkı",
+        "MISSING_AT_PROVIDER": "Kuruluş raporunda yok",
+        "MISSING_LOCALLY": "Bizde kaydı yok"
+      },
+      "dac7": {
+        "sellers": "Satıcılar",
+        "consideration": "Ç{quarter} bedel",
+        "fees": "Ç{quarter} komisyon",
+        "activities": "Ç{quarter} satış"
+      }
     }
   }
 }

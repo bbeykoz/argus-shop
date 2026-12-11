@@ -31,6 +31,10 @@
     "insufficientBalance": "Your available balance is not enough for this amount.",
     "withdrawalNotFound": "Withdrawal not found.",
     "feeOverrideNotFound": "This fee override was not found.",
-    "feeRangeInvalid": "The minimum commission cannot be greater than the maximum."
+    "feeRangeInvalid": "The minimum commission cannot be greater than the maximum.",
+    "reportNotReady": "The report is not ready yet or has expired.",
+    "reportUnavailable": "This report is not available in this market.",
+    "reportPeriod": "The report period is not valid.",
+    "taxInfoRequired": "To withdraw, first complete your tax details on the Verification page."
   }
 }

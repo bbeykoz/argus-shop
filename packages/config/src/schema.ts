@@ -573,6 +573,65 @@ export const phishingSchema = z.object({
 });
 export type PhishingConfig = z.infer<typeof phishingSchema>;
 
+/** AB ülkeleri (ISO 3166-1 alfa-2): DAC7 vergi adresi bunlardan biri olmalı (ADR-0054). */
+export const EU_COUNTRIES = [
+  'AT',
+  'BE',
+  'BG',
+  'CY',
+  'CZ',
+  'DE',
+  'DK',
+  'EE',
+  'ES',
+  'FI',
+  'FR',
+  'GR',
+  'HR',
+  'HU',
+  'IE',
+  'IT',
+  'LT',
+  'LU',
+  'LV',
+  'MT',
+  'NL',
+  'PL',
+  'PT',
+  'RO',
+  'SE',
+  'SI',
+  'SK',
+] as const;
+export type EuCountry = (typeof EU_COUNTRIES)[number];
+
+/**
+ * Finans raporları (Faz 8c, ADR-0054). Komisyon oranları KDV dahildir: rapor kesilen komisyonu
+ * net ve KDV olarak ayırır. DAC7 (AB 2021/514) yalnızca AB marketlerinde: satıcı bir takvim
+ * yılında `reportable` eşiklerinden birini geçerse raporlanır; `collect` eşiğine gelince vergi
+ * bilgileri istenir, eksikse para çekme bekler.
+ */
+export const financeSchema = z.object({
+  vatRateBps: z.number().int().min(0).max(5000),
+  /** Üretilen rapor dosyalarının saklanma süresi (gün); sonra dosya silinir. */
+  reportRetentionDays: z.number().int().min(1).max(90),
+  dac7: z
+    .object({
+      reportableMinActivities: z.number().int().min(1).max(1000),
+      reportableMaxConsiderationMinor: minorAmount,
+      collectFromActivities: z.number().int().min(1).max(1000),
+      collectFromConsiderationMinor: minorAmount,
+    })
+    .refine(
+      (d) =>
+        d.collectFromActivities <= d.reportableMinActivities &&
+        d.collectFromConsiderationMinor <= d.reportableMaxConsiderationMinor,
+      { message: 'Vergi bilgisi raporlama eşiğinden önce istenmeli' },
+    )
+    .nullable(),
+});
+export type FinanceConfig = z.infer<typeof financeSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -624,6 +683,7 @@ export const marketConfigSchema = z
     fraud: fraudSchema,
     penalties: penaltiesSchema,
     phishing: phishingSchema,
+    finance: financeSchema,
   })
   .refine(
     (c) =>

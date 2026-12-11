@@ -23,7 +23,8 @@
     "finance": "Финанси",
     "withdrawals": "Тегления",
     "paymentCommands": "Команди към доставчика",
-    "reconciliation": "Равнение"
+    "reconciliation": "Равнение",
+    "financeReports": "Отчети"
   },
   "market": {
     "selector": "Избор на пазар"
@@ -1106,6 +1107,125 @@
         "AMOUNT_MISMATCH": "Разлика в сумата"
       },
       "resolvedAt": "Решена: {at}"
+    }
+  },
+  "financeReports": {
+    "title": "Отчети",
+    "body": "Отчетите се подготвят във фонов режим и се изтеглят оттук, когато са готови. Всяко изтегляне се записва в одитния дневник. Файловете се изтриват след {days} дни.",
+    "request": {
+      "title": "Нов отчет",
+      "kind": "Вид отчет",
+      "from": "От",
+      "to": "До",
+      "year": "Година",
+      "submit": "Подготви отчета",
+      "hint": "Ако полетата са празни, последните 30 дни. Най-много 366 дни.",
+      "settlementHint": "Отчетът на доставчика е за най-много 31 дни.",
+      "dac7Hint": "Календарна година. Суми, комисиони и брой продажби по тримесечия за всеки продавач; съдържа самоличност, адрес и IBAN."
+    },
+    "kind": {
+      "COMMISSION": "Отчет за комисионите",
+      "SETTLEMENT": "Отчет на платежния доставчик",
+      "DAC7": "DAC7 отчет за продавачите"
+    },
+    "status": {
+      "PENDING": "Подготвя се",
+      "DONE": "Готов",
+      "FAILED": "Неуспешен",
+      "EXPIRED": "Изтекъл"
+    },
+    "list": {
+      "title": "Заявени отчети",
+      "empty": "Все още няма заявени отчети.",
+      "period": "{from} – {to}",
+      "year": "{year} г.",
+      "rows": "{count, plural, one {# ред} other {# реда}}",
+      "createdAt": "Заявка: {at}",
+      "expiresAt": "Изтриване: {at}",
+      "download": "Изтегли",
+      "pending": "Отчетът се подготвя; страницата се обновява автоматично.",
+      "error": "Грешка: {error}"
+    },
+    "done": {
+      "requested": "Заявката за отчет е приета."
+    },
+    "invalid": "Проверете заявката за отчет.",
+    "file": {
+      "other": "Без поръчка",
+      "total": "Общо",
+      "yes": "Да",
+      "no": "Не",
+      "sellerType": {
+        "INDIVIDUAL": "Физическо лице",
+        "BUSINESS": "Юридическо лице"
+      },
+      "fulfillment": {
+        "SHIPPING": "Куриер",
+        "PICKUP": "Лично предаване",
+        "CASH_ON_DELIVERY": "Наложен платеж",
+        "DIGITAL": "Дигитален"
+      },
+      "columns": {
+        "day": "Ден",
+        "order": "Поръчка",
+        "listing": "Обява",
+        "category": "Категория",
+        "seller": "Продавач",
+        "sellerName": "Име на продавача",
+        "sellerType": "Вид продавач",
+        "fulfillment": "Доставка",
+        "itemPrice": "Цена на стоката",
+        "commissionGross": "Комисиона (с ДДС)",
+        "commissionNet": "Комисиона (нето)",
+        "vat": "ДДС",
+        "orders": "Брой поръчки",
+        "entity": "Операция",
+        "reference": "Референция при доставчика",
+        "localAmount": "Сума при нас",
+        "providerAmount": "Сума при доставчика",
+        "difference": "Разлика",
+        "status": "Статус",
+        "records": "Записи",
+        "name": "Име / наименование",
+        "tin": "Данъчен номер",
+        "tinCountry": "Държава",
+        "vatNumber": "ДДС номер",
+        "birthDate": "Дата на раждане",
+        "address": "Адрес",
+        "iban": "IBAN",
+        "accountHolder": "Титуляр на сметката",
+        "totalConsideration": "Годишно възнаграждение",
+        "totalFees": "Годишни комисиони",
+        "totalActivities": "Годишни продажби",
+        "reportable": "Подлежи на отчитане",
+        "missing": "Липсващи данни"
+      },
+      "commission": {
+        "summary": "Обобщение",
+        "detail": "Поръчки"
+      },
+      "settlement": {
+        "records": "Записи",
+        "summary": "Обобщение"
+      },
+      "entity": {
+        "charge": "Постъпление",
+        "refund": "Възстановяване",
+        "approve": "Превод към продавача",
+        "payout": "Теглене"
+      },
+      "match": {
+        "MATCHED": "Съвпада",
+        "AMOUNT_MISMATCH": "Разлика в сумата",
+        "MISSING_AT_PROVIDER": "Липсва в отчета на доставчика",
+        "MISSING_LOCALLY": "Липсва при нас"
+      },
+      "dac7": {
+        "sellers": "Продавачи",
+        "consideration": "Т{quarter} възнаграждение",
+        "fees": "Т{quarter} комисиона",
+        "activities": "Т{quarter} продажби"
+      }
     }
   }
 }

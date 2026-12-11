@@ -278,6 +278,21 @@
       "open": "Satıcı hesabını aç",
       "update": "Banka bilgisini güncelle",
       "saved": "Satıcı hesabı güncellendi."
+    },
+    "taxInfo": {
+      "title": "Vergi bilgileri (DAC7)",
+      "body": "AB kuralları gereği belirli satış sayısını veya tutarını geçen satıcıların bilgileri yılda bir vergi idaresine bildirilir. Bilgileriniz şifreli saklanır.",
+      "required": "Bu yılki satışlarınız bildirim sınırına yaklaştı. Para çekmek için bilgilerinizi tamamlayın.",
+      "completed": "Vergi bilgileriniz kayıtlı. Değişirse güncelleyin.",
+      "notRequired": "Şimdilik gerekli değil. Satışlarınız sınıra yaklaşınca sizden istenecek.",
+      "birthDate": "Doğum tarihi",
+      "fromIdentity": "Doğum tarihi kimlik numaranızdan alındı: {date}",
+      "line": "Adres",
+      "city": "Şehir",
+      "postalCode": "Posta kodu",
+      "country": "Ülke",
+      "submit": "Kaydet",
+      "saved": "Vergi bilgileriniz kaydedildi."
     }
   },
   "privacy": {
@@ -1101,6 +1116,10 @@
         "withdrawalReturned": "Para çekme iadesi",
         "other": "Diğer"
       }
+    },
+    "taxInfo": {
+      "required": "Para çekmek için vergi bilgilerinizi tamamlayın.",
+      "link": "Vergi bilgilerini tamamla"
     }
   },
   "digital": {
