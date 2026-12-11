@@ -55,3 +55,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0046](0046-hakem-karar-ve-itiraz.md)                                | Hakem paneli, karar, kısmi iade ve itiraz           | Kabul edildi |
 | [0047](0047-dolandiricilik-skoru.md)                                 | Dolandırıcılık skoru ve risk incelemesi             | Kabul edildi |
 | [0048](0048-yaptirim-ve-dsa-bildirimi.md)                            | Yaptırım sistemi, itiraz ve DSA bildirimi           | Kabul edildi |
+| [0049](0049-oltalama-korumasi.md)                                    | Oltalama koruması ve sahte alan adı izleme          | Kabul edildi |

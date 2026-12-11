@@ -989,7 +989,8 @@ model MessagingStrike {
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversationMarket Market
   conversationId     String   @db.Uuid
-  messageId          String   @db.Uuid
+  /// Engellenen iletide (bilinen sahte alan adı, Faz 7f) ileti yazılmadığı için boş.
+  messageId          String?  @db.Uuid
   kinds              String[]
   createdAt          DateTime @default(now())
 
@@ -2042,4 +2043,73 @@ model DsaNotice {
   @@index([status, createdAt])
   @@index([reporterEmailHash, createdAt])
   @@index([listingId])
+}
+
+/// Şüpheli alan adının kaynağı (Faz 7f, ADR-0049).
+enum PhishingSource {
+  /// Resmî alan adından üretilen taklit adayı DNS'te kayıtlı çıktı.
+  PERMUTATION
+  /// Sertifika şeffaflık kayıtlarında marka adını taşıyan sertifika.
+  CERT_LOG
+  /// Kullanıcının "sahte site bildir" formu.
+  USER_REPORT
+  /// Personelin elle eklediği (dış ihbar).
+  STAFF
+}
+
+enum PhishingDomainStatus {
+  NEW
+  /// Doğrulanmış sahte alan adı: mesajda engellenir, dış bağlantı sayfasında açılmaz.
+  CONFIRMED
+  DISMISSED
+}
+
+/// Kayıt firmasına veya barındırıcıya kaldırma başvurusu.
+enum TakedownStatus {
+  NONE
+  REQUESTED
+  DONE
+}
+
+/// Şüpheli (taklit) alan adı. Kayıtlı alan adı düzeyinde tekildir ("odeme.argus-pay.com" değil
+/// "argus-pay.com"); IDN alan adları ASCII (punycode) biçimde saklanır.
+model PhishingDomain {
+  id              String               @id @default(uuid(7)) @db.Uuid
+  domain          String               @unique
+  sources         PhishingSource[]
+  status          PhishingDomainStatus @default(NEW)
+  /// Benzediği resmî alan adı (kullanıcı bildiriminde benzerlik yoksa boş).
+  lookalikeOf     String?
+  /// Son taramada çözümlenen adresler ve MX kaydı (kayıtlı ve kullanımda mı).
+  addresses       String[]
+  hasMx           Boolean              @default(false)
+  reportCount     Int                  @default(0)
+  firstSeenAt     DateTime             @default(now())
+  lastSeenAt      DateTime             @default(now())
+  decisionNote    String?
+  decidedAt       DateTime?
+  decidedById     String?              @db.Uuid
+  decidedByMarket Market?
+  takedown        TakedownStatus       @default(NONE)
+  takedownNote    String?
+  takedownAt      DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  reports         PhishingReport[]
+
+  @@index([status, lastSeenAt])
+}
+
+/// Kullanıcının sahte site bildirimi (giriş gerekmez). Adres 500 karakterde kesilir.
+model PhishingReport {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  domainId  String         @db.Uuid
+  domain    PhishingDomain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  url       String
+  note      String?
+  ipHash    String?
+  createdAt DateTime       @default(now())
+
+  @@index([domainId, createdAt])
+  @@index([ipHash, createdAt])
 }

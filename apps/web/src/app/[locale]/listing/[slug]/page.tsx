@@ -26,6 +26,7 @@ import { checkoutFulfillments } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
 import { loadFavoriteIds, loadPublicListing, loadSimilar } from '../../../../server/listings';
 import { currentUser } from '../../../../server/session';
+import { PhishingNotice } from '../../../../components/phishing-notice';
 
 const listingHref = (slug: string) => ({ pathname: '/listing/[slug]' as const, params: { slug } });
 
@@ -197,6 +198,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
             {!isOwner && listing.status === 'ACTIVE' ? (
               <ContactSeller listingId={listing.id} loginHref={login} />
             ) : null}
+            {!isOwner ? <PhishingNotice /> : null}
             {isOwner ? (
               <Link
                 href={{ pathname: '/post-listing/[id]', params: { id: listing.id } }}

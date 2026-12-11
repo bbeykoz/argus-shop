@@ -29,6 +29,7 @@ import { AccountStandingGuard } from './penalties/account-standing.guard.js';
 import { PenaltiesModule } from './penalties/penalties.module.js';
 import { StandingModule } from './penalties/standing.module.js';
 import { DsaModule } from './dsa/dsa.module.js';
+import { PhishingModule } from './phishing/phishing.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
@@ -122,6 +123,7 @@ export class AppModule implements NestModule {
         StandingModule,
         PenaltiesModule,
         DsaModule,
+        PhishingModule,
       ],
       controllers: [HelloController],
       providers: [

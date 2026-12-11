@@ -20,6 +20,7 @@ import {
 } from './conversations.service.js';
 import { MessageReportsService } from './message-reports.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
+import { PhishingBlocklist } from '../phishing/phishing-blocklist.service.js';
 import { MessagingNotifier } from './messaging-notifier.service.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { RealtimePublisher } from '../realtime/realtime.publisher.js';
@@ -98,7 +99,13 @@ async function setup() {
   const standing = new StandingService(databases, audit, {
     notifySafely: vi.fn(async () => undefined),
   } as unknown as NotificationsService);
-  const fraud = new MessagingFraudService(databases, audit, standing, env);
+  const fraud = new MessagingFraudService(
+    databases,
+    audit,
+    standing,
+    new PhishingBlocklist(databases),
+    env,
+  );
   const notifications = { notifySafely: vi.fn(async () => undefined) };
   const conversations = new ConversationsService(
     databases,
@@ -274,6 +281,43 @@ describe('dolandırıcılık önleme (ADR-0025)', () => {
     });
     const page = await s.conversations.messages(seller, conversationId);
     expect(page.items.map((m) => m.warnings)).toEqual([['phone'], ['iban']]);
+  });
+
+  it('doğrulanmış sahte alan adı içeren ileti gönderilmez, ihlal sayılır (ADR-0049)', async () => {
+    const s = await setup();
+    await s.dbs.BG.phishingDomain.create({
+      data: { domain: 'argus-plashtane.bg', status: 'CONFIRMED' } as never,
+    });
+    // Yeni sohbet açılmaz.
+    const first = await rejection(
+      s.conversations.start(buyer, 'TR', {
+        listingId: LISTING,
+        text: 'Ödemeyi buradan yap: https://odeme.argus-plashtane.bg/kart',
+      }),
+    );
+    expect(first.key).toBe('messaging.errors.phishingLink');
+    expect(first.getStatus()).toBe(422);
+    expect(s.dbs.TR.conversation.rows).toHaveLength(0);
+    expect(s.dbs.TR.messagingStrike.rows[0]).toMatchObject({
+      userId: BUYER,
+      conversationId: LISTING,
+      messageId: null,
+      kinds: ['phishingDomain'],
+    });
+
+    // Var olan sohbette de: ileti yazılmaz, yayın yapılmaz.
+    const conversationId = await open(s, buyer, 'Merhaba');
+    s.realtime.toUser.mockClear();
+    const second = await rejection(
+      s.conversations.send(seller, conversationId, { text: 'argus-plashtane.bg adresinden öde' }),
+    );
+    expect(second.key).toBe('messaging.errors.phishingLink');
+    expect(s.dbs.TR.message.rows).toHaveLength(1);
+    expect(s.realtime.toUser).not.toHaveBeenCalled();
+    expect(s.dbs.TR.messagingStrike.rows.map((r) => r.userId)).toEqual([BUYER, SELLER]);
+    expect(
+      s.dbs.TR.auditLog.rows.filter((r) => r.action === 'messaging.phishing_blocked'),
+    ).toHaveLength(2);
   });
 
   it('ihlal gönderenin kendi marketinde sayılır (pazarlar arası sohbet)', async () => {

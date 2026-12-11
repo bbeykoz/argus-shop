@@ -93,6 +93,12 @@ export const LOCALIZED_PATHS = {
   checkout: { tr: '/odeme/[offerId]', bg: '/plashtane/[offerId]', en: '/checkout/[offerId]' },
   /** Kullanıcı içeriğindeki dış bağlantının uyarı sayfası (ADR-0025). */
   externalLink: { tr: '/dis-baglanti', bg: '/vanshna-vrazka', en: '/external-link' },
+  /** Güvenli alışveriş: resmî alan adları ve sahte site bildirimi (Faz 7f, ADR-0049). */
+  safety: {
+    tr: '/guvenli-alisveris',
+    bg: '/bezopasno-pazaruvane',
+    en: '/safe-shopping',
+  },
 } as const satisfies Record<string, Record<Locale, `/${string}`>>;
 
 export type LocalizedPage = keyof typeof LOCALIZED_PATHS;

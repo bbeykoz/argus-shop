@@ -413,6 +413,33 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
     }),
   },
+  phishingDomain: {
+    uniques: [['id'], ['domain']],
+    defaults: () => ({
+      id: orderedId(),
+      sources: [],
+      status: 'NEW',
+      lookalikeOf: null,
+      addresses: [],
+      hasMx: false,
+      reportCount: 0,
+      firstSeenAt: now(),
+      lastSeenAt: now(),
+      decisionNote: null,
+      decidedAt: null,
+      decidedById: null,
+      decidedByMarket: null,
+      takedown: 'NONE',
+      takedownNote: null,
+      takedownAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  phishingReport: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), note: null, ipHash: null, createdAt: now() }),
+  },
   riskAssessment: {
     uniques: [['id'], ['orderId']],
     defaults: () => ({ id: orderedId(), orderId: null, listingId: null, createdAt: now() }),
@@ -942,6 +969,8 @@ export class MemoryDb {
   readonly penalty: Table;
   readonly penaltyAppeal: Table;
   readonly dsaNotice: Table;
+  readonly phishingDomain: Table;
+  readonly phishingReport: Table;
   readonly shipment: Table;
   readonly shipmentEvent: Table;
   readonly shippingWebhookEvent: Table;
@@ -999,6 +1028,8 @@ export class MemoryDb {
     this.penalty = table('penalty');
     this.penaltyAppeal = table('penaltyAppeal');
     this.dsaNotice = table('dsaNotice');
+    this.phishingDomain = table('phishingDomain');
+    this.phishingReport = table('phishingReport');
     this.shipment = table('shipment');
     this.shipmentEvent = table('shipmentEvent');
     this.shippingWebhookEvent = table('shippingWebhookEvent');
@@ -1044,6 +1075,8 @@ export class MemoryDb {
       this.penalty,
       this.penaltyAppeal,
       this.dsaNotice,
+      this.phishingDomain,
+      this.phishingReport,
       this.ledgerAccount,
       this.journalEntry,
       this.posting,

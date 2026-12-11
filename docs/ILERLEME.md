@@ -40,8 +40,96 @@ Varsayılanlar (itiraz gelmedi):
 | 7c   | Hakem: `ARBITER` rolü, kuyruk, kanıtlar yan yana, tam/kısmi iade/satıcı lehine karar, itiraz | Tamam |
 | 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   | Tamam |
 | 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi | Tamam |
-| 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             |       |
+| 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             | Tamam |
 | 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+
+7f kararları (11.12.2026):
+
+- Sahte alan adlarının dört kaynağı var: taklit adayı üretimi ve DNS sorgusu, sertifika şeffaflık kayıtları, kullanıcı bildirimi ve personel girişi.
+- Doğrulanmış sahte alan adını içeren mesaj gönderilmez ve ihlal sayılır.
+- Kuyruğu `RISK` rolü inceler.
+- Uyarı bantları her zaman görünür ve kısadır; kapatılamaz. Bantlar ilan, sohbet, ödeme ve sipariş sayfalarında yer alır ve resmî alan adları sayfasına bağlanır.
+
+### 7f — yapılanlar (ADR-0049)
+
+- Veri (göç `20261231090000_faz7f_phishing`):
+  - `PhishingDomain` ve `PhishingReport` tabloları.
+  - `MessagingStrike.messageId` boş olabilir.
+  - Ortam değişkenleri: `OFFICIAL_DOMAINS`, `DOMAIN_RESOLVER`, `CERT_LOG_PROVIDER`, `DEV_PHISHING_DOMAINS`.
+  - Market ayarı `phishing`:
+    - tarama aralığı 24 saat
+    - en çok 600 aday
+    - anahtar sözcükler ve uzantılar (TR ve BG ayrı)
+    - IP başına günde 10 bildirim
+- Alan adı ve benzerlik kuralları (`src/phishing`, saf fonksiyonlar):
+  - kayıtlı alan adı çıkarılır; iki etiketli uzantılar ve ücretsiz barındırma alan adları tanınır
+  - taklit adayları üretilir: uzantı değişimi, anahtar sözcük, yazım hatası, Kiril IDN
+  - iskelet karşılaştırması yapılır
+  - aynı marka iki resmî alan adında varsa uzantısı tutan seçilir
+- Tarama (`PhishingScanService`, BullMQ, market başına):
+  - DNS ve sertifika kaydı adaptörleri kullanılır.
+  - Geliştirme taklitleri ağa çıkmaz.
+  - Kararı verilmiş kayıtta yalnızca görülme bilgisi güncellenir.
+- Uçlar:
+  - Girişsiz (`/v1/safety`):
+    - `GET official-domains`
+    - `GET link-check`
+    - `POST phishing-reports`
+  - Görevli (`RISK`, `/v1/admin/:market/phishing-domains`):
+    - kuyruk
+    - ekleme (istenirse hemen doğrulama)
+    - ayrıntı
+    - karar
+    - kaldırma takibi
+  - Her işlem denetim kaydına yazılır.
+- Engel (`PhishingBlocklist`):
+  - İki marketin doğrulanmış kayıtları birleşir; liste 60 saniye önbellekte kalır.
+  - Sahte alan adı içeren metin iletisi ve OCR'lı fotoğraf gönderilmez. Yanıt 422 olur, olay ihlal sayılır.
+  - Yeni sohbetin ilk iletisinde sohbet açılmaz.
+- Yönetim paneli:
+  - "Sahte alan adları" menüsü (`RISK`)
+  - sekmeli kuyruk ve ekleme formu
+  - ayrıntı sayfası, karar ve kaldırma formları
+- Web:
+  - `PhishingNotice` bandı: ilan, sohbet, teklif ödeme, Güvenli Öde ve sipariş sayfalarında.
+  - "Güvenli alışveriş" sayfası (`/tr/guvenli-alisveris`): resmî alan adları, kurallar ve bildirim formu.
+  - Dış bağlantı sayfası doğrulanmış sahte siteyi açmaz.
+  - Alt bilgi bu sayfaya bağlanır.
+- Çeviriler üç dilde:
+  - yeni `safety` ad alanı
+  - `messaging.errors.phishingLink`
+  - `admin.phishing`
+- Düzeltme: entegrasyon testlerindeki `reset` artık `DsaNotice` tablosunu da boşaltıyor. Önceden aynı gün tekrarlanan koşularda DSA e-posta sınırı doluyordu (7e'den kalan).
+
+### 7f — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (38 görev).
+  - Redis kapalıyken `app.e2e-spec` kapanışta 3 işlenmemiş hata veriyor. Bu sorun 7e'de de vardı; altyapı açıkken koşu yeşil.
+- Birim testleri:
+  - API 876/876, dal kapsamı %80,61. Yeni testler:
+    - alan adı ve benzerlik kuralları
+    - `PhishingService`: bildirim, sınırlar, görevli girişi, karar, kaldırma, bağlantı denetimi
+    - tarama: DNS, CT, karar koruma, sağlayıcı hatası
+    - crt.sh yanıtı
+    - mesaj ve OCR engeli
+  - Yönetim paneli 43/43.
+- API entegrasyon testleri 143/143. Yeni `phishing.int-spec` (2 test):
+  - BG'den bildirim → `RISK` doğrular → TR sohbetinde ileti 422 ve ihlal → bağlantı denetimi `phishing` → kaldırma takibi.
+  - Görevli girişi, resmî alan adları ve zamanlanmış tarama (geliştirme taklitleriyle).
+- `docker compose up --build` sağlıklı; göç uygulandı. Tarama işi açılışta iki market için çalıştı.
+- E2E (yeniden deneme kapalı) 25/25. Yeni `safety.spec`:
+  - Güvenli alışveriş sayfası açılır; resmî adres bildirilemez.
+  - Risk görevlisi alan adını ekleyip doğrular.
+  - Dış bağlantı sayfası o adresi açmaz.
+
+### 7f — teknik borç ve açık sorular
+
+- Gerçek ortamda `DOMAIN_RESOLVER=dns` ve `CERT_LOG_PROVIDER=crtsh` açılmalı. crt.sh yavaş ve hız sınırlı olabilir; hacim artarsa ücretli CT veya marka koruma hizmeti değerlendirilmeli.
+- Uzantı listesi kamu sonek listesinin tamamı değil. Gerekirse PSL kütüphanesine geçilmeli.
+- Kaldırma başvurusu elle yapılıyor; kayıt firmalarına otomatik başvuru yok.
+- Tarama yalnızca alan adının kayıtlı olup olmadığına bakıyor; sitenin içeriğini incelemiyor.
+- Mobil uygulamada uyarı bandı ve dış bağlantı denetimi Faz 9'da.
+- Resmî alan adları gerçek marka alan adı belirlenince `OFFICIAL_DOMAINS` ile güncellenmeli. Şu an varsayılan `argus.com.tr` ve `argus.bg`.
 
 7e kararları (10.12.2026):
 

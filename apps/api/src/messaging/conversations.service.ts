@@ -170,6 +170,9 @@ export class ConversationsService {
     }
     const key = { listingId: listing.id, buyerMarket: auth.market, buyerId: auth.userId };
     let conversation = await db.conversation.findFirst({ where: key });
+    // Doğrulanmış sahte alan adı (ADR-0049) sohbet açılmadan reddedilir. Sohbet henüz yoksa ihlal
+    // ilan kimliğiyle sayılır: alıcı ve ilan sohbeti belirler.
+    await this.fraud.assertNoPhishing(auth, { market, id: conversation?.id ?? listing.id }, body);
     if (!conversation) {
       if (restriction) throw restrictedFor(restriction.restrictedUntil, new Date());
       await this.assertConversationQuota(auth);
@@ -246,8 +249,13 @@ export class ConversationsService {
     });
   }
 
-  /** Metin iletisi: dolandırıcılık taraması, uyarılar iletiyle saklanır; ihlal sayılır. */
+  /**
+   * Metin iletisi: doğrulanmış sahte alan adı varsa gönderilmez (ADR-0049); dolandırıcılık
+   * taraması, uyarılar iletiyle saklanır; ihlal sayılır.
+   */
   private async appendText(auth: AuthUser, located: Located, body: string) {
+    const conversation = { market: located.market, id: located.conversation.id };
+    await this.fraud.assertNoPhishing(auth, conversation, body);
     const warnings = this.fraud.scan(body);
     const message = await this.append(located, {
       kind: 'TEXT',
