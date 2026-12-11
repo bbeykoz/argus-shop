@@ -1,5 +1,5 @@
 import { getMarketConfig } from '@argus/config';
-import { formatDateTime, formatMoney } from '@argus/i18n';
+import { formatDate, formatDateTime, formatMoney } from '@argus/i18n';
 import type { Locale, Market } from '@argus/types';
 import { getLocale } from 'next-intl/server';
 import type { MoneyView } from '../lib/moderation';
@@ -9,6 +9,8 @@ export interface Formatters {
   /** Arayüz dilinde, marketin saat diliminde `gg.aa.yyyy ss:dd`. */
   readonly dateTime: (value: string) => string;
   readonly money: (value: MoneyView | null) => string | null;
+  /** Takvim günü (`yyyy-aa-gg`, marketin yerel günü) `gg.aa.yyyy` olarak. */
+  readonly day: (value: string) => string;
 }
 
 /** Biçimlendiriciler: yalnızca `formatMoney` / `formatDateTime` (CLAUDE.md Bölüm 7). */
@@ -19,5 +21,7 @@ export async function formatters(market: Market): Promise<Formatters> {
     locale,
     dateTime: (value) => formatDateTime(new Date(value), locale, timeZone),
     money: (value) => (value ? formatMoney(value, locale) : null),
+    // Gün zaten yerel takvim günüdür: UTC gece yarısı olarak okunup UTC'de biçimlenir.
+    day: (value) => formatDate(new Date(`${value}T00:00:00Z`), locale, 'UTC'),
   };
 }

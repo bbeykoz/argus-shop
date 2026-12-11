@@ -76,6 +76,10 @@ export type NavKey =
   | 'fees'
   | 'users'
   | 'businessReviews'
+  | 'finance'
+  | 'withdrawals'
+  | 'paymentCommands'
+  | 'reconciliation'
   | 'auditLog';
 
 interface NavItem {
@@ -98,6 +102,10 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'risk', role: 'RISK', path: '/risk' },
   { key: 'phishing', role: 'RISK', path: '/phishing' },
   { key: 'businessReviews', role: 'RISK', path: '/business-reviews' },
+  { key: 'finance', role: 'FINANCE', path: '/finance' },
+  { key: 'withdrawals', role: 'FINANCE', path: '/withdrawals' },
+  { key: 'paymentCommands', role: 'FINANCE', path: '/payment-commands' },
+  { key: 'reconciliation', role: 'FINANCE', path: '/reconciliation' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
   { key: 'fees', role: 'ADMIN', path: '/fees' },
   { key: 'auditLog', role: 'ADMIN', path: '/audit-log' },

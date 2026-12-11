@@ -59,3 +59,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0050](0050-uyusmazlik-ekranlari.md)                                 | Uyuşmazlık ekranları (web)                                | Kabul edildi |
 | [0051](0051-yaptirim-ekranlari-ve-dsa-formu.md)                      | Yaptırım ekranları, yaptırım altındaki hesap ve DSA formu | Kabul edildi |
 | [0052](0052-personel-ve-kullanici-yonetimi.md)                       | Personel ve kullanıcı yönetimi                            | Kabul edildi |
+| [0053](0053-finans-ekranlari.md)                                     | Finans ekranları                                          | Kabul edildi |

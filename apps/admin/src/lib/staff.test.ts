@@ -40,7 +40,13 @@ describe('personel yetkileri', () => {
 
   it('menü role göre', () => {
     expect(navFor(staff()).map((i) => i.key)).toEqual(['catalog']);
-    expect(navFor(staff({ staffRoles: ['FINANCE'] })).map((i) => i.key)).toEqual(['users']);
+    expect(navFor(staff({ staffRoles: ['FINANCE'] })).map((i) => i.key)).toEqual([
+      'users',
+      'finance',
+      'withdrawals',
+      'paymentCommands',
+      'reconciliation',
+    ]);
     expect(navFor(staff({ staffRoles: ['MODERATOR'] })).map((i) => i.key)).toEqual([
       'users',
       'moderation',
@@ -62,6 +68,10 @@ describe('personel yetkileri', () => {
       'risk',
       'phishing',
       'businessReviews',
+      'finance',
+      'withdrawals',
+      'paymentCommands',
+      'reconciliation',
       'rules',
       'fees',
       'auditLog',

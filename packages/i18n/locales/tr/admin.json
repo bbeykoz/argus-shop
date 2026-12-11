@@ -19,7 +19,11 @@
     "phishing": "Sahte alan adları",
     "users": "Kullanıcılar",
     "businessReviews": "Kurumsal başvurular",
-    "auditLog": "Denetim kaydı"
+    "auditLog": "Denetim kaydı",
+    "finance": "Finans",
+    "withdrawals": "Para çekme",
+    "paymentCommands": "Kuruluş komutları",
+    "reconciliation": "Mutabakat"
   },
   "market": {
     "selector": "Market seç"
@@ -948,5 +952,160 @@
     "targetValue": "Hedef: {id}",
     "metadata": "Ayrıntılar",
     "userAgent": "Tarayıcı: {agent}"
+  },
+  "finance": {
+    "title": "Finans panosu",
+    "body": "Tutarlar çift kayıtlı defterden hesaplanır. Günler marketin saat dilimine göredir.",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "apply": "Göster",
+    "rangeHint": "En fazla 366 gün. Boş bırakılırsa son 30 gün gösterilir.",
+    "alerts": {
+      "title": "Bekleyen işler",
+      "withdrawalsInReview": "İncelemedeki para çekme",
+      "failedPayouts": "Başarısız para çekme",
+      "failedCommands": "Başarısız kuruluş komutu",
+      "openReconciliationIssues": "Açık mutabakat farkı"
+    },
+    "snapshot": {
+      "title": "Anlık bakiyeler",
+      "escrow": "Güvenli ödemede bekleyen",
+      "sellerAvailable": "Satıcıların çekilebilir bakiyesi",
+      "payoutsInProgress": "Aktarımda olan para çekme"
+    },
+    "totals": {
+      "title": "Dönem toplamları ({from} – {to})"
+    },
+    "series": {
+      "collections": "Tahsilat",
+      "payouts": "Satıcıya ödeme",
+      "commission": "Komisyon geliri",
+      "refunds": "İade",
+      "cod": "Kapıda ödeme"
+    },
+    "refundRate": {
+      "title": "İade oranı (tutar)",
+      "none": "Tahsilat yok",
+      "noOrders": "Dönemde sonuçlanan sipariş yok",
+      "orders": "Siparişte {rate, number, ::percent .##} ({refunded} / {settled})"
+    },
+    "percent": "{rate, number, ::percent .##}",
+    "chart": "Günlük {series}",
+    "chartBar": "{day}: {amount}",
+    "chartEmpty": "Bu dönemde hareket yok.",
+    "table": "Günlük tablo",
+    "day": "Gün",
+    "lastError": "Son hata ({attempts} deneme): {error}",
+    "note": "Not: {note}",
+    "invalid": "Notu kontrol edin.",
+    "done": {
+      "withdrawalApproved": "Para çekme onaylandı; ödeme kuruluşa gönderiliyor.",
+      "withdrawalReject": "Para çekme reddedildi; tutar satıcının bakiyesine döndü.",
+      "commandRetried": "Komut yeniden kuyruğa alındı.",
+      "commandResolve": "Komut elle çözüldü olarak işaretlendi.",
+      "issueResolve": "Fark çözüldü olarak işaretlendi."
+    },
+    "forms": {
+      "withdrawalReject": {
+        "note": "Ret gerekçesi",
+        "hint": "Satıcıya gösterilir. Neyin düzeltilmesi gerektiğini açıkça yazın (10–500 karakter).",
+        "submit": "Reddet"
+      },
+      "commandResolve": {
+        "note": "Çözüm notu",
+        "hint": "İşlemin kuruluş panelinde nasıl yapıldığını yazın, varsa işlem numarasını ekleyin (10–500 karakter). Defter değişmez.",
+        "submit": "Elle çözüldü"
+      },
+      "issueResolve": {
+        "note": "Açıklama",
+        "hint": "Farkın nedenini ve nasıl giderildiğini yazın (10–500 karakter).",
+        "submit": "Çözüldü işaretle"
+      }
+    },
+    "withdrawals": {
+      "title": "Para çekme",
+      "body": "Büyük tutarlar ve satıcının ilk para çekme talebi onay bekler. Onaylanan talep ödeme kuruluşuna gönderilir. Reddedilen tutar satıcının bakiyesine döner.",
+      "views": {
+        "label": "Talep durumu",
+        "REVIEW": "İncelemede",
+        "PENDING": "Aktarımda",
+        "FAILED": "Başarısız"
+      },
+      "empty": {
+        "REVIEW": "İnceleme bekleyen talep yok.",
+        "PENDING": "Aktarımda talep yok.",
+        "FAILED": "Başarısız talep yok."
+      },
+      "status": {
+        "REVIEW": "İncelemede",
+        "PENDING": "Aktarımda",
+        "PAID": "Ödendi",
+        "FAILED": "Başarısız",
+        "REJECTED": "Reddedildi"
+      },
+      "noIban": "IBAN bulunamadı",
+      "fee": "Ücret {fee}",
+      "requestedAt": "Talep: {at}",
+      "noName": "Adsız satıcı",
+      "kyc": "Doğrulama seviyesi {level}",
+      "accountAge": "{days, plural, =0 {Bugün açılan hesap} one {# günlük hesap} other {# günlük hesap}}",
+      "approve": "Onayla",
+      "approveHint": "IBAN sahibi ve satıcı bilgileri uyuşuyorsa onaylayın."
+    },
+    "commands": {
+      "title": "Kuruluş komutları",
+      "body": "Satıcıya aktarım ve iade komutları ödeme kuruluşuna ulaşamadıysa burada listelenir. Yeniden deneme aynı tekrar anahtarını kullanır, işlem iki kez yapılmaz. İşlem kuruluş panelinde elle yapıldıysa notla çözüldü işaretleyin.",
+      "views": {
+        "label": "Komut durumu",
+        "FAILED": "Başarısız",
+        "RESOLVED": "Elle çözülen"
+      },
+      "empty": {
+        "FAILED": "Başarısız komut yok.",
+        "RESOLVED": "Elle çözülen komut yok."
+      },
+      "order": "Sipariş {id}",
+      "createdAt": "Oluşturma: {at}",
+      "resolvedAt": "Çözüm: {at}",
+      "type": {
+        "APPROVE": "Satıcıya aktarım",
+        "REFUND": "İade"
+      },
+      "status": {
+        "PENDING": "Bekliyor",
+        "DONE": "Tamamlandı",
+        "FAILED": "Başarısız"
+      },
+      "retry": "Yeniden dene",
+      "retryHint": "Kuruluştaki sorun giderildiyse komutu yeniden kuyruğa alır."
+    },
+    "reconciliation": {
+      "title": "Mutabakat",
+      "body": "Ödeme kuruluşunun günlük raporu yerel kayıtlarla karşılaştırılır. Farkı inceleyin ve nedenini yazarak çözüldü işaretleyin. İşaret defteri değiştirmez.",
+      "views": {
+        "label": "Fark durumu",
+        "open": "Açık",
+        "resolved": "Çözülen"
+      },
+      "empty": {
+        "open": "Açık fark yok.",
+        "resolved": "Çözülen fark yok."
+      },
+      "none": "yok",
+      "day": "Rapor günü {day}",
+      "entity": {
+        "charge": "Tahsilat",
+        "refund": "İade",
+        "approve": "Satıcıya aktarım",
+        "payout": "Para çekme"
+      },
+      "amounts": "Beklenen {expected}, kuruluşta {actual}",
+      "kind": {
+        "MISSING_AT_PROVIDER": "Kuruluş raporunda yok",
+        "MISSING_LOCALLY": "Bizde kaydı yok",
+        "AMOUNT_MISMATCH": "Tutar farkı"
+      },
+      "resolvedAt": "Çözüm: {at}"
+    }
   }
 }
