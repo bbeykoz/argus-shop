@@ -7,10 +7,12 @@ import { randomUUID } from 'node:crypto';
 import { Section } from '../../../../components/page-shell';
 import { WithdrawForm } from '../../../../components/wallet/withdraw-form';
 import { Link } from '../../../../i18n/navigation';
-import { maxWithdrawal, transactionKind, withdrawalTone } from '../../../../lib/wallet';
+import { maxWithdrawal, periodText, transactionKind, withdrawalTone } from '../../../../lib/wallet';
+import { downloadInvoiceAction } from '../../../../server/actions/wallet';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
 import {
+  loadInvoices,
   loadTaxInfo,
   loadWallet,
   loadWalletTransactions,
@@ -22,18 +24,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title'), robots: { index: false } };
 }
 
-/** Cüzdanım: bakiye, para çekme, çekim geçmişi ve hareketler (Faz 5g). */
+/** Cüzdanım: bakiye, para çekme, çekim geçmişi, komisyon faturaları ve hareketler (Faz 5g, 8d). */
 export default async function WalletPage({ searchParams }: PageProps<'/[locale]/account/wallet'>) {
   await requireUser('/account/wallet');
   const query = await searchParams;
   const cursor = typeof query.cursor === 'string' ? query.cursor : undefined;
   const t = await getTranslations('web.wallet');
   const { locale, dateTime } = await pageContext();
-  const [wallet, withdrawals, transactions, taxInfo] = await Promise.all([
+  const invoiceUnavailable = query.invoice === 'unavailable';
+  const [wallet, withdrawals, transactions, taxInfo, invoices] = await Promise.all([
     loadWallet(),
     loadWithdrawals(),
     loadWalletTransactions(cursor),
     loadTaxInfo(),
+    loadInvoices(),
   ]);
   if (!wallet) {
     return (
@@ -129,6 +133,54 @@ export default async function WalletPage({ searchParams }: PageProps<'/[locale]/
                   </span>
                 </span>
                 <Badge tone={withdrawalTone(w.status)}>{t(`withdrawals.status.${w.status}`)}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={t('invoices.title')} description={t('invoices.description')}>
+        {invoiceUnavailable ? (
+          <Alert tone="danger" data-testid="invoice-unavailable">
+            {t('invoices.unavailable')}
+          </Alert>
+        ) : null}
+        {invoices.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t('invoices.empty')}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border" data-testid="invoices">
+            {invoices.map((invoice) => (
+              <li
+                key={invoice.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3"
+                data-testid="invoice-row"
+              >
+                <span className="flex flex-col">
+                  <span className="font-medium">{invoice.number}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t('invoices.period', { period: periodText(invoice.period) })}
+                    {' · '}
+                    {t('invoices.amounts', {
+                      net: money(invoice.net),
+                      vat: money(invoice.vat),
+                      gross: money(invoice.gross),
+                    })}
+                  </span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <Badge tone={invoice.status === 'ISSUED' ? 'trust' : 'neutral'}>
+                    {t(`invoices.status.${invoice.status}`)}
+                  </Badge>
+                  <form action={downloadInvoiceAction.bind(null, invoice.id)}>
+                    <button
+                      type="submit"
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                      data-testid="invoice-download"
+                    >
+                      {t('invoices.download')}
+                    </button>
+                  </form>
+                </span>
               </li>
             ))}
           </ul>

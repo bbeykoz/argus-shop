@@ -35,6 +35,38 @@
     "reportNotReady": "The report is not ready yet or has expired.",
     "reportUnavailable": "This report is not available in this market.",
     "reportPeriod": "The report period is not valid.",
-    "taxInfoRequired": "To withdraw, first complete your tax details on the Verification page."
+    "taxInfoRequired": "To withdraw, first complete your tax details on the Verification page.",
+    "invoicePeriod": "Invalid invoice period. Only closed months can be invoiced.",
+    "invoiceNotReady": "The invoice has not been issued yet.",
+    "invoiceNotRetryable": "Only failed invoices can be retried.",
+    "invoiceNotCancellable": "Only issued invoices can be cancelled."
+  },
+  "invoice": {
+    "title": "INVOICE",
+    "number": "Invoice no",
+    "date": "Issue date",
+    "period": "Period",
+    "recipient": "Bill to",
+    "taxId": "Tax / national ID",
+    "taxOffice": "Tax office",
+    "vatNumber": "VAT no",
+    "columns": {
+      "date": "Date",
+      "order": "Order",
+      "description": "Description",
+      "net": "Net",
+      "vat": "VAT",
+      "gross": "Total"
+    },
+    "totals": {
+      "net": "Net total",
+      "vat": "VAT ({rate}%)",
+      "gross": "Amount due"
+    },
+    "notes": {
+      "service": "Intermediation service commission for sales completed on the Argus marketplace during the period.",
+      "vatIncluded": "Commission rates include VAT; amounts were deducted from the seller's wallet."
+    },
+    "page": "Page {page} of {pages}"
   }
 }

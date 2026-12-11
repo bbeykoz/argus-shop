@@ -115,6 +115,10 @@ export const AUDIT_ACTIONS = {
   reconciliationResolved: 'finance.reconciliation_resolved',
   reportRequested: 'finance.report_requested',
   reportDownloaded: 'finance.report_downloaded',
+  invoicesRun: 'finance.invoices_run',
+  invoiceRetried: 'finance.invoice_retried',
+  invoiceCancelled: 'finance.invoice_cancelled',
+  invoiceDownloaded: 'finance.invoice_downloaded',
   taxInfoSaved: 'kyc.tax_info_saved',
   feeOverrideDeleted: 'fees.override_deleted',
 } as const;

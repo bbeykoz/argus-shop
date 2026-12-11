@@ -1120,6 +1120,21 @@
     "taxInfo": {
       "required": "Complete your tax details to withdraw.",
       "link": "Complete tax details"
+    },
+    "invoices": {
+      "title": "Commission invoices",
+      "description": "At the start of each month one invoice is issued for the previous month's commissions.",
+      "empty": "You have no invoices yet.",
+      "period": "Period: {period}",
+      "amounts": "Net {net} · VAT {vat} · Total {gross}",
+      "status": {
+        "PENDING": "Preparing",
+        "ISSUED": "Issued",
+        "FAILED": "Preparing",
+        "CANCELLED": "Cancelled"
+      },
+      "download": "Download PDF",
+      "unavailable": "The invoice cannot be downloaded right now. Try again shortly."
     }
   },
   "digital": {

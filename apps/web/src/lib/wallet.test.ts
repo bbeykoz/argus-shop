@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { maxWithdrawal, transactionKind, withdrawalTone, type WalletSummary } from './wallet';
+import {
+  maxWithdrawal,
+  periodText,
+  transactionKind,
+  withdrawalTone,
+  type WalletSummary,
+} from './wallet';
 
 const TRY = (amountMinor: number) => ({ amountMinor, currency: 'TRY' as const });
 const wallet = (available: number): WalletSummary => ({
@@ -34,5 +40,12 @@ describe('cüzdan', () => {
     expect(withdrawalTone('REVIEW')).toBe('accent');
     expect(withdrawalTone('PENDING')).toBe('primary');
     expect(withdrawalTone('REJECTED')).toBe('neutral');
+  });
+});
+
+describe('fatura dönemi', () => {
+  it('YYYY-MM gösterimi', () => {
+    expect(periodText('2027-01')).toBe('01.2027');
+    expect(periodText('bozuk')).toBe('bozuk');
   });
 });

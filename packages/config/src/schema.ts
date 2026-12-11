@@ -157,6 +157,7 @@ export const NOTIFICATION_TYPES = {
   approveDeadlineSoon: 'orders',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
+  invoiceIssued: 'orders',
   penaltyApplied: 'account',
   appealDecided: 'account',
   businessReviewed: 'account',
@@ -611,8 +612,39 @@ export type EuCountry = (typeof EU_COUNTRIES)[number];
  * yılında `reportable` eşiklerinden birini geçerse raporlanır; `collect` eşiğine gelince vergi
  * bilgileri istenir, eksikse para çekme bekler.
  */
+/**
+ * Komisyon faturası (Faz 8d, ADR-0055): satıcı başına aylık toplu fatura. Numara kesintisizdir:
+ * `prefix` + (yıllıksa) yıl + `digits` haneli sıra. TR e-Arşiv biçimi `ARG2027000000001`
+ * (16 karakter), BG ЗДДС biçimi 10 haneli sayı. Düzenleyen şirket bilgileri sözleşme ve tescil
+ * tamamlanınca güncellenir.
+ */
+export const invoicingSchema = z.object({
+  /** e-Fatura / e-Arşiv sağlayıcısı (adapter adı). Gerçek entegratör sözleşmeyle eklenir. */
+  provider: z.enum(['dev']),
+  /** Fatura kesilecek satıcılar: hepsi veya yalnızca onaylı kurumsal satıcılar. */
+  recipients: z.enum(['ALL', 'BUSINESS']),
+  number: z.object({
+    prefix: z.string().regex(/^[A-Z]{0,3}$/),
+    yearly: z.boolean(),
+    digits: z.number().int().min(6).max(13),
+  }),
+  issuer: z.object({
+    legalName: z.string().min(1).max(200),
+    taxId: z.string().min(1).max(20),
+    taxOffice: z.string().max(100).nullable(),
+    vatNumber: z.string().max(20).nullable(),
+    address: z.string().min(1).max(300),
+    city: z.string().min(1).max(100),
+    postalCode: z.string().max(10),
+    country: z.string().regex(/^[A-Z]{2}$/),
+    email: z.email(),
+  }),
+});
+export type InvoicingConfig = z.infer<typeof invoicingSchema>;
+
 export const financeSchema = z.object({
   vatRateBps: z.number().int().min(0).max(5000),
+  invoicing: invoicingSchema,
   /** Üretilen rapor dosyalarının saklanma süresi (gün); sonra dosya silinir. */
   reportRetentionDays: z.number().int().min(1).max(90),
   dac7: z

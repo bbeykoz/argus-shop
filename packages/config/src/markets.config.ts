@@ -243,6 +243,24 @@ export const MARKETS_CONFIG = {
     finance: {
       // Proje sahibinin kararı (11.12.2026): komisyon oranları KDV dahil; KDV %20.
       vatRateBps: 2_000,
+      // Aylık toplu komisyon faturası (proje sahibinin kararı, 11.12.2026); e-Arşiv numara
+      // biçimi. Şirket bilgileri yer tutucu: tescil ve entegratör sözleşmesiyle güncellenecek.
+      invoicing: {
+        provider: 'dev',
+        recipients: 'ALL',
+        number: { prefix: 'ARG', yearly: true, digits: 9 },
+        issuer: {
+          legalName: 'Argus Elektronik Ticaret A.Ş. (yer tutucu)',
+          taxId: '0000000000',
+          taxOffice: 'Yer tutucu VD',
+          vatNumber: null,
+          address: 'Yer tutucu adres',
+          city: 'İstanbul',
+          postalCode: '34000',
+          country: 'TR',
+          email: 'fatura@argus.example',
+        },
+      },
       reportRetentionDays: 30,
       // DAC7 AB direktifidir; Türkiye'de uygulanmaz.
       dac7: null,
@@ -483,6 +501,24 @@ export const MARKETS_CONFIG = {
     finance: {
       // Bulgaristan'da standart ДДС %20 (CLAUDE.md 6.5); komisyon oranları KDV dahil.
       vatRateBps: 2_000,
+      // ЗДДС чл. 78: 10 haneli kesintisiz numara. BG'de zorunlu e-fatura yok; PDF faturanın
+      // kendisidir. Şirket bilgileri yer tutucu.
+      invoicing: {
+        provider: 'dev',
+        recipients: 'ALL',
+        number: { prefix: '', yearly: false, digits: 10 },
+        issuer: {
+          legalName: 'Argus Marketplace EOOD (yer tutucu)',
+          taxId: '000000000',
+          taxOffice: null,
+          vatNumber: 'BG000000000',
+          address: 'Yer tutucu adres',
+          city: 'София',
+          postalCode: '1000',
+          country: 'BG',
+          email: 'invoices@argus.example',
+        },
+      },
       reportRetentionDays: 30,
       // DAC7 (Directive (EU) 2021/514): 30 satış veya 2.000 € üstü raporlanır. Vergi bilgileri
       // eşikten önce istenir (proje sahibinin kararı, 11.12.2026).

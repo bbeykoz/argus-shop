@@ -24,7 +24,8 @@
     "withdrawals": "Withdrawals",
     "paymentCommands": "Provider commands",
     "reconciliation": "Reconciliation",
-    "financeReports": "Reports"
+    "financeReports": "Reports",
+    "invoices": "Invoices"
   },
   "market": {
     "selector": "Select market"
@@ -1227,5 +1228,50 @@
         "activities": "Q{quarter} sales"
       }
     }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "body": "On the 1st of each month sellers receive one invoice for the previous month's commission. Numbering has no gaps; a cancelled invoice stays on record.",
+    "run": {
+      "title": "Run a period manually",
+      "period": "Period (month)",
+      "submit": "Create invoices",
+      "hint": "Closed months only. Sellers who already have an invoice are skipped.",
+      "done": "{count, plural, =0 {No new invoices.} one {# invoice created.} other {# invoices created.}}"
+    },
+    "filter": {
+      "status": "Status",
+      "period": "Period",
+      "all": "All",
+      "apply": "Filter"
+    },
+    "status": {
+      "PENDING": "Issuing",
+      "ISSUED": "Issued",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "list": {
+      "title": "Invoices",
+      "empty": "No invoices.",
+      "period": "Period: {period}",
+      "amounts": "Net {net} · VAT {vat} · Total {gross}",
+      "issuedAt": "Issued: {at}",
+      "business": "Business",
+      "individual": "Individual",
+      "error": "Error: {error}",
+      "cancelNote": "Cancellation reason: {note}"
+    },
+    "retry": {
+      "submit": "Retry",
+      "done": "The invoice was queued again."
+    },
+    "cancel": {
+      "note": "Cancellation reason",
+      "submit": "Cancel invoice",
+      "done": "The invoice was cancelled."
+    },
+    "download": "Download PDF",
+    "invalid": "Check the details."
   }
 }

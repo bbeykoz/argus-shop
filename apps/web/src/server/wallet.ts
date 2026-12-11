@@ -1,4 +1,9 @@
-import type { WalletSummary, WalletTransactionPage, WithdrawalView } from '../lib/wallet';
+import type {
+  InvoiceSummary,
+  WalletSummary,
+  WalletTransactionPage,
+  WithdrawalView,
+} from '../lib/wallet';
 import { api } from './api';
 
 /** Cüzdan okumaları (Faz 5g). */
@@ -39,4 +44,10 @@ export interface TaxInfoView {
 export async function loadTaxInfo(): Promise<TaxInfoView | null> {
   const result = await api<TaxInfoView>('/v1/me/tax-info');
   return result.ok ? result.data : null;
+}
+
+/** Satıcının komisyon faturaları (Faz 8d, ADR-0055); ilk sayfa yeterli (ayda bir fatura). */
+export async function loadInvoices(): Promise<readonly InvoiceSummary[]> {
+  const result = await api<{ items: InvoiceSummary[] }>('/v1/me/invoices');
+  return result.ok ? result.data.items : [];
 }

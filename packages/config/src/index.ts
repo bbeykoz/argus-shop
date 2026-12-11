@@ -34,6 +34,7 @@ export {
   type TakedownStatus,
   type PhishingConfig,
   type FinanceConfig,
+  type InvoicingConfig,
   EU_COUNTRIES,
   type EuCountry,
   NOTIFICATION_CATEGORIES,

@@ -24,7 +24,8 @@
     "withdrawals": "Para çekme",
     "paymentCommands": "Kuruluş komutları",
     "reconciliation": "Mutabakat",
-    "financeReports": "Raporlar"
+    "financeReports": "Raporlar",
+    "invoices": "Faturalar"
   },
   "market": {
     "selector": "Market seç"
@@ -1227,5 +1228,50 @@
         "activities": "Ç{quarter} satış"
       }
     }
+  },
+  "invoices": {
+    "title": "Faturalar",
+    "body": "Satıcılara her ayın 1'inde önceki ayın komisyonu için toplu fatura kesilir. Numara kesintisizdir; iptal edilen fatura kayıtta kalır.",
+    "run": {
+      "title": "Dönemi elle çalıştır",
+      "period": "Dönem (ay)",
+      "submit": "Faturaları oluştur",
+      "hint": "Yalnızca kapanmış aylar. Faturası olan satıcı atlanır.",
+      "done": "{count, plural, =0 {Yeni fatura yok.} one {# fatura oluşturuldu.} other {# fatura oluşturuldu.}}"
+    },
+    "filter": {
+      "status": "Durum",
+      "period": "Dönem",
+      "all": "Tümü",
+      "apply": "Filtrele"
+    },
+    "status": {
+      "PENDING": "Kesiliyor",
+      "ISSUED": "Kesildi",
+      "FAILED": "Başarısız",
+      "CANCELLED": "İptal"
+    },
+    "list": {
+      "title": "Faturalar",
+      "empty": "Fatura yok.",
+      "period": "Dönem: {period}",
+      "amounts": "Net {net} · KDV {vat} · Toplam {gross}",
+      "issuedAt": "Kesim: {at}",
+      "business": "Kurumsal",
+      "individual": "Bireysel",
+      "error": "Hata: {error}",
+      "cancelNote": "İptal gerekçesi: {note}"
+    },
+    "retry": {
+      "submit": "Yeniden dene",
+      "done": "Fatura yeniden kuyruğa alındı."
+    },
+    "cancel": {
+      "note": "İptal gerekçesi",
+      "submit": "Faturayı iptal et",
+      "done": "Fatura iptal edildi."
+    },
+    "download": "PDF indir",
+    "invalid": "Bilgileri kontrol edin."
   }
 }

@@ -35,6 +35,38 @@
     "reportNotReady": "Rapor henüz hazır değil veya süresi doldu.",
     "reportUnavailable": "Bu rapor bu markette yok.",
     "reportPeriod": "Rapor dönemi geçersiz.",
-    "taxInfoRequired": "Para çekmek için önce Doğrulama sayfasında vergi bilgilerinizi tamamlayın."
+    "taxInfoRequired": "Para çekmek için önce Doğrulama sayfasında vergi bilgilerinizi tamamlayın.",
+    "invoicePeriod": "Fatura dönemi geçersiz. Yalnızca kapanmış aylar faturalanır.",
+    "invoiceNotReady": "Fatura henüz kesilmedi.",
+    "invoiceNotRetryable": "Yalnızca başarısız faturalar yeniden denenir.",
+    "invoiceNotCancellable": "Yalnızca kesilmiş faturalar iptal edilebilir."
+  },
+  "invoice": {
+    "title": "FATURA",
+    "number": "Fatura no",
+    "date": "Düzenleme tarihi",
+    "period": "Dönem",
+    "recipient": "Sayın",
+    "taxId": "Vergi / T.C. kimlik no",
+    "taxOffice": "Vergi dairesi",
+    "vatNumber": "KDV no",
+    "columns": {
+      "date": "Tarih",
+      "order": "Sipariş",
+      "description": "Açıklama",
+      "net": "Tutar",
+      "vat": "KDV",
+      "gross": "Toplam"
+    },
+    "totals": {
+      "net": "Mal / hizmet toplamı",
+      "vat": "Hesaplanan KDV (%{rate})",
+      "gross": "Ödenecek tutar"
+    },
+    "notes": {
+      "service": "Argus pazaryerinde dönem içinde tamamlanan satışlar için aracılık hizmeti komisyonu.",
+      "vatIncluded": "Komisyon oranları KDV dahildir; tutarlar satıcının cüzdanından mahsup edilmiştir."
+    },
+    "page": "Sayfa {page} / {pages}"
   }
 }
