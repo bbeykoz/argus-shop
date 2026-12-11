@@ -198,6 +198,14 @@ describe('BusinessReviewService kararlar', () => {
     );
   });
 
+  it('görevli kendi başvurusuna karar veremez', async () => {
+    const { service, tx } = setup();
+    const self = { userId: USER, market: 'TR' } as AuthUser;
+    const error = await rejection(service.approve('TR', USER, self, META));
+    expect([error.key, error.getStatus()]).toEqual(['kyc.errors.businessSelfReview', 409]);
+    expect(tx.businessProfile.updateMany).not.toHaveBeenCalled();
+  });
+
   it('bekleyen değilse 409, kayıt yoksa 404; bildirim gitmez', async () => {
     const decided = setup({ updated: 0 });
     const conflict = await rejection(decided.service.approve('TR', USER, staff, META));

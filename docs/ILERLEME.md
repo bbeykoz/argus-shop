@@ -55,7 +55,7 @@ raporunu Excel olarak indirebiliyor.
   - `RequireStaff` birden çok rol alır; sayılan rollerden biri yeter.
   - Kullanıcı arama ve ayrıntı (`GET /v1/admin/:market/users[/:id]`): kimlik, tam e-posta, tam telefon veya görünen adla arama. E-posta ve telefon maskeli. Ayrıntı denetlenir. Katalog yöneticisi hariç tüm personel rollerine açık.
   - Personel rolleri (`PUT users/:id/roles`, ADMIN): kendi rolü değiştirilemez; rol yalnızca etkin, 2FA'lı hesaba verilir; yalnızca yöneticinin yönettiği marketler değişir; denetim kaydında öncekiyle birlikte yazılır.
-  - Kurumsal belge incelemesi (`business-reviews`, RISK): kuyruk, ayrıntı (vergi numarası açık, belgeler imzalı bağlantıyla), onay (KYC seviyesi yeniden hesaplanır) ve gerekçeli ret. Yalnızca bekleyen başvuruya karar verilir.
+  - Kurumsal belge incelemesi (`business-reviews`, RISK): kuyruk, ayrıntı (vergi numarası açık, belgeler imzalı bağlantıyla), onay (KYC seviyesi yeniden hesaplanır) ve gerekçeli ret. Yalnızca bekleyen başvuruya karar verilir; görevli kendi başvurusuna karar veremez.
   - Kullanıcıya `businessReviewed` bildirimi gider (uygulama içi ve e-posta, üç dilde).
   - Denetim kaydı görüntüleyici (`audit-log`, ADMIN): eylem veya alan, işlemi yapan, hedef, gün aralığı; sayfalı.
   - Komut satırı aracı rol listesini API'den (`STAFF_ROLES`) okur.
@@ -63,14 +63,14 @@ raporunu Excel olarak indirebiliyor.
   - Yeni sayfalar: Kullanıcılar (arama ve ayrıntı), Kurumsal başvurular (kuyruk ve ayrıntı), Denetim kaydı.
   - Rol verme formu kullanıcı ayrıntısında, yalnızca ADMIN'e görünür.
   - Menü öğeleri rol listesi alabilir. Rol adları üç dilde tamamlandı (`ARBITER`, `RISK`, `FINANCE` eksikti).
-- `compose.yaml` ve `.env.example`: `BUSINESS_REVIEW_MODE=manual` (inceleme artık panelde).
+- `compose.yaml` ve `.env.example`: `BUSINESS_REVIEW_MODE=manual` (inceleme artık panelde). CI duman testi kurumsal gönderimden sonra `PENDING` bekler.
 - E2E yardımcıları: `adminLogin` (`adminSession`'dan ayrıldı) ve `randomVkn`.
 
 ### 8a — doğrulama (11.12.2026)
 
 - `pnpm lint typecheck test build i18n:check`: altyapı açıkken 38/38 görev yeşil.
 - Birim testleri:
-  - API 908/908, dal kapsamı %81,05. Yeni testler: maskeleme, kullanıcı servisi, kurumsal inceleme, denetim kaydı, uçlar, çok rollü personel koruması.
+  - API 909/909, dal kapsamı %81,06. Yeni testler: maskeleme, kullanıcı servisi, kurumsal inceleme, denetim kaydı, uçlar, çok rollü personel koruması.
   - Yönetim paneli 48/48. Yeni testler: `lib/users.test.ts`, menü ve çok rollü yetki.
   - Web 109/109.
 - API entegrasyon testleri 146/146. Yeni `staff-admin.int-spec`: arama türleri ve maskeli ayrıntı, rol kuralları ve denetim kaydı, ret, yeniden gönderim ve onayla seviye 3.

@@ -156,6 +156,10 @@ export class BusinessReviewService {
     now = new Date(),
   ) {
     if (!UUID.test(userId)) throw notFound();
+    // Çıkar çatışması: görevli kendi kurumsal başvurusuna karar veremez.
+    if (actor.market === market && actor.userId === userId) {
+      throw new AppException('kyc.errors.businessSelfReview', HttpStatus.CONFLICT);
+    }
     const db = this.databases.db(market);
     await db.$transaction(async (tx) => {
       // Yalnızca bekleyen başvuru: iki görevlinin aynı anda karar vermesi tek kayıt üretir.

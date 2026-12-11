@@ -82,13 +82,14 @@ Ayrıntıyı açmak `kyc.business_viewed` olarak denetlenir.
 
 Kararlar:
 
+- Görevli kendi kurumsal başvurusuna karar veremez (`kyc.errors.businessSelfReview`, 409); çıkar çatışması.
 - Karar yalnızca `PENDING` başvuruya verilir: koşullu `updateMany` kullanılır. Aynı anda iki karar tek kayıt üretir; ikincisi `kyc.errors.businessNotPending` (409) alır.
 - **Onay:** KYC seviyesi yeniden hesaplanır. Seviye 3 olursa hesap kurumsal olur.
 - **Ret:** 10–500 karakter gerekçe zorunludur. Gerekçe kullanıcının Doğrulama sayfasında gösterilir. Kullanıcı bilgileri düzeltip yeniden gönderebilir.
 - Karar veren görevli `BusinessProfile.reviewedById` alanında tutulur. Yeniden gönderimde bu alan temizlenir.
 - Kullanıcıya `businessReviewed` bildirimi gider (`account` kategorisi, uygulama içi ve e-posta). Bildirim Doğrulama sayfasına bağlanır.
 
-`compose.yaml` ve `.env.example` varsayılanı artık `BUSINESS_REVIEW_MODE=manual`. `auto` yalnızca yerel geliştirmede kalır; üretimde ortam doğrulaması bunu zaten reddediyor.
+`compose.yaml` ve `.env.example` varsayılanı artık `BUSINESS_REVIEW_MODE=manual`. CI duman testi gönderimden sonra `PENDING` bekler; onay ve seviye 3 akışını aynı yığındaki E2E panel üzerinden sınar. `auto` yalnızca yerel geliştirmede kalır; üretimde ortam doğrulaması bunu zaten reddediyor.
 
 ### Denetim kaydı görüntüleyici (yalnızca ADMIN)
 
