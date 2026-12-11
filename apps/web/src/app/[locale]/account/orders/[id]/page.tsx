@@ -1,5 +1,5 @@
 import { formatMoney } from '@argus/i18n';
-import { Alert, Badge, Card } from '@argus/ui';
+import { Alert, Badge, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -128,6 +128,11 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
       {can.recovery && payout?.releaseAt ? (
         <RecoveryReport orderId={order.id} releaseAt={dateTime(payout.releaseAt)} />
       ) : null}
+      {order.payoutReview ? (
+        <Alert tone="info" data-testid="payout-review">
+          {t('detail.payoutReview')}
+        </Alert>
+      ) : null}
       {seller && payout ? (
         <Alert tone={payout.heldAt ? 'warning' : 'info'} data-testid="payout-status">
           {payout.heldAt
@@ -144,6 +149,15 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
       ) : null}
       {order.actions.includes('handover') ? <HandoverEntry orderId={order.id} /> : null}
       <OrderActions orderId={order.id} actions={order.actions} />
+      {order.dispute || order.actions.includes('issueReported') ? (
+        <Link
+          href={{ pathname: '/account/orders/[id]/dispute', params: { id: order.id } }}
+          className={buttonVariants({ variant: order.dispute ? 'outline' : 'ghost' })}
+          data-testid={order.dispute ? 'order-dispute-link' : 'order-report-issue'}
+        >
+          {order.dispute ? t('detail.viewDispute') : t('actions.report')}
+        </Link>
+      ) : null}
 
       <Card className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('detail.amounts')}</h2>

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 
 export const WEB = {
   TR: process.env.E2E_WEB_TR ?? 'http://tr.localhost:3000',
@@ -438,4 +438,126 @@ export async function publishFashion(
   await page.getByTestId('my-listings').getByRole('link', { name: title }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   return page.url();
+}
+
+/** Kargolu satış için hazır TR satıcısı: kayıt, telefon, satıcı bilgileri. E-postayı döner. */
+export async function orderSeller(page: Page): Promise<string> {
+  const email = uniqueEmail('e2e-satici-tr');
+  await registerAndLogin(page, WEB.TR, 'tr', { email, password: PASSWORD, displayName: 'Ayşe' });
+  const subscriber = `532${randomDigits(7)}`;
+  await verifyPhone(page, 'tr', `0${subscriber}`, `+90${subscriber}`);
+  await prepareSeller(page, { first: 'Ayşe', last: 'Yılmaz' });
+  return email;
+}
+
+/** Ayrı tarayıcı bağlamında, telefonu doğrulanmış alıcı. */
+export async function orderBuyer(browser: Browser, market: 'TR' | 'BG' = 'TR'): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const locale = market === 'TR' ? 'tr' : 'bg';
+  await registerAndLogin(page, WEB[market], locale, {
+    email: uniqueEmail(`e2e-alici-${locale}`),
+    password: PASSWORD,
+    displayName: 'Mehmet',
+  });
+  const subscriber = market === 'TR' ? `533${randomDigits(7)}` : `89${randomDigits(7)}`;
+  const code = market === 'TR' ? '+90' : '+359';
+  await verifyPhone(page, locale, `0${subscriber}`, `${code}${subscriber}`);
+  return page;
+}
+
+/** Geliştirme kargo firmasının imzalı takip bildirimleri. */
+export async function advanceShipment(
+  market: 'tr' | 'bg',
+  tracking: string,
+  statuses: readonly string[],
+) {
+  for (const status of statuses) {
+    const response = await fetch(`${API}/v1/dev/shipments/${market}/${tracking}/advance`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    });
+    expect(response.status).toBe(200);
+  }
+}
+
+/** Ödeme kuruluşunun (taklit) sayfasında öder; sipariş sayfasına dönülür. */
+export async function payOnProviderPage(page: Page, amount: RegExp): Promise<void> {
+  await expect(page.getByTestId('dev-payment')).toBeVisible();
+  await expect(page.getByTestId('dev-payment-amount')).toHaveText(amount);
+  await page.getByTestId('dev-pay-success').click();
+  await expect(page.getByTestId('order-page')).toBeVisible();
+  await expect(page.getByTestId('order-status')).toHaveText(messages('tr')('orders.status.PAID'));
+}
+
+/**
+ * Yönetim paneline personel oturumu: ayrı bağlamda sitede kayıt + 2FA, yönetim komutuyla rol,
+ * panelde şifre ve TOTP ile giriş. Panel sayfasını döner.
+ */
+export async function adminSession(
+  browser: Browser,
+  role: string,
+  market: 'TR' | 'BG' = 'TR',
+): Promise<Page> {
+  const ta = messages('tr', 'admin');
+  const email = uniqueEmail(`e2e-${role.toLowerCase()}`);
+  const site = await (await browser.newContext()).newPage();
+  await registerAndLogin(site, WEB.TR, 'tr', { email, password: PASSWORD, displayName: 'Selin' });
+  const secret = await enableTwoFactor(site, 'tr');
+  await site.context().close();
+  grantRole(email, role, market);
+
+  const admin = await (await browser.newContext()).newPage();
+  await admin.goto(`${ADMIN}/tr/login`);
+  await admin.getByLabel(ta('login.email'), { exact: true }).fill(email);
+  await admin.getByLabel(ta('login.password'), { exact: true }).fill(PASSWORD);
+  await admin.getByRole('button', { name: ta('login.submit') }).click();
+  // 2FA'yı açarken kullanılan kod tekrar kabul edilmez: sonraki adımın kodu.
+  await admin.getByLabel(ta('login.code'), { exact: true }).fill(totp(secret, Date.now() + 30_000));
+  await admin.getByRole('button', { name: ta('login.verify') }).click();
+  await expect(admin).toHaveURL(`${ADMIN}/tr/${market.toLowerCase()}`);
+  return admin;
+}
+
+/**
+ * Siparişin defter kayıtlarının hesap türüne göre toplamı (alt birim). Compose yığınındaki
+ * veritabanından okunur; kayıtlar değiştirilemez olduğundan test yalnızca okur.
+ */
+export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<string, number> {
+  const uuid = orderId.replace(/^(tr|bg)_/, '');
+  if (!/^[0-9a-f-]{36}$/.test(uuid)) throw new Error(`Geçersiz sipariş: ${orderId}`);
+  const sql = `SELECT a.type, SUM(p."amountMinor") FROM "Posting" p
+    JOIN "JournalEntry" e ON e.id = p."entryId" JOIN "LedgerAccount" a ON a.id = p."accountId"
+    WHERE e."orderId" = '${uuid}' GROUP BY a.type`;
+  const out = execFileSync(
+    'docker',
+    [
+      'compose',
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '-U',
+      'argus',
+      '-d',
+      `argus_${market}`,
+      '-At',
+      '-F',
+      '=',
+      '-c',
+      sql,
+    ],
+    { cwd: new URL('../../../', import.meta.url).pathname, stdio: 'pipe' },
+  ).toString();
+  return Object.fromEntries(
+    out
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [type, sum] = line.split('=');
+        return [type ?? '', Number(sum)];
+      }),
+  );
 }

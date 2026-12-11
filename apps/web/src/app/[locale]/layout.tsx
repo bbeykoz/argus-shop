@@ -28,6 +28,7 @@ const CLIENT_NAMESPACES = [
   'messaging',
   'notifications',
   'safety',
+  'dispute',
 ] as const;
 
 export function generateStaticParams() {

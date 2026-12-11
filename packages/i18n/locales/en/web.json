@@ -982,7 +982,9 @@
       "point": "Pickup point: {code}",
       "history": "History",
       "back": "My orders",
-      "progress": "Order steps"
+      "progress": "Order steps",
+      "viewDispute": "View dispute",
+      "payoutReview": "The order is complete. Your earnings are in a routine security review and will reach your wallet when it ends."
     },
     "shipment": {
       "CREATED": "Shipment code created",
@@ -1205,6 +1207,200 @@
       "label": "Stock",
       "save": "Save",
       "saved": "Stock updated."
+    }
+  },
+  "disputes": {
+    "title": "Dispute",
+    "back": "Back to order",
+    "history": "History",
+    "statement": "Your statement",
+    "cancel": "Cancel",
+    "yes": "Yes, continue",
+    "noEvidence": "No evidence added.",
+    "open": {
+      "heading": "Report a problem: {title}",
+      "title": "Describe the problem",
+      "hint": "Describe the problem clearly and add photos or videos. The seller responds; if you cannot agree, an arbiter reviews both sides' evidence and decides.",
+      "reason": "What is the problem?",
+      "description": "What happened?",
+      "notice": "After you report, the approval period stops and your payment stays blocked until a decision.",
+      "submit": "Report the problem"
+    },
+    "evidence": {
+      "label": "Evidence (optional, up to {max} files)",
+      "labelRequired": "Evidence (at least one file, up to {max})",
+      "hint": "Photos (JPEG, PNG, WebP; up to {image} MB) or videos (MP4, WebM, MOV; up to {video} MB).",
+      "badType": "{name}: this file type is not supported.",
+      "tooLarge": "{name}: the file is too large.",
+      "remove": "Remove",
+      "uploading": "Uploading…"
+    },
+    "contest": {
+      "button": "Contest",
+      "title": "Contest the claim",
+      "hint": "Add a statement and evidence showing you sent the item as listed (packing photos, video, shipping receipt). The dispute goes to an arbiter.",
+      "submit": "Send"
+    },
+    "rejectReturn": {
+      "button": "The return is not as expected",
+      "title": "Contest the return",
+      "hint": "If the returned item is not the one you sent or is damaged, explain and add evidence. The dispute goes to an arbiter.",
+      "submit": "Send"
+    },
+    "appeal": {
+      "button": "Appeal the decision",
+      "title": "Appeal the decision",
+      "hint": "Each party can appeal once. A different arbiter from the one who made the first decision reviews the appeal.",
+      "submit": "Send appeal",
+      "made": "Appeal: {party}"
+    },
+    "accept": {
+      "button": "Accept the claim",
+      "title": "Accept the claim",
+      "hintReturn": "The buyer sends the item back to this address with a platform shipment code. When it arrives you check it; if it is as expected the payment is refunded to the buyer.",
+      "hintRefund": "If you accept, the payment is refunded to the buyer. This cannot be undone.",
+      "address": "Return address",
+      "submit": "Accept"
+    },
+    "shipReturn": {
+      "title": "Send the item back",
+      "hint": "Choose a carrier, get the shipment code and hand the item in at a branch in time. Telling the code to the carrier is enough.",
+      "submit": "Get shipment code"
+    },
+    "withdraw": {
+      "button": "Withdraw my claim",
+      "confirm": "Your claim closes and the order continues where it left off. You cannot report a problem again for this order."
+    },
+    "returnReceived": {
+      "button": "I received the return as expected",
+      "confirm": "When you confirm, the payment is refunded to the buyer. This cannot be undone."
+    },
+    "party": {
+      "BUYER": "Buyer",
+      "SELLER": "Seller",
+      "STAFF": "Arbiter"
+    },
+    "status": {
+      "AWAITING_SELLER": "Waiting for the seller",
+      "RETURN_PENDING": "Waiting for the return",
+      "RETURN_IN_TRANSIT": "Return in transit",
+      "AWAITING_INSPECTION": "Seller is checking",
+      "IN_ARBITRATION": "With an arbiter",
+      "DECIDED": "Decided",
+      "RESOLVED": "Closed"
+    },
+    "outcome": {
+      "FULL_REFUND": "Full refund",
+      "PARTIAL_REFUND": "Partial refund",
+      "SELLER_FAVOR": "In the seller's favour",
+      "WITHDRAWN": "Withdrawn"
+    },
+    "explain": {
+      "AWAITING_SELLER": {
+        "buyer": "Your claim was sent to the seller. If the seller accepts, the return starts; if the seller contests, an arbiter reviews it.",
+        "seller": "The buyer reported a problem. You can accept or contest with evidence. If you do not respond in time, the claim counts as accepted."
+      },
+      "RETURN_PENDING": {
+        "buyer": "The seller accepted. Send the item back with a platform shipment code.",
+        "seller": "You accepted the claim. Waiting for the buyer to send the item back."
+      },
+      "RETURN_IN_TRANSIT": {
+        "buyer": "The return is on its way. The seller checks the item when it arrives.",
+        "seller": "The return is on its way. Check the item when it arrives."
+      },
+      "AWAITING_INSPECTION": {
+        "buyer": "The return was delivered to the seller. The seller is checking the item.",
+        "seller": "The return was delivered to you. Check the item: confirm if it is as expected, otherwise contest with evidence. If time runs out, the buyer is refunded."
+      },
+      "IN_ARBITRATION": {
+        "buyer": "An arbiter is reviewing both sides' statements and evidence. You will be notified of the decision.",
+        "seller": "An arbiter is reviewing both sides' statements and evidence. You will be notified of the decision."
+      },
+      "DECIDED": {
+        "buyer": "The arbiter decided. When the appeal period ends, the decision applies and the money moves automatically.",
+        "seller": "The arbiter decided. When the appeal period ends, the decision applies and the money moves automatically."
+      },
+      "RESOLVED": {
+        "buyer": "The dispute is closed.",
+        "seller": "The dispute is closed."
+      }
+    },
+    "resolved": {
+      "FULL_REFUND": {
+        "buyer": "The dispute is closed: your payment was refunded in full.",
+        "seller": "The dispute is closed: the payment was refunded to the buyer in full."
+      },
+      "PARTIAL_REFUND": {
+        "buyer": "The dispute is closed: part of your payment was refunded.",
+        "seller": "The dispute is closed: the buyer got a partial refund and the rest was paid to you."
+      },
+      "SELLER_FAVOR": {
+        "buyer": "The dispute closed in the seller's favour: the payment went to the seller.",
+        "seller": "The dispute closed in your favour: your earnings were paid to you."
+      },
+      "WITHDRAWN": {
+        "buyer": "You withdrew your claim; the order continued where it left off.",
+        "seller": "The buyer withdrew the claim; the order continued where it left off."
+      }
+    },
+    "deadline": {
+      "AWAITING_SELLER": {
+        "buyer": "If the seller does not respond by {date}, your claim counts as accepted.",
+        "seller": "Respond by {date}."
+      },
+      "RETURN_PENDING": {
+        "buyer": "Hand the item to the carrier by {date}; otherwise the claim closes.",
+        "seller": "The buyer must hand the item to the carrier by {date}."
+      },
+      "AWAITING_INSPECTION": {
+        "buyer": "If the seller does not check the item by {date}, you are refunded.",
+        "seller": "Check the item by {date}; after that the buyer is refunded."
+      },
+      "DECIDED": {
+        "buyer": "You can appeal the decision until {date}.",
+        "seller": "You can appeal the decision until {date}."
+      }
+    },
+    "escalation": {
+      "SELLER_CONTESTED": "The seller contested the claim.",
+      "RETURN_REJECTED": "The seller contested the returned item.",
+      "RETURN_FAILED": "The return shipment could not be delivered.",
+      "RETURN_LOST": "The return shipment is stuck in transit.",
+      "ACCOUNT_RECOVERED": "The buyer reported that the account was taken back."
+    },
+    "decision": {
+      "title": "Arbiter's decision",
+      "refund": "Refund: {amount}",
+      "sendBack": {
+        "buyer": "The item will be sent back to you; the seller ships it with a platform shipment code.",
+        "seller": "Send the item back to the buyer: give the shipment code below at a carrier branch."
+      },
+      "decidedAt": "Decided on {date}",
+      "final": "The decision is final"
+    },
+    "shipment": {
+      "return": "Return shipment",
+      "redelivery": "Shipment back to the buyer",
+      "returnAddress": "Return address"
+    },
+    "amounts": {
+      "title": "Amounts",
+      "refund": "Refund to the buyer",
+      "returnShipping": "Return shipping cost",
+      "outboundShipping": "Outbound shipping cost"
+    },
+    "statements": {
+      "title": "Statements and evidence",
+      "buyer": "Buyer's statement",
+      "seller": "Seller's statement"
+    },
+    "timeline": {
+      "opened": "Problem reported",
+      "responded": "Seller responded",
+      "returnDelivered": "Return delivered to the seller",
+      "decided": "Arbiter decided",
+      "appealed": "Decision appealed",
+      "resolved": "Dispute closed"
     }
   }
 }

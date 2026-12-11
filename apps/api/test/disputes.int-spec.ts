@@ -212,6 +212,8 @@ describe('uyuşmazlık: açma, kabul, geri çekme', () => {
 
     const order = await http().get(`/v1/orders/${orderId}`).set(bearer(buyer)).expect(200);
     expect(order.body.status).toBe('REFUND_REQUESTED');
+    // Sipariş sayfası uyuşmazlık ekranına bağlantı verir (Faz 7g).
+    expect(order.body.dispute).toEqual({ status: 'AWAITING_SELLER', outcome: null });
     expect(await notified(owner, 'orderIssueReported')).toBe(1);
     // İkinci kez açılamaz.
     await http()

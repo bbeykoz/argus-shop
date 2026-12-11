@@ -982,7 +982,9 @@
       "point": "Teslim noktası: {code}",
       "history": "Geçmiş",
       "back": "Siparişlerim",
-      "progress": "Sipariş adımları"
+      "progress": "Sipariş adımları",
+      "viewDispute": "Uyuşmazlığı gör",
+      "payoutReview": "Sipariş tamamlandı. Kazancınız rutin güvenlik incelemesinde; inceleme bitince cüzdanınıza geçer."
     },
     "shipment": {
       "CREATED": "Gönderi kodu oluşturuldu",
@@ -1205,6 +1207,200 @@
       "label": "Stok",
       "save": "Kaydet",
       "saved": "Stok güncellendi."
+    }
+  },
+  "disputes": {
+    "title": "Uyuşmazlık",
+    "back": "Siparişe dön",
+    "history": "Geçmiş",
+    "statement": "Açıklamanız",
+    "cancel": "Vazgeç",
+    "yes": "Evet, devam et",
+    "noEvidence": "Kanıt eklenmedi.",
+    "open": {
+      "heading": "Sorun bildir: {title}",
+      "title": "Sorunu anlatın",
+      "hint": "Sorunu açıkça yazın ve fotoğraf veya video ekleyin. Satıcı yanıt verir; anlaşamazsanız hakem iki tarafın kanıtına bakıp karar verir.",
+      "reason": "Sorun nedir?",
+      "description": "Ne oldu?",
+      "notice": "Bildirimden sonra onay süresi durur ve ödemeniz karar verilene kadar blokede kalır.",
+      "submit": "Sorunu bildir"
+    },
+    "evidence": {
+      "label": "Kanıt (isteğe bağlı, en çok {max} dosya)",
+      "labelRequired": "Kanıt (en az bir dosya, en çok {max})",
+      "hint": "Fotoğraf (JPEG, PNG, WebP; en çok {image} MB) veya video (MP4, WebM, MOV; en çok {video} MB).",
+      "badType": "{name}: bu dosya türü desteklenmiyor.",
+      "tooLarge": "{name}: dosya çok büyük.",
+      "remove": "Kaldır",
+      "uploading": "Yükleniyor…"
+    },
+    "contest": {
+      "button": "İtiraz et",
+      "title": "Talebe itiraz",
+      "hint": "Ürünü ilana uygun gönderdiğinizi gösteren açıklama ve kanıt ekleyin (paketleme fotoğrafı, video, kargo fişi). Uyuşmazlık hakeme geçer.",
+      "submit": "İtirazı gönder"
+    },
+    "rejectReturn": {
+      "button": "İade beklenen durumda değil",
+      "title": "İadeye itiraz",
+      "hint": "Gelen ürün gönderdiğiniz ürün değilse veya hasarlıysa açıklayın ve kanıt ekleyin. Uyuşmazlık hakeme geçer.",
+      "submit": "İtirazı gönder"
+    },
+    "appeal": {
+      "button": "Karara itiraz et",
+      "title": "Karara itiraz",
+      "hint": "Her taraf karara bir kez itiraz edebilir. İtirazı ilk kararı vermeyen başka bir hakem inceler.",
+      "submit": "İtirazı gönder",
+      "made": "İtiraz: {party}"
+    },
+    "accept": {
+      "button": "Talebi kabul et",
+      "title": "Talebi kabul et",
+      "hintReturn": "Alıcı ürünü bu adrese platform gönderi koduyla geri gönderir. Ürün size ulaşınca kontrol edersiniz; uygunsa ödeme alıcıya iade edilir.",
+      "hintRefund": "Kabul ederseniz ödeme alıcıya iade edilir. Bu işlem geri alınamaz.",
+      "address": "İade adresi",
+      "submit": "Kabul et"
+    },
+    "shipReturn": {
+      "title": "Ürünü geri gönder",
+      "hint": "Kargo firmasını seçin, gönderi kodunu alın ve ürünü süresi içinde şubeye teslim edin. Kodu kargo görevlisine söylemeniz yeterli.",
+      "submit": "Gönderi kodu al"
+    },
+    "withdraw": {
+      "button": "Talebimi geri çek",
+      "confirm": "Talebiniz kapanır ve sipariş kaldığı yerden devam eder. Aynı sipariş için yeniden sorun bildiremezsiniz."
+    },
+    "returnReceived": {
+      "button": "İade ürünü beklenen durumda aldım",
+      "confirm": "Onaylayınca ödeme alıcıya iade edilir. Bu işlem geri alınamaz."
+    },
+    "party": {
+      "BUYER": "Alıcı",
+      "SELLER": "Satıcı",
+      "STAFF": "Hakem"
+    },
+    "status": {
+      "AWAITING_SELLER": "Satıcı yanıtı bekleniyor",
+      "RETURN_PENDING": "İade bekleniyor",
+      "RETURN_IN_TRANSIT": "İade yolda",
+      "AWAITING_INSPECTION": "Satıcı kontrol ediyor",
+      "IN_ARBITRATION": "Hakemde",
+      "DECIDED": "Karar verildi",
+      "RESOLVED": "Kapandı"
+    },
+    "outcome": {
+      "FULL_REFUND": "Tam iade",
+      "PARTIAL_REFUND": "Kısmi iade",
+      "SELLER_FAVOR": "Satıcı lehine",
+      "WITHDRAWN": "Geri çekildi"
+    },
+    "explain": {
+      "AWAITING_SELLER": {
+        "buyer": "Talebiniz satıcıya iletildi. Satıcı kabul ederse iade süreci başlar; itiraz ederse hakem inceler.",
+        "seller": "Alıcı bir sorun bildirdi. Kabul edebilir veya kanıtla itiraz edebilirsiniz. Süre içinde yanıt vermezseniz talep kabul edilmiş sayılır."
+      },
+      "RETURN_PENDING": {
+        "buyer": "Satıcı talebi kabul etti. Ürünü platform gönderi koduyla geri gönderin.",
+        "seller": "Talebi kabul ettiniz. Alıcının ürünü geri göndermesi bekleniyor."
+      },
+      "RETURN_IN_TRANSIT": {
+        "buyer": "İade kargoda. Ürün satıcıya ulaşınca satıcı kontrol eder.",
+        "seller": "İade kargoda. Ürün size ulaşınca kontrol edin."
+      },
+      "AWAITING_INSPECTION": {
+        "buyer": "İade satıcıya teslim edildi. Satıcı ürünü kontrol ediyor.",
+        "seller": "İade size teslim edildi. Ürünü kontrol edin: uygunsa onaylayın, değilse kanıtla itiraz edin. Süre dolarsa iade alıcıya yapılır."
+      },
+      "IN_ARBITRATION": {
+        "buyer": "Hakem iki tarafın açıklamasını ve kanıtını inceliyor. Karar verilince bildirim alırsınız.",
+        "seller": "Hakem iki tarafın açıklamasını ve kanıtını inceliyor. Karar verilince bildirim alırsınız."
+      },
+      "DECIDED": {
+        "buyer": "Hakem karar verdi. İtiraz süresi bitince karar uygulanır ve para hareketi otomatik yapılır.",
+        "seller": "Hakem karar verdi. İtiraz süresi bitince karar uygulanır ve para hareketi otomatik yapılır."
+      },
+      "RESOLVED": {
+        "buyer": "Uyuşmazlık kapandı.",
+        "seller": "Uyuşmazlık kapandı."
+      }
+    },
+    "resolved": {
+      "FULL_REFUND": {
+        "buyer": "Uyuşmazlık kapandı: ödemenizin tamamı iade edildi.",
+        "seller": "Uyuşmazlık kapandı: ödeme alıcıya tam olarak iade edildi."
+      },
+      "PARTIAL_REFUND": {
+        "buyer": "Uyuşmazlık kapandı: ödemenizin bir kısmı iade edildi.",
+        "seller": "Uyuşmazlık kapandı: alıcıya kısmi iade yapıldı, kalan tutar size aktarıldı."
+      },
+      "SELLER_FAVOR": {
+        "buyer": "Uyuşmazlık satıcı lehine kapandı: ödeme satıcıya aktarıldı.",
+        "seller": "Uyuşmazlık lehinize kapandı: kazancınız size aktarıldı."
+      },
+      "WITHDRAWN": {
+        "buyer": "Talebinizi geri çektiniz; sipariş kaldığı yerden devam etti.",
+        "seller": "Alıcı talebini geri çekti; sipariş kaldığı yerden devam etti."
+      }
+    },
+    "deadline": {
+      "AWAITING_SELLER": {
+        "buyer": "Satıcı {date} tarihine kadar yanıt vermezse talebiniz kabul edilmiş sayılır.",
+        "seller": "{date} tarihine kadar yanıt verin."
+      },
+      "RETURN_PENDING": {
+        "buyer": "Ürünü {date} tarihine kadar kargoya verin; vermezseniz talep kapanır.",
+        "seller": "Alıcının ürünü {date} tarihine kadar kargoya vermesi gerekiyor."
+      },
+      "AWAITING_INSPECTION": {
+        "buyer": "Satıcı {date} tarihine kadar kontrol etmezse iade size yapılır.",
+        "seller": "Ürünü {date} tarihine kadar kontrol edin; sonra iade alıcıya yapılır."
+      },
+      "DECIDED": {
+        "buyer": "Karara {date} tarihine kadar itiraz edebilirsiniz.",
+        "seller": "Karara {date} tarihine kadar itiraz edebilirsiniz."
+      }
+    },
+    "escalation": {
+      "SELLER_CONTESTED": "Satıcı talebe itiraz etti.",
+      "RETURN_REJECTED": "Satıcı iade edilen ürüne itiraz etti.",
+      "RETURN_FAILED": "İade gönderisi teslim edilemedi.",
+      "RETURN_LOST": "İade gönderisi yolda takıldı.",
+      "ACCOUNT_RECOVERED": "Alıcı hesabın geri alındığını bildirdi."
+    },
+    "decision": {
+      "title": "Hakem kararı",
+      "refund": "İade: {amount}",
+      "sendBack": {
+        "buyer": "Ürün size geri gönderilecek; satıcı platform gönderi koduyla kargolar.",
+        "seller": "Ürünü alıcıya geri gönderin: aşağıdaki gönderi kodunu kargo şubesine söyleyin."
+      },
+      "decidedAt": "Karar tarihi: {date}",
+      "final": "Karar kesinleşti"
+    },
+    "shipment": {
+      "return": "İade gönderisi",
+      "redelivery": "Alıcıya geri gönderim",
+      "returnAddress": "İade adresi"
+    },
+    "amounts": {
+      "title": "Tutarlar",
+      "refund": "Alıcıya iade",
+      "returnShipping": "İade kargo bedeli",
+      "outboundShipping": "Gidiş kargo bedeli"
+    },
+    "statements": {
+      "title": "Açıklamalar ve kanıtlar",
+      "buyer": "Alıcının açıklaması",
+      "seller": "Satıcının açıklaması"
+    },
+    "timeline": {
+      "opened": "Sorun bildirildi",
+      "responded": "Satıcı yanıt verdi",
+      "returnDelivered": "İade satıcıya teslim edildi",
+      "decided": "Hakem karar verdi",
+      "appealed": "Karara itiraz edildi",
+      "resolved": "Uyuşmazlık kapandı"
     }
   }
 }

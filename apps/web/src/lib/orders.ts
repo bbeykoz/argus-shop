@@ -1,5 +1,6 @@
 import type { Carrier, ParcelSize } from '@argus/config';
 import type { Currency } from '@argus/types';
+import type { DisputeLink } from './disputes';
 
 /** Sipariş görünümleri (API `orderSummary` / `detail`, ADR-0032). Tutarlar alt birimde. */
 
@@ -96,6 +97,8 @@ export interface OrderSummary {
   readonly cancelledAt: string | null;
   readonly createdAt: string;
   readonly actions: readonly OrderAction[];
+  /** Satıcıya: tamamlandı ama kazanç güvenlik incelemesinde (ADR-0047). */
+  readonly payoutReview: boolean;
 }
 
 export interface DeliveryAddressView {
@@ -111,6 +114,8 @@ export interface DeliveryAddressView {
 }
 
 export interface OrderDetail extends OrderSummary {
+  /** Siparişte açılmış uyuşmazlık (ayrıntısı uyuşmazlık sayfasında, Faz 7g). */
+  readonly dispute: DisputeLink | null;
   readonly events: readonly {
     readonly event: string;
     readonly from: OrderStatus;

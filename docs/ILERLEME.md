@@ -41,7 +41,48 @@ Varsayılanlar (itiraz gelmedi):
 | 7d   | Dolandırıcılık skoru: sinyaller, market ayarlı ağırlıklar, ek onay kuyruğu                   | Tamam |
 | 7e   | Ceza sistemi (uyarı → kalıcı kapatma), itiraz, DSA gerekçe bildirimi, girişsiz DSA bildirimi | Tamam |
 | 7f   | Oltalama koruması: bilgilendirme bantları, sahte alan adı izleme                             | Tamam |
-| 7g   | Web ekranları ve E2E, Faz 7 kabul kontrolü ve kapanış                                        |       |
+| 7g   | Uyuşmazlık ekranları, "kazanç incelemede" gösterimi, uyuşmazlık E2E'si                       | Tamam |
+| 7h   | Yaptırım/itiraz sayfası, askıdaki hesap deneyimi, girişsiz DSA formu, Faz 7 kapanışı         |       |
+
+7g kararları (11.12.2026):
+
+- Faz 7'nin son adımı ikiye bölündü. 7g: uyuşmazlık ekranları, "kazanç incelemede", uyuşmazlık E2E'si. 7h: yaptırım ve itiraz sayfası, askıdaki hesabın deneyimi (her sayfada bant, kapalı düğmeler ve kısa açıklama), girişsiz DSA formu (ilan sayfasından ilan seçili, alt bilgiden ilan adresi yapıştırılarak), DSA doğrulama sayfası, DSA bildirenler için e-posta alt bilgisi, Faz 7 kabul kontrolü ve kapanış.
+- Uyuşmazlık, siparişe bağlı ayrı bir sayfada gösterilir.
+
+### 7g — yapılanlar (ADR-0050)
+
+- API: sipariş ayrıntısı `dispute: { status, outcome } | null` alanını döner (sipariş sayfasındaki bağlantı için).
+- Yeni yol `orderDispute`: `/tr/hesabim/siparisler/[id]/sorun`, `/bg/profil/porachki/[id]/problem`, `/en/account/orders/[id]/dispute`.
+- Uyuşmazlık sayfası (`app/[locale]/account/orders/[id]/dispute`):
+  - Alıcı sorun bildirir: teslim şekline göre sebepler, açıklama, kanıt (sebebe göre zorunlu).
+  - Satıcı kabul eder (ürün geri gelecekse iade adresiyle) veya kanıtla itiraz eder.
+  - Alıcı talebini geri çeker veya iade için platform gönderi kodu alır.
+  - Satıcı iadeyi onaylar veya kanıtla iadeye itiraz eder.
+  - Taraflar hakem kararına bir kez itiraz eder.
+  - Durumun rol bazlı açıklaması, o anki süre, hakem kararı ve gerekçesi, iade ve yeniden gönderim kodları, tutarlar, iki tarafın açıklama ve kanıtları (görsel ve video), geçmiş.
+- Kanıtlar seçilince tarayıcıda denetlenir ve tek tek yüklenir (Server Action başına bir dosya, en çok 10 MB).
+- Sipariş sayfası: "Sorun bildir" / "Uyuşmazlığı gör" bağlantısı; satıcıya "kazanç incelemede" bandı (`payoutReview`).
+- Adres alanları ödeme sayfasından ortak bileşene alındı (`components/orders/address-fields.tsx`).
+- Çeviriler üç dilde: `web.disputes`, `web.orders.detail.viewDispute` ve `payoutReview`; `dispute` ad alanı istemci bileşenlerine açıldı.
+- E2E yardımcıları `e2e/support.ts` içine taşındı (`orderSeller`, `orderBuyer`, `advanceShipment`, `payOnProviderPage`, `adminSession`, `ledgerByType`).
+
+### 7g — doğrulama (11.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38 görevin 37'si altyapı kapalıyken yeşil. API testi Redis kapalıyken `app.e2e-spec` kapanışında 3 işlenmemiş hata veriyor (7e'den beri bilinen). Altyapı açıkken API testi yeşil.
+- Birim testleri: API 876/876 (dal kapsamı %80,6), web 99/99 (yeni `lib/disputes.test.ts`), yönetim paneli 43/43.
+- API entegrasyon testleri 143/143; `disputes.int-spec` sipariş ayrıntısındaki `dispute` alanını da denetliyor.
+- `docker compose up --build` sağlıklı.
+- E2E (yeniden deneme kapalı) 26/26. Yeni `disputes.spec` Faz 7 kabul kriterini sınar:
+  - Alıcı kanıtla sorun bildirir → satıcı kanıtla itiraz eder → birinci hakem satıcı lehine karar verir (bloke yerinde) → alıcı itiraz eder → ikinci hakem tam iade verir (kesin, hemen uygulanır).
+  - Sipariş iade edildi; satıcıya gidiş kargosu gösterilir.
+  - Defter: bloke 0, iade 1.370,40, satıcı bakiyesi −119,90 (gidiş kargosu), sipariş kayıtlarının toplamı 0.
+
+### 7g — teknik borç ve açık sorular
+
+- Web'den 10 MB üstü video yüklenemiyor (Server Action gövde sınırı). Tarayıcıdan imzalı adrese doğrudan yükleme (depoda CORS) veya mobil uygulama (Faz 9) değerlendirilmeli.
+- Sebep listesi ve kanıt zorunluluğu web'de de kopyalı (`lib/disputes.ts`); API kuralları değişirse birlikte güncellenmeli.
+- İlk hakem kararının itiraz süresi sonunda uygulanması E2E'de değil, entegrasyon testlerinde sınanıyor (48 saat beklenemez).
+- Sipariş listesinde uyuşmazlık durumu ayrıca gösterilmiyor; satır "İnceleniyor" durumunu gösteriyor.
 
 7f kararları (11.12.2026):
 
@@ -172,7 +213,7 @@ RESTRICTION`). `recompute` kullanıcı satırını kilitler; süresi dolan ceza 
   Doğrulama, alındı ve karar e-postaları.
 - Yönetim paneli: kullanıcı ceza sayfası, "Ceza itirazları" ve "DSA bildirimleri" menüleri,
   kuyruk ve ayrıntı sayfaları; moderasyon ekranından satıcının cezalarına bağlantı.
-- Web yolları tanımlandı (`accountPenalties`, `dsaNotice`, `dsaConfirm`); sayfalar 7g'de.
+- Web yolları tanımlandı (`accountPenalties`, `dsaNotice`, `dsaConfirm`); sayfalar 7h'de.
 - Çeviriler üç dilde: yeni `penalties` ve `dsa` ad alanları, bildirim ve e-posta şablonları,
   `admin.penalties`, `admin.appeals`, `admin.dsa`.
 
@@ -197,7 +238,7 @@ RESTRICTION`). `recompute` kullanıcı satırını kilitler; süresi dolan ceza 
 ### 7e — teknik borç ve açık sorular
 
 - Web'de DSA formu, doğrulama sayfası, ceza ve itiraz sayfası, askıdaki kullanıcı deneyimi ve
-  E2E 7g'de.
+  E2E 7h'de.
 - E-posta alt bilgisi "hesabınızla ilgili" diyor; hesabı olmayan DSA bildirenler için uygun değil.
 - DSA bildirimi cezaya otomatik bağlanmıyor (`Penalty.dsaNoticeId` arayüzden dolmuyor).
 - DSA için IP başına ayrı sınır yok; kimlik doğrulama hız sınırı kullanılıyor.
