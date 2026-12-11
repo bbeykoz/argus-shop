@@ -72,6 +72,19 @@ export interface BusinessReviewData {
   readonly decision: string;
 }
 
+/**
+ * Mağaza aboneliği (Faz 8f): plan kodu, kalan gün, yenileme dönemi (ay), hatırlatmada yenileme
+ * türü (`auto`/`manual`), yenileme hatasında neden (`insufficientBalance`/`planUnavailable`).
+ */
+export interface StoreNotificationData {
+  readonly plan: string;
+  readonly days?: number;
+  readonly months?: number;
+  readonly renew?: string;
+  readonly reason?: string;
+  readonly amount?: { readonly amountMinor: number; readonly currency: Currency };
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
@@ -80,7 +93,8 @@ export type NotificationData =
   | WithdrawalNotificationData
   | InvoiceNotificationData
   | PenaltyNotificationData
-  | BusinessReviewData;
+  | BusinessReviewData
+  | StoreNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -107,6 +121,10 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   withdrawalPaid: 'accountWallet',
   withdrawalRejected: 'accountWallet',
   invoiceIssued: 'accountWallet',
+  storeExpiring: 'accountStore',
+  storeRenewed: 'accountStore',
+  storeRenewalFailed: 'accountStore',
+  storeExpired: 'accountStore',
   penaltyApplied: 'accountPenalties',
   appealDecided: 'accountPenalties',
   businessReviewed: 'accountVerification',
@@ -158,6 +176,10 @@ export function valuesOf(
       ...(typeof d.hours === 'number' ? { hours: d.hours } : {}),
       ...(typeof d.quantity === 'number' ? { quantity: d.quantity } : {}),
       ...(typeof d.number === 'string' ? { number: d.number, period: text(d.period) } : {}),
+      ...(typeof d.days === 'number' ? { days: d.days } : {}),
+      ...(typeof d.months === 'number' ? { months: d.months } : {}),
+      ...(typeof d.renew === 'string' ? { renew: d.renew } : {}),
+      ...(typeof d.reason === 'string' ? { reason: d.reason } : {}),
       ...money,
     };
   }
@@ -271,6 +293,10 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   withdrawalPaid: 'withdrawalPaid',
   withdrawalRejected: 'withdrawalRejected',
   invoiceIssued: 'invoiceIssued',
+  storeExpiring: 'storeExpiring',
+  storeRenewed: 'storeRenewed',
+  storeRenewalFailed: 'storeRenewalFailed',
+  storeExpired: 'storeExpired',
   penaltyApplied: 'penaltyApplied',
   appealDecided: 'appealDecided',
   businessReviewed: 'businessReviewed',

@@ -68,13 +68,21 @@ const commissionRow = (sellerId: string, orderId = ORDER) => ({
 });
 
 function setup(
-  options: { users?: Record<string, unknown>; rows?: unknown[]; purchases?: unknown[] } = {},
+  options: {
+    users?: Record<string, unknown>;
+    rows?: unknown[];
+    purchases?: unknown[];
+    subscriptions?: unknown[];
+  } = {},
 ) {
   const store = { current: invoice() as Record<string, unknown> };
   const db = {
     $queryRaw: vi.fn(async (..._args: unknown[]) => options.rows ?? []),
     promotionPurchase: {
       findMany: vi.fn(async (..._args: unknown[]) => options.purchases ?? []),
+    },
+    storePurchase: {
+      findMany: vi.fn(async (..._args: unknown[]) => options.subscriptions ?? []),
     },
     invoice: {
       findMany: vi.fn(async (..._args: unknown[]) => [] as unknown[]),
@@ -244,6 +252,41 @@ describe('aylık fatura dönemi', () => {
       userId: OTHER,
       grossMinor: 32_800n,
     });
+  });
+
+  it('mağaza aboneliği aylık faturada plan adı ve dönemiyle', async () => {
+    const { service, db } = setup({
+      subscriptions: [
+        {
+          id: 's1',
+          userId: OTHER,
+          plan: 'gallery',
+          months: 3,
+          amountMinor: 399_900n,
+          paidAt: new Date('2027-01-15T09:00:00Z'),
+        },
+      ],
+      users: { [OTHER]: business },
+    });
+    expect(await service.runPeriod('TR', '2027-01', NOW)).toEqual([INV]);
+    const data = db.invoice.create.mock.calls[0]![0].data as {
+      userId: string;
+      grossMinor: bigint;
+      lines: { create: unknown[] };
+    };
+    expect(data).toMatchObject({ userId: OTHER, grossMinor: 399_900n });
+    expect(data.lines.create).toEqual([
+      {
+        kind: 'SUBSCRIPTION',
+        orderId: null,
+        purchaseId: 's1',
+        description: 'Mağaza aboneliği: Galeri (3 ay)',
+        day: new Date('2027-01-15T00:00:00Z'),
+        grossMinor: 399_900n,
+        netMinor: 333_250n,
+        vatMinor: 66_650n,
+      },
+    ]);
   });
 
   it('BG bireysel satıcı: vergi formundaki adres; eşzamanlı çalıştırmada tekil kısıt atlanır', async () => {

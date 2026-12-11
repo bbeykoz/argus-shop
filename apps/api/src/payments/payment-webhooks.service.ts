@@ -6,6 +6,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
 import { fulfillPurchase } from '../promotions/promotion-settlement.js';
+import { fulfillStorePurchase } from '../stores/store-settlement.js';
 import { PaymentCommandsQueue } from './payment-commands.queue.js';
 import { PaymentProviders, WebhookSignatureError, type ProviderEvent } from './payment.provider.js';
 
@@ -97,7 +98,7 @@ export class PaymentWebhooksService {
       case 'payment.succeeded': {
         const payment = await db.payment.findUnique({ where: { sessionRef: event.sessionRef } });
         if (!payment) {
-          await this.promotionPaid(market, event);
+          await this.directPaid(market, event);
           return;
         }
         if (
@@ -136,6 +137,10 @@ export class PaymentWebhooksService {
           where: { sessionRef: event.sessionRef, status: 'PENDING' },
           data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
         });
+        await db.storePurchase.updateMany({
+          where: { sessionRef: event.sessionRef, status: 'PENDING' },
+          data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
+        });
         return;
       case 'subMerchant.updated':
         await db.subMerchant.updateMany({
@@ -147,25 +152,34 @@ export class PaymentWebhooksService {
   }
 
   /**
-   * Doping alımının kartla ödemesi (emanetsiz, ADR-0056). Reddedilmiş görünen alım sonradan
-   * başarılı bildirilirse yine kesinleşir: para alınmıştır, hizmet verilir.
+   * Emanetsiz kart ödemesi: doping (ADR-0056) veya mağaza aboneliği (ADR-0057). Reddedilmiş
+   * görünen alım sonradan başarılı bildirilirse yine kesinleşir: para alınmıştır, hizmet verilir.
    */
-  private async promotionPaid(
+  private async directPaid(
     market: Market,
     event: Extract<ProviderEvent, { type: 'payment.succeeded' }>,
   ): Promise<void> {
     const db = this.databases.db(market);
-    const purchase = await db.promotionPurchase.findUnique({
-      where: { sessionRef: event.sessionRef },
-    });
-    if (!purchase) throw new Error(`Bilinmeyen ödeme oturumu: ${event.sessionRef}`);
-    if (
-      BigInt(event.amount.amountMinor) !== purchase.amountMinor ||
-      event.amount.currency !== purchase.currency
-    ) {
-      throw new Error(`Doping ödemesi tutarı uyuşmuyor: ${purchase.id}`);
+    const where = { sessionRef: event.sessionRef };
+    const sameAmount = (purchase: { amountMinor: bigint; currency: string }) =>
+      BigInt(event.amount.amountMinor) === purchase.amountMinor &&
+      event.amount.currency === purchase.currency;
+    const promotion = await db.promotionPurchase.findUnique({ where });
+    if (promotion) {
+      if (!sameAmount(promotion)) {
+        throw new Error(`Doping ödemesi tutarı uyuşmuyor: ${promotion.id}`);
+      }
+      await db.$transaction((tx) => fulfillPurchase(tx, promotion, new Date(), event.providerRef));
+      return;
     }
-    await db.$transaction((tx) => fulfillPurchase(tx, purchase, new Date(), event.providerRef));
+    const subscription = await db.storePurchase.findUnique({ where });
+    if (!subscription) throw new Error(`Bilinmeyen ödeme oturumu: ${event.sessionRef}`);
+    if (!sameAmount(subscription)) {
+      throw new Error(`Abonelik ödemesi tutarı uyuşmuyor: ${subscription.id}`);
+    }
+    await db.$transaction((tx) =>
+      fulfillStorePurchase(tx, subscription, new Date(), event.providerRef),
+    );
   }
 
   /**

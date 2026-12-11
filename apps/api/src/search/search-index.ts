@@ -16,7 +16,7 @@ import type { Market } from '@argus/types';
  * Eşleme sürümü: alan eklenince artırılır; uygulama açılışta eski sürümü yeniden kurar.
  * 2: doping bitiş tarihleri (Faz 8e).
  */
-export const INDEX_MAPPING_VERSION = 2;
+export const INDEX_MAPPING_VERSION = 3;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -232,5 +232,8 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     urgentUntil: { type: 'date' },
     boldUntil: { type: 'date' },
     frameUntil: { type: 'date' },
+    storeSlug: { type: 'keyword', index: false, doc_values: false },
+    storeName: { type: 'keyword', index: false, doc_values: false },
+    storeUntil: { type: 'date' },
   },
 };

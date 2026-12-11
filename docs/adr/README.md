@@ -63,3 +63,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0054](0054-finans-raporlari-ve-dac7.md)                             | Finans raporları ve DAC7                                  | Kabul edildi |
 | [0055](0055-komisyon-faturasi-ve-e-fatura.md)                        | Komisyon faturası ve e-fatura adapter'ı                   | Kabul edildi |
 | [0056](0056-doping-ve-vitrin.md)                                     | Doping ve vitrin paketleri                                | Kabul edildi |
+| [0057](0057-kurumsal-magaza-abonelikleri.md)                         | Kurumsal mağaza abonelikleri                              | Kabul edildi |

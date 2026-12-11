@@ -179,6 +179,7 @@ describe('SearchService.search', () => {
         safePayment: true,
         publishedAt: '2026-12-01T00:00:00.000Z',
         highlights: { urgent: false, bold: false, frame: false },
+        store: null,
       },
       expect.objectContaining({ id: 'b', price: null, cover: null, place: [] }),
     ]);

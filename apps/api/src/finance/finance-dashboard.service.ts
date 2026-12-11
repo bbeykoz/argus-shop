@@ -16,6 +16,7 @@ export const SERIES = [
   'payouts',
   'commission',
   'promotions',
+  'subscriptions',
   'refunds',
   'cod',
 ] as const;
@@ -76,6 +77,7 @@ const num = (value: bigint | null | undefined) => Number(value ?? 0n);
  * - satıcıya aktarım: IBAN'a gönderilen (`PAYOUTS_SENT` artı)
  * - komisyon geliri: `PLATFORM_COMMISSION` net değişim (iadede düşülen komisyon dahil)
  * - doping geliri: `PROMOTION_REVENUE` net değişim (Faz 8e; kart ve cüzdan)
+ * - abonelik geliri: `SUBSCRIPTION_REVENUE` net değişim (Faz 8f)
  * - iade: `REFUNDS` artı
  * - kapıda ödeme: kuryenin satıcıya aktardığı (`COD_COURIER` artı; platform dışı nakit)
  * İade oranı tutara (iade / tahsilat) ve siparişe (iade edilen / sonuçlanan) göre verilir.
@@ -102,7 +104,7 @@ export class FinanceDashboardService {
           JOIN "JournalEntry" e ON e.id = p."entryId"
           JOIN "LedgerAccount" a ON a.id = p."accountId"
           WHERE e."createdAt" >= ${from} AND e."createdAt" < ${to}
-            AND a.type::text IN ('ESCROW', 'PAYOUTS_SENT', 'PLATFORM_COMMISSION', 'PROMOTION_REVENUE', 'REFUNDS', 'COD_COURIER')
+            AND a.type::text IN ('ESCROW', 'PAYOUTS_SENT', 'PLATFORM_COMMISSION', 'PROMOTION_REVENUE', 'SUBSCRIPTION_REVENUE', 'REFUNDS', 'COD_COURIER')
           GROUP BY 1, 2
           ORDER BY 1`),
         db.$queryRaw<BalanceRow[]>(Prisma.sql`
@@ -125,6 +127,7 @@ export class FinanceDashboardService {
       payouts: 0,
       commission: 0,
       promotions: 0,
+      subscriptions: 0,
       refunds: 0,
       cod: 0,
     });
@@ -136,6 +139,7 @@ export class FinanceDashboardService {
       if (row.type === 'PAYOUTS_SENT') target.payouts += num(row.inflow);
       if (row.type === 'PLATFORM_COMMISSION') target.commission += num(row.net);
       if (row.type === 'PROMOTION_REVENUE') target.promotions += num(row.net);
+      if (row.type === 'SUBSCRIPTION_REVENUE') target.subscriptions += num(row.net);
       if (row.type === 'REFUNDS') target.refunds += num(row.inflow);
       if (row.type === 'COD_COURIER') target.cod += num(row.inflow);
     }

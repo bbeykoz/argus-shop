@@ -28,7 +28,8 @@
     "promotionNotActive": "Only published listings can be promoted.",
     "promotionUnavailable": "The selected product or duration is not sold in this market.",
     "promotionDuplicate": "You can choose only one duration per product in a purchase.",
-    "promotionTooLong": "This product would run too far ahead. Buy again when the current period is close to its end."
+    "promotionTooLong": "This product would run too far ahead. Buy again when the current period is close to its end.",
+    "quotaExceeded": "You can have at most {limit} active listings in this category. To publish or renew, deactivate a listing or get a store subscription."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Item not allowed on the platform",
@@ -115,6 +116,22 @@
       "FRAME": {
         "name": "Coloured frame",
         "description": "The listing card stands out with a coloured frame."
+      }
+    }
+  },
+  "stores": {
+    "plans": {
+      "gallery": {
+        "name": "Car dealer",
+        "description": "Higher listing limit for vehicles, a store page and a store badge."
+      },
+      "realEstateOffice": {
+        "name": "Real estate agency",
+        "description": "Higher listing limit for real estate, a store page and a store badge."
+      },
+      "epinDealer": {
+        "name": "E-pin dealer",
+        "description": "A store page and a store badge for digital products."
       }
     }
   }

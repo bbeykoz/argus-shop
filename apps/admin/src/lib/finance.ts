@@ -7,6 +7,7 @@ export const FINANCE_SERIES = [
   'payouts',
   'commission',
   'promotions',
+  'subscriptions',
   'refunds',
   'cod',
 ] as const;

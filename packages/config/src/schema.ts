@@ -158,6 +158,10 @@ export const NOTIFICATION_TYPES = {
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',
+  storeExpiring: 'orders',
+  storeRenewed: 'orders',
+  storeRenewalFailed: 'orders',
+  storeExpired: 'orders',
   penaltyApplied: 'account',
   appealDecided: 'account',
   businessReviewed: 'account',
@@ -704,6 +708,56 @@ export const promotionsSchema = z.object({
 });
 export type PromotionsConfig = z.infer<typeof promotionsSchema>;
 
+/**
+ * Kurumsal mağaza abonelikleri (Faz 8f, ADR-0057). Plan kodu çeviri anahtarıdır
+ * (`listing.stores.plans.<kod>`). Kota, kök kategori anahtarına göre aktif ilan sınırıdır
+ * (yayında, incelemede ve siparişte olanlar sayılır).
+ */
+const storePlanSchema = z
+  .object({
+    code: z.string().regex(/^[a-z][a-zA-Z]{1,39}$/),
+    /** Planın hitap ettiği kök kategoriler (gösterim ve kota kapsamı). */
+    categories: z.array(z.string().min(1)).nonempty(),
+    /** Kök kategori → aktif ilan sınırı; yalnızca ücretsiz kotası olan kategorilerde anlamlı. */
+    quotas: z.record(z.string().min(1), z.number().int().min(0).max(100_000)),
+    /** Peşin dönem seçenekleri (ay). */
+    periods: z
+      .array(
+        z.object({
+          months: z.number().int().min(1).max(24),
+          priceMinor: z.number().int().positive().refine(Number.isSafeInteger),
+        }),
+      )
+      .nonempty()
+      .max(6)
+      .refine((periods) => new Set(periods.map((p) => p.months)).size === periods.length, {
+        message: 'Aynı dönem bir planda iki kez olamaz',
+      }),
+  })
+  .refine((plan) => Object.keys(plan.quotas).every((root) => plan.categories.includes(root)), {
+    message: 'Kota yalnızca planın kategorilerinde verilebilir',
+  });
+
+export const storesSchema = z.object({
+  /**
+   * Mağaza planı olmayan satıcının kök kategori başına aktif ilan sınırı. Listede olmayan
+   * kategoride sınır yoktur.
+   */
+  freeQuotas: z.record(z.string().min(1), z.number().int().min(0).max(1000)),
+  plans: z
+    .array(storePlanSchema)
+    .max(12)
+    .refine((plans) => new Set(plans.map((p) => p.code)).size === plans.length, {
+      message: 'Plan kodu tekil olmalı',
+    }),
+  /** Bitişten kaç gün önce hatırlatma gönderilir. */
+  reminderDays: z.number().int().min(1).max(30),
+  /** Otomatik yenileme bitişten en çok kaç gün önce denenir. */
+  renewLeadDays: z.number().int().min(1).max(7),
+});
+export type StoresConfig = z.infer<typeof storesSchema>;
+export type StorePlan = StoresConfig['plans'][number];
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -757,6 +811,7 @@ export const marketConfigSchema = z
     phishing: phishingSchema,
     finance: financeSchema,
     promotions: promotionsSchema,
+    stores: storesSchema,
   })
   .refine(
     (c) =>

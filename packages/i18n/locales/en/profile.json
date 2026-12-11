@@ -16,6 +16,12 @@
     "invalidSecondFactor": "Incorrect verification code.",
     "exportTooSoon": "You already requested a data download in the last 24 hours. We will email you when it is ready.",
     "invalidAvatar": "The profile photo must be JPEG, PNG or WebP and at most {megabytes} MB.",
-    "avatarMissing": "The uploaded photo was not found. Upload it again."
+    "avatarMissing": "The uploaded photo was not found. Upload it again.",
+    "storeSlugInvalid": "The store address must be 3–40 characters: lowercase letters, digits and hyphens only.",
+    "storeSlugTaken": "This store address is already taken.",
+    "storeBusinessRequired": "Your business account application must be approved to open a store.",
+    "storeRequired": "Save your store details first.",
+    "storePlanUnavailable": "This plan or period is not available.",
+    "storeSubscriptionNotActive": "The subscription is not active."
   }
 }

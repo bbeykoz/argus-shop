@@ -16,6 +16,12 @@
     "invalidSecondFactor": "Doğrulama kodu hatalı.",
     "exportTooSoon": "Son 24 saatte bir veri indirme talebiniz var. Hazır olunca e-posta ile bildireceğiz.",
     "invalidAvatar": "Profil fotoğrafı JPEG, PNG veya WebP olmalı ve en fazla {megabytes} MB olabilir.",
-    "avatarMissing": "Yüklenen fotoğraf bulunamadı. Fotoğrafı yeniden yükleyin."
+    "avatarMissing": "Yüklenen fotoğraf bulunamadı. Fotoğrafı yeniden yükleyin.",
+    "storeSlugInvalid": "Mağaza adresi 3–40 karakter olmalı; yalnızca küçük harf, rakam ve tire içerebilir.",
+    "storeSlugTaken": "Bu mağaza adresi kullanılıyor.",
+    "storeBusinessRequired": "Mağaza açmak için kurumsal hesap başvurunuzun onaylanmış olması gerekir.",
+    "storeRequired": "Önce mağaza bilgilerinizi kaydedin.",
+    "storePlanUnavailable": "Bu plan veya dönem satılmıyor.",
+    "storeSubscriptionNotActive": "Abonelik etkin değil."
   }
 }

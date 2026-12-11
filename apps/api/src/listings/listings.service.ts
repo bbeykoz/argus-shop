@@ -9,6 +9,7 @@ import { AppException, type FieldIssue } from '../common/app.exception.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { assertListingQuota } from './listing-quota.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PlacesService } from '../places/places.service.js';
 import { cardHighlights, NO_HIGHLIGHTS } from '../promotions/promotion-highlights.js';
@@ -388,7 +389,12 @@ export class ListingsService {
         break;
       }
     }
-    await this.move(market, listing, to, data, auth.userId);
+    // Yeniden etkinleştirme ve yenileme kotaya tabidir (ADR-0057).
+    const quota =
+      action === 'activate' || action === 'renew'
+        ? (tx: Tx) => assertListingQuota(tx, market, listing, now)
+        : undefined;
+    await this.move(market, listing, to, data, auth.userId, undefined, quota);
     return { status: to };
   }
 
@@ -407,6 +413,7 @@ export class ListingsService {
   ): Promise<ListingStatus> {
     const auto = this.moderation.reviewMode(market) === 'auto';
     return this.databases.db(market).$transaction(async (tx) => {
+      await assertListingQuota(tx, market, listing, now);
       let open = await this.moderation.syncTextFlags(tx, listing.id, hits);
       if (risk) {
         await this.risk.record(tx, { listingId: listing.id }, actorId, risk);

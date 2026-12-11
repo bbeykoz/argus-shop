@@ -284,6 +284,7 @@ export class PrivacyJobs {
       include: {
         profile: true,
         business: true,
+        store: true,
         dataRequests: true,
         listings: { select: { photos: { select: { uploadKey: true, publicKey: true } } } },
       },
@@ -298,6 +299,8 @@ export class PrivacyJobs {
     const messageFiles: string[] = [];
     const files = [
       user.profile?.avatarKey,
+      user.store?.logoKey,
+      user.store?.coverKey,
       ...(user.business?.documentKeys ?? []),
       ...user.dataRequests.map((r) => r.fileKey),
       ...user.listings.flatMap((l) => l.photos.flatMap(photoFiles)),
@@ -310,6 +313,9 @@ export class PrivacyJobs {
       await tx.recoveryCode.deleteMany({ where });
       await tx.bankAccount.deleteMany({ where });
       await tx.businessProfile.deleteMany({ where });
+      // Mağaza vitrini ve abonelik durumu gider; abonelik alımları mali kayıt olarak kalır.
+      await tx.store.deleteMany({ where });
+      await tx.storeSubscription.deleteMany({ where });
       await tx.identityVerification.deleteMany({ where });
       await tx.profile.deleteMany({ where });
       await tx.favorite.deleteMany({ where });

@@ -159,6 +159,22 @@
     "invoiceIssued": {
       "title": "Faturanız kesildi",
       "body": "{period} dönemi hizmet faturanız ({number}) kesildi. Toplam: {amount}."
+    },
+    "storeExpiring": {
+      "title": "Mağaza aboneliğiniz bitiyor",
+      "body": "{renew, select, auto {Mağaza aboneliğiniz {days, plural, =0 {bugün} other {# gün sonra}} bitiyor. Süre dolmadan cüzdanınızdan {amount} ödenerek otomatik yenilenecek; bakiyenizi kontrol edin.} other {Mağaza aboneliğiniz {days, plural, =0 {bugün} other {# gün sonra}} bitiyor. Mağazanızın görünür kalması ve ilan kotanızın korunması için aboneliğinizi yenileyin.}}"
+    },
+    "storeRenewed": {
+      "title": "Mağaza aboneliğiniz yenilendi",
+      "body": "Mağaza aboneliğiniz cüzdanınızdan {amount} ödenerek {months} ay uzatıldı."
+    },
+    "storeRenewalFailed": {
+      "title": "Mağaza aboneliğiniz yenilenemedi",
+      "body": "{reason, select, planUnavailable {Planınızın bu dönemi artık satılmıyor; aboneliğinizi Mağazam sayfasından yenileyin.} other {Cüzdan bakiyeniz otomatik yenileme için yetmedi ({amount}). Aboneliğiniz {days, plural, =0 {bugün} other {# gün sonra}} bitiyor; kartla yenileyebilirsiniz.}}"
+    },
+    "storeExpired": {
+      "title": "Mağaza aboneliğiniz sona erdi",
+      "body": "Mağaza sayfanız ve rozetiniz kaldırıldı. Ücretsiz kotanın üstündeki ilanlarınız süreleri dolana kadar yayında kalır; yeni ilan ve yenileme için aboneliğinizi yenileyin."
     }
   },
   "sms": {

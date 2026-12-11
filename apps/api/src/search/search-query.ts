@@ -85,6 +85,9 @@ export const CARD_SOURCE = [
   'urgentUntil',
   'boldUntil',
   'frameUntil',
+  'storeSlug',
+  'storeName',
+  'storeUntil',
 ] as const;
 
 export type CardSource = Pick<
@@ -101,6 +104,9 @@ export type CardSource = Pick<
     urgentUntil: string | null;
     boldUntil: string | null;
     frameUntil: string | null;
+    storeSlug: string | null;
+    storeName: string | null;
+    storeUntil: string | null;
   },
   (typeof CARD_SOURCE)[number]
 >;
@@ -198,6 +204,8 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
   }
   if (params.safePay) filters.push({ term: { safePayment: true } });
   if (params.business !== undefined) filters.push({ term: { sellerBusiness: params.business } });
+  // Mağaza aboneliği süresi sorgu anında karşılaştırılır (ADR-0057).
+  if (params.store) filters.push({ range: { storeUntil: { gt: 'now' } } });
   if (params.photos) filters.push({ range: { photoCount: { gte: 1 } } });
   if (params.since) filters.push({ range: { publishedAt: { gte: `now-${params.since}/m` } } });
   if (plan.publishedAfter) {

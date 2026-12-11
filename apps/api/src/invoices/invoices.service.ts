@@ -1,5 +1,5 @@
 import { getMarketConfig } from '@argus/config';
-import { createTranslator } from '@argus/i18n';
+import { createTranslator, type MessageKey } from '@argus/i18n';
 import { decodeId, encodeId, type Currency, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
@@ -21,6 +21,7 @@ import {
   mergeLines,
   periodCommissions,
   periodPromotions,
+  periodSubscriptions,
   totalsOf,
   type InvoiceLineDraft,
 } from './invoice-period.js';
@@ -89,9 +90,16 @@ export class InvoicesService {
           .join(', '),
         title: purchase.listingTitle,
       });
+    // Abonelik satırı: "Mağaza aboneliği: Galeri (3 ay)".
+    const describePlan = (purchase: { readonly plan: string; readonly months: number }) =>
+      t('payment.invoice.subscriptionLine', {
+        plan: t(`listing.stores.plans.${purchase.plan}.name` as MessageKey),
+        months: purchase.months,
+      });
     const bySeller = mergeLines(
       await periodCommissions(db, period, config.timeZone, vatRateBps),
       await periodPromotions(db, period, config.timeZone, vatRateBps, describe),
+      await periodSubscriptions(db, period, config.timeZone, vatRateBps, describePlan),
     );
     const existing = new Set(
       (
@@ -346,7 +354,7 @@ export class InvoicesService {
               create: input.lines.map((line) => ({
                 kind: line.kind,
                 orderId: line.kind === 'COMMISSION' ? line.reference : null,
-                purchaseId: line.kind === 'PROMOTION' ? line.reference : null,
+                purchaseId: line.kind === 'COMMISSION' ? null : line.reference,
                 description: line.description,
                 day: new Date(`${line.day}T00:00:00Z`),
                 netMinor: line.netMinor,

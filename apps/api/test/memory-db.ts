@@ -366,6 +366,53 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['id'], ['purchaseId', 'kind']],
     defaults: () => ({ id: orderedId(), createdAt: now() }),
   },
+  businessProfile: {
+    uniques: [['userId']],
+    touch: true,
+    defaults: () => ({ status: 'DRAFT', createdAt: now(), updatedAt: now() }),
+  },
+  store: {
+    uniques: [['userId'], ['slug']],
+    touch: true,
+    defaults: () => ({
+      about: null,
+      city: null,
+      logoKey: null,
+      coverKey: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  storeSubscription: {
+    uniques: [['id'], ['userId', 'plan']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      autoRenew: false,
+      reminderSentAt: null,
+      renewalFailedAt: null,
+      expiredNotifiedAt: null,
+      cancelledAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  storePurchase: {
+    uniques: [['id'], ['sessionRef']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      status: 'PENDING',
+      renewal: false,
+      provider: null,
+      sessionRef: null,
+      providerRef: null,
+      failureCode: null,
+      paidAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
   paymentWebhookEvent: {
     uniques: [['provider', 'eventId']],
     defaults: () => ({ processedAt: null, error: null, createdAt: now() }),
@@ -673,6 +720,7 @@ const RELATIONS: Record<string, Record<string, Relation>> = {
   user: { profile: ['profile', 'userId', 'reverse'] },
   penalty: { appeal: ['penaltyAppeal', 'penaltyId', 'reverse'] },
   penaltyAppeal: { penalty: ['penalty', 'penaltyId'] },
+  store: { user: ['user', 'userId'] },
 };
 
 function project(row: Row, select: Record<string, unknown> | undefined): Row {
@@ -985,6 +1033,10 @@ export class MemoryDb {
   readonly paymentCommand: Table;
   readonly promotionPurchase: Table;
   readonly listingPromotion: Table;
+  readonly businessProfile: Table;
+  readonly store: Table;
+  readonly storeSubscription: Table;
+  readonly storePurchase: Table;
   readonly dispute: Table;
   readonly riskAssessment: Table;
   readonly penalty: Table;
@@ -1046,6 +1098,10 @@ export class MemoryDb {
     this.paymentCommand = table('paymentCommand');
     this.promotionPurchase = table('promotionPurchase');
     this.listingPromotion = table('listingPromotion');
+    this.businessProfile = table('businessProfile');
+    this.store = table('store');
+    this.storeSubscription = table('storeSubscription');
+    this.storePurchase = table('storePurchase');
     this.dispute = table('dispute');
     this.riskAssessment = table('riskAssessment');
     this.penalty = table('penalty');
@@ -1110,6 +1166,10 @@ export class MemoryDb {
       this.paymentCommand,
       this.promotionPurchase,
       this.listingPromotion,
+      this.businessProfile,
+      this.store,
+      this.storeSubscription,
+      this.storePurchase,
       this.shipment,
       this.shipmentEvent,
       this.shippingWebhookEvent,
@@ -1135,17 +1195,25 @@ export class MemoryDb {
     }
   };
 
-  /** Yalnızca ilan satırı kilidi (`SELECT "id" FROM "Listing" ... FOR UPDATE`, ADR-0056). */
+  /**
+   * Yalnızca satır kilitleri (`SELECT "id" FROM "<Tablo>" WHERE "id" = … FOR UPDATE`; abonelikte
+   * `"userId" = … AND "plan" = …`). Bellekte kilit yoktur; satır varsa döner.
+   */
   $queryRaw = async (query: {
     readonly strings: readonly string[];
     readonly values: unknown[];
   }) => {
     const sql = query.strings.join('?');
-    if (!sql.includes('FROM "Listing"') || !sql.includes('FOR UPDATE')) {
-      throw new Error(`Desteklenmeyen sorgu: ${sql}`);
-    }
-    const id = query.values[0];
-    return this.listing.rows.filter((r) => r.id === id).map((r) => ({ id: r.id }));
+    const table = /FROM "(\w+)"/.exec(sql)?.[1];
+    if (!table || !sql.includes('FOR UPDATE')) throw new Error(`Desteklenmeyen sorgu: ${sql}`);
+    const rows = (this as unknown as Record<string, Table>)[
+      table.charAt(0).toLowerCase() + table.slice(1)
+    ]!.rows;
+    const [first, second] = query.values;
+    const found = sql.includes('"plan" =')
+      ? rows.filter((r) => r.userId === first && r.plan === second)
+      : rows.filter((r) => r.id === first);
+    return found.map((r) => ({ id: r.id }));
   };
 
   /** Yalnızca kategori taşıma sorgusu (yol öneki ve derinlik). */

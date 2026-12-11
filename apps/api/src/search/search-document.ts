@@ -42,6 +42,10 @@ export interface ListingDocument {
   readonly urgentUntil: string | null;
   readonly boldUntil: string | null;
   readonly frameUntil: string | null;
+  /** Mağaza (ADR-0057): etkin aboneliklerin en geç bitişine kadar kartta ve süzgeçte. */
+  readonly storeSlug: string | null;
+  readonly storeName: string | null;
+  readonly storeUntil: string | null;
 }
 
 export interface DocumentAttribute {
@@ -88,6 +92,8 @@ export interface DocumentSource {
   readonly photos: { readonly count: number; readonly coverKey: string | null };
   /** Bitmemiş dopinglerin ürün başına en geç bitişi. */
   readonly promotions?: ReadonlyMap<PromotionKind, Date>;
+  /** Satıcının mağazası ve etkin aboneliklerinin en geç bitişi. */
+  readonly store?: { readonly slug: string; readonly name: string; readonly until: Date } | null;
 }
 
 /** Alan değerinin dizindeki adı: tipe göre önek (eşlemedeki dinamik şablonlar). */
@@ -175,6 +181,9 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     urgentUntil: until(source, 'URGENT'),
     boldUntil: until(source, 'BOLD'),
     frameUntil: until(source, 'FRAME'),
+    storeSlug: source.store?.slug ?? null,
+    storeName: source.store?.name ?? null,
+    storeUntil: source.store?.until.toISOString() ?? null,
   };
 }
 

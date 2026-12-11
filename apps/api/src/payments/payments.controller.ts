@@ -19,6 +19,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Public } from '../auth/decorators.js';
 import { AppException } from '../common/app.exception.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import type { PromotionPurchaseStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { DevPaymentProvider, parseDevSessionRef } from './dev-payment.provider.js';
@@ -93,10 +94,10 @@ export class DevPaymentsController {
       status: target.status,
       amount: { amountMinor: Number(target.amountMinor), currency: target.currency },
       listingTitle: target.title,
-      purpose: target.order ? ('order' as const) : ('promotion' as const),
+      purpose: target.purpose,
       orderId: target.order ? encodeId(target.market, target.order.id) : null,
       orderStatus: target.order?.status ?? null,
-      listingId: target.order ? null : target.listingId,
+      listingId: target.purpose === 'promotion' ? target.listingId : null,
     };
   }
 
@@ -122,7 +123,7 @@ export class DevPaymentsController {
     return { status: (await this.find(sessionRef)).status };
   }
 
-  /** Oturumun sahibi: sipariş ödemesi veya doping alımı (ADR-0056). */
+  /** Oturumun sahibi: sipariş ödemesi, doping alımı (ADR-0056) veya abonelik (ADR-0057). */
   private async find(sessionRef: string) {
     const parsed = parseDevSessionRef(sessionRef);
     if (!parsed) throw notFound();
@@ -143,20 +144,44 @@ export class DevPaymentsController {
         title: order.listingTitle,
         order: { id: order.id, status: order.status },
         listingId: order.listingId,
+        purpose: 'order' as const,
       };
     }
+    const status = (value: PromotionPurchaseStatus) =>
+      value === 'PAID' ? ('SUCCEEDED' as const) : value;
     const purchase = await db.promotionPurchase.findUnique({ where: { sessionRef } });
-    if (!purchase) throw notFound();
+    if (purchase) {
+      return {
+        market,
+        provider,
+        id: purchase.id,
+        status: status(purchase.status),
+        amountMinor: purchase.amountMinor,
+        currency: purchase.currency,
+        title: purchase.listingTitle,
+        order: null,
+        listingId: purchase.listingId,
+        purpose: 'promotion' as const,
+      };
+    }
+    // Mağaza aboneliği (ADR-0057): başlık mağaza adı.
+    const subscription = await db.storePurchase.findUnique({ where: { sessionRef } });
+    if (!subscription) throw notFound();
+    const store = await db.store.findUnique({
+      where: { userId: subscription.userId },
+      select: { name: true },
+    });
     return {
       market,
       provider,
-      id: purchase.id,
-      status: purchase.status === 'PAID' ? ('SUCCEEDED' as const) : purchase.status,
-      amountMinor: purchase.amountMinor,
-      currency: purchase.currency,
-      title: purchase.listingTitle,
+      id: subscription.id,
+      status: status(subscription.status),
+      amountMinor: subscription.amountMinor,
+      currency: subscription.currency,
+      title: store?.name ?? subscription.plan,
       order: null,
-      listingId: purchase.listingId,
+      listingId: null,
+      purpose: 'store' as const,
     };
   }
 }

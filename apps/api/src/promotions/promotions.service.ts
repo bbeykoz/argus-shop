@@ -17,6 +17,7 @@ import { isPeriod, periodRange } from '../invoices/invoice-period.js';
 import { account, ledger } from '../ledger/ledger.js';
 import { idempotent, requestHash } from '../orders/idempotency.js';
 import { PaymentProviders } from '../payments/payment.provider.js';
+import { reserveWalletBalance } from '../payments/wallet.js';
 import {
   latestEnds,
   priceItems,
@@ -150,12 +151,7 @@ export class PromotionsService {
 
       if (input.method === 'WALLET') {
         const row = await db.$transaction(async (tx) => {
-          // Satır kilidi para çekmeyle aynı (ADR-0034): eş zamanlı çekim ve alım bakiyeyi aşamaz.
-          const seller = await tx.subMerchant.findUnique({ where: { userId: auth.userId } });
-          if (!seller) throw conflict('payment.errors.insufficientBalance');
-          await tx.subMerchant.update({ where: { userId: auth.userId }, data: { updatedAt: now } });
-          const balance = await ledger.balance(tx, account.sellerAvailable(auth.userId));
-          if (balance < amount) throw conflict('payment.errors.insufficientBalance');
+          await reserveWalletBalance(tx, auth.userId, amount, now);
           const created = await tx.promotionPurchase.create({ data });
           await fulfillPurchase(tx, created, now);
           return tx.promotionPurchase.findUniqueOrThrow({ where: { id: created.id } });

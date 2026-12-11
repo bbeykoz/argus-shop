@@ -101,6 +101,8 @@ model User {
   identityVerifications IdentityVerification[]
   bankAccounts          BankAccount[]
   business              BusinessProfile?
+  store                 Store?
+  storeSubscriptions    StoreSubscription[]
   taxInfo               SellerTaxInfo?
   dataRequests          DataRequest[]
   favorites             Favorite[]
@@ -1524,6 +1526,8 @@ enum LedgerAccountType {
   PAYOUTS_SENT
   /// Doping ve vitrin geliri (Faz 8e; KDV dahil, komisyon gibi)
   PROMOTION_REVENUE
+  /// Kurumsal mağaza aboneliği geliri (Faz 8f)
+  SUBSCRIPTION_REVENUE
 }
 
 /// Defter hesabı. Bakiye saklanmaz: kayıtların toplamıdır (ADR-0030).
@@ -2249,6 +2253,8 @@ enum InvoiceLineKind {
   COMMISSION
   /// Doping / vitrin satın alımı (Faz 8e)
   PROMOTION
+  /// Mağaza aboneliği satın alımı (Faz 8f)
+  SUBSCRIPTION
 }
 
 model InvoiceLine {
@@ -2258,7 +2264,7 @@ model InvoiceLine {
   kind        InvoiceLineKind @default(COMMISSION)
   /// Komisyon satırında sipariş
   orderId     String?         @db.Uuid
-  /// Doping satırında satın alım (`PromotionPurchase`)
+  /// Doping satırında `PromotionPurchase`, abonelik satırında `StorePurchase`
   purchaseId  String?         @db.Uuid
   description String          @db.VarChar(200)
   /// Komisyonun deftere yazıldığı veya dopingin ödendiği yerel gün
@@ -2343,4 +2349,70 @@ model ListingPromotion {
   @@unique([purchaseId, kind])
   @@index([listingId, kind, endsAt])
   @@index([kind, endsAt])
+}
+
+// --- Kurumsal mağaza abonelikleri (Faz 8f, ADR-0057) --------------------------------------
+
+/// Mağaza vitrini (onaylı kurumsal satıcı). Herkese açık sayfa yalnızca etkin abonelikte görünür.
+model Store {
+  userId    String   @id @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Market içinde tekil adres parçası (`/magaza/<slug>`)
+  slug      String   @unique @db.VarChar(40)
+  name      String   @db.VarChar(80)
+  about     String?  @db.VarChar(1000)
+  city      String?  @db.VarChar(100)
+  logoKey   String?
+  coverKey  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Plan başına abonelik durumu. Süre peşin alımlarla uzar; geçmiş `StorePurchase` kayıtlarında.
+model StoreSubscription {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  userId            String    @db.Uuid
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Yapılandırmadaki plan kodu (`stores.plans[].code`)
+  plan              String    @db.VarChar(40)
+  startsAt          DateTime
+  endsAt            DateTime
+  /// Süre bitmeden cüzdandan aynı dönemle otomatik yenileme (satıcının tercihi)
+  autoRenew         Boolean   @default(false)
+  /// Otomatik yenilemenin dönemi: son alımın ay sayısı
+  renewMonths       Int       @db.SmallInt
+  reminderSentAt    DateTime?
+  renewalFailedAt   DateTime?
+  expiredNotifiedAt DateTime?
+  /// Görevli iptali (iade yok); süre iptal anında biter
+  cancelledAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@unique([userId, plan])
+  @@index([endsAt])
+}
+
+/// Abonelik alımı (mali kayıt): kullanıcı silinse de kalır. Yöntem ve durum doping alımıyla ortak.
+model StorePurchase {
+  id          String                  @id @default(uuid(7)) @db.Uuid
+  userId      String                  @db.Uuid
+  plan        String                  @db.VarChar(40)
+  months      Int                     @db.SmallInt
+  method      PromotionMethod
+  status      PromotionPurchaseStatus @default(PENDING)
+  /// Otomatik yenileme işinin alımı
+  renewal     Boolean                 @default(false)
+  amountMinor BigInt
+  currency    String                  @db.Char(3)
+  provider    String?                 @db.VarChar(30)
+  sessionRef  String?                 @unique @db.VarChar(120)
+  providerRef String?                 @db.VarChar(120)
+  failureCode String?                 @db.VarChar(60)
+  paidAt      DateTime?
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, paidAt])
 }

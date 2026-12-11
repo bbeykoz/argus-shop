@@ -38,6 +38,8 @@ export {
   PROMOTION_KINDS,
   type PromotionKind,
   type PromotionsConfig,
+  type StorePlan,
+  type StoresConfig,
   EU_COUNTRIES,
   type EuCountry,
   NOTIFICATION_CATEGORIES,

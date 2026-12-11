@@ -57,7 +57,8 @@
       "net": "Tutar",
       "vat": "KDV",
       "gross": "Toplam",
-      "purchase": "Doping alımı"
+      "purchase": "Doping alımı",
+      "subscription": "Abonelik alımı"
     },
     "totals": {
       "net": "Mal / hizmet toplamı",
@@ -67,10 +68,12 @@
     "notes": {
       "service": "Argus pazaryerinde dönem içinde tamamlanan satışlar için aracılık hizmeti komisyonu.",
       "vatIncluded": "Komisyon oranları KDV dahildir; tutarlar satıcının cüzdanından mahsup edilmiştir.",
-      "promotion": "Doping ve vitrin: ilanın belirtilen süre boyunca öne çıkarılması. Fiyatlar KDV dahildir ve satın alma anında ödenmiştir."
+      "promotion": "Doping ve vitrin: ilanın belirtilen süre boyunca öne çıkarılması. Fiyatlar KDV dahildir ve satın alma anında ödenmiştir.",
+      "subscription": "Mağaza aboneliği ücreti iade edilmez."
     },
     "page": "Sayfa {page} / {pages}",
     "promotionLine": "{items} – {title}",
-    "promotionItem": "{product} ({days} gün)"
+    "promotionItem": "{product} ({days} gün)",
+    "subscriptionLine": "Mağaza aboneliği: {plan} ({months} ay)"
   }
 }
