@@ -79,6 +79,14 @@ function ActionButton({ id, action }: { readonly id: string; readonly action: Tr
       {state.status === 'error' && state.message ? (
         <p role="alert" className="max-w-56 text-xs text-danger">
           {state.message}
+          {state.data?.quota ? (
+            <>
+              {' '}
+              <Link href="/account/store" className="font-semibold underline">
+                {t('quotaStore')}
+              </Link>
+            </>
+          ) : null}
         </p>
       ) : null}
     </form>

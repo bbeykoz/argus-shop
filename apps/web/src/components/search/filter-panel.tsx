@@ -176,6 +176,16 @@ export async function FilterPanel({
             {t('safePay')}
           </label>
           <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="store"
+              value="1"
+              defaultChecked={state.store === true}
+              data-testid="filter-store"
+            />
+            {t('storeOnly')}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="photos" value="1" defaultChecked={state.photos === true} />
             {t('photos')}
           </label>

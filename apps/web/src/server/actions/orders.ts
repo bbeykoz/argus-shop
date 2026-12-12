@@ -207,13 +207,17 @@ export async function completeDevPaymentAction(
   );
   if (!result.ok) return failure(result.error);
   refreshPages();
+  const status = { SUCCEEDED: 'paid', FAILED: 'failed', PENDING: 'pending' }[result.data.status];
+  if (current.purpose === 'store') {
+    const locale = (await getLocale()) as Locale;
+    redirect(`${getPathname({ href: '/account/store', locale })}?subscribed=${status}`);
+  }
   if (current.purpose === 'promotion' && current.listingId) {
     const locale = (await getLocale()) as Locale;
     const path = getPathname({
       href: { pathname: '/account/listings/[id]/promote', params: { id: current.listingId } },
       locale,
     });
-    const status = { SUCCEEDED: 'paid', FAILED: 'failed', PENDING: 'pending' }[result.data.status];
     redirect(`${path}?promoted=${status}`);
   }
   redirect(await orderPath(current.orderId!));

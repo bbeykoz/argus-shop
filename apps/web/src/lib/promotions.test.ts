@@ -35,6 +35,7 @@ describe('öne çıkarma seçimi', () => {
     form.set('d_TOP', 'x');
     expect(selectionFromForm(form)).toEqual([{ kind: 'SHOWCASE', days: 14 }]);
     expect(isPromotionMethod('WALLET')).toBe(true);
+    expect(isPromotionMethod('CREDIT')).toBe(true);
     expect(isPromotionMethod('CASH')).toBe(false);
   });
 });

@@ -16,7 +16,7 @@ import { isUuid, type AttributeType } from './listing-api';
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
- *   `photos`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ *   `store`, `photos`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
 
@@ -43,6 +43,8 @@ export interface SearchState {
   readonly priceMin?: number;
   readonly priceMax?: number;
   readonly safePay?: true;
+  /** Yalnızca etkin mağaza aboneliği olan satıcıların ilanları (Faz 8f). */
+  readonly store?: true;
   /** `true` yalnızca kurumsal, `false` yalnızca bireysel satıcı. */
   readonly business?: boolean;
   readonly photos?: true;
@@ -73,6 +75,7 @@ const GENERIC = [
   'min',
   'max',
   'safe',
+  'store',
   'photos',
   'seller',
   'since',
@@ -197,6 +200,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...(priceMin !== undefined ? { priceMin } : {}),
     ...(priceMax !== undefined ? { priceMax } : {}),
     ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
+    ...(one(query.store) === '1' ? { store: true as const } : {}),
     ...(one(query.photos) === '1' ? { photos: true as const } : {}),
     ...(seller === 'business' || seller === 'individual'
       ? { business: seller === 'business' }
@@ -246,6 +250,7 @@ export function encodeSearch(
   if (state.priceMin !== undefined) query.min = formatAmountInput(state.priceMin, currency, locale);
   if (state.priceMax !== undefined) query.max = formatAmountInput(state.priceMax, currency, locale);
   if (state.safePay) query.safe = '1';
+  if (state.store) query.store = '1';
   if (state.photos) query.photos = '1';
   if (state.business !== undefined) query.seller = state.business ? 'business' : 'individual';
   if (state.since) query.since = state.since;
@@ -281,6 +286,7 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   set('priceMin', state.priceMin);
   set('priceMax', state.priceMax);
   if (state.safePay) set('safePay', 'true');
+  if (state.store) set('store', 'true');
   if (state.photos) set('photos', 'true');
   if (state.business !== undefined) set('business', String(state.business));
   set('since', state.since);

@@ -90,6 +90,15 @@ export function PublishPanel({
       {state.status === 'error' ? (
         <Alert tone="danger" data-testid="publish-error">
           <p className="font-semibold">{state.message}</p>
+          {state.data?.quota ? (
+            <Link
+              href="/account/store"
+              className="mt-1 inline-block underline"
+              data-testid="publish-quota-store"
+            >
+              {t('quotaStore')}
+            </Link>
+          ) : null}
           {issues.length > 0 ? (
             <ul className="mt-2 flex list-disc flex-col gap-1 pl-5">
               {issues.map((issue) => {

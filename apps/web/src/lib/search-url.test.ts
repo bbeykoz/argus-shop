@@ -252,6 +252,14 @@ describe('apiQuery', () => {
     );
     expect(apiQuery({ attributes: { brand: { values: ['x'] } } }, 24).has('a.brand')).toBe(false);
   });
+
+  it("yalnızca mağazalar: adreste store=1, API'de store=true", () => {
+    const state = decodeSearch({ query: { store: '1' }, ...tr });
+    expect(state).toEqual({ store: true, attributes: {} });
+    expect(encodeSearch(state!, { ...tr }).query).toMatchObject({ store: '1' });
+    expect(apiQuery(state!, 24).get('store')).toBe('true');
+    expect(decodeSearch({ query: { store: 'true' }, ...tr })).toEqual({ attributes: {} });
+  });
 });
 
 describe('kayıtlı arama', () => {

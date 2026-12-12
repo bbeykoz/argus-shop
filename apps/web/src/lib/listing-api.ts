@@ -146,6 +146,8 @@ export interface ListingCard {
   readonly place: readonly string[];
   readonly safePayment: boolean;
   readonly publishedAt: string | null;
+  /** Satıcının etkin mağazası (Faz 8f, arama kartı); diğer listelerde yok. */
+  readonly store?: { readonly slug: string; readonly name: string } | null;
   /** Etkin dopingler (Faz 8e); eski kayıtlarda (son gezilenler) yok. */
   readonly highlights?: {
     readonly urgent: boolean;

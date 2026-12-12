@@ -135,6 +135,13 @@ Tam liste bir testte sabittir (`store-delegation-endpoints.spec.ts`). Listeye u�
 - `StoreActivityInterceptor`, başarılı her yazma işlemini `StoreActivity` tablosuna yazar: kim, ne, hangi kayıt. Kayıt yazılamazsa istek bozulmaz, hata günlüğe düşer.
 - Sahip etkinlik kaydını sayfalı görür.
 
+### Web'de mağaza adına çalışma (8f-3)
+
+- Çalışanın seçtiği mağaza httpOnly çerezde tutulur (`__Host-argus_act_as`, değer sahibin genel kimliği, 30 gün). Çıkışta silinir.
+- BFF `X-Act-As` başlığını yalnızca temsil edilebilen API yollarına ekler. Liste API'deki `@Delegable()` uçlarının aynasıdır ve birim testiyle sabitlenir. Diğer istekler çalışanın kendi hesabıyla gider; böylece cüzdan, siparişler ve ayarlar çalışana aittir.
+- Her sayfada bant mağaza adını ve "Kendi hesabıma dön" düğmesini gösterir. Üyelik artık geçerli değilse bant uyarıya döner; API zaten 403 verir.
+- İlanlarım'da doping ve stok bağlantıları çalışana gösterilmez (bu uçlar temsil edilemez).
+
 ### Gizlilik
 
 Hesap anonimleştirmede silinenler:
@@ -154,11 +161,7 @@ Başka bir mağazanın kaydında çalışanın yalnızca kimliği kalır.
 
 ## Açık konular
 
-- 8f-3: web ekranları:
-  - Mağazam'da ekip ve etkinlik,
-  - çalışan için mağaza adına geçiş,
-  - doping ekranında kredi seçeneği,
-  - iletide "mağaza çalışanı" gösterimi.
+- Web ekranları 8f-3'te tamamlandı. İletide "mağaza çalışanı" gösterimi yok: API `actorId` tutuyor ama arayüze vermiyor.
 - Mobil uygulamada mağaza adına geçiş yok.
 - Mevcut bağlantılar ancak çalışan çıkarılınca kesilir. Abonelik bitince açık soket yeniden bağlanana kadar satıcı sohbet olaylarını almaya devam eder; HTTP istekleri hemen reddedilir.
 - Satıcı tarafında "yazıyor" bilgisi çalışanlara gitmez.
