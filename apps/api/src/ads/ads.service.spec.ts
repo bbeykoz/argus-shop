@@ -82,6 +82,7 @@ describe('AdsService', () => {
     expect(home).toHaveLength(1);
     expect(home[0]!.desktop.url).toMatch(/^https:\/\/cdn\.example\/public\/ads\/tr\/\d-b\.webp$/);
     expect(home[0]!.mobile).toBeNull();
+    expect(home[0]!.desktop).toMatchObject({ width: 970, height: 250 });
     expect(home[0]!.reasons).toEqual(['PLACEMENT']);
     const squares = result.items.DIGITAL_SQUARE_ABOVE!;
     // İki kampanya var: biri bantta, kare yere kalan diğeri.

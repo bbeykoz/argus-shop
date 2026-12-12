@@ -13,6 +13,9 @@ import { RecentlyViewedTracker } from '../../../../components/listing/recently-v
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ShareButton } from '../../../../components/listing/share-button';
+import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
+import { isDigitalKey } from '../../../../lib/ads';
+import { loadPageAds } from '../../../../server/ads';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import {
@@ -87,9 +90,14 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
 
   const t = await getTranslations('web.listingPage');
   const me = await currentUser();
-  const [similar, favorites] = await Promise.all([
+  // Dijital bölümün ilanında bölümün reklam yerleri (ADR-0059).
+  const digital = listing.category.path.some((node) =>
+    isDigitalKey(node.key, config.ads.digitalRoot),
+  );
+  const [similar, favorites, ads] = await Promise.all([
     loadSimilar(listing.id),
     loadFavoriteIds([listing.id]),
+    loadPageAds('listing', { digital, categoryId: listing.category.id }),
   ]);
   const similarFavorites = await loadFavoriteIds(similar.map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
@@ -125,7 +133,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     report: isBlocked(me?.status, 'report'),
   };
 
-  return (
+  const page = (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
       <script
         type="application/ld+json"
@@ -268,6 +276,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
               <p className="text-xs text-muted-foreground">{t('approximate')}</p>
             </Card>
           ) : null}
+          <AdArea ads={ads} slot="LISTING_SIDE" />
         </aside>
       </div>
 
@@ -298,5 +307,11 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         </section>
       ) : null}
     </div>
+  );
+  return (
+    <>
+      {digital ? <AdRails ads={ads}>{page}</AdRails> : page}
+      <AdPopupArea ads={ads} />
+    </>
   );
 }

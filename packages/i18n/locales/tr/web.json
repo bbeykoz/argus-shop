@@ -1712,5 +1712,33 @@
     "listings": "Mağazanın ilanları",
     "noListings": "Mağazanın yayında ilanı yok.",
     "more": "Tüm ilanları gör"
+  },
+  "ads": {
+    "label": "Reklam",
+    "why": "Neden bu reklamı görüyorum?",
+    "advertiser": "Reklamveren: {name}",
+    "payer": "Ödeyen: {name}",
+    "reasons": {
+      "PLACEMENT": "Bu reklam yeri için satın alındı.",
+      "CATEGORY": "Bulunduğun kategoriye yönelik.",
+      "LANGUAGE": "Sayfanın diline yönelik."
+    },
+    "noProfiling": "Kişisel verilerin veya gezinme geçmişin kullanılmadı; seçim yalnızca sayfaya göre yapıldı.",
+    "networkStub": "Reklam ağı alanı ({width}×{height})",
+    "popupLabel": "Reklam",
+    "close": "Kapat"
+  },
+  "consent": {
+    "title": "Çerez tercihleri",
+    "body": "Siteyi çalıştırmak için zorunlu çerezler kullanıyoruz. İzin verirsen reklam ağı da çerez kullanabilir; vermezsen reklam ağı yüklenmez. Tercihini istediğin zaman alt bilgideki bağlantıdan değiştirebilirsin.",
+    "necessary": "Zorunlu çerezler",
+    "necessaryBody": "Oturum, güvenlik, dil ve bu tercih. Kapatılamaz.",
+    "ads": "Reklam çerezleri",
+    "adsBody": "Reklam ağının (ör. Google) reklam göstermek ve ölçmek için kullandığı çerezler.",
+    "accept": "Tümünü kabul et",
+    "reject": "Reddet",
+    "customize": "Ayarlar",
+    "save": "Seçimi kaydet",
+    "settingsLink": "Çerez tercihleri"
   }
 }

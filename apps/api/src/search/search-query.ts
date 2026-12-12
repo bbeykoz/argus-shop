@@ -455,6 +455,8 @@ export function buildPromotedQuery(
     readonly size: number;
     readonly seed: number;
     readonly plan?: QueryPlan;
+    /** Bölüm vitrini: kategori ve alt kategorileri (Faz 8g, dijital bölüm). */
+    readonly category?: string;
   },
   now: Date,
 ): Omit<estypes.SearchRequest, 'index'> {
@@ -463,6 +465,7 @@ export function buildPromotedQuery(
     { range: { [input.field]: { gt: now.toISOString() } } },
   ];
   if (plan) filters.push(...baseFilters(plan), ...facetFilters(plan).values());
+  if (input.category) filters.push({ term: { categoryPath: input.category } });
   return {
     query: {
       function_score: {

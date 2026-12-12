@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
+import { AdArea, AdPopupArea, AdRails } from '../../../components/ads/ad-area';
+import { DigitalShowcase } from '../../../components/ads/digital-showcase';
 import { SearchShell } from '../../../components/search/search-shell';
 import { serverEnv } from '../../../env';
+import { isDigitalKey } from '../../../lib/ads';
 import { alternateLanguages } from '../../../lib/listing-seo';
 import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/search-url';
+import { loadPageAds } from '../../../server/ads';
 import { pageContext } from '../../../server/context';
 import {
   categoryPathname,
@@ -96,9 +100,25 @@ export default async function CategorySearchPage(props: Props) {
     href: categoryPathname(locale, [...basePath, child.slug], keepQuery),
   }));
   const breadcrumbPath = (index: number) => basePath.slice(0, index + 1);
+  // Dijital bölümün (e-pin/oyun) kendi reklam yerleri ve vitrini var (ADR-0059).
+  const digital = isDigitalKey(category.key, config.ads.digitalRoot);
+  const ads = await loadPageAds('category', { digital, categoryId: category.id });
+  const firstPage = (state.page ?? 1) === 1;
 
-  return (
+  const shell = (
     <SearchShell
+      top={
+        digital ? <AdArea ads={ads} slot="DIGITAL_TOP" /> : <AdArea ads={ads} slot="CATEGORY_TOP" />
+      }
+      beforeResults={
+        digital && firstPage ? (
+          <>
+            <AdArea ads={ads} slot="DIGITAL_SQUARE_ABOVE" />
+            <DigitalShowcase categoryId={category.id} />
+            <AdArea ads={ads} slot="DIGITAL_SQUARE_BELOW" />
+          </>
+        ) : null
+      }
       heading={
         <div className="flex flex-col gap-2">
           <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground">
@@ -131,5 +151,11 @@ export default async function CategorySearchPage(props: Props) {
       here={hrefFor(state)}
       saveName={labels.length > 0 ? `${labels.join(' ')} – ${category.name}` : category.name}
     />
+  );
+  return (
+    <>
+      {digital ? <AdRails ads={ads}>{shell}</AdRails> : shell}
+      <AdPopupArea ads={ads} />
+    </>
   );
 }

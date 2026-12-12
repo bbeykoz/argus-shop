@@ -14,6 +14,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
+    // Çerez tercihi verilmiş sayılır (reklam çerezleri reddedildi): alttaki onay bandı diğer
+    // testlerin düğmelerini örtmesin. Bandın kendi testi boş durumla başlar (`ads.spec`).
+    storageState: './e2e/consent-rejected.json',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

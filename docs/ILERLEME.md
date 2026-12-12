@@ -37,7 +37,7 @@ raporunu Excel olarak indirebiliyor.
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
-| 8g   | Reklam alanları                                                                                                                                | Sürüyor  |
+| 8g   | Reklam alanları                                                                                                                                | Tamam    |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
 | 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
@@ -61,6 +61,45 @@ Proje sahibinin kararları (12.12.2026):
 | -------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
 | 8g-1     | Yapılandırma, veri modeli, sunum/gösterim/tıklama uçları, yönetim API'si ve paneli, finans raporu                | Tamam    |
 | 8g-2     | Web yerleri, pop-up'lar, dijital bölüm bannerları ve kareleri, DSA kutusu, çerez onayı, ağ adapter'ı (stub), E2E | Bekliyor |
+
+### 8g-2 — yapılanlar (ADR-0059)
+
+Karar (12.12.2026): çerez bandında iki kategori, zorunlu ve reklam. Analitik kategorisi 8k'da eklenecek.
+
+- API: `GET /v1/search/showcase?category=` (kategori ağacına göre bölüm vitrini); sunulan reklam görselinde biçimin CSS boyutu.
+- Web:
+  - `AdArea`: yer kaynağı yapılandırmadan; doğrudan yerde API reklamı, ağ yerinde yalnızca ağ bileşeni, boş yer çizilmez.
+  - Ana sayfa `HOME_TOP`; kategori `CATEGORY_TOP`; ilan yan sütunu `LISTING_SIDE`.
+  - Dijital bölüm: `DIGITAL_TOP`, 1536 px üstünde sol/sağ dikey banner, ilk sayfada bölüm vitrini ve üstünde/altında kareler.
+  - "Reklam" etiketi ve "Neden bu reklamı görüyorum?" kutusu (reklamveren, ödeyen, neden, profil yok).
+  - Gösterim: yarısı 1 sn görünürse; `sendBeacon` ile `/api/ad/impressions` (yalnızca aynı site). Tıklama: `/api/ad/<jeton>` → API → 302, `rel="sponsored"`.
+  - Pop-up: `SITE_POPUP` / `DIGITAL_POPUP`, yerel `<dialog>`, 24 saatte bir, mobilde mobil görselle 3 sn sonra; çerez tercihi verilmeden açılmaz; yalnızca gezinme sayfalarında.
+  - Reklam ağı: `AD_NETWORK` (`off | stub | adsense`), `ADSENSE_CLIENT`, `ADSENSE_UNITS`; compose'da `stub`. Yalnızca reklam çerezine onayla çizilir.
+  - Çerez bandı: zorunlu + reklam (varsayılan kapalı), kabul/ret eşit, ayarlar; `argus_consent` çerezi (sürümlü, 180 gün); alt bilgide "Çerez tercihleri".
+- Yönetim paneli: görsel dosyası alanı ayrı etiket ve açıklamayla (erişilebilirlik).
+- E2E: varsayılan tarayıcı durumu "reklam çerezleri reddedildi" (`e2e/consent-rejected.json`); bant kendi testinde boş durumla açılır.
+
+### 8g-2 — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil; `pnpm format:check` temiz.
+- Birim testleri: API 1077/1077, web 132/132 (yeni: sayfa yerleri, dijital anahtar, yer kaynağı, çerez değeri, ağ ayarı ve varsayılanlar, pop-up sıklığı, jeton ve hedef denetimi), yönetim paneli 65/65.
+- API entegrasyon testleri 159/159.
+- `docker compose up --build` sağlıklı.
+- E2E 37/37. Yeni `ads.spec`:
+  - Yönetici abonelik kategorisine hedefli kampanya açar; ağın yeri formda yok, ayrı kutuda.
+  - Üç biçimde görsel; eksik biçim uyarısı kalkar; yayın.
+  - Sitede pop-up açılır ve kapanır, yeniden yüklemede açılmaz; üst banner ve kare görünür; "Neden" kutusunda reklamveren, ödeyen ve kategori nedeni.
+  - Tıklama 302 ile reklamverene; dikey ağ yeri onaysız yok, reklam çerezine onayla gri kutu.
+  - Yönetimde günlük tabloda gösterim.
+  - Çerez bandı ilk ziyarette açık; ret çerezde saklanır; alt bilgiden ayarlar açılır.
+
+### 8g-2 — teknik borç
+
+- AEA'da Google reklamı için sertifikalı CMP (IAB TCF) gerekiyor; kendi bandımız TCF sinyali üretmiyor. Seçim ve sözleşme açık.
+- Sitede CSP yok; AdSense açılınca izin listesi (googlesyndication, doubleclick) ile CSP eklenmeli.
+- Çerez tercihi yalnızca tarayıcıda; giriş yapmış kullanıcının tercihi rıza kaydına (Consent) yazılmıyor.
+- Mobil uygulamada reklam ve onay ekranı yok.
+- Bot süzme ve tıklama anomali tespiti yok (8g-1'den).
 
 ### 8g-1 — yapılanlar (ADR-0059)
 
@@ -88,7 +127,7 @@ Proje sahibinin kararları (12.12.2026):
 
 ### 8g-1 — teknik borç
 
-- Web gösterimi, pop-up'lar, çerez onayı ve ağ adapter'ı 8g-2'de.
+- Web gösterimi, pop-up'lar, çerez onayı ve ağ adapter'ı 8g-2'de tamamlandı.
 - Tıklama sahtekârlığına karşı yalnızca tekilleştirme var; bot süzme ve anomali tespiti yok.
 - AEA'da Google reklamı için sertifikalı CMP (IAB TCF) gerekiyor; seçim ve sözleşme açık.
 - Kampanya ekranında ön izleme yalnızca görsel; yer içinde canlı ön izleme yok.

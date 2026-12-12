@@ -1,6 +1,7 @@
 import { parseMarketHosts, type MarketHostMap } from '@argus/config';
 import { marketSchema, type Market } from '@argus/types';
 import { z } from 'zod';
+import { parseAdUnits, type AdNetwork } from './lib/ads';
 
 const serverEnvSchema = z.object({
   MARKET_HOSTS: z.string().min(1).default('localhost=TR,tr.localhost=TR,bg.localhost=BG'),
@@ -34,6 +35,15 @@ const serverEnvSchema = z.object({
   /** Sitenin market başına kök adresi: canonical, hreflang ve paylaşım bağlantıları. */
   APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }).default('http://tr.localhost:3000'),
   APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
+  /**
+   * Reklam ağına ayrılmış yerlerin sağlayıcısı (ADR-0059). `stub`: geliştirmede gri kutu;
+   * `adsense`: Google AdSense (yayıncı kimliği ve yer başına birim gerekir); `off`: yer gizli.
+   * Boşsa üretimde `off`, diğer ortamlarda `stub`.
+   */
+  AD_NETWORK: z.enum(['off', 'stub', 'adsense']).optional(),
+  ADSENSE_CLIENT: z.union([z.string().regex(/^ca-pub-\d{10,20}$/), z.literal('')]).optional(),
+  /** `LISTING_SIDE=1234567890,DIGITAL_LEFT=…` */
+  ADSENSE_UNITS: z.string().default(''),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -47,6 +57,14 @@ export interface ServerEnv {
   readonly trustedProxyHops: number;
   readonly mapStyleUrl: string | null;
   readonly siteUrls: Readonly<Record<Market, string>>;
+  readonly adNetwork: AdNetwork;
+}
+
+function adNetwork(parsed: z.output<typeof serverEnvSchema>): AdNetwork {
+  const kind = parsed.AD_NETWORK ?? (parsed.NODE_ENV === 'production' ? 'off' : 'stub');
+  if (kind !== 'adsense') return { kind };
+  if (!parsed.ADSENSE_CLIENT) throw new Error('AD_NETWORK=adsense için ADSENSE_CLIENT gerekli');
+  return { kind, client: parsed.ADSENSE_CLIENT, units: parseAdUnits(parsed.ADSENSE_UNITS) };
 }
 
 let cached: ServerEnv | undefined;
@@ -71,6 +89,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       TR: parsed.APP_BASE_URL_TR.replace(/\/$/, ''),
       BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
     },
+    adNetwork: adNetwork(parsed),
   };
   if (source === process.env) cached = env;
   return env;

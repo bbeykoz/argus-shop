@@ -1,0 +1,35 @@
+{
+  "cookies": [
+    {
+      "name": "argus_consent",
+      "value": "v1.ads-0",
+      "domain": "tr.localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "argus_consent",
+      "value": "v1.ads-0",
+      "domain": "bg.localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    },
+    {
+      "name": "argus_consent",
+      "value": "v1.ads-0",
+      "domain": "localhost",
+      "path": "/",
+      "expires": -1,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

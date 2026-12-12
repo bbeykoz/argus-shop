@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../i18n/navigation';
+import { ConsentSettingsLink } from './ads/consent-banner';
 
 export async function SiteFooter() {
   const t = await getTranslations('web.footer');
@@ -21,6 +22,9 @@ export async function SiteFooter() {
           >
             {t('reportIllegal')}
           </Link>
+        </p>
+        <p>
+          <ConsentSettingsLink />
         </p>
         <p>{t('rights', { year: new Date().getFullYear() })}</p>
       </div>

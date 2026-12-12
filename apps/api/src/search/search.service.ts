@@ -149,9 +149,14 @@ export class SearchService {
   }
 
   /** Ana sayfa vitrini: vitrin dopingi süren ilanlar, rastgele sırayla. */
-  async showcase(market: Market, locale: Locale) {
+  /** Vitrin: ana sayfada bütün market, bölüm sayfasında (ör. dijital) yalnızca o kategori ağacı. */
+  async showcase(market: Market, locale: Locale, category?: string) {
     return {
-      items: await this.cards(market, locale, await this.promoted(market, 'showcaseUntil')),
+      items: await this.cards(
+        market,
+        locale,
+        await this.promoted(market, 'showcaseUntil', undefined, category),
+      ),
     };
   }
 
@@ -163,6 +168,7 @@ export class SearchService {
     market: Market,
     field: 'topUntil' | 'showcaseUntil',
     plan?: QueryPlan,
+    category?: string,
   ): Promise<CardSource[]> {
     const { promotions } = getMarketConfig(market);
     const now = new Date();
@@ -175,6 +181,7 @@ export class SearchService {
             size: field === 'topUntil' ? promotions.topBandSize : promotions.showcaseSize,
             seed: rotationSeed(now, promotions.rotationMinutes),
             ...(plan ? { plan } : {}),
+            ...(category ? { category } : {}),
           },
           now,
         ),
