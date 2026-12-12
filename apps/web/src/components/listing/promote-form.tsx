@@ -26,6 +26,8 @@ export function PromoteForm(props: {
   readonly listingId: string;
   readonly products: readonly PromotionProduct[];
   readonly wallet: MoneyView;
+  /** Mağaza kredisi (ADR-0058): alımın tamamını karşılarsa seçilebilir. */
+  readonly credit: { readonly available: MoneyView; readonly renewsAt: string } | null;
   readonly locale: Locale;
   readonly timeZone: string;
   readonly idempotencyKey: string;
@@ -41,7 +43,9 @@ export function PromoteForm(props: {
   const total = selectionTotal(props.products, selection);
   const currency = props.wallet.currency;
   const walletShort = total > props.wallet.amountMinor;
-  const chosenMethod: PromotionMethod = method === 'WALLET' && walletShort ? 'CARD' : method;
+  const creditShort = !props.credit || total > props.credit.available.amountMinor;
+  const chosenMethod: PromotionMethod =
+    (method === 'WALLET' && walletShort) || (method === 'CREDIT' && creditShort) ? 'CARD' : method;
   const money = (amountMinor: number) => formatMoney({ amountMinor, currency }, props.locale);
 
   const toggle = (product: PromotionProduct, checked: boolean) =>
@@ -155,6 +159,35 @@ export function PromoteForm(props: {
               ) : null}
             </span>
           </label>
+          {props.credit ? (
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="radio"
+                name="method"
+                value="CREDIT"
+                checked={chosenMethod === 'CREDIT'}
+                onChange={() => setMethod('CREDIT')}
+                disabled={creditShort}
+                className="mt-1"
+                data-testid="promote-method-CREDIT"
+              />
+              <span className="flex flex-col">
+                <span>
+                  {t('methodCredit', {
+                    amount: formatMoney(props.credit.available, props.locale),
+                    date: formatDateTime(
+                      new Date(props.credit.renewsAt),
+                      props.locale,
+                      props.timeZone,
+                    ),
+                  })}
+                </span>
+                {creditShort && total > 0 ? (
+                  <span className="text-muted-foreground">{t('creditShort')}</span>
+                ) : null}
+              </span>
+            </label>
+          ) : null}
         </fieldset>
         <p className="text-xs text-muted-foreground">{t('noRefund')}</p>
         <FormAlert state={state} />

@@ -144,8 +144,7 @@ Kuralları:
 
 ## Açık konular
 
-- 8f-2: aylık dahil doping kredisi ve çalışan hesapları.
-- 8f-3: web ekranları (Mağazam, herkese açık mağaza sayfası, kartta mağaza adı, "sadece mağazalar" süzgeci, kota hatası yönlendirmesi) ve E2E. Geliştirme ödeme sayfası abonelik alımından sonra Mağazam'a dönecek.
+- 8f-2 (ADR-0058) ve 8f-3 (web ekranları, E2E) tamamlandı. Mağaza sayfaları site haritasına eklenmedi; kayıtlı aramalar "yalnızca mağazalar" süzgecini saklamıyor.
 - Mağaza adı ve tanıtım metni otomatik moderasyondan geçmiyor (yasaklı kelime, IBAN/telefon). Bildirim ve kaldırma akışı ile birlikte ele alınmalı.
 - Mağaza adresi değişince eski adres yönlendirilmiyor.
 - E-pin bayisi API'si (kod ve stok yükleme, toplu fiyat) ayrı adım.

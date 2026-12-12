@@ -123,7 +123,8 @@
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
       "wallet": "Cüzdanım",
-      "penalties": "Yaptırımlar"
+      "penalties": "Yaptırımlar",
+      "store": "Mağazam"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -507,7 +508,8 @@
       "needsPhone": "İlan yayınlamak için telefon numaranızı doğrulamalısınız.",
       "verifyPhone": "Telefonu doğrula",
       "savedLive": "Değişiklikleriniz kaydedildi.",
-      "done": "İlanlarıma dön"
+      "done": "İlanlarıma dön",
+      "quotaStore": "Mağaza paketlerini gör"
     },
     "fields": {
       "categoryId": "Kategori",
@@ -537,7 +539,8 @@
     "sold": "Satıldı",
     "gallery": "Fotoğraf galerisi",
     "urgent": "Acil",
-    "promoted": "Öne çıkan"
+    "promoted": "Öne çıkan",
+    "store": "Mağaza"
   },
   "myListings": {
     "title": "İlanlarım",
@@ -563,7 +566,8 @@
       "activate": "Yeniden yayına al",
       "sold": "Satıldı",
       "delete": "Taslağı sil",
-      "confirmDelete": "Taslak kalıcı olarak silinsin mi?"
+      "confirmDelete": "Taslak kalıcı olarak silinsin mi?",
+      "quotaStore": "Mağaza paketlerini gör"
     },
     "done": {
       "publish": "İlan yeniden yayınlandı.",
@@ -715,7 +719,8 @@
     "promoted": {
       "title": "Öne çıkan ilanlar",
       "note": "Bu ilanlar satıcıları tarafından ücretli olarak öne çıkarılmıştır."
-    }
+    },
+    "storeOnly": "Yalnızca mağazalar"
   },
   "messages": {
     "title": "Mesajlar",
@@ -1549,6 +1554,163 @@
       "PENDING": "Ödeme bekleniyor",
       "PAID": "Ödendi",
       "FAILED": "Ödenmedi"
+    },
+    "methodCredit": "Mağaza kredisinden öde (kalan: {amount}, yenilenme: {date})",
+    "creditShort": "Mağaza kredisi bu tutar için yetmiyor."
+  },
+  "store": {
+    "title": "Mağazam",
+    "description": "Mağaza sayfanı, aboneliklerini, ilan kotanı ve ekibini buradan yönet.",
+    "unavailable": "Mağaza bilgileri şu anda yüklenemedi. Lütfen biraz sonra tekrar dene.",
+    "businessRequired": "Mağaza açmak için onaylı kurumsal hesap gerekir.",
+    "businessLink": "Kurumsal hesap başvurusu",
+    "viewPublic": "Mağaza sayfasını gör",
+    "hiddenUntilPlan": "Mağaza sayfan, etkin bir paket alana kadar ziyaretçilere görünmez.",
+    "saved": "Mağaza bilgilerin kaydedildi.",
+    "imageSaved": "Görsel kaydedildi.",
+    "result": {
+      "PAID": "Ödeme alındı, paketin etkin.",
+      "PENDING": "Ödeme onayı bekleniyor. Onaylanınca paketin etkinleşecek.",
+      "FAILED": "Ödeme tamamlanamadı. Tekrar deneyebilirsin."
+    },
+    "categories": {
+      "vehicles": "Vasıta",
+      "realEstate": "Emlak",
+      "digital": "Dijital ürünler"
+    },
+    "acting": {
+      "active": "Şu an {store} mağazası adına çalışıyorsun. İlanlar ve mesajlar mağazaya aittir.",
+      "inactive": "Seçtiğin mağaza adına artık çalışamıyorsun. Kendi hesabına dön.",
+      "unnamed": "adsız",
+      "stop": "Kendi hesabıma dön"
+    },
+    "form": {
+      "name": "Mağaza adı",
+      "slug": "Mağaza adresi",
+      "slugHint": "Küçük harf, rakam ve tire. Mağaza sayfanın adresinde kullanılır.",
+      "about": "Hakkında",
+      "city": "Şehir",
+      "save": "Kaydet",
+      "create": "Mağazayı oluştur",
+      "images": "Logo ve kapak",
+      "logo": "Logo",
+      "cover": "Kapak görseli",
+      "imageHint": "JPEG, PNG veya WebP, en fazla {megabytes} MB.",
+      "upload": "Yükle",
+      "removeImage": "Kaldır"
+    },
+    "subscriptions": {
+      "title": "Paketlerim",
+      "empty": "Etkin paketin yok.",
+      "until": "{date} tarihine kadar etkin",
+      "ended": "{date} tarihinde sona erdi",
+      "renewalFailed": "Otomatik yenileme yapılamadı: cüzdan bakiyesi yetmedi.",
+      "autoRenewOn": "Otomatik yenileme açık: {months} ay, {amount} (cüzdandan)",
+      "autoRenewOff": "Otomatik yenileme kapalı",
+      "disableAutoRenew": "Yenilemeyi kapat",
+      "enableAutoRenew": "Yenilemeyi aç"
+    },
+    "quotas": {
+      "title": "İlan kotası",
+      "unlimited": "{category}: sınırsız",
+      "usage": "{category}: {used} / {limit} ilan"
+    },
+    "credits": {
+      "title": "Doping kredisi",
+      "line": "{plan}: {amount} kredinin {available} kadarı kaldı, {date} tarihinde yenilenir."
+    },
+    "plans": {
+      "title": "Paket al",
+      "description": "Paket süresi boyunca mağaza sayfası, mağaza rozeti ve paketin haklarından yararlanırsın.",
+      "quota": "{category} için {count, plural, one {# ilan} other {# ilan}} kotası",
+      "credit": "Her ay {amount} doping kredisi",
+      "seats": "{count, plural, =0 {Çalışan hesabı yok} one {# çalışan hesabı} other {# çalışan hesabı}}",
+      "period": "Süre",
+      "option": "{months} ay, {price}",
+      "method": "Ödeme yöntemi",
+      "card": "Kartla öde",
+      "wallet": "Cüzdan bakiyesinden öde (bakiye: {balance})",
+      "terms": "Paket ücreti iade edilmez. Süre bitince ilanların kota dışında kalırsa yayın süreleri dolana kadar yayında kalır.",
+      "buy": "{amount} öde",
+      "choose": "Paket ve süre seç"
+    },
+    "team": {
+      "title": "Ekip",
+      "description": "Çalışanların, mağaza adına ilanları ve mesajları yönetebilir. Ödeme ve cüzdan işlemleri yalnızca sende.",
+      "seats": "{used} / {limit} çalışan",
+      "unnamed": "Adsız kullanıcı",
+      "joined": "{date} tarihinde katıldı",
+      "noSeat": "Koltuk yok: paket yetkisi dışında",
+      "remove": "Ekipten çıkar",
+      "pending": "Davet kodu, {date} tarihine kadar geçerli",
+      "revoke": "Daveti iptal et",
+      "needPlan": "Çalışan eklemek için çalışan hakkı olan bir paket gerekir.",
+      "invite": "Davet kodu oluştur",
+      "inviteShowOnce": "Bu kodu çalışanına ilet. Kod yalnızca bir kez gösterilir.",
+      "inviteCreated": "Davet kodu oluşturuldu."
+    },
+    "activity": {
+      "title": "Ekip etkinliği",
+      "description": "Çalışanlarının mağaza adına yaptığı işlemler.",
+      "newer": "Daha yeni",
+      "older": "Daha eski",
+      "actions": {
+        "listing_created": "İlan oluşturdu",
+        "listing_updated": "İlanı düzenledi",
+        "listing_deleted": "İlanı sildi",
+        "listing_published": "İlanı yayına gönderdi",
+        "listing_renewed": "İlanın süresini uzattı",
+        "listing_activated": "İlanı yeniden yayına aldı",
+        "listing_deactivated": "İlanı yayından kaldırdı",
+        "listing_sold": "İlanı satıldı olarak işaretledi",
+        "listing_photo_added": "İlana fotoğraf ekledi",
+        "listing_photos_reordered": "Fotoğrafların sırasını değiştirdi",
+        "listing_photo_removed": "İlandan fotoğraf sildi",
+        "message_sent": "Mesaj gönderdi",
+        "message_photo_sent": "Mesajla fotoğraf gönderdi",
+        "message_reported": "Mesajı şikâyet etti",
+        "offer_created": "Teklif verdi",
+        "offer_accepted": "Teklifi kabul etti",
+        "offer_rejected": "Teklifi reddetti",
+        "offer_withdrawn": "Teklifi geri çekti"
+      }
+    },
+    "purchases": {
+      "title": "Paket ödemeleri",
+      "line": "{plan}, {months} ay",
+      "renewal": "Otomatik yenileme",
+      "method": {
+        "CARD": "Kart",
+        "WALLET": "Cüzdan"
+      },
+      "status": {
+        "PENDING": "Bekliyor",
+        "PAID": "Ödendi",
+        "FAILED": "Başarısız"
+      }
+    },
+    "memberships": {
+      "title": "Çalıştığım mağazalar",
+      "description": "Mağaza sahibinden aldığın davet koduyla bir mağazanın ekibine katıl.",
+      "unnamed": "Adsız mağaza",
+      "since": "{date} tarihinden beri",
+      "inactive": "Şu anda mağaza adına çalışamazsın.",
+      "actAs": "Mağaza adına çalış",
+      "leave": "Ekipten ayrıl",
+      "code": "Davet kodu",
+      "codeHint": "Örnek: ABCD-EFGH-JKMN",
+      "join": "Katıl",
+      "codeInvalid": "Davet kodu geçersiz.",
+      "joined": "Mağaza ekibine katıldın."
     }
+  },
+  "storePage": {
+    "badge": "Mağaza",
+    "since": "{date} tarihinden beri Argus'ta",
+    "categories": "Kategoriler",
+    "profile": "Satıcı profili",
+    "listings": "Mağazanın ilanları",
+    "noListings": "Mağazanın yayında ilanı yok.",
+    "more": "Tüm ilanları gör"
   }
 }

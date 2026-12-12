@@ -80,6 +80,7 @@ export function RecentlyViewed({
     safePayment: tl('safePayment'),
     urgent: tl('urgent'),
     promoted: tl('promoted'),
+    store: tl('store'),
   };
   return (
     <section

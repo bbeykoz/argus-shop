@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { serverEnv } from '../env';
+import { actAsCookie } from '../lib/act-as-cookie';
 import { clearedSessionCookies, cookieNames, mfaCookie } from '../lib/session-cookies';
 import { api } from './api';
 
@@ -43,6 +44,9 @@ export async function clearSession(): Promise<void> {
   for (const cookie of clearedSessionCookies(serverEnv().cookieSecure)) {
     jar.set(cookie.name, cookie.value, cookie.options);
   }
+  // Mağaza adına çalışma seçimi oturumla biter (ADR-0058).
+  const actAs = actAsCookie(serverEnv().cookieSecure, null);
+  jar.set(actAs.name, actAs.value, actAs.options);
 }
 
 export async function setMfaChallenge(token: string, expiresIn: number): Promise<void> {

@@ -5,6 +5,8 @@ import { serverEnv } from '../env';
 import { resolveRequestMarket } from '../lib/market';
 import { deviceCookieName, validDeviceId } from '../lib/device-cookie';
 import { cookieNames, sessionCookies } from '../lib/session-cookies';
+import { actAsCookieName, validActAs } from '../lib/act-as-cookie';
+import { isDelegablePath } from '../lib/stores';
 
 export interface FieldIssue {
   readonly field: string;
@@ -61,12 +63,18 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
   const base = await forwardHeaders();
   const useAuth = options.auth ?? true;
 
+  const method = options.method ?? 'GET';
+  // Mağaza adına çalışma (ADR-0058): başlık yalnızca temsil edilebilen uçlara.
+  const actAs = useAuth ? validActAs(jar.get(actAsCookieName(env.cookieSecure))?.value) : undefined;
+  const delegated: Record<string, string> =
+    actAs && isDelegablePath(method, path) ? { 'X-Act-As': actAs } : {};
+
   const call = async (token: string | undefined) => {
-    const requestHeaders: Record<string, string> = { ...options.headers, ...base };
+    const requestHeaders: Record<string, string> = { ...options.headers, ...base, ...delegated };
     if (options.body !== undefined) requestHeaders['Content-Type'] = 'application/json';
     if (useAuth && token) requestHeaders.Authorization = `Bearer ${token}`;
     return fetch(`${env.apiUrl}${path}`, {
-      method: options.method ?? 'GET',
+      method,
       headers: requestHeaders,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       cache: 'no-store',

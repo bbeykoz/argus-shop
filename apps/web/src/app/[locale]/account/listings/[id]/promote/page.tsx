@@ -62,6 +62,7 @@ export default async function PromoteListingPage({
           listingId={options.listing.id}
           products={options.products}
           wallet={options.wallet}
+          credit={options.credit}
           locale={locale}
           timeZone={config.timeZone}
           idempotencyKey={randomUUID()}

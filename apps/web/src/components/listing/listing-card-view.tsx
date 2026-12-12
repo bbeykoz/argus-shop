@@ -19,6 +19,7 @@ export interface ListingCardViewProps {
     readonly safePayment: string;
     readonly urgent: string;
     readonly promoted: string;
+    readonly store: string;
   };
 }
 
@@ -110,6 +111,11 @@ export function ListingCardView({
             ) : null}
             {card.status === 'SOLD' ? <Badge tone="accent">{labels.sold}</Badge> : null}
             {card.safePayment ? <Badge tone="trust">{labels.safePayment}</Badge> : null}
+            {card.store ? (
+              <Badge tone="primary" data-testid="listing-card-store" title={labels.store}>
+                {card.store.name}
+              </Badge>
+            ) : null}
           </div>
         </div>
       </Link>

@@ -13,6 +13,7 @@ import {
 } from '../../lib/listing-api';
 import { api, type ApiError, type FieldIssue } from '../api';
 import { failure, success } from '../form';
+import { isQuotaError } from '../../lib/stores';
 import { fileField, uploadFile } from '../upload';
 
 /** Sihirbazın gönderdiği ilan alanları (API şemasıyla aynı adlar). */
@@ -38,6 +39,13 @@ export interface ListingResult {
   readonly id?: string;
   readonly status?: ListingStatus;
   readonly issues?: readonly FieldIssue[];
+  /** Kota aşımı (ADR-0057): hata mağaza paketlerine bağlanır. */
+  readonly quota?: boolean;
+}
+
+/** İlan geçişinin sonucu: yalnızca kota aşımı işareti. */
+export interface TransitionResult {
+  readonly quota?: boolean;
 }
 
 async function invalidId<T = ListingResult>(): Promise<FormState<T>> {
@@ -47,7 +55,7 @@ async function invalidId<T = ListingResult>(): Promise<FormState<T>> {
 
 async function failed(error: ApiError): Promise<FormState<ListingResult>> {
   const state = await failure<ListingResult>(error);
-  return { ...state, data: { issues: error.fields ?? [] } };
+  return { ...state, data: { issues: error.fields ?? [], quota: isQuotaError(error) } };
 }
 
 function refreshListings(id?: string) {
@@ -96,17 +104,19 @@ export type TransitionName = (typeof TRANSITIONS)[number] | 'delete';
 export async function listingTransitionAction(
   id: string,
   action: TransitionName,
-  _state: FormState,
+  _state: FormState<TransitionResult>,
   _form: FormData,
-): Promise<FormState> {
+): Promise<FormState<TransitionResult>> {
   if (!isUuid(id) || !(action === 'delete' || TRANSITIONS.includes(action))) {
-    return invalidId<undefined>();
+    return invalidId<TransitionResult>();
   }
   const result =
     action === 'delete'
       ? await api(`/v1/me/listings/${id}`, { method: 'DELETE' })
       : await api(`/v1/me/listings/${id}/${action}`, { method: 'POST' });
-  if (!result.ok) return failure(result.error);
+  if (!result.ok) {
+    return { ...(await failure(result.error)), data: { quota: isQuotaError(result.error) } };
+  }
   refreshListings(id);
   const t = await getTranslations('web.myListings.done');
   return success(t(action));

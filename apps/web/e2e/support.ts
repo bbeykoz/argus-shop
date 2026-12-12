@@ -583,3 +583,42 @@ export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<strin
       }),
   );
 }
+
+/**
+ * Onaylı kurumsal TR satıcısı (KYC 3): satıcı hazırlığı, kurumsal bilgiler ve belge, risk
+ * görevlisinin onayı. Ayrı bağlamdaki satıcı sayfasını döner.
+ */
+export async function businessSeller(browser: Browser, legalName: string): Promise<Page> {
+  const t = messages('tr');
+  const ta = messages('tr', 'admin');
+  const seller = await (await browser.newContext()).newPage();
+  await orderSeller(seller);
+  await seller.goto(`${WEB.TR}/tr/hesabim/dogrulama`);
+  await seller.getByLabel(t('verification.business.taxId'), { exact: true }).fill(randomVkn());
+  await seller.getByLabel(t('verification.business.legalName'), { exact: true }).fill(legalName);
+  await seller
+    .getByLabel(t('verification.business.address'), { exact: true })
+    .fill('Bağdat Cad. No: 10');
+  await seller.getByLabel(t('verification.business.city'), { exact: true }).fill('İstanbul');
+  await seller.getByRole('button', { name: t('verification.business.save') }).click();
+  await expect(seller.getByText(t('verification.business.saved'))).toBeVisible();
+  await seller.getByLabel(t('verification.business.document'), { exact: true }).setInputFiles({
+    name: 'vergi-levhasi.png',
+    mimeType: 'image/png',
+    buffer: blockPng(),
+  });
+  await seller.getByRole('button', { name: t('verification.business.submit') }).click();
+  await expect(seller.getByTestId('business-status')).toContainText(
+    t('verification.business.status.PENDING'),
+  );
+
+  const risk = await adminSession(browser, 'RISK');
+  await risk.getByRole('link', { name: ta('nav.businessReviews') }).click();
+  await risk.getByRole('link', { name: legalName }).click();
+  await risk.getByTestId('business-approve').getByRole('button').click();
+  await expect(risk.getByTestId('business-status')).toHaveText(
+    ta('businessReviews.status.APPROVED'),
+  );
+  await risk.context().close();
+  return seller;
+}

@@ -123,7 +123,8 @@
       "notifications": "Notifications",
       "orders": "My orders",
       "wallet": "Wallet",
-      "penalties": "Penalties"
+      "penalties": "Penalties",
+      "store": "My store"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -507,7 +508,8 @@
       "needsPhone": "You need to verify your phone number to publish a listing.",
       "verifyPhone": "Verify phone",
       "savedLive": "Your changes are saved.",
-      "done": "Back to my listings"
+      "done": "Back to my listings",
+      "quotaStore": "See store plans"
     },
     "fields": {
       "categoryId": "Category",
@@ -537,7 +539,8 @@
     "sold": "Sold",
     "gallery": "Photo gallery",
     "urgent": "Urgent",
-    "promoted": "Featured"
+    "promoted": "Featured",
+    "store": "Store"
   },
   "myListings": {
     "title": "My listings",
@@ -563,7 +566,8 @@
       "activate": "Put back online",
       "sold": "Mark as sold",
       "delete": "Delete draft",
-      "confirmDelete": "Delete this draft permanently?"
+      "confirmDelete": "Delete this draft permanently?",
+      "quotaStore": "See store plans"
     },
     "done": {
       "publish": "The listing was published again.",
@@ -715,7 +719,8 @@
     "promoted": {
       "title": "Featured listings",
       "note": "These listings are featured by their sellers for a fee."
-    }
+    },
+    "storeOnly": "Stores only"
   },
   "messages": {
     "title": "Messages",
@@ -1549,6 +1554,163 @@
       "PENDING": "Awaiting payment",
       "PAID": "Paid",
       "FAILED": "Not paid"
+    },
+    "methodCredit": "Pay with store credit (left: {amount}, renews: {date})",
+    "creditShort": "Your store credit does not cover this amount."
+  },
+  "store": {
+    "title": "My store",
+    "description": "Manage your store page, subscriptions, listing limit and team.",
+    "unavailable": "Store details could not be loaded right now. Please try again shortly.",
+    "businessRequired": "You need an approved business account to open a store.",
+    "businessLink": "Apply for a business account",
+    "viewPublic": "View store page",
+    "hiddenUntilPlan": "Your store page is hidden from visitors until you have an active plan.",
+    "saved": "Your store details were saved.",
+    "imageSaved": "Image saved.",
+    "result": {
+      "PAID": "Payment received, your plan is active.",
+      "PENDING": "Waiting for payment confirmation. Your plan starts once it is confirmed.",
+      "FAILED": "The payment did not go through. You can try again."
+    },
+    "categories": {
+      "vehicles": "Vehicles",
+      "realEstate": "Real estate",
+      "digital": "Digital products"
+    },
+    "acting": {
+      "active": "You are working on behalf of {store}. Listings and messages belong to the store.",
+      "inactive": "You can no longer work on behalf of the selected store. Return to your own account.",
+      "unnamed": "unnamed",
+      "stop": "Back to my account"
+    },
+    "form": {
+      "name": "Store name",
+      "slug": "Store address",
+      "slugHint": "Lowercase letters, digits and hyphens. Used in your store page address.",
+      "about": "About",
+      "city": "City",
+      "save": "Save",
+      "create": "Create store",
+      "images": "Logo and cover",
+      "logo": "Logo",
+      "cover": "Cover image",
+      "imageHint": "JPEG, PNG or WebP, up to {megabytes} MB.",
+      "upload": "Upload",
+      "removeImage": "Remove"
+    },
+    "subscriptions": {
+      "title": "My plans",
+      "empty": "You have no active plan.",
+      "until": "Active until {date}",
+      "ended": "Ended on {date}",
+      "renewalFailed": "Auto-renewal failed: your wallet balance was not enough.",
+      "autoRenewOn": "Auto-renewal on: {months} months, {amount} (from wallet)",
+      "autoRenewOff": "Auto-renewal off",
+      "disableAutoRenew": "Turn off renewal",
+      "enableAutoRenew": "Turn on renewal"
+    },
+    "quotas": {
+      "title": "Listing limit",
+      "unlimited": "{category}: unlimited",
+      "usage": "{category}: {used} / {limit} listings"
+    },
+    "credits": {
+      "title": "Promotion credit",
+      "line": "{plan}: {available} of {amount} left, renews on {date}."
+    },
+    "plans": {
+      "title": "Buy a plan",
+      "description": "For the plan period you get a store page, a store badge and the plan benefits.",
+      "quota": "Limit of {count, plural, one {# listing} other {# listings}} for {category}",
+      "credit": "{amount} promotion credit every month",
+      "seats": "{count, plural, =0 {No employee accounts} one {# employee account} other {# employee accounts}}",
+      "period": "Period",
+      "option": "{months} months, {price}",
+      "method": "Payment method",
+      "card": "Pay by card",
+      "wallet": "Pay from wallet balance (balance: {balance})",
+      "terms": "Plan fees are not refunded. If your listings exceed the limit after the plan ends, they stay online until they expire.",
+      "buy": "Pay {amount}",
+      "choose": "Choose a plan and period"
+    },
+    "team": {
+      "title": "Team",
+      "description": "Your employees can manage listings and messages on behalf of the store. Payments and the wallet stay with you only.",
+      "seats": "{used} / {limit} employees",
+      "unnamed": "Unnamed user",
+      "joined": "Joined on {date}",
+      "noSeat": "No seat: outside the plan allowance",
+      "remove": "Remove from team",
+      "pending": "Invite code, valid until {date}",
+      "revoke": "Revoke invite",
+      "needPlan": "You need a plan with employee seats to add employees.",
+      "invite": "Create invite code",
+      "inviteShowOnce": "Send this code to your employee. It is shown only once.",
+      "inviteCreated": "Invite code created."
+    },
+    "activity": {
+      "title": "Team activity",
+      "description": "What your employees did on behalf of the store.",
+      "newer": "Newer",
+      "older": "Older",
+      "actions": {
+        "listing_created": "Created a listing",
+        "listing_updated": "Edited a listing",
+        "listing_deleted": "Deleted a listing",
+        "listing_published": "Submitted a listing for publishing",
+        "listing_renewed": "Renewed a listing",
+        "listing_activated": "Put a listing back online",
+        "listing_deactivated": "Took a listing offline",
+        "listing_sold": "Marked a listing as sold",
+        "listing_photo_added": "Added a photo to a listing",
+        "listing_photos_reordered": "Reordered listing photos",
+        "listing_photo_removed": "Removed a photo from a listing",
+        "message_sent": "Sent a message",
+        "message_photo_sent": "Sent a photo in a message",
+        "message_reported": "Reported a message",
+        "offer_created": "Made an offer",
+        "offer_accepted": "Accepted an offer",
+        "offer_rejected": "Rejected an offer",
+        "offer_withdrawn": "Withdrew an offer"
+      }
+    },
+    "purchases": {
+      "title": "Plan payments",
+      "line": "{plan}, {months} months",
+      "renewal": "Auto-renewal",
+      "method": {
+        "CARD": "Card",
+        "WALLET": "Wallet"
+      },
+      "status": {
+        "PENDING": "Pending",
+        "PAID": "Paid",
+        "FAILED": "Failed"
+      }
+    },
+    "memberships": {
+      "title": "Stores I work for",
+      "description": "Join a store team with an invite code from the store owner.",
+      "unnamed": "Unnamed store",
+      "since": "Since {date}",
+      "inactive": "You cannot work on behalf of this store right now.",
+      "actAs": "Work on behalf of the store",
+      "leave": "Leave team",
+      "code": "Invite code",
+      "codeHint": "Example: ABCD-EFGH-JKMN",
+      "join": "Join",
+      "codeInvalid": "The invite code is not valid.",
+      "joined": "You joined the store team."
     }
+  },
+  "storePage": {
+    "badge": "Store",
+    "since": "On Argus since {date}",
+    "categories": "Categories",
+    "profile": "Seller profile",
+    "listings": "Store listings",
+    "noListings": "This store has no live listings.",
+    "more": "See all listings"
   }
 }

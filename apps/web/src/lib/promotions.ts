@@ -10,7 +10,7 @@ export interface PromotionProduct {
 }
 
 export type PromotionStatus = 'PENDING' | 'PAID' | 'FAILED';
-export type PromotionMethod = 'CARD' | 'WALLET';
+export type PromotionMethod = 'CARD' | 'WALLET' | 'CREDIT';
 
 export interface PromotionPurchaseView {
   readonly id: string;
@@ -34,6 +34,8 @@ export interface PromotionOptions {
   readonly maxDaysAhead: number;
   readonly vatRateBps: number;
   readonly wallet: MoneyView;
+  /** Mağaza aboneliğinin bu ayki doping kredisi (Faz 8f, ADR-0058); yoksa null. */
+  readonly credit: { readonly available: MoneyView; readonly renewsAt: string } | null;
   readonly purchases: readonly PromotionPurchaseView[];
 }
 
@@ -70,4 +72,4 @@ export function selectionFromForm(form: FormData): { kind: PromotionKind; days: 
 }
 
 export const isPromotionMethod = (value: unknown): value is PromotionMethod =>
-  value === 'CARD' || value === 'WALLET';
+  value === 'CARD' || value === 'WALLET' || value === 'CREDIT';
