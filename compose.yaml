@@ -220,6 +220,8 @@ services:
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Yerelde HTTP: `__Host-`/Secure çerezler yalnızca HTTPS'te. Üretimde true (varsayılan).
       COOKIE_SECURE: 'false'
+      # Reklam ağı yerleri yerelde gri kutu (ADR-0059); üretimde adsense + yayıncı kimliği.
+      AD_NETWORK: ${AD_NETWORK:-stub}
     ports: ['127.0.0.1:3000:3000']
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']

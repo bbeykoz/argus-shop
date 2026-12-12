@@ -236,6 +236,13 @@ describe('SearchService.search', () => {
     const request = promotedCalls().at(-1)![0];
     expect(request.size).toBe(8);
     expect(JSON.stringify(request.query)).toContain('"showcaseUntil":{"gt"');
+    expect(JSON.stringify(request.query)).not.toContain('categoryPath');
+
+    // Bölüm vitrini: kategori ağacıyla süzülür.
+    await service.showcase('TR', 'tr', 'c0ffee00-0000-4000-8000-000000000001');
+    expect(JSON.stringify(promotedCalls().at(-1)![0].query)).toContain(
+      '{"term":{"categoryPath":"c0ffee00-0000-4000-8000-000000000001"}}',
+    );
   });
 
   it('yorum kapalıyken, açık yer veya konum verilince yer adı metinde kalır', async () => {

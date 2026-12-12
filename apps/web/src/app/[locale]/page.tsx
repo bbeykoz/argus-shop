@@ -2,11 +2,13 @@ import { Button, buttonVariants, Card, Input } from '@argus/ui';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { AdArea, AdPopupArea } from '../../components/ads/ad-area';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { getPathname, Link } from '../../i18n/navigation';
 import { routing } from '../../i18n/routing';
 import type { ListingCard as ListingCardData, SearchResult } from '../../lib/listing-api';
+import { loadPageAds } from '../../server/ads';
 import { api } from '../../server/api';
 import { pageContext } from '../../server/context';
 import { loadCategoryTree } from '../../server/listings';
@@ -22,12 +24,13 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations('web.home');
-  const [me, categories, latest, showcase, { market }] = await Promise.all([
+  const [me, categories, latest, showcase, { market }, ads] = await Promise.all([
     currentUser(),
     loadCategoryTree(),
     api<SearchResult>(`/v1/search?sort=newest&size=${LATEST_COUNT}`, { auth: false }),
     api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
     pageContext(),
+    loadPageAds('home'),
   ]);
   const searchPath = getPathname({ href: '/search', locale });
 
@@ -98,6 +101,8 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
         </ol>
       </section>
 
+      <AdArea ads={ads} slot="HOME_TOP" />
+
       <section aria-labelledby="categories" className="flex flex-col gap-4">
         <h2 id="categories" className="text-2xl font-bold">
           {t('categoriesTitle')}
@@ -163,6 +168,7 @@ export default async function HomePage({ params }: PageProps<'/[locale]'>) {
           <p className="text-sm text-muted-foreground">{t('latestEmpty')}</p>
         )}
       </section>
+      <AdPopupArea ads={ads} />
     </div>
   );
 }

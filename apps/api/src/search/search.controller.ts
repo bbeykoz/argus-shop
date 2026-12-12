@@ -1,10 +1,12 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { searchQuerySchema, suggestQuerySchema, type SearchParams } from './search.schemas.js';
 import { SearchService } from './search.service.js';
+
+const showcaseQuerySchema = z.strictObject({ category: z.uuid().optional() });
 
 /** Herkese açık arama: bulunulan marketin yayındaki ilanları (ADR-0020). */
 @Public()
@@ -17,10 +19,13 @@ export class SearchController {
     return this.search.search(ctx.market, ctx.locale, query);
   }
 
-  /** Ana sayfa vitrini (Faz 8e). */
+  /** Vitrin (Faz 8e): ana sayfada bütün market; `category` ile bölüm vitrini (Faz 8g). */
   @Get('showcase')
-  showcase(@Ctx() ctx: RequestContext) {
-    return this.search.showcase(ctx.market, ctx.locale);
+  showcase(
+    @Ctx() ctx: RequestContext,
+    @Query(new ZodBodyPipe(showcaseQuerySchema)) query: z.output<typeof showcaseQuerySchema>,
+  ) {
+    return this.search.showcase(ctx.market, ctx.locale, query.category);
   }
 
   @Get('suggest')

@@ -39,6 +39,8 @@ export async function SearchShell({
   clearHref,
   here,
   saveName,
+  top,
+  beforeResults,
 }: {
   readonly heading: ReactNode;
   readonly categories: readonly CategoryLink[];
@@ -52,6 +54,10 @@ export async function SearchShell({
   /** Bu sayfanın adresi (girişten sonra dönüş). */
   readonly here: string;
   readonly saveName: string;
+  /** Başlığın altında, tam genişlikte (ör. kategori reklam bandı). */
+  readonly top?: ReactNode;
+  /** Sonuçların üstünde (ör. dijital bölüm vitrini ve kare reklamlar). */
+  readonly beforeResults?: ReactNode;
 }) {
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
@@ -71,6 +77,7 @@ export async function SearchShell({
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
       {heading}
+      {top}
       <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
         <aside className="flex flex-col gap-4">
           {categories.length > 0 ? (
@@ -109,7 +116,8 @@ export async function SearchShell({
             />
           )}
         </aside>
-        <section aria-label={t('results')}>
+        <section aria-label={t('results')} className="flex flex-col gap-6">
+          {beforeResults}
           <SearchResults
             result={result}
             state={state}

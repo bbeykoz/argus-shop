@@ -1712,5 +1712,33 @@
     "listings": "Store listings",
     "noListings": "This store has no live listings.",
     "more": "See all listings"
+  },
+  "ads": {
+    "label": "Ad",
+    "why": "Why am I seeing this ad?",
+    "advertiser": "Advertiser: {name}",
+    "payer": "Paid by: {name}",
+    "reasons": {
+      "PLACEMENT": "It was bought for this ad placement.",
+      "CATEGORY": "It targets the category you are viewing.",
+      "LANGUAGE": "It targets the language of the page."
+    },
+    "noProfiling": "Your personal data and browsing history were not used; the ad was chosen only from the page.",
+    "networkStub": "Ad network placement ({width}×{height})",
+    "popupLabel": "Advertisement",
+    "close": "Close"
+  },
+  "consent": {
+    "title": "Cookie preferences",
+    "body": "We use necessary cookies to run the site. If you allow it, the ad network may also use cookies; if not, the ad network is not loaded. You can change your choice at any time with the link in the footer.",
+    "necessary": "Necessary cookies",
+    "necessaryBody": "Session, security, language and this choice. Always on.",
+    "ads": "Advertising cookies",
+    "adsBody": "Cookies the ad network (e.g. Google) uses to show and measure ads.",
+    "accept": "Accept all",
+    "reject": "Reject",
+    "customize": "Settings",
+    "save": "Save choice",
+    "settingsLink": "Cookie preferences"
   }
 }

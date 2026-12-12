@@ -1,0 +1,134 @@
+import { AD_SLOTS, type AdSlot, type MarketConfig } from '@argus/config';
+
+/** Doğrudan satılan reklam (API `GET /v1/ads`, ADR-0059). */
+export type AdReason = 'PLACEMENT' | 'CATEGORY' | 'LANGUAGE';
+
+export interface AdImage {
+  readonly url: string;
+  readonly alt: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface AdItem {
+  /** İmzalı jeton: gösterim ve tıklama yalnızca bununla sayılır. */
+  readonly token: string;
+  readonly advertiser: string;
+  readonly payer: string | null;
+  readonly reasons: readonly AdReason[];
+  readonly desktop: AdImage;
+  readonly mobile: AdImage | null;
+}
+
+export type AdItems = Partial<Readonly<Record<AdSlot, readonly AdItem[]>>>;
+
+export { AD_SLOTS };
+export type { AdSlot };
+
+/** Sayfa türüne göre yerler. Dijital bölümde (e-pin/oyun) bölümün kendi yerleri kullanılır. */
+export type AdPage = 'home' | 'category' | 'listing';
+
+export interface PageSlots {
+  readonly banners: readonly AdSlot[];
+  readonly popup: AdSlot | null;
+}
+
+export function pageSlots(page: AdPage, digital: boolean): PageSlots {
+  if (digital) {
+    const rails: AdSlot[] = ['DIGITAL_LEFT', 'DIGITAL_RIGHT'];
+    if (page === 'category') {
+      return {
+        banners: ['DIGITAL_TOP', ...rails, 'DIGITAL_SQUARE_ABOVE', 'DIGITAL_SQUARE_BELOW'],
+        popup: 'DIGITAL_POPUP',
+      };
+    }
+    if (page === 'listing') return { banners: ['LISTING_SIDE', ...rails], popup: 'DIGITAL_POPUP' };
+  }
+  if (page === 'home') return { banners: ['HOME_TOP'], popup: 'SITE_POPUP' };
+  if (page === 'category') return { banners: ['CATEGORY_TOP'], popup: 'SITE_POPUP' };
+  return { banners: ['LISTING_SIDE'], popup: 'SITE_POPUP' };
+}
+
+/** Kategori anahtarı dijital bölümde mi (kök anahtar veya altı)? */
+export function isDigitalKey(key: string | null | undefined, root: string): boolean {
+  return !!key && (key === root || key.startsWith(`${root}.`));
+}
+
+/** Yerin kaynağı yapılandırmadan: doğrudan satış mı, reklam ağı mı (karışık yer yok). */
+export function slotSource(config: MarketConfig, slot: AdSlot): 'DIRECT' | 'NETWORK' {
+  return config.ads.slots[slot] ?? 'DIRECT';
+}
+
+// --- Çerez onayı ----------------------------------------------------------------------------------
+
+/** Onay metni değişince sürüm artar; eski onay geçersiz sayılır ve bant yeniden çıkar. */
+export const CONSENT_VERSION = 1;
+const CONSENT_MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
+const CONSENT_VALUE = /^v(\d+)\.ads-([01])$/;
+
+export interface Consent {
+  /** Reklam çerezleri (reklam ağı). Zorunlu çerezler onaya bağlı değildir. */
+  readonly ads: boolean;
+}
+
+export function consentCookieName(secure: boolean): string {
+  return secure ? '__Host-argus_consent' : 'argus_consent';
+}
+
+/** Çerezdeki tercih; yoksa, bozuksa veya eski sürümse `null` (bant gösterilir). */
+export function parseConsent(value: string | undefined): Consent | null {
+  const match = value ? CONSENT_VALUE.exec(value) : null;
+  if (!match || Number(match[1]) !== CONSENT_VERSION) return null;
+  return { ads: match[2] === '1' };
+}
+
+export function consentCookie(consent: Consent, secure: boolean) {
+  return {
+    name: consentCookieName(secure),
+    value: `v${CONSENT_VERSION}.ads-${consent.ads ? 1 : 0}`,
+    options: {
+      httpOnly: true,
+      secure,
+      sameSite: 'lax' as const,
+      path: '/',
+      maxAge: CONSENT_MAX_AGE_SECONDS,
+    },
+  };
+}
+
+// --- Reklam ağı -----------------------------------------------------------------------------------
+
+export type AdNetwork =
+  | { readonly kind: 'off' }
+  | { readonly kind: 'stub' }
+  | {
+      readonly kind: 'adsense';
+      readonly client: string;
+      readonly units: Partial<Readonly<Record<AdSlot, string>>>;
+    };
+
+const ADSENSE_UNIT = /^\d{6,20}$/;
+
+/** `LISTING_SIDE=1234567890,DIGITAL_LEFT=…` biçimindeki birim listesi; bozuk girdi hata verir. */
+export function parseAdUnits(raw: string): Partial<Record<AdSlot, string>> {
+  const units: Partial<Record<AdSlot, string>> = {};
+  for (const part of raw.split(',').map((p) => p.trim())) {
+    if (!part) continue;
+    const [slot, unit] = part.split('=').map((p) => p.trim());
+    if (!AD_SLOTS.includes(slot as AdSlot) || !unit || !ADSENSE_UNIT.test(unit)) {
+      throw new Error(`Geçersiz reklam birimi: ${part}`);
+    }
+    units[slot as AdSlot] = unit;
+  }
+  return units;
+}
+
+// --- Pop-up ---------------------------------------------------------------------------------------
+
+export const POPUP_STORAGE_PREFIX = 'argus.adPopup.';
+
+/** Pop-up son gösterimden `hours` saat geçtiyse yeniden gösterilebilir. */
+export function popupDue(lastShown: string | null, now: number, hours: number): boolean {
+  const last = lastShown ? Number(lastShown) : NaN;
+  return !Number.isFinite(last) || now - last >= hours * 60 * 60 * 1000;
+}

@@ -5,12 +5,14 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { ConsentBanner } from '../../components/ads/consent-banner';
 import { SiteFooter } from '../../components/site-footer';
 import { StandingBanner } from '../../components/standing';
 import { SiteHeader } from '../../components/site-header';
 import { ActingBanner } from '../../components/store/acting-banner';
 import { routing } from '../../i18n/routing';
 import { parseTheme, THEME_COOKIE } from '../../lib/theme';
+import { readConsent } from '../../server/ads';
 import '../globals.css';
 
 // Kiril alt kümesi zorunlu: Bulgarca arayüz (CLAUDE.md 6.2).
@@ -58,6 +60,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
     CLIENT_NAMESPACES.map((namespace) => [namespace, messages[namespace]]),
   );
   const t = await getTranslations('web.nav');
+  const consent = await readConsent();
 
   return (
     <html lang={LOCALE_TAGS[locale]} className={inter.variable} data-theme={theme}>
@@ -76,6 +79,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             {children}
           </main>
           <SiteFooter />
+          <ConsentBanner consent={consent} />
         </NextIntlClientProvider>
       </body>
     </html>

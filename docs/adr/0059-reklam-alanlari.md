@@ -86,12 +86,29 @@ Yönetim panelinde "Reklam alanları" ekranı vardır. Kampanya listesi ve ağı
 
 Finans raporlarına `ADS` türü eklenir (ADR-0054 altyapısı). Özet sayfası kampanya, reklamveren, ödeyen, sözleşme, gösterim, tıklama ve tıklama oranını içerir. Günlük sayfası yer bazında satırlar içerir. Rapor tutar içermez; faturalama sözleşmeyle sistem dışında yapılır.
 
-### Web (8g-2)
+### Web
 
-- Yer bileşenleri yalnızca kendi kaynaklarını gösterir. Ağ yerleri yalnızca ağ betiğini yükler; doğrudan yerler yalnızca API'yi çağırır.
-- Her doğrudan reklamda "Reklam" etiketi ve "Neden bu reklamı görüyorum?" kutusu bulunur.
-- Pop-up günde bir kez gösterilir. Ödeme, giriş, mesaj ve sipariş sayfalarında gösterilmez. Mobilde küçük biçimde ve 3 saniye gecikmeyle açılır.
-- Çerez onay bandı Faz 9'dan öne alınır. Ağ betiği yalnızca reklam çerezlerine onay verilince yüklenir.
+**Yerleşim.** Sayfa türü yerleri belirler (`pageSlots`):
+
+| Sayfa     | Genel                        | Dijital bölüm (`ads.digitalRoot` ve altı)                               |
+| --------- | ---------------------------- | ----------------------------------------------------------------------- |
+| Ana sayfa | `HOME_TOP`, `SITE_POPUP`     | –                                                                       |
+| Kategori  | `CATEGORY_TOP`, `SITE_POPUP` | `DIGITAL_TOP`, sol/sağ dikey, vitrin üstü/altı kareler, `DIGITAL_POPUP` |
+| İlan      | `LISTING_SIDE`, `SITE_POPUP` | `LISTING_SIDE`, sol/sağ dikey, `DIGITAL_POPUP`                          |
+
+Sol ve sağ dikey bannerlar yalnızca 1536 px ve üstünde görünür. Dijital kategori sayfasının ilk sayfasında bölüm vitrini vardır (`GET /v1/search/showcase?category=`); kareler vitrinin üstünde ve altındadır. Ödeme, giriş, mesaj ve hesap sayfalarında reklam yoktur.
+
+**Kaynak ayrımı.** `AdArea` yerin kaynağını yapılandırmadan okur. Doğrudan yerde yalnızca API'den gelen reklam, ağ yerinde yalnızca ağ bileşeni çizilir. Boş yer hiç çizilmez.
+
+**Şeffaflık.** Her doğrudan reklamda "Reklam" etiketi ve "Neden bu reklamı görüyorum?" kutusu vardır: reklamveren, ödeyen, neden ve profil kullanılmadığı bilgisi.
+
+**Sayım.** Reklamın en az yarısı bir saniye görünürse jeton kuyruğa girer. Kuyruk `sendBeacon` ile `POST /api/ad/impressions` adresine gider (yalnızca aynı siteden). Tıklama `GET /api/ad/<jeton>` üzerinden API'ye iletilir ve 302 ile hedefe yönlenir. Bağlantılar `rel="sponsored"` taşır.
+
+**Pop-up.** Yerel `<dialog>` kullanılır: Esc ile kapanır, odak içinde kalır. Sıklık tarayıcıda (`localStorage`) yer başına tutulur. Masaüstünde hemen, mobilde mobil görsel varsa `popupMobileDelaySeconds` sonra açılır. Çerez tercihi verilmeden açılmaz.
+
+**Reklam ağı.** `AD_NETWORK` = `off | stub | adsense`. Boşsa üretimde `off`, diğer ortamlarda `stub` olur. `adsense` için `ADSENSE_CLIENT` ve yer başına birim (`ADSENSE_UNITS`) gerekir; birimi olmayan yer gizlidir. Ağ bileşeni yalnızca reklam çerezlerine onay varsa çizilir; betik o zaman yüklenir.
+
+**Çerez onayı.** Bant iki kategori sunar: zorunlu (her zaman açık) ve reklam (varsayılan kapalı). Kabul ve ret eşit düzeydedir; "Ayarlar" ayrıntılı seçimi açar. Tercih `argus_consent` çerezinde (`v1.ads-0|1`, httpOnly, 180 gün) tutulur. Metin değişince sürüm artırılır ve bant yeniden çıkar. Alt bilgideki "Çerez tercihleri" bağlantısı bandı yeniden açar. Analitik kategorisi 8k'da eklenecek.
 
 ## Sonuçlar
 

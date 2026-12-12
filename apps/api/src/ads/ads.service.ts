@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { AD_SLOTS, getMarketConfig, type AdSlot } from '@argus/config';
+import { AD_FORMATS, AD_SLOTS, getMarketConfig, type AdSlot } from '@argus/config';
 import type { Market } from '@argus/types';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -124,9 +124,11 @@ export class AdsService {
   }
 
   private view(market: Market, slot: AdSlot, pick: AdChoice, expires: number) {
+    // Boyut biçimin CSS boyutudur (görsel 2× olabilir); sayfa yerleşimi kaymasın diye verilir.
     const image = (creative: LiveCreative) => ({
       url: this.storage.publicUrl(creative.imageKey),
       alt: creative.alt,
+      ...AD_FORMATS[creative.format],
     });
     return {
       token: signAdToken(this.env.AD_TOKEN_SECRET, {

@@ -2,7 +2,7 @@
 
 import { IDLE, type FormState } from '@argus/bff';
 import { useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { useActionState, useId } from 'react';
 import type { AdCampaign, AdOptions } from '../../lib/ads';
 import { AD_FORMAT_NAMES } from '../../lib/ads';
 import {
@@ -216,6 +216,7 @@ export function CreativeForm({
     IDLE,
   );
   const fileError = state.fields?.file;
+  const fileId = useId();
   return (
     <form action={action} className="flex flex-col gap-3" noValidate data-testid="ad-creative-add">
       <FormAlert state={state} />
@@ -263,18 +264,28 @@ export function CreativeForm({
         state={state}
         defaultValue={initial(state, 'targetUrl')}
       />
-      <label className="flex flex-col gap-1.5 text-sm font-medium">
-        {t('creative.file')}
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={fileId} className="text-sm font-medium">
+          {t('creative.file')}
+        </label>
         <input
+          id={fileId}
           type="file"
           name="file"
           accept="image/jpeg,image/png,image/webp"
           className="text-sm"
           aria-invalid={fileError ? true : undefined}
+          aria-describedby={fileError ? `${fileId}-hint ${fileId}-error` : `${fileId}-hint`}
         />
-        <span className="text-xs font-normal text-muted-foreground">{t('creative.fileHint')}</span>
-        {fileError ? <span className="text-sm font-normal text-danger">{fileError}</span> : null}
-      </label>
+        <p id={`${fileId}-hint`} className="text-xs text-muted-foreground">
+          {t('creative.fileHint')}
+        </p>
+        {fileError ? (
+          <p id={`${fileId}-error`} className="text-sm text-danger">
+            {fileError}
+          </p>
+        ) : null}
+      </div>
       <div>
         <SubmitButton>{t('creative.add')}</SubmitButton>
       </div>
