@@ -5,6 +5,14 @@ import type { Server } from 'socket.io';
 export const userRoom = (publicId: string) => `u:${publicId}`;
 /** Bir oturumun bağlantıları: oturum iptal edilince kopar. */
 export const sessionRoom = (sessionId: string) => `s:${sessionId}`;
+/**
+ * Mağaza adına bağlanan çalışanlar (ADR-0058): yalnızca satıcı tarafı sohbet olaylarını alır;
+ * sahibin bildirimleri ve sipariş sohbeti bu odaya gitmez.
+ */
+export const delegateRoom = (ownerPublicId: string) => `d:${ownerPublicId}`;
+/** Bir çalışanın o mağaza adına bağlantıları: çalışan çıkarılınca kopar. */
+export const memberRoom = (ownerPublicId: string, actorId: string) =>
+  `d:${ownerPublicId}:${actorId}`;
 /** Kullanıcının çevrimiçi durumunu izleyenler. */
 export const presenceRoom = (publicId: string) => `p:${publicId}`;
 
@@ -29,8 +37,11 @@ export class RealtimePublisher {
     return this.io !== null;
   }
 
-  toUser(publicId: string, event: string, payload: unknown): void {
-    this.io?.to(userRoom(publicId)).emit(event, payload);
+  /** Kullanıcıya; `delegates` ise mağaza adına bağlı çalışanlarına da (satıcı tarafı olaylar). */
+  toUser(publicId: string, event: string, payload: unknown, delegates = false): void {
+    this.io
+      ?.to(delegates ? [userRoom(publicId), delegateRoom(publicId)] : userRoom(publicId))
+      .emit(event, payload);
   }
 
   toRoom(room: string, event: string, payload: unknown): void {
@@ -41,6 +52,11 @@ export class RealtimePublisher {
   disconnectSessions(sessionIds: readonly string[]): void {
     if (!this.io || sessionIds.length === 0) return;
     this.io.in(sessionIds.map(sessionRoom)).disconnectSockets(true);
+  }
+
+  /** Çalışanın mağaza adına bağlantılarını keser (çıkarıldı veya ayrıldı). */
+  disconnectMember(ownerPublicId: string, actorId: string): void {
+    this.io?.in(memberRoom(ownerPublicId, actorId)).disconnectSockets(true);
   }
 
   /** Kullanıcının bütün API örneklerindeki bağlantı sayısı. */

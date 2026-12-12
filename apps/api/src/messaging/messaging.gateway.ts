@@ -19,6 +19,8 @@ import { ENV, type Env } from '../config/env.js';
 import { PresenceService } from '../realtime/presence.service.js';
 import { RealtimeTicketsService } from '../realtime/realtime-tickets.service.js';
 import {
+  delegateRoom,
+  memberRoom,
   presenceRoom,
   RealtimePublisher,
   sessionRoom,
@@ -146,8 +148,18 @@ export class MessagingGateway implements OnApplicationBootstrap, OnApplicationSh
 
   private onConnection(socket: ArgusSocket): void {
     const { auth } = socket.data;
-    void socket.join([userRoom(auth.publicId), sessionRoom(auth.sessionId)]);
-    void this.presence.connected(auth.publicId);
+    if (auth.actorId) {
+      // Mağaza adına çalışan (ADR-0058): sahibin odasına değil, yalnızca satıcı tarafı sohbet
+      // olaylarının gittiği odaya; sahibin çevrimiçi durumunu da değiştirmez.
+      void socket.join([
+        delegateRoom(auth.publicId),
+        memberRoom(auth.publicId, auth.actorId),
+        sessionRoom(auth.sessionId),
+      ]);
+    } else {
+      void socket.join([userRoom(auth.publicId), sessionRoom(auth.sessionId)]);
+      void this.presence.connected(auth.publicId);
+    }
     socket.on(CLIENT_EVENTS.watch, (payload: unknown, ack?: unknown) => {
       void this.watch(socket, payload).then((result) => {
         if (typeof ack === 'function') (ack as (r: WatchAck) => void)(result);
@@ -158,7 +170,9 @@ export class MessagingGateway implements OnApplicationBootstrap, OnApplicationSh
       if (parsed.success) this.unwatch(socket, parsed.data.conversationId);
     });
     socket.on(CLIENT_EVENTS.typing, (payload: unknown) => this.typing(socket, payload));
-    socket.on('disconnect', () => void this.presence.disconnected(auth.publicId));
+    socket.on('disconnect', () => {
+      if (!auth.actorId) void this.presence.disconnected(auth.publicId);
+    });
   }
 
   /** Sohbeti izle: taraf olmalı. Engel varsa çevrimiçi ve yazıyor bilgisi paylaşılmaz. */

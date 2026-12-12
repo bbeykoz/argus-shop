@@ -67,6 +67,8 @@ export interface Located {
   readonly market: Market;
   readonly conversation: ConversationRow;
   readonly side: Side;
+  /** Mağaza adına yazan çalışan (ADR-0058); iletiye kaydedilir. */
+  readonly actorId?: string;
 }
 
 const forbidden = (key: 'restricted' | 'phoneRequired' | 'blocked') =>
@@ -110,7 +112,7 @@ export class ConversationsService {
     if (!conversation) throw conversationNotFound();
     const side = sideOf(auth, decoded.market, conversation);
     if (!side) throw conversationNotFound();
-    return { market: decoded.market, conversation, side };
+    return { market: decoded.market, conversation, side, actorId: auth.actorId };
   }
 
   /**
@@ -238,10 +240,15 @@ export class ConversationsService {
     const photos = row.photoKey ? await this.photoUrls([row]) : undefined;
     for (const side of ['SELLER', 'BUYER'] as const) {
       const party = partyOf(located.market, located.conversation, side);
-      this.realtime.toUser(encodeId(party.market, party.userId), SERVER_EVENTS.message, {
-        conversationId,
-        message: this.messageView({ market: located.market, side }, row, photos),
-      });
+      this.realtime.toUser(
+        encodeId(party.market, party.userId),
+        SERVER_EVENTS.message,
+        {
+          conversationId,
+          message: this.messageView({ market: located.market, side }, row, photos),
+        },
+        side === 'SELLER',
+      );
     }
     // Bildirim hatası iletiyi geri almaz (ileti kaydedildi ve yayınlandı).
     await this.notifier.onMessage(located, row).catch((error: unknown) => {
@@ -289,6 +296,7 @@ export class ConversationsService {
           systemCode: input.systemCode ?? null,
           warnings: [...(input.warnings ?? [])],
           photoKey: input.photoKey ?? null,
+          actorId: located.actorId ?? null,
         },
       });
       await client.conversation.update({
@@ -393,8 +401,14 @@ export class ConversationsService {
       by,
       at: now.toISOString(),
     });
-    this.realtime.toUser(encodeId(them.market, them.userId), SERVER_EVENTS.read, event('them'));
-    this.realtime.toUser(auth.publicId, SERVER_EVENTS.read, event('me'));
+    const sellerIsMe = located.side === 'SELLER';
+    this.realtime.toUser(
+      encodeId(them.market, them.userId),
+      SERVER_EVENTS.read,
+      event('them'),
+      !sellerIsMe,
+    );
+    this.realtime.toUser(auth.publicId, SERVER_EVENTS.read, event('me'), sellerIsMe);
   }
 
   /** Tek sohbetin başlığı: ilan, karşı taraf, engel durumu. */
@@ -436,10 +450,12 @@ export class ConversationsService {
     const located = (
       await Promise.all(
         MARKETS.map(async (market) => {
+          // Mağaza adına çalışan yalnızca satıcı tarafını görür (sahibin alışları değil).
           const mine = [
-            { buyerMarket: auth.market, buyerId: auth.userId },
+            ...(auth.actorId ? [] : [{ buyerMarket: auth.market, buyerId: auth.userId }]),
             ...(market === auth.market ? [{ sellerId: auth.userId }] : []),
           ];
+          if (mine.length === 0) return [];
           const rows = await this.databases.db(market).conversation.findMany({
             where: { AND: [{ OR: mine }, after] },
             orderBy: [{ lastMessageAt: 'desc' }, { id: 'desc' }],
@@ -480,7 +496,8 @@ export class ConversationsService {
         const rows = await this.databases.db(market).$queryRaw<{ count: bigint }[]>`
           SELECT COUNT(*)::bigint AS "count" FROM "Conversation" c
           WHERE (
-            (c."buyerMarket" = ${auth.market}::"Market" AND c."buyerId" = ${auth.userId}::uuid
+            (${!auth.actorId} AND c."buyerMarket" = ${auth.market}::"Market"
+              AND c."buyerId" = ${auth.userId}::uuid
               AND c."lastSide" = 'SELLER'
               AND (c."buyerLastReadAt" IS NULL OR c."buyerLastReadAt" < c."lastMessageAt"))
             OR (${market === auth.market} AND c."sellerId" = ${auth.userId}::uuid

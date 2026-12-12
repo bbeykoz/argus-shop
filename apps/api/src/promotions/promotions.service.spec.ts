@@ -370,3 +370,113 @@ describe('finans ekranı', () => {
     expect((await s.service.list('TR', { period: '2020-01', page: 0 })).count).toBe(0);
   });
 });
+
+describe('doping satın alma: mağaza kredisi (ADR-0058)', () => {
+  const ROOT = id(40);
+  const CARS = id(41);
+  const credit = getMarketConfig('TR').stores.plans.find(
+    (p) => p.code === 'gallery',
+  )!.monthlyCreditMinor;
+
+  async function withStore(plan = 'gallery') {
+    const s = await setup();
+    await s.db.category.create({
+      data: { id: ROOT, key: 'vehicles', path: `/${ROOT}/`, depth: 0 },
+    });
+    await s.db.category.create({
+      data: { id: CARS, key: 'cars', path: `/${ROOT}/${CARS}/`, depth: 1 },
+    });
+    await s.db.listing.update({ where: { id: LISTING }, data: { categoryId: CARS } });
+    const now = new Date('2027-02-01T00:00:00Z');
+    await s.db.storeSubscription.create({
+      data: {
+        userId: SELLER,
+        plan,
+        startsAt: new Date('2027-01-10T00:00:00Z'),
+        endsAt: new Date('2027-04-10T00:00:00Z'),
+        renewMonths: 3,
+      },
+    });
+    return { ...s, now };
+  }
+
+  it('ayın kredisinden ödenir; defter ve fatura yok; ay dolunca yeniden', async () => {
+    const s = await withStore();
+    const options = await s.service.options(auth(), LISTING, s.now);
+    expect(options.credit).toEqual({
+      available: { amountMinor: credit, currency: 'TRY' },
+      renewsAt: '2027-02-10T00:00:00.000Z',
+    });
+
+    const result = await s.service.purchase(
+      auth(),
+      LISTING,
+      'promo-key-0040',
+      { items, method: 'CREDIT' },
+      CONTEXT,
+      s.now,
+    );
+    expect(result).toMatchObject({
+      redirectUrl: null,
+      purchase: { status: 'PAID', method: 'CREDIT' },
+    });
+    expect(s.db.listingPromotion.rows).toHaveLength(2);
+    expect(s.db.journalEntry.rows).toHaveLength(0);
+    expect(s.db.promotionPurchase.rows[0]!.creditGrantId).toBe(s.db.storeCreditGrant.rows[0]!.id);
+    expect((await s.service.options(auth(), LISTING, s.now)).credit!.available.amountMinor).toBe(
+      credit - SHOWCASE_7 - URGENT_7,
+    );
+    // Finans ekranında listelenir ama gelir toplamına girmez.
+    expect(await s.service.list('TR', { page: 0 })).toMatchObject({
+      count: 1,
+      sum: { amountMinor: 0 },
+    });
+
+    // Kalan kredi ikinci alıma yetmez; hiçbir şey yazılmaz.
+    const again = await rejection(
+      s.service.purchase(
+        auth(),
+        LISTING,
+        'promo-key-0041',
+        { items, method: 'CREDIT' },
+        CONTEXT,
+        s.now,
+      ),
+    );
+    expect([again.getStatus(), again.key]).toEqual([409, 'listing.errors.creditInsufficient']);
+    expect(s.db.promotionPurchase.rows).toHaveLength(1);
+
+    // Sonraki ay kredi tazelenir.
+    const next = new Date('2027-02-10T00:00:00Z');
+    expect((await s.service.options(auth(), LISTING, next)).credit!.available.amountMinor).toBe(
+      credit,
+    );
+    await s.service.purchase(
+      auth(),
+      LISTING,
+      'promo-key-0042',
+      { items, method: 'CREDIT' },
+      CONTEXT,
+      next,
+    );
+    expect(s.db.storeCreditGrant.rows).toHaveLength(2);
+  });
+
+  it('planın kategorisi dışında ve mağazası olmayan satıcıda kredi yok', async () => {
+    const s = await withStore('epinDealer');
+    expect((await s.service.options(auth(), LISTING, s.now)).credit).toBeNull();
+    const error = await rejection(
+      s.service.purchase(
+        auth(),
+        LISTING,
+        'promo-key-0043',
+        { items, method: 'CREDIT' },
+        CONTEXT,
+        s.now,
+      ),
+    );
+    expect(error.key).toBe('listing.errors.creditInsufficient');
+    const plain = await setup();
+    expect((await plain.service.options(auth(), LISTING)).credit).toBeNull();
+  });
+});

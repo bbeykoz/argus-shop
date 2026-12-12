@@ -3,7 +3,7 @@ import { slugify } from '@argus/i18n';
 import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
+import { AUDIT_ACTIONS, type AuthUser, actorOf } from '../auth/auth.types.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
@@ -152,7 +152,7 @@ export class ListingsService {
           status: 'DRAFT',
         } as Prisma.ListingUncheckedCreateInput,
       });
-      await this.event(tx, created.id, null, 'DRAFT', auth.userId);
+      await this.event(tx, created.id, null, 'DRAFT', actorOf(auth));
       return created;
     });
     return { id: row.id };
@@ -190,7 +190,7 @@ export class ListingsService {
       const toReview = content && LIVE.includes(listing.status) && (manual || open > 0);
       if (toReview) {
         await tx.listing.updateMany({ where: { id }, data: { status: 'PENDING_REVIEW' } });
-        await this.event(tx, id, listing.status, 'PENDING_REVIEW', auth.userId);
+        await this.event(tx, id, listing.status, 'PENDING_REVIEW', actorOf(auth));
       }
       if (priceChanged) {
         await tx.listingPriceChange.create({
@@ -359,7 +359,7 @@ export class ListingsService {
             now,
           )
         : null;
-      return { status: await this.publish(market, listing, hits, auth.userId, now, risk) };
+      return { status: await this.publish(market, listing, hits, actorOf(auth), now, risk) };
     }
     let to: ListingStatus;
     const data: Prisma.ListingUncheckedUpdateManyInput = {};
@@ -394,7 +394,7 @@ export class ListingsService {
       action === 'activate' || action === 'renew'
         ? (tx: Tx) => assertListingQuota(tx, market, listing, now)
         : undefined;
-    await this.move(market, listing, to, data, auth.userId, undefined, quota);
+    await this.move(market, listing, to, data, actorOf(auth), undefined, quota);
     return { status: to };
   }
 

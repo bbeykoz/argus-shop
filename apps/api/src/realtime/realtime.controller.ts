@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators.js';
 import { RealtimeTicketsService } from './realtime-tickets.service.js';
 import { AllowSuspended } from '../penalties/account-standing.guard.js';
+import { Delegable } from '../stores/store-delegation.js';
 
 /**
  * Gerçek zamanlı bağlantı bileti (ADR-0026): oturumlu istek, 60 sn, tek kullanımlık. Genel hız
@@ -16,6 +17,7 @@ import { AllowSuspended } from '../penalties/account-standing.guard.js';
 export class RealtimeController {
   constructor(private readonly tickets: RealtimeTicketsService) {}
 
+  @Delegable()
   @Post('tickets')
   @HttpCode(HttpStatus.CREATED)
   async ticket(@CurrentUser() user: AuthUser) {

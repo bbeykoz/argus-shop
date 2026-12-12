@@ -1293,7 +1293,8 @@
     },
     "method": {
       "CARD": "Card",
-      "WALLET": "Wallet"
+      "WALLET": "Wallet",
+      "CREDIT": "Store credit"
     },
     "summary": "{count, plural, one {# purchase} other {# purchases}} · total {sum}",
     "list": {

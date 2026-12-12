@@ -230,6 +230,12 @@ describe('aylık fatura dönemi', () => {
       users: { [SELLER]: individual, [OTHER]: business },
     });
     expect(await service.runPeriod('TR', '2027-01', NOW)).toEqual([INV, INV]);
+    // Mağaza kredisiyle alınan doping faturalanmaz (ADR-0058).
+    expect(db.promotionPurchase.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: 'PAID', method: { not: 'CREDIT' } }),
+      }),
+    );
     const first = db.invoice.create.mock.calls[0]![0].data as {
       grossMinor: bigint;
       lines: { create: unknown[] };

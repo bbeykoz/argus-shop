@@ -345,3 +345,150 @@ describe('kurumsal mağaza abonelikleri', () => {
     expect(mine.body.subscriptions[0]).toMatchObject({ active: false, autoRenew: false });
   });
 });
+
+/**
+ * Faz 8f-2 (ADR-0058): aylık doping kredisi ve çalışan hesapları. Çalışan davet koduyla katılır,
+ * `X-Act-As` ile mağaza adına ilan ve mesaj yönetir; para, sipariş ve mağaza ayarı sahipte kalır.
+ */
+describe('mağaza kredisi ve çalışanlar', () => {
+  it('davet, mağaza adına ilan ve mesaj, yetki sınırı, etkinlik, krediyle doping', async () => {
+    const owner = await business('sahip@example.com', '+905321113311', 10_000_000n);
+    await openStore(owner.auth);
+    await subscribe(owner.auth, 'store-int-0100', { plan: 'gallery', months: 1, method: 'WALLET' });
+    const employee = await withPhone(h, TR, 'calisan@example.com', '+905321113322');
+    const emp = bearer(employee.accessToken);
+    const asStore = { ...emp, 'X-Act-As': owner.session.user.id };
+
+    // Üye değilken mağaza adına işlem yok.
+    const denied = await http().get('/v1/me/listings').set('Host', TR).set(asStore).expect(403);
+    expect(denied.body.code).toBe('profile.errors.storeMemberInvalid');
+
+    const invite = await http()
+      .post('/v1/me/store/team/invites')
+      .set('Host', TR)
+      .set(owner.auth)
+      .expect(201);
+    expect(invite.body.code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+    await http()
+      .post('/v1/me/store-memberships/join')
+      .set('Host', TR)
+      .set(emp)
+      .send({ code: invite.body.code.toLowerCase() })
+      .expect(200);
+    const memberships = await http()
+      .get('/v1/me/store-memberships')
+      .set('Host', TR)
+      .set(emp)
+      .expect(200);
+    expect(memberships.body.items).toEqual([
+      expect.objectContaining({
+        owner: owner.session.user.id,
+        store: { slug: 'oto-yildiz', name: 'Oto Yıldız' },
+        active: true,
+      }),
+    ]);
+
+    // Mağaza adına taslak: ilan sahibin, olay ve etkinlik çalışanın.
+    const draft = await http()
+      .post('/v1/me/listings')
+      .set('Host', TR)
+      .set(asStore)
+      .send({ categoryId: CARS, title: 'Fiat Egea 2020' })
+      .expect(201);
+    const created = await db().listing.findUniqueOrThrow({ where: { id: draft.body.id } });
+    expect(created.sellerId).toBe(owner.id);
+    expect(
+      await db().listingEvent.findFirst({ where: { listingId: draft.body.id } }),
+    ).toMatchObject({ actorId: uuidOf(employee) });
+
+    // Mağaza adına etkinleştirme (kota sahibin planından).
+    const passive = await listing(owner.id, 'Renault Megane', 'PASSIVE');
+    await http()
+      .post(`/v1/me/listings/${passive}/activate`)
+      .set('Host', TR)
+      .set(asStore)
+      .expect(200);
+
+    // Alıcı yazar; çalışan mağaza adına yanıtlar.
+    const active = await listing(owner.id, 'Peugeot 308');
+    const buyer = await withPhone(h, TR, 'alici@example.com', '+905321113333');
+    const started = await http()
+      .post('/v1/conversations')
+      .set('Host', TR)
+      .set(bearer(buyer.accessToken))
+      .send({ listingId: active, text: 'Araç hâlâ satılık mı?' })
+      .expect(201);
+    const inbox = await http().get('/v1/conversations').set('Host', TR).set(asStore).expect(200);
+    expect(inbox.body.items.map((i: { id: string }) => i.id)).toEqual([started.body.id]);
+    await http()
+      .post(`/v1/conversations/${started.body.id}/messages`)
+      .set('Host', TR)
+      .set(asStore)
+      .send({ text: 'Evet, satılık. Hafta içi görebilirsiniz.' })
+      .expect(201);
+    const reply = await db().message.findFirst({ where: { side: 'SELLER' } });
+    expect(reply).toMatchObject({ actorId: uuidOf(employee) });
+    const thread = await http()
+      .get(`/v1/conversations/${started.body.id}/messages`)
+      .set('Host', TR)
+      .set(bearer(buyer.accessToken))
+      .expect(200);
+    expect(thread.body.items[0]).toMatchObject({ fromMe: false });
+
+    // Para, abonelik, mağaza ayarı ve ekip sahipte kalır.
+    for (const [method, path] of [
+      ['get', '/v1/me/store'],
+      ['get', '/v1/me/store/team'],
+      ['get', '/v1/orders'],
+      ['get', `/v1/me/listings/${active}/promotions`],
+      ['post', '/v1/conversations'],
+    ] as const) {
+      const response = await http()[method](path).set('Host', TR).set(asStore).expect(403);
+      expect(response.body.code).toBe('profile.errors.storeActionNotAllowed');
+    }
+
+    // Sahip etkinlik kaydını görür.
+    const activity = await http()
+      .get('/v1/me/store/team/activity')
+      .set('Host', TR)
+      .set(owner.auth)
+      .expect(200);
+    expect(activity.body.items.map((i: { action: string }) => i.action)).toEqual([
+      'message.sent',
+      'listing.activated',
+      'listing.created',
+    ]);
+    expect(activity.body.items[0]).toMatchObject({
+      actor: { id: employee.user.id },
+      target: started.body.id,
+    });
+
+    // Aylık kredi: doping krediyle; defter ve fatura dışı.
+    const options = await http()
+      .get(`/v1/me/listings/${active}/promotions`)
+      .set('Host', TR)
+      .set(owner.auth)
+      .expect(200);
+    const credit = plans.find((p) => p.code === 'gallery')!.monthlyCreditMinor;
+    expect(options.body.credit.available).toEqual({ amountMinor: credit, currency: 'TRY' });
+    const revenueBefore = await ledger.balance(db(), account.promotionRevenue);
+    const bought = await http()
+      .post(`/v1/me/listings/${active}/promotions`)
+      .set('Host', TR)
+      .set(owner.auth)
+      .set('Idempotency-Key', 'promo-int-credit-1')
+      .send({ items: [{ kind: 'URGENT', days: 7 }], method: 'CREDIT' })
+      .expect(200);
+    expect(bought.body.purchase).toMatchObject({ status: 'PAID', method: 'CREDIT' });
+    expect(await ledger.balance(db(), account.promotionRevenue)).toBe(revenueBefore);
+    expect(await db().listingPromotion.count({ where: { listingId: active } })).toBe(1);
+
+    // Çıkarılan çalışan mağaza adına işlem yapamaz.
+    await http()
+      .delete(`/v1/me/store/team/members/${employee.user.id}`)
+      .set('Host', TR)
+      .set(owner.auth)
+      .expect(204);
+    await http().get('/v1/me/listings').set('Host', TR).set(asStore).expect(403);
+  });
+});

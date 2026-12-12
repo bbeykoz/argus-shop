@@ -180,6 +180,16 @@ describe('ListingsService: taslak', () => {
     expect(await dbs.TR.listingEvent.findMany()).toMatchObject([
       { listingId: id, fromStatus: null, toStatus: 'DRAFT', actorId: USER_ID },
     ]);
+
+    // Mağaza adına çalışan: ilan sahibin, olayda çalışan (ADR-0058).
+    const { id: second } = await service.create({ ...ME, actorId: OTHER_ID }, 'tr', {
+      categoryId: bike,
+      title: 'Bisiklet ikinci',
+    });
+    expect(await listing(second)).toMatchObject({ sellerId: USER_ID });
+    expect(await dbs.TR.listingEvent.findFirst({ where: { listingId: second } })).toMatchObject({
+      actorId: OTHER_ID,
+    });
   });
 
   it('taslakta zorunlu alan eksik olabilir; tanımsız alan ve aralık dışı değer reddedilir', async () => {

@@ -316,6 +316,12 @@ export class PrivacyJobs {
       // Mağaza vitrini ve abonelik durumu gider; abonelik alımları mali kayıt olarak kalır.
       await tx.store.deleteMany({ where });
       await tx.storeSubscription.deleteMany({ where });
+      // Kredi, ekip ve davetler (ADR-0058): sahip ve çalışan olarak. Etkinlik kaydı sahibinde
+      // gider; başka mağazadaki kaydında yalnızca kimlik kalır.
+      await tx.storeCreditGrant.deleteMany({ where });
+      await tx.storeMember.deleteMany({ where: { OR: [{ ownerId: userId }, { userId }] } });
+      await tx.storeInvite.deleteMany({ where: { ownerId: userId } });
+      await tx.storeActivity.deleteMany({ where: { ownerId: userId } });
       await tx.identityVerification.deleteMany({ where });
       await tx.profile.deleteMany({ where });
       await tx.favorite.deleteMany({ where });

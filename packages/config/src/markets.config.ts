@@ -305,6 +305,8 @@ export const MARKETS_CONFIG = {
           code: 'gallery',
           categories: ['vehicles'],
           quotas: { vehicles: 100 },
+          monthlyCreditMinor: 500_00,
+          seats: 5,
           periods: [
             { months: 1, priceMinor: 1_499_00 },
             { months: 3, priceMinor: 3_999_00 },
@@ -315,6 +317,8 @@ export const MARKETS_CONFIG = {
           code: 'realEstateOffice',
           categories: ['realEstate'],
           quotas: { realEstate: 200 },
+          monthlyCreditMinor: 500_00,
+          seats: 5,
           periods: [
             { months: 1, priceMinor: 1_299_00 },
             { months: 3, priceMinor: 3_499_00 },
@@ -325,6 +329,8 @@ export const MARKETS_CONFIG = {
           code: 'epinDealer',
           categories: ['digital'],
           quotas: {},
+          monthlyCreditMinor: 250_00,
+          seats: 3,
           periods: [
             { months: 1, priceMinor: 999_00 },
             { months: 3, priceMinor: 2_699_00 },
@@ -334,6 +340,7 @@ export const MARKETS_CONFIG = {
       ],
       reminderDays: 7,
       renewLeadDays: 1,
+      inviteDays: 7,
     },
   },
   BG: {
@@ -639,6 +646,8 @@ export const MARKETS_CONFIG = {
           code: 'gallery',
           categories: ['vehicles'],
           quotas: { vehicles: 100 },
+          monthlyCreditMinor: 20_00,
+          seats: 5,
           periods: [
             { months: 1, priceMinor: 59_00 },
             { months: 3, priceMinor: 159_00 },
@@ -649,6 +658,8 @@ export const MARKETS_CONFIG = {
           code: 'realEstateOffice',
           categories: ['realEstate'],
           quotas: { realEstate: 200 },
+          monthlyCreditMinor: 20_00,
+          seats: 5,
           periods: [
             { months: 1, priceMinor: 49_00 },
             { months: 3, priceMinor: 129_00 },
@@ -659,6 +670,8 @@ export const MARKETS_CONFIG = {
           code: 'epinDealer',
           categories: ['digital'],
           quotas: {},
+          monthlyCreditMinor: 10_00,
+          seats: 3,
           periods: [
             { months: 1, priceMinor: 39_00 },
             { months: 3, priceMinor: 99_00 },
@@ -668,6 +681,7 @@ export const MARKETS_CONFIG = {
       ],
       reminderDays: 7,
       renewLeadDays: 1,
+      inviteDays: 7,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

@@ -31,7 +31,7 @@ export const promotionPurchaseSchema = z.strictObject({
     )
     .min(1)
     .max(PROMOTION_KINDS.length),
-  method: z.enum(['CARD', 'WALLET']),
+  method: z.enum(['CARD', 'WALLET', 'CREDIT']),
 });
 
 const marketOf = (value: string) => value.toUpperCase() as Market;

@@ -59,7 +59,7 @@ Proje sahibinin kararları (12.12.2026):
 | Alt adım | Kapsam                                                                                        | Durum    |
 | -------- | --------------------------------------------------------------------------------------------- | -------- |
 | 8f-1     | Vitrin, abonelik alımı (kart + cüzdan), otomatik yenileme işi, kota, arama, fatura, yönetim   | Tamam    |
-| 8f-2     | Aylık dahil doping kredisi, çalışan hesapları                                                 | Bekliyor |
+| 8f-2     | Aylık dahil doping kredisi, çalışan hesapları                                                 | Tamam    |
 | 8f-3     | Web: Mağazam, mağaza sayfası, kartta mağaza adı, "sadece mağazalar" süzgeci, kota hatası; E2E | Bekliyor |
 
 ### 8f-1 — yapılanlar
@@ -98,6 +98,68 @@ Proje sahibinin kararları (12.12.2026):
 - Mağaza adı ve tanıtımı otomatik moderasyondan geçmiyor; adres değişince eski adres yönlendirilmiyor.
 - Ödenmeyen `PENDING` kart alımları için zaman aşımı işi yok (doping ile ortak).
 - Fiyatlar yer tutucu; iade edilmezlik hukukçuyla netleşmeli.
+
+### 8f-2 — yapılanlar (ADR-0058)
+
+Kararlar (12.12.2026):
+
+- Kredi para cinsinden, aylık; harcanmayan kısım devretmez.
+- Çalışan davet koduyla katılır.
+- Koltuk ve kredi yapılandırmadan gelir (yer tutucu):
+
+  | Plan         | Koltuk | Aylık kredi TR | Aylık kredi BG |
+  | ------------ | ------ | -------------- | -------------- |
+  | Galeri       | 5      | 500 TL         | 20 €           |
+  | Emlak ofisi  | 5      | 500 TL         | 20 €           |
+  | E-pin bayisi | 3      | 250 TL         | 10 €           |
+
+Yapılanlar:
+
+- Yapılandırma: plan başına `monthlyCreditMinor` ve `seats`; market başına `stores.inviteDays` (7).
+- Veri modeli (`20270113090000_faz8f2_store_members`): `StoreCreditGrant`, `StoreMember`, `StoreInvite`, `StoreActivity`; `PromotionMethod.CREDIT`, `PromotionPurchase.creditGrantId`, `Message.actorId`.
+- Aylık doping kredisi:
+  - Kredi ayı abonelik başlangıcından itibaren takvim ayıdır. Kredi planın kategorilerinde harcanır; önce biten önce harcanır; alımın tamamını karşılamalıdır.
+  - Harcamada kredi satırı kilitlenir. Krediyle alım deftere, faturaya ve mutabakata girmez; finans ekranında listelenir ama gelir toplamına girmez.
+  - Doping ekranı kullanılabilir krediyi gösterir. Mağazam özeti plan kredisini, koltuğu ve bu ayın kalanını gösterir.
+- Çalışanlar:
+  - Sahip:
+    - ekip ekranı,
+    - tek kullanımlık davet kodu (özeti saklanır; bekleyen davet de koltuk sayar),
+    - daveti geri alma ve çalışanı çıkarma,
+    - etkinlik kaydı.
+  - Çalışan: kodla katılma (KYC 1, sıkı hız sınırı), üyelik listesi, ayrılma.
+  - `X-Act-As` başlığıyla mağaza adına işlem:
+    - `StoreDelegationGuard` üyeliği, koltuğu, hesap durumlarını ve etkin aboneliği denetler.
+    - Geçerse istek sahibin kimliğiyle sürer; `actorId` çalışandır.
+    - Yalnızca `@Delegable()` işaretli uçlar açılır: ilan, mesaj ve gerçek zamanlı bilet. Diğer her uç 403 döner.
+  - Çalışan yalnızca satıcı tarafı sohbetleri görür. İleti, ilan olayı ve risk kaydı çalışanı yazar. `StoreActivityInterceptor` yazma işlemlerini etkinlik kaydına ekler.
+  - Gerçek zamanlı: çalışan soketi ayrı odadadır ve yalnızca satıcı tarafı sohbet olaylarını alır. Çalışan çıkarılınca bağlantıları kesilir.
+- Gizlilik: anonimleştirmede kredi, üyelik, davet ve sahibin etkinlik kaydı silinir.
+
+### 8f-2 — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil.
+- Birim testleri: API 1052/1052, dal kapsamı %82,06. Yeni testler:
+  - Kredi ayı ve harcama.
+  - Davet kodu, ekip servisi, temsil guard'ı ve etkinlik interceptor'ı.
+  - Temsil edilebilir uçların tam listesi (bütün controller'lar taranır).
+  - Satıcı tarafı mesajlaşma; soket odaları, bilet ve yayıncı.
+  - İlan olayında çalışan; krediyle doping; faturada kredinin dışlanması; Mağazam kredisi.
+- API entegrasyon testleri 158/158. Yeni `stores.int-spec` senaryosu:
+  - Davet ve katılım.
+  - Mağaza adına taslak, etkinleştirme ve mesaj (ilan sahibin, kayıt çalışanın).
+  - Mağaza, ekip, sipariş, doping ve yeni sohbet uçlarında 403.
+  - Etkinlik kaydı; krediyle doping (gelir değişmez).
+  - Çıkarılan çalışan 403 alır.
+- `docker compose up --build` sağlıklı; migration uygulandı. E2E 34/34.
+
+### 8f-2 — teknik borç
+
+- Web ekranları 8f-3'te: ekip, etkinlik, mağaza adına geçiş, doping ekranında kredi, iletide çalışan gösterimi.
+- Mobilde mağaza adına geçiş yok.
+- Abonelik bitince çalışanın açık soketi yeniden bağlanana kadar satıcı sohbet olaylarını almaya devam eder; HTTP istekleri hemen reddedilir.
+- Satıcı tarafında "yazıyor" bilgisi çalışanlara gitmiyor; sohbet bazında atama yok.
+- Kredi ile kısmi ödeme yok. Kredi ve koltuk değerleri yer tutucu.
 
 ### 8e — yapılanlar (ADR-0056)
 

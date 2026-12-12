@@ -190,7 +190,10 @@ export class OffersService {
       : null;
     const side = conversation ? sideOf(auth, decoded.market, conversation) : null;
     if (!offer || !conversation || !side) throw offerNotFound();
-    return { located: { market: decoded.market, conversation, side }, offer };
+    return {
+      located: { market: decoded.market, conversation, side, actorId: auth.actorId },
+      offer,
+    };
   }
 
   /** Bekleyen teklif; süresi geçmişse `EXPIRED` yazılır ve yok sayılır. */

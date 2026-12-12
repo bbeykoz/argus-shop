@@ -3,7 +3,7 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
-import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
+import { AUDIT_ACTIONS, type AuthUser, actorOf } from '../auth/auth.types.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -105,7 +105,7 @@ export class ListingPhotosService {
             listingId: listing.id,
             fromStatus: listing.status,
             toStatus: 'PENDING_REVIEW',
-            actorId: auth.userId,
+            actorId: actorOf(auth),
             reason: null,
           },
         });

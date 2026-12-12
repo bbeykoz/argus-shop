@@ -99,3 +99,11 @@ const RESERVED_SLUGS = new Set([
 export function isValidSlug(slug: string): boolean {
   return SLUG.test(slug) && !RESERVED_SLUGS.has(slug);
 }
+
+/** Çalışan koltuğu: etkin planların en yükseği; plan yoksa 0 (ADR-0058). */
+export function seatLimit(config: StoresConfig, activePlans: readonly string[]): number {
+  return activePlans.reduce((limit, code) => {
+    const seats = findPlan(config, code)?.seats ?? 0;
+    return seats > limit ? seats : limit;
+  }, 0);
+}

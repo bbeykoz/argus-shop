@@ -1,19 +1,28 @@
 import { Module } from '@nestjs/common';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
+import { StoreMembersService } from './store-members.service.js';
 import {
   AdminStoresController,
   MyStoreController,
   PublicStoresController,
+  StoreMembershipsController,
+  StoreTeamController,
 } from './stores.controller.js';
 import { StoresQueue } from './stores.queue.js';
 import { StoresService } from './stores.service.js';
 
-/** Kurumsal mağaza vitrini ve abonelikleri (Faz 8f, ADR-0057). */
+/** Kurumsal mağaza vitrini, abonelikleri ve çalışanları (Faz 8f, ADR-0057, ADR-0058). */
 @Module({
   imports: [PaymentsModule],
-  controllers: [MyStoreController, PublicStoresController, AdminStoresController],
-  providers: [StoresService, StoreSubscriptionsService, StoresQueue],
+  controllers: [
+    MyStoreController,
+    StoreTeamController,
+    StoreMembershipsController,
+    PublicStoresController,
+    AdminStoresController,
+  ],
+  providers: [StoresService, StoreSubscriptionsService, StoreMembersService, StoresQueue],
   exports: [StoresService],
 })
 export class StoresModule {}

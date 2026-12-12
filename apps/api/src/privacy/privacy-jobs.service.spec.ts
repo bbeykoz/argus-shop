@@ -148,6 +148,10 @@ function setup(
       businessProfile: { deleteMany: vi.fn() },
       store: { deleteMany: vi.fn() },
       storeSubscription: { deleteMany: vi.fn() },
+      storeCreditGrant: { deleteMany: vi.fn() },
+      storeMember: { deleteMany: vi.fn() },
+      storeInvite: { deleteMany: vi.fn() },
+      storeActivity: { deleteMany: vi.fn() },
       identityVerification: { deleteMany: vi.fn() },
       profile: {
         deleteMany: vi.fn(),

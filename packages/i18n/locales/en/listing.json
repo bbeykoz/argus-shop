@@ -29,7 +29,8 @@
     "promotionUnavailable": "The selected product or duration is not sold in this market.",
     "promotionDuplicate": "You can choose only one duration per product in a purchase.",
     "promotionTooLong": "This product would run too far ahead. Buy again when the current period is close to its end.",
-    "quotaExceeded": "You can have at most {limit} active listings in this category. To publish or renew, deactivate a listing or get a store subscription."
+    "quotaExceeded": "You can have at most {limit} active listings in this category. To publish or renew, deactivate a listing or get a store subscription.",
+    "creditInsufficient": "Your store credit does not cover this purchase. Pay by card or from your wallet."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Item not allowed on the platform",

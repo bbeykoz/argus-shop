@@ -1293,7 +1293,8 @@
     },
     "method": {
       "CARD": "Карта",
-      "WALLET": "Портфейл"
+      "WALLET": "Портфейл",
+      "CREDIT": "Кредит на магазина"
     },
     "summary": "{count, plural, one {# покупка} other {# покупки}} · общо {sum}",
     "list": {

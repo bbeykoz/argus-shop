@@ -26,6 +26,7 @@ export class RealtimeTicketsService {
       publicId: auth.publicId,
       market: auth.market,
       sessionId: auth.sessionId,
+      ...(auth.actorId ? { actorId: auth.actorId } : {}),
     };
     await (
       await this.redis.ready()

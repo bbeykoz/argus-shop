@@ -179,6 +179,7 @@ const SPECS: Record<string, TableSpec> = {
       systemCode: null,
       warnings: [],
       redactedAt: null,
+      actorId: null,
       createdAt: now(),
     }),
   },
@@ -353,6 +354,7 @@ const SPECS: Record<string, TableSpec> = {
     defaults: () => ({
       id: orderedId(),
       status: 'PENDING',
+      creditGrantId: null,
       provider: null,
       sessionRef: null,
       providerRef: null,
@@ -412,6 +414,23 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
       updatedAt: now(),
     }),
+  },
+  storeCreditGrant: {
+    uniques: [['id'], ['userId', 'plan', 'cycleStart']],
+    touch: true,
+    defaults: () => ({ id: orderedId(), usedMinor: 0n, createdAt: now(), updatedAt: now() }),
+  },
+  storeMember: {
+    uniques: [['id'], ['ownerId', 'userId']],
+    defaults: () => ({ id: orderedId(), joinedAt: now() }),
+  },
+  storeInvite: {
+    uniques: [['id'], ['codeHash']],
+    defaults: () => ({ id: orderedId(), usedAt: null, usedById: null, createdAt: now() }),
+  },
+  storeActivity: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), targetId: null, createdAt: now() }),
   },
   paymentWebhookEvent: {
     uniques: [['provider', 'eventId']],
@@ -1037,6 +1056,10 @@ export class MemoryDb {
   readonly store: Table;
   readonly storeSubscription: Table;
   readonly storePurchase: Table;
+  readonly storeCreditGrant: Table;
+  readonly storeMember: Table;
+  readonly storeInvite: Table;
+  readonly storeActivity: Table;
   readonly dispute: Table;
   readonly riskAssessment: Table;
   readonly penalty: Table;
@@ -1102,6 +1125,10 @@ export class MemoryDb {
     this.store = table('store');
     this.storeSubscription = table('storeSubscription');
     this.storePurchase = table('storePurchase');
+    this.storeCreditGrant = table('storeCreditGrant');
+    this.storeMember = table('storeMember');
+    this.storeInvite = table('storeInvite');
+    this.storeActivity = table('storeActivity');
     this.dispute = table('dispute');
     this.riskAssessment = table('riskAssessment');
     this.penalty = table('penalty');
@@ -1170,6 +1197,10 @@ export class MemoryDb {
       this.store,
       this.storeSubscription,
       this.storePurchase,
+      this.storeCreditGrant,
+      this.storeMember,
+      this.storeInvite,
+      this.storeActivity,
       this.shipment,
       this.shipmentEvent,
       this.shippingWebhookEvent,

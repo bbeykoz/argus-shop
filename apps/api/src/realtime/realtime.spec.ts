@@ -65,6 +65,11 @@ describe('RealtimeTicketsService', () => {
     expect([...client.store.keys()].join()).not.toContain(ticket);
     expect(await tickets.redeem(ticket)).toEqual(auth);
     expect(await tickets.redeem(ticket)).toBeNull();
+
+    // Mağaza adına bilet çalışanı taşır (ADR-0058).
+    const delegated = { ...auth, actorId: '0193a5b2-7c1e-7f00-8a00-000000000009' };
+    const second = await tickets.issue(delegated);
+    expect(await tickets.redeem(second.ticket)).toEqual(delegated);
   });
 
   it.each([undefined, 42, 'kısa', 'x'.repeat(43) + '!'])('geçersiz bilet: %s', async (value) => {
@@ -199,6 +204,7 @@ describe('RealtimePublisher', () => {
     expect(publisher.attached).toBe(false);
     publisher.toUser('tr_a', 'x', {});
     publisher.disconnectSessions(['s']);
+    publisher.disconnectMember('tr_a', 'emp');
     expect(await publisher.connections('tr_a')).toBe(0);
   });
 
@@ -214,6 +220,11 @@ describe('RealtimePublisher', () => {
     publisher.toUser('tr_a', 'message:new', { a: 1 });
     expect(io.to).toHaveBeenCalledWith('u:tr_a');
     expect(emit).toHaveBeenCalledWith('message:new', { a: 1 });
+    // Satıcı tarafı olay mağaza çalışanlarına da (ADR-0058).
+    publisher.toUser('tr_a', 'message:new', { a: 2 }, true);
+    expect(io.to).toHaveBeenLastCalledWith(['u:tr_a', 'd:tr_a']);
+    publisher.disconnectMember('tr_a', 'emp');
+    expect(io.in).toHaveBeenCalledWith('d:tr_a:emp');
     publisher.disconnectSessions(['s1', 's2']);
     expect(io.in).toHaveBeenCalledWith(['s:s1', 's:s2']);
     expect(disconnectSockets).toHaveBeenCalledWith(true);
