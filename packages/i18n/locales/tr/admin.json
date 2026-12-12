@@ -10,6 +10,7 @@
     "mediation": "Aracılı devir",
     "disputes": "Hakem",
     "risk": "Risk",
+    "ads": "Reklam alanları",
     "rules": "Kurallar",
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç",
@@ -1126,12 +1127,14 @@
       "submit": "Raporu hazırla",
       "hint": "Boş bırakılırsa son 30 gün. En fazla 366 gün.",
       "settlementHint": "Kuruluş raporu en fazla 31 gün içindir.",
-      "dac7Hint": "Takvim yılı. Satıcı başına çeyreklik tutar, komisyon ve işlem sayısı; kimlik, adres ve IBAN içerir."
+      "dac7Hint": "Takvim yılı. Satıcı başına çeyreklik tutar, komisyon ve işlem sayısı; kimlik, adres ve IBAN içerir.",
+      "adsHint": "Doğrudan kampanyaların gösterim ve tıklamaları; tutar içermez. Boş bırakılırsa son 30 gün."
     },
     "kind": {
       "COMMISSION": "Komisyon raporu",
       "SETTLEMENT": "Ödeme kuruluşu raporu",
-      "DAC7": "DAC7 satıcı raporu"
+      "DAC7": "DAC7 satıcı raporu",
+      "ADS": "Reklam raporu"
     },
     "status": {
       "PENDING": "Hazırlanıyor",
@@ -1203,7 +1206,15 @@
         "totalFees": "Yıllık komisyon",
         "totalActivities": "Yıllık satış",
         "reportable": "Raporlanır",
-        "missing": "Eksik bilgi"
+        "missing": "Eksik bilgi",
+        "campaign": "Kampanya",
+        "advertiser": "Reklamveren",
+        "payer": "Ödeyen",
+        "contract": "Sözleşme no",
+        "slot": "Reklam yeri",
+        "impressions": "Gösterim",
+        "clicks": "Tıklama",
+        "ctr": "Tıklama oranı"
       },
       "commission": {
         "summary": "Özet",
@@ -1230,6 +1241,10 @@
         "consideration": "Ç{quarter} bedel",
         "fees": "Ç{quarter} komisyon",
         "activities": "Ç{quarter} satış"
+      },
+      "ads": {
+        "summary": "Kampanyalar",
+        "detail": "Günlük"
       }
     }
   },
@@ -1359,5 +1374,123 @@
       "done": "Abonelik iptal edildi."
     },
     "invalid": "Bilgileri kontrol edin: gün 1–365, gerekçe 10–500 karakter."
+  },
+  "ads": {
+    "errors": {
+      "archived": "Arşivlenen kampanya değiştirilemez.",
+      "missingCreatives": "Yayına almak için her reklam yerinin biçiminde en az bir görsel ekleyin.",
+      "image": "Görsel JPEG, PNG veya WebP olmalı ve en fazla 2 MB olmalı.",
+      "imageSize": "Görsel boyutu seçilen biçime uymuyor (tam boyut ya da iki katı).",
+      "targetUrl": "Hedef adres https ile başlamalı ve güvenli bir site olmalı.",
+      "locale": "Bu markette desteklenmeyen dil.",
+      "period": "Bitiş tarihi başlangıçtan sonra olmalı.",
+      "slot": "Kampanya yalnızca doğrudan satış yerlerine hedeflenebilir.",
+      "category": "Bilinmeyen kategori."
+    },
+    "slots": {
+      "HOME_TOP": "Ana sayfa bandı",
+      "CATEGORY_TOP": "Kategori sayfası üstü",
+      "LISTING_SIDE": "İlan sayfası yan alan",
+      "SITE_POPUP": "Site açılış pop-up",
+      "DIGITAL_TOP": "E-pin/oyun üst banner",
+      "DIGITAL_LEFT": "E-pin/oyun sol banner",
+      "DIGITAL_RIGHT": "E-pin/oyun sağ banner",
+      "DIGITAL_POPUP": "E-pin/oyun pop-up",
+      "DIGITAL_SQUARE_ABOVE": "E-pin/oyun vitrin üstü kareler",
+      "DIGITAL_SQUARE_BELOW": "E-pin/oyun vitrin altı kareler"
+    },
+    "title": "Reklam alanları",
+    "body": "Doğrudan satılan reklam kampanyaları. Ödeme sözleşme ve faturayla alınır; sistem yalnızca gösterim ve tıklamaları sayar. Kampanyalar reklam ağına ayrılan yerleri hiçbir zaman kullanmaz.",
+    "tabs": {
+      "all": "Tümü (arşiv hariç)"
+    },
+    "status": {
+      "DRAFT": "Taslak",
+      "ACTIVE": "Yayında",
+      "PAUSED": "Durduruldu",
+      "ARCHIVED": "Arşivlendi"
+    },
+    "empty": "Kampanya yok.",
+    "period": "{start} – {end}",
+    "totals": "{impressions} gösterim · {clicks} tıklama",
+    "ctr": "Tıklama oranı %{value}",
+    "cap": "Gösterim sınırı {cap}",
+    "payer": "Ödeyen: {payer}",
+    "contract": "Sözleşme: {ref}",
+    "network": {
+      "title": "Reklam ağının yerleri",
+      "body": "Bu yerler yalnızca reklam ağına (ör. Google) ayrılmıştır. Ağ reklamı gelmezse yer boş kalır; doğrudan kampanya buraya verilmez. Atama market yapılandırmasındadır.",
+      "none": "Reklam ağına ayrılmış yer yok."
+    },
+    "newTitle": "Yeni kampanya",
+    "editTitle": "Kampanyayı düzenle",
+    "back": "Kampanyalar",
+    "formatLabel": "{name} ({width}×{height})",
+    "mobileFormat": "mobil: {format}",
+    "formats": {
+      "BILLBOARD": "Billboard",
+      "LEADERBOARD": "Leaderboard",
+      "MOBILE_BANNER": "Mobil banner",
+      "MEDIUM_RECTANGLE": "Kare (orta dikdörtgen)",
+      "SKYSCRAPER": "Dikey banner",
+      "POPUP": "Pop-up"
+    },
+    "form": {
+      "name": "Kampanya adı",
+      "advertiser": "Reklamveren",
+      "payer": "Ödeyen (isteğe bağlı)",
+      "payerHint": "Reklamveren adına ödeyen ajans veya kuruluş; şeffaflık kutusunda gösterilir.",
+      "contractRef": "Sözleşme numarası (isteğe bağlı)",
+      "startDay": "Başlangıç günü",
+      "endDay": "Bitiş günü (dahil)",
+      "weight": "Ağırlık (1–100)",
+      "weightHint": "Aynı yerde birden çok kampanya varsa gösterim payı ağırlıkla orantılıdır.",
+      "impressionCap": "Gösterim sınırı (isteğe bağlı)",
+      "impressionCapHint": "Sınıra ulaşınca kampanya gösterilmez.",
+      "slots": "Reklam yerleri",
+      "slotsHint": "Yalnızca doğrudan satış yerleri. Görsel her yerin masaüstü biçiminde zorunlu, mobil biçiminde isteğe bağlıdır.",
+      "categoryKeys": "Kategori anahtarları (isteğe bağlı)",
+      "categoryKeysHint": "Virgülle ayırın, ör. digital.epin. Alt kategoriler de kapsanır. Boşsa bütün sayfalarda gösterilir.",
+      "locales": "Diller (isteğe bağlı)",
+      "localesHint": "Boşsa bütün dillerde gösterilir.",
+      "create": "Kampanyayı oluştur",
+      "save": "Kaydet",
+      "saved": "Kampanya kaydedildi."
+    },
+    "invalid": "Bilgileri kontrol edin.",
+    "activate": "Yayına al",
+    "activateHint": "Önce eksik biçimlerde görsel ekleyin.",
+    "pause": "Durdur",
+    "archive": "Arşivle",
+    "archiveHint": "Arşivlenen kampanya değiştirilemez ve yeniden yayına alınamaz; istatistikleri kalır.",
+    "archived": "Kampanya arşivlendi; salt okunur.",
+    "statusSaved": "Durum güncellendi.",
+    "missing": "Eksik görsel biçimleri: {formats}",
+    "creativesTitle": "Görseller",
+    "creativesEmpty": "Henüz görsel yok.",
+    "creative": {
+      "title": "Görsel ekle",
+      "format": "Biçim",
+      "locale": "Dil",
+      "localeAll": "Bütün diller",
+      "alt": "Alternatif metin",
+      "altHint": "Görseli göremeyenler için kısa açıklama.",
+      "targetUrl": "Hedef adres",
+      "targetUrlHint": "https ile başlamalı. Sahte site listesindeki alan adları kabul edilmez.",
+      "file": "Görsel dosyası",
+      "fileHint": "JPEG, PNG veya WebP, en fazla 2 MB. Boyut biçimin tam boyutu veya iki katı olmalı.",
+      "add": "Görseli ekle",
+      "added": "Görsel eklendi.",
+      "remove": "Görseli kaldır",
+      "removed": "Görsel kaldırıldı."
+    },
+    "stats": {
+      "title": "Günlük gösterim ve tıklamalar",
+      "empty": "Henüz gösterim yok.",
+      "day": "Gün",
+      "slot": "Yer",
+      "impressions": "Gösterim",
+      "clicks": "Tıklama"
+    }
   }
 }

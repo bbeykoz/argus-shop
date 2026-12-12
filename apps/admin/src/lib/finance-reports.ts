@@ -1,7 +1,7 @@
 import { decodeId, type Market } from '@argus/types';
 
 /** Finans raporları (API `FinanceReportsController`, ADR-0054). */
-export const REPORT_KINDS = ['COMMISSION', 'SETTLEMENT', 'DAC7'] as const;
+export const REPORT_KINDS = ['COMMISSION', 'SETTLEMENT', 'ADS', 'DAC7'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 export type ReportStatus = 'PENDING' | 'DONE' | 'FAILED' | 'EXPIRED';
 
@@ -25,7 +25,11 @@ export interface ReportPage {
 }
 
 export type ReportRequest =
-  | { readonly kind: 'COMMISSION' | 'SETTLEMENT'; readonly from?: string; readonly to?: string }
+  | {
+      readonly kind: 'COMMISSION' | 'SETTLEMENT' | 'ADS';
+      readonly from?: string;
+      readonly to?: string;
+    }
   | { readonly kind: 'DAC7'; readonly year: number };
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;

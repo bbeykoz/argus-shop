@@ -32,6 +32,7 @@ export const TEST_ENV_SOURCE = {
   DIGITAL_ENC_KEY_TR: Buffer.alloc(32, 5).toString('base64'),
   DIGITAL_ENC_KEY_BG: Buffer.alloc(32, 6).toString('base64'),
   JWT_ACCESS_SECRET: 'test-only-jwt-secret-0123456789abcdef',
+  AD_TOKEN_SECRET: 'test-only-ad-token-secret-0123456789abc',
   // Testler işleri doğrudan çağırır; arka plan worker'ı açılmaz.
   JOBS_WORKER_ENABLED: 'false',
   MAIL_QUEUE_ENABLED: 'false',

@@ -176,6 +176,7 @@ services:
       DIGITAL_ENC_KEY_TR: ${DIGITAL_ENC_KEY_TR:-YXJndXMtbG9jYWwtZGV2LW9ubHktZGlnaXRhbC10ciA=}
       DIGITAL_ENC_KEY_BG: ${DIGITAL_ENC_KEY_BG:-YXJndXMtbG9jYWwtZGV2LW9ubHktZGlnaXRhbC1iZyA=}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-argus-local-dev-only-jwt-secret-change-me}
+      AD_TOKEN_SECRET: ${AD_TOKEN_SECRET:-argus-local-dev-only-ad-token-secret-00}
       PAYMENT_PROVIDER_TR: ${PAYMENT_PROVIDER_TR:-dev}
       PAYMENT_PROVIDER_BG: ${PAYMENT_PROVIDER_BG:-dev}
       PAYMENT_WEBHOOK_SECRET_TR: ${PAYMENT_WEBHOOK_SECRET_TR:-argus-local-dev-only-payment-webhook-tr}

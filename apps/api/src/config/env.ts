@@ -96,6 +96,8 @@ export const envSchema = z
     DIGITAL_ENC_KEY_PREVIOUS_BG: key32.optional(),
 
     JWT_ACCESS_SECRET: z.string().min(32),
+    /** Reklam gösterim ve tıklama jetonlarının imza anahtarı (Faz 8g, ADR-0059). */
+    AD_TOKEN_SECRET: z.string().min(32),
     JWT_ISSUER: z.string().min(1).default('argus-api'),
     ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3_600).default(900),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),

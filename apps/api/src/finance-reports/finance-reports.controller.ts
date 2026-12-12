@@ -19,7 +19,7 @@ const locale = z.string().max(5);
 
 export const reportRequestSchema = z.discriminatedUnion('kind', [
   z.strictObject({
-    kind: z.enum(['COMMISSION', 'SETTLEMENT']),
+    kind: z.enum(['COMMISSION', 'SETTLEMENT', 'ADS']),
     from: isoDay.optional(),
     to: isoDay.optional(),
     locale,

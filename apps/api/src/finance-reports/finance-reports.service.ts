@@ -13,6 +13,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { localDate } from '../orders/deadlines.js';
 import { PaymentProviders } from '../payments/payment.provider.js';
 import { StorageService } from '../storage/storage.service.js';
+import { adsReport } from './ads-report.js';
 import { commissionReport } from './commission-report.js';
 import { dac7Report } from './dac7.js';
 import type { ReportContext, ReportOutput } from './report-context.js';
@@ -29,7 +30,11 @@ const DAY_MS = 86_400_000;
 const DAC7_FIRST_YEAR = 2023;
 
 export type ReportRequest =
-  | { readonly kind: 'COMMISSION' | 'SETTLEMENT'; readonly from?: string; readonly to?: string }
+  | {
+      readonly kind: 'COMMISSION' | 'SETTLEMENT' | 'ADS';
+      readonly from?: string;
+      readonly to?: string;
+    }
   | { readonly kind: 'DAC7'; readonly year: number };
 
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -206,8 +211,8 @@ export class FinanceReportsService {
   /** Bu markette istenebilen rapor türleri (DAC7 yalnızca AB). */
   kinds(market: Market): ReportKind[] {
     return getMarketConfig(market).finance.dac7
-      ? ['COMMISSION', 'SETTLEMENT', 'DAC7']
-      : ['COMMISSION', 'SETTLEMENT'];
+      ? ['COMMISSION', 'SETTLEMENT', 'ADS', 'DAC7']
+      : ['COMMISSION', 'SETTLEMENT', 'ADS'];
   }
 
   private build(kind: ReportKind, ctx: ReportContext): Promise<ReportOutput> {
@@ -218,6 +223,8 @@ export class FinanceReportsService {
         return settlementReport(ctx, this.providers.for(ctx.market));
       case 'DAC7':
         return dac7Report(ctx, this.pii);
+      case 'ADS':
+        return adsReport(ctx);
     }
   }
 

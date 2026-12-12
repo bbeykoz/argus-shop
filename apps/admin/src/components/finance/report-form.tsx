@@ -23,12 +23,13 @@ export function ReportForm({
     IDLE,
   );
   const [kind, setKind] = useState<ReportKind>(kinds[0] ?? 'COMMISSION');
-  const hint =
-    kind === 'DAC7'
-      ? t('request.dac7Hint')
-      : kind === 'SETTLEMENT'
-        ? t('request.settlementHint')
-        : t('request.hint');
+  const hints: Record<ReportKind, string> = {
+    COMMISSION: t('request.hint'),
+    SETTLEMENT: t('request.settlementHint'),
+    ADS: t('request.adsHint'),
+    DAC7: t('request.dac7Hint'),
+  };
+  const hint = hints[kind];
   return (
     <form action={action} className="flex flex-col gap-4" noValidate data-testid="report-form">
       <FormAlert state={state} />
