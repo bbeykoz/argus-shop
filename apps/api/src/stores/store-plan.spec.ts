@@ -8,6 +8,7 @@ import {
   isValidSlug,
   periodPrice,
   quotaLimit,
+  seatLimit,
 } from './store-plan.js';
 
 const config: StoresConfig = {
@@ -18,22 +19,29 @@ const config: StoresConfig = {
       categories: ['vehicles'],
       quotas: { vehicles: 100 },
       periods: [{ months: 1, priceMinor: 1000 }],
+      monthlyCreditMinor: 500,
+      seats: 5,
     },
     {
       code: 'small',
       categories: ['vehicles'],
       quotas: { vehicles: 2 },
       periods: [{ months: 1, priceMinor: 500 }],
+      monthlyCreditMinor: 0,
+      seats: 2,
     },
     {
       code: 'epinDealer',
       categories: ['digital'],
       quotas: {},
       periods: [{ months: 3, priceMinor: 900 }],
+      monthlyCreditMinor: 250,
+      seats: 3,
     },
   ],
   reminderDays: 7,
   renewLeadDays: 1,
+  inviteDays: 7,
 };
 
 describe('mağaza planları', () => {
@@ -123,5 +131,12 @@ describe('mağaza planları', () => {
     ]) {
       expect(isValidSlug(slug)).toBe(false);
     }
+  });
+
+  it('koltuk: etkin planların en yükseği, plan yoksa 0', () => {
+    expect(seatLimit(config, [])).toBe(0);
+    expect(seatLimit(config, ['small'])).toBe(2);
+    expect(seatLimit(config, ['small', 'gallery', 'epinDealer'])).toBe(5);
+    expect(seatLimit(config, ['removed'])).toBe(0);
   });
 });

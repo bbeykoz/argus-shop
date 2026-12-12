@@ -8,6 +8,20 @@ import { quotaLimit } from '../stores/store-plan.js';
 /** Kotayı dolduran durumlar: yayında, incelemede ve siparişte (ADR-0057). */
 export const QUOTA_STATUSES: readonly ListingStatus[] = ['ACTIVE', 'PENDING_REVIEW', 'RESERVED'];
 
+/** Kategorinin kök kategorisi (yolun ilk öğesi); kategori yoksa `null`. */
+export async function rootCategory(
+  tx: Prisma.TransactionClient,
+  categoryId: string,
+): Promise<{ readonly id: string; readonly key: string } | null> {
+  const category = await tx.category.findUnique({
+    where: { id: categoryId },
+    select: { path: true },
+  });
+  const rootId = category?.path.split('/')[1];
+  if (!rootId) return null;
+  return tx.category.findUnique({ where: { id: rootId }, select: { id: true, key: true } });
+}
+
 /**
  * Kök kategori kotası (ADR-0057): ilan yayına gönderilirken, yeniden etkinleştirilirken veya
  * yenilenirken çağıranın işleminde denetlenir. Satıcı satırı kilitlenir; eş zamanlı iki yayın
@@ -22,14 +36,9 @@ export async function assertListingQuota(
   now: Date,
 ): Promise<void> {
   const { stores } = getMarketConfig(market);
-  const category = await tx.category.findUnique({
-    where: { id: listing.categoryId },
-    select: { path: true },
-  });
-  const rootId = category?.path.split('/')[1];
-  if (!rootId) return;
-  const root = await tx.category.findUnique({ where: { id: rootId }, select: { key: true } });
+  const root = await rootCategory(tx, listing.categoryId);
   if (!root || stores.freeQuotas[root.key] === undefined) return;
+  const rootId = root.id;
 
   await tx.$queryRaw(Prisma.sql`
     SELECT "id" FROM "User" WHERE "id" = ${listing.sellerId}::uuid FOR UPDATE`);

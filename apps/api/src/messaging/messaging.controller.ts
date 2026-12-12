@@ -31,6 +31,7 @@ import {
 import { OffersService } from './offers.service.js';
 import { MessagePhotosService } from './message-photos.service.js';
 import { photoRegisterSchema, photoUploadSchema } from '../listings/listings.schemas.js';
+import { Delegable } from '../stores/store-delegation.js';
 
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
@@ -47,6 +48,7 @@ export class ConversationsController {
     private readonly photos: MessagePhotosService,
   ) {}
 
+  @Delegable()
   @Get()
   inbox(
     @CurrentUser() user: AuthUser,
@@ -56,6 +58,7 @@ export class ConversationsController {
     return this.conversations.inbox(user, ctx.locale, text(cursor));
   }
 
+  @Delegable()
   @Get('unread')
   unread(@CurrentUser() user: AuthUser) {
     return this.conversations.unread(user);
@@ -70,11 +73,13 @@ export class ConversationsController {
     return this.conversations.start(user, ctx.market, body);
   }
 
+  @Delegable()
   @Get(':id')
   detail(@CurrentUser() user: AuthUser, @Ctx() ctx: RequestContext, @Param('id') id: string) {
     return this.conversations.detail(user, ctx.locale, id);
   }
 
+  @Delegable()
   @Get(':id/messages')
   messages(
     @CurrentUser() user: AuthUser,
@@ -84,6 +89,7 @@ export class ConversationsController {
     return this.conversations.messages(user, id, text(before));
   }
 
+  @Delegable('message.sent')
   @Post(':id/messages')
   send(
     @CurrentUser() user: AuthUser,
@@ -93,6 +99,7 @@ export class ConversationsController {
     return this.conversations.send(user, id, body);
   }
 
+  @Delegable()
   @Post(':id/read')
   @HttpCode(HttpStatus.NO_CONTENT)
   async read(@CurrentUser() user: AuthUser, @Param('id') id: string) {
@@ -100,6 +107,7 @@ export class ConversationsController {
   }
 
   /** Mesaj fotoğrafı için süreli, imzalı yükleme adresi. */
+  @Delegable()
   @Post(':id/photos/uploads')
   @AuthThrottle()
   photoUpload(
@@ -111,6 +119,7 @@ export class ConversationsController {
   }
 
   /** Yüklenen fotoğrafı işler ve ileti olarak gönderir. */
+  @Delegable('message.photo_sent')
   @Post(':id/photos')
   @AuthThrottle()
   photo(
@@ -121,6 +130,7 @@ export class ConversationsController {
     return this.photos.send(user, id, body.key);
   }
 
+  @Delegable('offer.created')
   @Post(':id/offers')
   offer(
     @CurrentUser() user: AuthUser,
@@ -130,6 +140,7 @@ export class ConversationsController {
     return this.offers.make(user, id, body.amountMinor);
   }
 
+  @Delegable('message.reported')
   @Post(':id/reports')
   @HttpCode(HttpStatus.NO_CONTENT)
   @AuthThrottle()
@@ -147,18 +158,21 @@ export class ConversationsController {
 export class OffersController {
   constructor(private readonly offers: OffersService) {}
 
+  @Delegable('offer.accepted')
   @Post(':id/accept')
   @HttpCode(HttpStatus.OK)
   accept(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.offers.accept(user, id);
   }
 
+  @Delegable('offer.rejected')
   @Post(':id/reject')
   @HttpCode(HttpStatus.OK)
   reject(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.offers.reject(user, id);
   }
 
+  @Delegable('offer.withdrawn')
   @Post(':id/withdraw')
   @HttpCode(HttpStatus.OK)
   withdraw(@CurrentUser() user: AuthUser, @Param('id') id: string) {

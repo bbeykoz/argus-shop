@@ -218,6 +218,8 @@ describe('gerçek zamanlı yayın (ADR-0026)', () => {
     ]);
     expect(calls[0]![2]).toMatchObject({ conversationId, message: { fromMe: false } });
     expect(calls[1]![2]).toMatchObject({ conversationId, message: { fromMe: true } });
+    // Satıcı tarafı mağaza çalışanlarına da gider (ADR-0058), alıcı tarafı gitmez.
+    expect(s.realtime.toUser.mock.calls.map((c) => c[3])).toEqual([true, false]);
 
     s.realtime.toUser.mockClear();
     const at = new Date('2026-12-09T10:00:00Z');
@@ -227,11 +229,13 @@ describe('gerçek zamanlı yayın (ADR-0026)', () => {
         encodeId('BG', BG_BUYER),
         'conversation:read',
         { conversationId, by: 'them', at: at.toISOString() },
+        false,
       ],
       [
         encodeId('TR', SELLER),
         'conversation:read',
         { conversationId, by: 'me', at: at.toISOString() },
+        true,
       ],
     ]);
   });
@@ -568,6 +572,32 @@ describe('ConversationsService: iletiler, okundu, gelen kutusu', () => {
     expect(second.nextCursor).toBeNull();
     // TR alıcısı BG'deki sohbeti görür.
     expect((await s.conversations.inbox(buyer, 'tr')).items.map((i) => i.market)).toEqual(['BG']);
+  });
+});
+
+describe('mağaza adına çalışan (ADR-0058)', () => {
+  it('yalnızca satıcı tarafı sohbetler; ileti çalışanla kaydedilir', async () => {
+    const s = await setup();
+    const employee: AuthUser = { ...seller, sessionId: 'emp-session', actorId: BUYER };
+    const selling = await open(s, bgBuyer, 'Здравейте');
+    // Sahibin kendi alışı (BG ilanı): çalışan göremez.
+    const buying = (
+      await s.conversations.start(seller, 'BG', { listingId: BG_LISTING, text: 'Merhaba' })
+    ).id;
+
+    const inbox = await s.conversations.inbox(employee, 'tr');
+    expect(inbox.items.map((i) => i.id)).toEqual([selling]);
+    expect((await s.conversations.inbox(seller, 'tr')).items).toHaveLength(2);
+    expect((await rejection(s.conversations.messages(employee, buying))).key).toBe(
+      'messaging.errors.conversationNotFound',
+    );
+
+    await s.conversations.send(employee, selling, { text: 'Evet, satılık.' });
+    const rows = s.dbs.TR.message.rows;
+    expect(rows.at(-1)).toMatchObject({ side: 'SELLER', actorId: BUYER });
+    expect(rows[0]).toMatchObject({ side: 'BUYER', actorId: null });
+    const [latest] = (await s.conversations.messages(bgBuyer, selling)).items;
+    expect(latest).toMatchObject({ body: 'Evet, satılık.', fromMe: false });
   });
 });
 

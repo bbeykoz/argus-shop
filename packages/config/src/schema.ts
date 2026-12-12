@@ -733,6 +733,13 @@ const storePlanSchema = z
       .refine((periods) => new Set(periods.map((p) => p.months)).size === periods.length, {
         message: 'Aynı dönem bir planda iki kez olamaz',
       }),
+    /**
+     * Abonelik ayı başına dahil doping kredisi (para birimi alt birimi, KDV dahil). Planın
+     * kategorilerindeki ilanlarda harcanır; ay sonunda devretmez.
+     */
+    monthlyCreditMinor: z.number().int().min(0).refine(Number.isSafeInteger).default(0),
+    /** Mağaza adına ilan ve mesaj yönetebilen çalışan sayısı. */
+    seats: z.number().int().min(0).max(50).default(0),
   })
   .refine((plan) => Object.keys(plan.quotas).every((root) => plan.categories.includes(root)), {
     message: 'Kota yalnızca planın kategorilerinde verilebilir',
@@ -754,6 +761,8 @@ export const storesSchema = z.object({
   reminderDays: z.number().int().min(1).max(30),
   /** Otomatik yenileme bitişten en çok kaç gün önce denenir. */
   renewLeadDays: z.number().int().min(1).max(7),
+  /** Çalışan davet kodunun geçerlilik süresi (gün). */
+  inviteDays: z.number().int().min(1).max(30),
 });
 export type StoresConfig = z.infer<typeof storesSchema>;
 export type StorePlan = StoresConfig['plans'][number];

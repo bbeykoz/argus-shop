@@ -26,7 +26,8 @@ export function storedItems(value: unknown): PromotionItem[] {
 /**
  * Ödenen alımı kesinleştirir (ADR-0056), çağıranın işleminde: durum `PAID`, dopingler ilana
  * yazılır (aynı ürün sürüyorsa bitişinden sonra), defter kaydı atılır. Kartla ödemede gelir
- * kuruluştan gelen tahsilattan, cüzdanla ödemede satıcının çekilebilir bakiyesinden yazılır.
+ * kuruluştan gelen tahsilattan, cüzdanla ödemede satıcının çekilebilir bakiyesinden yazılır;
+ * mağaza kredisiyle alımda defter kaydı yoktur.
  * Alım zaten ödenmişse hiçbir şey yapmaz ve `false` döner (bildirim tekrarı).
  */
 export async function fulfillPurchase(
@@ -69,6 +70,8 @@ export async function fulfillPurchase(
     });
   }
 
+  // Krediyle alımda para hareketi yok: kredi abonelik ücretinin içinde tahsil edildi (ADR-0058).
+  if (purchase.method === 'CREDIT') return true;
   const source =
     purchase.method === 'WALLET' ? account.sellerAvailable(purchase.userId) : account.buyerPayments;
   await ledger.post(tx, {

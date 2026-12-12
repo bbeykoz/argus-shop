@@ -953,6 +953,8 @@ model Message {
   warnings       String[]          @default([])
   /// Gönderenin hesabı silindi (KVKK, Faz 4f): metin ve fotoğraf kaldırıldı, ileti yeri kalır
   redactedAt     DateTime?
+  /// Mağaza adına yazan çalışan (Faz 8f, ADR-0058); taraf yine satıcıdır
+  actorId        String?           @db.Uuid
   createdAt      DateTime          @default(now())
 
   @@index([conversationId, createdAt, id])
@@ -2297,6 +2299,8 @@ enum PromotionMethod {
   CARD
   /// Satıcının çekilebilir bakiyesinden
   WALLET
+  /// Mağaza aboneliğine dahil aylık doping kredisinden (Faz 8f, ADR-0058); para hareketi yok
+  CREDIT
 }
 
 enum PromotionPurchaseStatus {
@@ -2307,25 +2311,27 @@ enum PromotionPurchaseStatus {
 
 /// Bir ilan için tek seferde alınan doping ürünleri. Tutar ve kalemler satın alma anında sabitlenir.
 model PromotionPurchase {
-  id           String                  @id @default(uuid(7)) @db.Uuid
-  userId       String                  @db.Uuid
+  id            String                  @id @default(uuid(7)) @db.Uuid
+  userId        String                  @db.Uuid
   /// İlan silinse de kayıt kalır (defter ve fatura); başlık ayrıca saklanır
-  listingId    String                  @db.Uuid
-  listingTitle String                  @db.VarChar(100)
-  method       PromotionMethod
-  status       PromotionPurchaseStatus @default(PENDING)
+  listingId     String                  @db.Uuid
+  listingTitle  String                  @db.VarChar(100)
+  method        PromotionMethod
+  /// Krediyle alımda harcanan kredi dönemi (`StoreCreditGrant`)
+  creditGrantId String?                 @db.Uuid
+  status        PromotionPurchaseStatus @default(PENDING)
   /// `[{ kind, days, priceMinor }]`
-  items        Json
-  amountMinor  BigInt
-  currency     String                  @db.Char(3)
-  provider     String?                 @db.VarChar(30)
-  sessionRef   String?                 @unique @db.VarChar(120)
-  providerRef  String?                 @db.VarChar(120)
-  failureCode  String?                 @db.VarChar(60)
-  paidAt       DateTime?
-  createdAt    DateTime                @default(now())
-  updatedAt    DateTime                @updatedAt
-  promotions   ListingPromotion[]
+  items         Json
+  amountMinor   BigInt
+  currency      String                  @db.Char(3)
+  provider      String?                 @db.VarChar(30)
+  sessionRef    String?                 @unique @db.VarChar(120)
+  providerRef   String?                 @db.VarChar(120)
+  failureCode   String?                 @db.VarChar(60)
+  paidAt        DateTime?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  promotions    ListingPromotion[]
 
   @@index([userId, createdAt])
   @@index([status, paidAt])
@@ -2415,4 +2421,58 @@ model StorePurchase {
 
   @@index([userId, createdAt])
   @@index([status, paidAt])
+}
+
+// --- Mağaza kredisi ve çalışanlar (Faz 8f, ADR-0058) -----------------------------------------
+
+/// Aboneliğin bir ayına dahil doping kredisi. Satır ilk harcamada açılır; ay bitince devretmez.
+model StoreCreditGrant {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @db.Uuid
+  plan        String   @db.VarChar(40)
+  cycleStart  DateTime
+  cycleEnd    DateTime
+  amountMinor BigInt
+  usedMinor   BigInt   @default(0)
+  currency    String   @db.Char(3)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, plan, cycleStart])
+}
+
+/// Mağaza adına ilan ve mesaj yöneten çalışan. Çıkarılınca satır silinir; etkinlik kaydı kalır.
+model StoreMember {
+  id       String   @id @default(uuid(7)) @db.Uuid
+  ownerId  String   @db.Uuid
+  userId   String   @db.Uuid
+  joinedAt DateTime @default(now())
+
+  @@unique([ownerId, userId])
+  @@index([userId])
+}
+
+/// Tek kullanımlık çalışan davet kodu; yalnızca özeti saklanır.
+model StoreInvite {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  ownerId   String    @db.Uuid
+  codeHash  String    @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  usedById  String?   @db.Uuid
+  createdAt DateTime  @default(now())
+
+  @@index([ownerId, createdAt])
+}
+
+/// Çalışanın mağaza adına yaptığı işlem (kim, ne, hangi kayıt).
+model StoreActivity {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  ownerId   String   @db.Uuid
+  actorId   String   @db.Uuid
+  action    String   @db.VarChar(60)
+  targetId  String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  @@index([ownerId, createdAt])
 }

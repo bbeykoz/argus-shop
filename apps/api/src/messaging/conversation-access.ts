@@ -22,11 +22,15 @@ export const conversationNotFound = () =>
 
 /**
  * Kullanıcının sohbetteki tarafı. Satıcı ilanın (sohbetin) marketindedir; alıcı kendi
- * marketindedir (pazarlar arası mesajlaşma). Taraf değilse null.
+ * marketindedir (pazarlar arası mesajlaşma). Taraf değilse null. Mağaza adına çalışan yalnızca
+ * satıcı tarafındadır.
  */
 export function sideOf(auth: AuthUser, market: Market, parties: ConversationParties): Side | null {
   if (auth.market === market && auth.userId === parties.sellerId) return 'SELLER';
-  if (auth.market === parties.buyerMarket && auth.userId === parties.buyerId) return 'BUYER';
+  // Mağaza adına çalışan alıcı tarafına geçemez (ADR-0058).
+  if (!auth.actorId && auth.market === parties.buyerMarket && auth.userId === parties.buyerId) {
+    return 'BUYER';
+  }
   return null;
 }
 

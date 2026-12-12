@@ -8,7 +8,15 @@ export interface AuthUser {
   /** Kullanıcının verisinin bulunduğu market (veritabanı) */
   readonly market: Market;
   readonly sessionId: string;
+  /**
+   * Mağaza adına çalışan (Faz 8f, ADR-0058): istek mağaza sahibi (`userId`) adına işlenir,
+   * işlemi yapan gerçek kişi budur. Kendi adına isteklerde yok.
+   */
+  readonly actorId?: string;
 }
+
+/** İşlemi yapan gerçek kişi: çalışan temsilinde çalışan, değilse kullanıcının kendisi. */
+export const actorOf = (auth: AuthUser): string => auth.actorId ?? auth.userId;
 
 export interface TokenPair {
   readonly tokenType: 'Bearer';
@@ -123,6 +131,11 @@ export const AUDIT_ACTIONS = {
   storeImageChanged: 'store.image_changed',
   storeSubscriptionExtended: 'finance.store_subscription_extended',
   storeSubscriptionCancelled: 'finance.store_subscription_cancelled',
+  storeInviteCreated: 'store.invite_created',
+  storeInviteRevoked: 'store.invite_revoked',
+  storeMemberJoined: 'store.member_joined',
+  storeMemberRemoved: 'store.member_removed',
+  storeMemberLeft: 'store.member_left',
   taxInfoSaved: 'kyc.tax_info_saved',
   feeOverrideDeleted: 'fees.override_deleted',
 } as const;

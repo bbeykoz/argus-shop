@@ -138,4 +138,29 @@ describe('MessagingGateway', () => {
     expect(allowed({ headers: { origin: 'https://evil.example' } })).toBe(false);
     expect(allowed({ headers: {} })).toBe(true);
   });
+
+  it('bağlantı: kendi adına kullanıcı odası ve çevrimiçi; mağaza adına çalışan odası', () => {
+    const { gateway, socket, presence } = setup();
+    const handlers = new Map<string, () => void>();
+    const on = vi.fn((event: string, fn: () => void) => handlers.set(event, fn));
+    const connect = (gateway as unknown as { onConnection(s: unknown): void }).onConnection.bind(
+      gateway,
+    );
+    connect({ ...socket, on });
+    expect(socket.join).toHaveBeenLastCalledWith([`u:${auth.publicId}`, 's:s']);
+    expect(presence.connected).toHaveBeenCalledWith(auth.publicId);
+    handlers.get('disconnect')!();
+    expect(presence.disconnected).toHaveBeenCalledTimes(1);
+
+    const delegated = { ...auth, actorId: SELLER };
+    connect({ ...socket, data: { auth: delegated, watched: new Map() }, on });
+    expect(socket.join).toHaveBeenLastCalledWith([
+      `d:${auth.publicId}`,
+      `d:${auth.publicId}:${SELLER}`,
+      's:s',
+    ]);
+    expect(presence.connected).toHaveBeenCalledTimes(1);
+    handlers.get('disconnect')!();
+    expect(presence.disconnected).toHaveBeenCalledTimes(1);
+  });
 });

@@ -120,8 +120,9 @@ export async function periodPromotions(
   describe: (purchase: { readonly items: unknown; readonly listingTitle: string }) => string,
 ): Promise<Map<string, InvoiceLineDraft[]>> {
   const { from, to } = periodRange(period, timeZone);
+  // Mağaza kredisiyle alınan doping faturalanmaz: kredi abonelik satırında (ADR-0058).
   const rows = await db.promotionPurchase.findMany({
-    where: { status: 'PAID', paidAt: { gte: from, lt: to } },
+    where: { status: 'PAID', method: { not: 'CREDIT' }, paidAt: { gte: from, lt: to } },
     orderBy: [{ userId: 'asc' }, { paidAt: 'asc' }, { id: 'asc' }],
   });
   const byUser = new Map<string, InvoiceLineDraft[]>();

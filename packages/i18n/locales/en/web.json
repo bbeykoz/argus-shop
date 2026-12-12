@@ -1531,7 +1531,8 @@
     "methodTitle": "Payment method",
     "method": {
       "CARD": "Card",
-      "WALLET": "Wallet"
+      "WALLET": "Wallet",
+      "CREDIT": "Store credit"
     },
     "methodCard": "Pay by card (on the payment institution's secure page)",
     "methodWallet": "Pay from wallet balance (balance: {amount})",

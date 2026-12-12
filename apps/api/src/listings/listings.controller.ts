@@ -30,6 +30,7 @@ import {
 } from './listings.schemas.js';
 import { ListingsService } from './listings.service.js';
 import { Restrictable } from '../penalties/account-standing.guard.js';
+import { Delegable } from '../stores/store-delegation.js';
 
 const status = (value: unknown): ListingStatus | undefined =>
   (LISTING_STATUSES as readonly unknown[]).includes(value) ? (value as ListingStatus) : undefined;
@@ -75,6 +76,7 @@ export class MyListingsController {
     private readonly photos: ListingPhotosService,
   ) {}
 
+  @Delegable()
   @Get()
   mine(
     @CurrentUser() user: AuthUser,
@@ -85,11 +87,13 @@ export class MyListingsController {
     return this.listings.mine(user, ctx.locale, status(state), cursor(after));
   }
 
+  @Delegable()
   @Get('counts')
   counts(@CurrentUser() user: AuthUser) {
     return this.listings.counts(user);
   }
 
+  @Delegable('listing.created')
   @Post()
   create(
     @CurrentUser() user: AuthUser,
@@ -99,11 +103,13 @@ export class MyListingsController {
     return this.listings.create(user, ctx.locale, body);
   }
 
+  @Delegable()
   @Get(':id')
   own(@CurrentUser() user: AuthUser, @Ctx() ctx: RequestContext, @Param('id') id: string) {
     return this.listings.ownView(user, ctx.locale, id);
   }
 
+  @Delegable('listing.updated')
   @Patch(':id')
   update(
     @CurrentUser() user: AuthUser,
@@ -113,12 +119,14 @@ export class MyListingsController {
     return this.listings.update(user, id, body);
   }
 
+  @Delegable('listing.deleted')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     await this.listings.remove(user, id);
   }
 
+  @Delegable('listing.published')
   @Restrictable()
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
@@ -127,6 +135,7 @@ export class MyListingsController {
     return this.listings.transition(user, id, 'publish', meta);
   }
 
+  @Delegable('listing.renewed')
   @Restrictable()
   @Post(':id/renew')
   @HttpCode(HttpStatus.OK)
@@ -135,6 +144,7 @@ export class MyListingsController {
     return this.listings.transition(user, id, 'renew');
   }
 
+  @Delegable('listing.activated')
   @Restrictable()
   @Post(':id/activate')
   @HttpCode(HttpStatus.OK)
@@ -143,12 +153,14 @@ export class MyListingsController {
     return this.listings.transition(user, id, 'activate');
   }
 
+  @Delegable('listing.deactivated')
   @Post(':id/deactivate')
   @HttpCode(HttpStatus.OK)
   deactivate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.listings.transition(user, id, 'deactivate');
   }
 
+  @Delegable('listing.sold')
   @Post(':id/sold')
   @HttpCode(HttpStatus.OK)
   sold(@CurrentUser() user: AuthUser, @Param('id') id: string) {
@@ -157,6 +169,7 @@ export class MyListingsController {
 
   // --- Fotoğraflar (ADR-0013) ---------------------------------------------------------------
 
+  @Delegable()
   @Post(':id/photos/upload-url')
   @HttpCode(HttpStatus.OK)
   photoUpload(
@@ -167,6 +180,7 @@ export class MyListingsController {
     return this.photos.createUpload(user, id, body.contentType, body.size);
   }
 
+  @Delegable('listing.photo_added')
   @Post(':id/photos')
   @HttpCode(HttpStatus.ACCEPTED)
   photoRegister(
@@ -177,6 +191,7 @@ export class MyListingsController {
     return this.photos.register(user, id, body.key);
   }
 
+  @Delegable('listing.photos_reordered')
   @Put(':id/photos/order')
   @HttpCode(HttpStatus.NO_CONTENT)
   async photoOrder(
@@ -187,6 +202,7 @@ export class MyListingsController {
     await this.photos.reorder(user, id, body.ids);
   }
 
+  @Delegable('listing.photo_removed')
   @Delete(':id/photos/:photoId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async photoRemove(

@@ -1531,7 +1531,8 @@
     "methodTitle": "Ödeme yöntemi",
     "method": {
       "CARD": "Kart",
-      "WALLET": "Cüzdan"
+      "WALLET": "Cüzdan",
+      "CREDIT": "Mağaza kredisi"
     },
     "methodCard": "Kartla öde (ödeme kuruluşunun güvenli sayfasında)",
     "methodWallet": "Cüzdan bakiyesinden öde (bakiye: {amount})",

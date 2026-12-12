@@ -22,6 +22,11 @@
     "storeBusinessRequired": "Mağaza açmak için kurumsal hesap başvurunuzun onaylanmış olması gerekir.",
     "storeRequired": "Önce mağaza bilgilerinizi kaydedin.",
     "storePlanUnavailable": "Bu plan veya dönem satılmıyor.",
-    "storeSubscriptionNotActive": "Abonelik etkin değil."
+    "storeSubscriptionNotActive": "Abonelik etkin değil.",
+    "storeActionNotAllowed": "Bu işlemi mağaza adına yapamazsınız. Yalnızca mağaza sahibi yapabilir.",
+    "storeMemberInvalid": "Bu mağaza adına işlem yapma yetkiniz yok. Mağaza sahibiyle görüşün.",
+    "storeInviteInvalid": "Davet kodu geçersiz veya süresi dolmuş.",
+    "storeMemberExists": "Bu mağazanın zaten çalışanısınız.",
+    "storeSeatsFull": "Mağazanın çalışan kontenjanı dolu."
   }
 }

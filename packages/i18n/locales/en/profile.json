@@ -22,6 +22,11 @@
     "storeBusinessRequired": "Your business account application must be approved to open a store.",
     "storeRequired": "Save your store details first.",
     "storePlanUnavailable": "This plan or period is not available.",
-    "storeSubscriptionNotActive": "The subscription is not active."
+    "storeSubscriptionNotActive": "The subscription is not active.",
+    "storeActionNotAllowed": "You cannot do this on behalf of the store. Only the store owner can.",
+    "storeMemberInvalid": "You are not allowed to act on behalf of this store. Contact the store owner.",
+    "storeInviteInvalid": "The invite code is invalid or has expired.",
+    "storeMemberExists": "You are already an employee of this store.",
+    "storeSeatsFull": "The store has no free employee seats."
   }
 }

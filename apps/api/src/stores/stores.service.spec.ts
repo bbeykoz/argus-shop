@@ -275,6 +275,19 @@ describe('abonelik satın alma', () => {
       'realEstateOffice',
       'epinDealer',
     ]);
+    expect(overview.plans[0]).toMatchObject({
+      monthlyCredit: { amountMinor: gallery.monthlyCreditMinor, currency: 'TRY' },
+      seats: gallery.seats,
+    });
+    // Bu ayın doping kredisi (ADR-0058): harcanmadıysa tamamı.
+    expect(overview.credits).toEqual([
+      {
+        plan: 'gallery',
+        amount: { amountMinor: gallery.monthlyCreditMinor, currency: 'TRY' },
+        available: { amountMinor: gallery.monthlyCreditMinor, currency: 'TRY' },
+        renewsAt: '2027-02-28T09:00:00.000Z',
+      },
+    ]);
   });
 
   it('cüzdan: bakiye yetmezse veya alt üye işyeri yoksa 409, alım yazılmaz', async () => {

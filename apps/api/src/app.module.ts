@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { SentryModule } from '@sentry/nestjs/setup';
 import { LoggerModule } from 'nestjs-pino';
@@ -18,6 +18,8 @@ import { FinanceModule } from './finance/finance.module.js';
 import { FinanceReportsModule } from './finance-reports/finance-reports.module.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { PromotionsModule } from './promotions/promotions.module.js';
+import { StoreActivityInterceptor } from './stores/store-activity.interceptor.js';
+import { StoreDelegationGuard } from './stores/store-delegation.js';
 import { StoresModule } from './stores/stores.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
@@ -139,13 +141,15 @@ export class AppModule implements NestModule {
       ],
       controllers: [HelloController],
       providers: [
-        // Sıra önemli: rate limit → kimlik doğrulama → hesap durumu → KYC seviyesi → personel
-        // yetkisi.
+        // Sıra önemli: rate limit → kimlik doğrulama → mağaza adına işlem → hesap durumu → KYC
+        // seviyesi → personel yetkisi.
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useExisting: JwtAuthGuard },
+        { provide: APP_GUARD, useClass: StoreDelegationGuard },
         { provide: APP_GUARD, useExisting: AccountStandingGuard },
         { provide: APP_GUARD, useClass: RequireKycGuard },
         { provide: APP_GUARD, useClass: StaffGuard },
+        { provide: APP_INTERCEPTOR, useClass: StoreActivityInterceptor },
         { provide: APP_FILTER, useClass: AppExceptionFilter },
       ],
     };

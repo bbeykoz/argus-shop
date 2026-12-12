@@ -26,6 +26,14 @@ import {
   totalOf,
 } from './promotion-plan.js';
 import { fulfillPurchase, storedItems } from './promotion-settlement.js';
+import { rootCategory } from '../listings/listing-quota.js';
+import {
+  creditInsufficient,
+  creditSources,
+  remainingCredits,
+  spendCredit,
+  type CreditSource,
+} from '../stores/store-credit.js';
 
 const UUID = /^[0-9a-f-]{36}$/;
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
@@ -66,7 +74,7 @@ export class PromotionsService {
     const market = auth.market;
     const config = getMarketConfig(market);
     const db = this.databases.db(market);
-    const [current, purchases, balance] = await Promise.all([
+    const [current, purchases, balance, sources] = await Promise.all([
       db.listingPromotion.findMany({
         where: { listingId: listing.id, endsAt: { gt: now } },
         select: { kind: true, endsAt: true },
@@ -77,7 +85,13 @@ export class PromotionsService {
         take: RECENT_PURCHASES,
       }),
       ledger.balance(db, account.sellerAvailable(auth.userId)),
+      this.creditSources(db, market, auth.userId, listing.categoryId, now),
     ]);
+    const credits = await remainingCredits(db, auth.userId, sources);
+    const best = credits.reduce<(typeof credits)[number] | null>(
+      (top, c) => (top && top.remaining >= c.remaining ? top : c),
+      null,
+    );
     const until = latestEnds(current, now);
     const { products } = config.promotions;
     return {
@@ -100,8 +114,34 @@ export class PromotionsService {
       maxDaysAhead: config.promotions.maxDaysAhead,
       vatRateBps: config.finance.vatRateBps,
       wallet: money(balance > 0n ? balance : 0n, config.currency),
+      // Mağaza kredisi: tek alım tek ayın kredisinden ödenir; en çok kalan gösterilir.
+      credit: best
+        ? {
+            available: money(best.remaining, config.currency),
+            renewsAt: best.source.end.toISOString(),
+          }
+        : null,
       purchases: purchases.map((p) => this.view(market, p)),
     };
+  }
+
+  /** İlanın kategorisinde harcanabilecek mağaza kredileri (ADR-0058). */
+  private async creditSources(
+    db: Prisma.TransactionClient,
+    market: Market,
+    userId: string,
+    categoryId: string,
+    now: Date,
+  ): Promise<CreditSource[]> {
+    const [root, subscriptions] = await Promise.all([
+      rootCategory(db, categoryId),
+      db.storeSubscription.findMany({
+        where: { userId, cancelledAt: null, endsAt: { gt: now } },
+        select: { plan: true, startsAt: true, endsAt: true, cancelledAt: true },
+      }),
+    ]);
+    if (!root) return [];
+    return creditSources(getMarketConfig(market).stores, subscriptions, root.key, now);
   }
 
   /**
@@ -148,6 +188,18 @@ export class PromotionsService {
         amountMinor: amount,
         currency: config.currency,
       };
+
+      if (input.method === 'CREDIT') {
+        const sources = await this.creditSources(db, market, auth.userId, listing.categoryId, now);
+        if (sources.length === 0) throw creditInsufficient();
+        const row = await db.$transaction(async (tx) => {
+          const creditGrantId = await spendCredit(tx, auth.userId, data.currency, sources, amount);
+          const created = await tx.promotionPurchase.create({ data: { ...data, creditGrantId } });
+          await fulfillPurchase(tx, created, now);
+          return tx.promotionPurchase.findUniqueOrThrow({ where: { id: created.id } });
+        });
+        return { purchase: this.view(market, row), redirectUrl: null };
+      }
 
       if (input.method === 'WALLET') {
         const row = await db.$transaction(async (tx) => {
@@ -222,7 +274,11 @@ export class PromotionsService {
         take: PROMOTION_PAGE_SIZE + 1,
       }),
       db.promotionPurchase.count({ where }),
-      db.promotionPurchase.aggregate({ where, _sum: { amountMinor: true } }),
+      // Krediyle alımlar gelir değildir (abonelikte tahsil edildi): toplama girmez.
+      db.promotionPurchase.aggregate({
+        where: { AND: [where, { method: { not: 'CREDIT' } }] },
+        _sum: { amountMinor: true },
+      }),
     ]);
     return {
       items: rows.slice(0, PROMOTION_PAGE_SIZE).map((p) => ({
@@ -240,7 +296,7 @@ export class PromotionsService {
     const listing = UUID.test(id)
       ? await this.databases.db(auth.market).listing.findUnique({
           where: { id },
-          select: { id: true, sellerId: true, title: true, status: true },
+          select: { id: true, sellerId: true, title: true, status: true, categoryId: true },
         })
       : null;
     // Başkasının ilanı da "bulunamadı" (varlığı sızdırılmaz).

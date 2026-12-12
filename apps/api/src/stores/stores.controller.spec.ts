@@ -6,8 +6,10 @@ import {
   extendSchema,
   MyStoreController,
   PublicStoresController,
+  StoreMembershipsController,
   storePurchaseSchema,
   storeSchema,
+  StoreTeamController,
 } from './stores.controller.js';
 
 const user = { userId: 'u', market: 'TR' } as AuthUser;
@@ -122,5 +124,42 @@ describe('mağaza uçları', () => {
       user,
       meta,
     );
+  });
+});
+
+describe('mağaza ekibi uçları (ADR-0058)', () => {
+  it('sahip: ekip, davet, geri alma, çıkarma, etkinlik; çalışan: üyelik, katılma, ayrılma', async () => {
+    const members = {
+      team: ok(),
+      invite: ok(),
+      revokeInvite: ok(),
+      remove: ok(),
+      activity: ok(),
+      memberships: ok(),
+      join: ok(),
+      leave: ok(),
+    };
+    const team = new StoreTeamController(members as never);
+    await team.team(user);
+    await team.invite(user, meta);
+    await team.revoke(user, meta, 'tr_i');
+    await team.remove(user, meta, 'tr_m');
+    await team.activity(user, '2');
+    await team.activity(user, 'x');
+    expect(members.team).toHaveBeenCalledWith(user);
+    expect(members.invite).toHaveBeenCalledWith(user, meta);
+    expect(members.revokeInvite).toHaveBeenCalledWith(user, 'tr_i', meta);
+    expect(members.remove).toHaveBeenCalledWith(user, 'tr_m', meta);
+    expect(members.activity.mock.calls).toEqual([
+      [user, 2],
+      [user, 0],
+    ]);
+    const mine = new StoreMembershipsController(members as never);
+    await mine.memberships(user);
+    await mine.join(user, meta, { code: 'ABCD-EFGH-JKMN' });
+    await mine.leave(user, meta, 'tr_o');
+    expect(members.memberships).toHaveBeenCalledWith(user);
+    expect(members.join).toHaveBeenCalledWith(user, 'ABCD-EFGH-JKMN', meta);
+    expect(members.leave).toHaveBeenCalledWith(user, 'tr_o', meta);
   });
 });

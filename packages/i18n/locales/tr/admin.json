@@ -1293,7 +1293,8 @@
     },
     "method": {
       "CARD": "Kart",
-      "WALLET": "Cüzdan"
+      "WALLET": "Cüzdan",
+      "CREDIT": "Mağaza kredisi"
     },
     "summary": "{count} alım · toplam {sum}",
     "list": {

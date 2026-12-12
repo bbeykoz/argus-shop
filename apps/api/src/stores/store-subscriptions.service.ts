@@ -24,6 +24,7 @@ import { PaymentProviders } from '../payments/payment.provider.js';
 import { reserveWalletBalance } from '../payments/wallet.js';
 import { addDays, daysLeft, findPlan, isActive, periodPrice, quotaLimit } from './store-plan.js';
 import { fulfillStorePurchase } from './store-settlement.js';
+import { creditSources, remainingCredits } from './store-credit.js';
 
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
 const RECENT_PURCHASES = 10;
@@ -84,11 +85,19 @@ export class StoreSubscriptionsService {
       ledger.balance(db, account.sellerAvailable(auth.userId)),
     ]);
     const active = subscriptions.filter((s) => isActive(s, now)).map((s) => s.plan);
+    // Aylık doping kredisi (ADR-0058): planın tüm kategorilerinde aynı kredi.
+    const sources = subscriptions.flatMap((s) => {
+      const root = findPlan(config.stores, s.plan)?.categories[0];
+      return root ? creditSources(config.stores, [s], root, now) : [];
+    });
+    const credits = await remainingCredits(db, auth.userId, sources);
     return {
       plans: config.stores.plans.map((plan) => ({
         code: plan.code,
         categories: plan.categories,
         quotas: plan.quotas,
+        monthlyCredit: money(plan.monthlyCreditMinor, config.currency),
+        seats: plan.seats,
         periods: plan.periods.map((p) => ({
           months: p.months,
           price: money(p.priceMinor, config.currency),
@@ -96,6 +105,12 @@ export class StoreSubscriptionsService {
       })),
       subscriptions: subscriptions.map((s) => this.subscriptionView(market, s, now)),
       quotas: await this.usage(db, market, auth.userId, active),
+      credits: credits.map(({ source, remaining }) => ({
+        plan: source.plan,
+        amount: money(source.amountMinor, config.currency),
+        available: money(remaining, config.currency),
+        renewsAt: source.end.toISOString(),
+      })),
       wallet: money(balance > 0n ? balance : 0n, config.currency),
       vatRateBps: config.finance.vatRateBps,
       purchases: purchases.map((p) => this.purchaseView(market, p)),

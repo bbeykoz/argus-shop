@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
-import { CurrentUser, Public } from '../auth/decorators.js';
+import { AuthThrottle, CurrentUser, Public } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
@@ -23,6 +23,7 @@ import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { Restrictable } from '../penalties/account-standing.guard.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { AVATAR_TYPES } from '../users/users.service.js';
+import { StoreMembersService } from './store-members.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 import { StoresService, type StoreImage } from './stores.service.js';
 
@@ -154,6 +155,80 @@ export class MyStoreController {
     @Body(new ZodBodyPipe(autoRenewSchema)) body: z.output<typeof autoRenewSchema>,
   ) {
     return this.subscriptions.setAutoRenew(user, plan, body.autoRenew);
+  }
+}
+
+const joinSchema = z.strictObject({ code: z.string().trim().min(12).max(20) });
+
+/**
+ * Mağaza ekibi (Faz 8f, ADR-0058): sahip davet kodu üretir, daveti geri alır, çalışanı çıkarır
+ * ve çalışanların mağaza adına işlemlerini görür. Yalnızca sahip; mağaza adına kullanılamaz.
+ */
+@Controller('v1/me/store/team')
+export class StoreTeamController {
+  constructor(private readonly members: StoreMembersService) {}
+
+  @Get()
+  team(@CurrentUser() user: AuthUser) {
+    return this.members.team(user);
+  }
+
+  @Post('invites')
+  @RequireKycLevel(3)
+  @Restrictable()
+  invite(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta) {
+    return this.members.invite(user, meta);
+  }
+
+  @Delete('invites/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async revoke(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    await this.members.revokeInvite(user, id, meta);
+  }
+
+  @Delete('members/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    await this.members.remove(user, id, meta);
+  }
+
+  @Get('activity')
+  activity(@CurrentUser() user: AuthUser, @Query('page') page: unknown) {
+    return this.members.activity(user, pageOf(page));
+  }
+}
+
+/** Çalışanın üyelikleri: kodla katılma, mağaza listesi, ayrılma. */
+@Controller('v1/me/store-memberships')
+export class StoreMembershipsController {
+  constructor(private readonly members: StoreMembersService) {}
+
+  @Get()
+  memberships(@CurrentUser() user: AuthUser) {
+    return this.members.memberships(user);
+  }
+
+  @Post('join')
+  @HttpCode(HttpStatus.OK)
+  @AuthThrottle()
+  @RequireKycLevel(1)
+  @Restrictable()
+  join(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Body(new ZodBodyPipe(joinSchema)) body: z.output<typeof joinSchema>,
+  ) {
+    return this.members.join(user, body.code, meta);
+  }
+
+  @Delete(':owner')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async leave(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('owner') owner: string,
+  ) {
+    await this.members.leave(user, owner, meta);
   }
 }
 
