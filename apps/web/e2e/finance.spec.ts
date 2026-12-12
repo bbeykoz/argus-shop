@@ -131,6 +131,7 @@ test('TR: komisyon raporu kuyruğa alınır ve xlsx indirilir', async ({ browser
   await expect(kind.locator('option')).toHaveText([
     ta('financeReports.kind.COMMISSION'),
     ta('financeReports.kind.SETTLEMENT'),
+    ta('financeReports.kind.ADS'),
   ]);
   await form.getByRole('button', { name: ta('financeReports.request.submit') }).click();
   await expect(form.getByText(ta('financeReports.done.requested'))).toBeVisible();
