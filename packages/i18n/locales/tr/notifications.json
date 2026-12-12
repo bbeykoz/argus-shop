@@ -132,6 +132,26 @@
       "title": "Onay süresi doluyor",
       "body": "\"{listingTitle}\" siparişi {hours} saat içinde otomatik onaylanacak. Sorun varsa şimdi bildirin."
     },
+    "depositPaid": {
+      "title": "Kapora ödendi",
+      "body": "\"{listingTitle}\" için {amount} kapora ödendi. Noter veya tapu randevusunu sipariş sayfasından girin; süresinde girilmezse kapora alıcıya iade edilir."
+    },
+    "depositAppointment": {
+      "title": "Randevu belirlendi",
+      "body": "\"{listingTitle}\" için satıcı noter veya tapu randevusunu girdi. Tarih, saat ve yer sipariş sayfasında."
+    },
+    "depositAppointmentSoon": {
+      "title": "Randevu yaklaşıyor",
+      "body": "\"{listingTitle}\" için noter veya tapu randevusuna {hours} saat kaldı. Ayrıntılar sipariş sayfasında."
+    },
+    "depositDue": {
+      "title": "Satış gerçekleşti mi?",
+      "body": "\"{listingTitle}\" randevusunun saati geçti. Satış gerçekleştiyse onaylayın; gerçekleşmediyse sorun bildirin. Bildirmezseniz kapora süre sonunda satıcıya geçer."
+    },
+    "depositForfeited": {
+      "title": "Alıcı vazgeçti",
+      "body": "\"{listingTitle}\" alıcısı satıştan vazgeçti. {amount} kapora cüzdanınıza geçti ve ilanınız yeniden yayında."
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."
@@ -183,6 +203,7 @@
     "offerAccepted": "Argus: \"{listingTitle}\" için {amount} teklif kabul edildi. {url}",
     "offerRejected": "Argus: \"{listingTitle}\" için {amount} teklif reddedildi. {url}",
     "orderPaid": "Argus: \"{listingTitle}\" Güvenli Öde ile satıldı. Süresi içinde gönderin: {url}",
+    "depositPaid": "Argus: \"{listingTitle}\" için kapora ödendi. Randevuyu girin: {url}",
     "orderCodPlaced": "Argus: \"{listingTitle}\" için kapıda ödemeli sipariş var. Süresi içinde kargoya verin: {url}",
     "shipDeadlineSoon": "Argus: \"{listingTitle}\" siparişini {hours} saat içinde kargoya verin. {url}",
     "orderDelivered": "Argus: \"{listingTitle}\" teslim edildi. Kontrol edip onaylayın: {url}"

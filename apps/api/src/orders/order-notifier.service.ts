@@ -25,7 +25,15 @@ interface Notice {
  */
 export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[]>> = {
   // Anında teslimli kodlarda satıcının yapacağı iş yok: teslimle birlikte "satıldı" alır.
-  paid: { type: 'orderPaid', to: ['seller'], when: (o) => o.digitalDelivery !== 'INSTANT' },
+  paid: [
+    {
+      type: 'orderPaid',
+      to: ['seller'],
+      when: (o) => o.digitalDelivery !== 'INSTANT' && o.fulfillment !== 'DEPOSIT',
+    },
+    // Kapora (Faz 8h): satıcı noter/tapu randevusunu girmeli.
+    { type: 'depositPaid', to: ['seller'], when: (o) => o.fulfillment === 'DEPOSIT' },
+  ],
   shipped: { type: 'orderShipped', to: ['buyer'] },
   delivered: { type: 'orderDelivered', to: ['buyer'] },
   manualDelivered: { type: 'orderDelivered', to: ['buyer'] },
@@ -67,6 +75,9 @@ export const ORDER_NOTICES: Partial<Record<OrderEvent, Notice | readonly Notice[
   codCancelledBySeller: { type: 'orderCancelled', to: 'counterpart' },
   codCancelledByBuyer: { type: 'orderCancelled', to: 'counterpart' },
   codExpired: { type: 'orderCancelled', to: 'counterpart' },
+  // Kapora: randevu saati geçti, alıcı onaylar veya sorun bildirir; alıcı vazgeçti.
+  appointmentPassed: { type: 'depositDue', to: ['buyer'] },
+  depositForfeited: { type: 'depositForfeited', to: ['seller'] },
   // Taraflardan birinin hesabı askıya alındı (Faz 7e); ikisine de iptal bildirimi.
   penaltyCancelled: { type: 'orderCancelled', to: ['buyer', 'seller'] },
 };
@@ -126,11 +137,25 @@ export class OrderNotifier {
     return this.send(market, order, 'seller', 'orderCodPlaced');
   }
 
-  /** Süre dolmadan hatırlatma: kargolama satıcıya, onay alıcıya. */
-  reminder(market: Market, order: Order, kind: 'ship' | 'approve', hours: number) {
-    return kind === 'ship'
-      ? this.send(market, order, 'seller', 'shipDeadlineSoon', hours)
-      : this.send(market, order, 'buyer', 'approveDeadlineSoon', hours);
+  /**
+   * Süre dolmadan hatırlatma: kargolama satıcıya, onay alıcıya, kapora randevusu iki tarafa.
+   */
+  async reminder(
+    market: Market,
+    order: Order,
+    kind: 'ship' | 'approve' | 'appointment',
+    hours: number,
+  ) {
+    if (kind === 'ship') return this.send(market, order, 'seller', 'shipDeadlineSoon', hours);
+    if (kind === 'approve') return this.send(market, order, 'buyer', 'approveDeadlineSoon', hours);
+    for (const party of ['buyer', 'seller'] as const) {
+      await this.send(market, order, party, 'depositAppointmentSoon', hours);
+    }
+  }
+
+  /** Satıcı kapora randevusunu girdi veya değiştirdi. */
+  appointmentSet(market: Market, order: Order) {
+    return this.send(market, order, 'buyer', 'depositAppointment');
   }
 
   /** Satıcı uyuşmazlığı kabul etti; ürün iade kargosuyla dönecek (para henüz emanette). */

@@ -1,4 +1,10 @@
-import type { ListingRules } from '@argus/config';
+import {
+  depositBounds,
+  isDepositCategory,
+  type DepositConfig,
+  type ListingRules,
+} from '@argus/config';
+import { money, type Currency } from '@argus/types';
 import {
   allowedDelivery,
   deliveryRequired,
@@ -85,6 +91,37 @@ export function deliveryIssues(
     issues.push({ field: 'safePayment', code: 'invalid_value' });
   }
   return issues;
+}
+
+/** Kapora kontrolü için ilanın alanları. */
+export interface DepositFacts {
+  readonly categoryKeys: readonly string[];
+  readonly priceMinor: bigint | null;
+  readonly currency: string;
+  readonly safePayment: boolean;
+  readonly depositMinor: bigint | null;
+}
+
+/**
+ * Kapora kuralları (Faz 8h, ADR-0060): kapora yalnızca kapora kategorilerinde, Güvenli Öde
+ * seçiliyken ve zorunludur; tutar fiyata göre market sınırları içinde olur.
+ */
+export function depositIssues(deposit: DepositConfig, facts: DepositFacts): FieldIssue[] {
+  const field = 'depositMinor';
+  if (!isDepositCategory(deposit, facts.categoryKeys) || !facts.safePayment) {
+    return facts.depositMinor === null ? [] : [{ field, code: 'invalid_value' }];
+  }
+  if (facts.depositMinor === null) return [{ field, code: 'invalid_type' }];
+  if (facts.priceMinor === null || facts.priceMinor <= 0n) return [];
+  const bounds = depositBounds(
+    deposit,
+    money(Number(facts.priceMinor), facts.currency as Currency),
+  );
+  if (!bounds) return [{ field: 'safePayment', code: 'invalid_value' }];
+  const amount = Number(facts.depositMinor);
+  if (amount < bounds.minMinor) return [{ field, code: 'too_small' }];
+  if (amount > bounds.maxMinor) return [{ field, code: 'too_big' }];
+  return [];
 }
 
 export type RenewCheck =

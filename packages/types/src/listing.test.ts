@@ -18,7 +18,12 @@ describe('ilan kuralları', () => {
     expect(allowedDelivery('DIGITAL')).toEqual(['DIGITAL']);
     expect(allowedDelivery('PHYSICAL')).toEqual(['PICKUP', 'SHIPPING']);
     expect(LISTING_TYPES.filter(deliveryRequired)).toEqual(['PHYSICAL', 'DIGITAL']);
-    expect(LISTING_TYPES.filter(safePaymentAllowed)).toEqual(['PHYSICAL', 'VEHICLE', 'DIGITAL']);
+    expect(LISTING_TYPES.filter(safePaymentAllowed)).toEqual([
+      'PHYSICAL',
+      'REAL_ESTATE',
+      'VEHICLE',
+      'DIGITAL',
+    ]);
     expect(LISTING_TYPES.filter((t) => !priceRequired(t))).toEqual(['JOB']);
     expect(LISTING_TYPES.filter((t) => !placeRequired(t))).toEqual(['DIGITAL']);
     expect(LISTING_TYPES.filter((t) => !tradeOptionsAllowed(t))).toEqual(['JOB']);

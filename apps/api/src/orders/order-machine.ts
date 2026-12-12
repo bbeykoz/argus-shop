@@ -1,4 +1,4 @@
-import type { DigitalConfig, DisputesConfig, PaymentsConfig } from '@argus/config';
+import type { DepositConfig, DigitalConfig, DisputesConfig, PaymentsConfig } from '@argus/config';
 import type {
   Fulfillment,
   Order,
@@ -42,6 +42,8 @@ export const ORDER_EVENTS = [
   'codCancelledBySeller',
   'codCancelledByBuyer',
   'codExpired',
+  'appointmentPassed',
+  'depositForfeited',
 ] as const;
 export type OrderEvent = (typeof ORDER_EVENTS)[number];
 
@@ -57,6 +59,7 @@ export interface MachineContext {
   readonly payments: PaymentsConfig;
   readonly digital: DigitalConfig;
   readonly disputes: DisputesConfig;
+  readonly deposit: DepositConfig;
   readonly timeZone: string;
 }
 
@@ -92,6 +95,7 @@ interface Rule {
 
 const SHIPPED_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'CASH_ON_DELIVERY'];
 const COD: readonly Fulfillment[] = ['CASH_ON_DELIVERY'];
+const DEPOSIT: readonly Fulfillment[] = ['DEPOSIT'];
 
 const due = (deadline: Date | null, now: Date): GuardError | null =>
   deadline && now >= deadline ? null : 'payment.errors.notYet';
@@ -194,9 +198,13 @@ const approveHours = (o: Order, { approveHours: hours }: PaymentsConfig['timers'
       ? hours.digital
       : hours.physical;
 
-const deliveredAt = (o: Order, { now, payments }: MachineContext) => ({
+/** Teslim (kaporada randevu saati geçti): onay süresi başlar. */
+const deliveredAt = (o: Order, { now, payments, deposit }: MachineContext) => ({
   deliveredAt: now,
-  approveDeadline: addHours(now, approveHours(o, payments.timers)),
+  approveDeadline: addHours(
+    now,
+    o.fulfillment === 'DEPOSIT' ? deposit.releaseHours : approveHours(o, payments.timers),
+  ),
 });
 
 /**
@@ -220,7 +228,7 @@ const accountTransfer = (o: Order, mediated: boolean) =>
   o.digitalDelivery === 'ACCOUNT' && o.mediated === mediated;
 
 /** Uyuşmazlık açılabilen teslim şekilleri: parası emanette olanlar (Faz 7a, ADR-0044). */
-export const DISPUTABLE_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'DIGITAL'];
+export const DISPUTABLE_FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'DIGITAL', 'DEPOSIT'];
 
 /**
  * Sipariş durum makinesi (ADR-0030). Tabloda olmayan geçiş reddedilir. Uyuşmazlık (Faz 7,
@@ -232,7 +240,11 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     from: ['PENDING_PAYMENT'],
     to: 'PAID',
     actors: ['PROVIDER', 'SYSTEM'],
-    effects: (o, { now, payments, digital, timeZone }) => {
+    effects: (o, { now, payments, digital, deposit, timeZone }) => {
+      // Kaporada satıcı süre içinde noter/tapu randevusu girmezse kapora alıcıya iade edilir.
+      if (o.fulfillment === 'DEPOSIT') {
+        return { paidAt: now, autoRefundAt: addDays(now, deposit.appointmentDays) };
+      }
       // Dijitalde teslim süresi dakikayla; aşılırsa alıcı iptal eder, sonra otomatik iade.
       if (o.fulfillment === 'DIGITAL') {
         return {
@@ -406,7 +418,13 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     to: 'REFUNDED',
     actors: ['BUYER'],
     // Kargolu siparişte alıcı ancak kargolama süresi aşılınca iptal eder; elden teslimde her zaman.
-    guard: (o, now) => (o.fulfillment === 'PICKUP' ? null : due(o.shipDeadline, now)),
+    // Kaporada alıcının vazgeçmesi iade değil, `depositForfeited` (kapora satıcıya geçer).
+    guard: (o, now) =>
+      o.fulfillment === 'DEPOSIT'
+        ? 'payment.errors.invalidTransition'
+        : o.fulfillment === 'PICKUP'
+          ? null
+          : due(o.shipDeadline, now),
     effects: refunded,
     ledger: refundLines,
     command: 'REFUND',
@@ -596,6 +614,28 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     fulfillments: COD,
     guard: (o, now) => due(o.autoRefundAt, now),
     effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
+  },
+  // --- Kapora (Faz 8h, ADR-0060) --------------------------------------------------------
+  // Randevu saati geçti: alıcı satışın gerçekleştiğini onaylar, sorun bildirir veya süre
+  // dolunca kapora satıcıya geçer (onay ve uyuşmazlık kuralları teslimdekiyle aynı).
+  appointmentPassed: {
+    from: ['PAID'],
+    to: 'DELIVERED',
+    actors: ['SYSTEM'],
+    fulfillments: DEPOSIT,
+    guard: (o, now) => (o.appointmentAt ? due(o.appointmentAt, now) : 'payment.errors.notYet'),
+    effects: deliveredAt,
+  },
+  // Alıcı vazgeçti: kapora satıcıya geçer, ilan yeniden yayına alınır (satış olmadı).
+  depositForfeited: {
+    from: ['PAID', 'DELIVERED'],
+    to: 'COMPLETED',
+    actors: ['BUYER'],
+    fulfillments: DEPOSIT,
+    effects: completed,
+    ledger: releaseLines,
+    command: 'APPROVE',
     listing: 'release',
   },
 };

@@ -26,6 +26,7 @@ import {
   TITLE_MIN,
   TRANSITIONS,
   deliveryIssues,
+  depositIssues,
   expiry,
   normalizeLine,
   normalizeText,
@@ -65,6 +66,7 @@ export interface ListingInput {
   readonly safePayment?: boolean | undefined;
   readonly parcelSize?: 'S' | 'M' | 'L' | undefined;
   readonly shippingPayer?: 'BUYER' | 'SELLER' | undefined;
+  readonly depositMinor?: number | null | undefined;
   readonly placeId?: string | null | undefined;
   readonly neighborhood?: string | null | undefined;
 }
@@ -250,6 +252,9 @@ export class ListingsService {
       if (input[key] !== undefined) data[key] = input[key];
     }
     if (input.delivery !== undefined) data.delivery = [...new Set(input.delivery)];
+    if (input.depositMinor !== undefined) {
+      data.depositMinor = input.depositMinor === null ? null : BigInt(input.depositMinor);
+    }
     if (input.placeId !== undefined) {
       if (input.placeId !== null && !(await this.places.find(market, input.placeId))) {
         throw new AppException('listing.errors.placeNotFound', HttpStatus.BAD_REQUEST, {
@@ -261,6 +266,10 @@ export class ListingsService {
     if (issues.length > 0) throw validation(issues);
 
     const merged = { ...current, ...data } as ListingRow;
+    // Güvenli Öde kapanınca kapora da düşer (Faz 8h).
+    if (merged.safePayment === false && (merged.depositMinor ?? null) !== null) {
+      data.depositMinor = null;
+    }
     const category = await this.catalog.listingCategory(market, 'tr', merged.categoryId);
     if (input.attributes !== undefined || input.categoryId !== undefined) {
       // Kategori değişip değer gelmezse eski kategorinin değerleri taşınmaz.
@@ -312,6 +321,15 @@ export class ListingsService {
       });
     }
     issues.push(...deliveryIssues(type, listing.delivery, listing.safePayment));
+    issues.push(
+      ...depositIssues(getMarketConfig(market).deposit, {
+        categoryKeys: await this.catalog.categoryKeys(market, listing.categoryId),
+        priceMinor: listing.priceMinor,
+        currency: listing.currency,
+        safePayment: listing.safePayment,
+        depositMinor: listing.depositMinor ?? null,
+      }),
+    );
     if (priceRequired(type) && (listing.priceMinor === null || listing.priceMinor <= 0n)) {
       issues.push({ field: 'priceMinor', code: 'invalid_type' });
     }
@@ -819,6 +837,7 @@ export class ListingsService {
       photos: photos.map((p) => ownPhotoView(this.storage, p)),
       values: listing.attributes,
       priceMinor: listing.priceMinor === null ? null : Number(listing.priceMinor),
+      depositMinor: listing.depositMinor === null ? null : Number(listing.depositMinor),
       placeId: listing.placeId,
       expiresAt: listing.expiresAt?.toISOString() ?? null,
       renewCount: listing.renewCount,
@@ -866,6 +885,10 @@ export class ListingsService {
       safePayment: listing.safePayment,
       parcelSize: listing.parcelSize,
       shippingPayer: listing.shippingPayer,
+      /** Kapora (Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde" gösterilir. */
+      deposit: listing.safePayment
+        ? this.price(listing.depositMinor ?? null, listing.currency)
+        : null,
       location,
       seller,
       publishedAt: listing.publishedAt?.toISOString() ?? null,

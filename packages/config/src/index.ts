@@ -1,6 +1,7 @@
 export * from './markets.js';
 export * from './paths.config.js';
 export * from './fees.js';
+export * from './deposit.js';
 export {
   MESSAGE_WARNINGS,
   PAYMENT_PROVIDERS,
@@ -11,6 +12,9 @@ export {
   type ParcelSize,
   type ShippingConfig,
   type CashOnDeliveryConfig,
+  APPOINTMENT_KINDS,
+  type AppointmentKind,
+  type DepositConfig,
   type FeeRule,
   type PaymentProviderName,
   type PaymentsConfig,

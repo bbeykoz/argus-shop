@@ -237,6 +237,36 @@
     "action": "Siparişi aç",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
+  "depositPaid": {
+    "subject": "Kapora ödendi",
+    "body": "\"{listingTitle}\" için {amount} kapora ödendi. Noter veya tapu randevusunu sipariş sayfasından girin; süresinde girilmezse kapora alıcıya iade edilir.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "depositAppointment": {
+    "subject": "Randevu belirlendi",
+    "body": "\"{listingTitle}\" için satıcı noter veya tapu randevusunu girdi. Tarih, saat ve yer sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "depositAppointmentSoon": {
+    "subject": "Randevu yaklaşıyor",
+    "body": "\"{listingTitle}\" için noter veya tapu randevusuna {hours} saat kaldı. Ayrıntılar sipariş sayfasında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "depositDue": {
+    "subject": "Satış gerçekleşti mi?",
+    "body": "\"{listingTitle}\" randevusunun saati geçti. Satış gerçekleştiyse onaylayın; gerçekleşmediyse sorun bildirin. Bildirmezseniz kapora süre sonunda satıcıya geçer.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "depositForfeited": {
+    "subject": "Alıcı vazgeçti",
+    "body": "\"{listingTitle}\" alıcısı satıştan vazgeçti. {amount} kapora cüzdanınıza geçti ve ilanınız yeniden yayında.",
+    "action": "Siparişi aç",
+    "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
   "withdrawalPaid": {
     "subject": "Para çekme gönderildi",
     "body": "{amount} banka hesabınıza gönderildi.",

@@ -42,6 +42,11 @@ export type EmailTemplate =
   | 'riskRejected'
   | 'shipDeadlineSoon'
   | 'approveDeadlineSoon'
+  | 'depositPaid'
+  | 'depositAppointment'
+  | 'depositAppointmentSoon'
+  | 'depositDue'
+  | 'depositForfeited'
   | 'withdrawalPaid'
   | 'withdrawalRejected'
   | 'invoiceIssued'
@@ -111,6 +116,11 @@ const PARTS: Record<EmailTemplate, Parts> = {
   riskRejected: { warning: false, ignore: false, note: true },
   shipDeadlineSoon: { warning: false, ignore: false, note: true },
   approveDeadlineSoon: { warning: false, ignore: false, note: true },
+  depositPaid: { warning: false, ignore: false, note: true },
+  depositAppointment: { warning: false, ignore: false, note: true },
+  depositAppointmentSoon: { warning: false, ignore: false, note: true },
+  depositDue: { warning: false, ignore: false, note: true },
+  depositForfeited: { warning: false, ignore: false, note: true },
   withdrawalPaid: { warning: false, ignore: false, note: true },
   withdrawalRejected: { warning: false, ignore: false, note: true },
   invoiceIssued: { warning: false, ignore: false, note: true },

@@ -1,5 +1,12 @@
 import { timingSafeEqual } from 'node:crypto';
-import { getMarketConfig, localizedUrl, QuoteError, quoteOrder } from '@argus/config';
+import {
+  getMarketConfig,
+  isDepositCategory,
+  localizedUrl,
+  QuoteError,
+  quoteDeposit,
+  quoteOrder,
+} from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import { decodeId, encodeId, money, type Currency, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
@@ -25,7 +32,12 @@ import type { OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
 import { orderSummary, quoteView, type OrderRole } from './order-view.js';
-import type { AddressInput, CreateOrderInput, QuoteInput } from './orders.schemas.js';
+import type {
+  AddressInput,
+  AppointmentInput,
+  CreateOrderInput,
+  QuoteInput,
+} from './orders.schemas.js';
 import { safePaymentEnabled } from './safe-payment.js';
 
 export const ORDERS_PAGE = 20;
@@ -342,11 +354,22 @@ export class OrdersService {
   async act(
     auth: AuthUser,
     publicId: string,
-    action: 'approve' | 'cancel',
+    action: 'approve' | 'cancel' | 'forfeit',
     meta: RequestMeta,
     now = new Date(),
   ) {
     const { order, role } = await this.locate(auth, publicId);
+    if (action === 'forfeit') {
+      // Kapora (ADR-0060): alıcı vazgeçti, kapora satıcıya geçer. Satıcı bu olayı tetikleyemez.
+      if (role !== 'buyer') throw conflict('payment.errors.invalidTransition');
+      const { order: updated } = await this.transitions.apply(
+        auth.market,
+        order.id,
+        'depositForfeited',
+        { actor: 'BUYER', actorId: auth.userId, meta, now },
+      );
+      return orderSummary(auth.market, updated, role, now);
+    }
     const cod = order.fulfillment === 'CASH_ON_DELIVERY';
     const cancel: OrderEvent =
       role === 'buyer'
@@ -364,6 +387,72 @@ export class OrdersService {
       now,
     });
     return orderSummary(auth.market, updated, role, now);
+  }
+
+  /**
+   * Kapora randevusu (Faz 8h, ADR-0060): satıcı ödenmiş kaporada noter veya tapu randevusunu
+   * girer; randevu saatine kadar market sınırı kadar değiştirebilir. Randevu girilince otomatik
+   * iade süresi kalkar; saat geçince `appointmentPassed` alıcının onay süresini başlatır.
+   * Durum geçişi değildir: kayıt `appointmentSet` olayıyla tutulur.
+   */
+  async setAppointment(
+    auth: AuthUser,
+    publicId: string,
+    input: AppointmentInput,
+    meta: RequestMeta,
+    now = new Date(),
+  ) {
+    const { order, role } = await this.locate(auth, publicId);
+    if (role !== 'seller' || order.fulfillment !== 'DEPOSIT' || order.status !== 'PAID') {
+      throw conflict('payment.errors.invalidTransition');
+    }
+    const market = auth.market;
+    const config = getMarketConfig(market);
+    const rules = config.deposit;
+    const changing = order.appointmentAt !== null;
+    if (changing && order.appointmentAt! <= now) throw conflict('payment.errors.tooLate');
+    if (changing && order.appointmentChanges >= rules.maxReschedules) {
+      throw conflict('payment.errors.rescheduleLimit');
+    }
+    const at = new Date(input.at);
+    const latest = addDays(order.paidAt ?? now, rules.maxAppointmentDays);
+    if (at <= now) throw validation([{ field: 'at', code: 'too_small' }]);
+    if (at > latest) throw validation([{ field: 'at', code: 'too_big' }]);
+    // Randevu hatırlatma penceresinin içindeyse ayrıca hatırlatılmaz (randevu bildirimi yeter).
+    const window = config.payments.timers.reminderHours * 3_600_000;
+    const note = input.note.replace(/\s+/g, ' ');
+    const db = this.databases.db(market);
+    const updated = await db.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { id: order.id, status: 'PAID', version: order.version },
+        data: {
+          appointmentAt: at,
+          appointmentKind: input.kind,
+          appointmentNote: note,
+          appointmentChanges: changing ? { increment: 1 } : undefined,
+          appointmentReminderAt: at.getTime() - now.getTime() <= window ? now : null,
+          autoRefundAt: null,
+          version: { increment: 1 },
+        },
+      });
+      if (count === 0) throw conflict('payment.errors.conflict');
+      await tx.orderEvent.create({
+        data: {
+          orderId: order.id,
+          event: changing ? 'appointmentChanged' : 'appointmentSet',
+          from: 'PAID',
+          to: 'PAID',
+          actor: 'SELLER',
+          actorId: auth.actorId ?? auth.userId,
+          ip: meta.ip,
+          userAgent: meta.userAgent ?? null,
+          metadata: { at: at.toISOString(), kind: input.kind },
+        },
+      });
+      return tx.order.findUniqueOrThrow({ where: { id: order.id } });
+    });
+    await this.notifier.appointmentSet(market, updated);
+    return orderSummary(market, updated, role, now);
   }
 
   /**
@@ -504,12 +593,23 @@ export class OrdersService {
     if (!listing.safePayment) throw conflict('payment.errors.safePaymentOff');
     const config = getMarketConfig(market);
     const cod = input.fulfillment === 'CASH_ON_DELIVERY';
+    const categoryKeys = await this.catalog.categoryKeys(market, listing.categoryId);
+    // Kapora kategorilerinde (araç, emlak; Faz 8h) tam tutarlı güvenli ödeme kapalı: yalnızca
+    // satıcının belirlediği kapora ödenir.
+    const deposit = input.fulfillment === 'DEPOSIT';
+    const depositOnly = isDepositCategory(config.deposit, categoryKeys);
+    if (depositOnly && !deposit) throw conflict('payment.errors.depositOnly');
     // Kapıda ödeme kargolu teslimin bir türüdür: ilanda kargo seçili ve markette açık olmalı.
     const offered =
-      input.fulfillment === 'CASH_ON_DELIVERY'
-        ? config.cashOnDelivery.enabled && listing.delivery.includes('SHIPPING')
-        : listing.delivery.includes(input.fulfillment);
+      input.fulfillment === 'DEPOSIT'
+        ? depositOnly && listing.depositMinor !== null
+        : input.fulfillment === 'CASH_ON_DELIVERY'
+          ? config.cashOnDelivery.enabled && listing.delivery.includes('SHIPPING')
+          : listing.delivery.includes(input.fulfillment);
     if (!offered) throw conflict('payment.errors.fulfillmentUnavailable');
+    // Kapora tutarı ilanda sabittir: pazarlık edilen fiyat noterde/tapuda ödenir.
+    if (deposit && input.offerId) throw validation([{ field: 'offerId', code: 'invalid_value' }]);
+    if (deposit) await this.assertDepositBuyer(auth, config.deposit.buyerKycLevel);
     const quantity = input.quantity ?? 1;
     const digital =
       input.fulfillment === 'DIGITAL' ? await this.digitalStock(market, listing, quantity) : null;
@@ -560,13 +660,15 @@ export class OrdersService {
     itemMinor *= BigInt(quantity);
     let quote: ReturnType<typeof quoteOrder>;
     try {
-      quote = quoteOrder(await this.fees.payments(market), {
-        item: money(Number(itemMinor), currency),
-        shipping: money(shippingMinor, currency),
-        shippingPayer: listing.shippingPayer,
-        categoryKeys: await this.catalog.categoryKeys(market, listing.categoryId),
-        mediated: digital?.mediated ?? false,
-      });
+      quote = deposit
+        ? quoteDeposit(config.deposit, money(Number(listing.depositMinor), currency))
+        : quoteOrder(await this.fees.payments(market), {
+            item: money(Number(itemMinor), currency),
+            shipping: money(shippingMinor, currency),
+            shippingPayer: listing.shippingPayer,
+            categoryKeys,
+            mediated: digital?.mediated ?? false,
+          });
     } catch (error) {
       if (error instanceof QuoteError) throw conflict('payment.errors.amountTooLow');
       throw error;
@@ -575,6 +677,18 @@ export class OrdersService {
     // Kapıda ödemede para kuruluştan geçmez: satıcının kuruluş kaydı gerekmez.
     const sellerReady = cod || (seller?.status === 'ACTIVE' && seller.providerRef !== null);
     return { listing, offerId, quantity, digital, quote, sellerReady };
+  }
+
+  /** Kapora ödeyen alıcı kimliğini doğrulamış olmalı (yüksek tutar, ek KYC; Faz 8h). */
+  private async assertDepositBuyer(auth: AuthUser, required: number): Promise<void> {
+    const user = await this.databases
+      .db(auth.market)
+      .user.findUnique({ where: { id: auth.userId }, select: { kycLevel: true } });
+    if (!user || user.kycLevel < required) {
+      throw new AppException('kyc.errors.levelRequired', HttpStatus.FORBIDDEN, {
+        values: { level: required },
+      });
+    }
   }
 
   /**

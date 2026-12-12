@@ -17,6 +17,7 @@
     "COUNTERFEIT": "Counterfeit item",
     "MISSING_PARTS": "Missing item or parts",
     "NOT_WORKING": "Code or account does not work",
-    "ACCOUNT_RECOVERED": "Account taken back"
+    "ACCOUNT_RECOVERED": "Account taken back",
+    "DEAL_NOT_COMPLETED": "The sale did not go through at the appointment"
   }
 }

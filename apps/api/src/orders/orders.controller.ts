@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -18,11 +19,13 @@ import { Ctx, type RequestContext } from '../context/request-context.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { ShippingService } from '../shipping/shipping.service.js';
 import {
+  appointmentSchema,
   createOrderSchema,
   handoverSchema,
   listQuerySchema,
   quoteSchema,
   shipmentSchema,
+  type AppointmentInput,
   type CreateOrderInput,
   type HandoverInput,
   type QuoteInput,
@@ -107,6 +110,24 @@ export class OrdersController {
   @HttpCode(HttpStatus.OK)
   cancel(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
     return this.orders.act(user, id, 'cancel', meta);
+  }
+
+  /** Kapora (Faz 8h): alıcı satıştan vazgeçer, kapora satıcıya geçer. */
+  @Post(':id/deposit/forfeit')
+  @HttpCode(HttpStatus.OK)
+  forfeit(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    return this.orders.act(user, id, 'forfeit', meta);
+  }
+
+  /** Kapora: satıcı noter veya tapu randevusunu girer ya da değiştirir. */
+  @Put(':id/appointment')
+  appointment(
+    @CurrentUser() user: AuthUser,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(appointmentSchema)) body: AppointmentInput,
+  ) {
+    return this.orders.setAppointment(user, id, body, meta);
   }
 
   /** Elden teslim: satıcının gösterdiği tek kullanımlık kod (PIN + QR içeriği). */

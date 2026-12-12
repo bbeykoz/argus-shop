@@ -38,12 +38,61 @@ raporunu Excel olarak indirebiliyor.
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
 | 8g   | Reklam alanları                                                                                                                                | Tamam    |
-| 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
+| 8h   | Araç ve emlak kaporası                                                                                                                         | Sürüyor  |
 | 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8h — kararlar ve bölümleme (ADR-0060)
+
+Proje sahibinin kararları (12.12.2026):
+
+- Tutar: satıcı ilanda belirler; sınırlar market ayarında (fiyatın %1–%10'u; TR 1.000–250.000 ₺, BG 50–12.500 €).
+- Serbest bırakma: satıcı noter/tapu randevusunu girer; randevudan sonra alıcı onaylar veya 72 saat dolunca kapora satıcıya geçer.
+- Vazgeçme: alıcı vazgeçerse kapora satıcıya; satıcı vazgeçerse veya 14 günde randevu girmezse alıcıya iade.
+- Ücret: alıcıdan sabit hizmet bedeli (TR 250 ₺, BG 15 €); satıcıdan komisyon yok.
+- Araç ve emlak kategorilerinde tam tutarlı güvenli ödeme kapanır, yerine kapora gelir. Alıcı KYC 2 ister.
+
+| Alt adım | Kapsam                                                                                                                                | Durum    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 8h-1     | Yapılandırma, veri modeli, ilan kaporası, kapora siparişi, randevu, durum makinesi, zamanlayıcılar, bildirimler, uyuşmazlık sebepleri | Tamam    |
+| 8h-2     | Web: ilan sihirbazında kapora, "Kapora öde" ve ödeme sayfası, sipariş sayfasında randevu/onay/vazgeçme; yönetim paneli; E2E           | Bekliyor |
+
+### 8h-1 — yapılanlar (ADR-0060)
+
+- Yapılandırma (`packages/config`): market başına `deposit` (kategoriler, oran ve mutlak sınırlar, hizmet bedeli, alıcı KYC seviyesi, randevu süreleri, onay süresi, değişiklik sınırı); `isDepositCategory`, `depositBounds`, `quoteDeposit`. `safePaymentAllowed` emlağı da kapsar.
+- Veri modeli (`20270127090000_faz8h_deposits`): `Fulfillment.DEPOSIT`, `DisputeReason.DEAL_NOT_COMPLETED`, `AppointmentKind`; `Listing.depositMinor` (CHECK > 0); `Order.appointmentAt/Kind/Note/Changes/ReminderAt` (CHECK ≥ 0) ve `(status, appointmentAt)` dizini.
+- İlan: `depositMinor` alanı; tam doğrulamada kapora kuralları (`depositIssues`); Güvenli Öde kapanınca kapora silinir; görünümde `deposit`.
+- Sipariş: kapora kategorisinde yalnızca `DEPOSIT` (`payment.errors.depositOnly`); teklif kabul edilmez; alıcı KYC 2; kapora dökümü; ilan rezerve.
+- Durum makinesi: `paid` kaporada randevu süresini başlatır; `appointmentPassed` (PAID → DELIVERED, onay süresi 72 saat); `depositForfeited` (alıcı, PAID/DELIVERED → COMPLETED, kapora satıcıya, ilan yeniden yayında); `cancelledByBuyer` kaporada kapalı; kapora uyuşmazlık açılabilen teslim şekillerinde.
+- Uçlar: `PUT /v1/orders/:id/appointment` (satıcı; iyimser kilit; `appointmentSet`/`appointmentChanged` olayı; değişiklik sınırı `payment.errors.rescheduleLimit`), `POST /v1/orders/:id/deposit/forfeit` (alıcı). Sipariş görünümünde `appointment` ve `appointment` / `depositForfeited` işlemleri.
+- Zamanlayıcılar: randevusu geçen siparişler ve randevu hatırlatması (iki tarafa bir kez).
+- Bildirimler üç dilde (uygulama içi, e-posta; `depositPaid` SMS de): `depositPaid`, `depositAppointment`, `depositAppointmentSoon`, `depositDue`, `depositForfeited`.
+- Uyuşmazlık: kaporada sebepler "satış olmadı" (kanıt isteğe bağlı) ve "ilandan farklı"; iade kargosu yok.
+
+### 8h-1 — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil; `pnpm format:check` temiz.
+- Birim testleri: config (kategori eşleşmesi, sınırlar, döküm, şema), ilan kapora kuralları, API 1080/1080.
+- API entegrasyon testleri 163/163. Yeni `deposits.int-spec`:
+  - Kapora kategorisinde elden teslim 409; KYC 1 alıcı 403; KYC 2 ile döküm (20.000 ₺ + 250 ₺).
+  - Ödeme → satıcıya `depositPaid`; alıcı iptal edemez, yalnızca vazgeçer.
+  - Randevu: alıcı giremez; geçmiş ve 30 günden sonraki tarih 400; iki değişiklikten sonra 409; otomatik iade kalkar.
+  - Hatırlatma bir kez iki tarafa; randevu geçince DELIVERED, 72 saat onay; alıcı onayı → ilan satıldı, satıcıya 20.000 ₺, komisyon hesabına 250 ₺, defter dengede.
+  - Alıcı vazgeçer → kapora satıcıya, ilan yeniden yayında; satıcı vazgeçemez.
+  - Randevu girilmezse 14 gün sonra hizmet bedeliyle iade.
+  - "Satış olmadı" kanıtsız açılır, iade kargosu istenmez, satıcı kabulüyle iade.
+- Mevcut araç ilanı testleri kapora alanıyla güncellendi.
+
+### 8h-1 — teknik borç
+
+- Güvenli Öde'li eski araç ilanları kapora girilene kadar satın alınamaz (veri taşıması yok; geliştirme verisi).
+- Randevu resmî kayıtla (noter, TKGM) doğrulanmıyor; bildirimlerde randevu tarihi yok.
+- Randevu geçtikten sonra satıcının vazgeçme yolu yok; alıcı sorun bildirir.
+- Mobil uygulamada kapora akışı yok.
+- Hukuki: cayma parası niteliği (TBK md. 178) ve noter güvenli ödeme sistemiyle ilişki hukukçuyla netleştirilmeli (ADR-0060).
 
 ### 8g — kararlar ve bölümleme (ADR-0059)
 

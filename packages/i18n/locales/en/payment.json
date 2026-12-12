@@ -20,6 +20,8 @@
     "fulfillmentUnavailable": "This delivery option is not offered on the listing.",
     "offerUnavailable": "This offer cannot be used to buy.",
     "amountTooLow": "Secure payment is not possible for this amount.",
+    "depositOnly": "Only a deposit can be paid in this category.",
+    "rescheduleLimit": "You can no longer change the appointment.",
     "carrierUnavailable": "This carrier is not available.",
     "codLimit": "You have reached the limit of open cash on delivery orders.",
     "codBlocked": "Cash on delivery is unavailable because of recently refused parcels.",

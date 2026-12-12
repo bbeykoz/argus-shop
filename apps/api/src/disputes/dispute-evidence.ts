@@ -31,24 +31,31 @@ export function videoMatches(contentType: string, head: Uint8Array): boolean {
 }
 
 /** Teslim şekline göre seçilebilen sebepler; ilanla tutarsız sebep reddedilir. */
-const REASONS: Record<'PHYSICAL' | 'DIGITAL', readonly DisputeReason[]> = {
+const REASONS: Record<'PHYSICAL' | 'DIGITAL' | 'DEPOSIT', readonly DisputeReason[]> = {
   PHYSICAL: ['NOT_ARRIVED', 'NOT_AS_DESCRIBED', 'DAMAGED', 'COUNTERFEIT', 'MISSING_PARTS'],
   DIGITAL: ['NOT_WORKING', 'NOT_AS_DESCRIBED', 'MISSING_PARTS'],
+  // Kapora (Faz 8h): randevuda satış olmadı veya araç/taşınmaz ilandakinden farklı çıktı.
+  DEPOSIT: ['DEAL_NOT_COMPLETED', 'NOT_AS_DESCRIBED'],
 };
 
 export function reasonsFor(fulfillment: Fulfillment): readonly DisputeReason[] {
-  return fulfillment === 'DIGITAL' ? REASONS.DIGITAL : REASONS.PHYSICAL;
+  if (fulfillment === 'DIGITAL') return REASONS.DIGITAL;
+  return fulfillment === 'DEPOSIT' ? REASONS.DEPOSIT : REASONS.PHYSICAL;
 }
 
-/** "Ürün gelmedi"de kanıt isteğe bağlı (kargo kayıtları var); diğerlerinde en az bir dosya. */
-export const evidenceRequired = (reason: DisputeReason) => reason !== 'NOT_ARRIVED';
+/**
+ * "Ürün gelmedi"de (kargo kayıtları var) ve kaporada "satış olmadı"da (noter/tapu kaydı
+ * yoktur, taraflar anlatır) kanıt isteğe bağlı; diğerlerinde en az bir dosya.
+ */
+export const evidenceRequired = (reason: DisputeReason) =>
+  reason !== 'NOT_ARRIVED' && reason !== 'DEAL_NOT_COMPLETED';
 
 /**
  * Satıcı kabul ederse ürün iade kargosuyla geri gelmeli mi: fiziksel ürün alıcının elindeyse.
- * Gelmeyen ürün ve dijital teslimde iade doğrudan yapılır.
+ * Gelmeyen ürün, dijital teslim ve kaporada (ürün alıcıya geçmedi) iade doğrudan yapılır.
  */
 export const needsReturn = (fulfillment: Fulfillment, reason: DisputeReason) =>
-  fulfillment !== 'DIGITAL' && reason !== 'NOT_ARRIVED';
+  fulfillment !== 'DIGITAL' && fulfillment !== 'DEPOSIT' && reason !== 'NOT_ARRIVED';
 
 /** Tarayıcının yüklediği geçici dosya: sipariş başına (depo yaşam döngüsü temizler). */
 export const evidenceUploadPrefix = (market: Market, orderId: string) =>

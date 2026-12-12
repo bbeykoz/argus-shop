@@ -1,4 +1,4 @@
-import { CARRIERS } from '@argus/config';
+import { APPOINTMENT_KINDS, CARRIERS } from '@argus/config';
 import { z } from 'zod';
 
 const name = z.string().trim().min(3).max(100);
@@ -35,8 +35,11 @@ const orderTarget = {
   listingId: z.uuid(),
   /** Kabul edilen teklif (herkese açık kimlik); yoksa ilan fiyatı ("Hemen Al"). */
   offerId: z.string().max(60).optional(),
-  /** Kapıda ödeme market ayarında açıksa (BG). Dijital: anında teslimli kodlar (Faz 6b). */
-  fulfillment: z.enum(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY', 'DIGITAL']),
+  /**
+   * Kapıda ödeme market ayarında açıksa (BG). Dijital: anında teslimli kodlar (Faz 6b). Kapora:
+   * araç ve emlak kategorilerinde tek seçenek (Faz 8h).
+   */
+  fulfillment: z.enum(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY', 'DIGITAL', 'DEPOSIT']),
   /** Adet: yalnızca dijital kodlarda 1'den fazla olabilir (üst sınır market ayarında). */
   quantity: z.number().int().min(1).max(100).optional(),
 };
@@ -79,3 +82,11 @@ export type QuoteInput = z.output<typeof quoteSchema>;
 export type CreateOrderInput = z.output<typeof createOrderSchema>;
 export type ShipmentInput = z.output<typeof shipmentSchema>;
 export type HandoverInput = z.output<typeof handoverSchema>;
+
+/** Kapora randevusu (Faz 8h): satıcı girer; süre sınırları serviste denetlenir. */
+export const appointmentSchema = z.strictObject({
+  at: z.iso.datetime({ offset: true }),
+  kind: z.enum(APPOINTMENT_KINDS),
+  note: z.string().trim().min(3).max(200),
+});
+export type AppointmentInput = z.infer<typeof appointmentSchema>;

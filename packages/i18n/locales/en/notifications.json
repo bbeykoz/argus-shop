@@ -132,6 +132,26 @@
       "title": "Approval period is ending",
       "body": "The order for \"{listingTitle}\" will be approved automatically in {hours} hours. If something is wrong, report it now."
     },
+    "depositPaid": {
+      "title": "Deposit paid",
+      "body": "A deposit of {amount} was paid for \"{listingTitle}\". Enter the notary or land registry appointment on the order page; if you do not enter it in time, the deposit is refunded to the buyer."
+    },
+    "depositAppointment": {
+      "title": "Appointment set",
+      "body": "The seller entered the notary or land registry appointment for \"{listingTitle}\". The date, time and place are on the order page."
+    },
+    "depositAppointmentSoon": {
+      "title": "Appointment soon",
+      "body": "The notary or land registry appointment for \"{listingTitle}\" is in {hours} hours. The details are on the order page."
+    },
+    "depositDue": {
+      "title": "Did the sale go through?",
+      "body": "The appointment time for \"{listingTitle}\" has passed. If the sale went through, confirm it; if not, report a problem. If you do nothing, the deposit goes to the seller when the period ends."
+    },
+    "depositForfeited": {
+      "title": "The buyer withdrew",
+      "body": "The buyer of \"{listingTitle}\" withdrew from the sale. The {amount} deposit is now in your wallet and your listing is live again."
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."
@@ -183,6 +203,7 @@
     "offerAccepted": "Argus: the offer of {amount} for \"{listingTitle}\" was accepted. {url}",
     "offerRejected": "Argus: the offer of {amount} for \"{listingTitle}\" was declined. {url}",
     "orderPaid": "Argus: \"{listingTitle}\" sold with Safe Pay. Ship it in time: {url}",
+    "depositPaid": "Argus: A deposit was paid for \"{listingTitle}\". Enter the appointment: {url}",
     "orderCodPlaced": "Argus: cash on delivery order for \"{listingTitle}\". Ship it in time: {url}",
     "shipDeadlineSoon": "Argus: ship the order for \"{listingTitle}\" within {hours} hours. {url}",
     "orderDelivered": "Argus: \"{listingTitle}\" was delivered. Check and approve: {url}"

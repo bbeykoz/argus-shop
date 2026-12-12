@@ -237,6 +237,36 @@
     "action": "Open order",
     "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   },
+  "depositPaid": {
+    "subject": "Deposit paid",
+    "body": "A deposit of {amount} was paid for \"{listingTitle}\". Enter the notary or land registry appointment on the order page; if you do not enter it in time, the deposit is refunded to the buyer.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "depositAppointment": {
+    "subject": "Appointment set",
+    "body": "The seller entered the notary or land registry appointment for \"{listingTitle}\". The date, time and place are on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "depositAppointmentSoon": {
+    "subject": "Appointment soon",
+    "body": "The notary or land registry appointment for \"{listingTitle}\" is in {hours} hours. The details are on the order page.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "depositDue": {
+    "subject": "Did the sale go through?",
+    "body": "The appointment time for \"{listingTitle}\" has passed. If the sale went through, confirm it; if not, report a problem. If you do nothing, the deposit goes to the seller when the period ends.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
+  "depositForfeited": {
+    "subject": "The buyer withdrew",
+    "body": "The buyer of \"{listingTitle}\" withdrew from the sale. The {amount} deposit is now in your wallet and your listing is live again.",
+    "action": "Open order",
+    "note": "Order emails cannot be turned off. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
   "withdrawalPaid": {
     "subject": "Withdrawal sent",
     "body": "{amount} was sent to your bank account.",
