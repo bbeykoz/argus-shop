@@ -174,8 +174,8 @@ export interface DevPaymentSession {
   readonly status: 'PENDING' | 'SUCCEEDED' | 'FAILED';
   readonly amount: Money;
   readonly listingTitle: string;
-  /** Sipariş ödemesi veya doping alımı (Faz 8e). */
-  readonly purpose: 'order' | 'promotion';
+  /** Sipariş ödemesi, doping alımı (Faz 8e) veya mağaza aboneliği (Faz 8f). */
+  readonly purpose: 'order' | 'promotion' | 'store';
   readonly orderId: string | null;
   readonly orderStatus: OrderStatus | null;
   /** Doping alımında ilan (öne çıkarma sayfasına dönüş). */
@@ -185,7 +185,7 @@ export interface DevPaymentSession {
 /** Geliştirme ödeme sayfasında sonuç seçilebilir mi. */
 export const devPaymentPending = (session: DevPaymentSession) =>
   session.status === 'PENDING' &&
-  (session.purpose === 'promotion' || session.orderStatus === 'PENDING_PAYMENT');
+  (session.purpose !== 'order' || session.orderStatus === 'PENDING_PAYMENT');
 
 export type { ParcelSize };
 

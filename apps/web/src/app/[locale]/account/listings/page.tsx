@@ -12,6 +12,7 @@ import { isUuid, type ListingSummary, type Page } from '../../../../lib/listing-
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
+import { actingStore } from '../../../../server/stores';
 
 const TONES: Partial<Record<ListingStatus, 'trust' | 'accent' | 'primary'>> = {
   ACTIVE: 'trust',
@@ -36,6 +37,8 @@ export default async function MyListingsPage({
   const tReject = await getTranslations('listing.rejectReasons');
   const tDigital = await getTranslations('web.digital');
   const { locale, config, date } = await pageContext();
+  // Mağaza adına çalışan (ADR-0058): stok ve doping sahibin işidir, bağlantılar gösterilmez.
+  const acting = (await actingStore()) !== null;
 
   const params = new URLSearchParams();
   if (status) params.set('status', status);
@@ -141,7 +144,7 @@ export default async function MyListingsPage({
                   ? t('expires', { date: date(item.expiresAt) })
                   : t('updated', { date: date(item.updatedAt) })}
               </p>
-              {item.digital && item.digital.delivery !== 'ACCOUNT' ? (
+              {!acting && item.digital && item.digital.delivery !== 'ACCOUNT' ? (
                 <Link
                   href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
                   className="self-start text-sm text-primary hover:underline"
@@ -152,7 +155,7 @@ export default async function MyListingsPage({
                     : tDigital('stock.manage', { stock: item.digital.stock ?? 0 })}
                 </Link>
               ) : null}
-              {item.status === 'ACTIVE' ? (
+              {!acting && item.status === 'ACTIVE' ? (
                 <Link
                   href={{ pathname: '/account/listings/[id]/promote', params: { id: item.id } }}
                   className="self-start text-sm font-medium text-accent hover:underline"

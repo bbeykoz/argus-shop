@@ -1,0 +1,226 @@
+import { slugify } from '@argus/i18n';
+import type { MoneyView } from './listing-api';
+
+/** Kurumsal mağaza (Faz 8f, ADR-0057, ADR-0058): API `StoresService` görünümleri. */
+
+export type BusinessStatus = 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED';
+export type StorePurchaseStatus = 'PENDING' | 'PAID' | 'FAILED';
+export type StoreMethod = 'CARD' | 'WALLET';
+
+export interface StoreView {
+  readonly slug: string;
+  readonly name: string;
+  readonly about: string | null;
+  readonly city: string | null;
+  readonly logoUrl: string | null;
+  readonly coverUrl: string | null;
+}
+
+export interface StorePlanView {
+  readonly code: string;
+  readonly categories: readonly string[];
+  readonly quotas: Readonly<Record<string, number>>;
+  readonly monthlyCredit: MoneyView;
+  readonly seats: number;
+  readonly periods: readonly { readonly months: number; readonly price: MoneyView }[];
+}
+
+export interface StoreSubscriptionView {
+  readonly plan: string;
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly active: boolean;
+  readonly autoRenew: boolean;
+  readonly renewMonths: number;
+  readonly renewalPrice: MoneyView | null;
+  readonly renewalFailed: boolean;
+}
+
+export interface StorePurchaseView {
+  readonly id: string;
+  readonly plan: string;
+  readonly months: number;
+  readonly method: StoreMethod;
+  readonly status: StorePurchaseStatus;
+  readonly renewal: boolean;
+  readonly amount: MoneyView;
+  readonly createdAt: string;
+  readonly paidAt: string | null;
+}
+
+export interface MyStore {
+  readonly businessStatus: BusinessStatus | null;
+  readonly store: StoreView | null;
+  readonly plans: readonly StorePlanView[];
+  readonly subscriptions: readonly StoreSubscriptionView[];
+  readonly quotas: readonly {
+    readonly category: string;
+    readonly limit: number | null;
+    readonly used: number;
+  }[];
+  readonly credits: readonly {
+    readonly plan: string;
+    readonly amount: MoneyView;
+    readonly available: MoneyView;
+    readonly renewsAt: string;
+  }[];
+  readonly wallet: MoneyView;
+  readonly vatRateBps: number;
+  readonly purchases: readonly StorePurchaseView[];
+}
+
+export interface StorePurchaseResult {
+  readonly purchase: StorePurchaseView;
+  readonly redirectUrl: string | null;
+}
+
+export interface PublicStore extends StoreView {
+  readonly sellerId: string;
+  readonly plans: readonly string[];
+  readonly categories: readonly string[];
+  readonly since: string;
+}
+
+export interface StoreTeam {
+  readonly seats: { readonly limit: number; readonly used: number };
+  readonly members: readonly {
+    readonly id: string;
+    readonly name: string | null;
+    readonly joinedAt: string;
+    readonly active: boolean;
+  }[];
+  readonly invites: readonly {
+    readonly id: string;
+    readonly expiresAt: string;
+    readonly createdAt: string;
+  }[];
+}
+
+export interface StoreInvite {
+  readonly id: string;
+  readonly code: string;
+  readonly expiresAt: string;
+}
+
+export interface StoreActivityPage {
+  readonly items: readonly {
+    readonly id: string;
+    readonly actor: { readonly id: string; readonly name: string | null };
+    readonly action: string;
+    readonly target: string | null;
+    readonly createdAt: string;
+  }[];
+  readonly hasMore: boolean;
+}
+
+export interface StoreMembership {
+  readonly owner: string;
+  readonly store: { readonly slug: string; readonly name: string } | null;
+  readonly joinedAt: string;
+  readonly active: boolean;
+}
+
+/** Kota aşımı hatası (ADR-0057): arayüz mağaza paketlerine bağlar. */
+export const isQuotaError = (error: { readonly code: string }) =>
+  error.code === 'listing.errors.quotaExceeded';
+
+/** Mağaza görselleri (API `/v1/me/store/:image`). */
+export const STORE_IMAGES = ['logo', 'cover'] as const;
+export type StoreImage = (typeof STORE_IMAGES)[number];
+
+/** Etkinlik kaydındaki işlemler (API `@Delegable('<işlem>')`); çeviri anahtarı. */
+export const ACTIVITY_ACTIONS = [
+  'listing.created',
+  'listing.updated',
+  'listing.deleted',
+  'listing.published',
+  'listing.renewed',
+  'listing.activated',
+  'listing.deactivated',
+  'listing.sold',
+  'listing.photo_added',
+  'listing.photos_reordered',
+  'listing.photo_removed',
+  'message.sent',
+  'message.photo_sent',
+  'message.reported',
+  'offer.created',
+  'offer.accepted',
+  'offer.rejected',
+  'offer.withdrawn',
+] as const;
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+export const isActivityAction = (value: string): value is ActivityAction =>
+  (ACTIVITY_ACTIONS as readonly string[]).includes(value);
+
+/** Çeviri anahtarı: `listing.photo_added` → `listing_photo_added`. */
+export const activityKey = (action: ActivityAction) => action.replace('.', '_');
+
+/** Kaydın bağlantısı: ilan işlemi ilanın düzenleme sayfası, mesaj ve teklif sohbet. */
+export function activityTarget(
+  action: string,
+  target: string | null,
+): { readonly kind: 'listing' | 'conversation'; readonly id: string } | null {
+  if (!target) return null;
+  if (action.startsWith('listing.'))
+    return action === 'listing.deleted' ? null : { kind: 'listing', id: target };
+  if (action.startsWith('message.')) return { kind: 'conversation', id: target };
+  return null;
+}
+
+export const isStoreMethod = (value: unknown): value is StoreMethod =>
+  value === 'CARD' || value === 'WALLET';
+
+/** Mağaza adresi (API kuralının aynısı): küçük harf, rakam ve tek tire; 3–40 karakter. */
+export const STORE_SLUG = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;
+
+/** Ad veya serbest metinden önerilen adres: Türkçe ve Kiril harfler Latin'e. */
+export const suggestSlug = (name: string): string => slugify(name, 40);
+
+/** Plan dönemi seçimi: `<plan>:<ay>` (tek seçim kutusu). */
+export function parsePlanChoice(
+  value: unknown,
+): { readonly plan: string; readonly months: number } | null {
+  if (typeof value !== 'string') return null;
+  const match = /^([a-z][a-zA-Z]{1,39}):(\d{1,2})$/.exec(value);
+  if (!match) return null;
+  const months = Number(match[2]);
+  return months >= 1 && months <= 24 ? { plan: match[1]!, months } : null;
+}
+
+/** Davet kodu kabaca biçimde mi (son denetim API'de). */
+export const looksLikeInviteCode = (value: string) =>
+  /^[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}$/.test(value.trim());
+
+/**
+ * Mağaza adına işlem (ADR-0058): `X-Act-As` başlığı yalnızca API'nin `@Delegable()` uçlarına
+ * gider. Kalan istekler (bildirimler, siparişler, cüzdan...) çalışanın kendi hesabıyla sürer.
+ * Liste API'deki uç envanteri testiyle aynı tutulur.
+ */
+const DELEGABLE: readonly (readonly [string, RegExp])[] = [
+  ['GET', /^\/v1\/me\/listings(\/counts)?$/],
+  ['POST', /^\/v1\/me\/listings$/],
+  ['GET', /^\/v1\/me\/listings\/[^/]+$/],
+  ['PATCH', /^\/v1\/me\/listings\/[^/]+$/],
+  ['DELETE', /^\/v1\/me\/listings\/[^/]+$/],
+  [
+    'POST',
+    /^\/v1\/me\/listings\/[^/]+\/(publish|renew|activate|deactivate|sold|photos|photos\/upload-url)$/,
+  ],
+  ['PUT', /^\/v1\/me\/listings\/[^/]+\/photos\/order$/],
+  ['DELETE', /^\/v1\/me\/listings\/[^/]+\/photos\/[^/]+$/],
+  ['GET', /^\/v1\/conversations(\/unread)?$/],
+  ['GET', /^\/v1\/conversations\/[^/]+(\/messages)?$/],
+  ['POST', /^\/v1\/conversations\/[^/]+\/(messages|read|photos|photos\/uploads|offers|reports)$/],
+  ['POST', /^\/v1\/offers\/[^/]+\/(accept|reject|withdraw)$/],
+  ['POST', /^\/v1\/realtime\/tickets$/],
+];
+
+export function isDelegablePath(method: string, url: string): boolean {
+  const path = url.split('?')[0]!;
+  return DELEGABLE.some(([m, pattern]) => m === method && pattern.test(path));
+}
+
+/** Mağaza adına çalışma çerezinin değeri: mağaza sahibinin genel kimliği. */
+export const ACT_AS = /^[a-z]{2}_[0-9a-f-]{36}$/;

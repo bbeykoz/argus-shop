@@ -17,6 +17,7 @@ export async function ListingCard(props: Omit<ListingCardViewProps, 'labels'>) {
         safePayment: t('safePayment'),
         urgent: t('urgent'),
         promoted: t('promoted'),
+        store: t('store'),
       }}
     />
   );

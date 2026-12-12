@@ -36,7 +36,7 @@ raporunu Excel olarak indirebiliyor.
 | 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam    |
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
-| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Sürüyor  |
+| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
 | 8g   | Reklam alanları                                                                                                                                | Bekliyor |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
 | 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
@@ -56,11 +56,11 @@ Proje sahibinin kararları (12.12.2026):
 - Kota aşımında fazladaki ilanlar süresi dolana kadar kalır; sınırın altına inene kadar yeni yayın ve yenileme yok.
 - E-pin bayisi API'si ayrı adıma bırakıldı.
 
-| Alt adım | Kapsam                                                                                        | Durum    |
-| -------- | --------------------------------------------------------------------------------------------- | -------- |
-| 8f-1     | Vitrin, abonelik alımı (kart + cüzdan), otomatik yenileme işi, kota, arama, fatura, yönetim   | Tamam    |
-| 8f-2     | Aylık dahil doping kredisi, çalışan hesapları                                                 | Tamam    |
-| 8f-3     | Web: Mağazam, mağaza sayfası, kartta mağaza adı, "sadece mağazalar" süzgeci, kota hatası; E2E | Bekliyor |
+| Alt adım | Kapsam                                                                                        | Durum |
+| -------- | --------------------------------------------------------------------------------------------- | ----- |
+| 8f-1     | Vitrin, abonelik alımı (kart + cüzdan), otomatik yenileme işi, kota, arama, fatura, yönetim   | Tamam |
+| 8f-2     | Aylık dahil doping kredisi, çalışan hesapları                                                 | Tamam |
+| 8f-3     | Web: Mağazam, mağaza sayfası, kartta mağaza adı, "sadece mağazalar" süzgeci, kota hatası; E2E | Tamam |
 
 ### 8f-1 — yapılanlar
 
@@ -94,10 +94,49 @@ Proje sahibinin kararları (12.12.2026):
 
 ### 8f-1 — teknik borç ve açık sorular
 
-- Web ekranları 8f-3'te. O zamana kadar geliştirme ödeme sayfası abonelik ödemesinden sonra doğru sayfaya dönmüyor (API `purpose: 'store'` veriyor).
+- Web ekranları 8f-3'te tamamlandı; geliştirme ödeme sayfası abonelik ödemesinden sonra Mağazam'a dönüyor.
 - Mağaza adı ve tanıtımı otomatik moderasyondan geçmiyor; adres değişince eski adres yönlendirilmiyor.
 - Ödenmeyen `PENDING` kart alımları için zaman aşımı işi yok (doping ile ortak).
 - Fiyatlar yer tutucu; iade edilmezlik hukukçuyla netleşmeli.
+
+### 8f-3 — yapılanlar (ADR-0057, ADR-0058)
+
+- Mağazam (`/hesabim/magaza`):
+  - Mağaza bilgileri; adres addan önerilir (resmî Bulgarca transliterasyonla). Logo ve kapak yükleme.
+  - Paket alımı: plan ve süre seçimi, kart veya cüzdan. Kartta geliştirme ödeme sayfası Mağazam'a döner (`purpose: 'store'`).
+  - Paketler ve otomatik yenileme, kota kullanımı, aylık doping kredisi, paket ödemeleri.
+  - Ekip: koltuk, çalışanlar, tek seferlik gösterilen davet kodu, bekleyen davetler, çıkarma. Etkinlik kaydı sayfalı; ilan ve sohbet bağlantılı.
+  - Çalıştığım mağazalar: kodla katılma, ayrılma, "mağaza adına çalış".
+- Mağaza adına çalışma:
+  - Seçim httpOnly çerezde tutulur (`__Host-argus_act_as`, 30 gün; çıkışta silinir).
+  - BFF `X-Act-As` başlığını yalnızca temsil edilebilen API yollarına ekler (API listesinin aynası). Sitenin geri kalanı çalışanın kendi hesabıdır.
+  - Her sayfanın üstünde bant: mağaza adı ve "Kendi hesabıma dön". Üyelik geçersizse uyarı.
+  - İlanlarım'da doping ve stok bağlantıları gizlenir (sahibin işi).
+- Herkese açık mağaza sayfası (`/magaza/[slug]`): SSR, hreflang ve canonical; kapak, logo, rozet, kategoriler, tanıtım, satıcının ilanları.
+- Arama: "Yalnızca mağazalar" süzgeci (`store=1`); ilan kartında mağaza adı rozeti (arama, ana sayfa, son bakılanlar).
+- Doping ekranında "Mağaza kredisinden öde" seçeneği; kredi yetmezse kapalı.
+- Kota aşımı: yayınlama ve yeniden etkinleştirme hatasında "Mağaza paketlerini gör" bağlantısı.
+- Hesap menüsüne "Mağazam".
+
+### 8f-3 — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil. Web birim testleri 125/125 (yeni: temsil edilebilen yollar, çerez, adres önerisi, plan seçimi, etkinlik hedefi, kota hatası, arama süzgeci, kredi yöntemi, geliştirme ödeme amacı).
+- `docker compose up --build` sağlıklı.
+- Yeni E2E `stores.spec`:
+  - kurumsal başvuru ve risk onayı,
+  - mağaza bilgileri ve kartla e-pin bayisi paketi,
+  - herkese açık mağaza sayfası,
+  - "yalnızca mağazalar" aramasında mağaza adı,
+  - e-pin ilanında krediyle doping (kredi 250 → 171 TL),
+  - davet kodu, katılım, mağaza adına İlanlarım (doping ve stok bağlantısı yok), sahibin ekip ekranı, kendi hesabına dönüş.
+- Tam E2E 34/35 + 35/35 kapsam: iki tam koşuda üç farklı test birer kez kırıldı (dijital hesap devri sohbeti ve BG bildirim rozeti, API testleriyle eşzamanlı koşuda; yönetim moderasyon kural testi). Üçü de tek başına yeniden koşulunca geçti; `stores.spec` her koşuda geçti.
+
+### 8f-3 — teknik borç
+
+- İletide "mağaza çalışanı" gösterimi yok (API `actorId` tutuyor, arayüze verilmiyor).
+- Mağaza sayfaları site haritasında değil; kayıtlı aramalar "yalnızca mağazalar" süzgecini saklamıyor.
+- Mobilde mağaza ekranları ve mağaza adına çalışma yok.
+- API birim testlerinde (`app.e2e-spec`) Redis bağlantısı hazır olmadan uygulama kapanırsa socket.io adapter'ının bekleyen abonelik komutları reddediliyor ("Connection is closed", işlenmemiş ret). Yalnızca Redis kapalıyken veya makine yüklüyken görülür; testler geçer, CI'da çıkmaz. 4c'den beri var.
 
 ### 8f-2 — yapılanlar (ADR-0058)
 
@@ -155,7 +194,7 @@ Yapılanlar:
 
 ### 8f-2 — teknik borç
 
-- Web ekranları 8f-3'te: ekip, etkinlik, mağaza adına geçiş, doping ekranında kredi, iletide çalışan gösterimi.
+- Web ekranları 8f-3'te tamamlandı; iletide çalışan gösterimi açık (8f-3 teknik borcu).
 - Mobilde mağaza adına geçiş yok.
 - Abonelik bitince çalışanın açık soketi yeniden bağlanana kadar satıcı sohbet olaylarını almaya devam eder; HTTP istekleri hemen reddedilir.
 - Satıcı tarafında "yazıyor" bilgisi çalışanlara gitmiyor; sohbet bazında atama yok.
