@@ -10,6 +10,7 @@
     "mediation": "Mediated transfers",
     "disputes": "Arbitration",
     "risk": "Risk",
+    "ads": "Ad placements",
     "rules": "Rules",
     "logout": "Sign out",
     "skip": "Skip to content",
@@ -1126,12 +1127,14 @@
       "submit": "Prepare report",
       "hint": "If left empty, the last 30 days. Up to 366 days.",
       "settlementHint": "The provider report covers up to 31 days.",
-      "dac7Hint": "Calendar year. Quarterly amounts, commission and number of sales per seller; includes identity, address and IBAN."
+      "dac7Hint": "Calendar year. Quarterly amounts, commission and number of sales per seller; includes identity, address and IBAN.",
+      "adsHint": "Impressions and clicks of direct campaigns; no amounts. Empty means the last 30 days."
     },
     "kind": {
       "COMMISSION": "Commission report",
       "SETTLEMENT": "Payment provider report",
-      "DAC7": "DAC7 seller report"
+      "DAC7": "DAC7 seller report",
+      "ADS": "Ad report"
     },
     "status": {
       "PENDING": "Preparing",
@@ -1203,7 +1206,15 @@
         "totalFees": "Annual commission",
         "totalActivities": "Annual sales",
         "reportable": "Reportable",
-        "missing": "Missing details"
+        "missing": "Missing details",
+        "campaign": "Campaign",
+        "advertiser": "Advertiser",
+        "payer": "Payer",
+        "contract": "Contract no.",
+        "slot": "Ad slot",
+        "impressions": "Impressions",
+        "clicks": "Clicks",
+        "ctr": "Click-through rate"
       },
       "commission": {
         "summary": "Summary",
@@ -1230,6 +1241,10 @@
         "consideration": "Q{quarter} consideration",
         "fees": "Q{quarter} commission",
         "activities": "Q{quarter} sales"
+      },
+      "ads": {
+        "summary": "Campaigns",
+        "detail": "Daily"
       }
     }
   },
@@ -1359,5 +1374,123 @@
       "done": "Subscription cancelled."
     },
     "invalid": "Check the details: 1–365 days, reason 10–500 characters."
+  },
+  "ads": {
+    "errors": {
+      "archived": "An archived campaign cannot be changed.",
+      "missingCreatives": "Add at least one image in the format of every ad slot before going live.",
+      "image": "The image must be JPEG, PNG or WebP and at most 2 MB.",
+      "imageSize": "The image size does not match the chosen format (exact size or double).",
+      "targetUrl": "The target address must start with https and be a safe site.",
+      "locale": "This language is not supported in this market.",
+      "period": "The end date must be after the start date.",
+      "slot": "A campaign can only target direct-sale slots.",
+      "category": "Unknown category."
+    },
+    "slots": {
+      "HOME_TOP": "Home page banner",
+      "CATEGORY_TOP": "Category page top",
+      "LISTING_SIDE": "Listing page side",
+      "SITE_POPUP": "Site opening pop-up",
+      "DIGITAL_TOP": "E-pin/games top banner",
+      "DIGITAL_LEFT": "E-pin/games left banner",
+      "DIGITAL_RIGHT": "E-pin/games right banner",
+      "DIGITAL_POPUP": "E-pin/games pop-up",
+      "DIGITAL_SQUARE_ABOVE": "E-pin/games squares above showcase",
+      "DIGITAL_SQUARE_BELOW": "E-pin/games squares below showcase"
+    },
+    "title": "Ad placements",
+    "body": "Directly sold ad campaigns. Payment is collected by contract and invoice; the system only counts impressions and clicks. Campaigns never use placements reserved for the ad network.",
+    "tabs": {
+      "all": "All (except archived)"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "ACTIVE": "Live",
+      "PAUSED": "Paused",
+      "ARCHIVED": "Archived"
+    },
+    "empty": "No campaigns.",
+    "period": "{start} – {end}",
+    "totals": "{impressions} impressions · {clicks} clicks",
+    "ctr": "Click-through rate {value}%",
+    "cap": "Impression cap {cap}",
+    "payer": "Paid by: {payer}",
+    "contract": "Contract: {ref}",
+    "network": {
+      "title": "Ad network placements",
+      "body": "These placements are reserved for the ad network (e.g. Google) only. If no network ad arrives, the placement stays empty; direct campaigns are never shown there. The assignment is in the market configuration.",
+      "none": "No placements are reserved for the ad network."
+    },
+    "newTitle": "New campaign",
+    "editTitle": "Edit campaign",
+    "back": "Campaigns",
+    "formatLabel": "{name} ({width}×{height})",
+    "mobileFormat": "mobile: {format}",
+    "formats": {
+      "BILLBOARD": "Billboard",
+      "LEADERBOARD": "Leaderboard",
+      "MOBILE_BANNER": "Mobile banner",
+      "MEDIUM_RECTANGLE": "Square (medium rectangle)",
+      "SKYSCRAPER": "Skyscraper",
+      "POPUP": "Pop-up"
+    },
+    "form": {
+      "name": "Campaign name",
+      "advertiser": "Advertiser",
+      "payer": "Paid by (optional)",
+      "payerHint": "Agency or organisation paying on behalf of the advertiser; shown in the transparency box.",
+      "contractRef": "Contract number (optional)",
+      "startDay": "Start day",
+      "endDay": "End day (inclusive)",
+      "weight": "Weight (1–100)",
+      "weightHint": "When several campaigns share a placement, the share of impressions is proportional to the weight.",
+      "impressionCap": "Impression cap (optional)",
+      "impressionCapHint": "The campaign stops showing once the cap is reached.",
+      "slots": "Placements",
+      "slotsHint": "Direct placements only. An image in each placement's desktop format is required; the mobile format is optional.",
+      "categoryKeys": "Category keys (optional)",
+      "categoryKeysHint": "Separate with commas, e.g. digital.epin. Subcategories are included. If empty, shown on every page.",
+      "locales": "Languages (optional)",
+      "localesHint": "If empty, shown in every language.",
+      "create": "Create campaign",
+      "save": "Save",
+      "saved": "Campaign saved."
+    },
+    "invalid": "Please check the details.",
+    "activate": "Go live",
+    "activateHint": "Add images for the missing formats first.",
+    "pause": "Pause",
+    "archive": "Archive",
+    "archiveHint": "An archived campaign cannot be changed or go live again; its statistics are kept.",
+    "archived": "The campaign is archived and read-only.",
+    "statusSaved": "Status updated.",
+    "missing": "Missing image formats: {formats}",
+    "creativesTitle": "Images",
+    "creativesEmpty": "No images yet.",
+    "creative": {
+      "title": "Add image",
+      "format": "Format",
+      "locale": "Language",
+      "localeAll": "All languages",
+      "alt": "Alternative text",
+      "altHint": "A short description for people who cannot see the image.",
+      "targetUrl": "Target address",
+      "targetUrlHint": "Must start with https. Domains on the phishing list are refused.",
+      "file": "Image file",
+      "fileHint": "JPEG, PNG or WebP, up to 2 MB. Size must be the format size or twice it.",
+      "add": "Add image",
+      "added": "Image added.",
+      "remove": "Remove image",
+      "removed": "Image removed."
+    },
+    "stats": {
+      "title": "Daily impressions and clicks",
+      "empty": "No impressions yet.",
+      "day": "Day",
+      "slot": "Placement",
+      "impressions": "Impressions",
+      "clicks": "Clicks"
+    }
   }
 }

@@ -1856,6 +1856,8 @@ enum ReportKind {
   SETTLEMENT
   /// DAC7: satıcı başına yıllık ve çeyreklik satış, işlem sayısı ve komisyon (yalnızca AB)
   DAC7
+  /// Reklam kampanyalarının gösterim ve tıklamaları (Faz 8g)
+  ADS
 }
 
 enum ReportStatus {
@@ -2475,4 +2477,100 @@ model StoreActivity {
   createdAt DateTime @default(now())
 
   @@index([ownerId, createdAt])
+}
+
+// --- Reklam alanları (Faz 8g, ADR-0059) --------------------------------------------------
+
+/// Yer kodları `@argus/config` `AD_SLOTS` ile aynı.
+enum AdSlot {
+  HOME_TOP
+  CATEGORY_TOP
+  LISTING_SIDE
+  SITE_POPUP
+  DIGITAL_TOP
+  DIGITAL_LEFT
+  DIGITAL_RIGHT
+  DIGITAL_POPUP
+  DIGITAL_SQUARE_ABOVE
+  DIGITAL_SQUARE_BELOW
+}
+
+/// Görsel biçimleri `@argus/config` `AD_FORMATS` ile aynı.
+enum AdFormat {
+  BILLBOARD
+  LEADERBOARD
+  MOBILE_BANNER
+  MEDIUM_RECTANGLE
+  SKYSCRAPER
+  POPUP
+}
+
+enum AdCampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+/// Doğrudan satılan reklam kampanyası. Ücret sözleşme ve faturayla alınır; para alanı yoktur.
+/// Hedefleme bağlamsaldır: yer, kategori ve dil (kullanıcı profili yok, DSA md. 26).
+model AdCampaign {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  name          String           @db.VarChar(120)
+  /// Reklamı adına gösterilen kişi veya kuruluş (DSA md. 26/1-b)
+  advertiser    String           @db.VarChar(200)
+  /// Ödeyen, reklamverenden farklıysa (DSA md. 26/1-c)
+  payer         String?          @db.VarChar(200)
+  contractRef   String?          @db.VarChar(100)
+  status        AdCampaignStatus @default(DRAFT)
+  startsAt      DateTime
+  endsAt        DateTime
+  /// Aynı yerde birden çok kampanya varsa seçim ağırlığı (1–100)
+  weight        Int              @default(1) @db.SmallInt
+  /// Toplam gösterim tavanı; dolunca kampanya seçilmez
+  impressionCap Int?
+  slots         AdSlot[]
+  /// Kategori anahtarları; boşsa her sayfa. Alt kategoriler de eşleşir.
+  categoryKeys  String[]
+  /// Diller; boşsa hepsi
+  locales       String[]
+  createdById   String           @db.Uuid
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  creatives     AdCreative[]
+
+  @@index([status, endsAt])
+}
+
+/// Kampanyanın görseli. `public/` önekli WebP; hedef adres yalnızca https.
+model AdCreative {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  campaignId String     @db.Uuid
+  campaign   AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  format     AdFormat
+  /// Dil; boşsa her dilde
+  locale     String?    @db.VarChar(5)
+  imageKey   String     @db.VarChar(300)
+  width      Int        @db.SmallInt
+  height     Int        @db.SmallInt
+  alt        String     @db.VarChar(200)
+  targetUrl  String     @db.VarChar(2000)
+  createdAt  DateTime   @default(now())
+  /// Kaldırılan görsel seçilmez; istatistikler için satır kalır
+  removedAt  DateTime?
+
+  @@index([campaignId])
+}
+
+/// Günlük sayaç (marketin yerel günü). Kişisel veri yok.
+model AdDailyStat {
+  day         DateTime @db.Date
+  creativeId  String   @db.Uuid
+  slot        AdSlot
+  campaignId  String   @db.Uuid
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+
+  @@id([day, creativeId, slot])
+  @@index([campaignId, day])
 }

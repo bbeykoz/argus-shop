@@ -127,8 +127,8 @@ describe('finans raporu istekleri', () => {
       to: '2026-12-11',
       error: null,
     });
-    expect(list.kinds).toEqual(['COMMISSION', 'SETTLEMENT']);
-    expect(service.kinds('BG')).toEqual(['COMMISSION', 'SETTLEMENT', 'DAC7']);
+    expect(list.kinds).toEqual(['COMMISSION', 'SETTLEMENT', 'ADS']);
+    expect(service.kinds('BG')).toEqual(['COMMISSION', 'SETTLEMENT', 'ADS', 'DAC7']);
     expect(reportExport.findMany.mock.calls[0]![0]).toMatchObject({ skip: REPORT_PAGE_SIZE });
   });
 });

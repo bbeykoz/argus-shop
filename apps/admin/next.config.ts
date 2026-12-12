@@ -14,6 +14,12 @@ const nextConfig: NextConfig = {
       '*.css': { loaders: ['@tailwindcss/turbopack'], as: '*.css' },
     },
   },
+  experimental: {
+    // Reklam görseli (en fazla 2 MB, ADR-0059) Server Action üzerinden gider; çok parçalı gövdenin
+    // ve form alanlarının payıyla birlikte sınır.
+    serverActions: { bodySizeLimit: '3mb' },
+    proxyClientMaxBodySize: '3mb',
+  },
   async headers() {
     return [
       {

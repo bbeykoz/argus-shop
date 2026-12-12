@@ -9,6 +9,7 @@ import {
   resolveMarketFromHost,
 } from './markets.js';
 import { MARKETS_CONFIG } from './markets.config.js';
+import { AD_FORMATS, AD_SLOT_FORMATS, AD_SLOTS } from './schema.js';
 
 describe('market yapılandırması', () => {
   it('TR → TRY, BG → EUR', () => {
@@ -51,6 +52,17 @@ describe('market yapılandırması', () => {
   it('anahtar ile code uyuşmazlığını reddeder', () => {
     const broken = { ...MARKETS_CONFIG, TR: { ...MARKETS_CONFIG.BG } };
     expect(() => loadMarketConfigs(broken)).toThrow(/uyuşmuyor/);
+  });
+
+  it('pop-up reklam yeri reklam ağına verilemez; her yerin biçimi tanımlı', () => {
+    const ads = {
+      ...MARKETS_CONFIG.TR.ads,
+      slots: { ...MARKETS_CONFIG.TR.ads.slots, SITE_POPUP: 'NETWORK' },
+    };
+    const broken = { ...MARKETS_CONFIG, TR: { ...MARKETS_CONFIG.TR, ads } };
+    expect(() => loadMarketConfigs(broken)).toThrow(/Pop-up/);
+    for (const slot of AD_SLOTS) expect(AD_FORMATS[AD_SLOT_FORMATS[slot].desktop]).toBeDefined();
+    expect(getMarketConfig('BG').ads.slots.LISTING_SIDE).toBe('NETWORK');
   });
 
   it('eksik marketi reddeder', () => {

@@ -37,13 +37,61 @@ raporunu Excel olarak indirebiliyor.
 | 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
-| 8g   | Reklam alanları                                                                                                                                | Bekliyor |
+| 8g   | Reklam alanları                                                                                                                                | Sürüyor  |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Bekliyor |
 | 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8g — kararlar ve bölümleme (ADR-0059)
+
+Proje sahibinin kararları (12.12.2026):
+
+- Kaynak: ikisi birden. Doğrudan satılan kampanyalar ve reklam ağı (Google).
+- Yerler: ana sayfa bandı, kategori sayfası üstü, ilan sayfası yan alanı. E-pin/oyun bölümünde üst banner, sol/sağ banner, pop-up, vitrin üstü ve altı kare alanlar. Genel sitede ilk açılış pop-up'ı.
+- Ödeme sözleşme ve faturayla; sistemde para yok, yalnızca gösterim/tıklama raporu.
+- Hedefleme yalnızca bağlamsal (sayfa, kategori, dil).
+- Ayrı yerler: her yer yapılandırmada ya ağa ya doğrudan satışa aittir. Doğrudan kampanya ağın yerine verilemez; ağın boş yeri doldurulmaz. Pop-up her zaman doğrudan satıştır (AdSense pop-up'a izin vermez).
+- Varsayılan atama: `LISTING_SIDE`, `DIGITAL_LEFT`, `DIGITAL_RIGHT` reklam ağına; diğerleri doğrudan satışa.
+- Kampanyaları `ADMIN` yönetir, raporu `FINANCE` alır. Pop-up mobilde küçük ve 3 saniye gecikmeli. Çerez onay bandı Faz 9'dan bu adıma alındı.
+
+| Alt adım | Kapsam                                                                                                           | Durum    |
+| -------- | ---------------------------------------------------------------------------------------------------------------- | -------- |
+| 8g-1     | Yapılandırma, veri modeli, sunum/gösterim/tıklama uçları, yönetim API'si ve paneli, finans raporu                | Tamam    |
+| 8g-2     | Web yerleri, pop-up'lar, dijital bölüm bannerları ve kareleri, DSA kutusu, çerez onayı, ağ adapter'ı (stub), E2E | Bekliyor |
+
+### 8g-1 — yapılanlar (ADR-0059)
+
+- Yapılandırma (`packages/config`): on yer (`AD_SLOTS`), IAB biçimleri ve yer başına masaüstü/mobil biçim. Market başına `ads`: yer → kaynak (`DIRECT`/`NETWORK`; pop-up ağa verilemez), dijital kök, pop-up sıklığı 24 saat, mobil gecikme 3 sn, kare sayısı 3, tekilleştirme 60 dk, önbellek 60 sn.
+- Veri modeli (`20270120090000_faz8g_ads`): `AdCampaign`, `AdCreative`, `AdDailyStat`; ağırlık, dönem, sınır ve sayaç CHECK kısıtları; `ReportKind.ADS`. Yeni ortam değişkeni `AD_TOKEN_SECRET`.
+- API (`ads` modülü):
+  - `GET /v1/ads`: yalnızca doğrudan yerler; yer, dönem, sınır, dil ve kategori (alt kategoriler dahil) süzgeci; ağırlıklı seçim, sayfada kampanya tekrarı yok; imzalı jeton (HMAC, 24 saat) ve DSA bilgisi (reklamveren, ödeyen, neden).
+  - `POST /v1/ads/impressions` ve `/clicks`: jeton doğrulanır; cihaz veya IP + tarayıcı özetiyle tekilleştirme; Redis yoksa sayılmaz; hedef adres veritabanından.
+  - Yönetim (`ADMIN`): seçenekler, kampanya listesi/ayrıntısı/oluşturma/güncelleme, durum (eksik biçimde yayına alınamaz, arşiv salt okunur), görsel yükleme (JPEG/PNG/WebP, 2 MB, boyut biçimin 1× veya 2×'i, WebP'ye çevrilip `public/ads/` altına), hedef adres yalnızca https ve sahte site listesinde değil, günlük istatistik. Denetim kaydı beş yeni eylemle.
+- Finans raporu `ADS`: kampanya özeti (reklamveren, ödeyen, sözleşme, gösterim, tıklama, tıklama oranı) ve yer bazında günlük sayfa.
+- Yönetim paneli: "Reklam alanları" (yalnızca `ADMIN`): durum sekmeleri, kampanya listesi, ağın yerleri kutusu, yeni kampanya formu; kampanya ekranında durum düğmeleri, eksik biçim uyarısı, görsel önizleme/ekleme/kaldırma, düzenleme formu ve günlük tablo. Finans raporu formunda "Reklam" türü. Server Action gövde sınırı 3 MB.
+- Ayrıca: Redis yokken `MessagingGateway` kapanışındaki sahipsiz "Connection is closed" reddi giderildi (adaptörün beklemediği komut sözlerine boş yakalayıcı).
+
+### 8g-1 — doğrulama (12.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil.
+- Birim testleri: API 1077/1077 (yeni: jeton, seçim, sunum ve sayım, yönetim servisi gerçek sharp görselleriyle, uçlar, rapor), işlenmemiş ret yok. Yönetim paneli form ayrıştırıcıları ve menü testi.
+- API entegrasyon testleri 159/159. Yeni `ads.int-spec`:
+  - Ağın yerine kampanya 422; görselsiz yayına alma 409; yanlış boyut 422.
+  - BILLBOARD ve 2× LEADERBOARD görselleriyle yayın; WebP herkese açık adres; denetim kaydı.
+  - Kategorisiz sayfada kategori hedefli kampanya yok; e-pin sayfasında yalnızca `HOME_TOP` döner (`LISTING_SIDE` ağın).
+  - Aynı cihazda tek gösterim, başka cihazda ikinci; tıklama hedefi; bozuk jeton ve başka market 404.
+  - Günlük istatistik; finans `ADS` raporu Excel'de kampanya ve sözleşme; finans görevlisine yönetim uçları 403.
+  - Durdurulan kampanya seçilmez.
+
+### 8g-1 — teknik borç
+
+- Web gösterimi, pop-up'lar, çerez onayı ve ağ adapter'ı 8g-2'de.
+- Tıklama sahtekârlığına karşı yalnızca tekilleştirme var; bot süzme ve anomali tespiti yok.
+- AEA'da Google reklamı için sertifikalı CMP (IAB TCF) gerekiyor; seçim ve sözleşme açık.
+- Kampanya ekranında ön izleme yalnızca görsel; yer içinde canlı ön izleme yok.
 
 ### 8f — kararlar ve bölümleme (ADR-0057)
 
@@ -136,7 +184,7 @@ Proje sahibinin kararları (12.12.2026):
 - İletide "mağaza çalışanı" gösterimi yok (API `actorId` tutuyor, arayüze verilmiyor).
 - Mağaza sayfaları site haritasında değil; kayıtlı aramalar "yalnızca mağazalar" süzgecini saklamıyor.
 - Mobilde mağaza ekranları ve mağaza adına çalışma yok.
-- API birim testlerinde (`app.e2e-spec`) Redis bağlantısı hazır olmadan uygulama kapanırsa socket.io adapter'ının bekleyen abonelik komutları reddediliyor ("Connection is closed", işlenmemiş ret). Yalnızca Redis kapalıyken veya makine yüklüyken görülür; testler geçer, CI'da çıkmaz. 4c'den beri var.
+- API birim testlerinde (`app.e2e-spec`) Redis bağlantısı hazır olmadan uygulama kapanırsa socket.io adapter'ının bekleyen abonelik komutları reddediliyor ("Connection is closed", işlenmemiş ret). Yalnızca Redis kapalıyken veya makine yüklüyken görülür; testler geçer, CI'da çıkmaz. 4c'den beri var. 8g-1'de giderildi.
 
 ### 8f-2 — yapılanlar (ADR-0058)
 
@@ -1640,7 +1688,7 @@ hemen çekilebilir.
 - İnceleme ve mutabakat ekranları, farkı "çözüldü" işaretleme Faz 8.
 - Cüzdan ve para çekme web sayfası 5f'de.
 - Redis yokken birim testlerde `MessagingGateway` kapanışında "Connection is closed" işlenmemiş
-  hatası görünüyor (testler geçiyor; CI'da Redis var).
+  hatası görünüyor (testler geçiyor; CI'da Redis var). 8g-1'de giderildi.
 
 ### 5d — yapılanlar (ADR-0033)
 

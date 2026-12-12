@@ -767,6 +767,81 @@ export const storesSchema = z.object({
 export type StoresConfig = z.infer<typeof storesSchema>;
 export type StorePlan = StoresConfig['plans'][number];
 
+/**
+ * Reklam alanları (Faz 8g, ADR-0059). Yer kodları ve biçimler sabittir; hangi yerin markette
+ * açık olduğu ve kime ait olduğu (doğrudan satış veya reklam ağı) yapılandırmadan gelir. Yerler
+ * ayrıdır: doğrudan kampanya ağın yerini, ağ kampanyanın yerini almaz.
+ */
+export const AD_SLOTS = [
+  'HOME_TOP',
+  'CATEGORY_TOP',
+  'LISTING_SIDE',
+  'SITE_POPUP',
+  'DIGITAL_TOP',
+  'DIGITAL_LEFT',
+  'DIGITAL_RIGHT',
+  'DIGITAL_POPUP',
+  'DIGITAL_SQUARE_ABOVE',
+  'DIGITAL_SQUARE_BELOW',
+] as const;
+export type AdSlot = (typeof AD_SLOTS)[number];
+
+/** Pop-up yerleri yalnızca doğrudan kampanyaya verilir (reklam ağları pop-up'ta reklamı yasaklar). */
+export const AD_POPUP_SLOTS: readonly AdSlot[] = ['SITE_POPUP', 'DIGITAL_POPUP'];
+
+/** Görsel biçimleri (px). Görsel tam bu boyutta ya da iki katı (yüksek çözünürlük) olmalı. */
+export const AD_FORMATS = {
+  BILLBOARD: { width: 970, height: 250 },
+  LEADERBOARD: { width: 728, height: 90 },
+  MOBILE_BANNER: { width: 320, height: 100 },
+  MEDIUM_RECTANGLE: { width: 300, height: 250 },
+  SKYSCRAPER: { width: 160, height: 600 },
+  POPUP: { width: 600, height: 500 },
+} as const;
+export type AdFormat = keyof typeof AD_FORMATS;
+export const AD_FORMAT_NAMES = Object.keys(AD_FORMATS) as AdFormat[];
+
+/** Yerin masaüstü ve (varsa) mobil biçimi. Mobil biçim yoksa masaüstü görseli küçültülür. */
+export const AD_SLOT_FORMATS: Readonly<
+  Record<AdSlot, { readonly desktop: AdFormat; readonly mobile?: AdFormat }>
+> = {
+  HOME_TOP: { desktop: 'BILLBOARD', mobile: 'MOBILE_BANNER' },
+  CATEGORY_TOP: { desktop: 'LEADERBOARD', mobile: 'MOBILE_BANNER' },
+  LISTING_SIDE: { desktop: 'MEDIUM_RECTANGLE' },
+  SITE_POPUP: { desktop: 'POPUP', mobile: 'MEDIUM_RECTANGLE' },
+  DIGITAL_TOP: { desktop: 'LEADERBOARD', mobile: 'MOBILE_BANNER' },
+  DIGITAL_LEFT: { desktop: 'SKYSCRAPER' },
+  DIGITAL_RIGHT: { desktop: 'SKYSCRAPER' },
+  DIGITAL_POPUP: { desktop: 'POPUP', mobile: 'MEDIUM_RECTANGLE' },
+  DIGITAL_SQUARE_ABOVE: { desktop: 'MEDIUM_RECTANGLE' },
+  DIGITAL_SQUARE_BELOW: { desktop: 'MEDIUM_RECTANGLE' },
+};
+
+export const AD_SOURCES = ['DIRECT', 'NETWORK'] as const;
+export type AdSource = (typeof AD_SOURCES)[number];
+
+export const adsSchema = z.object({
+  /** Markette açık yerler ve sahipleri; listede olmayan yer gösterilmez. */
+  slots: z
+    .partialRecord(z.enum(AD_SLOTS), z.enum(AD_SOURCES))
+    .refine((slots) => AD_POPUP_SLOTS.every((slot) => slots[slot] !== 'NETWORK'), {
+      message: 'Pop-up yerleri reklam ağına verilemez',
+    }),
+  /** E-pin ve oyun bölümünün kök kategori anahtarı (yan bannerlar, bölüm vitrini, pop-up). */
+  digitalRoot: z.string().min(1),
+  /** Bir cihazda pop-up en çok bu kadar saatte bir açılır. */
+  popupHours: z.number().int().min(1).max(168),
+  /** Mobilde pop-up bu kadar saniye sonra açılır. */
+  popupMobileDelaySeconds: z.number().int().min(0).max(30),
+  /** Bölüm vitrininin üstündeki ve altındaki kare reklam sayısı. */
+  squareCount: z.number().int().min(1).max(4),
+  /** Aynı cihazda aynı reklamın gösterimi bu kadar dakikada bir sayılır. */
+  impressionDedupeMinutes: z.number().int().min(1).max(1440),
+  /** Seçim için etkin kampanyaların bellekte tutulma süresi (saniye). */
+  cacheSeconds: z.number().int().min(5).max(600),
+});
+export type AdsConfig = z.infer<typeof adsSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -821,6 +896,7 @@ export const marketConfigSchema = z
     finance: financeSchema,
     promotions: promotionsSchema,
     stores: storesSchema,
+    ads: adsSchema,
   })
   .refine(
     (c) =>

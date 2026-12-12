@@ -91,6 +91,15 @@ export class MessagingGateway implements OnApplicationBootstrap, OnApplicationSh
     const pub = new Redis(this.env.REDIS_URL, { maxRetriesPerRequest: null });
     const sub = pub.duplicate();
     for (const client of [pub, sub]) {
+      // Adaptör `subscribe`/`publish` sözlerini beklemez. Bağlantı kapanınca (ör. kapanışta Redis
+      // yokken) ioredis bekleyen komutları reddeder; sahipsiz red süreci düşürmesin diye her söze
+      // boş bir yakalayıcı eklenir. Sözü bekleyen çağıran hatayı yine alır.
+      const send = client.sendCommand.bind(client);
+      client.sendCommand = ((...args: Parameters<typeof send>) => {
+        const result = send(...args);
+        if (result instanceof Promise) result.catch(() => undefined);
+        return result;
+      }) as typeof client.sendCommand;
       // Redis yokken ioredis sürekli yeniden dener: kesinti başına tek uyarı.
       let reported = false;
       client.on('error', (error) => {

@@ -80,6 +80,7 @@ describe('personel yetkileri', () => {
       'invoices',
       'promotions',
       'stores',
+      'ads',
       'rules',
       'fees',
       'auditLog',

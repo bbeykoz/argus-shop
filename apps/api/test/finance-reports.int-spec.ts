@@ -150,7 +150,7 @@ describe('finans raporları', () => {
     const list = await http().get('/v1/admin/tr/finance-reports').set(finance).expect(200);
     expect(list.body).toMatchObject({
       hasMore: false,
-      kinds: ['COMMISSION', 'SETTLEMENT'],
+      kinds: ['COMMISSION', 'SETTLEMENT', 'ADS'],
       items: [{ id: created.body.id, status: 'DONE', rowCount: 1 }],
     });
 

@@ -138,6 +138,11 @@ export const AUDIT_ACTIONS = {
   storeMemberLeft: 'store.member_left',
   taxInfoSaved: 'kyc.tax_info_saved',
   feeOverrideDeleted: 'fees.override_deleted',
+  adCampaignCreated: 'ads.campaign_created',
+  adCampaignUpdated: 'ads.campaign_updated',
+  adCampaignStatus: 'ads.campaign_status',
+  adCreativeAdded: 'ads.creative_added',
+  adCreativeRemoved: 'ads.creative_removed',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

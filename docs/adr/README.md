@@ -65,3 +65,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0056](0056-doping-ve-vitrin.md)                                     | Doping ve vitrin paketleri                                | Kabul edildi |
 | [0057](0057-kurumsal-magaza-abonelikleri.md)                         | Kurumsal mağaza abonelikleri                              | Kabul edildi |
 | [0058](0058-magaza-kredisi-ve-calisanlar.md)                         | Mağaza kredisi ve çalışanlar                              | Kabul edildi |
+| [0059](0059-reklam-alanlari.md)                                      | Reklam alanları                                           | Kabul edildi |
