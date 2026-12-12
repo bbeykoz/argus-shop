@@ -53,9 +53,12 @@ export function allowedDelivery(type: ListingType): readonly DeliveryOption[] {
 /** Fiziksel üründe en az bir teslimat seçeneği zorunlu; dijitalde dijital teslim. */
 export const deliveryRequired = (type: ListingType) => type === 'PHYSICAL' || type === 'DIGITAL';
 
-/** Güvenli Öde (Faz 5) fiziksel ürün, araç ve dijitalde. */
+/**
+ * Güvenli Öde (Faz 5) fiziksel ürün, araç ve dijitalde; emlakta yalnızca kapora olarak
+ * (Faz 8h: kapora kategorilerinde tam tutarlı güvenli ödeme yerine kapora alınır).
+ */
 export const safePaymentAllowed = (type: ListingType) =>
-  type === 'PHYSICAL' || type === 'VEHICLE' || type === 'DIGITAL';
+  type === 'PHYSICAL' || type === 'REAL_ESTATE' || type === 'VEHICLE' || type === 'DIGITAL';
 
 /** İş ilanında fiyat (maaş) isteğe bağlı; diğerlerinde zorunlu. */
 export const priceRequired = (type: ListingType) => type !== 'JOB';

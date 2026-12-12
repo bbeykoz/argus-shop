@@ -19,6 +19,7 @@ const USER_EVENTS: readonly OrderEvent[] = [
   'issueReported',
   'codCancelledByBuyer',
   'codCancelledBySeller',
+  'depositForfeited',
 ];
 
 /**
@@ -39,6 +40,15 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   // Elden teslim: satıcı kodu gösterir, alıcı okutur (ADR-0033).
   if (order.status === 'PAID' && order.fulfillment === 'PICKUP') {
     actions.push(role === 'seller' ? 'handoverCode' : 'handover');
+  }
+  // Kapora (ADR-0060): satıcı randevu saati gelene kadar randevu girer veya değiştirir.
+  if (
+    role === 'seller' &&
+    order.status === 'PAID' &&
+    order.fulfillment === 'DEPOSIT' &&
+    (!order.appointmentAt || order.appointmentAt > now)
+  ) {
+    actions.push('appointment');
   }
   // Elle teslimli dijital: satıcı not ve isteğe bağlı ekran görüntüsüyle teslim eder.
   if (
@@ -145,6 +155,16 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
         }
       : null,
     listing: { id: order.listingId, title: order.listingTitle },
+    // Kapora randevusu (Faz 8h): noter veya tapu, yer notu; iki tarafa da gösterilir.
+    appointment:
+      order.fulfillment === 'DEPOSIT'
+        ? {
+            at: iso(order.appointmentAt),
+            kind: order.appointmentKind,
+            note: order.appointmentNote,
+            changes: order.appointmentChanges,
+          }
+        : null,
     // Satıcıya: tamamlandı ama kazanç güvenlik incelemesinde (sinyaller gösterilmez; ADR-0047).
     payoutReview: role === 'seller' && order.status === 'COMPLETED' && riskPending(order),
     amounts: orderAmounts(order),

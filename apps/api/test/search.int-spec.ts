@@ -158,6 +158,7 @@ describe('ilan yaşam döngüsü', () => {
         priceMinor: 85_000_000,
         delivery: ['PICKUP'],
         safePayment: true,
+        depositMinor: 1_700_000,
         placeId: KADIKOY,
         neighborhood: 'Moda',
       })

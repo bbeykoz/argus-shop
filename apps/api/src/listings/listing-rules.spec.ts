@@ -1,6 +1,7 @@
 import { getMarketConfig } from '@argus/config';
 import {
   deliveryIssues,
+  depositIssues,
   expiry,
   normalizeLine,
   normalizeText,
@@ -46,11 +47,51 @@ describe('deliveryIssues', () => {
     expect(deliveryIssues('REAL_ESTATE', [], false)).toEqual([]);
   });
 
-  it('Güvenli Öde yalnızca fiziksel, araç ve dijitalde', () => {
+  it('Güvenli Öde fiziksel, araç, emlak (kapora) ve dijitalde', () => {
     expect(deliveryIssues('VEHICLE', [], true)).toEqual([]);
+    expect(deliveryIssues('REAL_ESTATE', [], true)).toEqual([]);
     expect(deliveryIssues('SERVICE', [], true)).toEqual([
       { field: 'safePayment', code: 'invalid_value' },
     ]);
+  });
+});
+
+describe('depositIssues', () => {
+  const deposit = getMarketConfig('TR').deposit;
+  const car = {
+    categoryKeys: ['vehicles', 'vehicles.cars'],
+    priceMinor: 100_000_000n,
+    currency: 'TRY',
+    safePayment: true,
+    depositMinor: 2_000_000n,
+  };
+
+  it('kapora kategorisinde Güvenli Öde seçiliyse kapora zorunlu ve sınırlar içinde', () => {
+    expect(depositIssues(deposit, car)).toEqual([]);
+    expect(depositIssues(deposit, { ...car, depositMinor: null })).toEqual([
+      { field: 'depositMinor', code: 'invalid_type' },
+    ]);
+    expect(depositIssues(deposit, { ...car, depositMinor: 999_999n })).toEqual([
+      { field: 'depositMinor', code: 'too_small' },
+    ]);
+    expect(depositIssues(deposit, { ...car, depositMinor: 10_000_001n })).toEqual([
+      { field: 'depositMinor', code: 'too_big' },
+    ]);
+  });
+
+  it('fiyat kapora için çok düşükse Güvenli Öde açılamaz', () => {
+    expect(
+      depositIssues(deposit, { ...car, priceMinor: 500_000n, depositMinor: 100_000n }),
+    ).toEqual([{ field: 'safePayment', code: 'invalid_value' }]);
+  });
+
+  it('kapora kategorisi dışında veya Güvenli Öde kapalıyken kapora girilemez', () => {
+    const shoes = { ...car, categoryKeys: ['fashion', 'fashion.shoes'] };
+    expect(depositIssues(deposit, shoes)).toEqual([
+      { field: 'depositMinor', code: 'invalid_value' },
+    ]);
+    expect(depositIssues(deposit, { ...shoes, depositMinor: null })).toEqual([]);
+    expect(depositIssues(deposit, { ...car, safePayment: false, depositMinor: null })).toEqual([]);
   });
 });
 

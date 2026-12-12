@@ -564,6 +564,8 @@ model Listing {
   parcelSize     ParcelSize         @default(M)
   /// Elle teslimli dijital ilanda satıcının girdiği kalan adet (Faz 6c); sipariş açılınca düşer
   stock          Int?
+  /// Kapora (araç, emlak; Faz 8h): satıcının belirlediği tutar, sınırlar market ayarında
+  depositMinor   BigInt?
   placeId        String?            @db.Uuid
   place          Place?             @relation(fields: [placeId], references: [id], onDelete: Restrict)
   /// Mahalle / квартал: serbest metin (lisanslı mahalle verisi gelene kadar)
@@ -1149,6 +1151,14 @@ enum Fulfillment {
   PICKUP
   CASH_ON_DELIVERY
   DIGITAL
+  /// Araç ve emlak kaporası: noter/tapu randevusu ve alıcı onayıyla serbest kalır (Faz 8h)
+  DEPOSIT
+}
+
+/// Kapora randevusunun türü (Faz 8h)
+enum AppointmentKind {
+  NOTARY
+  LAND_REGISTRY
 }
 
 enum OrderActor {
@@ -1248,6 +1258,15 @@ model Order {
   shipReminderAt        DateTime?
   /// Onay süresi hatırlatması gönderildi (bir kez, Faz 5g)
   approveReminderAt     DateTime?
+  /// Kapora: satıcının girdiği noter/tapu randevusu (Faz 8h)
+  appointmentAt         DateTime?
+  appointmentKind       AppointmentKind?
+  /// Randevu yeri ve notu (iki tarafa gösterilir)
+  appointmentNote       String?          @db.VarChar(200)
+  /// Randevu kaç kez değiştirildi (sınır market ayarında)
+  appointmentChanges    Int              @default(0)
+  /// Randevu hatırlatması gönderildi (bir kez)
+  appointmentReminderAt DateTime?
   paidAt                DateTime?
   shippedAt             DateTime?
   deliveredAt           DateTime?
@@ -1268,6 +1287,7 @@ model Order {
   @@index([status, shipDeadline])
   @@index([status, approveDeadline])
   @@index([status, autoRefundAt])
+  @@index([status, appointmentAt])
   @@index([buyerId, fulfillment, status])
   @@index([status, payoutReleaseAt])
   @@index([mediated, status, paidAt])
@@ -1287,6 +1307,8 @@ enum DisputeReason {
   NOT_WORKING
   /// Satılan hesap teslimden sonra geri alındı (Faz 6d bildirimi, hakeme düşer; Faz 7c)
   ACCOUNT_RECOVERED
+  /// Kapora: randevuda satış (noter/tapu devri) gerçekleşmedi (Faz 8h)
+  DEAL_NOT_COMPLETED
 }
 
 /// Uyuşmazlığın hakeme düşme sebebi (Faz 7c)

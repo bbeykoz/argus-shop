@@ -15,15 +15,15 @@ import { OrderTransitions, RISK_CLEAR } from './order-transitions.service.js';
 const BATCH = 100;
 const HOUR_MS = 3_600_000;
 
-type ReminderKind = 'ship' | 'approve';
+type ReminderKind = 'ship' | 'approve' | 'appointment';
 
 /** Hatırlatmanın süresi, alanları ve sürenin başladığı an. */
 const REMINDERS: Record<
   ReminderKind,
   {
     readonly where: Prisma.OrderWhereInput;
-    readonly deadline: 'shipDeadline' | 'approveDeadline';
-    readonly marker: 'shipReminderAt' | 'approveReminderAt';
+    readonly deadline: 'shipDeadline' | 'approveDeadline' | 'appointmentAt';
+    readonly marker: 'shipReminderAt' | 'approveReminderAt' | 'appointmentReminderAt';
     readonly start: (o: Order) => Date | null;
   }
 > = {
@@ -39,6 +39,13 @@ const REMINDERS: Record<
     deadline: 'approveDeadline',
     marker: 'approveReminderAt',
     start: (o) => o.deliveredAt,
+  },
+  // Kapora randevusu (Faz 8h): pencereden yakın girilen randevuda işaret randevuyla konur.
+  appointment: {
+    where: { status: 'PAID', fulfillment: 'DEPOSIT', appointmentReminderAt: null },
+    deadline: 'appointmentAt',
+    marker: 'appointmentReminderAt',
+    start: () => null,
   },
 };
 
@@ -61,6 +68,9 @@ export interface SweepResult {
   readonly returnReminders: number;
   readonly shipReminders: number;
   readonly approveReminders: number;
+  readonly appointmentReminders: number;
+  /** Kapora randevusunun saati geçti (Faz 8h). */
+  readonly appointmentsPassed: number;
   readonly polled: number;
   readonly idempotencyKeysDeleted: number;
   /** Süresi dolan kısıtlama ve askıya almalar kalktı (Faz 7e, ADR-0048). */
@@ -123,11 +133,18 @@ export class OrderTimersService {
       'codExpired',
       now,
     );
+    const appointmentsPassed = await this.due(
+      market,
+      { status: 'PAID', fulfillment: 'DEPOSIT', appointmentAt: { lte: now } },
+      'appointmentPassed',
+      now,
+    );
     const disputes = await this.disputes.sweep(market, now);
     const decisionsApplied = await this.decisions.sweep(market, now);
     const payoutsReleased = await this.releasePayouts(market, now);
     const shipReminders = await this.remind(market, 'ship', now);
     const approveReminders = await this.remind(market, 'approve', now);
+    const appointmentReminders = await this.remind(market, 'appointment', now);
     const polled = await this.shipping.poll(market, now);
     const ttl = this.env.IDEMPOTENCY_KEY_TTL_HOURS * 3_600_000;
     const { count: idempotencyKeysDeleted } = await this.databases
@@ -141,6 +158,7 @@ export class OrderTimersService {
       autoRefunded,
       autoApproved,
       codExpired,
+      appointmentsPassed,
       disputesAccepted: disputes.accepted,
       returnsExpired: disputes.returnsExpired,
       inspectionsExpired: disputes.inspectionsExpired,
@@ -149,6 +167,7 @@ export class OrderTimersService {
       returnReminders: disputes.returnReminders,
       shipReminders,
       approveReminders,
+      appointmentReminders,
       polled,
       idempotencyKeysDeleted,
       standingsLifted,

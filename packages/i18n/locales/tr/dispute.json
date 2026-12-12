@@ -17,6 +17,7 @@
     "COUNTERFEIT": "Sahte ürün",
     "MISSING_PARTS": "Eksik ürün veya parça",
     "NOT_WORKING": "Kod veya hesap çalışmıyor",
-    "ACCOUNT_RECOVERED": "Hesap geri alındı"
+    "ACCOUNT_RECOVERED": "Hesap geri alındı",
+    "DEAL_NOT_COMPLETED": "Randevuda satış gerçekleşmedi"
   }
 }

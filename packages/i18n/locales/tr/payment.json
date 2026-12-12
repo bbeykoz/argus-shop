@@ -20,6 +20,8 @@
     "fulfillmentUnavailable": "Bu teslim şekli ilanda yok.",
     "offerUnavailable": "Bu teklifle satın alma yapılamaz.",
     "amountTooLow": "Bu tutarla güvenli ödeme yapılamaz.",
+    "depositOnly": "Bu kategoride yalnızca kapora ödenebilir.",
+    "rescheduleLimit": "Randevuyu değiştirme hakkınız doldu.",
     "carrierUnavailable": "Bu kargo firması kullanılamıyor.",
     "codLimit": "Açık kapıda ödemeli sipariş sınırına ulaştınız.",
     "codBlocked": "Son dönemde teslim almadığınız gönderiler nedeniyle kapıda ödeme şu anda kapalı.",

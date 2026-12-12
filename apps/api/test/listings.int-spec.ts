@@ -58,6 +58,8 @@ const car = {
   priceMinor: 85_000_000,
   delivery: [],
   safePayment: true,
+  // Kapora kategorisi (Faz 8h): Güvenli Öde kapora olarak, fiyatın %1–%10'u.
+  depositMinor: 1_700_000,
   placeId: KADIKOY,
   neighborhood: 'Moda',
 };
@@ -211,6 +213,7 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
       price: { amountMinor: 85_000_000, currency: 'TRY' },
       previousPrice: null,
       safePayment: true,
+      deposit: { amountMinor: 1_700_000, currency: 'TRY' },
       location: {
         path: [{ name: 'İstanbul' }, { name: 'Kadıköy' }],
         neighborhood: 'Moda',

@@ -26,6 +26,8 @@ const fields = {
   /** Kargolu güvenli ödemede paket boyutu ve kargo ücretini ödeyen (Faz 5e). */
   parcelSize: z.enum(PARCEL_SIZES),
   shippingPayer: z.enum(['BUYER', 'SELLER']),
+  /** Kapora (araç, emlak; Faz 8h): sınırlar fiyata göre serviste denetlenir. */
+  depositMinor: z.number().int().min(1).refine(Number.isSafeInteger).nullable(),
   placeId: z.uuid().nullable(),
   neighborhood: z
     .string()

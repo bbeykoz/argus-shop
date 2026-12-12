@@ -107,6 +107,21 @@ export const MARKETS_CONFIG = {
       refusalWindowDays: 90,
       sellerDebtLimitMinor: 0,
     },
+    // Araç ve emlak kaporası (Faz 8h): proje sahibinin kararları (12.12.2026).
+    deposit: {
+      enabled: true,
+      categories: ['vehicles', 'realEstate'],
+      minBps: 100,
+      maxBps: 1_000,
+      minMinor: 100_000,
+      maxMinor: 25_000_000,
+      buyerFeeMinor: 25_000,
+      buyerKycLevel: 2,
+      appointmentDays: 14,
+      maxAppointmentDays: 30,
+      releaseHours: 72,
+      maxReschedules: 2,
+    },
     messaging: {
       minKycLevel: 1,
       newConversationsPerHour: 30,
@@ -462,6 +477,21 @@ export const MARKETS_CONFIG = {
       refusalLimit: 2,
       refusalWindowDays: 90,
       sellerDebtLimitMinor: 5_000,
+    },
+    // Araç ve emlak kaporası (Faz 8h): proje sahibinin kararları (12.12.2026).
+    deposit: {
+      enabled: true,
+      categories: ['vehicles', 'realEstate'],
+      minBps: 100,
+      maxBps: 1_000,
+      minMinor: 5_000,
+      maxMinor: 1_250_000,
+      buyerFeeMinor: 1_500,
+      buyerKycLevel: 2,
+      appointmentDays: 14,
+      maxAppointmentDays: 30,
+      releaseHours: 72,
+      maxReschedules: 2,
     },
     messaging: {
       minKycLevel: 1,

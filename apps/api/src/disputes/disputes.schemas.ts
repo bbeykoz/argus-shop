@@ -10,6 +10,7 @@ const REASONS = [
   'COUNTERFEIT',
   'MISSING_PARTS',
   'NOT_WORKING',
+  'DEAL_NOT_COMPLETED',
 ] as const;
 
 const uploadKeys = z.array(z.string().max(300)).max(20).default([]);

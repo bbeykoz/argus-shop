@@ -105,6 +105,7 @@ export class OrderTransitions {
         payments: config.payments,
         digital: config.digital,
         disputes: config.disputes,
+        deposit: config.deposit,
         timeZone: config.timeZone,
       };
       const effects = rule.effects?.(order, machine);

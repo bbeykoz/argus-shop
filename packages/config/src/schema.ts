@@ -155,6 +155,11 @@ export const NOTIFICATION_TYPES = {
   orderChatMessage: 'orders',
   shipDeadlineSoon: 'orders',
   approveDeadlineSoon: 'orders',
+  depositPaid: 'orders',
+  depositAppointment: 'orders',
+  depositAppointmentSoon: 'orders',
+  depositDue: 'orders',
+  depositForfeited: 'orders',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',
@@ -323,6 +328,48 @@ export const cashOnDeliverySchema = z.object({
 });
 
 export type CashOnDeliveryConfig = z.infer<typeof cashOnDeliverySchema>;
+
+/** Noter veya tapu randevusunun türü (Faz 8h). */
+export const APPOINTMENT_KINDS = ['NOTARY', 'LAND_REGISTRY'] as const;
+export type AppointmentKind = (typeof APPOINTMENT_KINDS)[number];
+
+/**
+ * Araç ve emlak kaporası (Faz 8h, ADR-0060). Bu kategorilerde tam tutarlı güvenli ödeme kapanır;
+ * alıcı satıcının ilanda belirlediği kaporayı öder, para noter/tapu randevusu ve alıcı onayına
+ * (veya `releaseHours` dolmasına) kadar kuruluşta bekler.
+ */
+export const depositSchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Kapora kategorileri (kategori anahtarı; alt kategoriler miras alır). */
+    categories: z.array(z.string().min(1)),
+    /** Kapora ilan fiyatının bu oranları arasında olur (baz puan). */
+    minBps: z.number().int().min(1).max(10_000),
+    maxBps: z.number().int().min(1).max(10_000),
+    /** Mutlak alt ve üst sınır (alt birim). */
+    minMinor: minorAmount,
+    maxMinor: minorAmount,
+    /** Alıcıdan alınan sabit hizmet bedeli (alt birim); satıcıdan komisyon alınmaz. */
+    buyerFeeMinor: minorAmount,
+    /** Kapora ödeyebilmek için alıcının en az KYC seviyesi (2: kimlik doğrulandı). */
+    buyerKycLevel: z.number().int().min(0).max(3),
+    /** Satıcı ödemeden sonra bu kadar gün içinde randevu girmezse kapora alıcıya iade edilir. */
+    appointmentDays: z.number().int().min(1).max(30),
+    /** Randevu ödemeden en geç bu kadar gün sonrasına konabilir. */
+    maxAppointmentDays: z.number().int().min(1).max(90),
+    /** Randevu saatinden sonra alıcı onay vermez veya sorun bildirmezse otomatik onay (saat). */
+    releaseHours: z.number().int().min(24).max(336),
+    /** Satıcının randevuyu değiştirebileceği en fazla sayı. */
+    maxReschedules: z.number().int().min(0).max(10),
+  })
+  .refine((d) => d.minBps <= d.maxBps && d.minMinor <= d.maxMinor, {
+    message: 'Kapora alt sınırı üst sınırdan büyük olamaz',
+  })
+  .refine((d) => d.appointmentDays <= d.maxAppointmentDays, {
+    message: 'Randevu girme süresi en geç randevu süresini aşamaz',
+  });
+
+export type DepositConfig = z.infer<typeof depositSchema>;
 
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
@@ -886,6 +933,7 @@ export const marketConfigSchema = z
     payments: paymentsSchema,
     shipping: shippingSchema,
     cashOnDelivery: cashOnDeliverySchema,
+    deposit: depositSchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
     digital: digitalSchema,

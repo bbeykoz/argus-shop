@@ -66,3 +66,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0057](0057-kurumsal-magaza-abonelikleri.md)                         | Kurumsal mağaza abonelikleri                              | Kabul edildi |
 | [0058](0058-magaza-kredisi-ve-calisanlar.md)                         | Mağaza kredisi ve çalışanlar                              | Kabul edildi |
 | [0059](0059-reklam-alanlari.md)                                      | Reklam alanları                                           | Kabul edildi |
+| [0060](0060-arac-ve-emlak-kaporasi.md)                               | Araç ve emlak kaporası                                    | Kabul edildi |
