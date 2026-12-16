@@ -119,6 +119,8 @@ export interface ListingView {
   readonly safePayment: boolean;
   readonly parcelSize: ParcelSize;
   readonly shippingPayer: ShippingPayer;
+  /** Kapora (araç, emlak; Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde". */
+  readonly deposit: MoneyView | null;
   readonly location: {
     readonly path: readonly PlaceView[];
     readonly neighborhood: string | null;
@@ -257,6 +259,7 @@ export interface OwnListing extends Omit<ListingView, 'photos'> {
   readonly photos: readonly OwnPhoto[];
   readonly values: Readonly<Record<string, unknown>>;
   readonly priceMinor: number | null;
+  readonly depositMinor: number | null;
   readonly placeId: string | null;
   readonly expiresAt: string | null;
   readonly renewCount: number;

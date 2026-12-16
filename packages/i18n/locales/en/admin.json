@@ -1171,7 +1171,8 @@
         "SHIPPING": "Shipping",
         "PICKUP": "Pickup",
         "CASH_ON_DELIVERY": "Cash on delivery",
-        "DIGITAL": "Digital"
+        "DIGITAL": "Digital",
+        "DEPOSIT": "Deposit"
       },
       "columns": {
         "day": "Day",

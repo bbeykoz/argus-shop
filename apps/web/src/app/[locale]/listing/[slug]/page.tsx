@@ -1,3 +1,4 @@
+import { formatMoney } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
 import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
@@ -111,8 +112,13 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   // Kullanıcı başka marketteyse favori ve şikâyet kendi marketinin veritabanında yapılamaz.
   const sameMarket = !me || me.market === market;
   // Teslim şekli olmayan ilanda (iş, hizmet) Güvenli Öde düğmesi yok.
-  const purchasable =
-    checkoutFulfillments(listing.delivery, config.cashOnDelivery.enabled).length > 0;
+  const fulfillments = checkoutFulfillments(
+    { ...listing, categoryKeys: listing.category.path.map((p) => p.key) },
+    config,
+  );
+  const purchasable = fulfillments.length > 0;
+  // Araç ve emlakta kapora (Faz 8h): düğme "Kapora öde", tutarı ilanda.
+  const deposit = fulfillments.includes('DEPOSIT') ? listing.deposit : null;
   const safePay =
     purchasable &&
     canSafePay({
@@ -203,8 +209,13 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
                 className={buttonVariants({ variant: 'trust', size: 'lg' })}
                 data-testid="safe-pay"
               >
-                {t('safePay')}
+                {deposit ? t('depositPay', { amount: formatMoney(deposit, locale) }) : t('safePay')}
               </Link>
+            ) : null}
+            {safePay && deposit ? (
+              <p className="text-xs text-muted-foreground" data-testid="deposit-note">
+                {t('depositNote')}
+              </p>
             ) : null}
             {listing.safePayment && !safePay && !isOwner ? (
               <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">

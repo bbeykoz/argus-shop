@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getMarketConfig } from '@argus/config';
 import {
   devPaymentPending,
   activeDeadline,
@@ -72,11 +73,32 @@ describe('minutesLeft', () => {
 });
 
 describe('checkoutFulfillments', () => {
+  const tr = getMarketConfig('TR');
+  const bg = getMarketConfig('BG');
+  const of = (
+    delivery: string[],
+    categoryKeys: string[] = ['fashion'],
+    deposit: unknown = null,
+  ) => ({
+    delivery,
+    categoryKeys,
+    deposit,
+  });
+
   it('ilanın teslim şekilleri; kapıda ödeme yalnızca kargolu ilanda ve markette açıksa', () => {
-    expect(checkoutFulfillments(['SHIPPING', 'PICKUP'], false)).toEqual(['SHIPPING', 'PICKUP']);
-    expect(checkoutFulfillments(['SHIPPING'], true)).toEqual(['SHIPPING', 'CASH_ON_DELIVERY']);
-    expect(checkoutFulfillments(['PICKUP'], true)).toEqual(['PICKUP']);
-    expect(checkoutFulfillments(['DIGITAL'], true)).toEqual(['DIGITAL']);
+    expect(checkoutFulfillments(of(['SHIPPING', 'PICKUP']), tr)).toEqual(['SHIPPING', 'PICKUP']);
+    expect(checkoutFulfillments(of(['SHIPPING']), bg)).toEqual(['SHIPPING', 'CASH_ON_DELIVERY']);
+    expect(checkoutFulfillments(of(['PICKUP']), bg)).toEqual(['PICKUP']);
+    expect(checkoutFulfillments(of(['DIGITAL']), bg)).toEqual(['DIGITAL']);
+  });
+
+  it('araç ve emlakta yalnızca kapora, satıcı girdiyse', () => {
+    const cars = ['vehicles', 'vehicles.cars'];
+    expect(checkoutFulfillments(of(['PICKUP'], cars), tr)).toEqual([]);
+    expect(checkoutFulfillments(of([], cars, { amountMinor: 1 }), tr)).toEqual(['DEPOSIT']);
+    expect(checkoutFulfillments(of([], ['realEstate'], { amountMinor: 1 }), bg)).toEqual([
+      'DEPOSIT',
+    ]);
   });
 });
 
@@ -138,6 +160,34 @@ describe('activeDeadline', () => {
       ),
     ).toEqual({ key: 'approve', at: 'A' });
     expect(activeDeadline(order({ status: 'COMPLETED' }))).toBeNull();
+  });
+
+  it('kapora: randevu girme süresi, randevu saati, onay süresi', () => {
+    const deadlines = { payment: null, ship: null, autoRefund: 'R', approve: null };
+    const appointment = { at: null, kind: null, note: null, changes: 0 };
+    expect(activeDeadline(order({ fulfillment: 'DEPOSIT', deadlines, appointment }))).toEqual({
+      key: 'appointmentDue',
+      at: 'R',
+    });
+    expect(
+      activeDeadline(
+        order({
+          fulfillment: 'DEPOSIT',
+          deadlines: { ...deadlines, autoRefund: null },
+          appointment: { ...appointment, at: 'T', kind: 'NOTARY' },
+        }),
+      ),
+    ).toEqual({ key: 'appointment', at: 'T' });
+    expect(
+      activeDeadline(
+        order({
+          fulfillment: 'DEPOSIT',
+          status: 'DELIVERED',
+          deadlines: { ...deadlines, approve: 'A' },
+          appointment: { ...appointment, at: 'T', kind: 'NOTARY' },
+        }),
+      ),
+    ).toEqual({ key: 'depositApprove', at: 'A' });
   });
 
   it('dijital: teslim süresi, aracılı devirde bilgiler iletildikten sonra doğrulama süresi', () => {

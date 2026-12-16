@@ -499,6 +499,14 @@
         "commission": "Commission",
         "shipping": "Shipping",
         "net": "You receive"
+      },
+      "deposit": {
+        "title": "Sell with a deposit",
+        "body": "The buyer pays the deposit you set through Argus; the money is held by a licensed payment institution. Within {days} days of payment you enter the notary or land registry appointment. When the sale goes through, the whole deposit is yours; no commission is charged, the buyer pays a {fee} service fee.",
+        "label": "Deposit amount",
+        "hint": "Must be between {min} and {max}.",
+        "range": "The deposit must be between {min} and {max}.",
+        "priceTooLow": "A deposit is not possible at this price. Check the price or turn off the deposit."
       }
     },
     "publish": {
@@ -595,7 +603,9 @@
     "mapLabel": "Approximate location of the listing",
     "approximate": "The location is approximate; the exact address is not shown.",
     "similar": "Similar listings",
-    "reportIllegal": "Report illegal content"
+    "reportIllegal": "Report illegal content",
+    "depositPay": "Pay {amount} deposit",
+    "depositNote": "You pay the rest at the notary or land registry. The deposit is held by a licensed payment institution until the appointment."
   },
   "favorites": {
     "title": "Favorites",
@@ -860,19 +870,31 @@
         "buyerNote": "Delivery details",
         "buyerNoteHint": "Character name, server, in-game username, etc. Only the seller sees this.",
         "outOfStock": "This listing is out of stock."
+      },
+      "depositTitle": "Pay deposit",
+      "verify": "Verify your identity",
+      "deposit": {
+        "title": "How does the deposit work?",
+        "appointment": "The seller enters a notary or land registry appointment within {days} days; otherwise your deposit is refunded.",
+        "release": "After the appointment you confirm if the sale went through. If you do not report a problem within {hours} hours, the deposit goes to the seller.",
+        "withdraw": "If you withdraw, the deposit goes to the seller.",
+        "refund": "If the seller withdraws or the sale does not go through, your deposit is refunded together with the service fee.",
+        "escrowNote": "Your deposit is held by a licensed payment institution. It does not go to the seller until you confirm the sale or the period ends."
       }
     },
     "fulfillment": {
       "SHIPPING": "Shipping",
       "PICKUP": "In-person handover",
       "CASH_ON_DELIVERY": "Cash on delivery (with inspection)",
-      "DIGITAL": "Digital delivery"
+      "DIGITAL": "Digital delivery",
+      "DEPOSIT": "Deposit"
     },
     "fulfillmentHint": {
       "SHIPPING": "The seller ships with a contracted courier; you approve after delivery.",
       "PICKUP": "You meet the seller; the money is released when you scan the code.",
       "CASH_ON_DELIVERY": "You open and check it at the courier office and pay only if you like it.",
-      "DIGITAL": "Delivered through the platform; you check and approve after delivery."
+      "DIGITAL": "Delivered through the platform; you check and approve after delivery.",
+      "DEPOSIT": "You pay a deposit; you pay the rest at the notary or land registry."
     },
     "amounts": {
       "item": "Item",
@@ -882,7 +904,8 @@
       "total": "Total",
       "commission": "Commission",
       "net": "You receive",
-      "quantity": "Quantity"
+      "quantity": "Quantity",
+      "deposit": "Deposit"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -898,14 +921,18 @@
       "pay": "Continue to payment",
       "approve": "I received it, approve",
       "cancel": "Cancel order",
-      "report": "Report a problem"
+      "report": "Report a problem",
+      "approveDeposit": "The sale went through, confirm",
+      "forfeit": "Withdraw from the sale"
     },
     "confirm": {
       "approve": "Approving releases the payment to the seller. This cannot be undone.",
       "cancel": "The order will be cancelled. Any payment is refunded in full.",
       "report": "The approval timer stops and our support team reviews the case. Keep your evidence.",
       "yes": "Yes, continue",
-      "no": "Go back"
+      "no": "Go back",
+      "approveDeposit": "Once you confirm, the deposit is transferred to the seller. This cannot be undone.",
+      "forfeit": "If you withdraw, the deposit goes to the seller and is not refunded to you. This cannot be undone."
     },
     "ship": {
       "title": "Ship the item",
@@ -974,7 +1001,13 @@
       "CANCELLED": "Cancelled",
       "REFUND_REQUESTED": "Refund",
       "DISPUTED": "Review",
-      "REFUNDED": "Refunded"
+      "REFUNDED": "Refunded",
+      "deposit": {
+        "PENDING_PAYMENT": "Deposit",
+        "PAID": "Appointment",
+        "DELIVERED": "Confirmation",
+        "COMPLETED": "Done"
+      }
     },
     "deadline": {
       "payment": {
@@ -1000,6 +1033,18 @@
       "verify": {
         "buyer": "A support agent is verifying the account; if not verified by {date}, your payment is refunded.",
         "seller": "Support must verify the account by {date}; otherwise the payment is refunded to the buyer."
+      },
+      "appointmentDue": {
+        "buyer": "The seller must enter an appointment by {date}; otherwise your deposit is refunded.",
+        "seller": "Enter the notary or land registry appointment by {date}; after that the deposit is refunded to the buyer."
+      },
+      "appointment": {
+        "buyer": "Appointment: {date}.",
+        "seller": "Appointment: {date}."
+      },
+      "depositApprove": {
+        "buyer": "If the sale went through, confirm it; if not, report a problem. The deposit goes to the seller on {date}.",
+        "seller": "Waiting for the buyer to confirm; the deposit goes to you on {date}."
       }
     },
     "detail": {
@@ -1050,7 +1095,11 @@
       "payoutReleased": "Earnings released to seller",
       "accountSubmitted": "Account details sent for verification",
       "mediationVerified": "Support verified the account",
-      "mediationRejected": "Support rejected the account, refunded"
+      "mediationRejected": "Support rejected the account, refunded",
+      "appointmentSet": "Appointment entered",
+      "appointmentChanged": "Appointment changed",
+      "appointmentPassed": "Appointment time passed",
+      "depositForfeited": "Buyer withdrew, deposit went to the seller"
     },
     "dev": {
       "title": "Test payment",
@@ -1080,6 +1129,34 @@
         "pending": "For account sales your earnings move to your wallet after the holding period, on {date}.",
         "released": "Your earnings were moved to your wallet on {date}.",
         "held": "The buyer reported that the account was taken back; your earnings are held until support reviews it."
+      }
+    },
+    "appointment": {
+      "title": "Notary / land registry appointment",
+      "kind": "Type",
+      "at": "Date and time",
+      "note": "Place and note",
+      "setTitle": "Enter the appointment",
+      "changeTitle": "Change the appointment",
+      "setHint": "Enter the notary or land registry appointment you agreed with the buyer. The buyer is notified.",
+      "changeHint": "{count, plural, one {You have # change left.} other {You have # changes left.}}",
+      "atHint": "The time is in the listing country's time zone.",
+      "noteHint": "Name of the notary or land registry office, address.",
+      "save": "Save appointment",
+      "noChangesLeft": "You can no longer change the appointment.",
+      "atRequired": "Enter a valid date and time.",
+      "kindRequired": "Choose the appointment type.",
+      "kinds": {
+        "NOTARY": "Notary",
+        "LAND_REGISTRY": "Land registry"
+      },
+      "pending": {
+        "buyer": "The seller has not entered an appointment yet.",
+        "seller": "You have not entered an appointment yet."
+      },
+      "rules": {
+        "buyer": "You pay the rest at the appointment. If the sale does not go through, report a problem; if you withdraw, the deposit goes to the seller.",
+        "seller": "When the sale goes through and the buyer confirms, the deposit goes to your wallet. If you withdraw, the deposit is refunded to the buyer."
       }
     }
   },

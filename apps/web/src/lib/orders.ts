@@ -1,4 +1,10 @@
-import type { Carrier, ParcelSize } from '@argus/config';
+import {
+  isDepositCategory,
+  type AppointmentKind,
+  type Carrier,
+  type MarketConfig,
+  type ParcelSize,
+} from '@argus/config';
 import type { Currency } from '@argus/types';
 import type { DisputeLink } from './disputes';
 
@@ -16,7 +22,7 @@ export type OrderStatus =
   | 'DISPUTED'
   | 'REFUNDED';
 
-export type Fulfillment = 'SHIPPING' | 'PICKUP' | 'CASH_ON_DELIVERY' | 'DIGITAL';
+export type Fulfillment = 'SHIPPING' | 'PICKUP' | 'CASH_ON_DELIVERY' | 'DIGITAL' | 'DEPOSIT';
 export type OrderRole = 'buyer' | 'seller';
 export type ShipmentStatus = 'CREATED' | 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED';
 
@@ -38,7 +44,9 @@ export type OrderAction =
   | 'checklist'
   | 'recovery'
   | 'codes'
-  | 'chat';
+  | 'chat'
+  | 'appointment'
+  | 'depositForfeited';
 
 /** Dijital teslim türü (ADR-0037/0039/0040). */
 export type DigitalDelivery = 'INSTANT' | 'MANUAL' | 'ACCOUNT';
@@ -75,6 +83,14 @@ export interface OrderAmounts {
   readonly sellerNet: Money;
 }
 
+/** Kapora randevusu (Faz 8h, ADR-0060). */
+export interface AppointmentView {
+  readonly at: string | null;
+  readonly kind: AppointmentKind | null;
+  readonly note: string | null;
+  readonly changes: number;
+}
+
 export interface OrderSummary {
   readonly id: string;
   readonly role: OrderRole;
@@ -83,6 +99,8 @@ export interface OrderSummary {
   readonly quantity: number;
   readonly digital: DigitalSummary | null;
   readonly listing: { readonly id: string; readonly title: string };
+  /** Yalnızca kaporada. */
+  readonly appointment: AppointmentView | null;
   readonly amounts: OrderAmounts;
   readonly deadlines: {
     readonly payment: string | null;
@@ -209,8 +227,15 @@ export function statusTone(status: OrderStatus): 'neutral' | 'trust' | 'accent' 
 export function orderSteps(fulfillment: Fulfillment): readonly OrderStatus[] {
   if (fulfillment === 'PICKUP') return ['PENDING_PAYMENT', 'PAID', 'COMPLETED'];
   if (fulfillment === 'CASH_ON_DELIVERY') return ['AWAITING_SHIPMENT', 'SHIPPED', 'COMPLETED'];
-  if (fulfillment === 'DIGITAL') return ['PENDING_PAYMENT', 'PAID', 'DELIVERED', 'COMPLETED'];
+  if (fulfillment === 'DIGITAL' || fulfillment === 'DEPOSIT') {
+    return ['PENDING_PAYMENT', 'PAID', 'DELIVERED', 'COMPLETED'];
+  }
   return ['PENDING_PAYMENT', 'PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'];
+}
+
+/** Adım etiketinin çeviri anahtarı (`web.orders.step.*`); kaporada randevu adımları. */
+export function stepKey(fulfillment: Fulfillment, step: OrderStatus): string {
+  return fulfillment === 'DEPOSIT' ? `deposit.${step}` : step;
 }
 
 /** Adım dizisinde bulunulan yer; adımlarda olmayan durumda -1. */
@@ -254,11 +279,21 @@ export function minutesLeft(deadline: string | null, now: Date): number | null {
 /**
  * Ödeme sayfasındaki teslim seçenekleri: ilanın teslim şekilleri; kapıda ödeme markette açıksa
  * kargolu ilanlarda (CLAUDE.md 6.3). Dijital ilan yalnızca platform üzerinden teslim edilir.
+ * Kapora kategorisinde (araç, emlak; ADR-0060) yalnızca kapora, o da satıcı girdiyse.
  */
 export function checkoutFulfillments(
-  delivery: readonly string[],
-  cashOnDelivery: boolean,
+  listing: {
+    readonly delivery: readonly string[];
+    readonly deposit: unknown;
+    readonly categoryKeys: readonly string[];
+  },
+  config: Pick<MarketConfig, 'cashOnDelivery' | 'deposit'>,
 ): Fulfillment[] {
+  if (isDepositCategory(config.deposit, listing.categoryKeys)) {
+    return listing.deposit ? ['DEPOSIT'] : [];
+  }
+  const { delivery } = listing;
+  const cashOnDelivery = config.cashOnDelivery.enabled;
   if (delivery.includes('DIGITAL')) return ['DIGITAL'];
   const result: Fulfillment[] = [];
   if (delivery.includes('SHIPPING')) result.push('SHIPPING');
@@ -276,6 +311,7 @@ const ATTENTION: readonly OrderAction[] = [
   'deliver',
   'deliverAccount',
   'checklist',
+  'appointment',
 ];
 
 /**
@@ -286,6 +322,11 @@ export function activeDeadline(order: OrderSummary): { key: string; at: string }
   const { status, fulfillment, deadlines, digital } = order;
   if (status === 'PENDING_PAYMENT' && deadlines.payment) {
     return { key: 'payment', at: deadlines.payment };
+  }
+  // Kapora: randevu girilene kadar otomatik iade süresi (satıcı), sonra randevu saati.
+  if (status === 'PAID' && fulfillment === 'DEPOSIT') {
+    if (order.appointment?.at) return { key: 'appointment', at: order.appointment.at };
+    return deadlines.autoRefund ? { key: 'appointmentDue', at: deadlines.autoRefund } : null;
   }
   if (status === 'PAID' && fulfillment === 'PICKUP' && deadlines.autoRefund) {
     return { key: 'pickup', at: deadlines.autoRefund };
@@ -301,7 +342,9 @@ export function activeDeadline(order: OrderSummary): { key: string; at: string }
   if ((status === 'PAID' || status === 'AWAITING_SHIPMENT') && deadlines.ship) {
     return { key: 'ship', at: deadlines.ship };
   }
-  if (status === 'DELIVERED' && deadlines.approve) return { key: 'approve', at: deadlines.approve };
+  if (status === 'DELIVERED' && deadlines.approve) {
+    return { key: fulfillment === 'DEPOSIT' ? 'depositApprove' : 'approve', at: deadlines.approve };
+  }
   return null;
 }
 

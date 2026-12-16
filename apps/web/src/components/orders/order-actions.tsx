@@ -8,7 +8,7 @@ import type { OrderAction } from '../../lib/orders';
 import { orderActAction, payOrderAction } from '../../server/actions/orders';
 import { FormAlert, SubmitButton } from '../form-parts';
 
-type Kind = 'pay' | 'approve' | 'cancel';
+type Kind = 'pay' | 'approve' | 'cancel' | 'forfeit';
 
 const KIND: Partial<Record<OrderAction, Kind>> = {
   pay: 'pay',
@@ -17,31 +17,43 @@ const KIND: Partial<Record<OrderAction, Kind>> = {
   cancelledBySeller: 'cancel',
   codCancelledByBuyer: 'cancel',
   codCancelledBySeller: 'cancel',
+  depositForfeited: 'forfeit',
 };
 
 /**
- * Durum işlemleri: öde, onayla, iptal. Geri alınamayanlar onay ister. Sorun bildirimi
- * (uyuşmazlık, kanıtlı form) ayrı ekranda (Faz 7g).
+ * Durum işlemleri: öde, onayla, iptal; kaporada alıcının vazgeçmesi (Faz 8h). Geri
+ * alınamayanlar onay ister. Sorun bildirimi (uyuşmazlık, kanıtlı form) ayrı ekranda (Faz 7g).
  */
 export function OrderActions({
   orderId,
   actions,
+  deposit = false,
 }: {
   readonly orderId: string;
   readonly actions: readonly OrderAction[];
+  /** Kapora siparişi: onay ve iptal metinleri randevuya göre. */
+  readonly deposit?: boolean;
 }) {
   const kinds = [...new Set(actions.map((a) => KIND[a]).filter((k): k is Kind => !!k))];
   if (kinds.length === 0) return null;
   return (
     <div className="flex flex-col gap-2" data-testid="order-actions">
       {kinds.map((kind) => (
-        <ActionButton key={kind} orderId={orderId} kind={kind} />
+        <ActionButton key={kind} orderId={orderId} kind={kind} deposit={deposit} />
       ))}
     </div>
   );
 }
 
-function ActionButton({ orderId, kind }: { readonly orderId: string; readonly kind: Kind }) {
+function ActionButton({
+  orderId,
+  kind,
+  deposit,
+}: {
+  readonly orderId: string;
+  readonly kind: Kind;
+  readonly deposit: boolean;
+}) {
   const t = useTranslations('web.orders');
   const [confirming, setConfirming] = useState(false);
   const [state, action] = useActionState(
@@ -58,13 +70,17 @@ function ActionButton({ orderId, kind }: { readonly orderId: string; readonly ki
         onClick={() => setConfirming(true)}
         data-testid={`order-${kind}`}
       >
-        {t(`actions.${kind}`)}
+        {t(`actions.${deposit && kind === 'approve' ? 'approveDeposit' : kind}`)}
       </Button>
     );
   }
   return (
     <form action={action} className="flex flex-col gap-2">
-      {kind !== 'pay' ? <Alert tone="warning">{t(`confirm.${kind}`)}</Alert> : null}
+      {kind !== 'pay' ? (
+        <Alert tone="warning">
+          {t(`confirm.${deposit && kind === 'approve' ? 'approveDeposit' : kind}`)}
+        </Alert>
+      ) : null}
       <FormAlert state={state} />
       <div className="flex gap-2">
         <SubmitButton variant={variant} data-testid={`order-${kind}-confirm`}>

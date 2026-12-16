@@ -1171,7 +1171,8 @@
         "SHIPPING": "Kargo",
         "PICKUP": "Elden teslim",
         "CASH_ON_DELIVERY": "Kapıda ödeme",
-        "DIGITAL": "Dijital"
+        "DIGITAL": "Dijital",
+        "DEPOSIT": "Kapora"
       },
       "columns": {
         "day": "Gün",

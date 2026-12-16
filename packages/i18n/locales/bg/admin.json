@@ -1171,7 +1171,8 @@
         "SHIPPING": "Куриер",
         "PICKUP": "Лично предаване",
         "CASH_ON_DELIVERY": "Наложен платеж",
-        "DIGITAL": "Дигитален"
+        "DIGITAL": "Дигитален",
+        "DEPOSIT": "Капаро"
       },
       "columns": {
         "day": "Ден",

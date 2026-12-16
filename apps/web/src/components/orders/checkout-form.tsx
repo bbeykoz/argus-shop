@@ -25,6 +25,8 @@ export interface CheckoutFormProps {
   readonly regions: readonly PlaceView[];
   /** Kapıda ödemede kullanılabilen firmalar (BG Econt/Speedy). */
   readonly codCarriers: readonly Carrier[];
+  /** Kapora kuralları (araç, emlak; Faz 8h): randevu ve onay süreleri. */
+  readonly deposit?: { readonly appointmentDays: number; readonly releaseHours: number };
 }
 
 /**
@@ -50,7 +52,9 @@ export function CheckoutForm(props: CheckoutFormProps) {
   );
   const cod = fulfillment === 'CASH_ON_DELIVERY';
   const digital = fulfillment === 'DIGITAL' ? quote.digital : null;
-  const needsAddress = fulfillment !== 'PICKUP' && fulfillment !== 'DIGITAL';
+  const deposit = fulfillment === 'DEPOSIT' ? props.deposit : undefined;
+  const needsAddress =
+    fulfillment !== 'PICKUP' && fulfillment !== 'DIGITAL' && fulfillment !== 'DEPOSIT';
   const outOfStock = digital !== null && digital.maxQuantity < 1;
   const pointCarriers = cod
     ? quote.pointDelivery.carriers.filter((c) => props.codCarriers.includes(c))
@@ -268,6 +272,16 @@ export function CheckoutForm(props: CheckoutFormProps) {
             </>
           )}
         </Card>
+      ) : deposit ? (
+        <Card className="flex flex-col gap-2 border-trust/40" data-testid="checkout-deposit">
+          <h2 className="font-semibold text-trust">{t('checkout.deposit.title')}</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            <li>{t('checkout.deposit.appointment', { days: deposit.appointmentDays })}</li>
+            <li>{t('checkout.deposit.release', { hours: deposit.releaseHours })}</li>
+            <li>{t('checkout.deposit.withdraw')}</li>
+            <li>{t('checkout.deposit.refund')}</li>
+          </ul>
+        </Card>
       ) : (
         <Alert tone="info">{t('checkout.pickupHint')}</Alert>
       )}
@@ -281,7 +295,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
               <dd className="text-right">{quantity}</dd>
             </>
           ) : null}
-          <dt>{t('amounts.item')}</dt>
+          <dt>{deposit ? t('amounts.deposit') : t('amounts.item')}</dt>
           <dd className="text-right">{money(amounts.item)}</dd>
           {needsAddress ? (
             <>
@@ -308,7 +322,11 @@ export function CheckoutForm(props: CheckoutFormProps) {
           </dd>
         </dl>
         <p className="text-xs text-muted-foreground">
-          {cod ? t('checkout.codNote') : t('checkout.escrowNote')}
+          {cod
+            ? t('checkout.codNote')
+            : deposit
+              ? t('checkout.deposit.escrowNote')
+              : t('checkout.escrowNote')}
         </p>
       </Card>
 

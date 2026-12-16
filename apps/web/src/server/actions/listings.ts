@@ -29,6 +29,7 @@ export interface ListingFields {
   readonly safePayment?: boolean;
   readonly parcelSize?: 'S' | 'M' | 'L';
   readonly shippingPayer?: 'BUYER' | 'SELLER';
+  readonly depositMinor?: number | null;
   readonly placeId?: string | null;
   readonly neighborhood?: string | null;
   readonly categoryId?: string;

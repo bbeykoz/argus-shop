@@ -89,6 +89,23 @@ Kaporada sebepler `DEAL_NOT_COMPLETED` (randevuda satış olmadı) ve `NOT_AS_DE
 - Yeni bildirimler: `depositPaid` (satıcı; SMS dahil; kaporada `orderPaid` gitmez), `depositAppointment` (alıcı), `depositAppointmentSoon` (iki taraf), `depositDue` (alıcı, randevu geçti), `depositForfeited` (satıcı). Onay süresi hatırlatması (`approveDeadlineSoon`) kaporada da gider.
 - Bildirimlerde randevu tarihi yoktur (şablonlar tarih değeri taşımıyor); ayrıntı sipariş sayfasındadır.
 
+### Web (8h-2)
+
+- **Sihirbaz:** teslimat adımında kapora kategorisinde Güvenli Öde kutusu "Kapora ile satış" olur. İşaretlenince tutar alanı açılır. Aralık ipucu fiyattan hesaplanır (`depositBounds`). Aralık dışı veya çok düşük fiyat istemcide uyarılır; sunucu yeniden denetler.
+- **İlan sayfası:** düğme "<tutar> kapora öde" olur ve altında kalan tutarın noterde/tapuda ödeneceği notu yer alır. Teslim seçenekleri `checkoutFulfillments` ile kategoriye göre belirlenir: kapora kategorisinde yalnızca `DEPOSIT`, o da kapora girilmişse.
+- **Ödeme sayfası:** başlık "Kapora öde". Adres yok. Kurallar kutusunda randevu süresi, onay süresi, vazgeçme ve iade anlatılır. Dökümde kapora ve hizmet bedeli var. KYC 2 eksikse hata mesajında Doğrulama sayfasına bağlantı verilir.
+- **Sipariş sayfası:**
+  - Randevu kartı iki tarafa gösterilir: tür, tarih-saat (market saat dilimi), yer notu ve kurallar.
+  - Satıcıya randevu formu gösterilir: `datetime-local` market saat diliminde, en erken şimdi, en geç `paidAt + maxAppointmentDays`. Kalan değişiklik hakkı yazılır.
+  - Alıcıya "Satış gerçekleşti, onayla", sorun bildir ve onaylı "Satıştan vazgeç" gösterilir.
+  - İlerleme adımları Kapora → Randevu → Onay → Tamam şeklindedir. Süre satırı randevu girme süresi, randevu saati veya onay süresidir.
+- **Uyuşmazlık formu:** kaporada "satış olmadı" (kanıtsız) ve "ilandan farklı" seçilebilir.
+- **Finans raporu:** teslim şekli sütununda "Kapora".
+
+Duvar saati dönüşümü (`zonedDateTime`, `toLocalInput`) `Intl` ile yapılır, ek kütüphane gerekmez. Yaz saati geçişinde iki adımda düzeltilir.
+
+KYC 2 projenin seviye modelindeki anlamıyla kullanılır: kimlik ve doğrulanmış IBAN (ADR-0007). Kapora alıcısı için IBAN istemek fazladan bir adımdır, ama ayrı bir "yalnızca kimlik" seviyesi açmak yerine mevcut model korundu.
+
 ## Sonuçlar
 
 - Araç ve emlakta platform içi ödeme kaporayla sınırlı kalır; yüksek tutar platformdan geçmez, komisyon tartışması olmaz. Gelir alıcının sabit hizmet bedelidir.
