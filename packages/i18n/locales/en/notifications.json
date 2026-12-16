@@ -152,6 +152,18 @@
       "title": "The buyer withdrew",
       "body": "The buyer of \"{listingTitle}\" withdrew from the sale. The {amount} deposit is now in your wallet and your listing is live again."
     },
+    "reviewRequest": {
+      "title": "Rate the seller",
+      "body": "Your order \"{listingTitle}\" is complete. You can give the seller 1–5 stars and describe your experience."
+    },
+    "reviewReceived": {
+      "title": "New rating",
+      "body": "The buyer of \"{listingTitle}\" gave you {rating} stars. You can reply to the review from the order page."
+    },
+    "reviewReply": {
+      "title": "The seller replied to your review",
+      "body": "The seller of \"{listingTitle}\" replied to your rating."
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."

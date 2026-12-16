@@ -39,11 +39,57 @@ raporunu Excel olarak indirebiliyor.
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
 | 8g   | Reklam alanları                                                                                                                                | Tamam    |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
-| 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
+| 8i   | Puan ve yorumlar                                                                                                                               | Sürüyor  |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8i — kararlar ve bölümleme (ADR-0061)
+
+Proje sahibinin kararları (17.12.2026):
+
+- Yalnızca alıcı satıcıyı puanlar; yorum hemen görünür, satıcı bir kez yanıtlar.
+- Hak: tamamlanan sipariş ve ödemeden sonra iadeyle kapanan sipariş (satıcı kaynaklı iade; alıcının kendi vazgeçmesi ve kaporadan vazgeçme hariç).
+- Biçim: tek 1–5 yıldız ve isteğe bağlı yorum.
+
+| Alt adım | Kapsam                                                                                                                                       | Durum    |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 8i-1     | Yapılandırma, veri modeli, yorum hakkı, yazma/düzenleme/yanıt/şikâyet, tarama, moderasyon API'si, istatistik, güven puanı, bildirimler, KVKK | Tamam    |
+| 8i-2     | Web: sipariş sayfasında yorum kartı, profil ve mağaza sayfasında puan ve yorumlar; yönetim paneli yorum kuyruğu; E2E                         | Bekliyor |
+
+### 8i-1 — yapılanlar (ADR-0061)
+
+- Yapılandırma: market başına `reviews` (30 gün süre, 48 saat düzenleme, en az 3 yorumla ortalama, metin sınırları, önbellek) ve güven puanında `ratingPenaltyMax` (20).
+- Veri modeli: `Review` (sipariş başına bir; 1–5 CHECK; `PUBLISHED`/`PENDING`/`HIDDEN`; tek yanıt) ve `ReviewReport` (başka marketten şikâyet). Göç `20270203090000_faz8i_reviews`.
+- Yorum hakkı (`reviewDeadline`): tamamlanan (kaporadan vazgeçme hariç) ve satıcı kaynaklı iadeyle kapanan siparişler; kapanıştan 30 gün.
+- Uç noktalar:
+  - `GET/POST/PATCH /v1/orders/:id/review` (kart, yazma, düzenleme; askıda ve kısıtlı hesap yazamaz).
+  - `POST /v1/reviews/:id/reply`, `POST /v1/reviews/:id/report`.
+  - `GET /v1/users/:id/reviews` (liste, yıldız süzgeci, dağılım; yazar adı maskeli).
+  - `GET/POST /v1/admin/:market/reviews` (MODERATOR kuyruğu; yayınla, gizle, yanıtı kaldır; denetim kaydı).
+- Tarama: iletişim bilgisi ve BLOCK kuralı reddedilir; REVIEW kuralı yorumu onaya bırakır; satıcı yanıtında şüpheli ifade de reddedilir.
+- Profil: `stats.rating` ve `stats.reviewCount` dolu; düşük ortalama (4 altı) güven puanını düşürür.
+- Bildirimler (üç dil): `reviewRequest` (alıcının onayı dışında tamamlanan sipariş), `reviewReceived`, `reviewReply`.
+- KVKK: dışa aktarımda yorumlar ve şikâyetler; anonimleştirmede yorum metni ve yanıtlar silinir, yıldız kalır, şikâyetler her markette silinir.
+- Yeni çeviri ad alanı `review` (hatalar, şikâyet nedenleri).
+
+### 8i-1 — doğrulama (17.12.2026)
+
+- Birim testleri: yorum hakkı, düzenleme süresi, istatistik, ceza, ad maskeleme, güven puanı cezası, değerlendirme çağrısı, KVKK dışa aktarma ve silme.
+- `reviews.int-spec` (gerçek veritabanı):
+  - Yazma, tarama retleri, düzenleme, satıcı yanıtı ve sonrası kilit, liste ve dağılım, profil ortalaması.
+  - Hak: satıcı kaynaklı iade evet; elden teslimde alıcı iptali, kaporadan vazgeçme ve süresi dolan hayır.
+  - Şüpheli metin onaya düşer; şikâyet kuralları; moderatör kuyruğu, yayınla ve gizle; ortalamadan çıkma; denetim kaydı.
+- Tüm entegrasyon testleri: 31 dosya, 166 test geçti.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz. API birim testleri 1123 (dal kapsamı %81,8).
+- `docker compose up --build` sağlıklı; göç `20270203090000_faz8i_reviews` uygulandı.
+
+### 8i-1 — teknik borç
+
+- Mağaza çalışanı satıcı adına yanıt veremez (uç temsile kapalı).
+- Gizlenen yorumun yazarına gerekçe bildirimi yok (8m'de DSA ile).
+- Arama sonuçlarında satıcı puanına göre sıralama veya süzgeç yok.
 
 ### 8h — kararlar ve bölümleme (ADR-0060)
 

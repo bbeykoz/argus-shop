@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "disabled": "Bu pazarda puan ve yorum kapalı.",
+    "notEligible": "Bu sipariş için yorum yazılamaz. Yorum, tamamlanan veya satıcı nedeniyle iade edilen siparişlerde alıcı tarafından yazılır.",
+    "windowClosed": "Bu sipariş için yorum süresi doldu.",
+    "alreadyReviewed": "Bu siparişi zaten değerlendirdiniz.",
+    "notEditable": "Yorum artık düzenlenemez. Düzenleme süresi doldu veya satıcı yanıt verdi.",
+    "alreadyReplied": "Bu yoruma zaten yanıt verdiniz.",
+    "notReplyable": "Bu yoruma yanıt verilemez.",
+    "contactInfo": "{kind, select, phone {Telefon numarası} iban {IBAN} email {E-posta adresi} link {Bağlantı} social {Sosyal medya hesabı} other {İletişim bilgisi}} yorumda paylaşılamaz.",
+    "prohibited": "Metin platform kurallarına aykırı bir ifade içeriyor. Metni düzeltin.",
+    "alreadyReported": "Bu yorumu zaten şikâyet ettiniz.",
+    "ownReview": "Kendi yorumunuzu şikâyet edemezsiniz.",
+    "reportNoteRequired": "\"Diğer\" nedeninde kısa bir açıklama yazın.",
+    "noReply": "Bu yorumun kaldırılacak yanıtı yok.",
+    "nothingToReview": "Bu yorumda bekleyen inceleme yok."
+  },
+  "reportReasons": {
+    "OFFENSIVE": "Hakaret veya küfür",
+    "FALSE_CLAIM": "Gerçeğe aykırı",
+    "PERSONAL_DATA": "Kişisel bilgi içeriyor",
+    "OFF_PLATFORM": "Platform dışı iletişim veya ödeme",
+    "OTHER": "Diğer"
+  }
+}

@@ -40,6 +40,7 @@ export const MARKETS_CONFIG = {
       twoFactor: 10,
       accountAgePerMonth: 2,
       accountAgeMax: 20,
+      ratingPenaltyMax: 20,
     },
     listing: {
       durationDays: 30,
@@ -108,6 +109,15 @@ export const MARKETS_CONFIG = {
       sellerDebtLimitMinor: 0,
     },
     // Araç ve emlak kaporası (Faz 8h): proje sahibinin kararları (12.12.2026).
+    reviews: {
+      enabled: true,
+      windowDays: 30,
+      editHours: 48,
+      minCount: 3,
+      commentMax: 1000,
+      replyMax: 500,
+      cacheMinutes: 15,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -410,6 +420,7 @@ export const MARKETS_CONFIG = {
       twoFactor: 10,
       accountAgePerMonth: 2,
       accountAgeMax: 20,
+      ratingPenaltyMax: 20,
     },
     listing: {
       durationDays: 30,
@@ -479,6 +490,15 @@ export const MARKETS_CONFIG = {
       sellerDebtLimitMinor: 5_000,
     },
     // Araç ve emlak kaporası (Faz 8h): proje sahibinin kararları (12.12.2026).
+    reviews: {
+      enabled: true,
+      windowDays: 30,
+      editHours: 48,
+      minCount: 3,
+      commentMax: 1000,
+      replyMax: 500,
+      cacheMinutes: 15,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],

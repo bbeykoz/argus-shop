@@ -1279,6 +1279,7 @@ model Order {
   shipments Shipment[]
   messages  OrderMessage[]
   dispute   Dispute?
+  review    Review?
 
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
@@ -2595,4 +2596,82 @@ model AdDailyStat {
 
   @@id([day, creativeId, slot])
   @@index([campaignId, day])
+}
+
+// --- Puan ve yorumlar (Faz 8i, ADR-0061) ------------------------------------------------------
+
+enum ReviewStatus {
+  /// Herkese görünür, ortalamaya katılır
+  PUBLISHED
+  /// Tarayıcı şüpheli buldu: moderatör onaylayana kadar yalnızca yazara görünür
+  PENDING
+  /// Moderatör gizledi: ortalamaya katılmaz
+  HIDDEN
+}
+
+/// Alıcının satıcıyı puanlaması: sipariş başına bir yorum, siparişin marketinde
+model Review {
+  id                String       @id @default(uuid(7)) @db.Uuid
+  orderId           String       @unique @db.Uuid
+  order             Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sellerId          String       @db.Uuid
+  buyerId           String       @db.Uuid
+  /// 1–5 yıldız (CHECK kısıtı)
+  rating            Int          @db.SmallInt
+  comment           String?      @db.VarChar(1000)
+  /// Yorumun yazıldığı dil (makine çevirisi yok)
+  locale            Locale
+  status            ReviewStatus @default(PUBLISHED)
+  /// Tarayıcının işaretlediği kural nedenleri (moderatör için)
+  flags             String[]     @default([])
+  /// Satıcının tek yanıtı
+  reply             String?      @db.VarChar(500)
+  repliedAt         DateTime?
+  editedAt          DateTime?
+  moderatedAt       DateTime?
+  moderatedById     String?      @db.Uuid
+  moderatedByMarket Market?
+  /// Moderatörün iç notu
+  moderationNote    String?      @db.VarChar(500)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  reports ReviewReport[]
+
+  @@index([sellerId, status, createdAt])
+  @@index([buyerId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum ReviewReportReason {
+  OFFENSIVE
+  FALSE_CLAIM
+  PERSONAL_DATA
+  OFF_PLATFORM
+  OTHER
+}
+
+enum ReviewReportStatus {
+  OPEN
+  DISMISSED
+  ACTIONED
+}
+
+/// Yorum şikâyeti: kullanıcı başına yorumda bir şikâyet (şikâyet eden başka marketten olabilir)
+model ReviewReport {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  reviewId       String             @db.Uuid
+  review         Review             @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  reporterId     String             @db.Uuid
+  reporterMarket Market
+  reason         ReviewReportReason
+  note           String?            @db.VarChar(500)
+  status         ReviewReportStatus @default(OPEN)
+  handledById    String?            @db.Uuid
+  handledAt      DateTime?
+  createdAt      DateTime           @default(now())
+
+  @@unique([reviewId, reporterMarket, reporterId])
+  @@index([status, createdAt])
+  @@index([reporterMarket, reporterId])
 }

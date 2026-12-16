@@ -1,0 +1,25 @@
+{
+  "errors": {
+    "disabled": "Ratings and reviews are turned off in this market.",
+    "notEligible": "You can't review this order. Buyers review completed orders and orders refunded because of the seller.",
+    "windowClosed": "The review period for this order has ended.",
+    "alreadyReviewed": "You've already reviewed this order.",
+    "notEditable": "This review can no longer be edited. The edit period has ended or the seller has replied.",
+    "alreadyReplied": "You've already replied to this review.",
+    "notReplyable": "You can't reply to this review.",
+    "contactInfo": "{kind, select, phone {Phone numbers} iban {IBANs} email {Email addresses} link {Links} social {Social media accounts} other {Contact details}} can't be shared in a review.",
+    "prohibited": "The text contains wording that breaks the platform rules. Edit the text.",
+    "alreadyReported": "You've already reported this review.",
+    "ownReview": "You can't report your own review.",
+    "reportNoteRequired": "For \"Other\", add a short explanation.",
+    "noReply": "This review has no reply to remove.",
+    "nothingToReview": "This review has nothing waiting for moderation."
+  },
+  "reportReasons": {
+    "OFFENSIVE": "Insults or swearing",
+    "FALSE_CLAIM": "False claim",
+    "PERSONAL_DATA": "Contains personal data",
+    "OFF_PLATFORM": "Off-platform contact or payment",
+    "OTHER": "Other"
+  }
+}

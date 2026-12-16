@@ -38,6 +38,8 @@ export interface OrderNotificationData {
   readonly hours?: number;
   /** Dijital siparişte adet (Faz 6b). */
   readonly quantity?: number;
+  /** Yeni değerlendirmenin yıldızı (Faz 8i). */
+  readonly rating?: number;
 }
 
 export interface WithdrawalNotificationData {
@@ -175,6 +177,7 @@ export function valuesOf(
       listingTitle: text(d.listingTitle),
       ...(typeof d.hours === 'number' ? { hours: d.hours } : {}),
       ...(typeof d.quantity === 'number' ? { quantity: d.quantity } : {}),
+      ...(typeof d.rating === 'number' ? { rating: d.rating } : {}),
       ...(typeof d.number === 'string' ? { number: d.number, period: text(d.period) } : {}),
       ...(typeof d.days === 'number' ? { days: d.days } : {}),
       ...(typeof d.months === 'number' ? { months: d.months } : {}),

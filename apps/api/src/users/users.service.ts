@@ -10,6 +10,7 @@ import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PresenceService } from '../realtime/presence.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { ReviewStatsService } from '../reviews/review-stats.service.js';
 import { StoreStatsService } from './store-stats.service.js';
 import { computeBadges, computeTrustScore, TRUST_SELECT, trustFacts } from './trust.js';
 
@@ -46,6 +47,7 @@ export class UsersService {
     private readonly audit: AuditService,
     private readonly stats: StoreStatsService,
     private readonly presence: PresenceService,
+    private readonly reviews: ReviewStatsService,
   ) {}
 
   /** Oturum sahibinin kendi hesabı. Kişisel veri yalnızca sahibine çözülür. */
@@ -55,7 +57,10 @@ export class UsersService {
       include: { profile: true },
     });
     if (!user || user.status === 'DELETED') throw unauthorized();
-    const facts = await this.facts(auth.market, user.id);
+    const [facts, rating] = await Promise.all([
+      this.facts(auth.market, user.id),
+      this.reviews.forSeller(auth.market, user.id),
+    ]);
     const config = getMarketConfig(auth.market);
     const now = new Date();
     return {
@@ -81,7 +86,7 @@ export class UsersService {
       avatarUrl: await this.avatarUrl(user.profile?.avatarKey),
       showOnlineStatus: user.profile?.showOnlineStatus ?? true,
       badges: computeBadges(facts, config.newMemberDays, now),
-      trustScore: computeTrustScore(facts, config.trustWeights, now),
+      trustScore: computeTrustScore(facts, config.trustWeights, now, rating),
       // Yönetim paneli menüsü ve market seçici için (ADR-0017). Yetki yine her istekte
       // StaffGuard'da veritabanından denetlenir; bu alanlar yalnızca arayüz içindir.
       staffRoles: user.status === 'ACTIVE' ? user.staffRoles : [],
@@ -171,9 +176,10 @@ export class UsersService {
     });
     if (!user || (user.status !== 'ACTIVE' && user.status !== 'RESTRICTED')) throw notFound();
     const id = encodeId(decoded.market, decoded.uuid);
-    const [facts, stats, presence] = await Promise.all([
+    const [facts, stats, rating, presence] = await Promise.all([
       this.facts(decoded.market, decoded.uuid),
       this.stats.forSeller(decoded.market, decoded.uuid),
+      this.reviews.forSeller(decoded.market, decoded.uuid),
       user.profile?.showOnlineStatus === false ? null : this.presence.status(id),
     ]);
     const config = getMarketConfig(decoded.market);
@@ -187,9 +193,10 @@ export class UsersService {
       type: user.type,
       memberSince: facts.createdAt.toISOString(),
       badges: computeBadges(facts, config.newMemberDays, now),
-      trustScore: computeTrustScore(facts, config.trustWeights, now),
-      // Mağaza istatistikleri (Faz 6h, ADR-0043); puan ve yorum Faz 7'de.
-      stats: { ...stats, rating: null, reviewCount: null },
+      trustScore: computeTrustScore(facts, config.trustWeights, now, rating),
+      // Mağaza istatistikleri (Faz 6h, ADR-0043) ve puan (Faz 8i, ADR-0061): ortalama yeterli
+      // yorumla, dağılım `GET /v1/users/:id/reviews` ile.
+      stats: { ...stats, rating: rating.average, reviewCount: rating.count },
       // Gizleyen satıcıda null (çevrimdışı ile karıştırılmasın).
       presence,
     };

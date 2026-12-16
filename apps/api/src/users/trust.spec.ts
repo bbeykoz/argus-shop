@@ -55,6 +55,13 @@ describe('güven puanı', () => {
     // Saat kayması: gelecekteki tarih negatif puan vermez.
     expect(computeTrustScore({ ...none, createdAt: days(-5) }, weights, now)).toBe(0);
   });
+  it('düşük puan cezası: 4 altı ortalama düşürür, sıfırın altına inmez', () => {
+    expect(computeTrustScore(all, weights, now, { average: 4.6 })).toBe(100);
+    expect(computeTrustScore(all, weights, now, { average: 2.5 })).toBe(90);
+    expect(computeTrustScore(all, weights, now, { average: 1 })).toBe(80);
+    expect(computeTrustScore(none, weights, now, { average: 1 })).toBe(0);
+    expect(computeTrustScore(all, weights, now, { average: null })).toBe(100);
+  });
   it('e-posta + telefon + kimlik', () => {
     const facts = { ...none, emailVerified: true, phoneVerified: true, identityVerified: true };
     expect(computeTrustScore(facts, weights, now)).toBe(50);
