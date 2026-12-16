@@ -15,6 +15,7 @@ export {
   APPOINTMENT_KINDS,
   type AppointmentKind,
   type DepositConfig,
+  type ReviewsConfig,
   type FeeRule,
   type PaymentProviderName,
   type PaymentsConfig,

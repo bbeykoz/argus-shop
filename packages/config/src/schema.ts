@@ -5,8 +5,7 @@ import { z } from 'zod';
 const legalVersion = z.string().regex(/^[\w.-]{1,20}$/);
 
 /**
- * Güven puanı ağırlıkları (0–100 arası puana katkı). Faz 5 ve 7'de satış, puan, uyuşmazlık ve
- * şikâyet ağırlıkları eklenecek.
+ * Güven puanı ağırlıkları (0–100 arası puana katkı) ve düşük puan cezası.
  */
 export const trustWeightsSchema = z.object({
   emailVerified: z.number().int().min(0).max(100),
@@ -18,6 +17,11 @@ export const trustWeightsSchema = z.object({
   /** Her tam ay üyelik için puan; üst sınır `accountAgeMax`. */
   accountAgePerMonth: z.number().int().min(0).max(100),
   accountAgeMax: z.number().int().min(0).max(100),
+  /**
+   * Düşük puan cezası (Faz 8i, ADR-0061): yeterli yorumla ortalama 4'ün altındaysa puandan
+   * `ratingPenaltyMax × (4 − ortalama) / 3` düşülür (1 yıldızda tamamı). Toplam sınırına girmez.
+   */
+  ratingPenaltyMax: z.number().int().min(0).max(50),
 });
 
 /** İlan kuralları (Faz 2b). Doping ürünleri ayrı (`promotions`, Faz 8e). */
@@ -160,6 +164,9 @@ export const NOTIFICATION_TYPES = {
   depositAppointmentSoon: 'orders',
   depositDue: 'orders',
   depositForfeited: 'orders',
+  reviewRequest: 'orders',
+  reviewReceived: 'orders',
+  reviewReply: 'orders',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',
@@ -370,6 +377,28 @@ export const depositSchema = z
   });
 
 export type DepositConfig = z.infer<typeof depositSchema>;
+
+/**
+ * Puan ve yorumlar (Faz 8i, ADR-0061): yalnızca alıcı satıcıyı puanlar. Sipariş kapandıktan
+ * sonra `windowDays` gün içinde yazılır; yazar `editHours` saat içinde (satıcı yanıtlamadan)
+ * düzenler. Ortalama en az `minCount` yorumla gösterilir; satıcı başına `cacheMinutes`
+ * önbellekte.
+ */
+export const reviewsSchema = z.object({
+  enabled: z.boolean(),
+  windowDays: z.number().int().min(1).max(365),
+  editHours: z
+    .number()
+    .int()
+    .min(0)
+    .max(24 * 30),
+  minCount: z.number().int().min(1).max(100),
+  commentMax: z.number().int().min(10).max(1000),
+  replyMax: z.number().int().min(10).max(500),
+  cacheMinutes: z.number().int().min(1).max(1440),
+});
+
+export type ReviewsConfig = z.infer<typeof reviewsSchema>;
 
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
@@ -934,6 +963,7 @@ export const marketConfigSchema = z
     shipping: shippingSchema,
     cashOnDelivery: cashOnDeliverySchema,
     deposit: depositSchema,
+    reviews: reviewsSchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
     digital: digitalSchema,

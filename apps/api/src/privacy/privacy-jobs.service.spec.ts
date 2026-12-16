@@ -214,6 +214,28 @@ function setup(
       favoriteList: { deleteMany: vi.fn() },
       savedSearch: { deleteMany: vi.fn() },
       listingReport: { deleteMany: vi.fn() },
+      review: {
+        updateMany: vi.fn(),
+        findMany: vi.fn(async () =>
+          user
+            ? [
+                {
+                  buyerId: USER_ID,
+                  sellerId: 'seller',
+                  orderId: 'order-1',
+                  rating: 5,
+                  comment: 'Hızlı kargo',
+                  reply: null,
+                  status: 'PUBLISHED',
+                  createdAt: new Date(),
+                  editedAt: null,
+                  repliedAt: null,
+                },
+              ]
+            : [],
+        ),
+      },
+      reviewReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
       $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
     };
     return db;
@@ -235,7 +257,7 @@ function setup(
     mail as never,
     audit as never,
   );
-  return { jobs, db, storage, mail, audit };
+  return { jobs, db, dbs, storage, mail, audit };
 }
 
 describe('PrivacyJobs.processExport', () => {
@@ -269,6 +291,10 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
+    expect(file.reviews).toEqual([
+      expect.objectContaining({ role: 'AUTHOR', rating: 5, comment: 'Hızlı kargo' }),
+    ]);
+    expect(file.reviewReports).toEqual([]);
     expect(file.profile).toEqual({ displayName: 'Иван', bio: null, hasAvatar: true });
     expect(file.conversations).toEqual([
       expect.objectContaining({
@@ -336,7 +362,7 @@ describe('PrivacyJobs.processExport', () => {
 
 describe('PrivacyJobs.anonymize', () => {
   it('kişisel verileri siler, dosyaları kaldırır, son e-postayı gönderir', async () => {
-    const { jobs, db, storage, mail } = setup();
+    const { jobs, db, dbs, storage, mail } = setup();
     await expect(jobs.anonymize('BG', USER_ID)).resolves.toBe(true);
     expect(db.user.update).toHaveBeenCalledWith({
       where: { id: USER_ID },
@@ -364,6 +390,20 @@ describe('PrivacyJobs.anonymize', () => {
       where: { sellerId: USER_ID, status: 'AVAILABLE' },
     });
     expect(db.listingReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
+    // Yorum metni ve yanıtları silinir, yıldız kalır (Faz 8i); şikâyetler her markette kalkar.
+    expect(db.review.updateMany).toHaveBeenCalledWith({
+      where: { buyerId: USER_ID },
+      data: { comment: null },
+    });
+    expect(db.review.updateMany).toHaveBeenCalledWith({
+      where: { sellerId: USER_ID },
+      data: { reply: null, repliedAt: null },
+    });
+    for (const market of ['TR', 'BG'] as const) {
+      expect(dbs[market].reviewReport.deleteMany).toHaveBeenCalledWith({
+        where: { reporterMarket: 'BG', reporterId: USER_ID },
+      });
+    }
     for (const table of [
       'messagingStrike',
       'notification',

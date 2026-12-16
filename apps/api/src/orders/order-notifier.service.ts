@@ -1,4 +1,4 @@
-import type { NotificationType } from '@argus/config';
+import { getMarketConfig, type NotificationType } from '@argus/config';
 import { encodeId, type Currency, type Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import type { Order, OrderActor, Withdrawal } from '../generated/prisma/client.js';
@@ -7,7 +7,7 @@ import type {
   WithdrawalNotificationData,
 } from '../notifications/notification-render.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import type { OrderEvent } from './order-machine.js';
+import { ORDER_RULES, type OrderEvent } from './order-machine.js';
 
 type Party = 'buyer' | 'seller';
 
@@ -96,6 +96,35 @@ export function recipientsOf(notice: Notice, actor: OrderActor): Party[] {
   return ['buyer', 'seller'];
 }
 
+/** Geçişle yeni tamamlanan sipariş (hesap geri almada satıcı lehine karar eski siparişte gelir). */
+const JUST_COMPLETED_MS = 10 * 60_000;
+
+/**
+ * Satıcıyı değerlendirme çağrısı (Faz 8i, ADR-0061): sipariş alıcının onayı dışında tamamlandı
+ * (otomatik onay, kapıda tahsilat, uyuşmazlık sonu). Alıcı kendisi onayladıysa yorum kartı
+ * zaten açık olan sipariş sayfasında; kaporadan vazgeçen alıcı yorum yazamaz.
+ */
+export function reviewRequested(
+  market: Market,
+  order: Order,
+  event: OrderEvent,
+  actor: OrderActor,
+  now = new Date(),
+): boolean {
+  const rule = ORDER_RULES[event];
+  return (
+    actor !== 'BUYER' &&
+    event !== 'depositForfeited' &&
+    // Tamamlanmış siparişteki sonraki kararlar (hesap geri alma) yeniden çağırmaz.
+    rule.to === 'COMPLETED' &&
+    !rule.from.includes('COMPLETED') &&
+    order.status === 'COMPLETED' &&
+    order.completedAt !== null &&
+    now.getTime() - order.completedAt.getTime() < JUST_COMPLETED_MS &&
+    getMarketConfig(market).reviews.enabled
+  );
+}
+
 /** Bildirimdeki tutar: alıcıya ödediği, satıcıya kazancı. */
 export function orderNotificationData(
   market: Market,
@@ -129,6 +158,9 @@ export class OrderNotifier {
       for (const party of recipientsOf(notice, actor)) {
         await this.send(market, order, party, notice.type);
       }
+    }
+    if (reviewRequested(market, order, event, actor)) {
+      await this.send(market, order, 'buyer', 'reviewRequest');
     }
   }
 

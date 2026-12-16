@@ -152,6 +152,18 @@
       "title": "Alıcı vazgeçti",
       "body": "\"{listingTitle}\" alıcısı satıştan vazgeçti. {amount} kapora cüzdanınıza geçti ve ilanınız yeniden yayında."
     },
+    "reviewRequest": {
+      "title": "Satıcıyı değerlendirin",
+      "body": "\"{listingTitle}\" siparişiniz tamamlandı. Satıcıya 1–5 yıldız verip deneyiminizi yazabilirsiniz."
+    },
+    "reviewReceived": {
+      "title": "Yeni değerlendirme",
+      "body": "\"{listingTitle}\" alıcısı size {rating} yıldız verdi. Yoruma sipariş sayfasından yanıt verebilirsiniz."
+    },
+    "reviewReply": {
+      "title": "Satıcı yorumunuzu yanıtladı",
+      "body": "\"{listingTitle}\" satıcısı değerlendirmenize yanıt verdi."
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."

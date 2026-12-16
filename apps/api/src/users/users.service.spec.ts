@@ -84,6 +84,9 @@ function setup(
     status: vi.fn(async () => ({ online: true, lastSeenAt: null })),
     visibilityChanged: vi.fn(async () => undefined),
   };
+  const reviews = {
+    forSeller: vi.fn(async () => ({ average: null, count: 0, distribution: [0, 0, 0, 0, 0] })),
+  };
   const service = new UsersService(
     databases as never,
     pii,
@@ -91,8 +94,9 @@ function setup(
     audit as never,
     stats as never,
     presence as never,
+    reviews as never,
   );
-  return { service, db, storage, audit, databases, stats, presence };
+  return { service, db, storage, audit, databases, stats, presence, reviews };
 }
 
 describe('UsersService.me', () => {
@@ -283,7 +287,7 @@ describe('UsersService.publicProfile', () => {
         digitalDeliveryMinutes: 4,
         shippingMinutes: null,
         rating: null,
-        reviewCount: null,
+        reviewCount: 0,
       },
       presence: { online: true, lastSeenAt: null },
     });

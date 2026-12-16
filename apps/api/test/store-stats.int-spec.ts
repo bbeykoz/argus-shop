@@ -131,7 +131,7 @@ describe('Mağaza istatistikleri', () => {
       digitalDeliveryMinutes: 2,
       shippingMinutes: null,
       rating: null,
-      reviewCount: null,
+      reviewCount: 0,
     });
 
     // Sonuç önbellekte: yeni sipariş süre dolana kadar görünmez.

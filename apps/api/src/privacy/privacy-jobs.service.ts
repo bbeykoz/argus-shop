@@ -76,15 +76,30 @@ export class PrivacyJobs {
       orderBy: { createdAt: 'desc' },
       take: MAX_ACTIVITY,
     });
-    const [conversations, notifications, notificationPreferences] = await Promise.all([
-      exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
-      db.notification.findMany({
-        where: { userId: user.id },
-        orderBy: { createdAt: 'desc' },
-        take: EXPORT_NOTIFICATIONS,
-      }),
-      db.notificationPreference.findMany({ where: { userId: user.id } }),
-    ]);
+    const [conversations, notifications, notificationPreferences, reviews, reviewReports] =
+      await Promise.all([
+        exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
+        db.notification.findMany({
+          where: { userId: user.id },
+          orderBy: { createdAt: 'desc' },
+          take: EXPORT_NOTIFICATIONS,
+        }),
+        db.notificationPreference.findMany({ where: { userId: user.id } }),
+        // Yazdığı ve aldığı yorumlar (Faz 8i): sipariş ve iki taraf aynı markette.
+        db.review.findMany({
+          where: { OR: [{ buyerId: user.id }, { sellerId: user.id }] },
+          orderBy: { createdAt: 'asc' },
+        }),
+        // Yorum şikâyetleri yorumun marketinde tutulur: her market taranır.
+        Promise.all(
+          MARKETS.map((m) =>
+            this.databases.db(m).reviewReport.findMany({
+              where: { reporterMarket: market, reporterId: user.id },
+              orderBy: { createdAt: 'asc' },
+            }),
+          ),
+        ),
+      ]);
     const decrypt = (value: string | null) => (value ? this.pii.decrypt(market, value) : null);
     const now = new Date();
 
@@ -213,6 +228,24 @@ export class PrivacyJobs {
         createdAt: r.createdAt,
       })),
       conversations,
+      reviews: reviews.map((r) => ({
+        role: r.buyerId === user.id ? 'AUTHOR' : 'SUBJECT',
+        orderId: r.orderId,
+        rating: r.rating,
+        comment: r.comment,
+        reply: r.reply,
+        status: r.status,
+        createdAt: r.createdAt,
+        editedAt: r.editedAt,
+        repliedAt: r.repliedAt,
+      })),
+      reviewReports: reviewReports.flat().map((r) => ({
+        reviewId: r.reviewId,
+        reason: r.reason,
+        note: r.note,
+        status: r.status,
+        createdAt: r.createdAt,
+      })),
       notifications: notifications.map((n) => ({
         type: n.type,
         data: n.data,
@@ -296,6 +329,12 @@ export class PrivacyJobs {
     // Fotoğraflar hemen silinir: kayıttaki anahtar kalktı, sonradan bulunamazlar.
     await this.deleteFiles(await redactBuyerMessages(this.databases, market, userId, now));
     await redactOrderMessages(this.databases, market, userId, now);
+    // Başka marketteki yorumlara yaptığı şikâyetler o marketin veritabanında (tekrar çalışabilir).
+    for (const other of MARKETS.filter((m) => m !== market)) {
+      await this.databases
+        .db(other)
+        .reviewReport.deleteMany({ where: { reporterMarket: market, reporterId: userId } });
+    }
     const messageFiles: string[] = [];
     const files = [
       user.profile?.avatarKey,
@@ -329,6 +368,14 @@ export class PrivacyJobs {
       await tx.savedSearch.deleteMany({ where });
       // Şikâyet notu kişisel veri içerebilir; açık şikâyetler de kalkar (eşik sayımı düşer).
       await tx.listingReport.deleteMany({ where: { reporterId: userId } });
+      // Yorumlar (Faz 8i, ADR-0061): yazdığı metin ve verdiği yanıtlar silinir; yıldız satıcının
+      // ortalamasında kalır, adı listede maskeli bile görünmez (profil silindi).
+      await tx.review.updateMany({ where: { buyerId: userId }, data: { comment: null } });
+      await tx.review.updateMany({
+        where: { sellerId: userId },
+        data: { reply: null, repliedAt: null },
+      });
+      await tx.reviewReport.deleteMany({ where: { reporterMarket: market, reporterId: userId } });
       // İlanlardaki sohbetler (iki tarafın iletileri) ilanla birlikte silinir (ADR-0029).
       messageFiles.push(...(await deleteSellerConversations(tx, userId)));
       await deleteMessagingRecords(tx, userId);

@@ -1,4 +1,5 @@
 import type { TrustWeights } from '@argus/config';
+import { ratingPenalty, type ReviewStats } from '../reviews/review-rules.js';
 
 const DAY_MS = 86_400_000;
 
@@ -41,10 +42,15 @@ export function computeBadges(facts: TrustFacts, newMemberDays: number, now: Dat
 }
 
 /**
- * Güven puanı (0–100). Ağırlıklar market yapılandırmasından gelir. Şimdilik doğrulama ve hesap
- * yaşı; satış, puan (Faz 5), uyuşmazlık oranı ve şikâyetler (Faz 7) eklenecek.
+ * Güven puanı (0–100). Ağırlıklar market yapılandırmasından gelir: doğrulama ve hesap yaşı;
+ * yeterli yorumla düşük ortalama puan düşürür (Faz 8i, ADR-0061).
  */
-export function computeTrustScore(facts: TrustFacts, weights: TrustWeights, now: Date): number {
+export function computeTrustScore(
+  facts: TrustFacts,
+  weights: TrustWeights,
+  now: Date,
+  rating: Pick<ReviewStats, 'average'> | null = null,
+): number {
   const months = Math.floor((now.getTime() - facts.createdAt.getTime()) / (30 * DAY_MS));
   const score =
     (facts.emailVerified ? weights.emailVerified : 0) +
@@ -54,7 +60,7 @@ export function computeTrustScore(facts: TrustFacts, weights: TrustWeights, now:
     (facts.businessApproved ? weights.business : 0) +
     (facts.twoFactor ? weights.twoFactor : 0) +
     Math.min(Math.max(months, 0) * weights.accountAgePerMonth, weights.accountAgeMax);
-  return Math.min(100, score);
+  return Math.max(0, Math.min(100, score) - ratingPenalty(rating, weights));
 }
 
 /** `TrustFacts` için gereken alanlar (Prisma `select`). */
