@@ -1,6 +1,12 @@
 import { cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
-import { orderSteps, stepIndex, type Fulfillment, type OrderStatus } from '../../lib/orders';
+import {
+  orderSteps,
+  stepIndex,
+  stepKey,
+  type Fulfillment,
+  type OrderStatus,
+} from '../../lib/orders';
 
 /** Sipariş adımları; kapanmış veya incelemedeki siparişte gösterilmez. */
 export async function OrderProgress({
@@ -26,7 +32,7 @@ export async function OrderProgress({
             index > current && 'bg-muted text-muted-foreground',
           )}
         >
-          {t(`step.${step}`)}
+          {t(`step.${stepKey(fulfillment, step)}`)}
         </li>
       ))}
     </ol>

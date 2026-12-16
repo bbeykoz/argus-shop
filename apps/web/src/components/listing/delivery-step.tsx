@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  depositBounds,
   getMarketConfig,
+  isDepositCategory,
   PARCEL_SIZES,
   QuoteError,
   quoteOrder,
@@ -10,6 +12,7 @@ import {
   type ShippingPayer,
 } from '@argus/config';
 import { formatMoney } from '@argus/i18n';
+import { formatAmountInput, parseAmountInput } from '@argus/i18n/client';
 import {
   allowedDelivery,
   deliveryRequired,
@@ -20,7 +23,7 @@ import {
   type Locale,
   type Market,
 } from '@argus/types';
-import { Card } from '@argus/ui';
+import { Card, Field, fieldAria, Input } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import type { MoneyView } from '../../lib/listing-api';
@@ -30,12 +33,15 @@ import { StepFooter, useStepSave, type StepContext } from './step-nav';
 /**
  * Teslimat seçenekleri (ilan tipine göre), Güvenli Öde tercihi; kargoda paket boyutu ve kargo
  * ücretini ödeyen. "Elinize geçecek tutar" ödeme sayfasıyla aynı hesaptan (`quoteOrder`).
+ * Kapora kategorilerinde (araç, emlak; Faz 8h) Güvenli Öde kaporadır: satıcı tutarı fiyata
+ * göre market sınırları içinde girer, komisyon alınmaz.
  */
 export function DeliveryStep({
   context,
   type,
   delivery,
   safePayment,
+  depositMinor,
   parcelSize,
   shippingPayer,
   market,
@@ -49,6 +55,7 @@ export function DeliveryStep({
   readonly type: ListingType;
   readonly delivery: readonly DeliveryOption[];
   readonly safePayment: boolean;
+  readonly depositMinor: number | null;
   readonly parcelSize: ParcelSize;
   readonly shippingPayer: ShippingPayer;
   readonly market: Market;
@@ -74,6 +81,15 @@ export function DeliveryStep({
   const [payer, setPayer] = useState<ShippingPayer>(shippingPayer);
   const [error, setError] = useState<string | undefined>();
   const config = getMarketConfig(market);
+  const depositMode = isDepositCategory(config.deposit, categoryKeys);
+  const bounds =
+    depositMode && price
+      ? depositBounds(config.deposit, money(price.amountMinor, config.currency))
+      : null;
+  const [depositText, setDepositText] = useState(
+    depositMinor === null ? '' : formatAmountInput(depositMinor, config.currency, locale),
+  );
+  const [depositError, setDepositError] = useState<string | undefined>();
   const shipping = chosen.includes('SHIPPING');
   const parcelPrice = money(config.shipping.parcelPrices[size], config.currency);
   const earnings = (() => {
@@ -99,15 +115,38 @@ export function DeliveryStep({
       return;
     }
     setError(undefined);
+    let deposit: number | null = null;
+    if (depositMode && safe) {
+      const parsed = parseAmountInput(depositText.trim(), config.currency, locale);
+      if (!bounds) {
+        setDepositError(t('deposit.priceTooLow'));
+        return;
+      }
+      if (parsed === null || parsed < bounds.minMinor || parsed > bounds.maxMinor) {
+        setDepositError(t('deposit.range', depositRange));
+        return;
+      }
+      deposit = parsed;
+    }
+    setDepositError(undefined);
     step.save(() =>
       updateListingAction(context.listingId, {
         delivery: chosen,
         safePayment: safe,
         parcelSize: size,
         shippingPayer: payer,
+        ...(depositMode ? { depositMinor: deposit } : {}),
       }),
     );
   };
+
+  const depositRange = bounds
+    ? {
+        min: formatMoney(money(bounds.minMinor, config.currency), locale),
+        max: formatMoney(money(bounds.maxMinor, config.currency), locale),
+      }
+    : { min: '', max: '' };
+  const depositFieldError = depositError ?? step.state.fields?.depositMinor;
 
   const fieldError = error ?? step.state.fields?.delivery;
   return (
@@ -179,7 +218,54 @@ export function DeliveryStep({
           </fieldset>
         </Card>
       ) : null}
-      {safePaymentAllowed(type) ? (
+      {safePaymentAllowed(type) && depositMode ? (
+        <Card className="flex flex-col gap-3 border-trust/40" data-testid="deposit-card">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={safe}
+              onChange={(event) => setSafe(event.target.checked)}
+              data-testid="safe-payment"
+            />
+            <span className="flex flex-col gap-1">
+              <span className="font-semibold text-trust">{t('deposit.title')}</span>
+              <span className="text-sm text-muted-foreground">
+                {t('deposit.body', {
+                  fee: formatMoney(money(config.deposit.buyerFeeMinor, config.currency), locale),
+                  days: config.deposit.appointmentDays,
+                })}
+              </span>
+            </span>
+          </label>
+          {safe ? (
+            bounds ? (
+              <Field
+                id="deposit"
+                label={t('deposit.label')}
+                hint={t('deposit.hint', depositRange)}
+                error={depositFieldError}
+              >
+                <div className="flex items-center gap-2">
+                  <Input
+                    {...fieldAria('deposit', depositFieldError, true)}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={depositText}
+                    onChange={(event) => setDepositText(event.target.value)}
+                    className="max-w-xs"
+                  />
+                </div>
+              </Field>
+            ) : (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {t('deposit.priceTooLow')}
+              </p>
+            )
+          ) : null}
+        </Card>
+      ) : null}
+      {safePaymentAllowed(type) && !depositMode ? (
         <Card className="flex flex-col gap-3 border-trust/40">
           <label className="flex items-start gap-3">
             <input

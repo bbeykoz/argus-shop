@@ -12,10 +12,12 @@ import { OrderChat } from '../../../../../components/digital/order-chat';
 import { RecoveryReport } from '../../../../../components/digital/recovery-report';
 import { HandoverCodeCard } from '../../../../../components/orders/handover-code';
 import { HandoverEntry } from '../../../../../components/orders/handover-entry';
+import { AppointmentForm } from '../../../../../components/orders/appointment-form';
 import { OrderActions } from '../../../../../components/orders/order-actions';
 import { OrderProgress } from '../../../../../components/orders/order-progress';
 import { ShipForm } from '../../../../../components/orders/ship-form';
 import { Link } from '../../../../../i18n/navigation';
+import { reschedulesLeft, toLocalInput } from '../../../../../lib/appointment';
 import { activeDeadline, statusTone } from '../../../../../lib/orders';
 import { pageContext } from '../../../../../server/context';
 import { loadDeliveryDetails, loadOrderChat } from '../../../../../server/digital';
@@ -64,6 +66,14 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
   const payout = digital?.payout ?? null;
   const deadline = activeDeadline(order);
   const a = order.amounts;
+  // Kapora (Faz 8h): randevu kartı iki tarafa, form satıcıya.
+  const appointment = order.appointment;
+  const deposit = order.fulfillment === 'DEPOSIT';
+  const now = new Date();
+  const latest = new Date(
+    new Date(order.paidAt ?? order.createdAt).getTime() +
+      config.deposit.maxAppointmentDays * 86_400_000,
+  );
 
   return (
     <div className="flex flex-col gap-4" data-testid="order-page">
@@ -88,6 +98,39 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
         ) : null}
         {order.status === 'DISPUTED' ? <Alert tone="warning">{t('detail.disputed')}</Alert> : null}
       </Card>
+
+      {appointment && order.status !== 'PENDING_PAYMENT' ? (
+        <Card className="flex flex-col gap-2" data-testid="appointment-card">
+          <h2 className="font-semibold">{t('appointment.title')}</h2>
+          {appointment.at && appointment.kind ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              <dt className="text-muted-foreground">{t('appointment.kind')}</dt>
+              <dd data-testid="appointment-kind">{t(`appointment.kinds.${appointment.kind}`)}</dd>
+              <dt className="text-muted-foreground">{t('appointment.at')}</dt>
+              <dd data-testid="appointment-at">{dateTime(appointment.at)}</dd>
+              <dt className="text-muted-foreground">{t('appointment.note')}</dt>
+              <dd data-testid="appointment-note">{appointment.note}</dd>
+            </dl>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {t(`appointment.pending.${order.role}`)}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">{t(`appointment.rules.${order.role}`)}</p>
+        </Card>
+      ) : null}
+      {appointment && order.actions.includes('appointment') ? (
+        <AppointmentForm
+          orderId={order.id}
+          current={appointment}
+          min={toLocalInput(now, config.timeZone)}
+          max={toLocalInput(latest, config.timeZone)}
+          currentLocal={
+            appointment.at ? toLocalInput(new Date(appointment.at), config.timeZone) : null
+          }
+          left={reschedulesLeft(appointment, config.deposit.maxReschedules)}
+        />
+      ) : null}
 
       {order.actions.includes('ship') ? (
         <ShipForm
@@ -148,7 +191,7 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
         <OrderChat orderId={order.id} initial={chat} locale={locale} timeZone={config.timeZone} />
       ) : null}
       {order.actions.includes('handover') ? <HandoverEntry orderId={order.id} /> : null}
-      <OrderActions orderId={order.id} actions={order.actions} />
+      <OrderActions orderId={order.id} actions={order.actions} deposit={deposit} />
       {order.dispute || order.actions.includes('issueReported') ? (
         <Link
           href={{ pathname: '/account/orders/[id]/dispute', params: { id: order.id } }}
@@ -173,7 +216,7 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
               </dd>
             </>
           ) : null}
-          <dt>{t('amounts.item')}</dt>
+          <dt>{deposit ? t('amounts.deposit') : t('amounts.item')}</dt>
           <dd className="text-right">{money(a.item)}</dd>
           {seller ? (
             <>

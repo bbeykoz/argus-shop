@@ -52,6 +52,11 @@ describe('disputeReasons', () => {
   it('teslim edilen fiziksel siparişte tüm fiziksel sebepler', () => {
     expect(disputeReasons('SHIPPING', 'DELIVERED')).toContain('DAMAGED');
     expect(disputeReasons('PICKUP', 'COMPLETED')).not.toContain('NOT_WORKING');
+    expect(disputeReasons('DEPOSIT', 'DELIVERED')).toEqual([
+      'DEAL_NOT_COMPLETED',
+      'NOT_AS_DESCRIBED',
+    ]);
+    expect(evidenceRequired('DEAL_NOT_COMPLETED')).toBe(false);
   });
 
   it('dijital siparişte dijital sebepler', () => {

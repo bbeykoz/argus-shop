@@ -126,6 +126,7 @@ export default async function EditListingPage({
             type={type}
             delivery={listing.delivery}
             safePayment={listing.safePayment}
+            depositMinor={listing.depositMinor}
             parcelSize={listing.parcelSize}
             shippingPayer={listing.shippingPayer}
             market={ctx.market}

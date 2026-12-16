@@ -51,7 +51,12 @@ export default async function BuyPage({
     viewerMarket: me.market,
     isOwner: me.id === listing.seller.id,
   });
-  const fulfillments = checkoutFulfillments(listing.delivery, config.cashOnDelivery.enabled);
+  const fulfillments = checkoutFulfillments(
+    { ...listing, categoryKeys: listing.category.path.map((p) => p.key) },
+    config,
+  );
+  // Araç ve emlakta kapora (Faz 8h): ek kimlik doğrulaması istenir.
+  const deposit = fulfillments.includes('DEPOSIT');
   const first = fulfillments[0];
   const [quote, regions] =
     allowed && first
@@ -61,7 +66,9 @@ export default async function BuyPage({
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-8" data-testid="buy-page">
-      <h1 className="text-2xl font-bold">{t('checkout.title')}</h1>
+      <h1 className="text-2xl font-bold">
+        {deposit ? t('checkout.depositTitle') : t('checkout.title')}
+      </h1>
       <PhishingNotice />
       <Card className="flex items-center gap-3">
         {cover ? (
@@ -92,6 +99,14 @@ export default async function BuyPage({
       ) : quote && !quote.ok ? (
         <Alert tone="danger" data-testid="buy-error">
           {quote.error.message}
+          {quote.error.code === 'kyc.errors.levelRequired' ? (
+            <>
+              {' '}
+              <Link href="/account/verification" className="font-semibold underline">
+                {t('checkout.verify')}
+              </Link>
+            </>
+          ) : null}
         </Alert>
       ) : quote?.ok ? (
         <CheckoutForm
@@ -103,6 +118,14 @@ export default async function BuyPage({
           initial={{ fulfillment: first, quote: quote.data }}
           regions={regions}
           codCarriers={config.cashOnDelivery.carriers}
+          {...(deposit
+            ? {
+                deposit: {
+                  appointmentDays: config.deposit.appointmentDays,
+                  releaseHours: config.deposit.releaseHours,
+                },
+              }
+            : {})}
         />
       ) : null}
       <p className="text-xs text-muted-foreground">{t('checkout.cardNote')}</p>

@@ -14,7 +14,8 @@ export type DisputeReason =
   | 'COUNTERFEIT'
   | 'MISSING_PARTS'
   | 'NOT_WORKING'
-  | 'ACCOUNT_RECOVERED';
+  | 'ACCOUNT_RECOVERED'
+  | 'DEAL_NOT_COMPLETED';
 
 export type DisputeStatus =
   | 'AWAITING_SELLER'
@@ -111,9 +112,11 @@ export const EVIDENCE_ACCEPT = [...EVIDENCE_IMAGE_TYPES, ...EVIDENCE_VIDEO_TYPES
 export const WEB_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 
 /** Teslim şekline göre seçilebilen sebepler (API `reasonsFor` ile aynı). */
-const REASONS: Record<'PHYSICAL' | 'DIGITAL', readonly DisputeReason[]> = {
+const REASONS: Record<'PHYSICAL' | 'DIGITAL' | 'DEPOSIT', readonly DisputeReason[]> = {
   PHYSICAL: ['NOT_ARRIVED', 'NOT_AS_DESCRIBED', 'DAMAGED', 'COUNTERFEIT', 'MISSING_PARTS'],
   DIGITAL: ['NOT_WORKING', 'NOT_AS_DESCRIBED', 'MISSING_PARTS'],
+  // Kapora (Faz 8h): randevuda satış olmadı veya araç/taşınmaz ilandakinden farklı.
+  DEPOSIT: ['DEAL_NOT_COMPLETED', 'NOT_AS_DESCRIBED'],
 };
 
 /** Kargo teslim bildirmeden yalnızca "ürün gelmedi" seçilebilir. */
@@ -122,11 +125,13 @@ export function disputeReasons(
   status: OrderStatus,
 ): readonly DisputeReason[] {
   if (fulfillment === 'DIGITAL') return REASONS.DIGITAL;
+  if (fulfillment === 'DEPOSIT') return REASONS.DEPOSIT;
   return status === 'SHIPPED' ? ['NOT_ARRIVED'] : REASONS.PHYSICAL;
 }
 
-/** "Ürün gelmedi"de kanıt isteğe bağlı; diğer sebeplerde en az bir dosya. */
-export const evidenceRequired = (reason: DisputeReason): boolean => reason !== 'NOT_ARRIVED';
+/** "Ürün gelmedi" ve kaporada "satış olmadı"da kanıt isteğe bağlı; diğerlerinde en az bir dosya. */
+export const evidenceRequired = (reason: DisputeReason): boolean =>
+  reason !== 'NOT_ARRIVED' && reason !== 'DEAL_NOT_COMPLETED';
 
 export interface EvidenceLimits {
   readonly max: number;

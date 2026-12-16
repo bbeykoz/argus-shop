@@ -38,7 +38,7 @@ raporunu Excel olarak indirebiliyor.
 | 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
 | 8g   | Reklam alanları                                                                                                                                | Tamam    |
-| 8h   | Araç ve emlak kaporası                                                                                                                         | Sürüyor  |
+| 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
 | 8i   | Puan ve yorumlar                                                                                                                               | Bekliyor |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
@@ -55,10 +55,39 @@ Proje sahibinin kararları (12.12.2026):
 - Ücret: alıcıdan sabit hizmet bedeli (TR 250 ₺, BG 15 €); satıcıdan komisyon yok.
 - Araç ve emlak kategorilerinde tam tutarlı güvenli ödeme kapanır, yerine kapora gelir. Alıcı KYC 2 ister.
 
-| Alt adım | Kapsam                                                                                                                                | Durum    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 8h-1     | Yapılandırma, veri modeli, ilan kaporası, kapora siparişi, randevu, durum makinesi, zamanlayıcılar, bildirimler, uyuşmazlık sebepleri | Tamam    |
-| 8h-2     | Web: ilan sihirbazında kapora, "Kapora öde" ve ödeme sayfası, sipariş sayfasında randevu/onay/vazgeçme; yönetim paneli; E2E           | Bekliyor |
+| Alt adım | Kapsam                                                                                                                                | Durum |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 8h-1     | Yapılandırma, veri modeli, ilan kaporası, kapora siparişi, randevu, durum makinesi, zamanlayıcılar, bildirimler, uyuşmazlık sebepleri | Tamam |
+| 8h-2     | Web: ilan sihirbazında kapora, "Kapora öde" ve ödeme sayfası, sipariş sayfasında randevu/onay/vazgeçme; yönetim paneli; E2E           | Tamam |
+
+### 8h-2 — yapılanlar (ADR-0060)
+
+- Sihirbaz: kapora kategorisinde "Kapora ile satış" kutusu, tutar alanı ve fiyata göre aralık ipucu; aralık dışı ve çok düşük fiyat uyarısı; Güvenli Öde kapanınca kapora gönderilmez.
+- İlan sayfası: "<tutar> kapora öde" düğmesi ve kalan tutar notu; teslim seçenekleri kategoriye göre (`checkoutFulfillments`).
+- Ödeme sayfası: "Kapora öde" başlığı, adres yok, kurallar kutusu, kapora + hizmet bedeli dökümü; KYC 2 eksikse Doğrulama sayfasına bağlantı.
+- Sipariş sayfası:
+  - Randevu kartı (tür, tarih-saat, yer notu, kurallar).
+  - Satıcıya randevu formu; market saat diliminde, sınırlı tarih aralığı, kalan değişiklik hakkı.
+  - Alıcıya "Satış gerçekleşti, onayla" ve onaylı "Satıştan vazgeç".
+  - Kapora ilerleme adımları ve süre satırları; geçmişte randevu olayları.
+- Uyuşmazlık formunda kapora sebepleri ("satış olmadı" kanıtsız); finans raporunda "Kapora" etiketi.
+- Yeni metinler üç dilde (`web.wizard.delivery.deposit`, `web.listingPage.depositPay`, `web.orders.appointment`, `web.orders.checkout.deposit` vb.).
+
+### 8h-2 — doğrulama (17.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 görev yeşil; `pnpm format:check` temiz.
+- Web birim testleri: saat dilimi dönüşümü (İstanbul, Sofya kış/yaz, geçersiz tarih), kalan değişiklik, kapora teslim seçenekleri, kapora süre satırları, kapora uyuşmazlık sebepleri.
+- `docker compose up --build` sağlıklı.
+- E2E 38/38. Yeni `deposits.spec`:
+  - Satıcı Clio ilanında kapora girer; aralık altı tutar uyarılır.
+  - Alıcı düğmede 20.000 ₺ görür; KYC 1 iken ödeme sayfası doğrulama bağlantısı verir; kimlik + IBAN sonrası 20.250 ₺ öder.
+  - Satıcı noter randevusunu girer; alıcı randevuyu görür ve onaylı vazgeçer; sipariş tamamlanır, ilan yeniden yayında.
+
+### 8h-2 — teknik borç
+
+- Kapora alıcısı için KYC 2 IBAN da istiyor (seviye modeli); yalnızca kimlik isteyen ayrı bir koşul gerekirse ayar eklenmeli.
+- Randevu saati ve onay süresi için zaman ilerletmeli E2E yok (API entegrasyon testi kapsıyor).
+- Mobil uygulamada kapora akışı yok.
 
 ### 8h-1 — yapılanlar (ADR-0060)
 

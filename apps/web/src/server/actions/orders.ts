@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { FormState } from '@argus/bff';
 import { getPathname } from '../../i18n/navigation';
+import { zonedDateTime } from '../../lib/appointment';
 import { isUuid } from '../../lib/listing-api';
 import {
   normalizeHandoverCode,
@@ -16,13 +17,23 @@ import {
   type QuoteResult,
 } from '../../lib/orders';
 import { api } from '../api';
+import { pageContext } from '../context';
 import { failure, refreshPages, success } from '../form';
 import { loadDevPayment } from '../orders';
 
 /** Sipariş işlemleri (Faz 5f, ADR-0032/0033). API hataları isteğin dilinde döner. */
 
 const KEY = /^[A-Za-z0-9_-]{8,120}$/;
-const FULFILLMENTS: readonly Fulfillment[] = ['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY', 'DIGITAL'];
+const FULFILLMENTS: readonly Fulfillment[] = [
+  'SHIPPING',
+  'PICKUP',
+  'CASH_ON_DELIVERY',
+  'DIGITAL',
+  'DEPOSIT',
+];
+/** Adres istemeyen teslim şekilleri (elden, dijital, kapora). */
+const NO_ADDRESS: readonly Fulfillment[] = ['PICKUP', 'DIGITAL', 'DEPOSIT'];
+const APPOINTMENT_KINDS = ['NOTARY', 'LAND_REGISTRY'] as const;
 /** Adet: yalnızca dijitalde 1'den fazla olabilir (üst sınırı API denetler). */
 const quantityOf = (raw: string): number | null =>
   /^\d{1,3}$/.test(raw) && Number(raw) >= 1 ? Number(raw) : null;
@@ -98,7 +109,7 @@ export async function createOrderAction(
   if (digital && quantity === null) return invalid();
   values.buyerNote = buyerNote;
   let address: Record<string, string> | undefined;
-  if (fulfillment !== 'PICKUP' && !digital) {
+  if (!NO_ADDRESS.includes(fulfillment)) {
     const kind = values['address.kind'] === 'POINT' ? 'POINT' : 'ADDRESS';
     const fields =
       kind === 'POINT'
@@ -138,10 +149,14 @@ export async function payOrderAction(id: string): Promise<FormState> {
   redirect(target);
 }
 
-/** Onay veya iptal. */
-export async function orderActAction(id: string, action: 'approve' | 'cancel'): Promise<FormState> {
+/** Onay, iptal veya kaporada alıcının vazgeçmesi (kapora satıcıya geçer). */
+export async function orderActAction(
+  id: string,
+  action: 'approve' | 'cancel' | 'forfeit',
+): Promise<FormState> {
   if (!PUBLIC_ID.test(id)) return invalid();
-  const result = await api(`/v1/orders/${id}/${action}`, { method: 'POST' });
+  const path = action === 'forfeit' ? 'deposit/forfeit' : action;
+  const result = await api(`/v1/orders/${id}/${path}`, { method: 'POST' });
   if (!result.ok) return failure(result.error);
   refreshPages();
   return success();
@@ -221,4 +236,35 @@ export async function completeDevPaymentAction(
     redirect(`${path}?promoted=${status}`);
   }
   redirect(await orderPath(current.orderId!));
+}
+
+/**
+ * Kapora randevusu (Faz 8h): satıcı noter veya tapu randevusunu girer ya da değiştirir. Tarih
+ * market saat dilimindeki duvar saatidir; API'ye UTC gider.
+ */
+export async function appointmentAction(
+  id: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const values = { at: text(form, 'at'), kind: text(form, 'kind'), note: text(form, 'note') };
+  const { config } = await pageContext();
+  const at = zonedDateTime(values.at, config.timeZone);
+  const kind = APPOINTMENT_KINDS.find((k) => k === values.kind);
+  if (!at || !kind) {
+    const t = await getTranslations('web.orders.appointment');
+    return {
+      status: 'error',
+      fields: at ? { kind: t('kindRequired') } : { at: t('atRequired') },
+      values,
+    };
+  }
+  const result = await api(`/v1/orders/${id}/appointment`, {
+    method: 'PUT',
+    body: { at: at.toISOString(), kind, note: values.note },
+  });
+  if (!result.ok) return failure(result.error, values);
+  refreshPages();
+  return success();
 }
