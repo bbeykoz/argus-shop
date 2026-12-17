@@ -31,6 +31,7 @@
   --color-warning: var(--argus-warning);
   --color-warning-foreground: var(--argus-warning-foreground);
   --color-ring: var(--argus-ring);
+  --color-chart: var(--argus-chart);
   --font-sans: var(--font-inter), 'Noto Sans', system-ui, sans-serif;
 }
 
@@ -57,6 +58,8 @@
   --argus-warning: #fef3c7;
   --argus-warning-foreground: #92400e;
   --argus-ring: #0d9488;
+  /* Grafik veri rengi (tek seri): açık yüzeyde ayırt edilir, 3:1 kontrast (ADR-0063). */
+  --argus-chart: #257de0;
 }
 
 [data-theme='dark'] {
@@ -81,6 +84,7 @@
   --argus-warning: #3a2c0b;
   --argus-warning-foreground: #fcd34d;
   --argus-ring: #2dd4bf;
+  --argus-chart: #5b8cff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -106,6 +110,7 @@
     --argus-warning: #3a2c0b;
     --argus-warning-foreground: #fcd34d;
     --argus-ring: #2dd4bf;
+    --argus-chart: #5b8cff;
   }
 }
 

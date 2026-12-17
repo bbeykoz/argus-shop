@@ -41,7 +41,7 @@ raporunu Excel olarak indirebiliyor.
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
 | 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam    |
-| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Devam    |
+| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Tamam    |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
 
@@ -52,10 +52,37 @@ Proje sahibinin kararları (17.12.2026):
 - Ölçüm çerezsiz ve onaysız: aktif kullanıcı yalnızca giriş yapmış kullanıcılardan (HyperLogLog, kimlik saklanmaz); ilan görüntüleme toplam sayı, anonim ziyaretçi tekilleştirilmez. Çerez bandına analitik kategorisi eklenmez (8g notu bu kararla kapandı).
 - Panoyu `FINANCE` ve `ADMIN` görür; yeni rol yok.
 
-| Alt adım | Kapsam                                                                                                                                  | Durum    |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 8k-1     | Yapılandırma, aktif kullanıcı ve görüntüleme sayımı (Redis), saatlik özet tabloları ve işi, yönetim analitik ucu                        | Tamam    |
-| 8k-2     | Yönetim paneli analitik sayfası (SVG grafikler, tablo görünümü, dönem ve kategori süzgeci), web ilan sayfası görüntüleme bildirimi, E2E | Bekliyor |
+| Alt adım | Kapsam                                                                                                                                  | Durum |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 8k-1     | Yapılandırma, aktif kullanıcı ve görüntüleme sayımı (Redis), saatlik özet tabloları ve işi, yönetim analitik ucu                        | Tamam |
+| 8k-2     | Yönetim paneli analitik sayfası (SVG grafikler, tablo görünümü, dönem ve kategori süzgeci), web ilan sayfası görüntüleme bildirimi, E2E | Tamam |
+
+### 8k-2 — yapılanlar (ADR-0063)
+
+- Yönetim paneli "Analitik" menüsü (`FINANCE`, `ADMIN`):
+  - süzgeç satırı (son 7/30/90 gün, özel dönem, kategori yolu);
+  - ölçü kartları ve önceki döneme göre değişim; aylık aktif kullanıcı;
+  - günlük aktif kullanıcı (çizgi) ve günlük yeni ilan (sütun) grafikleri; SVG, ipucu fareyle ve klavyeyle;
+  - dönüşüm hunisi; GMV'ye göre sıralı kategori kırılımı (alt kategoriye inilir, hareketsiz kategori gizlenir); günlük tablo.
+- Yeni tasarım belirteci `--color-chart` (açık `#257de0`, koyu `#5b8cff`; palet denetiminden geçti).
+- Web: ilan sayfası görünür olunca bir kez `/api/analytics/view` bildirir (aynı site; ilan sahibine yok).
+- Çeviriler üç dilde (`admin.analytics`, `nav.analytics`).
+
+### 8k-2 — doğrulama (17.12.2026)
+
+- Birim testleri: yönetim paneli (sorgu, kısayol dönemi, adres, değişim, eksen üst sınırı, huni ve kırılım çubukları, menü yetkisi) ve web (bildirim gövdesi).
+- `e2e/analytics.spec.ts` (compose yığını): ziyaretçi ve alıcı görüntülemesi ile sohbet panoya yansır; grafik ipucu (fare ve klavye); 7 günlük kısayol ve tablo; kategoriye inme ve geri dönme.
+- Tüm E2E paketi: 41 test geçti.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+- Pano ekran görüntüsüyle gözden geçirildi; bunun sonucunda hareketsiz kategori satırları gizlendi ve huni açıklamasına not eklendi.
+
+### 8k-2 — teknik borç
+
+- Panonun dışa aktarımı (Excel) yok.
+- Yönetim panelinde koyu tema yok (grafik belirtecinin koyu değeri hazır).
+- Grafiklerde yalnızca iki seri (aktif kullanıcı, yeni ilan); diğer günlük sayılar tabloda.
+- `pnpm lint typecheck test build` aynı anda koşunca web `typecheck` bazen `.next/types` yarışına takılıyor; tekrar koşuda geçiyor.
 
 ### 8k-1 — yapılanlar (ADR-0063)
 
