@@ -11,6 +11,13 @@ import { alternateLanguages, metaDescription } from '../../../../lib/listing-seo
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
 import { loadPublicStore } from '../../../../server/stores';
+import { getMarketConfig } from '@argus/config';
+import { decodeId } from '@argus/types';
+import { SellerReviews } from '../../../../components/reviews/seller-reviews';
+import { Stars } from '../../../../components/reviews/stars';
+import { isReviewId, ratingFilter } from '../../../../lib/reviews';
+import { loadSellerReviews } from '../../../../server/reviews';
+import { currentUser } from '../../../../server/session';
 
 export async function generateMetadata({
   params,
@@ -53,7 +60,21 @@ export default async function StorePage({
   const t = await getTranslations('web.storePage');
   const tCategories = await getTranslations('web.store.categories');
   const { locale, date } = await pageContext();
-  const { cursor } = await searchParams;
+  const query = await searchParams;
+  const { cursor } = query;
+  // Puan ve yorumlar (Faz 8i): satıcının yorumları mağaza sayfasında da.
+  const rating = ratingFilter(query.rating);
+  const sellerMarket = decodeId(store.sellerId)?.market;
+  const [reviews, me] = await Promise.all([
+    loadSellerReviews(
+      store.sellerId,
+      rating,
+      isReviewId(query.reviews) ? query.reviews : undefined,
+    ),
+    currentUser(),
+  ]);
+  const tReviews = await getTranslations('web.reviews');
+  const average = reviews?.stats.average ?? null;
   const listings = await api<Page<Card_>>(
     `/v1/users/${store.sellerId}/listings${isUuid(cursor) ? `?cursor=${cursor}` : ''}`,
     { auth: false },
@@ -94,6 +115,19 @@ export default async function StorePage({
             <p className="text-sm text-muted-foreground">
               {[store.city, t('since', { date: date(store.since) })].filter(Boolean).join(' · ')}
             </p>
+            {average !== null && reviews ? (
+              <a
+                href="#reviews"
+                className="flex items-center gap-2 text-sm hover:underline"
+                data-testid="store-rating"
+              >
+                <Stars rating={average} label={tReviews('starsLabel', { value: average })} />
+                <span className="font-semibold">{tReviews('average', { value: average })}</span>
+                <span className="text-muted-foreground">
+                  {tReviews('count', { count: reviews.stats.count })}
+                </span>
+              </a>
+            ) : null}
             {store.categories.length > 0 ? (
               <ul className="flex flex-wrap gap-1" aria-label={t('categories')}>
                 {store.categories.map((key) => (
@@ -146,6 +180,16 @@ export default async function StorePage({
           </Link>
         ) : null}
       </section>
+      {reviews && sellerMarket ? (
+        <SellerReviews
+          page={reviews}
+          target={{ pathname: '/store/[slug]', params: { slug } }}
+          rating={rating}
+          minCount={getMarketConfig(sellerMarket).reviews.minCount}
+          canReport={me !== null && me.id !== store.sellerId}
+          date={date}
+        />
+      ) : null}
     </div>
   );
 }

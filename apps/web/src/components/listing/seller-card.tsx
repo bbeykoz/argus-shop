@@ -2,6 +2,7 @@ import { Avatar, Badge, Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
 import type { SellerView } from '../../lib/listing-api';
+import { Stars } from '../reviews/stars';
 
 /** İlan sayfasındaki satıcı kartı: güven puanı, rozetler ve diğer ilanlarına bağlantı. */
 export async function SellerCard({
@@ -14,6 +15,8 @@ export async function SellerCard({
   const t = await getTranslations('web.listingPage');
   const tUser = await getTranslations('web.user');
   const tBadges = await getTranslations('profile.badges');
+  const tReviews = await getTranslations('web.reviews');
+  const rating = seller.stats?.rating ?? null;
   const profile = { pathname: '/user/[id]', params: { id: seller.id } } as const;
   return (
     <Card className="flex flex-col gap-3" data-testid="seller-card">
@@ -27,6 +30,19 @@ export async function SellerCard({
           <p className="text-xs text-muted-foreground">
             {tUser('memberSince', { date: date(seller.memberSince) })}
           </p>
+          {rating !== null ? (
+            <Link
+              href={{ ...profile, hash: 'reviews' }}
+              className="flex items-center gap-1 text-xs hover:underline"
+              data-testid="seller-rating"
+            >
+              <Stars rating={rating} label={tReviews('starsLabel', { value: rating })} />
+              <span className="font-semibold">{tReviews('average', { value: rating })}</span>
+              <span className="text-muted-foreground">
+                {tReviews('count', { count: seller.stats?.reviewCount ?? 0 })}
+              </span>
+            </Link>
+          ) : null}
         </div>
         <div className="flex flex-col items-center rounded-lg bg-trust-muted px-3 py-1">
           <span className="text-lg font-bold text-trust">{seller.trustScore}</span>

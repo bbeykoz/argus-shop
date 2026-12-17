@@ -10,6 +10,9 @@ export interface StoreStats {
   readonly digitalDeliveryMinutes: number | null;
   /** Fizikselde ödeme → kargolama ortalaması (dakika). */
   readonly shippingMinutes: number | null;
+  /** Ortalama puan (Faz 8i); yeterli yorum yoksa null. */
+  readonly rating: number | null;
+  readonly reviewCount: number;
 }
 
 export interface PublicProfile {

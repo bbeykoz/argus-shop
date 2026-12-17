@@ -90,6 +90,8 @@ export interface SellerView {
   readonly memberSince: string;
   readonly badges: readonly string[];
   readonly trustScore: number;
+  /** Puan (Faz 8i): ortalama yeterli yorumla, yoksa null. */
+  readonly stats?: { readonly rating: number | null; readonly reviewCount: number };
 }
 
 export interface ListingView {

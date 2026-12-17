@@ -33,6 +33,7 @@ const CLIENT_NAMESPACES = [
   'notifications',
   'safety',
   'dispute',
+  'review',
 ] as const;
 
 export function generateStaticParams() {

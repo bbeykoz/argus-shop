@@ -1817,5 +1817,61 @@
     "customize": "Ayarlar",
     "save": "Seçimi kaydet",
     "settingsLink": "Çerez tercihleri"
+  },
+  "reviews": {
+    "title": "Değerlendirmeler ({count})",
+    "notEnough": "Ortalama en az {min} değerlendirmeyle gösterilir.",
+    "average": "{value, number}",
+    "starsLabel": "5 üzerinden {value, number} yıldız",
+    "count": "{count, plural, =0 {Henüz değerlendirme yok} other {# değerlendirme}}",
+    "distribution": "Yıldız dağılımı",
+    "barLabel": "{star} yıldız: {count} değerlendirme (%{percent})",
+    "starShort": "{star} ★",
+    "filter": "Yıldıza göre süz",
+    "all": "Tümü",
+    "empty": "Bu satıcı henüz değerlendirilmedi.",
+    "emptyFiltered": "Bu yıldız sayısında değerlendirme yok.",
+    "edited": "düzenlendi",
+    "purchased": "Satın alınan: {title}",
+    "sellerReply": "Satıcının yanıtı",
+    "more": "Daha fazla değerlendirme",
+    "form": {
+      "rating": "Puanınız",
+      "stars": "{count, plural, one {# yıldız} other {# yıldız}}",
+      "comment": "Yorumunuz (isteğe bağlı)",
+      "commentHint": "En fazla {max} karakter. Telefon, IBAN veya bağlantı paylaşmayın.",
+      "submit": "Değerlendirmeyi gönder",
+      "save": "Değişiklikleri kaydet",
+      "ratingRequired": "1 ile 5 arasında bir puan seçin.",
+      "created": "Değerlendirmeniz kaydedildi.",
+      "edited": "Değerlendirmeniz güncellendi."
+    },
+    "reply": {
+      "label": "Yanıtınız",
+      "hint": "Yalnızca bir kez yanıt verebilirsiniz; yanıt satıcı profilinizde görünür. En fazla {max} karakter.",
+      "submit": "Yanıtı gönder",
+      "sent": "Yanıtınız yayınlandı."
+    },
+    "report": {
+      "open": "Şikâyet et",
+      "reason": "Neden",
+      "note": "Açıklama",
+      "noteHint": "\"Diğer\" seçtiyseniz zorunlu.",
+      "submit": "Şikâyeti gönder",
+      "sent": "Şikâyetiniz moderatörlere iletildi.",
+      "reasonRequired": "Bir neden seçin."
+    },
+    "order": {
+      "title": {
+        "buyer": "Satıcıyı değerlendirin",
+        "seller": "Alıcının değerlendirmesi"
+      },
+      "invite": "Bu siparişi {date} tarihine kadar değerlendirebilirsiniz.",
+      "public": "Puanınız ve yorumunuz satıcının profilinde adınız kısaltılarak görünür.",
+      "pending": "Değerlendirmeniz moderatör onayı bekliyor. Onaylanınca satıcının profilinde görünecek.",
+      "hidden": "Bu değerlendirme platform kurallarına aykırı bulunduğu için yayından kaldırıldı.",
+      "edit": "Düzenle ({date} tarihine kadar)",
+      "editHint": "Satıcı yanıt verdikten sonra değerlendirme düzenlenemez."
+    }
   }
 }

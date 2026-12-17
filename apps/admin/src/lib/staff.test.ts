@@ -56,6 +56,7 @@ describe('personel yetkileri', () => {
       'moderation',
       'reports',
       'messageReports',
+      'reviews',
       'penaltyAppeals',
       'dsaNotices',
     ]);
@@ -65,6 +66,7 @@ describe('personel yetkileri', () => {
       'moderation',
       'reports',
       'messageReports',
+      'reviews',
       'penaltyAppeals',
       'dsaNotices',
       'mediation',
