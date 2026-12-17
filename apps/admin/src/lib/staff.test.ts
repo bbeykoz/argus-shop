@@ -70,6 +70,7 @@ describe('personel yetkileri', () => {
       'penaltyAppeals',
       'dsaNotices',
       'mediation',
+      'support',
       'disputes',
       'risk',
       'phishing',
@@ -90,6 +91,7 @@ describe('personel yetkileri', () => {
     expect(navFor(staff({ staffRoles: ['SUPPORT'] })).map((i) => i.key)).toEqual([
       'users',
       'mediation',
+      'support',
     ]);
     expect(navFor(staff({ staffRoles: ['ARBITER'] })).map((i) => i.key)).toEqual([
       'users',

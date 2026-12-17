@@ -22,7 +22,8 @@
   "footer": {
     "rights": "© {year} Argus",
     "safety": "Ödemelerinizi yalnızca Argus üzerinden yapın. Argus sizden hiçbir zaman IBAN'a havale veya site dışı bağlantıdan ödeme istemez.",
-    "reportIllegal": "Yasa dışı içerik bildir"
+    "reportIllegal": "Yasa dışı içerik bildir",
+    "support": "Yardım ve destek"
   },
   "home": {
     "heroTitle": "Al, sat, Güvenli Öde ile rahat et.",
@@ -124,7 +125,8 @@
       "orders": "Siparişlerim",
       "wallet": "Cüzdanım",
       "penalties": "Yaptırımlar",
-      "store": "Mağazam"
+      "store": "Mağazam",
+      "support": "Destek"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -1061,7 +1063,8 @@
       "back": "Siparişlerim",
       "progress": "Sipariş adımları",
       "viewDispute": "Uyuşmazlığı gör",
-      "payoutReview": "Sipariş tamamlandı. Kazancınız rutin güvenlik incelemesinde; inceleme bitince cüzdanınıza geçer."
+      "payoutReview": "Sipariş tamamlandı. Kazancınız rutin güvenlik incelemesinde; inceleme bitince cüzdanınıza geçer.",
+      "support": "Bu siparişle ilgili destek talebi aç"
     },
     "shipment": {
       "CREATED": "Gönderi kodu oluşturuldu",
@@ -1872,6 +1875,90 @@
       "hidden": "Bu değerlendirme platform kurallarına aykırı bulunduğu için yayından kaldırıldı.",
       "edit": "Düzenle ({date} tarihine kadar)",
       "editHint": "Satıcı yanıt verdikten sonra değerlendirme düzenlenemez."
+    }
+  },
+  "support": {
+    "title": "Destek talepleri",
+    "description": "Hesap, sipariş, ödeme veya teknik sorunlarınız için destek ekibimize yazın. Yanıtlar burada ve bildirim olarak gelir.",
+    "views": {
+      "label": "Talep görünümü",
+      "open": "Açık",
+      "closed": "Kapanan"
+    },
+    "new": "Yeni talep",
+    "empty": {
+      "open": "Açık talebiniz yok.",
+      "closed": "Kapanan talebiniz yok."
+    },
+    "updated": "Son hareket {date}",
+    "opened": "Açıldı: {date}",
+    "pages": "Sayfalar",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "back": "Destek taleplerine dön",
+    "disabled": "Bu pazarda destek talepleri şu an kapalı.",
+    "form": {
+      "title": "Yeni destek talebi",
+      "description": "Sorununuzu olabildiğince ayrıntılı anlatın; sipariş veya ilan numarası, ekran görüntüsü yanıtı hızlandırır.",
+      "category": "Konu",
+      "categoryPlaceholder": "Konu seçin",
+      "categoryRequired": "Bir konu seçin.",
+      "subject": "Başlık",
+      "body": "Açıklama",
+      "bodyHint": "En fazla {max} karakter.",
+      "safety": "Destek ekibi sizden asla şifre, kart bilgisi veya doğrulama kodu istemez; bunları yazmayın.",
+      "submit": "Talebi gönder",
+      "linked": {
+        "order": "Talep bu siparişe bağlanacak.",
+        "listing": "Talep bu ilana bağlanacak."
+      }
+    },
+    "attachments": {
+      "label": "Ekler (isteğe bağlı, en fazla {max})",
+      "hint": "JPEG, PNG veya WebP görsel (en fazla {image} MB) ya da PDF (en fazla {pdf} MB).",
+      "badType": "\"{name}\" desteklenmeyen bir dosya türü.",
+      "tooLarge": "\"{name}\" çok büyük.",
+      "remove": "Kaldır",
+      "uploading": "Yükleniyor…"
+    },
+    "ticket": {
+      "order": "Sipariş:",
+      "listing": "İlan:",
+      "staff": "Argus Destek",
+      "you": "Siz",
+      "pdf": "PDF eki {index}",
+      "image": "Görsel {index}",
+      "autoClose": "Yanıtınızı bekliyoruz. {date} tarihine kadar yazmazsanız talep otomatik olarak kapanır.",
+      "replyLabel": "Yanıtınız",
+      "send": "Gönder",
+      "sent": "İletiniz gönderildi.",
+      "close": "Sorunum çözüldü, talebi kapat",
+      "closeHint": "Kapanan talebe yazılamaz; gerekirse yeni talep açabilirsiniz.",
+      "closed": "Talep kapatıldı.",
+      "closedNote": "Bu talep kapandı. Sorun sürüyorsa yeni bir talep açın:",
+      "limit": "Bu talepte ileti sınırına ulaşıldı. Lütfen yeni bir talep açın."
+    },
+    "rating": {
+      "label": "Destek hizmetini puanlayın",
+      "stars": "{count, plural, one {# yıldız} other {# yıldız}}",
+      "comment": "Notunuz (isteğe bağlı)",
+      "submit": "Puanı gönder",
+      "required": "Bir puan seçin.",
+      "thanks": "Teşekkür ederiz, puanınız kaydedildi.",
+      "yours": "Verdiğiniz puan"
+    },
+    "liveChat": {
+      "button": "Canlı destek",
+      "hide": "Kapat",
+      "title": "Canlı destek",
+      "loading": "Bağlanıyor…",
+      "opening": "Canlı destek penceresi açılıyor…",
+      "devGreeting": "Merhaba {name}! Bu bir geliştirme taklidi: gerçek canlı destek aracı sözleşmeyle burada açılacak.",
+      "devNote": "Kimliğiniz imzayla araca iletilir; e-posta adresiniz paylaşılmaz.",
+      "outsideHours": "Canlı destek {days} {from}–{to} arasında açık. Şimdi destek talebi bırakabilirsiniz; en kısa sürede yanıtlarız.",
+      "days": "{from}–{to}",
+      "disabled": "Canlı destek şu an kullanılamıyor. Destek talebi bırakabilirsiniz.",
+      "openTicket": "Destek talebi aç"
     }
   }
 }

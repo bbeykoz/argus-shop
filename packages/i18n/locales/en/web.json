@@ -22,7 +22,8 @@
   "footer": {
     "rights": "© {year} Argus",
     "safety": "Only pay through Argus. Argus never asks you to pay by bank transfer to an IBAN or through a link outside the site.",
-    "reportIllegal": "Report illegal content"
+    "reportIllegal": "Report illegal content",
+    "support": "Help and support"
   },
   "home": {
     "heroTitle": "Buy, sell and relax with Safe Pay.",
@@ -124,7 +125,8 @@
       "orders": "My orders",
       "wallet": "Wallet",
       "penalties": "Penalties",
-      "store": "My store"
+      "store": "My store",
+      "support": "Support"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -1061,7 +1063,8 @@
       "back": "My orders",
       "progress": "Order steps",
       "viewDispute": "View dispute",
-      "payoutReview": "The order is complete. Your earnings are in a routine security review and will reach your wallet when it ends."
+      "payoutReview": "The order is complete. Your earnings are in a routine security review and will reach your wallet when it ends.",
+      "support": "Open a support request about this order"
     },
     "shipment": {
       "CREATED": "Shipment code created",
@@ -1872,6 +1875,90 @@
       "hidden": "This review was removed because it breaks the platform rules.",
       "edit": "Edit (until {date})",
       "editHint": "You can't edit the review after the seller replies."
+    }
+  },
+  "support": {
+    "title": "Support requests",
+    "description": "Write to our team about your account, an order, a payment or a technical problem. Replies arrive here and as notifications.",
+    "views": {
+      "label": "Request view",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "new": "New request",
+    "empty": {
+      "open": "You have no open requests.",
+      "closed": "You have no closed requests."
+    },
+    "updated": "Last activity {date}",
+    "opened": "Opened: {date}",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "Back to support requests",
+    "disabled": "Support requests are currently turned off in this market.",
+    "form": {
+      "title": "New support request",
+      "description": "Describe the problem in as much detail as you can; an order or listing number and a screenshot speed up the reply.",
+      "category": "Topic",
+      "categoryPlaceholder": "Choose a topic",
+      "categoryRequired": "Choose a topic.",
+      "subject": "Title",
+      "body": "Description",
+      "bodyHint": "Up to {max} characters.",
+      "safety": "The support team will never ask for your password, card details or verification codes; do not write them.",
+      "submit": "Send request",
+      "linked": {
+        "order": "The request will be linked to this order.",
+        "listing": "The request will be linked to this listing."
+      }
+    },
+    "attachments": {
+      "label": "Attachments (optional, up to {max})",
+      "hint": "JPEG, PNG or WebP image (up to {image} MB) or PDF (up to {pdf} MB).",
+      "badType": "\"{name}\" is not a supported file type.",
+      "tooLarge": "\"{name}\" is too large.",
+      "remove": "Remove",
+      "uploading": "Uploading…"
+    },
+    "ticket": {
+      "order": "Order:",
+      "listing": "Listing:",
+      "staff": "Argus Support",
+      "you": "You",
+      "pdf": "PDF attachment {index}",
+      "image": "Image {index}",
+      "autoClose": "We are waiting for your reply. If you do not write by {date}, the request will close automatically.",
+      "replyLabel": "Your reply",
+      "send": "Send",
+      "sent": "Your message was sent.",
+      "close": "My problem is solved, close the request",
+      "closeHint": "You cannot write to a closed request; open a new one if needed.",
+      "closed": "The request was closed.",
+      "closedNote": "This request is closed. If the problem continues, open a new one:",
+      "limit": "This request has reached its message limit. Please open a new request."
+    },
+    "rating": {
+      "label": "Rate the support you received",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "comment": "Your note (optional)",
+      "submit": "Send rating",
+      "required": "Choose a rating.",
+      "thanks": "Thank you, your rating was saved.",
+      "yours": "Your rating"
+    },
+    "liveChat": {
+      "button": "Live chat",
+      "hide": "Close",
+      "title": "Live chat",
+      "loading": "Connecting…",
+      "opening": "Opening live chat…",
+      "devGreeting": "Hello {name}! This is a development stand-in: the real live chat tool will open here once contracted.",
+      "devNote": "Your identity is passed to the tool with a signature; your email address is not shared.",
+      "outsideHours": "Live chat is open {days}, {from}–{to}. You can leave a support request now; we will reply as soon as possible.",
+      "days": "{from} to {to}",
+      "disabled": "Live chat is not available right now. You can leave a support request.",
+      "openTicket": "Open a support request"
     }
   }
 }

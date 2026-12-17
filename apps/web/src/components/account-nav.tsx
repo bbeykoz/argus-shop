@@ -16,6 +16,7 @@ const ITEMS = [
   { href: '/account/phone', key: 'phone' },
   { href: '/account/security', key: 'security' },
   { href: '/account/verification', key: 'verification' },
+  { href: '/account/support', key: 'support' },
   { href: '/account/penalties', key: 'penalties' },
   { href: '/account/privacy', key: 'privacy' },
 ] as const;

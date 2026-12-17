@@ -16,6 +16,15 @@ export async function SiteFooter() {
         </p>
         <p>
           <Link
+            href="/account/support"
+            className="underline underline-offset-2"
+            data-testid="footer-support"
+          >
+            {t('support')}
+          </Link>
+        </p>
+        <p>
+          <Link
             href="/report-illegal-content"
             className="underline underline-offset-2"
             data-testid="footer-dsa"
