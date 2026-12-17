@@ -57,6 +57,15 @@ const SPECS: Record<string, TableSpec> = {
     defaults: () => ({ id: randomUUID() }),
   },
   auditLog: { uniques: [['id']], defaults: () => ({ id: randomUUID(), createdAt: now() }) },
+  marketSetting: {
+    uniques: [['section']],
+    touch: true,
+    defaults: () => ({ updatedAt: now() }),
+  },
+  marketSettingChange: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), revertOfId: null, createdAt: now() }),
+  },
   feeOverride: {
     uniques: [['id'], ['categoryKey', 'mediated']],
     touch: true,
@@ -728,6 +737,14 @@ function sortRows(rows: Row[], orderBy: unknown): Row[] {
 
 const clone = <T>(value: T): T => structuredClone(value);
 
+/** `Prisma.DbNull` / `Prisma.JsonNull` → `null` (JSON sütunu boş). */
+const isNullType = (value: unknown) =>
+  typeof value === 'object' &&
+  value !== null &&
+  ['DbNull', 'JsonNull'].includes(value.constructor.name);
+const prismaNulls = (data: Row): Row =>
+  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, isNullType(v) ? null : v]));
+
 /**
  * İlişki alanı: tablo adı ve yabancı anahtar (`select`/`include` içinde iç içe okuma). `reverse`:
  * anahtar karşı tablodadır (bire bir ters ilişki, ör. kullanıcının profili).
@@ -942,7 +959,7 @@ class Table {
   };
 
   create = async (args: { data: Row }) => {
-    const row = { ...this.spec.defaults(), ...clone(args.data) };
+    const row = { ...this.spec.defaults(), ...clone(prismaNulls(args.data)) };
     this.checkUnique(row);
     this.rows.push(row);
     return clone(row);
@@ -964,7 +981,7 @@ class Table {
   /** `{ increment: n }` ve `@updatedAt` uygulanmış yeni değerler. */
   private changes(row: Row, data: Row): Row {
     const result: Row = {};
-    for (const [key, value] of Object.entries(clone(data))) {
+    for (const [key, value] of Object.entries(clone(prismaNulls(data)))) {
       result[key] =
         isPlain(value) && 'increment' in value
           ? (row[key] as number) + (value.increment as number)
@@ -1076,6 +1093,8 @@ export class MemoryDb {
   readonly digitalCodeView: Table;
   readonly orderMessage: Table;
   readonly feeOverride: Table;
+  readonly marketSetting: Table;
+  readonly marketSettingChange: Table;
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
@@ -1147,6 +1166,8 @@ export class MemoryDb {
     this.digitalCodeView = table('digitalCodeView');
     this.orderMessage = table('orderMessage');
     this.feeOverride = table('feeOverride');
+    this.marketSetting = table('marketSetting');
+    this.marketSettingChange = table('marketSettingChange');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -1212,6 +1233,8 @@ export class MemoryDb {
       this.digitalCodeView,
       this.orderMessage,
       this.feeOverride,
+      this.marketSetting,
+      this.marketSettingChange,
     ];
   }
 

@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "sectionUnknown": "Bu ayar bölümü panelden düzenlenemez.",
+    "versionConflict": "Bu ayarı siz düzenlerken başka bir yönetici değiştirdi. Sayfayı yenileyip değişikliğinizi yeniden yapın.",
+    "invalid": "Ayar değerleri geçersiz. İşaretli alanları düzeltin.",
+    "locked": "İşaretli alanlar panelden değiştirilemez.",
+    "unchanged": "Kaydedilecek bir değişiklik yok.",
+    "changeNotFound": "Ayar değişikliği bulunamadı."
+  }
+}
