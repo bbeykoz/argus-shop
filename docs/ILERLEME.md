@@ -39,7 +39,7 @@ raporunu Excel olarak indirebiliyor.
 | 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
 | 8g   | Reklam alanları                                                                                                                                | Tamam    |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
-| 8i   | Puan ve yorumlar                                                                                                                               | Sürüyor  |
+| 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
@@ -53,10 +53,43 @@ Proje sahibinin kararları (17.12.2026):
 - Hak: tamamlanan sipariş ve ödemeden sonra iadeyle kapanan sipariş (satıcı kaynaklı iade; alıcının kendi vazgeçmesi ve kaporadan vazgeçme hariç).
 - Biçim: tek 1–5 yıldız ve isteğe bağlı yorum.
 
-| Alt adım | Kapsam                                                                                                                                       | Durum    |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 8i-1     | Yapılandırma, veri modeli, yorum hakkı, yazma/düzenleme/yanıt/şikâyet, tarama, moderasyon API'si, istatistik, güven puanı, bildirimler, KVKK | Tamam    |
-| 8i-2     | Web: sipariş sayfasında yorum kartı, profil ve mağaza sayfasında puan ve yorumlar; yönetim paneli yorum kuyruğu; E2E                         | Bekliyor |
+| Alt adım | Kapsam                                                                                                                                       | Durum |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 8i-1     | Yapılandırma, veri modeli, yorum hakkı, yazma/düzenleme/yanıt/şikâyet, tarama, moderasyon API'si, istatistik, güven puanı, bildirimler, KVKK | Tamam |
+| 8i-2     | Web: sipariş sayfasında yorum kartı, profil ve mağaza sayfasında puan ve yorumlar; yönetim paneli yorum kuyruğu; E2E                         | Tamam |
+
+### 8i-2 — yapılanlar (ADR-0061)
+
+Proje sahibinin kararı (17.12.2026): satıcı yanıtını yalnızca sipariş sayfasından verir.
+
+- Sipariş sayfası: "Değerlendirme" kartı.
+  - Alıcı yıldız ve yorum yazar, süresinde düzenler.
+  - Bekleyen ve gizlenen yorum uyarıları.
+  - Satıcı yorumu görür ve bir kez yanıtlar.
+- Profil ve mağaza sayfası:
+  - Başlıkta yıldız, ortalama ve sayı.
+  - Değerlendirmeler bölümü: dağılım, yıldız süzgeci, maskeli ad, satıcı yanıtı, sayfalama.
+  - Oturum açmış ziyaretçi için şikâyet formu.
+- İlan sayfasındaki satıcı kartında yıldız ve yorum sayısı.
+- Yönetim paneli: MODERATOR menüsünde "Yorumlar" kuyruğu; satır içinde Yayınla / Gizle / Yanıtı kaldır.
+- Yeni metinler üç dilde: `web.reviews`, `admin.reviews`, menü; istemci çevirilerine `review` ad alanı.
+
+### 8i-2 — doğrulama (17.12.2026)
+
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz.
+- Web ve admin birim testleri: yıldız süzgeci, dağılım yüzdesi, yıldız yuvarlama, sorgu ve imleç; admin karar listesi.
+- E2E 39/39. Yeni `reviews.spec`:
+  - Elden teslimle tamamlanan siparişte alıcının yıldızsız gönderimi ve telefon numaralı yorumu reddedilir.
+  - Alıcı 4 yıldız yazar, 5'e düzenler; satıcı yanıtlar; alıcı artık düzenleyemez.
+  - Profilde maskeli ad, yanıt, dağılım ve boş süzgeç görünür; kendi profilinde şikâyet yok.
+  - Başka kullanıcı şikâyet eder; moderatör kuyrukta görür ve gizler; yorum profilden kalkar.
+- `docker compose up --build` sağlıklı.
+
+### 8i-2 — teknik borç
+
+- Mağaza sayfasının yorum bölümü E2E'de yok (aynı bileşen profilde sınanıyor).
+- Arama sonucu kartlarında satıcı puanı gösterilmiyor.
+- Mobil ekranlar Faz 9'da.
 
 ### 8i-1 — yapılanlar (ADR-0061)
 

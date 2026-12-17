@@ -7,6 +7,7 @@
     "moderation": "Review",
     "reports": "Listing reports",
     "messageReports": "Message reports",
+    "reviews": "Reviews",
     "mediation": "Mediated transfers",
     "disputes": "Arbitration",
     "risk": "Risk",
@@ -333,6 +334,33 @@
       "social": "Social media",
       "messenger": "Messaging app",
       "paymentLink": "Payment link"
+    }
+  },
+  "reviews": {
+    "title": "Reviews",
+    "body": "Reviews held by the scanner and reviews with reports, oldest first. Publish, hide or remove the seller's reply.",
+    "empty": "No reviews waiting.",
+    "status": {
+      "PUBLISHED": "Published, reported",
+      "PENDING": "Waiting for approval",
+      "HIDDEN": "Hidden"
+    },
+    "rating": "{rating} ★",
+    "buyer": "Buyer: {name}",
+    "seller": "Seller: {name}",
+    "noComment": "No review text.",
+    "reply": "Seller's reply",
+    "flags": "Flagged by the scanner: {reasons}",
+    "reports": "{count, plural, one {# report} other {# reports}}",
+    "decision": {
+      "PUBLISH": "Publish",
+      "HIDE": "Hide",
+      "REMOVE_REPLY": "Remove reply"
+    },
+    "done": {
+      "PUBLISH": "Review published; reports dismissed.",
+      "HIDE": "Review hidden and removed from the average.",
+      "REMOVE_REPLY": "Seller's reply removed."
     }
   },
   "rules": {

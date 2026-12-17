@@ -1817,5 +1817,61 @@
     "customize": "Settings",
     "save": "Save choice",
     "settingsLink": "Cookie preferences"
+  },
+  "reviews": {
+    "title": "Reviews ({count})",
+    "notEnough": "The average is shown once there are at least {min} reviews.",
+    "average": "{value, number}",
+    "starsLabel": "{value, number} out of 5 stars",
+    "count": "{count, plural, =0 {No reviews yet} one {# review} other {# reviews}}",
+    "distribution": "Star distribution",
+    "barLabel": "{star} stars: {count} reviews ({percent}%)",
+    "starShort": "{star} ★",
+    "filter": "Filter by stars",
+    "all": "All",
+    "empty": "This seller has no reviews yet.",
+    "emptyFiltered": "No reviews with this many stars.",
+    "edited": "edited",
+    "purchased": "Bought: {title}",
+    "sellerReply": "Seller's reply",
+    "more": "More reviews",
+    "form": {
+      "rating": "Your rating",
+      "stars": "{count, plural, one {# star} other {# stars}}",
+      "comment": "Your review (optional)",
+      "commentHint": "Up to {max} characters. Don't share phone numbers, IBANs or links.",
+      "submit": "Submit review",
+      "save": "Save changes",
+      "ratingRequired": "Choose a rating from 1 to 5.",
+      "created": "Your review has been saved.",
+      "edited": "Your review has been updated."
+    },
+    "reply": {
+      "label": "Your reply",
+      "hint": "You can reply only once; the reply appears on your profile. Up to {max} characters.",
+      "submit": "Send reply",
+      "sent": "Your reply has been published."
+    },
+    "report": {
+      "open": "Report",
+      "reason": "Reason",
+      "note": "Explanation",
+      "noteHint": "Required if you choose \"Other\".",
+      "submit": "Send report",
+      "sent": "Your report has been sent to the moderators.",
+      "reasonRequired": "Choose a reason."
+    },
+    "order": {
+      "title": {
+        "buyer": "Rate the seller",
+        "seller": "The buyer's review"
+      },
+      "invite": "You can review this order until {date}.",
+      "public": "Your rating and review appear on the seller's profile with your name shortened.",
+      "pending": "Your review is waiting for a moderator. Once approved, it appears on the seller's profile.",
+      "hidden": "This review was removed because it breaks the platform rules.",
+      "edit": "Edit (until {date})",
+      "editHint": "You can't edit the review after the seller replies."
+    }
   }
 }

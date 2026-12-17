@@ -11,6 +11,11 @@ import { isUuid, type ListingCard as Card_, type Page } from '../../../../lib/li
 import { api } from '../../../../server/api';
 import { durationParts, type PublicProfile } from '../../../../lib/store';
 import { pageContext } from '../../../../server/context';
+import { SellerReviews } from '../../../../components/reviews/seller-reviews';
+import { Stars } from '../../../../components/reviews/stars';
+import { isReviewId, ratingFilter } from '../../../../lib/reviews';
+import { loadSellerReviews } from '../../../../server/reviews';
+import { currentUser } from '../../../../server/session';
 
 const loadProfile = cache(async (id: string): Promise<PublicProfile | null> => {
   // Geçersiz kimlik API'ye hiç gitmez (yol ekleme denemelerine karşı).
@@ -40,7 +45,16 @@ export default async function PublicProfilePage({
   const sellerMarket = decodeId(profile.id)?.market;
   const minOrders = sellerMarket ? getMarketConfig(sellerMarket).storeStats.minOrders : null;
   const duration = (minutes: number) => t('stats.duration', durationParts(minutes));
-  const { cursor } = await searchParams;
+  const query = await searchParams;
+  const { cursor } = query;
+  // Puan ve yorumlar (Faz 8i): yıldız süzgeci ve imleç sorguda (`rating`, `reviews`).
+  const rating = ratingFilter(query.rating);
+  const reviewsCursor = isReviewId(query.reviews) ? query.reviews : undefined;
+  const [reviews, me] = await Promise.all([
+    loadSellerReviews(profile.id, rating, reviewsCursor),
+    currentUser(),
+  ]);
+  const tReviews = await getTranslations('web.reviews');
   const listings = await api<Page<Card_>>(
     `/v1/users/${profile.id}/listings${isUuid(cursor) ? `?cursor=${cursor}` : ''}`,
     { auth: false },
@@ -76,6 +90,22 @@ export default async function PublicProfilePage({
           <p className="text-sm text-muted-foreground">
             {t('memberSince', { date: date(profile.memberSince) })}
           </p>
+          {stats.rating !== null ? (
+            <a
+              href="#reviews"
+              className="flex items-center gap-2 text-sm hover:underline"
+              data-testid="profile-rating"
+            >
+              <Stars
+                rating={stats.rating}
+                label={tReviews('starsLabel', { value: stats.rating })}
+              />
+              <span className="font-semibold">{tReviews('average', { value: stats.rating })}</span>
+              <span className="text-muted-foreground">
+                {tReviews('count', { count: stats.reviewCount })}
+              </span>
+            </a>
+          ) : null}
           {profile.bio ? <p className="whitespace-pre-line text-sm">{profile.bio}</p> : null}
         </div>
         <div className="flex flex-col items-center rounded-xl bg-trust-muted px-6 py-4">
@@ -136,6 +166,16 @@ export default async function PublicProfilePage({
           <p className="text-xs text-muted-foreground">{t('stats.hint', { min: minOrders })}</p>
         ) : null}
       </Card>
+      {reviews && sellerMarket ? (
+        <SellerReviews
+          page={reviews}
+          target={{ pathname: '/user/[id]', params: { id: profile.id } }}
+          rating={rating}
+          minCount={getMarketConfig(sellerMarket).reviews.minCount}
+          canReport={me !== null && me.id !== profile.id}
+          date={date}
+        />
+      ) : null}
       <section aria-labelledby="seller-listings" className="flex flex-col gap-3">
         <h2 id="seller-listings" className="text-xl font-bold">
           {t('listings')}

@@ -24,6 +24,10 @@ import { loadDeliveryDetails, loadOrderChat } from '../../../../../server/digita
 import { loadHandoverCode, loadOrder, loadPlaceChain } from '../../../../../server/orders';
 import { requireUser } from '../../../../../server/require-user';
 import { PhishingNotice } from '../../../../../components/phishing-notice';
+import { ReplyForm } from '../../../../../components/reviews/reply-form';
+import { ReviewForm } from '../../../../../components/reviews/review-form';
+import { Stars } from '../../../../../components/reviews/stars';
+import { loadOrderReview } from '../../../../../server/reviews';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.orders');
@@ -55,12 +59,16 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
     chat: order.actions.includes('chat'),
   };
   const manual = digital?.delivery === 'MANUAL' && order.status !== 'PENDING_PAYMENT';
-  const [handover, places, delivery, chat] = await Promise.all([
+  const closed = order.status === 'COMPLETED' || order.status === 'REFUNDED';
+  const [handover, places, delivery, chat, review] = await Promise.all([
     order.actions.includes('handoverCode') ? loadHandoverCode(order.id) : null,
     loadPlaceChain(order.address?.placeId),
     manual ? loadDeliveryDetails(order.id) : null,
     can.chat ? loadOrderChat(order.id) : null,
+    // Puan ve yorum (Faz 8i): yalnızca kapanmış siparişte.
+    closed ? loadOrderReview(order.id) : null,
   ]);
+  const tReviews = await getTranslations('web.reviews');
   const awaitingSupport =
     digital?.mediated === true && order.status === 'PAID' && !digital.mediationVerifiedAt;
   const payout = digital?.payout ?? null;
@@ -98,6 +106,75 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
         ) : null}
         {order.status === 'DISPUTED' ? <Alert tone="warning">{t('detail.disputed')}</Alert> : null}
       </Card>
+
+      {review?.enabled && (review.canWrite || review.review) ? (
+        <Card className="flex flex-col gap-3" data-testid="order-review">
+          <h2 className="font-semibold">{tReviews(`order.title.${review.role}`)}</h2>
+          {review.review ? (
+            <div className="flex flex-col gap-2" data-testid="order-review-current">
+              <Stars
+                rating={review.review.rating}
+                label={tReviews('starsLabel', { value: review.review.rating })}
+                testId="order-review-stars"
+              />
+              {review.review.comment ? (
+                <p lang={review.review.locale} className="whitespace-pre-line text-sm">
+                  {review.review.comment}
+                </p>
+              ) : null}
+              {review.review.status === 'PENDING' ? (
+                <Alert tone="info" data-testid="order-review-pending">
+                  {tReviews('order.pending')}
+                </Alert>
+              ) : null}
+              {review.review.status === 'HIDDEN' ? (
+                <Alert tone="warning" data-testid="order-review-hidden">
+                  {tReviews('order.hidden')}
+                </Alert>
+              ) : null}
+              {review.review.reply ? (
+                <div
+                  className="rounded-md border-l-4 border-primary bg-muted p-3 text-sm"
+                  data-testid="order-review-reply"
+                >
+                  <p className="text-xs font-semibold">{tReviews('sellerReply')}</p>
+                  <p className="whitespace-pre-line">{review.review.reply}</p>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {tReviews('order.invite', { date: dateTime(review.deadline ?? order.createdAt) })}
+            </p>
+          )}
+          {review.canWrite ? (
+            <ReviewForm
+              orderId={order.id}
+              current={null}
+              commentMax={config.reviews.commentMax}
+              hint={tReviews('order.public')}
+            />
+          ) : null}
+          {review.review && review.editableUntil ? (
+            <details data-testid="order-review-edit">
+              <summary className="cursor-pointer text-sm font-medium text-primary">
+                {tReviews('order.edit', { date: dateTime(review.editableUntil) })}
+              </summary>
+              <div className="mt-3">
+                <ReviewForm
+                  orderId={order.id}
+                  current={review.review}
+                  commentMax={config.reviews.commentMax}
+                  hint={tReviews('order.editHint')}
+                />
+              </div>
+            </details>
+          ) : null}
+          {review.canReply && review.review ? (
+            <ReplyForm reviewId={review.review.id} max={config.reviews.replyMax} />
+          ) : null}
+        </Card>
+      ) : null}
 
       {appointment && order.status !== 'PENDING_PAYMENT' ? (
         <Card className="flex flex-col gap-2" data-testid="appointment-card">

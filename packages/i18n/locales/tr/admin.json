@@ -7,6 +7,7 @@
     "moderation": "İnceleme",
     "reports": "İlan şikâyetleri",
     "messageReports": "Mesaj şikâyetleri",
+    "reviews": "Yorumlar",
     "mediation": "Aracılı devir",
     "disputes": "Hakem",
     "risk": "Risk",
@@ -333,6 +334,33 @@
       "social": "Sosyal medya",
       "messenger": "Mesajlaşma uygulaması",
       "paymentLink": "Ödeme bağlantısı"
+    }
+  },
+  "reviews": {
+    "title": "Yorumlar",
+    "body": "Tarayıcının onaya bıraktığı ve şikâyet edilen değerlendirmeler, en eskisi önce. Yayınla, gizle veya satıcının yanıtını kaldır.",
+    "empty": "Bekleyen yorum yok.",
+    "status": {
+      "PUBLISHED": "Yayında, şikâyetli",
+      "PENDING": "Onay bekliyor",
+      "HIDDEN": "Gizli"
+    },
+    "rating": "{rating} ★",
+    "buyer": "Alıcı: {name}",
+    "seller": "Satıcı: {name}",
+    "noComment": "Yorum metni yok.",
+    "reply": "Satıcının yanıtı",
+    "flags": "Tarayıcı işareti: {reasons}",
+    "reports": "{count, plural, one {# şikâyet} other {# şikâyet}}",
+    "decision": {
+      "PUBLISH": "Yayınla",
+      "HIDE": "Gizle",
+      "REMOVE_REPLY": "Yanıtı kaldır"
+    },
+    "done": {
+      "PUBLISH": "Yorum yayında; şikâyetler reddedildi.",
+      "HIDE": "Yorum gizlendi ve ortalamadan çıkarıldı.",
+      "REMOVE_REPLY": "Satıcının yanıtı kaldırıldı."
     }
   },
   "rules": {

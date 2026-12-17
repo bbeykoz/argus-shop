@@ -114,11 +114,34 @@ Alıcı siparişi kendisi onayladıysa yorum kartı zaten açık olan sipariş s
   - Yıldız satıcının ortalamasında kalır. Ad listede görünmez, çünkü profil silindi.
   - Kullanıcının şikâyetleri her markette silinir.
 
+### Web ve yönetim paneli (8i-2)
+
+- **Sipariş sayfası** (yalnızca kapanmış siparişte "Değerlendirme" kartı):
+  - Alıcı 1–5 yıldızı radyo düğmeleriyle seçer ve isteğe bağlı yorum yazar. Son tarih ve "adınız kısaltılarak görünür" notu gösterilir.
+  - Yazdıktan sonra kendi yorumunu görür. Düzenleme süresi içinde açılır bir düzenleme formu vardır.
+  - Bekleyen yorumda "onay bekliyor", gizlenen yorumda "kaldırıldı" uyarısı çıkar.
+  - Satıcı yayındaki yorumu görür ve tek yanıtını buradan yazar (proje sahibinin kararı, 17.12.2026: yanıt yeri yalnızca sipariş sayfası).
+- **Profil ve mağaza sayfası** (`SellerReviews`, SSR):
+  - Başlıkta yıldız, ortalama ve sayı.
+  - "Değerlendirmeler" bölümü:
+    - ortalama veya "en az 3 yorumla gösterilir" notu;
+    - yıldız dağılımı çubukları (süzgeç bağlantısı);
+    - yıldız süzgeci (`?rating=`);
+    - yorumlar: maskeli ad, satın alınan ürün, yazıldığı dil `lang`, satıcı yanıtı;
+    - imleçle sonraki sayfa (`?reviews=`).
+  - Oturum açmış ziyaretçi açılır formla şikâyet eder; kendi profilinde şikâyet yoktur.
+- **İlan sayfasındaki satıcı kartı:** yıldız, ortalama ve sayı; profildeki yorumlara bağlantı.
+- **Erişilebilirlik:** yıldızlar `role="img"` ve okunur etiketle gösterilir. Seçici gerçek radyo düğmeleridir, klavyeyle seçilir.
+- **Yönetim paneli:** MODERATOR menüsünde "Yorumlar".
+  - Kuyrukta yıldız, metin, yanıt, tarayıcı işaret nedenleri, şikâyetler (neden, not, tarih) ve taraflar görünür.
+  - Satır içinde Yayınla / Gizle / Yanıtı kaldır. Karar verilen yorum kuyruktan çıkar.
+
 ## Sonuçlar
 
 - Puan ve yorum yalnızca gerçek ve ödenmiş siparişe bağlıdır. Satın almadan yorum yazılamaz.
 - Satıcı alıcıyı puanlamaz. Alıcının güvenilirliği güven puanı ve doğrulama rozetleriyle görülür.
 - Mağaza çalışanı (ADR-0058) satıcı adına yanıt veremez: yanıt ucu temsile açık değil. Gerekirse sonra açılır.
+- Mağaza abonelik sayfası satıcının yorumlarını da gösterir; mağazaya ayrı puan yoktur, puan satıcıya aittir.
 - Mobil ekranlar Faz 9'da.
 
 ## Hukuki notlar
