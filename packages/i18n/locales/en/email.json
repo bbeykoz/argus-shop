@@ -308,6 +308,18 @@
     "body": "{decision, select, APPROVED {Your business documents were approved; your account is now a business store.} other {Your business documents were not approved. See the reason on the Verification page, correct your details and submit again.}}",
     "action": "Open the Verification page"
   },
+  "supportReplied": {
+    "subject": "Your support request has a reply ({number})",
+    "body": "Our team replied to support request {number}. Open the request to read the reply and continue the conversation.",
+    "action": "Open request",
+    "note": "You can turn these emails off in your notification settings. The Argus support team will never ask for your password, card details or verification codes."
+  },
+  "supportClosed": {
+    "subject": "Your support request is closed ({number})",
+    "body": "{by, select, AUTO {Request {number} was closed because we did not hear back for {days, plural, one {# day} other {# days}}.} other {Request {number} was closed by the support team.}} If the problem continues, you can open a new request.",
+    "action": "Open request",
+    "note": "You can turn these emails off in your notification settings. The Argus support team will never ask for your password, card details or verification codes."
+  },
   "invoiceIssued": {
     "subject": "Your invoice is ready",
     "body": "Your service invoice for {period} ({number}) has been issued. Total: {amount}. You can download it from your wallet page.",

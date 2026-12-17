@@ -121,6 +121,7 @@ export const NOTIFICATION_CATEGORIES = [
   'security',
   'orders',
   'account',
+  'support',
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
@@ -177,6 +178,8 @@ export const NOTIFICATION_TYPES = {
   penaltyApplied: 'account',
   appealDecided: 'account',
   businessReviewed: 'account',
+  supportReplied: 'support',
+  supportClosed: 'support',
 } as const satisfies Record<string, NotificationCategory>;
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 
@@ -399,6 +402,64 @@ export const reviewsSchema = z.object({
 });
 
 export type ReviewsConfig = z.infer<typeof reviewsSchema>;
+
+/** Destek talebi konuları (Faz 8j, ADR-0062); market açık olanları seçer. */
+export const SUPPORT_CATEGORIES = [
+  'ACCOUNT',
+  'ORDER',
+  'PAYMENT',
+  'LISTING',
+  'TECHNICAL',
+  'OTHER',
+] as const;
+export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
+
+/**
+ * Destek talepleri ve canlı destek (Faz 8j, ADR-0062). Görevli kullanıcının her iletisine
+ * `firstResponseHours` içinde yanıt vermeli (SLA); görevli yanıtından sonra kullanıcı
+ * `autoCloseDays` gün yazmazsa talep kapanır. Canlı destek penceresi yalnızca giriş yapmış
+ * kullanıcıya ve çalışma saatlerinde (market saat dilimi, ISO hafta günü 1 = Pazartesi) açılır.
+ */
+export const supportSchema = z
+  .object({
+    enabled: z.boolean(),
+    categories: z.array(z.enum(SUPPORT_CATEGORIES)).nonempty(),
+    /** Kullanıcının aynı anda açık (kapanmamış) en çok talebi. */
+    maxOpenPerUser: z.number().int().min(1).max(50),
+    firstResponseHours: z
+      .number()
+      .int()
+      .min(1)
+      .max(24 * 14),
+    autoCloseDays: z.number().int().min(1).max(60),
+    subjectMax: z.number().int().min(20).max(120),
+    messageMax: z.number().int().min(100).max(5000),
+    attachments: z.object({
+      /** Bir iletide en çok dosya (görsel veya PDF). */
+      max: z.number().int().min(0).max(10),
+      imageMaxBytes: z
+        .number()
+        .int()
+        .min(1)
+        .max(20 * 1024 * 1024),
+      pdfMaxBytes: z
+        .number()
+        .int()
+        .min(1)
+        .max(20 * 1024 * 1024),
+    }),
+    liveChat: z.object({
+      enabled: z.boolean(),
+      days: z.array(z.number().int().min(1).max(7)).nonempty(),
+      from: clockTime,
+      to: clockTime,
+    }),
+  })
+  .refine((c) => c.liveChat.from < c.liveChat.to, {
+    message: 'Canlı destek başlangıç saati bitişten önce olmalı',
+    path: ['liveChat'],
+  });
+export type SupportConfig = z.infer<typeof supportSchema>;
 
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
@@ -964,6 +1025,7 @@ export const marketConfigSchema = z
     cashOnDelivery: cashOnDeliverySchema,
     deposit: depositSchema,
     reviews: reviewsSchema,
+    support: supportSchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
     digital: digitalSchema,

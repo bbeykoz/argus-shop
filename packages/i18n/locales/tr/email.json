@@ -308,6 +308,18 @@
     "body": "{decision, select, APPROVED {Kurumsal belgeleriniz onaylandı; hesabınız artık kurumsal mağaza.} other {Kurumsal belgeleriniz onaylanmadı. Gerekçeyi Doğrulama sayfasında görüp bilgilerinizi düzelterek yeniden gönderebilirsiniz.}}",
     "action": "Doğrulama sayfasını aç"
   },
+  "supportReplied": {
+    "subject": "Destek talebinize yanıt var ({number})",
+    "body": "{number} numaralı destek talebinize ekibimiz yanıt verdi. Yanıtı okumak ve yazışmayı sürdürmek için talebi açın.",
+    "action": "Talebi aç",
+    "note": "Bu e-postaları bildirim ayarlarından kapatabilirsiniz. Argus destek ekibi sizden asla şifre, kart bilgisi veya doğrulama kodu istemez."
+  },
+  "supportClosed": {
+    "subject": "Destek talebiniz kapandı ({number})",
+    "body": "{by, select, AUTO {{number} numaralı talebiniz {days} gün yanıt gelmediği için kapandı.} other {{number} numaralı talebiniz destek ekibi tarafından kapatıldı.}} Sorun sürüyorsa yeni bir talep açabilirsiniz.",
+    "action": "Talebi aç",
+    "note": "Bu e-postaları bildirim ayarlarından kapatabilirsiniz. Argus destek ekibi sizden asla şifre, kart bilgisi veya doğrulama kodu istemez."
+  },
   "invoiceIssued": {
     "subject": "Faturanız kesildi",
     "body": "{period} dönemi hizmet faturanız ({number}) kesildi. Toplam: {amount}. Faturayı cüzdan sayfanızdan indirebilirsiniz.",

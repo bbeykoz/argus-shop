@@ -78,6 +78,18 @@ export const LOCALIZED_PATHS = {
     bg: '/signal-za-nezakonno-sadarzhanie/potvarzhdenie',
     en: '/report-illegal-content/confirm',
   },
+  /** Destek talepleri: liste, yeni talep ve yazışma (Faz 8j). */
+  accountSupport: { tr: '/hesabim/destek', bg: '/profil/poddrazhka', en: '/account/support' },
+  accountSupportNew: {
+    tr: '/hesabim/destek/yeni',
+    bg: '/profil/poddrazhka/nov',
+    en: '/account/support/new',
+  },
+  accountSupportTicket: {
+    tr: '/hesabim/destek/[id]',
+    bg: '/profil/poddrazhka/[id]',
+    en: '/account/support/[id]',
+  },
   /** Satıcı cüzdanı: bakiye, para çekme ve hareketler (Faz 5g). */
   accountWallet: { tr: '/hesabim/cuzdan', bg: '/profil/portfeyl', en: '/account/wallet' },
   listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },

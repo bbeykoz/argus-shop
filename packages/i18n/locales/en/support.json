@@ -1,0 +1,37 @@
+{
+  "errors": {
+    "disabled": "Support requests are currently turned off in this market.",
+    "closed": "This request is closed. If the problem continues, open a new request.",
+    "tooManyOpen": "You can have at most {max} open requests at a time. Wait for one of them to close before opening a new one.",
+    "tooManyMessages": "This request has reached its message limit. Please open a new request.",
+    "notRateable": "This request cannot be rated. Only closed requests can be rated, once.",
+    "alreadyClaimed": "Another agent has already taken this request.",
+    "notClaimed": "You have not taken this request.",
+    "assignedToOther": "This request belongs to another agent. They must release it before you can reply.",
+    "fileInvalid": "The attachment could not be read. Upload only JPEG, PNG, WebP or PDF files."
+  },
+  "categories": {
+    "ACCOUNT": "Account and sign-in",
+    "ORDER": "Order and shipping",
+    "PAYMENT": "Payment, refund and wallet",
+    "LISTING": "My listings",
+    "TECHNICAL": "Technical problem",
+    "OTHER": "Other"
+  },
+  "statuses": {
+    "OPEN": "Awaiting reply",
+    "PENDING_USER": "Waiting for you",
+    "CLOSED": "Closed"
+  },
+  "priorities": {
+    "LOW": "Low",
+    "NORMAL": "Normal",
+    "HIGH": "High",
+    "URGENT": "Urgent"
+  },
+  "system": {
+    "closedByUser": "The request was closed by the user.",
+    "closedByStaff": "The request was closed by the support team.",
+    "closedAuto": "The request was closed automatically because we did not hear back."
+  }
+}

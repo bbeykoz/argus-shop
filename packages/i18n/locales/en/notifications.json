@@ -207,6 +207,14 @@
     "storeExpired": {
       "title": "Your store subscription has ended",
       "body": "Your store page and badge were removed. Listings above the free limit stay live until they expire; renew your subscription to publish or renew listings."
+    },
+    "supportReplied": {
+      "title": "Your support request has a reply",
+      "body": "The support team replied to request {number}."
+    },
+    "supportClosed": {
+      "title": "Your support request is closed",
+      "body": "{by, select, AUTO {Request {number} was closed because we did not hear back for {days, plural, one {# day} other {# days}}.} other {Request {number} was closed by the support team.}} You can rate the support you received."
     }
   },
   "sms": {
@@ -248,6 +256,10 @@
     "account": {
       "label": "Account decisions",
       "hint": "Measures applied to your account and appeal results. In-app and email cannot be turned off."
+    },
+    "support": {
+      "label": "Support requests",
+      "hint": "Replies from the support team and request closures. In-app notifications cannot be turned off."
     }
   },
   "channels": {

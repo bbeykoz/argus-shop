@@ -109,6 +109,7 @@ model User {
   favoriteLists         FavoriteList[]
   savedSearches         SavedSearch[]
   listingReports        ListingReport[]
+  supportTickets        SupportTicket[]
   sellerConversations   Conversation[]
   blocks                UserBlock[]
   messagingStrikes      MessagingStrike[]
@@ -583,15 +584,16 @@ model Listing {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
-  priceChanges  ListingPriceChange[]
-  events        ListingEvent[]
-  photos        ListingPhoto[]
-  flags         ListingFlag[]
-  favorites     Favorite[]
-  reports       ListingReport[]
-  conversations Conversation[]
-  offers        Offer[]
-  promotions    ListingPromotion[]
+  priceChanges   ListingPriceChange[]
+  events         ListingEvent[]
+  photos         ListingPhoto[]
+  flags          ListingFlag[]
+  favorites      Favorite[]
+  reports        ListingReport[]
+  conversations  Conversation[]
+  offers         Offer[]
+  promotions     ListingPromotion[]
+  supportTickets SupportTicket[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -1275,11 +1277,12 @@ model Order {
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
-  events    OrderEvent[]
-  shipments Shipment[]
-  messages  OrderMessage[]
-  dispute   Dispute?
-  review    Review?
+  events         OrderEvent[]
+  shipments      Shipment[]
+  messages       OrderMessage[]
+  dispute        Dispute?
+  review         Review?
+  supportTickets SupportTicket[]
 
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
@@ -2674,4 +2677,117 @@ model ReviewReport {
   @@unique([reviewId, reporterMarket, reporterId])
   @@index([status, createdAt])
   @@index([reporterMarket, reporterId])
+}
+
+// --- Destek talepleri (Faz 8j, ADR-0062) -----------------------------------------------------
+
+enum SupportCategory {
+  ACCOUNT
+  ORDER
+  PAYMENT
+  LISTING
+  TECHNICAL
+  OTHER
+}
+
+/// OPEN: görevli yanıtı bekliyor. PENDING_USER: görevli yanıtladı, kullanıcı bekleniyor (süre
+/// dolarsa otomatik kapanır). CLOSED: son durum; kullanıcı gerekirse yeni talep açar.
+enum SupportTicketStatus {
+  OPEN
+  PENDING_USER
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportClosedBy {
+  USER
+  STAFF
+  AUTO
+}
+
+enum SupportAuthor {
+  USER
+  STAFF
+  SYSTEM
+}
+
+/// Kullanıcının destek talebi; kullanıcının marketinde tutulur.
+model SupportTicket {
+  id               String              @id @default(uuid(7)) @db.Uuid
+  /// Market içinde artan talep numarası (gösterim: D-000123)
+  number           Int                 @unique @default(autoincrement())
+  userId           String              @db.Uuid
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category         SupportCategory
+  subject          String              @db.VarChar(120)
+  /// Talebin yazıldığı dil (görevli bu dilde yanıtlar; makine çevirisi yok)
+  locale           Locale
+  status           SupportTicketStatus @default(OPEN)
+  priority         SupportPriority     @default(NORMAL)
+  orderId          String?             @db.Uuid
+  order            Order?              @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  listingId        String?             @db.Uuid
+  listing          Listing?            @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  /// Üstlenen görevli (başka marketin personeli de olabilir)
+  assigneeId       String?             @db.Uuid
+  assigneeMarket   Market?
+  assignedAt       DateTime?
+  /// Görevlinin yanıt vermesi gereken an (SLA); kullanıcı yazınca kurulur, görevli yanıtlayınca
+  /// boşalır.
+  respondBy        DateTime?
+  firstRespondedAt DateTime?
+  lastUserAt       DateTime            @default(now())
+  lastStaffAt      DateTime?
+  closedAt         DateTime?
+  closedBy         SupportClosedBy?
+  /// Kapanıştan sonra kullanıcının memnuniyet puanı (1–5) ve isteğe bağlı notu
+  rating           Int?                @db.SmallInt
+  ratingComment    String?             @db.VarChar(500)
+  ratedAt          DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  messages SupportMessage[]
+
+  @@index([userId, createdAt])
+  @@index([status, respondBy])
+  @@index([assigneeMarket, assigneeId, status])
+  @@index([status, lastStaffAt])
+}
+
+/// Talepteki ileti. `internal` iletiler (görevli notu) kullanıcıya hiç gösterilmez.
+model SupportMessage {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  ticketId     String        @db.Uuid
+  ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author       SupportAuthor
+  authorId     String?       @db.Uuid
+  authorMarket Market?
+  internal     Boolean       @default(false)
+  /// Sistem iletilerinde metin yerine çeviri anahtarı (ör. `closedAuto`)
+  body         String        @db.VarChar(5000)
+  createdAt    DateTime      @default(now())
+
+  attachments SupportAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+/// İletinin eki: işlenmiş görsel (WebP) veya içeriği doğrulanmış PDF, gizli depoda.
+model SupportAttachment {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  messageId   String         @db.Uuid
+  message     SupportMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  key         String         @unique
+  contentType String         @db.VarChar(100)
+  size        Int
+  createdAt   DateTime       @default(now())
+
+  @@index([messageId])
 }

@@ -38,6 +38,7 @@ import { PenaltiesModule } from './penalties/penalties.module.js';
 import { StandingModule } from './penalties/standing.module.js';
 import { DsaModule } from './dsa/dsa.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
+import { SupportModule } from './support/support.module.js';
 import { PhishingModule } from './phishing/phishing.module.js';
 import { StaffAdminModule } from './staff-admin/staff-admin.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
@@ -142,6 +143,7 @@ export class AppModule implements NestModule {
         StoresModule,
         AdsModule,
         ReviewsModule,
+        SupportModule,
       ],
       controllers: [HelloController],
       providers: [

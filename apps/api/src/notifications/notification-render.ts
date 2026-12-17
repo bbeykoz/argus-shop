@@ -87,6 +87,17 @@ export interface StoreNotificationData {
   readonly amount?: { readonly amountMinor: number; readonly currency: Currency };
 }
 
+/**
+ * Destek talebi (Faz 8j): herkese açık talep kimliği ve gösterilen numara (`D-000123`).
+ * Kapanışta kim kapattı (`STAFF`/`AUTO`) ve otomatik kapanmada süre (gün).
+ */
+export interface SupportNotificationData {
+  readonly ticketId: string;
+  readonly number: string;
+  readonly by?: string;
+  readonly days?: number;
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
@@ -96,7 +107,8 @@ export type NotificationData =
   | InvoiceNotificationData
   | PenaltyNotificationData
   | BusinessReviewData
-  | StoreNotificationData;
+  | StoreNotificationData
+  | SupportNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -135,6 +147,10 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
   const conversationId = conversationIdOf(type, data);
   if (conversationId) return { page: 'conversation', params: { id: conversationId } };
+  const ticketId = (data as Partial<SupportNotificationData> | null)?.ticketId;
+  if (categoryOf(type) === 'support' && typeof ticketId === 'string') {
+    return { page: 'accountSupportTicket', params: { id: ticketId } };
+  }
   const orderId = (data as Partial<OrderNotificationData> | null)?.orderId;
   if (categoryOf(type) === 'orders' && typeof orderId === 'string') {
     return { page: 'order', params: { id: orderId } };
@@ -195,6 +211,13 @@ export function valuesOf(
       decision: text(d.decision),
       days: typeof d.days === 'number' ? d.days : 0,
       appealDays: typeof d.appealDays === 'number' ? d.appealDays : 0,
+    };
+  }
+  if (categoryOf(type) === 'support') {
+    return {
+      number: text(d.number),
+      by: text(d.by),
+      days: typeof d.days === 'number' ? d.days : 0,
     };
   }
   if (type === 'priceDrop' || type === 'savedSearch') return { count: Number(d.count ?? 0) };
@@ -309,6 +332,8 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   penaltyApplied: 'penaltyApplied',
   appealDecided: 'appealDecided',
   businessReviewed: 'businessReviewed',
+  supportReplied: 'supportReplied',
+  supportClosed: 'supportClosed',
 };
 
 /** Bildirim e-postası; e-postası olmayan tür (güvenlik: akış kendisi gönderir) null döner. */
