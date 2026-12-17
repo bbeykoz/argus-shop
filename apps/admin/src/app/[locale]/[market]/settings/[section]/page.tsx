@@ -2,7 +2,7 @@ import { getMarketConfig } from '@argus/config';
 import { Alert, Badge, Card } from '@argus/ui';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { ReasonAction } from '../../../../../components/settings/reason-action';
+import { ReasonAction } from '../../../../../components/reason-action';
 import { SettingsForm } from '../../../../../components/settings/settings-form';
 import { SettingsHistory } from '../../../../../components/settings/settings-history';
 import { NoAccess } from '../../../../../components/shell';

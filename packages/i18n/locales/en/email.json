@@ -290,6 +290,12 @@
     "body": "{outcome, select, REVOKED {Your appeal was accepted and the measure has been revoked.} other {Your appeal was reviewed and the measure was upheld. The reasons are on the Measures page.}}",
     "action": "Open the Measures page"
   },
+  "reviewHidden": {
+    "subject": "Your review was hidden",
+    "body": "Your review of the order for \"{listingTitle}\" was hidden because it breaks our review rules; it no longer appears on the seller's profile or counts towards their rating. Reasons: {note} If you disagree, you can appeal by opening a request on the Help and support page; a staff member who did not make the decision will review it.",
+    "action": "Open order",
+    "note": "This email cannot be turned off: every moderation decision on your content is sent with its reasons."
+  },
   "dsaNoticeConfirm": {
     "subject": "Confirm your notice",
     "body": "We received your notice of illegal content in a listing on Argus. Confirm it within {hours, plural, one {# hour} other {# hours}} so that it can be reviewed.",

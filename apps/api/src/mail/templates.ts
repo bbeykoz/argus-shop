@@ -56,6 +56,7 @@ export type EmailTemplate =
   | 'storeExpired'
   | 'penaltyApplied'
   | 'appealDecided'
+  | 'reviewHidden'
   | 'businessReviewed'
   | 'supportReplied'
   | 'supportClosed'
@@ -132,6 +133,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   storeExpired: { warning: false, ignore: false, note: true },
   penaltyApplied: { warning: false, ignore: false, note: true },
   appealDecided: { warning: false, ignore: false },
+  reviewHidden: { warning: false, ignore: false, note: true },
   businessReviewed: { warning: false, ignore: false },
   supportReplied: { warning: false, ignore: false, note: true },
   supportClosed: { warning: false, ignore: false, note: true },

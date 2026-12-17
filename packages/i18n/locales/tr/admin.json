@@ -355,6 +355,8 @@
     "reply": "Satıcının yanıtı",
     "flags": "Tarayıcı işareti: {reasons}",
     "reports": "{count, plural, one {# şikâyet} other {# şikâyet}}",
+    "hideNote": "Gizleme gerekçesi",
+    "hideNoteHint": "Yorumun yazarına gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
     "decision": {
       "PUBLISH": "Yayınla",
       "HIDE": "Gizle",
@@ -1721,6 +1723,71 @@
       "locked": "Bu alan panelden değiştirilemez.",
       "unknown": "Bu alan şemada yok.",
       "default": "Bu alanı kontrol edin."
+    }
+  },
+  "transparency": {
+    "title": "Şeffaflık raporu",
+    "fileName": "seffaflik-raporu",
+    "sheets": {
+      "summary": "Özet",
+      "notices": "DSA bildirimleri",
+      "reports": "Kullanıcı şikâyetleri",
+      "moderation": "Kendi girişimimiz",
+      "penalties": "Yaptırımlar"
+    },
+    "columns": {
+      "metric": "Gösterge",
+      "value": "Değer",
+      "reason": "Gerekçe",
+      "total": "Toplam",
+      "removed": "İçerik kaldırıldı",
+      "noAction": "İşlem yapılmadı",
+      "open": "Açık",
+      "type": "Tür",
+      "actioned": "İşleme alındı",
+      "dismissed": "Reddedildi",
+      "category": "Bölüm",
+      "code": "Ayrıntı",
+      "confirmed": "Doğru çıktı",
+      "cleared": "Yanlış çıktı",
+      "moderator": "Görevli",
+      "automated": "Otomatik"
+    },
+    "metrics": {
+      "from": "Dönem başı",
+      "to": "Dönem sonu",
+      "activeRecipients": "Aylık etkin alıcı ortalaması (giriş yapmış)",
+      "noticesTotal": "DSA bildirimi (onaylanmış)",
+      "noticesMedianHours": "Bildirim karar süresi ortancası (saat)",
+      "noticesWithPenalty": "Yaptırıma bağlanan bildirim kararı",
+      "reports": {
+        "listings": "İlan şikâyeti",
+        "messages": "Mesaj şikâyeti",
+        "reviews": "Yorum şikâyeti"
+      },
+      "listingRejections": "Reddedilen ilan",
+      "automatedFlags": "Otomatik ilan işareti",
+      "reviewsHeld": "Tarayıcının onaya bıraktığı yorum",
+      "reviewsHidden": "Gizlenen yorum",
+      "penaltiesTotal": "Hesap yaptırımı",
+      "penaltiesRevoked": "Sonradan kaldırılan yaptırım",
+      "appealsTotal": "Yaptırım itirazı",
+      "appealsUpheld": "İtiraz: yaptırım yerinde bulundu",
+      "appealsRevoked": "İtiraz: yaptırım kaldırıldı",
+      "appealsPending": "İtiraz: karar bekliyor",
+      "appealsMedianHours": "İtiraz karar süresi ortancası (saat)"
+    },
+    "reportKinds": {
+      "listings": "İlan",
+      "messages": "Mesaj",
+      "reviews": "Yorum"
+    },
+    "categories": {
+      "rejection": "İlan reddi",
+      "flag": "Otomatik işaret",
+      "review": "Yorum",
+      "level": "Seviye",
+      "reason": "Gerekçe"
     }
   }
 }

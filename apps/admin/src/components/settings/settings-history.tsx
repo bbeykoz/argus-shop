@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { changes, displayValue, type SettingChange } from '../../lib/settings';
 import { revertSettingAction } from '../../server/actions/settings';
-import { ReasonAction } from './reason-action';
+import { ReasonAction } from '../reason-action';
 
 /**
  * Değişiklik geçmişi (ADR-0064): her kayıtta önce/sonra farkı, gerekçe ve geri alma. Geri alma,

@@ -300,13 +300,28 @@ describe('Puan ve yorumlar', () => {
       .send({ decision: 'PUBLISH' })
       .expect(200);
     expect(await notifications(sellerId, 'reviewReceived')).toBe(2);
-    // Gizleme: şikâyet işleme alınır, yorum listeden ve ortalamadan çıkar.
-    const hidden = await http()
+    // Gizleme: gerekçe zorunlu ve yazara gider (DSA md. 17, ADR-0065); şikâyet işleme alınır,
+    // yorum listeden ve ortalamadan çıkar.
+    const short = await http()
       .post(`/v1/admin/tr/reviews/${published.body.id}/decide`)
       .set(mod)
       .send({ decision: 'HIDE', note: 'Hakaret' })
+      .expect(400);
+    expect(short.body.fields).toEqual([{ field: 'note', code: 'too_small' }]);
+    const hidden = await http()
+      .post(`/v1/admin/tr/reviews/${published.body.id}/decide`)
+      .set(mod)
+      .send({ decision: 'HIDE', note: 'Satıcıya yönelik hakaret içeriyor.' })
       .expect(200);
     expect(hidden.body.status).toBe('HIDDEN');
+    const notice = await db().notification.findFirst({
+      where: { userId: buyerId, type: 'reviewHidden' },
+    });
+    expect(notice?.data).toMatchObject({ note: 'Satıcıya yönelik hakaret içeriyor.' });
+    await h.deliverNotifications();
+    const mail = h.mail.sent.filter((m) => m.to === 'alici@example.com').at(-1)!;
+    expect(mail.subject).toBe('Değerlendirmeniz gizlendi');
+    expect(mail.text).toContain('Satıcıya yönelik hakaret içeriyor.');
     await http()
       .post(`/v1/admin/tr/reviews/${published.body.id}/decide`)
       .set(mod)

@@ -290,6 +290,12 @@
     "body": "{outcome, select, REVOKED {İtirazınız kabul edildi ve yaptırım kaldırıldı.} other {İtirazınız incelendi; yaptırım yerinde bulundu. Kararın gerekçesi Yaptırımlar sayfasında.}}",
     "action": "Yaptırımlar sayfasını aç"
   },
+  "reviewHidden": {
+    "subject": "Değerlendirmeniz gizlendi",
+    "body": "\"{listingTitle}\" siparişine yazdığınız değerlendirme, değerlendirme kurallarımıza aykırı bulunduğu için gizlendi; artık satıcının profilinde görünmüyor ve puan ortalamasına katılmıyor. Gerekçe: {note} Karara katılmıyorsanız Yardım ve destek sayfasından talep açarak itiraz edebilirsiniz; itirazınızı kararı vermeyen bir görevli inceler.",
+    "action": "Siparişi aç",
+    "note": "Bu e-posta kapatılamaz: içeriğinize uygulanan her moderasyon kararı gerekçesiyle bildirilir."
+  },
   "dsaNoticeConfirm": {
     "subject": "Bildiriminizi onaylayın",
     "body": "Argus'taki bir ilan için yasa dışı içerik bildiriminiz alındı. İncelemeye alınması için {hours} saat içinde onaylayın.",

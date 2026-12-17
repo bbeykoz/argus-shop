@@ -5,7 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { Penalty, PenaltyAppeal } from '../generated/prisma/client.js';
+import type { Penalty, PenaltyAppeal, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
@@ -45,6 +45,8 @@ export interface ApplyInput {
   readonly statement: string;
   readonly days?: number | undefined;
   readonly listingId?: string | undefined;
+  /** Yaptırımın dayandığı DSA bildirimi (ADR-0065). */
+  readonly dsaNoticeId?: string | undefined;
 }
 
 function appealView(appeal: PenaltyAppeal | null) {
@@ -200,6 +202,20 @@ export class PenaltiesService {
     meta: RequestMeta,
     now = new Date(),
   ) {
+    await this.precheck(market, userId, input, actor);
+    const penalty = await this.databases
+      .db(market)
+      .$transaction((tx) => this.issueIn(tx, market, userId, input, actor, meta, now));
+    await this.afterIssue(market, penalty, now);
+    return this.staffView({ ...penalty, appeal: null }, now);
+  }
+
+  /**
+   * Görevli yaptırımının işlem dışı denetimi: kendine yaptırım, süre üst sınırı ve hesabın
+   * durumu. DSA kararı (ADR-0065) ilanı reddetmeden önce bunu çağırır; işlem içinde yeniden
+   * denetlenir.
+   */
+  async precheck(market: Market, userId: string, input: ApplyInput, actor: AuthUser) {
     if (!UUID.test(userId)) throw notFound();
     if (actor.market === market && actor.userId === userId) {
       throw error('self', HttpStatus.FORBIDDEN);
@@ -210,43 +226,63 @@ export class PenaltiesService {
         fields: [{ field: 'days', code: 'too_big' }],
       });
     }
-    const db = this.databases.db(market);
-    const penalty = await db.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({ where: { id: userId }, select: { status: true } });
-      if (!user) throw notFound();
-      if (!(STANDING_STATUSES as readonly string[]).includes(user.status)) {
-        throw error('userUnavailable', HttpStatus.CONFLICT);
-      }
-      if (input.listingId) {
-        const listing = await tx.listing.findUnique({
-          where: { id: input.listingId },
-          select: { sellerId: true },
-        });
-        if (listing?.sellerId !== userId) throw error('listingMismatch', HttpStatus.BAD_REQUEST);
-      }
-      const created = await this.standing.issue(
-        tx,
-        market,
-        {
-          userId,
-          level: input.level,
-          reason: input.reason,
-          statement: input.statement,
-          source: 'MODERATOR',
-          endsAt: endsAtFor(input.level, input.days, config, now),
-          listingId: input.listingId ?? null,
-          issuedBy: { market: actor.market, userId: actor.userId },
-          meta,
-        },
-        now,
-      );
-      return created;
-    });
+    const user = await this.databases
+      .db(market)
+      .user.findUnique({ where: { id: userId }, select: { status: true } });
+    if (!user) throw notFound();
+    if (!(STANDING_STATUSES as readonly string[]).includes(user.status)) {
+      throw error('userUnavailable', HttpStatus.CONFLICT);
+    }
+  }
+
+  /** Görevli yaptırımını çağıranın işleminde kaydeder (DSA kararı aynı işlemde bağlar). */
+  async issueIn(
+    tx: Prisma.TransactionClient,
+    market: Market,
+    userId: string,
+    input: ApplyInput,
+    actor: AuthUser,
+    meta: RequestMeta,
+    now = new Date(),
+  ): Promise<Penalty> {
+    const config = getMarketConfig(market).penalties;
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { status: true } });
+    if (!user) throw notFound();
+    if (!(STANDING_STATUSES as readonly string[]).includes(user.status)) {
+      throw error('userUnavailable', HttpStatus.CONFLICT);
+    }
+    if (input.listingId) {
+      const listing = await tx.listing.findUnique({
+        where: { id: input.listingId },
+        select: { sellerId: true },
+      });
+      if (listing?.sellerId !== userId) throw error('listingMismatch', HttpStatus.BAD_REQUEST);
+    }
+    return this.standing.issue(
+      tx,
+      market,
+      {
+        userId,
+        level: input.level,
+        reason: input.reason,
+        statement: input.statement,
+        source: 'MODERATOR',
+        endsAt: endsAtFor(input.level, input.days, config, now),
+        listingId: input.listingId ?? null,
+        dsaNoticeId: input.dsaNoticeId ?? null,
+        issuedBy: { market: actor.market, userId: actor.userId },
+        meta,
+      },
+      now,
+    );
+  }
+
+  /** İşlem sonrası: askıya alma ve kapatmada ödenmemiş siparişler iptal, gerekçe bildirimi. */
+  async afterIssue(market: Market, penalty: Penalty, now = new Date()) {
     if (penalty.level === 'SUSPENSION' || penalty.level === 'BAN') {
-      await this.cancelUnpaid(market, userId, now);
+      await this.cancelUnpaid(market, penalty.userId, now);
     }
     await this.standing.notifyIssued(market, penalty);
-    return this.staffView({ ...penalty, appeal: null }, now);
   }
 
   /** Görevlinin yaptırımı kaldırması (hata, yeni bilgi); bekleyen itiraz da kapanır. */

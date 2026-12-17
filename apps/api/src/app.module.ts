@@ -22,6 +22,7 @@ import { StoreActivityInterceptor } from './stores/store-activity.interceptor.js
 import { ActivityInterceptor } from './analytics/activity.interceptor.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { MarketSettingsModule } from './settings/market-settings.module.js';
+import { TransparencyModule } from './transparency/transparency.module.js';
 import { StoreDelegationGuard } from './stores/store-delegation.js';
 import { StoresModule } from './stores/stores.module.js';
 import { AdsModule } from './ads/ads.module.js';
@@ -149,6 +150,7 @@ export class AppModule implements NestModule {
         SupportModule,
         AnalyticsModule,
         MarketSettingsModule,
+        TransparencyModule,
       ],
       controllers: [HelloController],
       providers: [

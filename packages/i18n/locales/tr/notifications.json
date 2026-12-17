@@ -164,6 +164,10 @@
       "title": "Satıcı yorumunuzu yanıtladı",
       "body": "\"{listingTitle}\" satıcısı değerlendirmenize yanıt verdi."
     },
+    "reviewHidden": {
+      "title": "Değerlendirmeniz gizlendi",
+      "body": "\"{listingTitle}\" siparişine yazdığınız değerlendirme kurallarımıza aykırı bulunduğu için gizlendi. Gerekçe: {note}"
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."
