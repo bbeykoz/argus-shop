@@ -5,6 +5,13 @@ export class FakeRedis {
   readonly ttls = new Map<string, number>();
   /** HyperLogLog taklidi: kesin küme (gerçeği yaklaşık sayar). */
   readonly sets = new Map<string, Set<string>>();
+  /** Yayınlanan iletiler (kanal, ileti). */
+  readonly published: [string, string][] = [];
+
+  async publish(channel: string, message: string) {
+    this.published.push([channel, message]);
+    return 0;
+  }
 
   async set(key: string, value: string, ...args: (string | number)[]) {
     if (args.includes('NX') && this.strings.has(key)) return null;

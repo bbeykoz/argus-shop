@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { configureApp } from '../../src/app.factory.js';
 import { AppModule } from '../../src/app.module.js';
+import { MarketSettingsService } from '../../src/settings/market-settings.service.js';
 import { DatabaseRouter } from '../../src/infra/database-router.js';
 import { RedisService } from '../../src/infra/redis.service.js';
 import { MailService, type OutgoingMail } from '../../src/mail/mail.service.js';
@@ -90,10 +91,12 @@ export async function createHarness(overrides: Record<string, string> = {}): Pro
         await databases
           .db(market)
           .$executeRawUnsafe(
-            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest", "ModerationRule", "SearchOutbox", "Order", "OrderEvent", "LedgerAccount", "JournalEntry", "Posting", "IdempotencyKey", "Payment", "PaymentWebhookEvent", "PaymentCommand", "Shipment", "ShipmentEvent", "ShippingWebhookEvent", "Withdrawal", "ReconciliationRun", "ReconciliationIssue", "DigitalCode", "DigitalCodeUpload", "DigitalCodeView", "Dispute", "DisputeEvidence", "DsaNotice", "PhishingDomain", "ReportExport", "Invoice", "InvoiceLine", "InvoiceSequence", "PromotionPurchase", "ListingPromotion", "StorePurchase", "StoreCreditGrant", "StoreMember", "StoreInvite", "StoreActivity", "AdCampaign", "AdCreative", "AdDailyStat" CASCADE',
+            'TRUNCATE "User", "Session", "RefreshToken", "OneTimeToken", "RecoveryCode", "Consent", "LegalDocument", "AuditLog", "Profile", "IdentityVerification", "BankAccount", "BusinessProfile", "DataRequest", "ModerationRule", "SearchOutbox", "Order", "OrderEvent", "LedgerAccount", "JournalEntry", "Posting", "IdempotencyKey", "Payment", "PaymentWebhookEvent", "PaymentCommand", "Shipment", "ShipmentEvent", "ShippingWebhookEvent", "Withdrawal", "ReconciliationRun", "ReconciliationIssue", "DigitalCode", "DigitalCodeUpload", "DigitalCodeView", "Dispute", "DisputeEvidence", "DsaNotice", "PhishingDomain", "ReportExport", "Invoice", "InvoiceLine", "InvoiceSequence", "PromotionPurchase", "ListingPromotion", "StorePurchase", "StoreCreditGrant", "StoreMember", "StoreInvite", "StoreActivity", "AdCampaign", "AdCreative", "AdDailyStat", "MarketSetting", "MarketSettingChange", "AnalyticsActiveDay", "AnalyticsViewDay" CASCADE',
           );
         app.get(ModerationRulesService).invalidate(market);
       }
+      // Panelden kaydedilmiş market ayarları bir önceki testten kalmasın (ADR-0064).
+      await app.get(MarketSettingsService).reloadAll();
       await (await redis.ready()).flushdb();
       mail.sent.length = 0;
       storage.objects.clear();

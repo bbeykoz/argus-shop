@@ -70,3 +70,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0061](0061-puan-ve-yorumlar.md)                                     | Puan ve yorumlar                                          | Kabul edildi |
 | [0062](0062-destek-talepleri-ve-canli-destek.md)                     | Destek talepleri ve canlı destek                          | Kabul edildi |
 | [0063](0063-analitik-panosu.md)                                      | Analitik panosu                                           | Kabul edildi |
+| [0064](0064-panelden-market-ayarlari.md)                             | Panelden düzenlenen market ayarları                       | Kabul edildi |

@@ -2822,3 +2822,34 @@ model AnalyticsViewDay {
 
   @@id([day, categoryId])
 }
+
+/// Panelden düzenlenen market ayarları (Faz 8l, ADR-0064): bölüm başına dosyadaki varsayılandan
+/// fark. `value` boşsa bölüm dosya değerlerindedir; satır, sürüm sayacı için silinmez.
+model MarketSetting {
+  section         String   @id @db.VarChar(40)
+  value           Json?
+  /// İyimser kilit: her değişiklikte bir artar
+  version         Int
+  updatedById     String   @db.Uuid
+  updatedByMarket Market
+  updatedAt       DateTime @updatedAt
+}
+
+/// Market ayarı değişiklik geçmişi (kaydet, sıfırla, geri al). Önceki ve sonraki fark saklanır.
+model MarketSettingChange {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  section     String   @db.VarChar(40)
+  before      Json?
+  after       Json?
+  /// Değişiklikten sonraki sürüm
+  version     Int
+  reason      String   @db.VarChar(500)
+  /// Geri alınan değişiklik
+  revertOfId  String?  @db.Uuid
+  actorId     String   @db.Uuid
+  actorMarket Market
+  createdAt   DateTime @default(now())
+
+  @@index([section, createdAt])
+  @@index([createdAt])
+}

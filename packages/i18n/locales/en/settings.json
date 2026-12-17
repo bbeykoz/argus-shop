@@ -1,0 +1,10 @@
+{
+  "errors": {
+    "sectionUnknown": "This settings section cannot be edited from the panel.",
+    "versionConflict": "Another administrator changed this setting while you were editing it. Reload the page and make your change again.",
+    "invalid": "The settings values are invalid. Correct the marked fields.",
+    "locked": "The marked fields cannot be changed from the panel.",
+    "unchanged": "There are no changes to save.",
+    "changeNotFound": "The settings change was not found."
+  }
+}

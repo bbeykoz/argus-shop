@@ -42,8 +42,49 @@ raporunu Excel olarak indirebiliyor.
 | 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam    |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Tamam    |
-| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
+| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Sürüyor  |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8l — kararlar ve bölümleme (ADR-0064)
+
+Proje sahibinin kararları (17.12.2026):
+
+- Düzenleyici: form şemadan üretilir; karmaşık iç içe alanlar JSON alanı olarak düzenlenir; değişen alanlar işaretlenir ve kaydetmeden önce fark gösterilir.
+- Onay: tek `ADMIN` yeterli; her değişiklik gerekçeyle kaydedilir, geçmişte görünür ve tek tıkla geri alınır.
+- Dosyadaki değerler varsayılan, veritabanında yalnızca fark. Kimlik alanları (para birimi, diller, saat dilimi, telefon/IBAN/kimlik türleri, yasal metinler, yaş sınırı) kodda kalır. Sağlayıcı ve firma listeleri, ücret kuralları, fatura numarası biçimi ve destek konuları kilitli.
+
+| Alt adım | Kapsam                                                                                                     | Durum    |
+| -------- | ---------------------------------------------------------------------------------------------------------- | -------- |
+| 8l-1     | Ayar kaydı ve doğrulama (config), veri modeli, yükleme ve Redis ile yayılma, yönetim ve herkese açık uçlar | Tamam    |
+| 8l-2     | Yönetim paneli ayar ekranı (şemadan form, fark önizleme, geçmiş, geri alma), web ve panel tüketimi, E2E    | Bekliyor |
+
+### 8l-1 — yapılanlar (ADR-0064)
+
+- `@argus/config`:
+  - `getMarketConfig` eşzamanlı kaldı; kayıt `applyMarketOverrides` ile değişir, `marketDefaults` dosya değerlerini verir;
+  - şemaya göre birleştirme ve fark (nesne alanları tek tek, kayıt/dizi/sayıl bütün);
+  - `SETTING_SECTIONS`, `LOCKED_PATHS`, `PRIVATE_SETTING_SECTIONS`; bilinmeyen alan, kilitli yol ve tam şema (çapraz kurallar dahil) denetimi;
+  - bölüm başına JSON şeması (`sectionJsonSchema`).
+- Veri modeli: `MarketSetting` (bölüm farkı, sürüm), `MarketSettingChange` (önce/sonra, gerekçe, geri alınan değişiklik). Göç `20270224090000_faz8l_market_settings` (CHECK kısıtları).
+- API `MarketSettingsService`:
+  - açılışta yükler; kaydeden örnek hemen uygular ve Redis `argus:market-settings` kanalında yayınlar; diğer örnekler yayını alınca, kaçarsa 30 saniyelik yoklamayla yükler;
+  - geçersiz kayıtlı bölüm atlanır ve işaretlenir, uygulama durmaz;
+  - iyimser sürüm (409), alan yollu doğrulama hatası (422), değişiklik yoksa 422.
+- Uçlar (`ADMIN`): görünüm, kaydet, sıfırla, geçmiş, geri al. Herkese açık `GET /v1/markets/:market/settings` (dolandırıcılık, yaptırım, oltalama, mesajlaşma ve güven ağırlıkları verilmez).
+- Denetim kaydı: `settings.saved`, `settings.reset`, `settings.reverted`. Hata metinleri üç dilde (`settings` ad alanı).
+
+### 8l-1 — doğrulama (17.12.2026)
+
+- Birim testleri: config (birleştirme, fark, kilit, bilinmeyen alan, çapraz kural, JSON şeması, kaydın anında değişmesi) ve API (kaydet, çakışma, değişiklik yok, geçersiz ve kilitli alan, sıfırla, geri al, geçmiş, geçersiz kayıtlı bölüm, veritabanı veya Redis yokken, yoklama, uçlar).
+- `market-settings.int-spec` (gerçek veritabanı ve Redis, iki API örneği): kayıt ikinci örneğe Redis yayınıyla yansır; çakışma, kilitli alan, geçmiş, geri alma, sıfırlama, herkese açık farklar, denetim kaydı, yetki (FINANCE ve başka marketin ADMIN'i 403).
+- Tüm entegrasyon testleri: 34 dosya, 173 test geçti. Test düzeneği artık analitik özet tablolarını da temizliyor (önceki günden kalan satır `analytics.int-spec`'i gün dönümünde bozuyordu).
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz. API birim testleri 1203 (dal kapsamı %82).
+- `docker compose up --build` sağlıklı; göç `20270224090000_faz8l_market_settings` uygulandı; `GET /v1/markets/tr/settings` boş fark döndü, yönetim ucu girişsiz 401.
+
+### 8l-1 — teknik borç
+
+- Zamanlanmış (ileri tarihli) değişiklik ve ikinci onay yok (karar gereği).
+- Web ve yönetim paneli farkları henüz okumuyor (8l-2).
 
 ### 8k — kararlar ve bölümleme (ADR-0063)
 

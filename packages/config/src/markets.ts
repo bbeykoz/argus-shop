@@ -1,6 +1,7 @@
 import { MARKETS, marketSchema, toLocale, type Locale, type Market } from '@argus/types';
 import { MARKETS_CONFIG } from './markets.config.js';
 import { marketConfigSchema, type MarketConfig } from './schema.js';
+import { resolveMarketConfig, type MarketOverrides, type ResolveResult } from './settings.js';
 
 /** Yapılandırmayı modül yüklenirken doğrular: hatalı ayar uygulamayı başlatmaz. */
 function loadMarketConfigs(raw: Record<string, unknown>): Readonly<Record<Market, MarketConfig>> {
@@ -15,10 +16,28 @@ function loadMarketConfigs(raw: Record<string, unknown>): Readonly<Record<Market
   return Object.freeze(result);
 }
 
-const CONFIGS = loadMarketConfigs(MARKETS_CONFIG);
+/** Dosyadaki değerler: panelden yapılan değişikliklerin varsayılanı (ADR-0064). */
+const DEFAULTS = loadMarketConfigs(MARKETS_CONFIG);
+/** Geçerli yapılandırma: varsayılan + veritabanındaki fark. Okuma eşzamanlı kalır. */
+const CONFIGS: Record<Market, MarketConfig> = { ...DEFAULTS };
 
 export function getMarketConfig(market: Market): MarketConfig {
   return CONFIGS[market];
+}
+
+/** Dosyadaki varsayılan yapılandırma (farklar uygulanmadan). */
+export function marketDefaults(market: Market): MarketConfig {
+  return DEFAULTS[market];
+}
+
+/**
+ * Panelden kaydedilen farkları uygular. Fark geçersizse (kilitli yol, şema hatası) geçerli
+ * yapılandırma değişmez ve sorunlar döner; boş fark dosya değerlerine geri döndürür.
+ */
+export function applyMarketOverrides(market: Market, overrides: MarketOverrides): ResolveResult {
+  const result = resolveMarketConfig(DEFAULTS[market], overrides);
+  if (result.ok) CONFIGS[market] = Object.freeze(result.config);
+  return result;
 }
 
 export function listMarketConfigs(): readonly MarketConfig[] {

@@ -148,6 +148,9 @@ export const AUDIT_ACTIONS = {
   adCampaignStatus: 'ads.campaign_status',
   adCreativeAdded: 'ads.creative_added',
   adCreativeRemoved: 'ads.creative_removed',
+  marketSettingSaved: 'settings.saved',
+  marketSettingReset: 'settings.reset',
+  marketSettingReverted: 'settings.reverted',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
