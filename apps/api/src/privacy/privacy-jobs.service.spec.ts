@@ -236,6 +236,36 @@ function setup(
         ),
       },
       reviewReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
+      supportTicket: {
+        deleteMany: vi.fn(),
+        findMany: vi.fn(async () =>
+          user
+            ? [
+                {
+                  number: 7,
+                  category: 'ORDER',
+                  subject: 'Kargo gelmedi',
+                  status: 'CLOSED',
+                  createdAt: new Date(),
+                  closedAt: new Date(),
+                  rating: 4,
+                  ratingComment: null,
+                  messages: [
+                    {
+                      author: 'USER',
+                      body: 'Kargom nerede?',
+                      createdAt: new Date(),
+                      _count: { attachments: 1 },
+                    },
+                  ],
+                },
+              ]
+            : [],
+        ),
+      },
+      supportAttachment: {
+        findMany: vi.fn(async () => (user ? [{ key: 'support/bg/u/a.webp' }] : [])),
+      },
       $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
     };
     return db;
@@ -295,6 +325,19 @@ describe('PrivacyJobs.processExport', () => {
       expect.objectContaining({ role: 'AUTHOR', rating: 5, comment: 'Hızlı kargo' }),
     ]);
     expect(file.reviewReports).toEqual([]);
+    // Destek talepleri (Faz 8j): görevli iç notları sorguda dışarıda bırakılır.
+    expect(file.supportTickets).toEqual([
+      expect.objectContaining({
+        number: 7,
+        subject: 'Kargo gelmedi',
+        messages: [expect.objectContaining({ body: 'Kargom nerede?', attachments: 1 })],
+      }),
+    ]);
+    expect(db.supportTicket.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: { messages: expect.objectContaining({ where: { internal: false } }) },
+      }),
+    );
     expect(file.profile).toEqual({ displayName: 'Иван', bio: null, hasAvatar: true });
     expect(file.conversations).toEqual([
       expect.objectContaining({
@@ -399,6 +442,8 @@ describe('PrivacyJobs.anonymize', () => {
       where: { sellerId: USER_ID },
       data: { reply: null, repliedAt: null },
     });
+    // Destek talepleri ve ekleri silinir (Faz 8j).
+    expect(db.supportTicket.deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     for (const market of ['TR', 'BG'] as const) {
       expect(dbs[market].reviewReport.deleteMany).toHaveBeenCalledWith({
         where: { reporterMarket: 'BG', reporterId: USER_ID },
@@ -431,6 +476,7 @@ describe('PrivacyJobs.anonymize', () => {
       'public/listings/bg/l1/p1-800.webp',
       'public/listings/bg/l1/p1-1600.webp',
       'uploads/listings/bg/l2/u1',
+      'support/bg/u/a.webp',
     ]);
     const sent = (mail.sendInBackground.mock.calls[0] as unknown as [{ to: string }])[0];
     expect(sent.to).toBe('ivan@example.bg');

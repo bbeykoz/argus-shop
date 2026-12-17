@@ -76,30 +76,48 @@ export class PrivacyJobs {
       orderBy: { createdAt: 'desc' },
       take: MAX_ACTIVITY,
     });
-    const [conversations, notifications, notificationPreferences, reviews, reviewReports] =
-      await Promise.all([
-        exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
-        db.notification.findMany({
-          where: { userId: user.id },
-          orderBy: { createdAt: 'desc' },
-          take: EXPORT_NOTIFICATIONS,
-        }),
-        db.notificationPreference.findMany({ where: { userId: user.id } }),
-        // Yazdığı ve aldığı yorumlar (Faz 8i): sipariş ve iki taraf aynı markette.
-        db.review.findMany({
-          where: { OR: [{ buyerId: user.id }, { sellerId: user.id }] },
-          orderBy: { createdAt: 'asc' },
-        }),
-        // Yorum şikâyetleri yorumun marketinde tutulur: her market taranır.
-        Promise.all(
-          MARKETS.map((m) =>
-            this.databases.db(m).reviewReport.findMany({
-              where: { reporterMarket: market, reporterId: user.id },
-              orderBy: { createdAt: 'asc' },
-            }),
-          ),
+    const [
+      conversations,
+      notifications,
+      notificationPreferences,
+      reviews,
+      reviewReports,
+      supportTickets,
+    ] = await Promise.all([
+      exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
+      db.notification.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'desc' },
+        take: EXPORT_NOTIFICATIONS,
+      }),
+      db.notificationPreference.findMany({ where: { userId: user.id } }),
+      // Yazdığı ve aldığı yorumlar (Faz 8i): sipariş ve iki taraf aynı markette.
+      db.review.findMany({
+        where: { OR: [{ buyerId: user.id }, { sellerId: user.id }] },
+        orderBy: { createdAt: 'asc' },
+      }),
+      // Yorum şikâyetleri yorumun marketinde tutulur: her market taranır.
+      Promise.all(
+        MARKETS.map((m) =>
+          this.databases.db(m).reviewReport.findMany({
+            where: { reporterMarket: market, reporterId: user.id },
+            orderBy: { createdAt: 'asc' },
+          }),
         ),
-      ]);
+      ),
+      // Destek talepleri (Faz 8j): görevli iç notları kullanıcıya verilmez (ADR-0062).
+      db.supportTicket.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          messages: {
+            where: { internal: false },
+            orderBy: { createdAt: 'asc' },
+            include: { _count: { select: { attachments: true } } },
+          },
+        },
+      }),
+    ]);
     const decrypt = (value: string | null) => (value ? this.pii.decrypt(market, value) : null);
     const now = new Date();
 
@@ -246,6 +264,22 @@ export class PrivacyJobs {
         status: r.status,
         createdAt: r.createdAt,
       })),
+      supportTickets: supportTickets.map((t) => ({
+        number: t.number,
+        category: t.category,
+        subject: t.subject,
+        status: t.status,
+        createdAt: t.createdAt,
+        closedAt: t.closedAt,
+        rating: t.rating,
+        ratingComment: t.ratingComment,
+        messages: t.messages.map((m) => ({
+          author: m.author,
+          body: m.body,
+          attachments: m._count.attachments,
+          createdAt: m.createdAt,
+        })),
+      })),
       notifications: notifications.map((n) => ({
         type: n.type,
         data: n.data,
@@ -336,6 +370,11 @@ export class PrivacyJobs {
         .reviewReport.deleteMany({ where: { reporterMarket: market, reporterId: userId } });
     }
     const messageFiles: string[] = [];
+    // Destek ekleri (Faz 8j): talepler aşağıda silinir, dosyalar işlemden sonra.
+    const supportFiles = await db.supportAttachment.findMany({
+      where: { message: { ticket: { userId } } },
+      select: { key: true },
+    });
     const files = [
       user.profile?.avatarKey,
       user.store?.logoKey,
@@ -343,6 +382,7 @@ export class PrivacyJobs {
       ...(user.business?.documentKeys ?? []),
       ...user.dataRequests.map((r) => r.fileKey),
       ...user.listings.flatMap((l) => l.photos.flatMap(photoFiles)),
+      ...supportFiles.map((f) => f.key),
     ].filter((key): key is string => Boolean(key));
 
     await db.$transaction(async (tx) => {
@@ -376,6 +416,8 @@ export class PrivacyJobs {
         data: { reply: null, repliedAt: null },
       });
       await tx.reviewReport.deleteMany({ where: { reporterMarket: market, reporterId: userId } });
+      // Destek talepleri (Faz 8j, ADR-0062): yazışma ve ekler kişisel veri; tümü silinir.
+      await tx.supportTicket.deleteMany({ where });
       // İlanlardaki sohbetler (iki tarafın iletileri) ilanla birlikte silinir (ADR-0029).
       messageFiles.push(...(await deleteSellerConversations(tx, userId)));
       await deleteMessagingRecords(tx, userId);

@@ -1,0 +1,37 @@
+{
+  "errors": {
+    "disabled": "Bu pazarda destek talepleri şu an kapalı.",
+    "closed": "Bu talep kapandı. Sorun sürüyorsa yeni bir talep açın.",
+    "tooManyOpen": "Aynı anda en fazla {max} açık talebiniz olabilir. Yeni talep için mevcut taleplerinizden birinin kapanmasını bekleyin.",
+    "tooManyMessages": "Bu talepteki ileti sınırına ulaşıldı. Lütfen yeni bir talep açın.",
+    "notRateable": "Bu talep puanlanamaz. Yalnızca kapanan talepler bir kez puanlanır.",
+    "alreadyClaimed": "Bu talebi başka bir görevli üstlendi.",
+    "notClaimed": "Bu talebi siz üstlenmediniz.",
+    "assignedToOther": "Bu talep başka bir görevlide. Yanıt vermek için önce görevlinin talebi bırakması gerekir.",
+    "fileInvalid": "Ek okunamadı. Yalnızca JPEG, PNG, WebP veya PDF dosyası yükleyin."
+  },
+  "categories": {
+    "ACCOUNT": "Hesap ve giriş",
+    "ORDER": "Sipariş ve kargo",
+    "PAYMENT": "Ödeme, iade ve cüzdan",
+    "LISTING": "İlanlarım",
+    "TECHNICAL": "Teknik sorun",
+    "OTHER": "Diğer"
+  },
+  "statuses": {
+    "OPEN": "Yanıt bekleniyor",
+    "PENDING_USER": "Yanıtınız bekleniyor",
+    "CLOSED": "Kapandı"
+  },
+  "priorities": {
+    "LOW": "Düşük",
+    "NORMAL": "Normal",
+    "HIGH": "Yüksek",
+    "URGENT": "Acil"
+  },
+  "system": {
+    "closedByUser": "Talep kullanıcı tarafından kapatıldı.",
+    "closedByStaff": "Talep destek ekibi tarafından kapatıldı.",
+    "closedAuto": "Yanıt gelmediği için talep otomatik olarak kapandı."
+  }
+}

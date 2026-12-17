@@ -40,10 +40,67 @@ raporunu Excel olarak indirebiliyor.
 | 8g   | Reklam alanları                                                                                                                                | Tamam    |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
 | 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
-| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Bekliyor |
+| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Devam    |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8j — kararlar ve bölümleme (ADR-0062)
+
+Proje sahibinin kararları (17.12.2026):
+
+- Yalnızca giriş yapmış kullanıcı talep açar (giriş yapamayan için DSA bildirimi ve yasal iletişim adresi var).
+- Canlı destek penceresi tıklayınca yüklenir: önceden dış betik yok, çerez onayı gerekmez; yalnızca giriş yapmış kullanıcıya ve çalışma saatinde.
+- Görevli yanıtından sonra kullanıcı 7 gün yazmazsa talep kapanır; kapanan talep bir kez 1–5 puanlanır.
+
+| Alt adım | Kapsam                                                                                                                                                           | Durum    |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 8j-1     | Yapılandırma, veri modeli, talep/ileti/ek, görevli masası (üstlenme, iç not, öncelik, kapatma), SLA, otomatik kapanma, bildirimler, canlı destek adapter'ı, KVKK | Tamam    |
+| 8j-2     | Web: Destek sayfaları (liste, yeni talep, yazışma, puan), sipariş sayfasından talep, canlı destek düğmesi; yönetim paneli destek masası; E2E                     | Bekliyor |
+
+### 8j-1 — yapılanlar (ADR-0062)
+
+- Yapılandırma: market başına `support`:
+  - konular, kullanıcı başına 5 açık talep, 24 saat yanıt hedefi (SLA), 7 gün otomatik kapanma;
+  - metin sınırları; ek sınırları (iletide 5 dosya, görsel ve PDF 10 MB);
+  - canlı destek çalışma saatleri (hafta içi 09:00–18:00, market saat dilimi).
+- Veri modeli: `SupportTicket` (market içinde artan numara, gösterim `D-000123`), `SupportMessage` (kullanıcı, görevli, sistem; görevli iç notu), `SupportAttachment`. Göç `20270210090000_faz8j_support` (CHECK kısıtları).
+- Kullanıcı uçları (`/v1/support`, askıdaki ve kısıtlı hesaba da açık):
+  - `POST uploads` (imzalı yükleme), `GET/POST tickets`, `GET tickets/:id`;
+  - `POST tickets/:id/messages`, `POST tickets/:id/close`, `POST tickets/:id/rating`;
+  - `GET live-chat` (pencere ayarı ve kimlik imzası ya da kapalı/saat dışı).
+- Görevli masası (`/v1/admin/:market/support`, SUPPORT):
+  - kuyruk (`unassigned`, `mine`, `open`, `closed`; konu süzgeci; süresi geçen sayısı);
+  - ayrıntı (kullanıcı, bağlı sipariş ve ilan, iç notlar dahil iletiler);
+  - üstlen / bırak, yanıt ve iç not, öncelik ve konu, kapatma (isteğe bağlı son yanıt).
+  - Sahipsiz talebi yanıtlayan üstlenir; başkasının talebine yalnızca ADMIN yanıt verir.
+  - Üstlenme, bırakma, güncelleme ve kapatma denetim kaydına yazılır.
+- Ekler: görsel yeniden kodlanır (meta veri temizliği, WebP), PDF baş baytlarından doğrulanır ve indirme olarak verilir; kalıcı yer gizli.
+- Saatlik iş (`support` kuyruğu): görevli yanıtından 7 gün sonra kullanıcı yazmadıysa talep kapanır.
+- Bildirimler (üç dil, yeni `support` kategorisi; uygulama içi kapatılamaz): `supportReplied`, `supportClosed` (e-posta şablonlarıyla).
+- Canlı destek: `LiveChatProvider` adapter'ı (`LIVE_CHAT_PROVIDER=dev|none`); HMAC-SHA256 kimlik imzası (`LIVE_CHAT_IDENTITY_SECRET`); geliştirme taklidi dış betik yüklemez.
+- KVKK: dışa aktarımda talepler ve iletiler (iç notlar hariç); anonimleştirmede talepler ve ek dosyaları silinir.
+- Yeni çeviri ad alanı `support` (hatalar, konular, durumlar, öncelikler, sistem iletileri); yeni yollar `accountSupport`, `accountSupportNew`, `accountSupportTicket`.
+
+### 8j-1 — doğrulama (17.12.2026)
+
+- Birim testleri: kurallar (dosya türü, PDF imzası, SLA, otomatik kapanma, çalışma saati iki saat diliminde), ek doğrulama ve taşıma, kullanıcı akışı, görevli masası, otomatik kapanma, canlı destek durumu ve imza, KVKK dışa aktarma ve silme.
+- `support.int-spec` (gerçek veritabanı):
+  - Ekli talep; sahte PDF ve yabancı anahtar reddi; başka kullanıcıya 404, kullanıcıya masa 403.
+  - Kuyruk, üstlenme, iç not (kullanıcı görmez), öncelik, yanıt ve bildirim; kullanıcı yanıtı; kapatma; puan; denetim kaydı.
+  - Açık talep sınırı; sahipsiz talebi yanıtlayan üstlenir; 7 gün sonra otomatik kapanma ve bildirim; canlı destek durumu.
+- Tüm entegrasyon testleri: 32 dosya, 169 test geçti.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz. API birim testleri 1166 (dal kapsamı %82).
+- `docker compose up --build` sağlıklı; göç `20270210090000_faz8j_support` uygulandı.
+
+### 8j-1 — teknik borç
+
+- Gerçek canlı destek aracı (Crisp, Intercom) sözleşmeyle eklenecek; şimdilik `dev` ve `none`.
+- PDF eklerinde virüs taraması yok (dosya yalnızca indirilir, tarayıcıda açılmaz).
+- Görevli ekleri yok (görevli yalnızca metin yazar).
+- SLA saat bazlı; çalışma saatlerine göre işlemiyor.
+- KVKK dışa aktarımında görevli iç notları yok; hukuki değerlendirme gerekiyor.
+- Görevliye yeni talep bildirimi yok (kuyruk sayaçlarıyla izleniyor).
 
 ### 8i — kararlar ve bölümleme (ADR-0061)
 

@@ -109,6 +109,18 @@ export const MARKETS_CONFIG = {
       sellerDebtLimitMinor: 0,
     },
     // Araç ve emlak kaporası (Faz 8h): proje sahibinin kararları (12.12.2026).
+    // Destek talepleri ve canlı destek (Faz 8j): proje sahibinin kararları (17.12.2026).
+    support: {
+      enabled: true,
+      categories: ['ACCOUNT', 'ORDER', 'PAYMENT', 'LISTING', 'TECHNICAL', 'OTHER'],
+      maxOpenPerUser: 5,
+      firstResponseHours: 24,
+      autoCloseDays: 7,
+      subjectMax: 120,
+      messageMax: 5000,
+      attachments: { max: 5, imageMaxBytes: 10 * 1024 * 1024, pdfMaxBytes: 10 * 1024 * 1024 },
+      liveChat: { enabled: true, days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
+    },
     reviews: {
       enabled: true,
       windowDays: 30,
@@ -180,6 +192,12 @@ export const MARKETS_CONFIG = {
           available: ['inApp', 'email'],
           defaults: ['inApp', 'email'],
           locked: ['inApp', 'email'],
+        },
+        // Destek talebi yanıtı ve kapanışı (Faz 8j): uygulama içi kapatılamaz.
+        support: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: ['inApp'],
         },
       },
       messageEmailDelayMinutes: 15,
@@ -490,6 +508,18 @@ export const MARKETS_CONFIG = {
       sellerDebtLimitMinor: 5_000,
     },
     // Araç ve emlak kaporası (Faz 8h): proje sahibinin kararları (12.12.2026).
+    // Destek talepleri ve canlı destek (Faz 8j): proje sahibinin kararları (17.12.2026).
+    support: {
+      enabled: true,
+      categories: ['ACCOUNT', 'ORDER', 'PAYMENT', 'LISTING', 'TECHNICAL', 'OTHER'],
+      maxOpenPerUser: 5,
+      firstResponseHours: 24,
+      autoCloseDays: 7,
+      subjectMax: 120,
+      messageMax: 5000,
+      attachments: { max: 5, imageMaxBytes: 10 * 1024 * 1024, pdfMaxBytes: 10 * 1024 * 1024 },
+      liveChat: { enabled: true, days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
+    },
     reviews: {
       enabled: true,
       windowDays: 30,
@@ -561,6 +591,12 @@ export const MARKETS_CONFIG = {
           available: ['inApp', 'email'],
           defaults: ['inApp', 'email'],
           locked: ['inApp', 'email'],
+        },
+        // Destek talebi yanıtı ve kapanışı (Faz 8j): uygulama içi kapatılamaz.
+        support: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: ['inApp'],
         },
       },
       messageEmailDelayMinutes: 15,

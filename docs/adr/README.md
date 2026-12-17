@@ -68,3 +68,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0059](0059-reklam-alanlari.md)                                      | Reklam alanları                                           | Kabul edildi |
 | [0060](0060-arac-ve-emlak-kaporasi.md)                               | Araç ve emlak kaporası                                    | Kabul edildi |
 | [0061](0061-puan-ve-yorumlar.md)                                     | Puan ve yorumlar                                          | Kabul edildi |
+| [0062](0062-destek-talepleri-ve-canli-destek.md)                     | Destek talepleri ve canlı destek                          | Kabul edildi |

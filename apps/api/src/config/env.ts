@@ -147,6 +147,13 @@ export const envSchema = z
     /** Kimlik doğrulama sağlayıcısı, market başına (TR: NVİ KPS, BG: KYC sağlayıcısı). */
     IDENTITY_PROVIDER_TR: z.enum(['dev']).default('dev'),
     IDENTITY_PROVIDER_BG: z.enum(['dev']).default('dev'),
+    /**
+     * Canlı destek aracı (Faz 8j, ADR-0062). `dev`: pencere yerine taklit panel; `none`: kapalı.
+     * Gerçek araç (Crisp, Intercom vb.) sözleşmeyle eklenir.
+     */
+    LIVE_CHAT_PROVIDER: z.enum(['none', 'dev']).default('dev'),
+    /** Kimlik doğrulama imzası (HMAC-SHA256) anahtarı; araç panelinden alınır. */
+    LIVE_CHAT_IDENTITY_SECRET: z.string().min(32).optional(),
     /** IBAN sahibi doğrulama sağlayıcısı (ödeme kuruluşu, Faz 5). */
     IBAN_VERIFIER: z.enum(['dev']).default('dev'),
     /**
@@ -305,6 +312,7 @@ export const envSchema = z
         ['IDENTITY_PROVIDER_TR', env.IDENTITY_PROVIDER_TR === 'dev'],
         ['IDENTITY_PROVIDER_BG', env.IDENTITY_PROVIDER_BG === 'dev'],
         ['IBAN_VERIFIER', env.IBAN_VERIFIER === 'dev'],
+        ['LIVE_CHAT_PROVIDER', env.LIVE_CHAT_PROVIDER === 'dev'],
         ['PAYMENT_PROVIDER_TR', env.PAYMENT_PROVIDER_TR === 'dev'],
         ['PAYMENT_PROVIDER_BG', env.PAYMENT_PROVIDER_BG === 'dev'],
         ['CARGO_PROVIDER_TR', env.CARGO_PROVIDER_TR === 'dev'],

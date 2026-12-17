@@ -26,6 +26,7 @@ export const NAMESPACES = [
   'dsa',
   'safety',
   'review',
+  'support',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

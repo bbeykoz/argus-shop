@@ -207,6 +207,14 @@
     "storeExpired": {
       "title": "Mağaza aboneliğiniz sona erdi",
       "body": "Mağaza sayfanız ve rozetiniz kaldırıldı. Ücretsiz kotanın üstündeki ilanlarınız süreleri dolana kadar yayında kalır; yeni ilan ve yenileme için aboneliğinizi yenileyin."
+    },
+    "supportReplied": {
+      "title": "Destek talebiniz yanıtlandı",
+      "body": "{number} numaralı talebinize destek ekibi yanıt verdi."
+    },
+    "supportClosed": {
+      "title": "Destek talebiniz kapandı",
+      "body": "{by, select, AUTO {{number} numaralı talebiniz {days} gün yanıt gelmediği için kapandı.} other {{number} numaralı talebiniz destek ekibi tarafından kapatıldı.}} Talebi puanlayabilirsiniz."
     }
   },
   "sms": {
@@ -248,6 +256,10 @@
     "account": {
       "label": "Hesap kararları",
       "hint": "Hesabınıza uygulanan yaptırımlar ve itiraz sonuçları. Uygulama içi ve e-posta kapatılamaz."
+    },
+    "support": {
+      "label": "Destek talepleri",
+      "hint": "Destek ekibinin yanıtları ve talebin kapanması. Uygulama içi bildirim kapatılamaz."
     }
   },
   "channels": {
