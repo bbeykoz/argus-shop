@@ -19,6 +19,8 @@ import { FinanceReportsModule } from './finance-reports/finance-reports.module.j
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { PromotionsModule } from './promotions/promotions.module.js';
 import { StoreActivityInterceptor } from './stores/store-activity.interceptor.js';
+import { ActivityInterceptor } from './analytics/activity.interceptor.js';
+import { AnalyticsModule } from './analytics/analytics.module.js';
 import { StoreDelegationGuard } from './stores/store-delegation.js';
 import { StoresModule } from './stores/stores.module.js';
 import { AdsModule } from './ads/ads.module.js';
@@ -144,6 +146,7 @@ export class AppModule implements NestModule {
         AdsModule,
         ReviewsModule,
         SupportModule,
+        AnalyticsModule,
       ],
       controllers: [HelloController],
       providers: [
@@ -156,6 +159,7 @@ export class AppModule implements NestModule {
         { provide: APP_GUARD, useClass: RequireKycGuard },
         { provide: APP_GUARD, useClass: StaffGuard },
         { provide: APP_INTERCEPTOR, useClass: StoreActivityInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: ActivityInterceptor },
         { provide: APP_FILTER, useClass: AppExceptionFilter },
       ],
     };

@@ -121,6 +121,8 @@ export const MARKETS_CONFIG = {
       attachments: { max: 5, imageMaxBytes: 10 * 1024 * 1024, pdfMaxBytes: 10 * 1024 * 1024 },
       liveChat: { enabled: true, days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
     },
+    // Analitik panosu (Faz 8k): proje sahibinin kararları (17.12.2026).
+    analytics: { enabled: true, maxRangeDays: 90, defaultRangeDays: 30, retentionDays: 730 },
     reviews: {
       enabled: true,
       windowDays: 30,
@@ -520,6 +522,8 @@ export const MARKETS_CONFIG = {
       attachments: { max: 5, imageMaxBytes: 10 * 1024 * 1024, pdfMaxBytes: 10 * 1024 * 1024 },
       liveChat: { enabled: true, days: [1, 2, 3, 4, 5], from: '09:00', to: '18:00' },
     },
+    // Analitik panosu (Faz 8k): proje sahibinin kararları (17.12.2026).
+    analytics: { enabled: true, maxRangeDays: 90, defaultRangeDays: 30, retentionDays: 730 },
     reviews: {
       enabled: true,
       windowDays: 30,

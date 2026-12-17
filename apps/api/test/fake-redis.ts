@@ -3,6 +3,8 @@ export class FakeRedis {
   readonly strings = new Map<string, string>();
   readonly hashes = new Map<string, Record<string, string>>();
   readonly ttls = new Map<string, number>();
+  /** HyperLogLog taklidi: kesin küme (gerçeği yaklaşık sayar). */
+  readonly sets = new Map<string, Set<string>>();
 
   async set(key: string, value: string, ...args: (string | number)[]) {
     if (args.includes('NX') && this.strings.has(key)) return null;
@@ -29,10 +31,22 @@ export class FakeRedis {
   async del(...keys: string[]) {
     let n = 0;
     for (const key of keys) {
-      if (this.strings.delete(key) || this.hashes.delete(key)) n += 1;
+      if (this.strings.delete(key) || this.hashes.delete(key) || this.sets.delete(key)) n += 1;
       this.ttls.delete(key);
     }
     return n;
+  }
+  async pfadd(key: string, ...elements: string[]) {
+    const set = this.sets.get(key) ?? new Set<string>();
+    const before = set.size;
+    for (const element of elements) set.add(element);
+    this.sets.set(key, set);
+    return set.size > before ? 1 : 0;
+  }
+  async pfcount(...keys: string[]) {
+    const union = new Set<string>();
+    for (const key of keys) for (const element of this.sets.get(key) ?? []) union.add(element);
+    return union.size;
   }
   async hset(key: string, values: Record<string, string>) {
     this.hashes.set(key, { ...this.hashes.get(key), ...values });

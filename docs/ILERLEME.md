@@ -41,9 +41,48 @@ raporunu Excel olarak indirebiliyor.
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
 | 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam    |
-| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
+| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Devam    |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+
+### 8k — kararlar ve bölümleme (ADR-0063)
+
+Proje sahibinin kararları (17.12.2026):
+
+- Ölçüm çerezsiz ve onaysız: aktif kullanıcı yalnızca giriş yapmış kullanıcılardan (HyperLogLog, kimlik saklanmaz); ilan görüntüleme toplam sayı, anonim ziyaretçi tekilleştirilmez. Çerez bandına analitik kategorisi eklenmez (8g notu bu kararla kapandı).
+- Panoyu `FINANCE` ve `ADMIN` görür; yeni rol yok.
+
+| Alt adım | Kapsam                                                                                                                                  | Durum    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 8k-1     | Yapılandırma, aktif kullanıcı ve görüntüleme sayımı (Redis), saatlik özet tabloları ve işi, yönetim analitik ucu                        | Tamam    |
+| 8k-2     | Yönetim paneli analitik sayfası (SVG grafikler, tablo görünümü, dönem ve kategori süzgeci), web ilan sayfası görüntüleme bildirimi, E2E | Bekliyor |
+
+### 8k-1 — yapılanlar (ADR-0063)
+
+- Yapılandırma: market başına `analytics` (açık, en uzun dönem 90 gün, varsayılan 30 gün, özet saklama 730 gün).
+- Aktif kullanıcı: global `ActivityInterceptor`, giriş yapmış her istekte kullanıcıyı günün HyperLogLog'una ekler (süreç içinde günde bir kez). Aylık tekil aktif kullanıcı son 30 günün birleşimi.
+- İlan görüntüleme: `POST /v1/analytics/listing-views` (giriş gerektirmez, genel hız sınırı); yalnızca yayındaki ilan, yaprak kategorisine sayılır.
+- Özet: `AnalyticsActiveDay`, `AnalyticsViewDay`; saatlik `analytics` kuyruğu dünü ve bugünü yazar (kayıtlı değerle büyüğü), saklama süresi dışını siler. Göç `20270217090000_faz8k_analytics` (CHECK kısıtları ve pano indeksleri).
+- Pano ucu `GET /v1/admin/:market/analytics?from&to&category` (`FINANCE`, `ADMIN`):
+  - toplamlar ve önceki eşit döneme göre değişim; aylık tekil aktif kullanıcı;
+  - huni (görüntüleme → sohbet → ödenen sipariş, baz puan oranlar);
+  - günlük seri; kategori kırılımı (kökler ya da seçilen kategorinin çocukları, isteğin dilinde ad).
+- GMV: çevrim içi ödenen sipariş ödeme gününde, kapıda ödeme tamamlandığı gün; ürün bedeli, brüt; kapora hariç.
+
+### 8k-1 — doğrulama (17.12.2026)
+
+- Birim testleri: dönem kuralları, oran ve değişim, anahtarlar, sayım (tekilleştirme, aylık birleşim, Redis yokken), özet işi, kuyruk, pano hesapları (canlı ve tablo değerleri, kategori süzgeci ve kırılım, Redis boşaldığında), uçlar, interceptor.
+- `analytics.int-spec` (gerçek veritabanı ve Redis): aktif kullanıcı, görüntüleme (taslak ve geçersiz kimlik sayılmaz), sohbet, ödenen sipariş, kategori süzgeci, özet işi, Redis boşaldıktan sonra tablodan okuma, yetki (kullanıcı, SUPPORT ve başka marketin FINANCE'ı 403), 90 günlük dönem sınırı.
+- Tüm entegrasyon testleri: 33 dosya, 171 test geçti.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz. API birim testleri 1190 (dal kapsamı %82).
+- `docker compose up --build` sağlıklı; göç `20270217090000_faz8k_analytics` uygulandı.
+
+### 8k-1 — teknik borç
+
+- Anonim ziyaretçinin tekil sayısı yok (karar gereği).
+- Görüntüleme ucu doğrudan çağrılarak şişirilebilir; yalnızca genel hız sınırı var.
+- Redis gün ortasında boşalırsa o günün kaybolan sayıları geri gelmez.
+- Panonun dışa aktarımı (Excel) yok.
 
 ### 8j — kararlar ve bölümleme (ADR-0062)
 
@@ -309,7 +348,7 @@ Proje sahibinin kararları (12.12.2026):
 
 ### 8g-2 — yapılanlar (ADR-0059)
 
-Karar (12.12.2026): çerez bandında iki kategori, zorunlu ve reklam. Analitik kategorisi 8k'da eklenecek.
+Karar (12.12.2026): çerez bandında iki kategori, zorunlu ve reklam. Analitik kategorisi 8k'da eklenecekti; 8k'da ölçüm çerezsiz yapıldığı için eklenmedi (ADR-0063).
 
 - API: `GET /v1/search/showcase?category=` (kategori ağacına göre bölüm vitrini); sunulan reklam görselinde biçimin CSS boyutu.
 - Web:

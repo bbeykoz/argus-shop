@@ -49,6 +49,12 @@ describe('market yapılandırması', () => {
     expect(() => loadMarketConfigs(broken)).toThrow(/Güven puanı/);
   });
 
+  it('analitik: varsayılan dönem en uzun dönemi aşamaz', () => {
+    const analytics = { ...MARKETS_CONFIG.TR.analytics, defaultRangeDays: 120 };
+    const broken = { ...MARKETS_CONFIG, TR: { ...MARKETS_CONFIG.TR, analytics } };
+    expect(() => loadMarketConfigs(broken)).toThrow(/Varsayılan dönem/);
+  });
+
   it('anahtar ile code uyuşmazlığını reddeder', () => {
     const broken = { ...MARKETS_CONFIG, TR: { ...MARKETS_CONFIG.BG } };
     expect(() => loadMarketConfigs(broken)).toThrow(/uyuşmuyor/);
