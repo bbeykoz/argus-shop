@@ -42,7 +42,7 @@ raporunu Excel olarak indirebiliyor.
 | 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
 | 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam    |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Tamam    |
-| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Sürüyor  |
+| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Tamam    |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
 
 ### 8l — kararlar ve bölümleme (ADR-0064)
@@ -51,12 +51,41 @@ Proje sahibinin kararları (17.12.2026):
 
 - Düzenleyici: form şemadan üretilir; karmaşık iç içe alanlar JSON alanı olarak düzenlenir; değişen alanlar işaretlenir ve kaydetmeden önce fark gösterilir.
 - Onay: tek `ADMIN` yeterli; her değişiklik gerekçeyle kaydedilir, geçmişte görünür ve tek tıkla geri alınır.
+- Alan adları (18.12.2026): üç dilde çevrilmiş ad, altında teknik anahtar; açıklama yok.
 - Dosyadaki değerler varsayılan, veritabanında yalnızca fark. Kimlik alanları (para birimi, diller, saat dilimi, telefon/IBAN/kimlik türleri, yasal metinler, yaş sınırı) kodda kalır. Sağlayıcı ve firma listeleri, ücret kuralları, fatura numarası biçimi ve destek konuları kilitli.
 
-| Alt adım | Kapsam                                                                                                     | Durum    |
-| -------- | ---------------------------------------------------------------------------------------------------------- | -------- |
-| 8l-1     | Ayar kaydı ve doğrulama (config), veri modeli, yükleme ve Redis ile yayılma, yönetim ve herkese açık uçlar | Tamam    |
-| 8l-2     | Yönetim paneli ayar ekranı (şemadan form, fark önizleme, geçmiş, geri alma), web ve panel tüketimi, E2E    | Bekliyor |
+| Alt adım | Kapsam                                                                                                     | Durum |
+| -------- | ---------------------------------------------------------------------------------------------------------- | ----- |
+| 8l-1     | Ayar kaydı ve doğrulama (config), veri modeli, yükleme ve Redis ile yayılma, yönetim ve herkese açık uçlar | Tamam |
+| 8l-2     | Yönetim paneli ayar ekranı (şemadan form, fark önizleme, geçmiş, geri alma), web ve panel tüketimi, E2E    | Tamam |
+
+### 8l-2 — yapılanlar (ADR-0064)
+
+- Yönetim paneli "Market ayarları" menüsü (`ADMIN`):
+  - genel bakış: bölümler, rozetler (dosya değeri, panelden değiştirildi, geçersiz kayıt, siteye verilmez), son değişiklikler;
+  - bölüm sayfası: JSON şemasından form (grup, sayı, açma/kapama, seçenek, metin; kayıt/dizi/birleşik tipler JSON olarak), kilitli, varsayılandan farklı ve kaydedilmemiş alan işaretleri, birim ipuçları;
+  - kaydetmeden önce değişiklik tablosu ve zorunlu gerekçe; API alan hataları alanın altında;
+  - dosya değerlerine döndürme ve geçmişten geri alma (gerekçeli).
+- Çeviriler: `settings` ad alanında 24 bölüm ve 226 alan adı, `admin.settings` ekran metinleri; üç dilde.
+- `@argus/config`: kayıt süreç genelinde (`globalThis`; Next.js paket kopyaları aynı kaydı okur), `marketOverrides`, `createMarketSettingsSync`. API alan hatası kodu artık zod kodunu taşır (ör. `too_small`).
+- Web ve yönetim paneli: `instrumentation.ts` eşitlemesi (`MARKET_SETTINGS_REFRESH_SECONDS`, varsayılan 60 sn, compose'da 5 sn); web istemci kaydı kök düzenden eşitlenir.
+
+### 8l-2 — doğrulama (18.12.2026)
+
+- Birim testleri: config (eşitleme, süreç geneli kayıt, uygulanan farklar) ve yönetim paneli (şemadan alanlar, her şema alanının üç dilde adı, kilit, değer okuma/yazma, fark, birim, etiket yolu, menü).
+- `e2e/market-settings.spec.ts` (BG; TR'deki puan testleriyle çakışmasın diye): yönetici puan eşiğini 7 yapar, işaretler ve fark tablosu görünür, gerekçesiz kayıt reddedilir, sınır dışı değer alan hatası verir, site satıcı profilinde yeni eşiği gösterir, ödeme sağlayıcısı kilitli, geçmişten geri alınca site eski eşiğe döner. Önceki yarım koşudan kalan değişikliği başta sıfırlar.
+- Tüm E2E paketi: 42 testten 41'i geçti. `digital.spec` aracılı devir testi paralel koşuda gerçek zamanlı sohbet iletisini 10 sn içinde göremedi; tek başına 3/3 geçti. Ayarla ilgisi yok; gözlem olarak not edildi.
+- Ekran görüntüleriyle gözden geçirildi; sıfırlanacak değişiklik yokken sıfırlama kartındaki gerekçe kutusu gizlendi.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+
+### 8l-2 — teknik borç
+
+- Mobil uygulama panel farklarını okumuyor (dosya varsayılanları).
+- Seçenek alanlarında kod değeri gösteriliyor (ör. `auto`), çevrilmiş ad yok; alanlarda açıklama metni yok.
+- Tutar alanları alt birim tam sayı olarak giriliyor (biçimli para girişi yok).
+- Zamanlanmış değişiklik ve ikinci onay yok (karar gereği).
+- `digital.spec` aracılı devir testi tam paralel koşuda bazen sohbet iletisini geç görüyor (gerçek zamanlı kanal).
 
 ### 8l-1 — yapılanlar (ADR-0064)
 
@@ -84,7 +113,7 @@ Proje sahibinin kararları (17.12.2026):
 ### 8l-1 — teknik borç
 
 - Zamanlanmış (ileri tarihli) değişiklik ve ikinci onay yok (karar gereği).
-- Web ve yönetim paneli farkları henüz okumuyor (8l-2).
+- Web ve yönetim paneli farkları henüz okumuyor (8l-2'de yapıldı).
 
 ### 8k — kararlar ve bölümleme (ADR-0063)
 

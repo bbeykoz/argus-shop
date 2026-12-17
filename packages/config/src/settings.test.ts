@@ -1,5 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { applyMarketOverrides, getMarketConfig, marketDefaults } from './markets.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  applyMarketOverrides,
+  getMarketConfig,
+  marketDefaults,
+  marketOverrides,
+} from './markets.js';
 import {
   LOCKED_PATHS,
   SETTING_SECTIONS,
@@ -67,6 +72,8 @@ describe('market ayarları: doğrulama', () => {
       marketDefaults('BG').listing.durationDays,
     );
     expect(Object.isFrozen(getMarketConfig('TR'))).toBe(true);
+    expect(marketOverrides('TR')).toEqual({ listing: { durationDays: 45 }, newMemberDays: 10 });
+    expect(marketOverrides('BG')).toEqual({});
   });
 
   it('boş fark dosya değerlerine döndürür', () => {
@@ -136,5 +143,19 @@ describe('market ayarları: şema', () => {
       type: 'object',
       properties: { durationDays: { type: 'integer' } },
     });
+  });
+});
+
+describe('market ayarları: süreç geneli kayıt', () => {
+  it('modül yeniden yüklenince farklar korunur', async () => {
+    applyMarketOverrides('TR', { newMemberDays: 13 });
+    vi.resetModules();
+    const fresh = await import('./markets.js');
+    expect(fresh.getMarketConfig('TR').newMemberDays).toBe(13);
+    fresh.applyMarketOverrides('TR', { newMemberDays: 14 });
+    // Önce yüklenen kopya da aynı kaydı okur.
+    expect(getMarketConfig('TR').newMemberDays).toBe(14);
+    applyMarketOverrides('TR', { newMemberDays: 15 });
+    expect(fresh.getMarketConfig('TR').newMemberDays).toBe(15);
   });
 });

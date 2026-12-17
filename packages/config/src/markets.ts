@@ -18,11 +18,30 @@ function loadMarketConfigs(raw: Record<string, unknown>): Readonly<Record<Market
 
 /** Dosyadaki değerler: panelden yapılan değişikliklerin varsayılanı (ADR-0064). */
 const DEFAULTS = loadMarketConfigs(MARKETS_CONFIG);
-/** Geçerli yapılandırma: varsayılan + veritabanındaki fark. Okuma eşzamanlı kalır. */
-const CONFIGS: Record<Market, MarketConfig> = { ...DEFAULTS };
+
+interface Registry {
+  /** Geçerli yapılandırma: varsayılan + veritabanındaki fark. Okuma eşzamanlı kalır. */
+  readonly configs: Record<Market, MarketConfig>;
+  readonly overrides: Record<Market, MarketOverrides>;
+}
+
+/**
+ * Kayıt süreç genelinde tektir (`globalThis`): Next.js bu paketi sunucu bileşeni, SSR ve
+ * instrumentation paketlerine ayrı ayrı gömer; modül içi değişken paylaşılmazdı. Modül yeniden
+ * yüklenince (paket kopyası, HMR) önceki farklar yeni varsayılanların üzerine yeniden uygulanır.
+ */
+const REGISTRY_KEY = Symbol.for('argus.marketConfigRegistry');
+const store = globalThis as typeof globalThis & { [REGISTRY_KEY]?: Registry };
+const previous = store[REGISTRY_KEY];
+store[REGISTRY_KEY] = {
+  configs: { ...DEFAULTS },
+  overrides: Object.fromEntries(MARKETS.map((m) => [m, {}])) as Record<Market, MarketOverrides>,
+};
+/** Her çağrıda süreç genelindeki kayıt: önce yüklenen kopyalar da son kaydı görür. */
+const registry = (): Registry => store[REGISTRY_KEY]!;
 
 export function getMarketConfig(market: Market): MarketConfig {
-  return CONFIGS[market];
+  return registry().configs[market];
 }
 
 /** Dosyadaki varsayılan yapılandırma (farklar uygulanmadan). */
@@ -36,12 +55,24 @@ export function marketDefaults(market: Market): MarketConfig {
  */
 export function applyMarketOverrides(market: Market, overrides: MarketOverrides): ResolveResult {
   const result = resolveMarketConfig(DEFAULTS[market], overrides);
-  if (result.ok) CONFIGS[market] = Object.freeze(result.config);
+  if (result.ok) {
+    registry().configs[market] = Object.freeze(result.config);
+    registry().overrides[market] = overrides;
+  }
   return result;
 }
 
+/** Şu an uygulanmış farklar (sunucudan istemciye aktarmak için). */
+export function marketOverrides(market: Market): MarketOverrides {
+  return registry().overrides[market];
+}
+
+if (previous) {
+  for (const market of MARKETS) applyMarketOverrides(market, previous.overrides[market]);
+}
+
 export function listMarketConfigs(): readonly MarketConfig[] {
-  return MARKETS.map((m) => CONFIGS[m]);
+  return MARKETS.map((m) => registry().configs[m]);
 }
 
 export type MarketHostMap = ReadonlyMap<string, Market>;

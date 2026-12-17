@@ -98,7 +98,7 @@ const issuesError = (issues: readonly SettingIssue[]) => {
   return new AppException(
     locked ? 'settings.errors.locked' : 'settings.errors.invalid',
     HttpStatus.UNPROCESSABLE_ENTITY,
-    { fields: issues.map((issue) => ({ field: issue.path, code: issue.code })) },
+    { fields: issues.map((issue) => ({ field: issue.path, code: issue.reason ?? issue.code })) },
   );
 };
 

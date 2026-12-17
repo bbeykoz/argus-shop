@@ -76,6 +76,8 @@ export interface SettingIssue {
   /** Noktalı yol, ör. `listing.durationDays` */
   readonly path: string;
   readonly code: 'invalid' | 'locked' | 'unknown' | 'section';
+  /** Şema hatasında zod kodu (ör. `too_small`): panel alan mesajını buna göre seçer. */
+  readonly reason?: string;
   readonly message: string;
 }
 
@@ -214,6 +216,7 @@ export function resolveMarketConfig(
       issues: parsed.error.issues.map((issue) => ({
         path: issue.path.map(String).join('.'),
         code: 'invalid' as const,
+        reason: issue.code,
         message: issue.message,
       })),
     };

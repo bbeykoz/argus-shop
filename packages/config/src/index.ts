@@ -74,3 +74,4 @@ export {
   type MarketConfig,
   type TrustWeights,
 } from './schema.js';
+export * from './sync.js';

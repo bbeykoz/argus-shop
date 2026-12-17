@@ -44,6 +44,8 @@ const serverEnvSchema = z.object({
   ADSENSE_CLIENT: z.union([z.string().regex(/^ca-pub-\d{10,20}$/), z.literal('')]).optional(),
   /** `LISTING_SIDE=1234567890,DIGITAL_LEFT=…` */
   ADSENSE_UNITS: z.string().default(''),
+  /** Panelden değişen market ayarlarının API'den yeniden okunma aralığı (saniye, ADR-0064). */
+  MARKET_SETTINGS_REFRESH_SECONDS: z.coerce.number().int().min(5).max(600).default(60),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -58,6 +60,7 @@ export interface ServerEnv {
   readonly mapStyleUrl: string | null;
   readonly siteUrls: Readonly<Record<Market, string>>;
   readonly adNetwork: AdNetwork;
+  readonly settingsRefreshMs: number;
 }
 
 function adNetwork(parsed: z.output<typeof serverEnvSchema>): AdNetwork {
@@ -90,6 +93,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
     },
     adNetwork: adNetwork(parsed),
+    settingsRefreshMs: parsed.MARKET_SETTINGS_REFRESH_SECONDS * 1_000,
   };
   if (source === process.env) cached = env;
   return env;

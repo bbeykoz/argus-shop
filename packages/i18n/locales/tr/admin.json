@@ -17,6 +17,7 @@
     "logout": "Çıkış yap",
     "skip": "İçeriğe geç",
     "fees": "Komisyonlar",
+    "settings": "Market ayarları",
     "penaltyAppeals": "Yaptırım itirazları",
     "dsaNotices": "DSA bildirimleri",
     "phishing": "Sahte alan adları",
@@ -1653,6 +1654,73 @@
       "slot": "Yer",
       "impressions": "Gösterim",
       "clicks": "Tıklama"
+    }
+  },
+  "settings": {
+    "title": "Market ayarları",
+    "body": "Dosyadaki değerler varsayılandır. Burada kaydedilen değişiklikler veritabanında geçmişiyle saklanır, API'ye hemen, siteye ve panele en geç bir dakikada yansır. Para birimi, diller ve saat dilimi gibi kimlik alanları kodda kalır.",
+    "sections": "Bölümler",
+    "formBody": "Değiştirdiğiniz alanlar işaretlenir. Kaydetmeden önce değişiklikleri görüp gerekçe yazarsınız. Değişiklik yalnızca yeni işlemlere uygulanır.",
+    "badges": {
+      "file": "Dosya değeri",
+      "panel": "Panelden değiştirildi",
+      "invalid": "Geçersiz kayıt",
+      "private": "Siteye verilmez",
+      "locked": "Kilitli",
+      "containsLocked": "Kilitli alan içerir",
+      "changed": "Varsayılandan farklı",
+      "unsaved": "Kaydedilmedi"
+    },
+    "updated": "Son değişiklik: {date}",
+    "versionOf": "Sürüm {version}",
+    "back": "Tüm ayarlar",
+    "invalidBody": "Bu bölümün kayıtlı değişikliği artık geçerli değil; bölüm dosya değerleriyle çalışıyor. Değerleri düzeltip yeniden kaydedin ya da bölümü dosya değerlerine döndürün.",
+    "lockedHint": "Panelden değiştirilemez",
+    "defaultValue": "Dosya değeri: {value}",
+    "units": {
+      "bps": "Baz puan: 100 = %1",
+      "minor": "Alt birim: 100 = 1 {currency}",
+      "bytes": "Bayt: 1048576 = 1 MB"
+    },
+    "numberInvalid": "Geçerli bir sayı girin.",
+    "jsonHint": "JSON olarak düzenleyin",
+    "jsonInvalid": "Geçerli bir JSON değil.",
+    "preview": "{count, plural, =0 {Değişiklik yok} one {# değişikliği gör} other {# değişikliği gör}}",
+    "discard": "Değişiklikleri at",
+    "previewTitle": "Kaydedilecek değişiklikler",
+    "columns": {
+      "field": "Alan",
+      "before": "Şimdiki",
+      "after": "Yeni"
+    },
+    "unset": "dosya değeri",
+    "reason": "Gerekçe",
+    "reasonHint": "Geçmişte görünür. En az 3 karakter.",
+    "reasonRequired": "Gerekçe yazın (en az 3 karakter).",
+    "save": "Kaydet",
+    "saved": "Ayarlar kaydedildi. Site ve panel en geç bir dakikada güncellenir.",
+    "invalidRequest": "İstek geçersiz. Sayfayı yenileyip yeniden deneyin.",
+    "reset": "Dosya değerlerine döndür",
+    "resetHint": "Bu bölümdeki bütün panel değişiklikleri kaldırılır. İşlem geçmişe yazılır ve geri alınabilir.",
+    "resetNothing": "Bu bölüm zaten dosya değerlerinde.",
+    "resetDone": "Bölüm dosya değerlerine döndü.",
+    "history": "Değişiklik geçmişi",
+    "historyEmpty": "Henüz değişiklik yok.",
+    "reasonOf": "Gerekçe: {reason}",
+    "changeLine": "{field}: {before} → {after}",
+    "revertBadge": "Geri alma",
+    "revert": "Geri al",
+    "revertHint": "Bölüm bu değişiklikten önceki hâline döner. Geri alma da geçmişe yazılır.",
+    "reverted": "Değişiklik geri alındı.",
+    "issues": {
+      "too_small": "Değer izin verilen en küçük değerin altında.",
+      "too_big": "Değer izin verilen en büyük değerin üstünde.",
+      "invalid_type": "Değer türü geçersiz.",
+      "invalid_value": "Bu değer seçilemez.",
+      "invalid_format": "Biçim geçersiz.",
+      "locked": "Bu alan panelden değiştirilemez.",
+      "unknown": "Bu alan şemada yok.",
+      "default": "Bu alanı kontrol edin."
     }
   }
 }
