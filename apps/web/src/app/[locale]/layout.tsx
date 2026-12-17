@@ -1,4 +1,5 @@
-import { LOCALE_TAGS } from '@argus/types';
+import { marketOverrides, type MarketOverrides } from '@argus/config';
+import { LOCALE_TAGS, MARKETS, type Market } from '@argus/types';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { cookies } from 'next/headers';
@@ -6,6 +7,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { ConsentBanner } from '../../components/ads/consent-banner';
+import { MarketSettings } from '../../components/market-settings';
 import { SiteFooter } from '../../components/site-footer';
 import { StandingBanner } from '../../components/standing';
 import { SiteHeader } from '../../components/site-header';
@@ -75,6 +77,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           {t('skipToContent')}
         </a>
         <NextIntlClientProvider messages={clientMessages}>
+          <MarketSettings
+            overrides={
+              Object.fromEntries(MARKETS.map((m) => [m, marketOverrides(m)])) as Record<
+                Market,
+                MarketOverrides
+              >
+            }
+          />
           <SiteHeader theme={theme} />
           <ActingBanner />
           <StandingBanner />

@@ -88,6 +88,7 @@ export type NavKey =
   | 'promotions'
   | 'stores'
   | 'ads'
+  | 'settings'
   | 'auditLog';
 
 interface NavItem {
@@ -124,6 +125,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'ads', role: 'ADMIN', path: '/ads' },
   { key: 'rules', role: 'ADMIN', path: '/rules' },
   { key: 'fees', role: 'ADMIN', path: '/fees' },
+  { key: 'settings', role: 'ADMIN', path: '/settings' },
   { key: 'auditLog', role: 'ADMIN', path: '/audit-log' },
 ];
 

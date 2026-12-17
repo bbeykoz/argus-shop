@@ -17,6 +17,7 @@
     "logout": "Sign out",
     "skip": "Skip to content",
     "fees": "Fees",
+    "settings": "Market settings",
     "penaltyAppeals": "Measure appeals",
     "dsaNotices": "DSA notices",
     "phishing": "Fake domains",
@@ -1653,6 +1654,73 @@
       "slot": "Placement",
       "impressions": "Impressions",
       "clicks": "Clicks"
+    }
+  },
+  "settings": {
+    "title": "Market settings",
+    "body": "File values are the defaults. Changes saved here are stored in the database with their history and reach the API at once, and the site and panel within a minute. Identity fields such as currency, languages and time zone stay in code.",
+    "sections": "Sections",
+    "formBody": "Changed fields are marked. Before saving you review the changes and enter a reason. A change applies only to new operations.",
+    "badges": {
+      "file": "File value",
+      "panel": "Changed in panel",
+      "invalid": "Invalid record",
+      "private": "Not sent to the site",
+      "locked": "Locked",
+      "containsLocked": "Contains locked field",
+      "changed": "Differs from default",
+      "unsaved": "Not saved"
+    },
+    "updated": "Last change: {date}",
+    "versionOf": "Version {version}",
+    "back": "All settings",
+    "invalidBody": "The saved change for this section is no longer valid; the section runs on file values. Correct the values and save again, or return the section to file values.",
+    "lockedHint": "Cannot be changed in the panel",
+    "defaultValue": "File value: {value}",
+    "units": {
+      "bps": "Basis points: 100 = 1%",
+      "minor": "Minor unit: 100 = 1 {currency}",
+      "bytes": "Bytes: 1048576 = 1 MB"
+    },
+    "numberInvalid": "Enter a valid number.",
+    "jsonHint": "Edit as JSON",
+    "jsonInvalid": "Not valid JSON.",
+    "preview": "{count, plural, =0 {No changes} one {Review # change} other {Review # changes}}",
+    "discard": "Discard changes",
+    "previewTitle": "Changes to save",
+    "columns": {
+      "field": "Field",
+      "before": "Current",
+      "after": "New"
+    },
+    "unset": "file value",
+    "reason": "Reason",
+    "reasonHint": "Shown in the history. At least 3 characters.",
+    "reasonRequired": "Enter a reason (at least 3 characters).",
+    "save": "Save",
+    "saved": "Settings saved. The site and panel update within a minute.",
+    "invalidRequest": "Invalid request. Reload the page and try again.",
+    "reset": "Return to file values",
+    "resetHint": "All panel changes in this section are removed. The action is written to the history and can be undone.",
+    "resetNothing": "This section already uses file values.",
+    "resetDone": "The section returned to file values.",
+    "history": "Change history",
+    "historyEmpty": "No changes yet.",
+    "reasonOf": "Reason: {reason}",
+    "changeLine": "{field}: {before} → {after}",
+    "revertBadge": "Revert",
+    "revert": "Undo",
+    "revertHint": "The section returns to its state before this change. The undo is also written to the history.",
+    "reverted": "The change was undone.",
+    "issues": {
+      "too_small": "The value is below the allowed minimum.",
+      "too_big": "The value is above the allowed maximum.",
+      "invalid_type": "The value has an invalid type.",
+      "invalid_value": "This value cannot be selected.",
+      "invalid_format": "Invalid format.",
+      "locked": "This field cannot be changed in the panel.",
+      "unknown": "This field is not in the schema.",
+      "default": "Check this field."
     }
   }
 }

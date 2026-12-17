@@ -118,7 +118,7 @@ describe('MarketSettingsService (Faz 8l)', () => {
     ).toMatchObject({
       key: 'settings.errors.invalid',
       status: 422,
-      fields: [{ field: 'listing.durationDays', code: 'invalid' }],
+      fields: [{ field: 'listing.durationDays', code: 'too_small' }],
     });
     const payments = marketDefaults('TR').payments;
     expect(

@@ -1,7 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
 
-/** Sunucu tarafı Sentry. DSN yoksa hiçbir şey yapılmaz. */
-export function register() {
+/** Sunucu açılışı: market ayarı eşitlemesi (ADR-0064) ve Sentry (DSN yoksa kapalı). */
+export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { startMarketSettingsSync } = await import('./server/market-settings');
+    await startMarketSettingsSync();
+  }
   const dsn = process.env.SENTRY_DSN;
   if (!dsn) return;
   Sentry.init({

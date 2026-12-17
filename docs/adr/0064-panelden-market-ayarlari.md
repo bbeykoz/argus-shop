@@ -113,10 +113,39 @@ Bu uç şu bölümleri vermez (`PRIVATE_SETTING_SECTIONS`): `fraud`, `penalties`
 - Zamanlanmış (ileri tarihli) değişiklik yoktur.
 - İkinci onay (dört göz) yoktur. Karar gereği tek `ADMIN` yeterlidir; geçmiş ve geri alma bunu dengeler.
 
+## Yönetim paneli, web ve panel tüketimi (8l-2)
+
+Proje sahibinin kararı (18.12.2026): alanlar üç dilde çevrilmiş adla gösterilir; altında teknik anahtar küçük harfle durur. Açıklama metni yoktur, gerekirse sonra eklenir.
+
+### Ayar ekranı
+
+- Menüde "Market ayarları" (`ADMIN`). Genel bakışta bölümler ve rozetleri (dosya değeri, panelden değiştirildi, geçersiz kayıt, siteye verilmez) ile son 100 değişiklik vardır.
+- Bölüm sayfasında form, API'nin verdiği JSON şemasından üretilir:
+  - nesne alanları gruplanır (`fieldset`);
+  - tam sayı ve sayı, açma/kapama, seçenek ve metin alanları doğrudan düzenlenir;
+  - kayıt (record), dizi ve birleşik tipler (23 alan) JSON metni olarak düzenlenir; geçersiz JSON kaydı engeller.
+- Alan adları `settings` ad alanındadır: 24 bölüm başlığı ve 226 alan, üç dilde (`fields.<yol>`, nokta yerine `__`). Bir birim testi her şema alanının üç dilde adı olduğunu denetler.
+- Birim ipucu alan adının son ekinden gelir: `Bps` baz puan, `Minor` alt birim tutar, `Bytes` bayt.
+- İşaretler: kilitli alan pasif ve "Kilitli"; dosya değerinden farklı alan "Varsayılandan farklı" ve altında dosya değeri; kaydedilmemiş alan "Kaydedilmedi".
+- Kaydet iki adımlıdır: "Değişiklikleri gör" alan, şimdiki ve yeni değer tablosunu açar; gerekçe yazılıp kaydedilir.
+- API alan hataları (ör. `too_small`, `locked`) ilgili alanın altında isteğin dilinde gösterilir. Bölüm geneli hata (çapraz kural) formun üstündedir.
+- Kayıtlı değer dışarıdan değişirse (geri alma, sıfırlama) düzenlenmemiş form yeni değere eşitlenir. Bekleyen düzenleme korunur; sürüm çakışmasını API yakalar.
+- "Dosya değerlerine döndür" ve geçmişteki "Geri al" gerekçe ister. Sıfırlama kartı bölüm dosya değerindeyken pasif kalır, onay mesajı kaybolmaz.
+
+### Web ve yönetim paneli tüketimi
+
+- Kayıt süreç geneline taşındı (`globalThis`, `Symbol.for('argus.marketConfigRegistry')`). Next.js `@argus/config` paketini sunucu bileşeni, SSR ve instrumentation paketlerine ayrı ayrı gömer. Modül içi değişken bu kopyalar arasında paylaşılmazdı. Her çağrı süreç genelindeki kaydı okur; yeniden yüklenen kopya önceki farkları yeni varsayılanlara yeniden uygular.
+- `createMarketSettingsSync` (`@argus/config`) herkese açık uçtan iki marketin farklarını okur ve uygular. Geçersiz fark ya da hata kaydı değiştirmez.
+- Web ve yönetim paneli `instrumentation.ts` içinde (yalnızca Node çalışma zamanı) eşitlemeyi başlatır:
+  - ilk yükleme en çok 3 saniye beklenir; API yoksa varsayılanlarla açılır;
+  - sonra `MARKET_SETTINGS_REFRESH_SECONDS` aralığıyla yenilenir (varsayılan 60, 5–600; compose'da 5).
+- Web kök düzeni uygulanmış farkları istemciye verir; `MarketSettings` bileşeni tarayıcıdaki kayda uygular. Böylece istemci bileşenleri (ör. ilan sihirbazının kazanç önizlemesi) sunucuyla aynı değeri okur.
+- Mobil uygulama farkları henüz okumaz.
+
 ## Sonuçlar
 
 - Market ayarları dağıtım gerektirmeden değişir ve en geç 30 saniyede bütün API örneklerine yansır. Redis çalışıyorsa yansıma anında olur.
 - Kod tabanındaki `getMarketConfig` çağıranları değişmez.
 - Dosyadaki varsayılanlar kod incelemesiyle değişmeye devam eder. Panel değişiklikleri veritabanında geçmişiyle izlenir.
 - Kayıtlı fark, dosyadaki şema değişikliğiyle geçersiz kalabilir. Bu durumda bölüm dosya değerine düşer ve panelde işaretlenir; uygulama durmaz.
-- Web ve yönetim paneli farkları en geç 60 saniyede alır (8l-2).
+- Web ve yönetim paneli farkları en geç `MARKET_SETTINGS_REFRESH_SECONDS` (varsayılan 60 sn) içinde alır.

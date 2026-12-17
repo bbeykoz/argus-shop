@@ -16,6 +16,8 @@ const serverEnvSchema = z.object({
   /** Sitenin market başına kök adresi: ilan bağlantıları ve 2FA ayar sayfası. */
   APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }).default('http://tr.localhost:3000'),
   APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
+  /** Panelden değişen market ayarlarının API'den yeniden okunma aralığı (saniye, ADR-0064). */
+  MARKET_SETTINGS_REFRESH_SECONDS: z.coerce.number().int().min(5).max(600).default(60),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -25,6 +27,7 @@ export interface ServerEnv {
   readonly cookieSecure: boolean;
   readonly trustedProxyHops: number;
   readonly siteUrls: Readonly<Record<Market, string>>;
+  readonly settingsRefreshMs: number;
 }
 
 let cached: ServerEnv | undefined;
@@ -45,6 +48,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       TR: parsed.APP_BASE_URL_TR.replace(/\/$/, ''),
       BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
     },
+    settingsRefreshMs: parsed.MARKET_SETTINGS_REFRESH_SECONDS * 1_000,
   };
   if (source === process.env) cached = env;
   return env;
