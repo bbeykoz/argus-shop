@@ -599,6 +599,8 @@ model Listing {
   @@index([status, categoryId, publishedAt])
   @@index([status, expiresAt])
   @@index([status, openFlags, updatedAt])
+  /// Analitik: günlük yeni ilan (Faz 8k)
+  @@index([publishedAt])
 }
 
 /// Moderatörün ilanı reddetme nedeni (satıcıya çevirisiyle gösterilir).
@@ -937,6 +939,8 @@ model Conversation {
   @@unique([listingId, buyerMarket, buyerId])
   @@index([sellerId, lastMessageAt])
   @@index([buyerMarket, buyerId, lastMessageAt])
+  /// Analitik: günlük yeni sohbet (Faz 8k)
+  @@index([createdAt])
 }
 
 model Message {
@@ -1299,6 +1303,9 @@ model Order {
   @@index([riskReviewedAt, riskHoldAt])
   /// DAC7 ve vergi bilgisi eşiği: satıcının yıl içinde tamamlanan siparişleri (Faz 8c)
   @@index([sellerId, completedAt])
+  /// Analitik: günlük ödenen sipariş ve GMV (Faz 8k)
+  @@index([paidAt])
+  @@index([fulfillment, completedAt])
 }
 
 enum DisputeReason {
@@ -2790,4 +2797,28 @@ model SupportAttachment {
   createdAt   DateTime       @default(now())
 
   @@index([messageId])
+}
+
+// --- Analitik (Faz 8k, ADR-0063) -------------------------------------------------------------
+
+/// Günlük aktif kullanıcı: Redis HyperLogLog özetinin saatlik kopyası. Kimlik saklanmaz, yalnızca
+/// sayı. Gün marketin yerel günüdür.
+model AnalyticsActiveDay {
+  day          DateTime @id @db.Date
+  /// O gün en az bir kez giriş yapmış istek atan tekil kullanıcı
+  users        Int
+  /// O gün dahil son 30 günde tekil aktif kullanıcı
+  monthlyUsers Int
+  updatedAt    DateTime @updatedAt
+}
+
+/// Günlük ilan görüntüleme, ilanın (yaprak) kategorisine göre. Toplam sayı: ziyaretçi
+/// tekilleştirilmez.
+model AnalyticsViewDay {
+  day        DateTime @db.Date
+  categoryId String   @db.Uuid
+  views      Int
+  updatedAt  DateTime @updatedAt
+
+  @@id([day, categoryId])
 }

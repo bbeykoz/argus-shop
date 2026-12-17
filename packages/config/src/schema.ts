@@ -461,6 +461,26 @@ export const supportSchema = z
   });
 export type SupportConfig = z.infer<typeof supportSchema>;
 
+/**
+ * Analitik panosu (Faz 8k, ADR-0063): çerezsiz ve onaysız ölçüm. Aktif kullanıcı yalnızca giriş
+ * yapmış kullanıcılardan (HyperLogLog, kimlik saklanmaz); ilan görüntüleme toplam sayıdır.
+ */
+export const analyticsSchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Panoda seçilebilecek en uzun dönem (gün). */
+    maxRangeDays: z.number().int().min(7).max(366),
+    /** Varsayılan dönem (gün). */
+    defaultRangeDays: z.number().int().min(1).max(366),
+    /** Günlük özet satırlarının saklama süresi (gün); daha eskisi silinir. */
+    retentionDays: z.number().int().min(90).max(3650),
+  })
+  .refine((c) => c.defaultRangeDays <= c.maxRangeDays, {
+    message: 'Varsayılan dönem en uzun dönemi aşamaz',
+    path: ['defaultRangeDays'],
+  });
+export type AnalyticsConfig = z.infer<typeof analyticsSchema>;
+
 export type FeeRule = z.infer<typeof feeRuleSchema>;
 export type PaymentsConfig = z.infer<typeof paymentsSchema>;
 
@@ -1026,6 +1046,7 @@ export const marketConfigSchema = z
     deposit: depositSchema,
     reviews: reviewsSchema,
     support: supportSchema,
+    analytics: analyticsSchema,
     messaging: messagingSchema,
     notifications: notificationsSchema,
     digital: digitalSchema,

@@ -19,6 +19,7 @@ export {
   SUPPORT_CATEGORIES,
   type SupportCategory,
   type SupportConfig,
+  type AnalyticsConfig,
   type FeeRule,
   type PaymentProviderName,
   type PaymentsConfig,
