@@ -23,6 +23,7 @@
     "users": "Users",
     "businessReviews": "Business applications",
     "auditLog": "Audit log",
+    "analytics": "Analytics",
     "finance": "Finance",
     "withdrawals": "Withdrawals",
     "paymentCommands": "Provider commands",
@@ -1059,6 +1060,64 @@
     "targetValue": "Target: {id}",
     "metadata": "Details",
     "userAgent": "Browser: {agent}"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "body": "Active users, new listings, the conversion funnel and GMV by category. Days follow the market time zone; measurement uses no cookies.",
+    "disabled": "Analytics is turned off in this market.",
+    "presets": {
+      "label": "Period shortcuts",
+      "days": "Last {days} days"
+    },
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "categoryPath": "Category",
+    "allCategories": "All categories",
+    "rangeHint": "Changes are compared with the previous period of equal length ({from} – {to}). The longest period is 90 days.",
+    "scopeNote": "Active and new users count the whole market.",
+    "totals": "{from} – {to}",
+    "noData": "—",
+    "metrics": {
+      "activeUsersAvg": "Daily active users (average)",
+      "monthlyUsers": "Monthly active users",
+      "newUsers": "New users",
+      "listings": "New listings",
+      "views": "Listing views",
+      "conversations": "New conversations",
+      "orders": "Paid orders",
+      "gmvMinor": "GMV"
+    },
+    "change": {
+      "up": "▲ {rate, number, ::percent .#} vs previous period",
+      "down": "▼ {rate, number, ::percent .#} vs previous period",
+      "flat": "Same as previous period",
+      "none": "No data in previous period"
+    },
+    "peak": "Peak day: {count}",
+    "monthlyHint": "Unique users in the 30 days to {day}",
+    "charts": {
+      "activeUsers": "Daily active users",
+      "listings": "New listings per day",
+      "empty": "No data in this period."
+    },
+    "funnel": {
+      "title": "Conversion funnel",
+      "body": "Listing views → conversations → paid orders. Buyers can also purchase without a conversation, so a step can exceed the one before it.",
+      "rate": "Conversion from previous step: {rate, number, ::percent .##}",
+      "noRate": "No data in previous step",
+      "overall": "Views to orders: {rate, number, ::percent .##}",
+      "noOverall": "No views in this period."
+    },
+    "categories": {
+      "title": "Category breakdown",
+      "titleOf": "Category breakdown: {name}",
+      "body": "Sorted by GMV. Select a name to see its subcategories.",
+      "name": "Category",
+      "empty": "No activity in this breakdown for the period."
+    },
+    "table": "Daily table",
+    "day": "Day"
   },
   "finance": {
     "title": "Finance dashboard",

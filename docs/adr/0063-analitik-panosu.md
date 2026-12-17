@@ -106,6 +106,23 @@ Kategori süzgeci aktif kullanıcıya ve yeni kullanıcıya uygulanmaz; bu ikisi
 - Çerez veya cihaz deposu kullanılmaz; ePrivacy onayı gerekmez.
 - Dışa aktarma ve anonimleştirme akışları değişmez.
 
+### Yönetim paneli ve web (8k-2)
+
+**Yönetim paneli, "Analitik" menüsü (`FINANCE`, `ADMIN`):**
+
+- Üstte tek süzgeç satırı: son 7/30/90 gün kısayolları, özel dönem, kategori yolu. Süzgeç sayfadaki her şeyi kapsar.
+- Ölçü kartları önceki eşit döneme göre değişimle (yön oku ve metin; renk tek başına anlam taşımaz).
+- Günlük aktif kullanıcı çizgi grafiği ve günlük yeni ilan sütun grafiği.
+  - Tek seri: lejant yok, seri başlıkta adlandırılır.
+  - Çizgi 2px ve %10 alan dolgusu; sütun en çok 24px, üstü 4px yuvarlak, aralarında 2px.
+  - Üzerine gelince ya da klavyeyle (← →) ipucu: önce değer, sonra gün.
+- Dönüşüm hunisi: her adım için sayı, çubuk ve önceki adımdan oran.
+- Kategori kırılımı tablosu: GMV'ye göre sıralı, GMV hücresinde çubuk; alt kategoriye inilir. Dönemde hareketi olmayan kategori listelenmez.
+- Her değer ayrıca günlük tabloda (tablo görünümü).
+- Grafik rengi yeni belirteç `--color-chart`: açık temada `#257de0`, koyu temada `#5b8cff`. İki değer de yüzeye karşı 3:1 kontrastı ve açıklık/doygunluk denetimini geçer. Ana renk (`#14284b`) veri işareti için fazla koyu ve gri okunduğundan kullanılmadı.
+
+**Web:** ilan sayfası, sayfa görünür olunca bir kez `/api/analytics/view` bildirir (yalnızca aynı site). İlan sahibine bildirim bileşeni çizilmez. Çerez yoktur.
+
 ## Sonuçlar
 
 - Pano mevcut veriden ve iki küçük özet tablosundan hesaplanır; ayrı bir analitik altyapısı yoktur.
@@ -113,7 +130,7 @@ Kategori süzgeci aktif kullanıcıya ve yeni kullanıcıya uygulanmaz; bu ikisi
 - Görüntüleme ucu doğrudan çağrılarak şişirilebilir. Korumalar: genel hız sınırı ve yalnızca yayındaki ilanın sayılması.
 - HyperLogLog yaklaşık sayar (Redis'te standart hata yaklaşık %0,8).
 - Redis gün ortasında boşalırsa o günün sayıları eksik kalır. Kayıtlı değer korunur, kaybolan kısım geri gelmez.
-- Panonun yönetim paneli ekranı ve web'deki görüntüleme bildirimi 8k-2'dedir.
+- Huni adımları bağımsız sayılır: sohbetsiz doğrudan satın alma olduğundan sipariş sayısı sohbeti aşabilir.
 
 ## Hukuki notlar
 

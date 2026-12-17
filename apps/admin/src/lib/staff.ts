@@ -78,6 +78,7 @@ export type NavKey =
   | 'fees'
   | 'users'
   | 'businessReviews'
+  | 'analytics'
   | 'finance'
   | 'withdrawals'
   | 'paymentCommands'
@@ -111,6 +112,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'risk', role: 'RISK', path: '/risk' },
   { key: 'phishing', role: 'RISK', path: '/phishing' },
   { key: 'businessReviews', role: 'RISK', path: '/business-reviews' },
+  { key: 'analytics', role: 'FINANCE', path: '/analytics' },
   { key: 'finance', role: 'FINANCE', path: '/finance' },
   { key: 'withdrawals', role: 'FINANCE', path: '/withdrawals' },
   { key: 'paymentCommands', role: 'FINANCE', path: '/payment-commands' },

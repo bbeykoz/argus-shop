@@ -42,6 +42,7 @@ describe('personel yetkileri', () => {
     expect(navFor(staff()).map((i) => i.key)).toEqual(['catalog']);
     expect(navFor(staff({ staffRoles: ['FINANCE'] })).map((i) => i.key)).toEqual([
       'users',
+      'analytics',
       'finance',
       'withdrawals',
       'paymentCommands',
@@ -75,6 +76,7 @@ describe('personel yetkileri', () => {
       'risk',
       'phishing',
       'businessReviews',
+      'analytics',
       'finance',
       'withdrawals',
       'paymentCommands',

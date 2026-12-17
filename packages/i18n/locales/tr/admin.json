@@ -23,6 +23,7 @@
     "users": "Kullanıcılar",
     "businessReviews": "Kurumsal başvurular",
     "auditLog": "Denetim kaydı",
+    "analytics": "Analitik",
     "finance": "Finans",
     "withdrawals": "Para çekme",
     "paymentCommands": "Kuruluş komutları",
@@ -1059,6 +1060,64 @@
     "targetValue": "Hedef: {id}",
     "metadata": "Ayrıntılar",
     "userAgent": "Tarayıcı: {agent}"
+  },
+  "analytics": {
+    "title": "Analitik",
+    "body": "Aktif kullanıcı, yeni ilan, dönüşüm hunisi ve kategori bazlı GMV. Günler marketin saat dilimindedir; ölçüm çerezsizdir.",
+    "disabled": "Bu markette analitik kapalı.",
+    "presets": {
+      "label": "Dönem kısayolları",
+      "days": "Son {days} gün"
+    },
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "apply": "Uygula",
+    "categoryPath": "Kategori",
+    "allCategories": "Tüm kategoriler",
+    "rangeHint": "Değişimler önceki eşit dönemle karşılaştırılır ({from} – {to}). En uzun dönem 90 gün.",
+    "scopeNote": "Aktif ve yeni kullanıcı tüm marketin sayısıdır.",
+    "totals": "{from} – {to}",
+    "noData": "—",
+    "metrics": {
+      "activeUsersAvg": "Günlük aktif kullanıcı (ortalama)",
+      "monthlyUsers": "Aylık aktif kullanıcı",
+      "newUsers": "Yeni kullanıcı",
+      "listings": "Yeni ilan",
+      "views": "İlan görüntüleme",
+      "conversations": "Yeni sohbet",
+      "orders": "Ödenen sipariş",
+      "gmvMinor": "GMV"
+    },
+    "change": {
+      "up": "▲ {rate, number, ::percent .#} önceki döneme göre",
+      "down": "▼ {rate, number, ::percent .#} önceki döneme göre",
+      "flat": "Önceki dönemle aynı",
+      "none": "Önceki dönemde veri yok"
+    },
+    "peak": "En yüksek gün: {count}",
+    "monthlyHint": "{day} itibarıyla son 30 gün, tekil",
+    "charts": {
+      "activeUsers": "Günlük aktif kullanıcı",
+      "listings": "Günlük yeni ilan",
+      "empty": "Bu dönemde veri yok."
+    },
+    "funnel": {
+      "title": "Dönüşüm hunisi",
+      "body": "İlan görüntüleme → sohbet → ödenen sipariş. Sohbetsiz doğrudan satın alma da olduğu için bir adım öncekini aşabilir.",
+      "rate": "Önceki adımdan dönüşüm: {rate, number, ::percent .##}",
+      "noRate": "Önceki adımda veri yok",
+      "overall": "Görüntülemeden siparişe: {rate, number, ::percent .##}",
+      "noOverall": "Bu dönemde görüntüleme yok."
+    },
+    "categories": {
+      "title": "Kategori kırılımı",
+      "titleOf": "Kategori kırılımı: {name}",
+      "body": "GMV'ye göre sıralı. Alt kategoriye inmek için adına tıklayın.",
+      "name": "Kategori",
+      "empty": "Bu dönemde bu kırılımda hareket yok."
+    },
+    "table": "Günlük tablo",
+    "day": "Gün"
   },
   "finance": {
     "title": "Finans panosu",

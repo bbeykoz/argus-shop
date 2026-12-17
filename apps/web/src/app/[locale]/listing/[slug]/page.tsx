@@ -13,6 +13,7 @@ import { ContactSeller } from '../../../../components/messaging/contact-seller';
 import { RecentlyViewedTracker } from '../../../../components/listing/recently-viewed';
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
+import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
 import { ShareButton } from '../../../../components/listing/share-button';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
 import { isDigitalKey } from '../../../../lib/ads';
@@ -321,6 +322,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   );
   return (
     <>
+      {isOwner ? null : <ListingViewBeacon listingId={listing.id} />}
       {digital ? <AdRails ads={ads}>{page}</AdRails> : page}
       <AdPopupArea ads={ads} />
     </>
