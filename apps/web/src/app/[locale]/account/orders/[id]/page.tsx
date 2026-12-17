@@ -278,6 +278,13 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
           {order.dispute ? t('detail.viewDispute') : t('actions.report')}
         </Link>
       ) : null}
+      <Link
+        href={{ pathname: '/account/support/new', query: { order: order.id } }}
+        className="text-sm text-primary hover:underline"
+        data-testid="order-support"
+      >
+        {t('detail.support')}
+      </Link>
 
       <Card className="flex flex-col gap-2">
         <h2 className="font-semibold">{t('detail.amounts')}</h2>

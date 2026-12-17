@@ -9,6 +9,7 @@
     "messageReports": "Message reports",
     "reviews": "Reviews",
     "mediation": "Mediated transfers",
+    "support": "Support",
     "disputes": "Arbitration",
     "risk": "Risk",
     "ads": "Ad placements",
@@ -471,6 +472,79 @@
       "released": "The order was released.",
       "verified": "Account verified; the details are available to the buyer.",
       "rejected": "Order rejected; the refund has started."
+    }
+  },
+  "support": {
+    "title": "Support desk",
+    "body": "Users' support requests. The nearest reply deadline comes first; replying to an unassigned request takes it.",
+    "counts": "Unassigned: {unassigned} · Overdue: {overdue} · Waiting on me: {mine}",
+    "views": {
+      "label": "Queue view",
+      "unassigned": "Unassigned",
+      "mine": "Mine",
+      "open": "All open",
+      "closed": "Closed"
+    },
+    "empty": {
+      "unassigned": "No unassigned requests.",
+      "mine": "You have no open requests.",
+      "open": "No open requests.",
+      "closed": "No closed requests."
+    },
+    "category": "Topic",
+    "allCategories": "All topics",
+    "priority": "Priority",
+    "save": "Save",
+    "overdue": "Overdue",
+    "ownerMe": "You",
+    "ownerOther": "Agent: {name}",
+    "ownerNone": "Unassigned",
+    "respondBy": "Reply due {at}",
+    "respondByLabel": "Reply due",
+    "closedAt": "Closed {at}",
+    "waitingUser": "Waiting for user",
+    "rated": "Rating: {rating}/5",
+    "rating": "Satisfaction",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "back": "Back to the support desk",
+    "user": "User",
+    "opened": "Opened",
+    "autoClose": "Auto-close",
+    "order": "Order",
+    "listing": "Listing",
+    "owner": "Assigned to",
+    "claim": "Take request",
+    "release": "Release request",
+    "chat": {
+      "title": "Conversation",
+      "user": "User",
+      "staff": "Support ({name})",
+      "note": "Internal note ({name})",
+      "pdf": "PDF attachment {index}",
+      "image": "Image {index}",
+      "closed": "The request is closed; the conversation is locked."
+    },
+    "reply": {
+      "label": "Message",
+      "hint": "Sent to the user with a notification. Internal notes are visible to agents only.",
+      "noteOnly": "Another agent holds this request: you can only write an internal note.",
+      "internal": "Internal note (hidden from the user)",
+      "send": "Send"
+    },
+    "closeForm": {
+      "label": "Final reply (optional)",
+      "hint": "If you write one, it is sent to the user; the request closes and the user is notified.",
+      "submit": "Close request"
+    },
+    "done": {
+      "claimed": "You took the request.",
+      "released": "The request was released.",
+      "replied": "Reply sent.",
+      "noted": "Internal note added.",
+      "updated": "Request updated.",
+      "closed": "Request closed."
     }
   },
   "disputes": {

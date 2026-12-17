@@ -164,6 +164,30 @@ Gerçek araç (Crisp, Intercom vb.) sözleşmeyle eklenir: sınıfı genişletir
 - **Anonimleştirme:** talepler, iletiler ve ek dosyaları silinir.
 - Görevli iletilerinde yalnızca görevli kimliği kalır.
 
+### Web ve yönetim paneli (8j-2)
+
+**Web (Hesabım > Destek):**
+
+- Liste: açık ve kapalı talepler, durum rozeti, son güncelleme.
+- Yeni talep: konu, başlık, açıklama, en çok 5 görsel veya PDF.
+  - Dosyalar seçilince tek tek imzalı adrese yüklenir; form yalnızca yükleme anahtarlarını gönderir.
+  - Sipariş sayfasındaki "Destek talebi aç" bağlantısı siparişi bağlı getirir (`?order=`); konu `ORDER` seçilir. Bağın sahipliğini API denetler.
+- Yazışma: kullanıcı, görevli ve sistem iletileri; ekler; otomatik kapanma tarihi; yanıt, kapatma ve 1–5 puan.
+- Görevli adı kullanıcıya gösterilmez; görevli iletisi "Argus Destek" olarak görünür.
+
+**Canlı destek düğmesi:** proje sahibinin kararıyla her sayfada sağ altta yüzen düğme.
+
+- Yalnızca giriş yapmış kullanıcıya ve market ayarında destek ile canlı destek açıksa çizilir.
+- Sayfa yükünde istek ve dış betik yoktur. Düğmeye basılınca `GET /v1/support/live-chat` sorulur.
+- Açıksa aracın betiği o anda eklenir (`dev` taklidinde web kendi panelini gösterir). Saat dışıysa çalışma saatleri ve talep açma bağlantısı gösterilir.
+
+**Yönetim paneli (SUPPORT rolü, "Destek" menüsü):**
+
+- Kuyruk: atanmamış, benim, açık, kapalı; konu süzgeci; süresi geçen ve atanmamış sayaçları; süresi geçen talepte rozet.
+- Talep ekranı: yazışma (iç notlar ayrı renkte), kullanıcı ve bağlı sipariş/ilan, üstlen/bırak, yanıt veya iç not, öncelik ve konu, kapatma (isteğe bağlı son yanıt).
+- Düğmeler API'nin döndürdüğü `actions` listesine göre çizilir; kural tek yerde (API) kalır.
+- Talep başka görevlideyse form yalnızca iç not yazar.
+
 ## Sonuçlar
 
 - Destek yazışması platform içinde kalır ve denetlenebilir. Görevli kimliği kullanıcıya gösterilmez.
@@ -171,7 +195,7 @@ Gerçek araç (Crisp, Intercom vb.) sözleşmeyle eklenir: sınıfı genişletir
 - Mesaj metni taranmaz. Destek kanalı kullanıcı ile platform arasındadır; kullanıcı kendi IBAN'ını veya telefonunu bir sorunu çözmek için paylaşabilir. Kimlik avına karşı e-posta notu ve web'deki uyarı kullanılır.
 - Görevli ek yükleyemez; yalnızca metin yazar.
 - SLA saat bazlıdır; çalışma saatlerine göre işlemez.
-- Web ve yönetim paneli ekranları 8j-2'dedir. Mobil ekranlar Faz 9'dadır.
+- Mobil destek ekranları ve canlı destek düğmesi Faz 9'dadır.
 
 ## Hukuki notlar
 

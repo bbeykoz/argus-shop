@@ -40,7 +40,7 @@ raporunu Excel olarak indirebiliyor.
 | 8g   | Reklam alanları                                                                                                                                | Tamam    |
 | 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
 | 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
-| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Devam    |
+| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam    |
 | 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Bekliyor |
 | 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Bekliyor |
 | 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
@@ -53,10 +53,10 @@ Proje sahibinin kararları (17.12.2026):
 - Canlı destek penceresi tıklayınca yüklenir: önceden dış betik yok, çerez onayı gerekmez; yalnızca giriş yapmış kullanıcıya ve çalışma saatinde.
 - Görevli yanıtından sonra kullanıcı 7 gün yazmazsa talep kapanır; kapanan talep bir kez 1–5 puanlanır.
 
-| Alt adım | Kapsam                                                                                                                                                           | Durum    |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 8j-1     | Yapılandırma, veri modeli, talep/ileti/ek, görevli masası (üstlenme, iç not, öncelik, kapatma), SLA, otomatik kapanma, bildirimler, canlı destek adapter'ı, KVKK | Tamam    |
-| 8j-2     | Web: Destek sayfaları (liste, yeni talep, yazışma, puan), sipariş sayfasından talep, canlı destek düğmesi; yönetim paneli destek masası; E2E                     | Bekliyor |
+| Alt adım | Kapsam                                                                                                                                                           | Durum |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| 8j-1     | Yapılandırma, veri modeli, talep/ileti/ek, görevli masası (üstlenme, iç not, öncelik, kapatma), SLA, otomatik kapanma, bildirimler, canlı destek adapter'ı, KVKK | Tamam |
+| 8j-2     | Web: Destek sayfaları (liste, yeni talep, yazışma, puan), sipariş sayfasından talep, canlı destek düğmesi; yönetim paneli destek masası; E2E                     | Tamam |
 
 ### 8j-1 — yapılanlar (ADR-0062)
 
@@ -101,6 +101,37 @@ Proje sahibinin kararları (17.12.2026):
 - SLA saat bazlı; çalışma saatlerine göre işlemiyor.
 - KVKK dışa aktarımında görevli iç notları yok; hukuki değerlendirme gerekiyor.
 - Görevliye yeni talep bildirimi yok (kuyruk sayaçlarıyla izleniyor).
+
+### 8j-2 — yapılanlar (ADR-0062)
+
+- Proje sahibinin kararı (17.12.2026): canlı destek düğmesi her sayfada sağ altta yüzer; yalnızca giriş yapmış kullanıcıya çizilir ve tıklayınca yüklenir.
+- Web, Hesabım > Destek (`/hesabim/destek`, `/profil/poddrazhka`, `/account/support`):
+  - liste (açık / kapalı, sayfalı);
+  - yeni talep (konu, başlık, açıklama, en çok 5 görsel veya PDF; dosyalar seçilince imzalı adrese yüklenir);
+  - yazışma (görevli "Argus Destek" olarak görünür, ekler, otomatik kapanma tarihi, yanıt, kapatma, 1–5 puan ve yorum).
+- Sipariş sayfasında "Destek talebi aç" (sipariş bağlı, konu `ORDER`); hesap menüsü ve alt bilgide Destek bağlantısı.
+- Canlı destek düğmesi: düğmeye basılınca durum sorulur; açıksa pencere (geliştirmede taklit panel), saat dışıysa çalışma saatleri ve talep bağlantısı. Escape ile kapanır.
+- Bildirim bağlantısı `supportReplied` / `supportClosed` talep sayfasına gider.
+- Yönetim paneli "Destek" menüsü (SUPPORT, ADMIN):
+  - kuyruk (atanmamış, benim, açık, kapalı; konu süzgeci; sayaçlar; süresi geçen rozeti);
+  - talep ekranı (iç notlar ayrı renkte, kullanıcı ve bağlı sipariş/ilan, üstlen/bırak, yanıt veya iç not, öncelik ve konu, kapatma).
+  - Düğmeler API'nin `actions` listesine göre çizilir.
+- Çeviriler üç dilde (`web.support`, `admin.support`, menü ve alt bilgi anahtarları).
+
+### 8j-2 — doğrulama (17.12.2026)
+
+- Birim testleri: web (ek doğrulama, liste ve sayfa parametreleri, sistem iletisi, çalışma günü aralığı, bildirim hedefi) ve yönetim paneli (kuyruk parametreleri, öncelik rozeti, menü yetkisi).
+- `e2e/support.spec.ts` (compose yığını): canlı destek düğmesi açılır ve talep sayfasına götürür; ekli talep; görevli kuyrukta görür, üstlenir, iç not ve yanıt yazar; kullanıcı iç notu görmez, otomatik kapanma tarihini görür, yanıtlar, kapatır; yıldızsız puan reddedilir, 5 yıldız ve yorum; görevli puanı görür.
+- Tüm E2E paketi (yerel, 40 test): 38 geçti. `admin-moderation` tek başına geçti (sıra bağımlı kararsızlık). `ads` yerel yığında aynı gün tekrar koşulunca kalıyor: önceki koşuların kampanyaları yayında kalır, gösterim eski kampanyaya düşer. Destek değişikliğiyle ilgisiz; CI temiz yığında tüm paketi koşar.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+
+### 8j-2 — teknik borç
+
+- Mobil destek ekranları ve canlı destek düğmesi Faz 9'da.
+- Kullanıcının talep listesinde ve görevli kuyruğunda metin araması yok.
+- `e2e/ads.spec.ts` aynı veritabanında aynı gün tekrar koşulamıyor; test kendi kampanyasını ayırmalı ya da önceki E2E kampanyalarını kapatmalı.
+- Yönetim panelinde ek dosyaları yeni sekmede açılır; önizleme yok.
 
 ### 8i — kararlar ve bölümleme (ADR-0061)
 

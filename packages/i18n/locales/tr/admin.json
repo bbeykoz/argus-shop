@@ -9,6 +9,7 @@
     "messageReports": "Mesaj şikâyetleri",
     "reviews": "Yorumlar",
     "mediation": "Aracılı devir",
+    "support": "Destek",
     "disputes": "Hakem",
     "risk": "Risk",
     "ads": "Reklam alanları",
@@ -471,6 +472,79 @@
       "released": "Sipariş bırakıldı.",
       "verified": "Hesap doğrulandı, bilgiler alıcıya açıldı.",
       "rejected": "Sipariş reddedildi, iade başladı."
+    }
+  },
+  "support": {
+    "title": "Destek masası",
+    "body": "Kullanıcıların destek talepleri. Yanıt süresi en yakın olan önce gelir; sahipsiz talebi yanıtlayan üstlenir.",
+    "counts": "Sahipsiz: {unassigned} · Süresi geçen: {overdue} · Bende bekleyen: {mine}",
+    "views": {
+      "label": "Kuyruk görünümü",
+      "unassigned": "Sahipsiz",
+      "mine": "Üstlendiklerim",
+      "open": "Tüm açıklar",
+      "closed": "Kapananlar"
+    },
+    "empty": {
+      "unassigned": "Sahipsiz talep yok.",
+      "mine": "Üstlendiğiniz açık talep yok.",
+      "open": "Açık talep yok.",
+      "closed": "Kapanan talep yok."
+    },
+    "category": "Konu",
+    "allCategories": "Tüm konular",
+    "priority": "Öncelik",
+    "save": "Kaydet",
+    "overdue": "Süresi geçti",
+    "ownerMe": "Siz",
+    "ownerOther": "Görevli: {name}",
+    "ownerNone": "Sahipsiz",
+    "respondBy": "Yanıt hedefi {at}",
+    "respondByLabel": "Yanıt hedefi",
+    "closedAt": "Kapandı {at}",
+    "waitingUser": "Kullanıcı bekleniyor",
+    "rated": "Puan: {rating}/5",
+    "rating": "Memnuniyet",
+    "pages": "Sayfalar",
+    "previous": "Önceki",
+    "next": "Sonraki",
+    "back": "Destek masasına dön",
+    "user": "Kullanıcı",
+    "opened": "Açıldı",
+    "autoClose": "Otomatik kapanma",
+    "order": "Sipariş",
+    "listing": "İlan",
+    "owner": "Üstlenen",
+    "claim": "Talebi üstlen",
+    "release": "Talebi bırak",
+    "chat": {
+      "title": "Yazışma",
+      "user": "Kullanıcı",
+      "staff": "Destek ({name})",
+      "note": "İç not ({name})",
+      "pdf": "PDF eki {index}",
+      "image": "Görsel {index}",
+      "closed": "Talep kapandı; yazışma kapalı."
+    },
+    "reply": {
+      "label": "İleti",
+      "hint": "Kullanıcıya gider ve bildirim gönderilir. İç not yalnızca görevlilere görünür.",
+      "noteOnly": "Talep başka görevlide: yalnızca iç not yazabilirsiniz.",
+      "internal": "İç not (kullanıcı görmez)",
+      "send": "Gönder"
+    },
+    "closeForm": {
+      "label": "Son yanıt (isteğe bağlı)",
+      "hint": "Yazarsanız kullanıcıya iletilir; talep kapanır ve kullanıcıya bildirim gider.",
+      "submit": "Talebi kapat"
+    },
+    "done": {
+      "claimed": "Talebi üstlendiniz.",
+      "released": "Talep bırakıldı.",
+      "replied": "Yanıt gönderildi.",
+      "noted": "İç not eklendi.",
+      "updated": "Talep güncellendi.",
+      "closed": "Talep kapatıldı."
     }
   },
   "disputes": {

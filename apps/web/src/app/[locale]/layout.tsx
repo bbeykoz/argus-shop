@@ -10,6 +10,7 @@ import { SiteFooter } from '../../components/site-footer';
 import { StandingBanner } from '../../components/standing';
 import { SiteHeader } from '../../components/site-header';
 import { ActingBanner } from '../../components/store/acting-banner';
+import { LiveChatEntry } from '../../components/support/live-chat-entry';
 import { routing } from '../../i18n/routing';
 import { parseTheme, THEME_COOKIE } from '../../lib/theme';
 import { readConsent } from '../../server/ads';
@@ -34,6 +35,7 @@ const CLIENT_NAMESPACES = [
   'safety',
   'dispute',
   'review',
+  'support',
 ] as const;
 
 export function generateStaticParams() {
@@ -80,6 +82,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             {children}
           </main>
           <SiteFooter />
+          <LiveChatEntry />
           <ConsentBanner consent={consent} />
         </NextIntlClientProvider>
       </body>
