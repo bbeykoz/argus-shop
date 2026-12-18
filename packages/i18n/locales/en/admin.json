@@ -33,7 +33,8 @@
     "financeReports": "Reports",
     "invoices": "Invoices",
     "promotions": "Promotion sales",
-    "stores": "Store subscriptions"
+    "stores": "Store subscriptions",
+    "legal": "Legal texts"
   },
   "market": {
     "selector": "Select market"
@@ -1846,5 +1847,38 @@
       "level": "Level",
       "reason": "Reason"
     }
+  },
+  "legal": {
+    "title": "Legal texts",
+    "body": "Current versions of the terms, privacy notice, cookie policy and other legal texts. A published version never changes; a correction is a new version.",
+    "columns": {
+      "type": "Text",
+      "version": "Current version"
+    },
+    "none": "No published text",
+    "fallback": "None ({language} is shown)",
+    "reconsentBadge": "Acceptance required",
+    "back": "Back to legal texts",
+    "current": "Current version {version} · {date}",
+    "newVersion": "Publish a new version",
+    "history": "Version history",
+    "seeded": "Draft (seed)",
+    "defaultLocale": "Default language (required)",
+    "include": "Publish in this language",
+    "excluded": "If no text is published in this language, the {language} text is shown.",
+    "fields": {
+      "title": "Title",
+      "body": "Text (Markdown)",
+      "changeSummary": "Change summary",
+      "requiresReconsent": "Ask users to accept again"
+    },
+    "bodyHint": "## heading, - list, **bold**, [link](/path). HTML is not rendered.",
+    "changeSummaryHint": "Optional; shown in the history and above the text.",
+    "reconsentHint": "Until they accept, users cannot publish listings or order with secure payment. Use only for important changes.",
+    "preview": "Preview",
+    "hidePreview": "Hide preview",
+    "publish": "Publish",
+    "immutable": "A published version cannot be changed; publish a new version to fix a mistake.",
+    "published": "Version {version} published."
   }
 }

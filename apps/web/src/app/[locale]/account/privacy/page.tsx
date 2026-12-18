@@ -1,6 +1,8 @@
+import { LEGAL_SLUGS } from '@argus/types';
 import { Badge, Button } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
+import { Link } from '../../../../i18n/navigation';
 import { DeleteAccountForm, ExportButton } from '../../../../components/privacy-forms';
 import { setMarketingConsentAction } from '../../../../server/actions/privacy';
 import { api } from '../../../../server/api';
@@ -40,7 +42,18 @@ export default async function PrivacyPage() {
               className="flex flex-wrap items-center justify-between gap-3 py-3"
             >
               <div>
-                <p className="text-sm font-medium">{t(`documents.${consent.type}`)}</p>
+                <p className="text-sm font-medium">
+                  {t(`documents.${consent.type}`)}{' '}
+                  <Link
+                    href={{
+                      pathname: '/legal/[slug]',
+                      params: { slug: LEGAL_SLUGS[consent.type] },
+                    }}
+                    className="text-xs font-normal text-primary underline-offset-4 hover:underline"
+                  >
+                    {t('read')}
+                  </Link>
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {consent.granted && consent.version && consent.decidedAt
                     ? t('accepted', { version: consent.version, date: date(consent.decidedAt) })

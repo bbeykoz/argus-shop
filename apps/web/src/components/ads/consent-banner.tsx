@@ -1,8 +1,10 @@
 'use client';
 
+import { LEGAL_SLUGS } from '@argus/types';
 import { Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState, useTransition } from 'react';
+import { Link } from '../../i18n/navigation';
 import type { Consent } from '../../lib/ads';
 import { saveConsentAction } from '../../server/actions/consent';
 
@@ -52,7 +54,16 @@ export function ConsentBanner({ consent }: { readonly consent: Consent | null })
         <h2 id={titleId} className="text-base font-semibold">
           {t('title')}
         </h2>
-        <p className="text-muted-foreground">{t('body')}</p>
+        <p className="text-muted-foreground">
+          {t('body')}{' '}
+          <Link
+            href={{ pathname: '/legal/[slug]', params: { slug: LEGAL_SLUGS.COOKIE_POLICY } }}
+            className="text-primary underline underline-offset-2"
+            data-testid="consent-policy"
+          >
+            {t('policy')}
+          </Link>
+        </p>
         {settings ? (
           <div className="flex flex-col gap-2" data-testid="consent-settings">
             <label className="flex items-start gap-2">

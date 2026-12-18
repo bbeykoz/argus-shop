@@ -37,6 +37,8 @@ export default [
               'i18n(ext)?',
               't',
               't[A-Z]\\w*',
+              // next-intl zengin metin: `t.rich('anahtar', { etiket: (parça) => <a>… })`.
+              't(?:[A-Z]\\w*)?\\.rich',
               'require',
               'addEventListener',
               'removeEventListener',

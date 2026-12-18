@@ -61,7 +61,7 @@ export class PrivacyService {
     const rows = await this.databases.db(auth.market).consent.findMany({
       where: { userId: auth.userId },
       include: { document: true },
-      orderBy: { createdAt: 'desc' },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const db = this.databases.db(auth.market);
     const seeded = getMarketConfig(auth.market).legalDocuments;

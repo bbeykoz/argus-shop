@@ -23,7 +23,8 @@
     "rights": "© {year} Argus",
     "safety": "Only pay through Argus. Argus never asks you to pay by bank transfer to an IBAN or through a link outside the site.",
     "reportIllegal": "Report illegal content",
-    "support": "Help and support"
+    "support": "Help and support",
+    "legal": "Legal"
   },
   "home": {
     "heroTitle": "Buy, sell and relax with Safe Pay.",
@@ -67,8 +68,8 @@
       "email": "Email",
       "password": "Password",
       "passwordHint": "At least {min} characters.",
-      "acceptTerms": "I have read and accept the terms of use and the privacy notice on the processing of personal data.",
-      "marketing": "I want to receive emails about campaigns and deals (optional).",
+      "acceptTerms": "I have read and accept the <terms>terms of use</terms> and the <privacy>privacy notice</privacy> on the processing of personal data.",
+      "marketing": "I want to receive emails about campaigns and deals (<consent>consent text</consent>, optional).",
       "submit": "Sign up",
       "haveAccount": "Already have an account?",
       "sentTitle": "Check your email",
@@ -334,7 +335,8 @@
     "code": "Two-factor authentication code",
     "confirm": "I understand that my account and data will be deleted.",
     "deleteSubmit": "Delete my account",
-    "deleteScheduled": "We received your deletion request. Your account will be deleted on {date}."
+    "deleteScheduled": "We received your deletion request. Your account will be deleted on {date}.",
+    "read": "Read the text"
   },
   "user": {
     "memberSince": "Member since {date}",
@@ -1819,7 +1821,8 @@
     "reject": "Reject",
     "customize": "Settings",
     "save": "Save choice",
-    "settingsLink": "Cookie preferences"
+    "settingsLink": "Cookie preferences",
+    "policy": "Cookie policy"
   },
   "reviews": {
     "title": "Reviews ({count})",
@@ -1959,6 +1962,27 @@
       "days": "{from} to {to}",
       "disabled": "Live chat is not available right now. You can leave a support request.",
       "openTicket": "Open a support request"
+    }
+  },
+  "legal": {
+    "title": "Legal",
+    "description": "Terms of use, privacy notice, cookie policy and other legal texts.",
+    "empty": "No legal texts have been published yet.",
+    "meta": "Version {version} · Effective {date}",
+    "fallback": "This text is not available in your language; the {language} text is shown.",
+    "outdated": "You are viewing an old version of this text.",
+    "current": "Go to the current version",
+    "changeSummary": "Change in this version",
+    "versions": "Version history",
+    "versionItem": "{version} · {date}",
+    "currentBadge": "Current",
+    "reconsentBadge": "Acceptance required",
+    "all": "All legal texts",
+    "reconsent": {
+      "title": "The Terms of Use have been updated",
+      "body": "To continue, read and accept the new version. Until you accept, you cannot publish listings or order with secure payment.",
+      "read": "Read the text",
+      "accept": "I accept"
     }
   }
 }

@@ -68,6 +68,14 @@ Proje sahibinin kararları (18.12.2026):
   - Bekleyen kullanıcı, türün yeniden onay isteyen son sürümünden önceki bir metni kabul etmiş ya da hiç kabul etmemiş kullanıcıdır.
 - `@RequireCurrentTerms()` (`CurrentTermsGuard`) ilan yayını, yenileme ve etkinleştirme ile sipariş oluşturmada bekleyen onay varsa `403 legal.errors.reconsentRequired` döner.
 
+### Web ve yönetim paneli (9a-2)
+
+- Metin `@argus/ui` içindeki küçük bir Markdown işleyiciyle çizilir. Bağımlılık eklenmedi. Ham HTML işlenmez, her şey React metni olarak kaçırılır. Bağlantı yalnızca site içi yol veya `https` olabilir. Panel önizlemesi aynı işleyiciyi kullanır; görevli yayımlamadan önce sitedeki görünümü görür.
+- Sayfa yolu dile göre çevrilir (`/yasal`, `/pravna-informatsiya`, `/legal`). Metnin adres parçası dilden bağımsızdır (`terms`). Eski sürüm sayfası arama motoruna kapalıdır. Site haritasına `pages.xml` eklendi.
+- Yeniden onay bandı, oturumdaki kullanıcının `/v1/me` yanıtındaki `pendingConsents` alanından çizilir ve kapatılamaz. Kabul bir server action'dır.
+- Panel formu güncel metinle dolu açılır, alanları denetimlidir: hata sonrası yazılan metin kaybolmaz. Varsayılan dil zorunludur. Diğer diller işaretlenirse gönderilir; işaretsiz dilde site varsayılan dili gösterir.
+- Yeniden onaylı yayım, o ana kadar kayıt olan herkesi bekletir. Bu yüzden bu E2E testi ayrı bir Playwright projesindedir ve diğer tüm testlerden sonra koşar.
+
 ## Sonuçlar
 
 - Metinler hukuki tavsiye değildir. Şirket unvanı ve adresi tescille güncellenince taslaklar avukatla birlikte yeniden yayımlanmalıdır.

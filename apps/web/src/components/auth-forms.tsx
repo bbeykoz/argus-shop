@@ -1,8 +1,9 @@
 'use client';
 
+import { LEGAL_SLUGS, type LegalDocumentType } from '@argus/types';
 import { Alert, buttonVariants, Label } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, type ReactNode } from 'react';
 import { Link } from '../i18n/navigation';
 import { IDLE, type FormState } from '@argus/bff';
 import { LIMITS } from '../lib/limits';
@@ -17,6 +18,25 @@ import {
 } from '../server/actions/auth';
 import { FormAlert, SubmitButton, TextField } from './form-parts';
 
+/** Onay kutusu yazısındaki yasal metin bağlantısı: yeni sekmede, form doldurulurken kaybolmaz. */
+function LegalLink({
+  type,
+  children,
+}: {
+  readonly type: LegalDocumentType;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Link
+      href={{ pathname: '/legal/[slug]', params: { slug: LEGAL_SLUGS[type] } }}
+      target="_blank"
+      className="text-primary underline underline-offset-2"
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function Checkbox({
   name,
   label,
@@ -24,7 +44,7 @@ export function Checkbox({
   required,
 }: {
   readonly name: string;
-  readonly label: string;
+  readonly label: ReactNode;
   readonly error?: string;
   readonly required?: boolean;
 }) {
@@ -103,11 +123,19 @@ export function RegisterForm() {
       />
       <Checkbox
         name="acceptTerms"
-        label={t('acceptTerms')}
+        label={t.rich('acceptTerms', {
+          terms: (chunks) => <LegalLink type="TERMS">{chunks}</LegalLink>,
+          privacy: (chunks) => <LegalLink type="PRIVACY_NOTICE">{chunks}</LegalLink>,
+        })}
         error={state.fields?.acceptTerms}
         required
       />
-      <Checkbox name="marketingOptIn" label={t('marketing')} />
+      <Checkbox
+        name="marketingOptIn"
+        label={t.rich('marketing', {
+          consent: (chunks) => <LegalLink type="MARKETING_CONSENT">{chunks}</LegalLink>,
+        })}
+      />
       <SubmitButton>{t('submit')}</SubmitButton>
       <p className="text-sm text-muted-foreground">
         {t('haveAccount')}{' '}

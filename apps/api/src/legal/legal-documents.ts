@@ -79,7 +79,8 @@ export async function pendingConsents(db: Tx, userId: string): Promise<LegalDocu
     });
     const latest = await db.consent.findFirst({
       where: { userId, documentId: { in: documents.map((d) => d.id) } },
-      orderBy: { createdAt: 'desc' },
+      // Aynı milisaniyedeki kayıtlarda kimlik (UUIDv7, zaman sıralı) son kararı belirler.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       select: { documentId: true, granted: true },
     });
     const accepted = documents.find((d) => d.id === latest?.documentId);

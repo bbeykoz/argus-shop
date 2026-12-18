@@ -91,6 +91,7 @@ describe('personel yetkileri', () => {
       'rules',
       'fees',
       'settings',
+      'legal',
       'auditLog',
     ]);
     expect(navFor(staff({ staffRoles: ['SUPPORT'] })).map((i) => i.key)).toEqual([

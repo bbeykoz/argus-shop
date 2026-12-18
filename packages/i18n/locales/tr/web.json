@@ -23,7 +23,8 @@
     "rights": "© {year} Argus",
     "safety": "Ödemelerinizi yalnızca Argus üzerinden yapın. Argus sizden hiçbir zaman IBAN'a havale veya site dışı bağlantıdan ödeme istemez.",
     "reportIllegal": "Yasa dışı içerik bildir",
-    "support": "Yardım ve destek"
+    "support": "Yardım ve destek",
+    "legal": "Yasal metinler"
   },
   "home": {
     "heroTitle": "Al, sat, Güvenli Öde ile rahat et.",
@@ -67,8 +68,8 @@
       "email": "E-posta",
       "password": "Şifre",
       "passwordHint": "En az {min} karakter.",
-      "acceptTerms": "Kullanım koşullarını ve kişisel verilerin işlenmesine ilişkin aydınlatma metnini okudum, kabul ediyorum.",
-      "marketing": "Kampanya ve fırsatlardan e-posta ile haberdar olmak istiyorum (isteğe bağlı).",
+      "acceptTerms": "<terms>Kullanıcı Sözleşmesini</terms> ve kişisel verilerin işlenmesine ilişkin <privacy>aydınlatma metnini</privacy> okudum, kabul ediyorum.",
+      "marketing": "Kampanya ve fırsatlardan e-posta ile haberdar olmak istiyorum (<consent>izin metni</consent>, isteğe bağlı).",
       "submit": "Üye ol",
       "haveAccount": "Zaten üye misin?",
       "sentTitle": "E-postanı kontrol et",
@@ -334,7 +335,8 @@
     "code": "İki adımlı doğrulama kodu",
     "confirm": "Hesabımın ve verilerimin silineceğini anladım.",
     "deleteSubmit": "Hesabımı sil",
-    "deleteScheduled": "Silme talebin alındı. Hesabın {date} tarihinde silinecek."
+    "deleteScheduled": "Silme talebin alındı. Hesabın {date} tarihinde silinecek.",
+    "read": "Metni oku"
   },
   "user": {
     "memberSince": "{date} tarihinden beri üye",
@@ -1819,7 +1821,8 @@
     "reject": "Reddet",
     "customize": "Ayarlar",
     "save": "Seçimi kaydet",
-    "settingsLink": "Çerez tercihleri"
+    "settingsLink": "Çerez tercihleri",
+    "policy": "Çerez politikası"
   },
   "reviews": {
     "title": "Değerlendirmeler ({count})",
@@ -1959,6 +1962,27 @@
       "days": "{from}–{to}",
       "disabled": "Canlı destek şu an kullanılamıyor. Destek talebi bırakabilirsiniz.",
       "openTicket": "Destek talebi aç"
+    }
+  },
+  "legal": {
+    "title": "Yasal metinler",
+    "description": "Kullanıcı sözleşmesi, aydınlatma metni, çerez politikası ve diğer yasal metinler.",
+    "empty": "Henüz yayımlanmış yasal metin yok.",
+    "meta": "Sürüm {version} · Yürürlük {date}",
+    "fallback": "Bu metin seçtiğin dilde yok; {language} metni gösteriliyor.",
+    "outdated": "Bu metnin eski bir sürümünü görüntülüyorsun.",
+    "current": "Güncel sürüme git",
+    "changeSummary": "Bu sürümdeki değişiklik",
+    "versions": "Sürüm geçmişi",
+    "versionItem": "{version} · {date}",
+    "currentBadge": "Güncel",
+    "reconsentBadge": "Yeniden onay istendi",
+    "all": "Tüm yasal metinler",
+    "reconsent": {
+      "title": "Kullanıcı Sözleşmesi güncellendi",
+      "body": "Devam etmek için yeni sürümü okuyup kabul et. Kabul edene kadar ilan yayımlayamaz ve Güvenli Öde ile sipariş veremezsin.",
+      "read": "Metni oku",
+      "accept": "Kabul ediyorum"
     }
   }
 }
