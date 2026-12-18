@@ -1,20 +1,22 @@
-import { negotiateLocale } from '@argus/config';
 import { getMessages } from '@argus/i18n';
-import { LOCALES, type Locale, type Market } from '@argus/types';
+import { LOCALES } from '@argus/types';
 import { getLocales } from 'expo-localization';
 import i18n from 'i18next';
 import ICU from 'i18next-icu';
 import { initReactI18next } from 'react-i18next';
+import { resolveLocale, suggestMarket } from './lib/market';
 
 /**
  * Mobil i18n: web ile aynı çeviri dosyaları, ICU MessageFormat sözdizimi (i18next-icu).
- * Market şimdilik sabit TR; Faz 1'de kullanıcının kayıtlı marketinden okunacak.
+ * Mobil ekran metinleri `mobile` ad alanında; market ve kayıtlı dil tercihi açılışta
+ * `PreferencesProvider` tarafından uygulanır.
  */
-export const DEFAULT_MARKET: Market = 'TR';
+export function deviceLocaleTags(): string[] {
+  return getLocales().map((l) => l.languageTag);
+}
 
-export function deviceLocale(market: Market): Locale {
-  const tags = getLocales().map((l) => l.languageTag);
-  return negotiateLocale(market, tags);
+export function deviceRegions(): (string | null)[] {
+  return getLocales().map((l) => l.regionCode);
 }
 
 const resources = Object.fromEntries(LOCALES.map((l) => [l, getMessages(l)]));
@@ -24,11 +26,11 @@ void i18n
   .use(initReactI18next)
   .init({
     resources,
-    lng: deviceLocale(DEFAULT_MARKET),
+    lng: resolveLocale(suggestMarket(deviceRegions()), null, deviceLocaleTags()),
     fallbackLng: false,
     supportedLngs: [...LOCALES],
-    defaultNS: 'common',
-    ns: ['common', 'listing', 'payment', 'legal'],
+    defaultNS: 'mobile',
+    ns: ['mobile', 'common', 'legal'],
     interpolation: { escapeValue: false },
     returnNull: false,
   });

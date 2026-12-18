@@ -1,0 +1,21 @@
+# İlk açılış: market seçimi, sekmeler ve dil değişimi. Sunucu gerektirmez.
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-BG
+- tapOn:
+    id: welcome-continue
+- assertVisible:
+    id: tab-screen-discover
+- tapOn:
+    id: tab-account
+- assertVisible:
+    id: account-login
+- tapOn:
+    id: settings-language-tr
+- assertVisible: 'Hesabım'
+- tapOn:
+    id: settings-language-en
+- assertVisible: 'Account'

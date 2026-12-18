@@ -1,0 +1,132 @@
+{
+  "nav": {
+    "back": "Geri"
+  },
+  "tabs": {
+    "discover": "Keşfet",
+    "post": "İlan ver",
+    "messages": "Mesajlar",
+    "orders": "Siparişler",
+    "account": "Hesabım"
+  },
+  "placeholder": {
+    "body": "Bu bölüm yakında uygulamaya geliyor."
+  },
+  "welcome": {
+    "title": "Argus'a hoş geldin",
+    "body": "Alışveriş yapacağın ülkeyi seç. İlanlar, fiyatlar ve ödeme seçenekleri bu ülkeye göre gösterilir.",
+    "suggested": "Önerilen",
+    "continue": "Devam et"
+  },
+  "auth": {
+    "login": {
+      "title": "Giriş yap",
+      "email": "E-posta",
+      "password": "Şifre",
+      "submit": "Giriş yap",
+      "forgot": "Şifremi unuttum",
+      "register": "Hesabın yok mu? Üye ol"
+    },
+    "mfa": {
+      "title": "İki adımlı doğrulama",
+      "body": "Doğrulama uygulamandaki 6 haneli kodu veya yedek kodlarından birini gir.",
+      "code": "Doğrulama kodu",
+      "submit": "Doğrula",
+      "cancel": "Vazgeç",
+      "expired": "Doğrulama süresi doldu. Lütfen tekrar giriş yap."
+    },
+    "register": {
+      "title": "Üye ol",
+      "displayName": "Görünen ad",
+      "displayNameHint": "Profilinde ve ilanlarında görünür.",
+      "email": "E-posta",
+      "password": "Şifre",
+      "passwordHint": "En az {min} karakter.",
+      "acceptTerms": "Kullanıcı Sözleşmesini ve kişisel verilerin işlenmesine ilişkin aydınlatma metnini okudum, kabul ediyorum.",
+      "termsRequired": "Devam etmek için sözleşmeyi kabul etmelisin.",
+      "marketing": "Kampanya ve fırsatlardan e-posta ile haberdar olmak istiyorum (isteğe bağlı).",
+      "read": "{document} metnini oku",
+      "submit": "Üye ol",
+      "login": "Zaten üye misin? Giriş yap"
+    },
+    "verifyEmail": {
+      "title": "E-postanı kontrol et",
+      "body": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıkladıktan sonra giriş yapabilirsin.",
+      "resend": "Bağlantıyı tekrar gönder",
+      "resent": "Doğrulama bağlantısı tekrar gönderildi.",
+      "login": "Giriş yap"
+    },
+    "forgot": {
+      "title": "Şifremi unuttum",
+      "body": "Hesabına kayıtlı e-posta adresini yaz, şifre sıfırlama bağlantısı gönderelim.",
+      "email": "E-posta",
+      "submit": "Bağlantı gönder",
+      "sent": "Bu adrese kayıtlı bir hesap varsa sıfırlama bağlantısı gönderildi."
+    }
+  },
+  "phone": {
+    "title": "Telefon doğrulama",
+    "body": "Numarana SMS ile 6 haneli bir kod göndereceğiz.",
+    "number": "Cep telefonu",
+    "send": "Kod gönder",
+    "sent": "Kod {phone} numarasına gönderildi.",
+    "code": "SMS kodu",
+    "verify": "Doğrula",
+    "resend": "Kodu tekrar gönder",
+    "change": "Numarayı değiştir",
+    "verified": "Telefon numaran doğrulandı."
+  },
+  "account": {
+    "title": "Hesabım",
+    "guest": "İlan vermek, mesajlaşmak ve Güvenli Öde ile alışveriş yapmak için giriş yap.",
+    "login": "Giriş yap",
+    "register": "Üye ol",
+    "loadError": "Hesap bilgileri yüklenemedi.",
+    "retry": "Tekrar dene",
+    "emailUnverified": "E-posta adresin henüz doğrulanmadı. Gelen kutundaki bağlantıya dokun.",
+    "phone": {
+      "label": "Telefon",
+      "verified": "Doğrulandı",
+      "unverified": "Doğrulanmadı",
+      "none": "Eklenmedi",
+      "verify": "Telefonu doğrula"
+    },
+    "twoFactor": {
+      "label": "İki adımlı doğrulama",
+      "on": "Açık",
+      "off": "Kapalı. Web sitesindeki güvenlik ayarlarından açabilirsin."
+    }
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "market": "Ülke",
+    "marketLocked": "Ülke, hesabının kayıtlı olduğu ülkedir.",
+    "language": "Dil",
+    "biometric": "Face ID veya parmak iziyle kilitle",
+    "biometricUnavailable": "Bu cihazda biyometrik doğrulama ayarlı değil.",
+    "legal": "Yasal metinler",
+    "logout": "Çıkış yap"
+  },
+  "reconsent": {
+    "title": "Kullanıcı Sözleşmesi güncellendi",
+    "body": "İlan yayınlamak ve Güvenli Öde ile sipariş vermek için güncel metni okuyup kabul etmelisin.",
+    "read": "Metni oku",
+    "accept": "Kabul ediyorum"
+  },
+  "lock": {
+    "title": "Argus kilitli",
+    "body": "Devam etmek için kimliğini doğrula.",
+    "unlock": "Kilidi aç",
+    "prompt": "Argus kilidini aç",
+    "cancel": "Vazgeç",
+    "password": "Şifreyle giriş yap"
+  },
+  "validation": {
+    "too_small": "Bu alan çok kısa.",
+    "too_big": "Bu alan çok uzun.",
+    "invalid_format": "Biçim geçersiz.",
+    "invalid_type": "Bu alan zorunlu.",
+    "invalid_value": "Geçersiz değer.",
+    "default": "Bu alanı kontrol et."
+  }
+}

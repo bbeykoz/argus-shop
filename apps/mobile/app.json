@@ -6,7 +6,7 @@
     "version": "0.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.argus.mobile",
@@ -27,8 +27,13 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "locales": {},
+    "locales": {
+      "tr": "./locales/tr.json",
+      "bg": "./locales/bg.json",
+      "en": "./locales/en.json"
+    },
     "plugins": [
+      "expo-router",
       [
         "expo-localization",
         {
@@ -37,7 +42,23 @@
             "android": ["tr", "bg", "en"]
           }
         }
-      ]
-    ]
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Argus uses Face ID to unlock the app."
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

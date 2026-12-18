@@ -11,7 +11,7 @@ apps/
   api/      NestJS 12 — /health, /health/ready, /v1/hello (port 4000)
   web/      Next.js 16 + next-intl — kullanıcı sitesi (port 3000)
   admin/    Next.js 16 — yönetim paneli (port 3001, yetkilendirme Faz 8'de)
-  mobile/   Expo SDK 58 + i18next
+  mobile/   Expo SDK 58 + expo-router — iOS/Android uygulaması (apps/mobile/README.md)
 packages/
   types/          Market, Locale, Money
   config/         market yapılandırması, alan adı → market, dil müzakeresi
