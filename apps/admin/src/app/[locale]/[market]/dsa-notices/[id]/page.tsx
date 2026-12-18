@@ -1,3 +1,4 @@
+import { getMarketConfig } from '@argus/config';
 import { Alert, Badge, Card } from '@argus/ui';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -8,11 +9,12 @@ import { isUuid } from '../../../../../lib/penalties';
 import { marketSegment } from '../../../../../lib/staff';
 import { formatters } from '../../../../../server/format';
 import { staffAccess } from '../../../../../server/guard';
-import { loadDsaNotice } from '../../../../../server/penalties';
+import { loadDsaNotice, loadPenaltyHistory } from '../../../../../server/penalties';
 
 /**
  * DSA bildirimi (MODERATOR, md. 16): gerekçe, bildirenin adı (e-posta gösterilmez), ilan ve aynı
- * ilana gelen diğer bildirimler. İçerik kaldırma ilanı reddeder; hesaba yaptırım ayrı karardır.
+ * ilana gelen diğer bildirimler. İçerik kaldırma ilanı reddeder; görevli isterse satıcıya
+ * yaptırımı aynı kararda verir (ADR-0065). Önerilen seviye satıcının geçmişinden gelir.
  */
 export default async function DsaNoticePage({
   params,
@@ -30,6 +32,19 @@ export default async function DsaNoticePage({
   }
   const d = result.data;
   const root = `/${marketSegment(access.market)}`;
+  const history =
+    d.status === 'OPEN' && d.listing
+      ? await loadPenaltyHistory(access.market, d.listing.sellerId)
+      : null;
+  // Geçmiş okunamazsa öneri uyarıdır; sınırlar market ayarından.
+  const config = getMarketConfig(access.market).penalties;
+  const penaltyDefaults = history?.ok
+    ? {
+        suggested: history.data.suggested,
+        maxDays: history.data.maxDays,
+        defaultDays: history.data.defaultDays,
+      }
+    : { suggested: 'WARNING' as const, maxDays: config.maxDays, defaultDays: config.defaultDays };
 
   return (
     <div className="flex flex-col gap-6" data-testid="dsa-detail">
@@ -92,9 +107,33 @@ export default async function DsaNoticePage({
               {d.decisionNote ? (
                 <p className="whitespace-pre-wrap break-words">{d.decisionNote}</p>
               ) : null}
+              {d.penalty ? (
+                <div className="mt-2 flex flex-col gap-1" data-testid="dsa-linked-penalty">
+                  <Link
+                    href={`${root}/users/${d.penalty.userId}/penalties`}
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    {t('admin.dsa.linkedPenalty', {
+                      level: t(`penalties.levels.${d.penalty.level}`),
+                      reason: t(`penalties.reasons.${d.penalty.reason}`),
+                    })}
+                  </Link>
+                  {d.penalty.revokedAt ? (
+                    <p className="text-muted-foreground">
+                      {t('admin.dsa.linkedRevoked', { at: format.dateTime(d.penalty.revokedAt) })}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ) : (
-            <DsaResolveForm market={segment} noticeId={d.id} />
+            <DsaResolveForm
+              market={segment}
+              noticeId={d.id}
+              suggested={penaltyDefaults.suggested}
+              maxDays={penaltyDefaults.maxDays}
+              defaultDays={penaltyDefaults.defaultDays}
+            />
           )}
         </Card>
       </div>

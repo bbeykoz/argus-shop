@@ -20,6 +20,7 @@
     "settings": "Market settings",
     "penaltyAppeals": "Measure appeals",
     "dsaNotices": "DSA notices",
+    "transparency": "Transparency report",
     "phishing": "Fake domains",
     "users": "Users",
     "businessReviews": "Business applications",
@@ -848,6 +849,8 @@
     "listing": "Listing",
     "sellerPenalties": "Seller's measure history",
     "decision": "Decision",
+    "linkedPenalty": "Linked penalty: {level} · {reason}",
+    "linkedRevoked": "The penalty was later revoked ({at}).",
     "invalid": "Check the fields in the form.",
     "resolved": "Notice decided; the decision was emailed to the submitter.",
     "form": {
@@ -856,7 +859,9 @@
       "rejectCodeHint": "Used only if the content is removed; the seller sees this reason.",
       "note": "Reasons for the submitter",
       "noteHint": "The submitter receives this text by email.",
-      "submit": "Save decision"
+      "submit": "Save decision",
+      "withPenalty": "Also penalise the seller",
+      "withPenaltyHint": "Only when the content is removed. The penalty is linked to this notice and the listing; the seller receives the reasons."
     }
   },
   "phishing": {
@@ -1727,6 +1732,58 @@
   },
   "transparency": {
     "title": "Transparency report",
+    "body": "Notices, moderation decisions, penalties and appeals under DSA articles 15 and 24. Calculated from the records for each market and period.",
+    "presets": {
+      "label": "Period shortcuts",
+      "thisHalf": "This half-year",
+      "lastHalf": "Last half-year",
+      "thisYear": "This year",
+      "lastYear": "Last year"
+    },
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "period": "Period: {from} – {to}",
+    "export": "Download Excel",
+    "publishNote": "Figures show the current state of records opened in the period; decisions made after the period can change the report. The downloaded file is what gets published.",
+    "noData": "—",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "activeHint": "{days, plural, =0 {No measurements in this period} one {Average of # day} other {Average of # days}}; signed-in users only.",
+    "noticesFooter": "Median time to decide: {hours}. Decisions linked to a penalty: {count}.",
+    "revokedFooter": "Penalties later revoked: {count}.",
+    "appealsFooter": "Median time to decide: {hours}.",
+    "sections": {
+      "notices": {
+        "title": "DSA notices",
+        "body": "Illegal content notices sent without signing in and confirmed by email (art. 16)."
+      },
+      "reports": {
+        "title": "User reports",
+        "body": "Reports on listings, messages and reviews from signed-in users."
+      },
+      "rejections": {
+        "title": "Rejected listings",
+        "body": "Listings rejected by a moderator, on their own review or after a report, by reason."
+      },
+      "flags": {
+        "title": "Automated listing flags",
+        "body": "Flags from the text, photo and fraud scanners; confirmed or unfounded according to the moderator decision."
+      },
+      "reviews": {
+        "title": "Review moderation"
+      },
+      "levels": {
+        "title": "Account penalties",
+        "body": "By level and source of the decision (staff or automated)."
+      },
+      "penaltyReasons": {
+        "title": "Penalty reasons"
+      },
+      "appeals": {
+        "title": "Penalty appeals",
+        "body": "Internal complaint system (art. 20): a staff member who did not issue the penalty reviews the appeal."
+      }
+    },
     "fileName": "transparency-report",
     "sheets": {
       "summary": "Summary",

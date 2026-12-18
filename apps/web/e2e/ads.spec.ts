@@ -30,12 +30,31 @@ async function addCreative(admin: Page, format: string, width: number, height: n
   ).toBeVisible();
 }
 
+/**
+ * Aynı gün önceki koşulardan kalan etkin kampanyalar dönüşümlü gösterilir; gösterim ve kare alan
+ * sayımı bu testin kampanyasına düşsün diye önce arşivlenir.
+ */
+async function archiveLeftovers(admin: Page) {
+  for (;;) {
+    await admin.goto(`${ADMIN}/tr/tr/ads`);
+    const leftover = admin
+      .getByTestId('ad-campaigns')
+      .getByRole('listitem')
+      .filter({ hasText: 'E2E abonelik' })
+      .filter({ hasText: ta('ads.status.ACTIVE') });
+    if ((await leftover.count()) === 0) return;
+    await leftover.first().getByRole('link').first().click();
+    await admin.getByRole('button', { name: ta('ads.archive') }).click();
+    await expect(admin.getByText(ta('ads.archived'))).toBeVisible();
+  }
+}
+
 test('TR: doğrudan kampanya dijital bölümde; pop-up günde bir; ağ yeri yalnızca onayla', async ({
   page,
   browser,
 }) => {
   const admin = await adminSession(browser, 'ADMIN');
-  await admin.goto(`${ADMIN}/tr/tr/ads`);
+  await archiveLeftovers(admin);
   // Reklam ağına ayrılan yerler kampanya formunda yok, ayrı kutuda listelenir.
   await expect(admin.getByTestId('ad-network-slots')).toContainText(ta('ads.slots.LISTING_SIDE'));
   const form = admin.getByTestId('ad-campaign-new');

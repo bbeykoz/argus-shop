@@ -20,6 +20,7 @@
     "settings": "Market ayarları",
     "penaltyAppeals": "Yaptırım itirazları",
     "dsaNotices": "DSA bildirimleri",
+    "transparency": "Şeffaflık raporu",
     "phishing": "Sahte alan adları",
     "users": "Kullanıcılar",
     "businessReviews": "Kurumsal başvurular",
@@ -848,6 +849,8 @@
     "listing": "İlan",
     "sellerPenalties": "Satıcının yaptırım geçmişi",
     "decision": "Karar",
+    "linkedPenalty": "Bağlı yaptırım: {level} · {reason}",
+    "linkedRevoked": "Yaptırım sonradan kaldırıldı ({at}).",
     "invalid": "Formdaki alanları gözden geçirin.",
     "resolved": "Bildirim karara bağlandı; bildirene e-postayla gönderildi.",
     "form": {
@@ -856,7 +859,9 @@
       "rejectCodeHint": "Yalnızca içerik kaldırılırsa kullanılır; satıcı bu gerekçeyi görür.",
       "note": "Bildirene gidecek gerekçe",
       "noteHint": "Bildiren bu metni e-postayla alır.",
-      "submit": "Kararı kaydet"
+      "submit": "Kararı kaydet",
+      "withPenalty": "Satıcıya yaptırım da uygula",
+      "withPenaltyHint": "Yalnızca içerik kaldırılırsa. Yaptırım bu bildirime ve ilana bağlanır; satıcıya gerekçesiyle bildirilir."
     }
   },
   "phishing": {
@@ -1727,6 +1732,58 @@
   },
   "transparency": {
     "title": "Şeffaflık raporu",
+    "body": "DSA md. 15 ve 24 kapsamında bildirimler, moderasyon kararları, yaptırımlar ve itirazlar. Market ve dönem başına kayıtlardan hesaplanır.",
+    "presets": {
+      "label": "Dönem kısayolları",
+      "thisHalf": "Bu yarıyıl",
+      "lastHalf": "Geçen yarıyıl",
+      "thisYear": "Bu yıl",
+      "lastYear": "Geçen yıl"
+    },
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "apply": "Uygula",
+    "period": "Dönem: {from} – {to}",
+    "export": "Excel indir",
+    "publishNote": "Sayılar dönemde açılan kayıtların bugünkü durumudur; dönem sonrasında verilen kararlar raporu değiştirebilir. Yayımlanacak olan indirilen dosyadır.",
+    "noData": "—",
+    "hours": "{count, plural, one {# saat} other {# saat}}",
+    "activeHint": "{days, plural, =0 {Bu dönemde ölçüm yok} other {# günün ortalaması}}; yalnızca giriş yapmış kullanıcılar.",
+    "noticesFooter": "Karar süresi ortancası: {hours}. Yaptırıma bağlanan karar: {count}.",
+    "revokedFooter": "Sonradan kaldırılan yaptırım: {count}.",
+    "appealsFooter": "Karar süresi ortancası: {hours}.",
+    "sections": {
+      "notices": {
+        "title": "DSA bildirimleri",
+        "body": "Giriş yapmadan gönderilip e-postayla onaylanan yasa dışı içerik bildirimleri (md. 16)."
+      },
+      "reports": {
+        "title": "Kullanıcı şikâyetleri",
+        "body": "Giriş yapmış kullanıcıların ilan, mesaj ve yorum şikâyetleri."
+      },
+      "rejections": {
+        "title": "Reddedilen ilanlar",
+        "body": "Moderatörün kendi incelemesiyle veya şikâyet üzerine reddettiği ilanlar, ret gerekçesine göre."
+      },
+      "flags": {
+        "title": "Otomatik ilan işaretleri",
+        "body": "Metin, fotoğraf ve dolandırıcılık tarayıcılarının işaretleri; moderatör kararına göre doğru ya da yanlış çıkanlar."
+      },
+      "reviews": {
+        "title": "Yorum moderasyonu"
+      },
+      "levels": {
+        "title": "Hesap yaptırımları",
+        "body": "Seviyeye ve kararın kaynağına göre (görevli veya otomatik)."
+      },
+      "penaltyReasons": {
+        "title": "Yaptırım gerekçeleri"
+      },
+      "appeals": {
+        "title": "Yaptırım itirazları",
+        "body": "İç şikâyet sistemi (md. 20): itirazı yaptırımı vermeyen görevli inceler."
+      }
+    },
     "fileName": "seffaflik-raporu",
     "sheets": {
       "summary": "Özet",

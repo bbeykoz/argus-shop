@@ -105,21 +105,75 @@ describe('itiraz, kaldırma ve DSA kararı', () => {
     expect(
       parseDsaResolve(
         form({ decision: 'CONTENT_REMOVED', note: STATEMENT, rejectCode: 'PROHIBITED_ITEM' }),
+        365,
       ),
     ).toEqual({
       ok: true,
       value: { decision: 'CONTENT_REMOVED', note: STATEMENT, rejectCode: 'PROHIBITED_ITEM' },
     });
     expect(
-      parseDsaResolve(form({ decision: 'NO_ACTION', note: STATEMENT, rejectCode: 'PRICE' })),
+      parseDsaResolve(form({ decision: 'NO_ACTION', note: STATEMENT, rejectCode: 'PRICE' }), 365),
     ).toEqual({ ok: true, value: { decision: 'NO_ACTION', note: STATEMENT } });
-    expect(parseDsaResolve(form({ decision: 'CONTENT_REMOVED', note: STATEMENT }))).toEqual({
+    expect(parseDsaResolve(form({ decision: 'CONTENT_REMOVED', note: STATEMENT }), 365)).toEqual({
       ok: false,
       fields: { rejectCode: 'invalid_type' },
     });
-    expect(parseDsaResolve(form({ decision: '', note: '' }))).toEqual({
+    expect(parseDsaResolve(form({ decision: '', note: '' }), 365)).toEqual({
       ok: false,
       fields: { decision: 'invalid_type', note: 'too_small' },
+    });
+  });
+
+  it('DSA kararında yaptırım: işaretliyse ve içerik kaldırılıyorsa, önekli alanlarla', () => {
+    const removed = {
+      decision: 'CONTENT_REMOVED',
+      note: STATEMENT,
+      rejectCode: 'PROHIBITED_ITEM',
+      withPenalty: 'on',
+      'penalty.level': 'RESTRICTION',
+      'penalty.reason': 'PROHIBITED_ITEM',
+      'penalty.days': '7',
+      'penalty.statement': STATEMENT,
+    };
+    expect(parseDsaResolve(form(removed), 365)).toEqual({
+      ok: true,
+      value: {
+        decision: 'CONTENT_REMOVED',
+        note: STATEMENT,
+        rejectCode: 'PROHIBITED_ITEM',
+        penalty: { level: 'RESTRICTION', reason: 'PROHIBITED_ITEM', days: 7, statement: STATEMENT },
+      },
+    });
+    // İşaretsizse yaptırım alanları yok sayılır.
+    expect(parseDsaResolve(form({ ...removed, withPenalty: '' }), 365)).toMatchObject({
+      ok: true,
+      value: { decision: 'CONTENT_REMOVED' },
+    });
+    expect(parseDsaResolve(form({ ...removed, withPenalty: '' }), 365)).not.toHaveProperty(
+      'value.penalty',
+    );
+    // İşlem yapılmadı kararında yaptırım gönderilmez.
+    expect(parseDsaResolve(form({ ...removed, decision: 'NO_ACTION' }), 365)).toEqual({
+      ok: true,
+      value: { decision: 'NO_ACTION', note: STATEMENT },
+    });
+    expect(
+      parseDsaResolve(
+        form({
+          ...removed,
+          'penalty.days': '400',
+          'penalty.statement': 'kısa',
+          'penalty.level': 'X',
+        }),
+        365,
+      ),
+    ).toEqual({
+      ok: false,
+      fields: { 'penalty.level': 'invalid_type', 'penalty.statement': 'too_small' },
+    });
+    expect(parseDsaResolve(form({ ...removed, 'penalty.days': '400' }), 365)).toEqual({
+      ok: false,
+      fields: { 'penalty.days': 'too_big' },
     });
   });
 

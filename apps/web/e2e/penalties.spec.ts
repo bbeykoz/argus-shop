@@ -95,7 +95,7 @@ test('TR: moderatör kısıtlar → bant ve kapalı düğmeler → kullanıcı i
   ]);
 });
 
-test('TR: girişsiz DSA bildirimi ilan sayfasından → e-posta doğrulaması → moderatör kuyruğu', async ({
+test('TR: girişsiz DSA bildirimi → e-posta doğrulaması → cezalı karar → şeffaflık raporu', async ({
   page,
   browser,
 }) => {
@@ -133,6 +133,62 @@ test('TR: girişsiz DSA bildirimi ilan sayfasından → e-posta doğrulaması �
   const moderator = await adminSession(browser, 'MODERATOR');
   await moderator.goto(`${ADMIN}/tr/tr/dsa-notices`);
   await expect(moderator.getByTestId('dsa-queue')).toContainText(title);
+
+  // Şeffaflık raporu karar öncesi (ADR-0065): sayılar birikir, artış ölçülür.
+  const report = `${ADMIN}/tr/tr/transparency`;
+  const cell = async (row: string, index: number) =>
+    Number(
+      (await moderator.getByTestId(row).locator('td').nth(index).innerText()).replace(/\D/g, ''),
+    );
+  await moderator.goto(report);
+  await expect(moderator.getByTestId('transparency-preset-thisHalf')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  const removedBefore = await cell('transparency-notices-IP_INFRINGEMENT', 1);
+  const restrictedBefore = await cell('transparency-levels-RESTRICTION', 1);
+
+  // Karar: içerik kaldırılır ve satıcıya aynı formda kısıtlama verilir.
+  await moderator.goto(`${ADMIN}/tr/tr/dsa-notices`);
+  await moderator.getByTestId('dsa-queue').getByRole('link', { name: title }).click();
+  const resolve = moderator.getByTestId('dsa-resolve');
+  await resolve
+    .getByLabel(ta('dsa.form.note'), { exact: true })
+    .fill('Tescilli markanın taklidi satılıyor; ilan fikri mülkiyet kuralı gereği kaldırıldı.');
+  await resolve.getByLabel(ta('dsa.form.withPenalty')).check();
+  await resolve.getByLabel(ta('penalties.form.level'), { exact: true }).selectOption('RESTRICTION');
+  await resolve
+    .getByLabel(ta('penalties.form.reason'), { exact: true })
+    .selectOption('IP_INFRINGEMENT');
+  await resolve.getByLabel(ta('penalties.form.days'), { exact: true }).fill('3');
+  await resolve
+    .getByLabel(ta('penalties.form.statement'), { exact: true })
+    .fill('İlanınızda tescilli bir markanın taklidi satıldı; fikri mülkiyet kuralı ihlali.');
+  await resolve.getByRole('button', { name: ta('dsa.form.submit') }).click();
+  await expect(moderator.getByTestId('dsa-linked-penalty')).toContainText(tp('levels.RESTRICTION'));
+
+  // Satıcı kısıtlandı ve gerekçeyi görüyor.
+  await page.goto(`${WEB.TR}/tr/hesabim/yaptirimlar`);
+  await expect(page.getByTestId('penalty').first()).toContainText(tp('levels.RESTRICTION'));
+  await expect(page.getByTestId('penalty-statement').first()).toContainText('taklidi');
+
+  // Rapor kararı sayar; Excel indirilir.
+  await moderator.goto(report);
+  expect(await cell('transparency-notices-IP_INFRINGEMENT', 1)).toBe(removedBefore + 1);
+  expect(await cell('transparency-levels-RESTRICTION', 1)).toBe(restrictedBefore + 1);
+  const [download] = await Promise.all([
+    moderator.waitForEvent('download'),
+    moderator.getByTestId('transparency-export').click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(
+    /^seffaflik-raporu-tr-\d{4}-\d{2}-01-\d{4}-\d{2}-\d{2}\.xlsx$/,
+  );
+  await moderator.getByTestId('transparency-preset-lastYear').click();
+  await expect(moderator.getByTestId('transparency-preset-lastYear')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(moderator.getByTestId('transparency-period')).toContainText('01.01.');
 
   // Alt bilgideki bağlantı: ilan adresi yapıştırılır; geçersiz adres reddedilir.
   await visitor.goto(`${WEB.TR}/tr`);
