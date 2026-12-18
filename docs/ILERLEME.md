@@ -22,23 +22,69 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum    |
-| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Bekliyor |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
+| Adım | Kapsam                                                                                                    | Durum        |
+| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Devam ediyor |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor     |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor     |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor     |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor     |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor     |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
 
-| Alt adım | Kapsam                                                                              | Durum |
-| -------- | ----------------------------------------------------------------------------------- | ----- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam |
+| Alt adım | Kapsam                                                                              | Durum    |
+| -------- | ----------------------------------------------------------------------------------- | -------- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam    |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam    |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler      | Tamam    |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                       | Bekliyor |
+
+### 9c — kararlar (18.12.2026)
+
+- Süzgeçler: temel süzgeçler ve kategori seçiliyken özellik süzgeçleri (9c-2).
+- 9e ve 9f'ye kadar ilan ayrıntısında "Sitede aç": mesaj ve satın alma uygulama içi tarayıcıda sitede.
+
+### 9c-1 — yapılanlar (ADR-0068)
+
+- Keşfet: arama girişi, kök kategoriler, vitrin, "Yeni ilanlar" (sonsuz kaydırma); aşağı çekince yenileme.
+- Kategori ekranı: alt kategoriler; alt kategorisi olmayan kategoriye dokununca arama; "Tüm ilanlar". Ağaç market ve dil başına önbellekte.
+- Arama:
+  - kelime ve öneriler (kategori önerisi üst kategorileriyle);
+  - toplam sonuç;
+  - sıralama;
+  - süzgeç sayfası: alt kategori, fiyat aralığı, Güvenli Öde, fotoğraflı, kurumsal;
+  - öne çıkarılmış ilanlar üstte;
+  - sonsuz kaydırma; boş, hata ve tekrar dene durumları.
+- İlan ayrıntısı:
+  - galeri;
+  - fiyat ve düşüş rozeti;
+  - özellikler, açıklama, konum adı;
+  - satıcı kartı;
+  - benzer ilanlar;
+  - kalp, paylaş, "Sitede aç".
+- Favoriler: kart ve ayrıntıda kalp (iyimser; oturum yoksa giriş), görünen kartların durumu 50'lik gruplarla; Hesabım > Favorilerim.
+- Görseller expo-image ile. Fiyat, sayı, tarih ve puan `Intl` ile biçimleniyor.
+
+### 9c-1 — doğrulama (18.12.2026)
+
+- Mobil testler 109/109 (yeni 36). `src/lib` kapsamı: satır %98, dal %93.
+  - Saf modüller: süzgeç ve sorgu, reducer, katalog, biçim.
+  - Favori sağlayıcısı.
+  - Keşfet, kategori, arama, ayrıntı ve Favorilerim ekranları.
+  - Router ile Keşfet'ten ilana gidiş ve Favorilerim koruması.
+- Yanıt biçimleri çalışan API'ye karşı elle doğrulandı: kategori ağacı, arama ve ikinci sayfa (imleç), vitrin, öneri, ilan, benzer ilanlar; favori ekle, durum sorgusu, liste, sil.
+- Bulunan hata: favori durumu, oturum bilgisi sonradan gelince sıfırlanıyordu. Sıfırlama yalnızca giriş/çıkış değişimine bağlandı.
+- `pnpm lint typecheck test build i18n:check`: 39/39 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+
+### 9c-1 — teknik borç
+
+- Son gezilen ilanlar ve kayıtlı aramalar mobilde yok.
+- Satıcı profili ve mağaza sayfası mobilde yok; satıcı kartı bağlantısız.
+- API birim testi `store-delegation-endpoints.spec` tam kapı koşusunda bir kez 5 sn zaman aşımına düştü; tek başına 3/3 geçti. Yük altında aralıklı. Test süresi sınırı gözden geçirilmeli.
 
 ### 9b — yapılanlar (ADR-0067)
 

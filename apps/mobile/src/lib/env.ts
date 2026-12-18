@@ -1,5 +1,11 @@
 import { localizedUrl } from '@argus/config';
-import { LEGAL_SLUGS, type LegalDocumentType, type Locale, type Market } from '@argus/types';
+import {
+  LEGAL_SLUGS,
+  listingSlugParam,
+  type LegalDocumentType,
+  type Locale,
+  type Market,
+} from '@argus/types';
 
 /**
  * Derleme anında gömülen ortam değişkenleri. Expo yalnızca `process.env.EXPO_PUBLIC_*`
@@ -44,5 +50,17 @@ export function legalUrl(
 ): string {
   return localizedUrl(source.siteUrls[market], locale, 'legalDocument', undefined, {
     slug: LEGAL_SLUGS[type],
+  });
+}
+
+/** İlanın sitedeki adresi (paylaş ve "Sitede aç"). */
+export function listingUrl(
+  source: MobileEnv,
+  market: Market,
+  locale: Locale,
+  listing: { readonly id: string; readonly slug: string },
+): string {
+  return localizedUrl(source.siteUrls[market], locale, 'listing', undefined, {
+    slug: listingSlugParam(listing.slug, listing.id),
   });
 }

@@ -15,6 +15,11 @@ import Phone from '../../app/phone';
 import Register from '../../app/register';
 import VerifyEmail from '../../app/verify-email';
 import Welcome from '../../app/welcome';
+import CategoryScreen from '../../app/category/[id]';
+import FavoritesScreen from '../../app/favorites';
+import ListingScreen from '../../app/listing/[id]';
+import SearchScreen from '../../app/search';
+import { card, result } from '../cards';
 import { fakeFetch, tokenPair } from '../fakes';
 import { ME } from '../render';
 
@@ -33,9 +38,17 @@ const ROUTES = {
   'verify-email': VerifyEmail,
   'forgot-password': ForgotPassword,
   phone: Phone,
+  search: SearchScreen,
+  'category/[id]': CategoryScreen,
+  'listing/[id]': ListingScreen,
+  favorites: FavoritesScreen,
 };
 
+// Ağa çıkılmasın: her test kendi sahte API'sini kurar, kurmayan boş yanıt alır.
 const realFetch = global.fetch;
+beforeEach(() => {
+  global.fetch = fakeFetch({}).fetch;
+});
 afterEach(() => {
   global.fetch = realFetch;
 });
@@ -81,5 +94,49 @@ describe('Kök gezinme', () => {
 
     expect(await screen.findByTestId('tab-screen-discover')).toBeOnTheScreen();
     expect(screen.queryByTestId('phone-screen')).not.toBeOnTheScreen();
+  });
+
+  it('yeni ilanlardan ilan ayrıntısına gider', async () => {
+    await SecureStore.setItemAsync('argus.market', 'TR');
+    const listing = card(1);
+    global.fetch = fakeFetch({
+      'GET /v1/search': () => ({ status: 200, body: result([listing]) }),
+      [`GET /v1/listings/${listing.id}`]: () => ({
+        status: 200,
+        body: {
+          ...listing,
+          description: 'Açıklama',
+          originalLocale: 'tr',
+          category: { id: 'c', listingType: 'PHYSICAL', path: [{ id: 'c', name: 'Bisiklet' }] },
+          attributes: [],
+          previousPrice: null,
+          negotiable: false,
+          swap: false,
+          deposit: null,
+          location: null,
+          seller: {
+            id: 's',
+            displayName: 'Satıcı',
+            avatarUrl: null,
+            type: 'INDIVIDUAL',
+            memberSince: '2025-01-01T00:00:00.000Z',
+            badges: [],
+          },
+          photos: [],
+        },
+      }),
+    }).fetch;
+    const user = userEvent.setup();
+    await renderRouter(ROUTES, { initialUrl: '/' });
+
+    await user.press(await screen.findByTestId(`listing-card-${listing.id}`));
+    expect(await screen.findByTestId('listing-screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('listing-description')).toHaveTextContent('Açıklama');
+  });
+
+  it('oturum kapalıyken favoriler ekranına gidilemez', async () => {
+    await SecureStore.setItemAsync('argus.market', 'TR');
+    await renderRouter(ROUTES, { initialUrl: '/favorites' });
+    expect(await screen.findByTestId('tab-screen-discover')).toBeOnTheScreen();
   });
 });

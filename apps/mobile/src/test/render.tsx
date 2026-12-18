@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import i18n from '../i18n';
 import type { TokenStore } from '../lib/api/client';
+import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesTestProvider, type Preferences } from '../lib/preferences';
 import { SessionProvider } from '../lib/session';
 
@@ -39,7 +40,7 @@ export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
     <SafeAreaProvider initialMetrics={METRICS}>
       <PreferencesTestProvider value={prefs}>
         <SessionProvider tokens={options.tokens} fetchImpl={options.fetch}>
-          {ui}
+          <FavoritesProvider>{ui}</FavoritesProvider>
         </SessionProvider>
       </PreferencesTestProvider>
     </SafeAreaProvider>,
