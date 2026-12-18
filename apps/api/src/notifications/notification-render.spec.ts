@@ -68,6 +68,19 @@ describe('sipariş bildirimleri (Faz 5g)', () => {
     expect(targetOf('storeExpired', { plan: 'gallery' })).toEqual({ page: 'accountStore' });
   });
 
+  it('gizlenen yorum: gerekçe metinde, hedef sipariş (ADR-0065)', () => {
+    const data = { ...ORDER, note: 'Satıcıya yönelik hakaret içeriyor.' };
+    expect(targetOf('reviewHidden', data)).toEqual({
+      page: 'order',
+      params: { id: ORDER.orderId },
+    });
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      expect(renderPush(locale, 'reviewHidden', data).body).toContain(data.note);
+      const mail = renderNotificationEmail(locale, 'reviewHidden', data, 'Ayşe', 'https://x/y');
+      expect(mail?.text).toContain(data.note);
+    }
+  });
+
   it('zil görünümü tutarı istemciye bırakır', () => {
     const view = notificationView('TR', {
       id: '0193a5b2-7c1e-7f00-8a00-000000000009',

@@ -16,6 +16,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { PUBLIC_STATUSES, TRANSITIONS } from '../listings/listing-rules.js';
 import { ListingsService, type REJECT_CODES } from '../listings/listings.service.js';
 import { MailService } from '../mail/mail.service.js';
+import { PenaltiesService, type ApplyInput } from '../penalties/penalties.service.js';
 import { renderEmail, type EmailTemplate } from '../mail/templates.js';
 
 const DAY_MS = 86_400_000;
@@ -39,6 +40,8 @@ export interface ResolveInput {
   readonly decision: 'CONTENT_REMOVED' | 'NO_ACTION';
   readonly note: string;
   readonly rejectCode?: (typeof REJECT_CODES)[number] | undefined;
+  /** İçerik kaldırılırken satıcıya verilen yaptırım (ADR-0065); bildirime bağlanır. */
+  readonly penalty?: Omit<ApplyInput, 'listingId' | 'dsaNoticeId'> | undefined;
 }
 
 /**
@@ -56,6 +59,7 @@ export class DsaService {
     private readonly mail: MailService,
     private readonly audit: AuditService,
     private readonly listings: ListingsService,
+    private readonly penalties: PenaltiesService,
   ) {}
 
   async submit(ctx: RequestContext, input: NoticeInput, meta: RequestMeta, now = new Date()) {
@@ -166,13 +170,17 @@ export class DsaService {
     const db = this.databases.db(market);
     const notice = await db.dsaNotice.findUnique({ where: { id } });
     if (!notice || notice.status === 'UNVERIFIED') throw notFound();
-    const [listing, related] = await Promise.all([
+    const [listing, related, penalty] = await Promise.all([
       db.listing.findUnique({
         where: { id: notice.listingId },
         select: { id: true, title: true, status: true, sellerId: true },
       }),
       db.dsaNotice.count({
         where: { listingId: notice.listingId, status: { not: 'UNVERIFIED' }, id: { not: id } },
+      }),
+      db.penalty.findFirst({
+        where: { dsaNoticeId: id },
+        select: { id: true, userId: true, level: true, reason: true, revokedAt: true },
       }),
     ]);
     return {
@@ -190,12 +198,22 @@ export class DsaService {
       createdAt: notice.createdAt.toISOString(),
       listing,
       relatedNotices: related,
+      penalty: penalty
+        ? {
+            id: penalty.id,
+            userId: penalty.userId,
+            level: penalty.level,
+            reason: penalty.reason,
+            revokedAt: penalty.revokedAt?.toISOString() ?? null,
+          }
+        : null,
     };
   }
 
   /**
    * Karar: içerik kaldırılırsa ilan reddedilir (satıcı ret gerekçesini görür); bildirene karar
-   * ve gerekçe e-postayla gider. Hesaba yaptırım ayrı bir karardır (kullanıcı geçmişi ekranı).
+   * ve gerekçe e-postayla gider. Görevli isterse satıcıya yaptırımı da aynı kararda verir
+   * (ADR-0065): yaptırım bildirimle aynı işlemde kaydedilir ve `dsaNoticeId` ile bağlanır.
    */
   async resolve(
     market: Market,
@@ -210,16 +228,26 @@ export class DsaService {
     const notice = await db.dsaNotice.findUnique({ where: { id } });
     if (!notice || notice.status === 'UNVERIFIED') throw notFound();
     if (notice.status !== 'OPEN') throw error('closed', HttpStatus.CONFLICT);
+    if (input.penalty && input.decision !== 'CONTENT_REMOVED') {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'penalty', code: 'unexpected' }],
+      });
+    }
+    const listing = await db.listing.findUnique({
+      where: { id: notice.listingId },
+      select: { status: true, sellerId: true },
+    });
     if (input.decision === 'CONTENT_REMOVED') {
       if (!input.rejectCode) {
         throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
           fields: [{ field: 'rejectCode', code: 'invalid_type' }],
         });
       }
-      const listing = await db.listing.findUnique({
-        where: { id: notice.listingId },
-        select: { status: true },
-      });
+      // Yaptırım verilemeyecekse (kendi ilanı, kapalı hesap) ilan da reddedilmez.
+      if (input.penalty) {
+        if (!listing) throw error('cannotRemove', HttpStatus.CONFLICT);
+        await this.penalties.precheck(market, listing.sellerId, input.penalty, actor);
+      }
       const rejectable = (TRANSITIONS.reject as readonly string[]).includes(listing?.status ?? '');
       if (rejectable) {
         await this.listings.reject(
@@ -233,7 +261,7 @@ export class DsaService {
         throw error('cannotRemove', HttpStatus.CONFLICT);
       }
     }
-    const resolved = await db.$transaction(async (tx) => {
+    const penalty = await db.$transaction(async (tx) => {
       const { count } = await tx.dsaNotice.updateMany({
         where: { id, status: 'OPEN' },
         data: {
@@ -245,17 +273,33 @@ export class DsaService {
           decidedByMarket: actor.market,
         },
       });
-      if (count === 0) return false;
+      if (count === 0) throw error('closed', HttpStatus.CONFLICT);
+      const issued =
+        input.penalty && listing
+          ? await this.penalties.issueIn(
+              tx,
+              market,
+              listing.sellerId,
+              { ...input.penalty, listingId: notice.listingId, dsaNoticeId: id },
+              actor,
+              meta,
+              now,
+            )
+          : null;
       await this.audit.record(tx, market, {
         action: AUDIT_ACTIONS.dsaNoticeResolved,
         actorId: actor.userId,
         targetId: id,
         meta,
-        metadata: { decision: input.decision, listingId: notice.listingId },
+        metadata: {
+          decision: input.decision,
+          listingId: notice.listingId,
+          ...(issued ? { penaltyId: issued.id } : {}),
+        },
       });
-      return true;
+      return issued;
     });
-    if (!resolved) throw error('closed', HttpStatus.CONFLICT);
+    if (penalty) await this.penalties.afterIssue(market, penalty, now);
     this.sendTo(market, notice, 'dsaNoticeDecided', {
       values: { reference: shortRef(notice), decision: input.decision, note: input.note },
     });

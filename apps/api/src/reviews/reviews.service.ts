@@ -24,6 +24,8 @@ import {
 /** Herkese açık listede ve moderatör kuyruğunda bir sayfa. */
 export const REVIEWS_PAGE = 20;
 
+/** Gizleme gerekçesinin en kısa uzunluğu (yazara gider). */
+export const HIDE_NOTE_MIN = 10;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const notFound = () => new AppException('common.errors.notFound', HttpStatus.NOT_FOUND);
 const iso = (date: Date | null) => date?.toISOString() ?? null;
@@ -333,7 +335,8 @@ export class ReviewsService {
   /**
    * Moderatör kararı. PUBLISH: yorum yayında kalır veya yayına alınır, şikâyetler reddedilir.
    * HIDE: yorum gizlenir (ortalamadan çıkar), şikâyetler işleme alınır. REMOVE_REPLY: yalnızca
-   * satıcının yanıtı silinir. Her karar denetim kaydına yazılır.
+   * satıcının yanıtı silinir. Her karar denetim kaydına yazılır. Gizlemede not zorunludur: yazara
+   * gerekçe olarak gider (DSA md. 17, ADR-0065).
    */
   async decide(
     market: Market,
@@ -357,11 +360,17 @@ export class ReviewsService {
     if (decision === 'PUBLISH' && review.status === 'PUBLISHED' && openReports === 0) {
       throw new AppException('review.errors.nothingToReview', HttpStatus.CONFLICT);
     }
+    const moderationNote = note ? normalizeLine(note).slice(0, 500) || null : null;
+    if (decision === 'HIDE' && (moderationNote?.length ?? 0) < HIDE_NOTE_MIN) {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'note', code: 'too_small' }],
+      });
+    }
     const moderation = {
       moderatedAt: now,
       moderatedById: actor.userId,
       moderatedByMarket: actor.market,
-      moderationNote: note ? normalizeLine(note).slice(0, 500) || null : null,
+      moderationNote,
     };
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.review.update({
@@ -398,6 +407,18 @@ export class ReviewsService {
     if (review.status === 'PENDING' && updated.status === 'PUBLISHED') {
       const order = await db.order.findUniqueOrThrow({ where: { id: review.orderId } });
       await this.notifyReceived(market, order, updated);
+    }
+    // Gerekçe bildirimi (DSA md. 17): yazar neden gizlendiğini ve itiraz yolunu öğrenir.
+    if (review.status !== 'HIDDEN' && updated.status === 'HIDDEN' && moderationNote) {
+      const order = await db.order.findUniqueOrThrow({ where: { id: review.orderId } });
+      await this.notifications.notifySafely(
+        { market, userId: review.buyerId },
+        {
+          type: 'reviewHidden',
+          data: { ...orderNotificationData(market, order, 'buyer'), note: moderationNote },
+          now,
+        },
+      );
     }
     return { status: updated.status, reply: updated.reply };
   }

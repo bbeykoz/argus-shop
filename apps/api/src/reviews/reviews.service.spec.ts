@@ -549,21 +549,34 @@ describe('moderasyon', () => {
     });
   });
 
-  it('gizler ve yanıtı kaldırır; şikâyetler işleme alınır', async () => {
+  it('gizler ve yanıtı kaldırır; şikâyetler işleme alınır, yazara gerekçe gider', async () => {
     t.state.review = reviewRow({ reply: 'Yalan' });
     t.db.reviewReport.count.mockResolvedValue(1);
+    expect(
+      await code(t.service.decide('TR', reviewId, 'HIDE', ' Hakaret ', auth(OTHER), META, now)),
+    ).toEqual(['common.errors.validation', 400]);
+    expect(t.db.review.update).not.toHaveBeenCalled();
     const hidden = await t.service.decide(
       'TR',
       reviewId,
       'HIDE',
-      ' Hakaret ',
+      ' Satıcıya  hakaret içeriyor ',
       auth(OTHER),
       META,
       now,
     );
     expect(hidden.status).toBe('HIDDEN');
     expect(t.db.review.update.mock.calls[0]?.[0]).toMatchObject({
-      data: { status: 'HIDDEN', moderationNote: 'Hakaret' },
+      data: { status: 'HIDDEN', moderationNote: 'Satıcıya hakaret içeriyor' },
+    });
+    expect(t.sent()).toEqual([['reviewHidden', BUYER]]);
+    const [, input] = t.notifications.notifySafely.mock.calls[0] as unknown as [
+      unknown,
+      { data: Record<string, unknown> },
+    ];
+    expect(input.data).toMatchObject({
+      listingTitle: 'Siyah deri bot',
+      note: 'Satıcıya hakaret içeriyor',
     });
     expect(t.db.reviewReport.updateMany.mock.calls[0]?.[0]).toMatchObject({
       data: { status: 'ACTIONED' },
@@ -579,7 +592,8 @@ describe('moderasyon', () => {
       now,
     );
     expect(removed).toEqual({ status: 'PUBLISHED', reply: null });
-    expect(t.sent()).toEqual([]);
+    // Yanıtı kaldırmak yorum yazarına yeni bildirim göndermez.
+    expect(t.sent()).toEqual([['reviewHidden', BUYER]]);
   });
 
   it('yapılacak iş yoksa 409; başka market 404', async () => {

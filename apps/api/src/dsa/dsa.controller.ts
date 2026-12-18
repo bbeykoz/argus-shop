@@ -8,6 +8,7 @@ import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { REJECT_CODES } from '../listings/listings.service.js';
+import { penaltyApplySchema } from '../penalties/penalties.controller.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { DsaService } from './dsa.service.js';
 
@@ -37,15 +38,23 @@ export const dsaNoticeSchema = z
 
 export const dsaConfirmSchema = z.strictObject({ token: z.string().min(10).max(200) });
 
+/** Kararla birlikte satıcıya isteğe bağlı yaptırım (ADR-0065): ilan kararın konusudur. */
+export const dsaPenaltySchema = penaltyApplySchema.omit({ listingId: true });
+
 export const dsaResolveSchema = z
   .strictObject({
     decision: z.enum(['CONTENT_REMOVED', 'NO_ACTION']),
     note: z.string().trim().min(20).max(2000),
     rejectCode: z.enum(REJECT_CODES).optional(),
+    penalty: dsaPenaltySchema.optional(),
   })
   .refine((r) => r.decision !== 'CONTENT_REMOVED' || r.rejectCode !== undefined, {
     path: ['rejectCode'],
     message: 'required',
+  })
+  .refine((r) => r.decision === 'CONTENT_REMOVED' || r.penalty === undefined, {
+    path: ['penalty'],
+    message: 'unexpected',
   });
 
 /** Giriş gerektirmez; IP başına sıkı hız sınırı (`auth` throttler'ı). */

@@ -35,6 +35,8 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
   test.setTimeout(360_000);
   await orderSeller(page);
   const title = `Yeşil mont ${randomDigits(5)}`;
+  // Koşu başına benzersiz yorum: yarıda kalan koşunun kuyruktaki kaydı karışmaz.
+  const comment = `Ürün anlatıldığı gibiydi, teslim hızlıydı ${randomDigits(5)}.`;
   const listingUrl = await publishFashion(page, title, ['PICKUP']);
 
   // Alıcı öder; satıcının koduyla teslim alınca sipariş tamamlanır.
@@ -64,7 +66,7 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
   await expect(card.getByTestId('order-review-current')).toHaveCount(0);
 
   await card.getByTestId('review-star-4').check({ force: true });
-  await card.getByLabel(tr('form.comment')).fill('Ürün anlatıldığı gibiydi, teslim hızlıydı.');
+  await card.getByLabel(tr('form.comment')).fill(comment);
   await card.getByTestId('review-submit').click();
   await expect(card.getByTestId('order-review-stars')).toHaveAttribute('data-rating', '4');
 
@@ -104,9 +106,7 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
   const item = reviews.getByTestId('review-item');
   await expect(item).toHaveCount(1);
   await expect(item).toContainText('M***');
-  await expect(item.getByTestId('review-comment')).toHaveText(
-    'Ürün anlatıldığı gibiydi, teslim hızlıydı.',
-  );
+  await expect(item.getByTestId('review-comment')).toHaveText(comment);
   await expect(item.getByTestId('review-reply')).toContainText('Teşekkür ederiz');
   await expect(reviews.getByTestId('reviews-bar-5')).toContainText('1');
   // Kendi profilinde şikâyet düğmesi yok.
@@ -128,19 +128,22 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
   // Moderatör kuyrukta görür ve gizler; yorum profilden kalkar.
   const admin = await adminSession(browser, 'MODERATOR');
   await admin.goto(`${ADMIN}/tr/tr/reviews`);
-  const queued = admin.getByTestId('review-queue-item').filter({ hasText: 'teslim hızlıydı' });
+  const queued = admin.getByTestId('review-queue-item').filter({ hasText: comment });
   await expect(queued.getByTestId('review-queue-reports')).toContainText(
     messages('tr', 'review')('reportReasons.OFFENSIVE'),
   );
   await expect(queued.getByTestId('review-decide-REMOVE_REPLY')).toBeVisible();
-  await queued.getByTestId('review-decide-HIDE').getByRole('button').click();
+  const hide = queued.getByTestId('review-decide-HIDE');
+  // Gerekçesiz gizleme reddedilir; gerekçe yazara gider (ADR-0065).
+  await hide.getByRole('button').click();
+  await expect(hide.getByLabel(ta('reviews.hideNote'))).toHaveAttribute('aria-invalid', 'true');
+  await hide.getByLabel(ta('reviews.hideNote')).fill('Satıcıya yönelik hakaret içeriyor.');
+  await hide.getByRole('button').click();
   // Karar verilen yorum kuyruktan çıkar (sayfa yeniden çizilir).
   await expect(queued).toHaveCount(0);
   await admin.reload();
   await expect(admin.getByRole('heading', { level: 1 })).toHaveText(ta('reviews.title'));
-  await expect(
-    admin.getByTestId('review-queue-item').filter({ hasText: 'teslim hızlıydı' }),
-  ).toHaveCount(0);
+  await expect(admin.getByTestId('review-queue-item').filter({ hasText: comment })).toHaveCount(0);
   await admin.context().close();
 
   await page.goto(profileUrl);

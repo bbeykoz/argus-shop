@@ -40,6 +40,8 @@ export interface OrderNotificationData {
   readonly quantity?: number;
   /** Yeni değerlendirmenin yıldızı (Faz 8i). */
   readonly rating?: number;
+  /** Gizlenen yorumun gerekçesi (DSA md. 17, Faz 8m). */
+  readonly note?: string;
 }
 
 export interface WithdrawalNotificationData {
@@ -199,6 +201,7 @@ export function valuesOf(
       ...(typeof d.months === 'number' ? { months: d.months } : {}),
       ...(typeof d.renew === 'string' ? { renew: d.renew } : {}),
       ...(typeof d.reason === 'string' ? { reason: d.reason } : {}),
+      ...(typeof d.note === 'string' ? { note: d.note } : {}),
       ...money,
     };
   }
@@ -331,6 +334,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   storeExpired: 'storeExpired',
   penaltyApplied: 'penaltyApplied',
   appealDecided: 'appealDecided',
+  reviewHidden: 'reviewHidden',
   businessReviewed: 'businessReviewed',
   supportReplied: 'supportReplied',
   supportClosed: 'supportClosed',

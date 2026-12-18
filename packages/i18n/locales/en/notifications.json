@@ -164,6 +164,10 @@
       "title": "The seller replied to your review",
       "body": "The seller of \"{listingTitle}\" replied to your rating."
     },
+    "reviewHidden": {
+      "title": "Your review was hidden",
+      "body": "Your review of the order for \"{listingTitle}\" was hidden because it breaks our rules. Reasons: {note}"
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."

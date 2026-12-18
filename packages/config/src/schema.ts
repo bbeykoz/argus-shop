@@ -168,6 +168,8 @@ export const NOTIFICATION_TYPES = {
   reviewRequest: 'orders',
   reviewReceived: 'orders',
   reviewReply: 'orders',
+  /** Yorum gizlendi: gerekçe bildirimi (DSA md. 17, ADR-0065). */
+  reviewHidden: 'orders',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',

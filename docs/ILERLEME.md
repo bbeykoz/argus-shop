@@ -29,21 +29,57 @@ Proje sahibinin kararları (11.12.2026):
 Kabul kriterleri: moderatör ilan onaylayıp reddedebiliyor; finans kullanıcısı dönemsel komisyon
 raporunu Excel olarak indirebiliyor.
 
-| Adım | Kapsam                                                                                                                                         | Durum    |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| 8a   | Personel ve kullanıcı yönetimi: `FINANCE` rolü, rol verme ekranı, kullanıcı arama/detay, kurumsal KYC belge onayı, denetim kaydı görüntüleyici | Tamam    |
-| 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Tamam    |
-| 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam    |
-| 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam    |
-| 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam    |
-| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam    |
-| 8g   | Reklam alanları                                                                                                                                | Tamam    |
-| 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam    |
-| 8i   | Puan ve yorumlar                                                                                                                               | Tamam    |
-| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam    |
-| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Tamam    |
-| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Tamam    |
-| 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Bekliyor |
+| Adım | Kapsam                                                                                                                                         | Durum   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 8a   | Personel ve kullanıcı yönetimi: `FINANCE` rolü, rol verme ekranı, kullanıcı arama/detay, kurumsal KYC belge onayı, denetim kaydı görüntüleyici | Tamam   |
+| 8b   | Market bazlı finans panosu, çekim talebi onay kuyruğu, mutabakat farkları, başarısız ödeme komutları                                           | Tamam   |
+| 8c   | Raporlar: dönemsel komisyon raporu (.xlsx), sağlayıcı raporu dışa aktarımı, BG DAC7 dışa aktarımı                                              | Tamam   |
+| 8d   | Komisyon faturası PDF'i (Kiril destekli) ve e-fatura adapter'ı                                                                                 | Tamam   |
+| 8e   | Doping ve vitrin paketleri (kart + cüzdan; ledger gelir hesapları, KDV)                                                                        | Tamam   |
+| 8f   | Kurumsal mağaza abonelikleri (galeri, emlak ofisi, e-pin bayisi)                                                                               | Tamam   |
+| 8g   | Reklam alanları                                                                                                                                | Tamam   |
+| 8h   | Araç ve emlak kaporası                                                                                                                         | Tamam   |
+| 8i   | Puan ve yorumlar                                                                                                                               | Tamam   |
+| 8j   | Destek talepleri ve canlı destek adapter'ı                                                                                                     | Tamam   |
+| 8k   | Analitik panosu (günlük aktif kullanıcı, yeni ilan, dönüşüm hunisi, kategori bazlı GMV)                                                        | Tamam   |
+| 8l   | Market ayarlarının veritabanında tutulup panelden düzenlenmesi                                                                                 | Tamam   |
+| 8m   | DSA şeffaflık raporu, DSA bildiriminin cezaya bağlanması, E2E, kabul kontrolü ve kapanış                                                       | Sürüyor |
+
+### 8m — kararlar ve bölümleme (ADR-0065)
+
+Proje sahibinin kararları (18.12.2026):
+
+- Şeffaflık raporu yönetim panelinde sayfa ve Excel indirme olarak; sitede herkese açık yayın hukukçu onayından sonra.
+- DSA bildirimi "içerik kaldırıldı" kararında isteğe bağlı olarak satıcıya yaptırımla aynı formda bağlanır.
+- Gizlenen yorumun yazarına uygulama içi bildirim ve e-postayla gerekçe gider.
+
+| Alt adım | Kapsam                                                                                                | Durum    |
+| -------- | ----------------------------------------------------------------------------------------------------- | -------- |
+| 8m-1     | Şeffaflık raporu ve xlsx (API), DSA kararında yaptırım, yorum gizleme gerekçesi ve bildirimi, testler | Tamam    |
+| 8m-2     | Yönetim paneli rapor sayfası ve DSA karar formunda yaptırım, E2E, Faz 8 kabul kontrolü ve kapanış     | Bekliyor |
+
+### 8m-1 — yapılanlar (ADR-0065)
+
+- Şeffaflık raporu (`MODERATOR`/`ADMIN`, market başına):
+  - `GET /v1/admin/:market/transparency?from&to`; dönem verilmezse içinde bulunulan yarıyıl;
+  - aylık etkin alıcı ortalaması, DSA bildirimleri (gerekçe × karar, karar süresi ortancası, yaptırıma bağlananlar), ilan/mesaj/yorum şikâyetleri (gerekçe × sonuç), ilan reddi (ret kodu), otomatik ilan işaretleri (doğru/yanlış çıktı), tarayıcının tuttuğu ve gizlenen yorumlar, yaptırımlar (seviye × kaynak, gerekçe, kaldırılan), itirazlar (sonuç, süre ortancası);
+  - `POST .../transparency/export`: beş sayfalı xlsx, istenen dilde, denetim kaydı `transparency.exported`.
+- DSA kararı: `resolve` gövdesine isteğe bağlı `penalty`; yalnızca içerik kaldırmada. Yaptırım bildirimin kapanmasıyla aynı işlemde `dsaNoticeId` ve ilanla kaydedilir; verilemiyorsa ilan reddedilmez. `PenaltiesService.apply` `precheck`, `issueIn`, `afterIssue` olarak bölündü. Bildirim ayrıntısı bağlı yaptırımı döner.
+- Yorum gizleme: not zorunlu (en az 10 karakter); yazara `reviewHidden` bildirimi ve e-postası (üç dilde, gerekçe ve itiraz yolu). Yönetim panelinde "Gizle" gerekçe alanlı form; `ReasonAction` paylaşılan bileşen oldu.
+
+### 8m-1 — doğrulama (18.12.2026)
+
+- Birim testleri: rapor (dönem kuralı, saat dilimi sınırı, sayımlar, boş dönem, xlsx dili, her dilde çevrilmiş etiketler, denetim kaydı), DSA kararında yaptırım (bağ, satıcı durumu, bildirim, verilemeyen yaptırımda ilan ve bildirime dokunulmaması, şema), yorum gizleme (not zorunlu, yazara bildirim), bildirim metinleri üç dilde. API birim testleri 1214+.
+- Entegrasyon: `penalties.int-spec` (DSA kararında yaptırım; şeffaflık raporu gerçek veritabanında, xlsx, yetki) ve `reviews.int-spec` (gerekçesiz gizleme 400, yazara bildirim ve e-posta). Tüm entegrasyon testleri: 34 dosya, 174 test geçti.
+- E2E: `reviews.spec` gerekçe alanıyla güncellendi (koşu başına benzersiz yorum); `reviews`, `market-settings`, `admin-moderation`, `staff-admin` 7/7 geçti.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+
+### 8m-1 — teknik borç
+
+- Rapor sayfası ve DSA karar formundaki yaptırım alanı henüz yönetim panelinde yok (8m-2).
+- Moderasyon kuralının `BLOCK` sonucu ve mesajlardaki otomatik uyarılar raporda sayılmıyor (kayıt bırakmıyor).
+- Resmî makam emirleri (md. 9–10) için akış ve rapor bölümü yok; AB şeffaflık veritabanına gönderim hukukçu onayına kaldı.
 
 ### 8l — kararlar ve bölümleme (ADR-0064)
 
@@ -345,7 +381,7 @@ Proje sahibinin kararı (17.12.2026): satıcı yanıtını yalnızca sipariş sa
 ### 8i-1 — teknik borç
 
 - Mağaza çalışanı satıcı adına yanıt veremez (uç temsile kapalı).
-- Gizlenen yorumun yazarına gerekçe bildirimi yok (8m'de DSA ile).
+- Gizlenen yorumun yazarına gerekçe bildirimi yok (8m-1'de yapıldı, ADR-0065).
 - Arama sonuçlarında satıcı puanına göre sıralama veya süzgeç yok.
 
 ### 8h — kararlar ve bölümleme (ADR-0060)
@@ -1150,7 +1186,7 @@ RESTRICTION`). `recompute` kullanıcı satırını kilitler; süresi dolan ceza 
 - Web'de DSA formu, doğrulama sayfası, ceza ve itiraz sayfası, askıdaki kullanıcı deneyimi ve
   E2E 7h'de.
 - E-posta alt bilgisi "hesabınızla ilgili" diyor; hesabı olmayan DSA bildirenler için uygun değil.
-- DSA bildirimi cezaya otomatik bağlanmıyor (`Penalty.dsaNoticeId` arayüzden dolmuyor).
+- DSA bildirimi cezaya otomatik bağlanmıyor (`Penalty.dsaNoticeId` arayüzden dolmuyor). 8m-1'de karar formunda isteğe bağlı bağ eklendi (ADR-0065).
 - DSA için IP başına ayrı sınır yok; kimlik doğrulama hız sınırı kullanılıyor.
 - `messagingRestrictionLifted` denetim sabiti artık kullanılmıyor (eski kayıtlar için duruyor).
 - Süre taraması 200'lük partilerle; çok sayıda eşzamanlı bitişte birkaç tur sürer.

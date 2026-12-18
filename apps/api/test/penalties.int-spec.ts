@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
+import { PiiCrypto } from '../src/crypto/pii-crypto.service.js';
 import { PlacesService, placeId } from '../src/places/places.service.js';
 import { PASSWORD, signedUp, staffSession, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
@@ -249,8 +250,27 @@ describe('DSA bildirimi (giriş yapmadan)', () => {
         decision: 'CONTENT_REMOVED',
         note: 'Taklit marka ürünü; ilan yasak ürün kuralı gereği kaldırıldı.',
         rejectCode: 'PROHIBITED_ITEM',
+        penalty: { level: 'RESTRICTION', reason: 'IP_INFRINGEMENT', statement: STATEMENT, days: 7 },
       })
       .expect(204);
+    // Yaptırım bildirime bağlı (ADR-0065); satıcı kısıtlandı ve gerekçe bildirimi aldı.
+    const sellerId = uuid(seller.user.id);
+    expect(await db().penalty.findFirst({ where: { userId: sellerId } })).toMatchObject({
+      level: 'RESTRICTION',
+      listingId,
+      dsaNoticeId: noticeId,
+    });
+    expect(await db().user.findUnique({ where: { id: sellerId } })).toMatchObject({
+      status: 'RESTRICTED',
+    });
+    expect(
+      await db().notification.count({ where: { userId: sellerId, type: 'penaltyApplied' } }),
+    ).toBe(1);
+    const resolved = await http()
+      .get(`/v1/admin/tr/dsa-notices/${noticeId}`)
+      .set(moderator)
+      .expect(200);
+    expect(resolved.body.penalty).toMatchObject({ level: 'RESTRICTION', revokedAt: null });
     expect(await db().listing.findUnique({ where: { id: listingId } })).toMatchObject({
       status: 'REJECTED',
       rejectCode: 'PROHIBITED_ITEM',
@@ -258,5 +278,87 @@ describe('DSA bildirimi (giriş yapmadan)', () => {
     const decided = h.mail.sent.filter((m) => m.to === 'bildiren@example.com').at(-1)!;
     expect(decided.text).toContain('Taklit marka ürünü');
     await http().get(`/v1/listings/${listingId}`).set('Host', TR).expect(404);
+  });
+});
+
+describe('şeffaflık raporu (ADR-0065)', () => {
+  it('kayıtlardan sayılır; xlsx dışa aktarımı denetlenir; yalnızca moderatör', async () => {
+    const seller = await signedUp(h, TR, 'satici@example.com');
+    const listingId = await listing(seller);
+    const moderator = staff(await staffSession(h, 'mod@example.com', ['MODERATOR'], ['TR']));
+    const now = new Date();
+    const notice = await db().dsaNotice.create({
+      data: {
+        listingId,
+        reason: 'SCAM',
+        explanation: 'İlan sahibi kapora isteyip ortadan kayboluyor; birkaç kişi mağdur.',
+        reporterEmailHash: 'hash',
+        reporterEmailEnc: h.app.get(PiiCrypto).encrypt('TR', 'bildiren@example.com'),
+        locale: 'tr',
+        goodFaith: true,
+        status: 'OPEN',
+        verifiedAt: new Date(now.getTime() - 3 * 3_600_000),
+      },
+    });
+    await http()
+      .post(`/v1/admin/tr/dsa-notices/${notice.id}/resolve`)
+      .set(moderator)
+      .send({
+        decision: 'CONTENT_REMOVED',
+        note: 'Kapora dolandırıcılığı; ilan kaldırıldı ve satıcı uyarıldı.',
+        rejectCode: 'FRAUD',
+        penalty: { level: 'WARNING', reason: 'FRAUD', statement: STATEMENT },
+      })
+      .expect(204);
+    await db().analyticsActiveDay.create({
+      data: {
+        day: new Date(`${now.toISOString().slice(0, 10)}T00:00:00Z`),
+        users: 3,
+        monthlyUsers: 42,
+      },
+    });
+
+    const seller2 = await signedUp(h, TR, 'satici2@example.com');
+    await http().get('/v1/admin/tr/transparency').set(bearer(seller2)).expect(403);
+    // Dönem başı geçmişte: gece yarısı ve yarıyıl başında da aynı sonuç.
+    const from = new Date(now.getTime() - 10 * 86_400_000).toISOString().slice(0, 10);
+    const report = await http()
+      .get(`/v1/admin/tr/transparency?from=${from}`)
+      .set(moderator)
+      .expect(200);
+    expect(report.body.notices).toMatchObject({ total: 1, medianHours: 3, withPenalty: 1 });
+    expect(report.body.notices.byReason.SCAM).toEqual({
+      total: 1,
+      removed: 1,
+      noAction: 0,
+      open: 0,
+    });
+    expect(report.body.ownInitiative).toMatchObject({
+      listingRejections: { FRAUD: 1 },
+      // Yorum sorguları (dizi alanı `isEmpty`) gerçek veritabanında çalışır; sayılar birim testte.
+      reviewsHeld: 0,
+      reviewsHidden: 0,
+    });
+    expect(report.body.penalties).toMatchObject({
+      total: 1,
+      byLevel: { WARNING: { moderator: 1, automated: 0 } },
+      byReason: { FRAUD: 1 },
+    });
+    expect(report.body.activeRecipients).toEqual({ averageMonthly: 42, days: 1 });
+    const empty = await http()
+      .get('/v1/admin/tr/transparency?from=2020-01-01&to=2020-06-30')
+      .set(moderator)
+      .expect(200);
+    expect(empty.body).toMatchObject({ from: '2020-01-01', to: '2020-06-30' });
+    expect(empty.body.notices.total).toBe(0);
+
+    const exported = await http()
+      .post('/v1/admin/tr/transparency/export')
+      .set(moderator)
+      .send({ from, locale: 'en' })
+      .expect(200);
+    expect(exported.body.fileName).toMatch(new RegExp(`^transparency-report-tr-${from}-`));
+    expect(Buffer.from(exported.body.data, 'base64').subarray(0, 2).toString()).toBe('PK');
+    expect(await db().auditLog.count({ where: { action: 'transparency.exported' } })).toBe(1);
   });
 });

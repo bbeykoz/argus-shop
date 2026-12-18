@@ -355,6 +355,8 @@
     "reply": "Seller's reply",
     "flags": "Flagged by the scanner: {reasons}",
     "reports": "{count, plural, one {# report} other {# reports}}",
+    "hideNote": "Reason for hiding",
+    "hideNoteHint": "Sent to the author of the review: say which rule was broken and why (at least 10 characters).",
     "decision": {
       "PUBLISH": "Publish",
       "HIDE": "Hide",
@@ -1721,6 +1723,71 @@
       "locked": "This field cannot be changed in the panel.",
       "unknown": "This field is not in the schema.",
       "default": "Check this field."
+    }
+  },
+  "transparency": {
+    "title": "Transparency report",
+    "fileName": "transparency-report",
+    "sheets": {
+      "summary": "Summary",
+      "notices": "DSA notices",
+      "reports": "User reports",
+      "moderation": "Own initiative",
+      "penalties": "Penalties"
+    },
+    "columns": {
+      "metric": "Indicator",
+      "value": "Value",
+      "reason": "Reason",
+      "total": "Total",
+      "removed": "Content removed",
+      "noAction": "No action",
+      "open": "Open",
+      "type": "Type",
+      "actioned": "Actioned",
+      "dismissed": "Dismissed",
+      "category": "Section",
+      "code": "Detail",
+      "confirmed": "Confirmed",
+      "cleared": "Unfounded",
+      "moderator": "Staff",
+      "automated": "Automated"
+    },
+    "metrics": {
+      "from": "Period start",
+      "to": "Period end",
+      "activeRecipients": "Average monthly active recipients (signed in)",
+      "noticesTotal": "DSA notices (confirmed)",
+      "noticesMedianHours": "Median time to decide a notice (hours)",
+      "noticesWithPenalty": "Notice decisions linked to a penalty",
+      "reports": {
+        "listings": "Listing reports",
+        "messages": "Message reports",
+        "reviews": "Review reports"
+      },
+      "listingRejections": "Rejected listings",
+      "automatedFlags": "Automated listing flags",
+      "reviewsHeld": "Reviews held by the scanner for approval",
+      "reviewsHidden": "Hidden reviews",
+      "penaltiesTotal": "Account penalties",
+      "penaltiesRevoked": "Penalties later revoked",
+      "appealsTotal": "Penalty appeals",
+      "appealsUpheld": "Appeal: penalty upheld",
+      "appealsRevoked": "Appeal: penalty revoked",
+      "appealsPending": "Appeal: awaiting decision",
+      "appealsMedianHours": "Median time to decide an appeal (hours)"
+    },
+    "reportKinds": {
+      "listings": "Listing",
+      "messages": "Message",
+      "reviews": "Review"
+    },
+    "categories": {
+      "rejection": "Listing rejection",
+      "flag": "Automated flag",
+      "review": "Review",
+      "level": "Level",
+      "reason": "Reason"
     }
   }
 }

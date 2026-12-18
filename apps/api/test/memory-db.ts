@@ -66,6 +66,37 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['id']],
     defaults: () => ({ id: orderedId(), revertOfId: null, createdAt: now() }),
   },
+  review: {
+    uniques: [['id'], ['orderId']],
+    touch: true,
+    defaults: () => ({
+      id: randomUUID(),
+      comment: null,
+      status: 'PUBLISHED',
+      flags: [],
+      reply: null,
+      repliedAt: null,
+      editedAt: null,
+      moderatedAt: null,
+      moderatedById: null,
+      moderatedByMarket: null,
+      moderationNote: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  reviewReport: {
+    uniques: [['id'], ['reviewId', 'reporterMarket', 'reporterId']],
+    defaults: () => ({
+      id: randomUUID(),
+      note: null,
+      status: 'OPEN',
+      handledById: null,
+      handledAt: null,
+      createdAt: now(),
+    }),
+  },
+  analyticsActiveDay: { uniques: [['day']], touch: true, defaults: () => ({ updatedAt: now() }) },
   feeOverride: {
     uniques: [['id'], ['categoryKey', 'mediated']],
     touch: true,
@@ -672,6 +703,7 @@ const OPERATORS = new Set([
   'lte',
   'gt',
   'gte',
+  'isEmpty',
 ]);
 const isPlain = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date);
@@ -708,6 +740,7 @@ function matches(row: Row, where: Where | undefined): boolean {
           }
           if (op === 'not')
             return arg === null ? value !== null && value !== undefined : !same(value, arg);
+          if (op === 'isEmpty') return (Array.isArray(value) && value.length === 0) === arg;
           return same(value, arg);
         });
       }
@@ -1095,6 +1128,9 @@ export class MemoryDb {
   readonly feeOverride: Table;
   readonly marketSetting: Table;
   readonly marketSettingChange: Table;
+  readonly review: Table;
+  readonly reviewReport: Table;
+  readonly analyticsActiveDay: Table;
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
@@ -1168,6 +1204,9 @@ export class MemoryDb {
     this.feeOverride = table('feeOverride');
     this.marketSetting = table('marketSetting');
     this.marketSettingChange = table('marketSettingChange');
+    this.review = table('review');
+    this.reviewReport = table('reviewReport');
+    this.analyticsActiveDay = table('analyticsActiveDay');
     this.tables = [
       this.category,
       this.categorySlug,
@@ -1235,6 +1274,9 @@ export class MemoryDb {
       this.feeOverride,
       this.marketSetting,
       this.marketSettingChange,
+      this.review,
+      this.reviewReport,
+      this.analyticsActiveDay,
     ];
   }
 

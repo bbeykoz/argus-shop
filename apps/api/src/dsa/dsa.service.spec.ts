@@ -8,7 +8,12 @@ import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import type { ListingsService } from '../listings/listings.service.js';
 import type { MailService } from '../mail/mail.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
+import type { OrderTransitions } from '../orders/order-transitions.service.js';
+import { PenaltiesService } from '../penalties/penalties.service.js';
+import { StandingService } from '../penalties/standing.service.js';
 import { testEnv } from '../test-env.js';
+import { dsaResolveSchema } from './dsa.controller.js';
 import { DsaService, shortRef } from './dsa.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
@@ -34,19 +39,38 @@ async function setup(listingStatus = 'ACTIVE') {
   const mail = { sendInBackground: vi.fn() };
   const listings = { reject: vi.fn(async () => undefined) };
   const tokens = new TokenService(env);
+  const audit = new AuditService(pii);
+  const notifications = { notifySafely: vi.fn(async () => undefined) };
+  const standing = new StandingService(
+    databases,
+    audit,
+    notifications as unknown as NotificationsService,
+  );
+  const transitions = { apply: vi.fn(async () => undefined) };
+  const penalties = new PenaltiesService(
+    databases,
+    standing,
+    audit,
+    notifications as unknown as NotificationsService,
+    transitions as unknown as OrderTransitions,
+  );
   const service = new DsaService(
     env,
     databases,
     pii,
     tokens,
     mail as unknown as MailService,
-    new AuditService(pii),
+    audit,
     listings as unknown as ListingsService,
+    penalties,
   );
+  await dbs.TR.user.create({
+    data: { id: SELLER, emailHash: SELLER, status: 'ACTIVE' } as never,
+  });
   await dbs.TR.listing.create({
     data: { id: LISTING, sellerId: SELLER, status: listingStatus, title: 'İlaç' } as never,
   });
-  return { db: dbs.TR, service, mail, listings };
+  return { db: dbs.TR, service, mail, listings, notifications };
 }
 
 /** Onay e-postasındaki bağlantının parçasından token. */
@@ -217,6 +241,91 @@ describe('DsaService karar', () => {
     expect(sold.listings.reject).not.toHaveBeenCalled();
   });
 
+  it('kaldırma kararıyla satıcıya yaptırım verilir ve bildirime bağlanır (ADR-0065)', async () => {
+    const s = await confirmed();
+    const note = 'Reçeteli ilaç satışı yasak ürünler listesinde; ilan kaldırıldı.';
+    const statement = 'İlanda reçeteli ilaç satıldı; yasak ürün kuralı ihlal edildi.';
+    await s.service.resolve(
+      'TR',
+      s.noticeId,
+      {
+        decision: 'CONTENT_REMOVED',
+        note,
+        rejectCode: 'PROHIBITED_ITEM',
+        penalty: { level: 'RESTRICTION', reason: 'PROHIBITED_ITEM', statement, days: 7 },
+      },
+      moderator,
+      META,
+    );
+    expect(s.db.penalty.rows).toHaveLength(1);
+    const penalty = s.db.penalty.rows[0]!;
+    expect(penalty).toMatchObject({
+      userId: SELLER,
+      level: 'RESTRICTION',
+      source: 'MODERATOR',
+      listingId: LISTING,
+      dsaNoticeId: s.noticeId,
+      issuedById: MODERATOR,
+    });
+    expect(s.db.user.rows.find((u) => u.id === SELLER)).toMatchObject({ status: 'RESTRICTED' });
+    expect(s.notifications.notifySafely).toHaveBeenCalledWith(
+      { market: 'TR', userId: SELLER },
+      expect.objectContaining({ type: 'penaltyApplied' }),
+    );
+    const resolved = s.db.auditLog.rows.find((r) => r.action === 'dsa.notice_resolved');
+    expect(resolved?.metadata).toMatchObject({ penaltyId: penalty.id });
+    const detail = await s.service.detail('TR', s.noticeId);
+    expect(detail.penalty).toMatchObject({ id: penalty.id, level: 'RESTRICTION', revokedAt: null });
+  });
+
+  it('yaptırım verilemiyorsa ilan reddedilmez ve bildirim açık kalır', async () => {
+    const s = await confirmed();
+    const input = {
+      decision: 'CONTENT_REMOVED' as const,
+      note: 'Reçeteli ilaç satışı yasak ürünler listesinde; ilan kaldırıldı.',
+      rejectCode: 'PROHIBITED_ITEM' as const,
+      penalty: {
+        level: 'WARNING' as const,
+        reason: 'PROHIBITED_ITEM' as const,
+        statement: 'İlanda reçeteli ilaç satıldı; yasak ürün kuralı ihlal edildi.',
+      },
+    };
+    const self = { userId: SELLER, market: 'TR' } as AuthUser;
+    expect((await rejection(s.service.resolve('TR', s.noticeId, input, self, META))).key).toBe(
+      'penalties.errors.self',
+    );
+    await s.db.user.update({ where: { id: SELLER }, data: { status: 'DELETED' } });
+    expect((await rejection(s.service.resolve('TR', s.noticeId, input, moderator, META))).key).toBe(
+      'penalties.errors.userUnavailable',
+    );
+    expect(s.listings.reject).not.toHaveBeenCalled();
+    expect(s.db.dsaNotice.rows[0]).toMatchObject({ status: 'OPEN' });
+    expect(s.db.penalty.rows).toHaveLength(0);
+  });
+
+  it('işlem yapılmadı kararına yaptırım eklenemez', async () => {
+    const s = await confirmed();
+    const error = await rejection(
+      s.service.resolve(
+        'TR',
+        s.noticeId,
+        {
+          decision: 'NO_ACTION',
+          note: 'Ürün yasal satış kapsamında; ilan kurallara uygun.',
+          penalty: {
+            level: 'WARNING',
+            reason: 'OTHER',
+            statement: 'Bu yaptırım verilmemeli; karar işlem yapılmadı.',
+          },
+        },
+        moderator,
+        META,
+      ),
+    );
+    expect(error.getStatus()).toBe(400);
+    expect(s.db.dsaNotice.rows[0]).toMatchObject({ status: 'OPEN' });
+  });
+
   it('onaysız veya olmayan bildirim 404', async () => {
     const s = await setup();
     await s.service.submit(ctx, NOTICE, META);
@@ -236,5 +345,30 @@ describe('DsaService karar', () => {
         )
       ).key,
     ).toBe('dsa.errors.notFound');
+  });
+});
+
+describe('dsaResolveSchema', () => {
+  const note = 'Reçeteli ilaç satışı yasak ürünler listesinde; ilan kaldırıldı.';
+  const penalty = {
+    level: 'WARNING',
+    reason: 'PROHIBITED_ITEM',
+    statement: 'İlanda reçeteli ilaç satıldı; yasak ürün kuralı ihlal edildi.',
+  };
+
+  it('yaptırım yalnızca içerik kaldırma kararıyla, ilan kimliği olmadan', () => {
+    const removed = { decision: 'CONTENT_REMOVED', note, rejectCode: 'PROHIBITED_ITEM' };
+    expect(dsaResolveSchema.safeParse({ ...removed, penalty }).success).toBe(true);
+    expect(dsaResolveSchema.safeParse({ decision: 'NO_ACTION', note, penalty }).success).toBe(
+      false,
+    );
+    expect(
+      dsaResolveSchema.safeParse({ ...removed, penalty: { ...penalty, listingId: LISTING } })
+        .success,
+    ).toBe(false);
+    expect(
+      dsaResolveSchema.safeParse({ ...removed, penalty: { ...penalty, statement: 'kısa' } })
+        .success,
+    ).toBe(false);
   });
 });

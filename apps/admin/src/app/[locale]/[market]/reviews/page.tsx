@@ -1,11 +1,12 @@
 import { Alert, Badge, Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { ActionButton } from '../../../../components/action-button';
+import { ReasonAction } from '../../../../components/reason-action';
 import { NoAccess } from '../../../../components/shell';
 import { Link } from '../../../../i18n/navigation';
 import { decisionsFor } from '../../../../lib/reviews';
 import { marketSegment } from '../../../../lib/staff';
-import { decideReviewAction } from '../../../../server/actions/reviews';
+import { decideReviewAction, hideReviewAction } from '../../../../server/actions/reviews';
 import { formatters } from '../../../../server/format';
 import { staffAccess } from '../../../../server/guard';
 import { loadRatingQueue } from '../../../../server/reviews';
@@ -115,16 +116,29 @@ export default async function ReviewsQueuePage({
                   </div>
                 ) : null}
                 <div className="flex flex-wrap gap-3">
-                  {decisionsFor(item).map((decision) => (
-                    <ActionButton
-                      key={decision}
-                      action={decideReviewAction.bind(null, segment, item.id, decision)}
-                      label={t(`admin.reviews.decision.${decision}`)}
-                      variant={decision === 'PUBLISH' ? 'outline' : 'danger'}
-                      size="sm"
-                      testId={`review-decide-${decision}`}
-                    />
-                  ))}
+                  {decisionsFor(item).map((decision) =>
+                    decision === 'HIDE' ? (
+                      <ReasonAction
+                        key={decision}
+                        action={hideReviewAction.bind(null, segment, item.id)}
+                        label={t('admin.reviews.decision.HIDE')}
+                        variant="danger"
+                        field="note"
+                        fieldLabel={t('admin.reviews.hideNote')}
+                        fieldHint={t('admin.reviews.hideNoteHint')}
+                        testId="review-decide-HIDE"
+                      />
+                    ) : (
+                      <ActionButton
+                        key={decision}
+                        action={decideReviewAction.bind(null, segment, item.id, decision)}
+                        label={t(`admin.reviews.decision.${decision}`)}
+                        variant={decision === 'PUBLISH' ? 'outline' : 'danger'}
+                        size="sm"
+                        testId={`review-decide-${decision}`}
+                      />
+                    ),
+                  )}
                 </div>
               </Card>
             </li>
