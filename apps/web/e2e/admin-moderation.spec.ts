@@ -40,7 +40,7 @@ async function staffSession(
   return admin;
 }
 
-test('TR: kural ilanı incelemeye düşürür; moderatör onaylar, şikâyeti kapatır', async ({
+test('TR: kural ilanı incelemeye düşürür; moderatör onaylar ve reddeder, şikâyeti kapatır', async ({
   page,
   browser,
 }) => {
@@ -98,29 +98,36 @@ test('TR: kural ilanı incelemeye düşürür; moderatör onaylar, şikâyeti ka
   });
   const subscriber = `534${randomDigits(7)}`;
   await verifyPhone(seller, 'tr', `0${subscriber}`, `+90${subscriber}`);
-  await seller.getByTestId('nav-post-listing').click();
-  const levels = seller.getByTestId('category-level');
-  await levels.getByRole('button', { name: 'E-pin ve Oyun', exact: true }).click();
-  await levels.getByRole('button', { name: 'E-pin', exact: true }).click();
+  const postFlagged = async (title: string) => {
+    await seller.getByTestId('nav-post-listing').click();
+    const levels = seller.getByTestId('category-level');
+    await levels.getByRole('button', { name: 'E-pin ve Oyun', exact: true }).click();
+    await levels.getByRole('button', { name: 'E-pin', exact: true }).click();
+    await seller.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+    await seller
+      .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+      .fill(`Anında teslim, ${term} paketi. Ödeme platform üzerinden.`);
+    await seller
+      .getByLabel('Teslimat', { exact: true })
+      .selectOption({ label: 'Anında otomatik teslim' });
+    await seller.getByLabel('Oyun', { exact: true }).selectOption({ label: 'Valorant' });
+    await seller.getByLabel('Paket / tutar', { exact: true }).fill('1000 VP');
+    await seller.getByTestId('step-next').click();
+    await expect(seller).toHaveURL(/step=photos/);
+    await seller.getByTestId('step-next').click();
+    await seller.getByLabel(t('wizard.price.label'), { exact: true }).fill('450');
+    await seller.getByTestId('step-next').click();
+    await expect(seller).toHaveURL(/step=delivery/);
+    await seller.getByTestId('step-next').click();
+    await seller.getByTestId('publish').click();
+    await expect(seller.getByTestId('published-notice')).toHaveText(
+      t('myListings.published.review'),
+    );
+  };
   const title = `Valorant kod ${id}`;
-  await seller.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
-  await seller
-    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
-    .fill(`Anında teslim, ${term} paketi. Ödeme platform üzerinden.`);
-  await seller
-    .getByLabel('Teslimat', { exact: true })
-    .selectOption({ label: 'Anında otomatik teslim' });
-  await seller.getByLabel('Oyun', { exact: true }).selectOption({ label: 'Valorant' });
-  await seller.getByLabel('Paket / tutar', { exact: true }).fill('1000 VP');
-  await seller.getByTestId('step-next').click();
-  await expect(seller).toHaveURL(/step=photos/);
-  await seller.getByTestId('step-next').click();
-  await seller.getByLabel(t('wizard.price.label'), { exact: true }).fill('450');
-  await seller.getByTestId('step-next').click();
-  await expect(seller).toHaveURL(/step=delivery/);
-  await seller.getByTestId('step-next').click();
-  await seller.getByTestId('publish').click();
-  await expect(seller.getByTestId('published-notice')).toHaveText(t('myListings.published.review'));
+  const rejectedTitle = `Valorant hesap ${id}`;
+  await postFlagged(title);
+  await postFlagged(rejectedTitle);
   await sellerContext.close();
 
   // Moderatör: işaretli kuyrukta ilan; ayrıntıda işaret ve kural alıntısı.
@@ -180,6 +187,23 @@ test('TR: kural ilanı incelemeye düşürür; moderatör onaylar, şikâyeti ka
   await expect(admin.getByTestId('listing-status')).toHaveText(tListing('status.ACTIVE'));
   await nav.getByRole('link', { name: ta('nav.reports') }).click();
   await expect(admin.getByTestId('report-item').filter({ hasText: title })).toHaveCount(0);
+
+  // İkinci ilan "yasak ürün" koduyla reddedilir (Faz 8 kabul kriteri: onay ve ret).
+  await nav.getByRole('link', { name: ta('nav.moderation') }).click();
+  await admin.getByRole('link', { name: ta('moderation.filters.flagged') }).click();
+  await admin
+    .getByTestId('queue-item')
+    .filter({ hasText: rejectedTitle })
+    .getByRole('link', { name: rejectedTitle })
+    .click();
+  await expect(admin.getByTestId('listing-title')).toHaveText(rejectedTitle);
+  const rejectForm = admin.getByTestId('reject-form');
+  await rejectForm
+    .getByLabel(ta('moderation.decision.code'), { exact: true })
+    .selectOption({ label: tListing('rejectReasons.PROHIBITED_ITEM') });
+  await rejectForm.getByRole('button', { name: ta('moderation.decision.reject') }).click();
+  await expect(admin.getByTestId('listing-status')).toHaveText(tListing('status.REJECTED'));
+  await expect(admin.getByTestId('reject-form')).toHaveCount(0);
 
   // Kural silinir (diğer testleri etkilemesin).
   await nav.getByRole('link', { name: ta('nav.rules') }).click();

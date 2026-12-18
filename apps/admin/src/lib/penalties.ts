@@ -104,6 +104,14 @@ export interface DsaDetail {
     readonly sellerId: string;
   } | null;
   readonly relatedNotices: number;
+  /** Kararla verilen yaptırım (ADR-0065). */
+  readonly penalty: {
+    readonly id: string;
+    readonly userId: string;
+    readonly level: PenaltyLevel;
+    readonly reason: PenaltyReason;
+    readonly revokedAt: string | null;
+  } | null;
 }
 
 export interface Paged<T> {
@@ -214,10 +222,18 @@ export interface DsaResolveInput {
   readonly decision: 'CONTENT_REMOVED' | 'NO_ACTION';
   readonly note: string;
   readonly rejectCode?: RejectCode;
+  /** Satıcıya aynı kararda yaptırım (ADR-0065); yalnızca içerik kaldırmada. */
+  readonly penalty?: Omit<PenaltyInput, 'listingId'>;
 }
 
-/** DSA kararı: içerik kaldırılacaksa ilanın ret kodu zorunlu; gerekçe bildirene gider. */
-export function parseDsaResolve(form: FormData): Parsed<DsaResolveInput> {
+/** DSA formundaki yaptırım alanları `penalty.` önekli: API alan hataları aynı adlarla gelir. */
+export const DSA_PENALTY_FIELDS = ['level', 'reason', 'days', 'statement'] as const;
+
+/**
+ * DSA kararı: içerik kaldırılacaksa ilanın ret kodu zorunlu; gerekçe bildirene gider. "Yaptırım da
+ * uygula" işaretliyse yaptırım alanları yaptırım formuyla aynı kurallarla denetlenir.
+ */
+export function parseDsaResolve(form: FormData, maxDays: number): Parsed<DsaResolveInput> {
   const fields: Record<string, FieldCode> = {};
   const raw = text(form, 'decision');
   const decision = raw === 'CONTENT_REMOVED' || raw === 'NO_ACTION' ? raw : null;
@@ -227,6 +243,16 @@ export function parseDsaResolve(form: FormData): Parsed<DsaResolveInput> {
   if (noteError) fields.note = noteError;
   const rejectCode = REJECT_CODES.find((c) => c === text(form, 'rejectCode'));
   if (decision === 'CONTENT_REMOVED' && !rejectCode) fields.rejectCode = 'invalid_type';
+  let penalty: DsaResolveInput['penalty'];
+  if (decision === 'CONTENT_REMOVED' && form.get('withPenalty') === 'on') {
+    const inner = new FormData();
+    for (const name of DSA_PENALTY_FIELDS) inner.set(name, text(form, `penalty.${name}`));
+    const parsed = parsePenaltyForm(inner, maxDays);
+    if (parsed.ok) penalty = parsed.value;
+    else {
+      for (const [name, code] of Object.entries(parsed.fields)) fields[`penalty.${name}`] = code;
+    }
+  }
   if (!decision || Object.keys(fields).length > 0) return { ok: false, fields };
   return {
     ok: true,
@@ -234,6 +260,7 @@ export function parseDsaResolve(form: FormData): Parsed<DsaResolveInput> {
       decision,
       note,
       ...(decision === 'CONTENT_REMOVED' && rejectCode ? { rejectCode } : {}),
+      ...(penalty ? { penalty } : {}),
     },
   };
 }

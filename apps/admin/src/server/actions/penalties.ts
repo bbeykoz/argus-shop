@@ -4,6 +4,7 @@ import type { FormState } from '@argus/bff';
 import { revalidatePath } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import {
+  DSA_PENALTY_FIELDS,
   isUuid,
   parseAppealDecision,
   parseDsaResolve,
@@ -111,6 +112,7 @@ export async function decideAppealAction(
 export async function resolveDsaAction(
   segment: string,
   noticeId: string,
+  maxDays: number,
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
@@ -119,8 +121,14 @@ export async function resolveDsaAction(
     const t = await getTranslations('dsa.errors');
     return { status: 'error', message: t('closed') };
   }
-  const values = valuesOf(form, ['decision', 'rejectCode', 'note']);
-  const parsed = parseDsaResolve(form);
+  const values = valuesOf(form, [
+    'decision',
+    'rejectCode',
+    'note',
+    'withPenalty',
+    ...DSA_PENALTY_FIELDS.map((name) => `penalty.${name}`),
+  ]);
+  const parsed = parseDsaResolve(form, maxDays);
   if (!parsed.ok) return invalid('admin.dsa', parsed.fields, values);
   const result = await api(adminPath(market, `/dsa-notices/${noticeId}/resolve`), {
     method: 'POST',
@@ -128,6 +136,7 @@ export async function resolveDsaAction(
   });
   if (!result.ok) return failure(result.error, values);
   revalidatePath('/[locale]/[market]/dsa-notices', 'layout');
+  if (parsed.value.penalty) revalidatePath('/[locale]/[market]/users/[id]/penalties', 'page');
   const t = await getTranslations('admin.dsa');
   return success(t('resolved'));
 }

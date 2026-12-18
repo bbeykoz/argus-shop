@@ -69,6 +69,7 @@ export type NavKey =
   | 'reviews'
   | 'penaltyAppeals'
   | 'dsaNotices'
+  | 'transparency'
   | 'mediation'
   | 'support'
   | 'disputes'
@@ -107,6 +108,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'reviews', role: 'MODERATOR', path: '/reviews' },
   { key: 'penaltyAppeals', role: 'MODERATOR', path: '/penalty-appeals' },
   { key: 'dsaNotices', role: 'MODERATOR', path: '/dsa-notices' },
+  { key: 'transparency', role: 'MODERATOR', path: '/transparency' },
   { key: 'mediation', role: 'SUPPORT', path: '/mediation' },
   { key: 'support', role: 'SUPPORT', path: '/support' },
   { key: 'disputes', role: 'ARBITER', path: '/disputes' },

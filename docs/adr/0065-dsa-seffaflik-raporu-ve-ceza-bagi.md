@@ -77,6 +77,12 @@ Bildirim ayrıntısı bağlı yaptırımı da döner: seviye, gerekçe, kaldır�
 - Metin üç dildedir. Gerekçeyi ve itiraz yolunu ("Yardım ve destek" sayfasından talep) içerir. İtirazı kararı vermeyen bir görevli inceler.
 - Yönetim panelinde "Gizle" düğmesi gerekçe alanlı forma dönüştü. Paylaşılan `ReasonAction` bileşeni alan adı ve etiket alıyor.
 
+### Yönetim paneli (8m-2)
+
+- "Şeffaflık raporu" sayfası `MODERATOR` rolüne açıktır. Görünüm grafik değil, özet kartları ve tablolardır: rapor bir denetim belgesidir, sayıların kendisi okunur.
+- Dönem kısayolları (bu/geçen yarıyıl, bu/geçen yıl) marketin saat dilimindeki bugünden hesaplanır; elle tarih aralığı da girilebilir. Excel düğmesi API'nin dosyasını panelin dilinde indirir.
+- DSA karar formunda yaptırım alanları yalnızca "İçerik kaldırıldı" seçilip "Satıcıya yaptırım uygula" işaretlenince görünür ve gönderilir. Doğrulama yaptırım formuyla aynıdır; alan hataları `penalty.<alan>` adıyla döner. Süre üst sınırı ve varsayılan süre market ayarından, önerilen seviye satıcının yaptırım geçmişinden gelir.
+
 ## Sonuçlar
 
 - Raporun sayıları kayıtlardan türetilir; ayrı bir sayaç tutulmaz. Dönemde açılan kayıt yaklaşımı bir dönemin raporunun sonradan biraz değişebileceği anlamına gelir (geç verilen karar). Yayımlanan rapor dışa aktarılan dosyadır.
