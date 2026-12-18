@@ -55,7 +55,8 @@
           "faceIDPermission": "Argus uses Face ID to unlock the app."
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": false

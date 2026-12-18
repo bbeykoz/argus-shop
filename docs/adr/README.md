@@ -74,3 +74,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0065](0065-dsa-seffaflik-raporu-ve-ceza-bagi.md)                    | DSA şeffaflık raporu, bildirim–yaptırım bağı ve yorum gizleme gerekçesi | Kabul edildi |
 | [0066](0066-yasal-metinler-ve-yeniden-onay.md)                       | Yasal metinler, sürüm yayımı ve yeniden onay                            | Kabul edildi |
 | [0067](0067-mobil-temel.md)                                          | Mobil temel: gezinme, oturum, market ve biyometrik kilit                | Kabul edildi |
+| [0068](0068-mobil-kesif.md)                                          | Mobil keşif: ana sayfa, arama, ilan ayrıntısı ve favoriler              | Kabul edildi |

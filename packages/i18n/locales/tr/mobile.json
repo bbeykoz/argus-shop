@@ -128,5 +128,79 @@
     "invalid_type": "Bu alan zorunlu.",
     "invalid_value": "Geçersiz değer.",
     "default": "Bu alanı kontrol et."
+  },
+  "states": {
+    "retry": "Tekrar dene",
+    "error": "Bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "discover": {
+    "categories": "Kategoriler",
+    "showcase": "Vitrin",
+    "newest": "Yeni ilanlar",
+    "empty": "Henüz ilan yok.",
+    "allIn": "{category} içindeki tüm ilanlar",
+    "categoryMissing": "Bu kategori bulunamadı."
+  },
+  "search": {
+    "placeholder": "Ne arıyorsun?",
+    "close": "Kapat",
+    "empty": "Aramana uygun ilan bulunamadı. Süzgeçleri gevşetmeyi dene.",
+    "total": "{count, plural, =0 {Sonuç yok} one {# ilan} other {# ilan}}",
+    "inCategory": "{category} kategorisinde",
+    "sort": {
+      "button": "Sırala",
+      "title": "Sıralama",
+      "recommended": "Önerilen",
+      "newest": "En yeni",
+      "priceAsc": "Fiyat: düşükten yükseğe",
+      "priceDesc": "Fiyat: yüksekten düşüğe"
+    },
+    "filters": {
+      "button": "Süzgeç",
+      "buttonCount": "Süzgeç ({count})",
+      "title": "Süzgeçler",
+      "category": "Kategori",
+      "anyCategory": "Tüm kategoriler",
+      "subcategory": "Alt kategori",
+      "count": "{name} ({count})",
+      "price": "Fiyat ({currency})",
+      "min": "En az",
+      "max": "En çok",
+      "invalidPrice": "Geçerli bir tutar yaz.",
+      "safePay": "Yalnızca Güvenli Öde",
+      "photos": "Yalnızca fotoğraflı",
+      "business": "Yalnızca kurumsal satıcı",
+      "apply": "Sonuçları göster",
+      "reset": "Süzgeçleri temizle"
+    }
+  },
+  "listing": {
+    "safePay": "Güvenli Öde",
+    "urgent": "Acil",
+    "yes": "Evet",
+    "no": "Hayır",
+    "notFound": "Bu ilan bulunamadı veya yayından kaldırıldı.",
+    "inactive": "Bu ilan şu anda yayında değil.",
+    "previousPrice": "Önceki fiyat {price}",
+    "priceDropped": "Fiyatı düştü",
+    "negotiable": "Pazarlık olur",
+    "swap": "Takas olur",
+    "details": "İlan bilgileri",
+    "description": "Açıklama",
+    "seller": "Satıcı",
+    "business": "Kurumsal satıcı",
+    "memberSince": "{date} tarihinden beri üye",
+    "rating": "{rating} puan ({count} yorum)",
+    "similar": "Benzer ilanlar",
+    "share": "Paylaş",
+    "openOnSite": "Mesaj ve satın alma için sitede aç",
+    "photo": "{title}, fotoğraf {index} / {count}",
+    "photoCounter": "{index} / {count}"
+  },
+  "favorites": {
+    "title": "Favorilerim",
+    "add": "Favorilere ekle",
+    "remove": "Favorilerden çıkar",
+    "empty": "Favori ilanın yok. Beğendiğin ilanlarda kalbe dokun."
   }
 }

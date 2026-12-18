@@ -6,6 +6,7 @@ import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLock } from '../components/app-lock';
 import { Loading } from '../components/ui';
+import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesProvider, usePreferences } from '../lib/preferences';
 import { SessionProvider, useSession } from '../lib/session';
 import { usePalette } from '../theme';
@@ -15,7 +16,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <PreferencesProvider>
         <SessionProvider>
-          <RootStack />
+          <FavoritesProvider>
+            <RootStack />
+          </FavoritesProvider>
         </SessionProvider>
       </PreferencesProvider>
     </SafeAreaProvider>
@@ -54,6 +57,9 @@ function RootStack() {
         </Stack.Protected>
         <Stack.Protected guard={hasMarket}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="search" options={{ headerShown: false }} />
+          <Stack.Screen name="category/[id]" options={{ title: '' }} />
+          <Stack.Screen name="listing/[id]" options={{ title: '' }} />
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="login" options={{ title: t('auth.login.title') }} />
             <Stack.Screen name="mfa" options={{ title: t('auth.mfa.title') }} />
@@ -63,6 +69,7 @@ function RootStack() {
           </Stack.Protected>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
+            <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
           </Stack.Protected>
         </Stack.Protected>
       </Stack>

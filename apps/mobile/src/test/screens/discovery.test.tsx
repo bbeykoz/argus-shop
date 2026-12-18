@@ -1,0 +1,396 @@
+import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { Share } from 'react-native';
+import DiscoverTab from '../../app/(tabs)/index';
+import CategoryScreen from '../../app/category/[id]';
+import FavoritesScreen from '../../app/favorites';
+import ListingScreen from '../../app/listing/[id]';
+import SearchScreen from '../../app/search';
+import type { CategoryNode, PublicListing } from '../../lib/api/listing-types';
+import { clearCategoryCache } from '../../lib/catalog';
+import { card, result } from '../cards';
+import { fakeFetch, memoryTokens, SESSION } from '../fakes';
+import { ME, renderApp } from '../render';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useLocalSearchParams: jest.fn(() => ({})),
+  Stack: { Screen: () => null },
+}));
+
+const TREE: CategoryNode[] = [
+  {
+    id: '11111111-1111-4111-8111-111111111111',
+    key: 'vehicles',
+    name: 'Vasıta',
+    slug: 'vasita',
+    listingType: 'VEHICLE',
+    icon: 'car',
+    children: [
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        key: 'cars',
+        name: 'Otomobil',
+        slug: 'otomobil',
+        listingType: 'VEHICLE',
+        icon: null,
+        children: [],
+      },
+    ],
+  },
+];
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  clearCategoryCache();
+});
+
+const query = (url: string) => Object.fromEntries(new URL(`https://x${url}`).searchParams);
+
+describe('Keşfet', () => {
+  it('kategorileri, vitrini ve yeni ilanları gösterir; sona gelince sonraki sayfayı ekler', async () => {
+    const { fetch, calls } = fakeFetch({
+      'GET /v1/categories': () => ({ status: 200, body: TREE }),
+      'GET /v1/search/showcase': () => ({ status: 200, body: { items: [card(50)] } }),
+      'GET /v1/search': (call) =>
+        query(call.url).cursor === 'c2'
+          ? { status: 200, body: result([card(3)]) }
+          : { status: 200, body: result([card(1), card(2)], { nextCursor: 'c2' }) },
+    });
+    await renderApp(<DiscoverTab />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByTestId('category-vehicles')).toBeOnTheScreen();
+    expect(await screen.findByTestId('discover-showcase')).toBeOnTheScreen();
+    expect(await screen.findByText('İlan 1')).toBeOnTheScreen();
+    expect(query(calls.find((c) => c.url.startsWith('/v1/search?'))!.url).sort).toBe('newest');
+
+    fireEvent(screen.getByTestId('tab-screen-discover'), 'onEndReached');
+    expect(await screen.findByText('İlan 3')).toBeOnTheScreen();
+
+    const user = userEvent.setup();
+    await user.press(screen.getByTestId('category-vehicles'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/category/[id]',
+      params: { id: TREE[0]!.id },
+    });
+    await user.press(screen.getByTestId('discover-search'));
+    expect(router.push).toHaveBeenCalledWith('/search');
+  });
+
+  it('arama hata verirse tekrar denetir', async () => {
+    let fail = true;
+    const { fetch } = fakeFetch({
+      'GET /v1/search': () =>
+        fail
+          ? { status: 503, body: { code: 'x', message: 'Arama kullanılamıyor' } }
+          : { status: 200, body: result([card(1)]) },
+    });
+    await renderApp(<DiscoverTab />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByText('Arama kullanılamıyor')).toBeOnTheScreen();
+    fail = false;
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('İlan 1')).toBeOnTheScreen();
+  });
+});
+
+describe('Kategori', () => {
+  it('alt kategorileri ve tüm ilanlar düğmesini gösterir', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: TREE[0]!.id });
+    const { fetch } = fakeFetch({ 'GET /v1/categories': () => ({ status: 200, body: TREE }) });
+    const user = userEvent.setup();
+    await renderApp(<CategoryScreen />, { tokens: memoryTokens(), fetch });
+
+    await user.press(await screen.findByTestId('category-child-cars'));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/search',
+      params: { category: TREE[0]!.children[0]!.id, categoryName: 'Otomobil' },
+    });
+    await user.press(screen.getByTestId('category-all'));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/search',
+      params: { category: TREE[0]!.id, categoryName: 'Vasıta' },
+    });
+  });
+
+  it('bilinmeyen kategoride uyarır', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'yok' });
+    const { fetch } = fakeFetch({ 'GET /v1/categories': () => ({ status: 200, body: TREE }) });
+    await renderApp(<CategoryScreen />, { tokens: memoryTokens(), fetch });
+    expect(await screen.findByText('Bu kategori bulunamadı.')).toBeOnTheScreen();
+  });
+});
+
+describe('Arama', () => {
+  const sub = {
+    id: '33333333-3333-4333-8333-333333333333',
+    name: 'Sedan',
+    slug: 'sedan',
+    count: 4,
+  };
+
+  it('kategori parametresiyle arar, toplamı gösterir, sıralama ve süzgeç uygular', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({
+      category: TREE[0]!.id,
+      categoryName: 'Vasıta',
+    });
+    const { fetch, calls } = fakeFetch({
+      'GET /v1/search': () => ({
+        status: 200,
+        body: result([card(1), card(2)], {
+          total: { value: 2, exact: true },
+          facets: { categories: [sub], price: { min: null, max: null }, attributes: [] },
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<SearchScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByTestId('search-total')).toHaveTextContent('2 ilan');
+    expect(query(calls[0]!.url).category).toBe(TREE[0]!.id);
+
+    await user.press(screen.getByTestId('search-sort'));
+    await user.press(screen.getByTestId('sort-priceAsc'));
+    await waitFor(() => expect(query(calls.at(-1)!.url).sort).toBe('priceAsc'));
+
+    await user.press(screen.getByTestId('search-filters'));
+    const sheet = screen.getByTestId('filter-sheet');
+    await user.press(within(sheet).getByTestId(`filter-sub-${sub.id}`));
+    await user.type(within(sheet).getByLabelText('En az'), '1.000');
+    await user.type(within(sheet).getByLabelText('En çok'), '2.500,50');
+    fireEvent(within(sheet).getByTestId('filter-safe-pay'), 'valueChange', true);
+    await user.press(within(sheet).getByTestId('filter-apply'));
+
+    await waitFor(() =>
+      expect(query(calls.at(-1)!.url)).toMatchObject({
+        category: sub.id,
+        priceMin: '100000',
+        priceMax: '250050',
+        safePay: 'true',
+        sort: 'priceAsc',
+      }),
+    );
+    expect(await screen.findByRole('button', { name: 'Süzgeç (2)' })).toBeOnTheScreen();
+  });
+
+  it('geçersiz fiyatta uygulamaz; temizle süzgeçleri kaldırır', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ q: 'bisiklet', safePay: 'true' });
+    const { fetch, calls } = fakeFetch({
+      'GET /v1/search': () => ({ status: 200, body: result([]) }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<SearchScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByTestId('grid-empty')).toBeOnTheScreen();
+    await user.press(screen.getByTestId('search-filters'));
+    await user.type(screen.getByLabelText('En az'), 'abc');
+    expect(screen.getByText('Geçerli bir tutar yaz.')).toBeOnTheScreen();
+    expect(screen.getByTestId('filter-apply')).toBeDisabled();
+
+    await user.press(screen.getByTestId('filter-reset'));
+    await user.press(screen.getByTestId('filter-apply'));
+    await waitFor(() => expect(query(calls.at(-1)!.url)).toEqual({ q: 'bisiklet', size: '24' }));
+  });
+
+  it('yazarken öneri gösterir; öneriye dokununca arar', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(useLocalSearchParams).mockReturnValue({});
+      const { fetch, calls } = fakeFetch({
+        'GET /v1/search/suggest': () => ({
+          status: 200,
+          body: {
+            categories: [{ id: sub.id, name: 'Sedan', parents: ['Vasıta', 'Otomobil'] }],
+            queries: ['iphone 15'],
+          },
+        }),
+        'GET /v1/search': () => ({ status: 200, body: result([card(1)]) }),
+      });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await renderApp(<SearchScreen />, { tokens: memoryTokens(), fetch });
+
+      await user.type(screen.getByTestId('search-input'), 'iph');
+      await jest.advanceTimersByTimeAsync(300);
+      expect(await screen.findByText('Vasıta › Otomobil')).toBeOnTheScreen();
+      await user.press(await screen.findByRole('button', { name: 'iphone 15' }));
+
+      await waitFor(() => expect(query(calls.at(-1)!.url).q).toBe('iphone 15'));
+      expect(query(calls.find((c) => c.url.startsWith('/v1/search/suggest'))!.url).q).toBe('iph');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe('Arama önerisi', () => {
+  it('kategori önerisine dokununca kelimeyi bırakıp kategoride arar', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(useLocalSearchParams).mockReturnValue({});
+      const id = '55555555-5555-4555-8555-555555555555';
+      const { fetch, calls } = fakeFetch({
+        'GET /v1/search/suggest': () => ({
+          status: 200,
+          body: { categories: [{ id, name: 'Cep Telefonu' }], queries: [] },
+        }),
+        'GET /v1/search': () => ({ status: 200, body: result([card(1)]) }),
+      });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await renderApp(<SearchScreen />, { tokens: memoryTokens(), fetch });
+
+      await user.type(screen.getByTestId('search-input'), 'cep');
+      await jest.advanceTimersByTimeAsync(300);
+      await user.press(await screen.findByRole('button', { name: 'Cep Telefonu kategorisinde' }));
+
+      await waitFor(() => expect(query(calls.at(-1)!.url)).toEqual({ category: id, size: '24' }));
+      expect(screen.getByTestId('search-input')).toHaveDisplayValue('');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+const LISTING: PublicListing = {
+  id: '44444444-4444-4444-8444-444444444444',
+  slug: 'temiz-bisiklet',
+  status: 'ACTIVE',
+  title: 'Temiz bisiklet',
+  description: 'Az kullanıldı.',
+  originalLocale: 'tr',
+  category: { id: 'c', listingType: 'PHYSICAL', path: [{ id: 'c', name: 'Bisiklet' }] },
+  attributes: [
+    { key: 'km', type: 'NUMBER', name: 'Kilometre', unit: 'km', value: 1200, label: null },
+    { key: 'brand', type: 'SELECT', name: 'Marka', unit: null, value: 'bianchi', label: 'Bianchi' },
+  ],
+  price: { amountMinor: 900_00, currency: 'TRY' },
+  previousPrice: { amountMinor: 1_000_00, currency: 'TRY' },
+  negotiable: true,
+  swap: false,
+  safePayment: true,
+  deposit: null,
+  location: {
+    path: [
+      { id: 'p1', name: 'İstanbul' },
+      { id: 'p2', name: 'Kadıköy' },
+    ],
+    neighborhood: 'Moda',
+  },
+  seller: {
+    id: 's1',
+    displayName: 'Mehmet',
+    avatarUrl: null,
+    type: 'BUSINESS',
+    memberSince: '2025-01-10T10:00:00.000Z',
+    badges: [],
+    stats: { rating: 4.5, reviewCount: 12 },
+  },
+  photos: [
+    {
+      id: 'f1',
+      thumb: 'https://cdn.test/1t',
+      medium: 'https://cdn.test/1m',
+      large: 'https://cdn.test/1l',
+      width: 800,
+      height: 600,
+    },
+    {
+      id: 'f2',
+      thumb: 'https://cdn.test/2t',
+      medium: 'https://cdn.test/2m',
+      large: 'https://cdn.test/2l',
+      width: 800,
+      height: 600,
+    },
+  ],
+  publishedAt: '2026-12-01T10:00:00.000Z',
+};
+
+describe('İlan ayrıntısı', () => {
+  it('ilanı, fiyat düşüşünü, özellikleri ve satıcıyı gösterir; sitede açar ve paylaşır', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
+    const share = jest
+      .spyOn(Share, 'share')
+      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+    const { fetch } = fakeFetch({
+      [`GET /v1/listings/${LISTING.id}`]: () => ({ status: 200, body: LISTING }),
+      [`GET /v1/listings/${LISTING.id}/similar`]: () => ({ status: 200, body: [card(5)] }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<ListingScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByText('Temiz bisiklet')).toBeOnTheScreen();
+    expect(screen.getByTestId('listing-price')).toHaveTextContent(/900/);
+    expect(screen.getByText('Fiyatı düştü')).toBeOnTheScreen();
+    expect(screen.getByText('Güvenli Öde')).toBeOnTheScreen();
+    // Dört basamakta binlik ayırıcı yok (`useGrouping: 'min2'`).
+    expect(screen.getByText('1200 km')).toBeOnTheScreen();
+    expect(screen.getByText('Bianchi')).toBeOnTheScreen();
+    expect(screen.getByTestId('listing-place')).toHaveTextContent('Moda, Kadıköy, İstanbul');
+    expect(
+      screen.getByText(
+        /Kurumsal satıcı · 10\.01\.2025 tarihinden beri üye · 4,5 puan \(12 yorum\)/,
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('İlan 5')).toBeOnTheScreen();
+    expect(screen.getByText('1 / 2')).toBeOnTheScreen();
+
+    await user.press(screen.getByTestId('listing-open-site'));
+    expect(openBrowserAsync).toHaveBeenCalledWith(
+      `http://tr.localhost:3000/tr/ilan/temiz-bisiklet-${LISTING.id}`,
+    );
+    await user.press(screen.getByTestId('listing-share'));
+    expect(share).toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringContaining(LISTING.id) }),
+    );
+  });
+
+  it('oturum yokken kalp giriş ekranını açar', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
+    const { fetch } = fakeFetch({
+      [`GET /v1/listings/${LISTING.id}`]: () => ({
+        status: 200,
+        body: { ...LISTING, status: 'SOLD' },
+      }),
+    });
+    await renderApp(<ListingScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByTestId('listing-inactive')).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId(`favorite-${LISTING.id}`));
+    expect(router.push).toHaveBeenCalledWith('/login');
+  });
+
+  it('bulunamayan ilanda uyarır', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'yok' });
+    const { fetch } = fakeFetch({});
+    await renderApp(<ListingScreen />, { tokens: memoryTokens(), fetch });
+    expect(
+      await screen.findByText('Bu ilan bulunamadı veya yayından kaldırıldı.'),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('Favorilerim', () => {
+  it('favorileri listeler; kalbe dokunulunca listeden düşer', async () => {
+    const { fetch } = fakeFetch({
+      'GET /v1/me': () => ({ status: 200, body: ME }),
+      'GET /v1/me/favorites': () => ({
+        status: 200,
+        body: {
+          items: [
+            { id: 'f1', listingId: card(1).id, priceAtSave: null, listing: card(1) },
+            { id: 'f2', listingId: card(2).id, priceAtSave: null, listing: null },
+          ],
+          nextCursor: null,
+        },
+      }),
+      [`DELETE /v1/me/favorites/${card(1).id}`]: () => ({ status: 204 }),
+    });
+    await renderApp(<FavoritesScreen />, { tokens: memoryTokens(SESSION), fetch });
+
+    expect(await screen.findByText('İlan 1')).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId(`favorite-${card(1).id}`));
+    await waitFor(() => expect(screen.queryByText('İlan 1')).not.toBeOnTheScreen());
+    expect(screen.getByTestId('grid-empty')).toBeOnTheScreen();
+  });
+});

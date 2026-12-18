@@ -88,6 +88,12 @@ function SignedIn() {
           value={me.twoFactorEnabled ? t('account.twoFactor.on') : t('account.twoFactor.off')}
         />
       </Card>
+      <Button
+        label={t('favorites.title')}
+        variant="secondary"
+        onPress={() => router.push('/favorites')}
+        testID="account-favorites"
+      />
     </>
   );
 }

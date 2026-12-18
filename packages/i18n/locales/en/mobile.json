@@ -128,5 +128,79 @@
     "invalid_type": "This field is required.",
     "invalid_value": "Invalid value.",
     "default": "Check this field."
+  },
+  "states": {
+    "retry": "Try again",
+    "error": "Something went wrong. Please try again."
+  },
+  "discover": {
+    "categories": "Categories",
+    "showcase": "Showcase",
+    "newest": "New listings",
+    "empty": "No listings yet.",
+    "allIn": "All listings in {category}",
+    "categoryMissing": "This category was not found."
+  },
+  "search": {
+    "placeholder": "What are you looking for?",
+    "close": "Close",
+    "empty": "No listings match your search. Try fewer filters.",
+    "total": "{count, plural, =0 {No results} one {# listing} other {# listings}}",
+    "inCategory": "in {category}",
+    "sort": {
+      "button": "Sort",
+      "title": "Sort by",
+      "recommended": "Recommended",
+      "newest": "Newest",
+      "priceAsc": "Price: low to high",
+      "priceDesc": "Price: high to low"
+    },
+    "filters": {
+      "button": "Filters",
+      "buttonCount": "Filters ({count})",
+      "title": "Filters",
+      "category": "Category",
+      "anyCategory": "All categories",
+      "subcategory": "Subcategory",
+      "count": "{name} ({count})",
+      "price": "Price ({currency})",
+      "min": "Min",
+      "max": "Max",
+      "invalidPrice": "Enter a valid amount.",
+      "safePay": "Safe Pay only",
+      "photos": "With photos only",
+      "business": "Business sellers only",
+      "apply": "Show results",
+      "reset": "Clear filters"
+    }
+  },
+  "listing": {
+    "safePay": "Safe Pay",
+    "urgent": "Urgent",
+    "yes": "Yes",
+    "no": "No",
+    "notFound": "This listing was not found or has been removed.",
+    "inactive": "This listing is not active right now.",
+    "previousPrice": "Previous price {price}",
+    "priceDropped": "Price dropped",
+    "negotiable": "Negotiable",
+    "swap": "Open to swap",
+    "details": "Listing details",
+    "description": "Description",
+    "seller": "Seller",
+    "business": "Business seller",
+    "memberSince": "Member since {date}",
+    "rating": "{rating} rating ({count} reviews)",
+    "similar": "Similar listings",
+    "share": "Share",
+    "openOnSite": "Open on the website to message or buy",
+    "photo": "{title}, photo {index} of {count}",
+    "photoCounter": "{index} / {count}"
+  },
+  "favorites": {
+    "title": "Favorites",
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "empty": "You have no favorites. Tap the heart on listings you like."
   }
 }

@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useReducer, useRef } from 'react';
+import type { SearchResult } from './api/listing-types';
+import {
+  INITIAL_SEARCH,
+  searchQuery,
+  searchReducer,
+  type SearchFilters,
+  type SearchState,
+} from './search';
+import { usePreferences } from './preferences';
+import { useSession } from './session';
+
+export interface SearchControls extends SearchState {
+  refresh(): void;
+  loadMore(): void;
+  retry(): void;
+}
+
+/**
+ * Sonsuz kaydırmalı arama. Süzgeç, market veya dil değişince baştan yüklenir; eski isteğin geç
+ * gelen yanıtı yok sayılır.
+ */
+export function useSearch(filters: SearchFilters): SearchControls {
+  const { api } = useSession();
+  const { market, locale } = usePreferences();
+  const [state, dispatch] = useReducer(searchReducer, INITIAL_SEARCH);
+  const generation = useRef(0);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const key = searchQuery(filters);
+
+  const fetchPage = useCallback(
+    async (mode: 'loading' | 'refreshing' | 'loadingMore') => {
+      const cursor = mode === 'loadingMore' ? stateRef.current.nextCursor : null;
+      if (mode === 'loadingMore' && !cursor) return;
+      const current = mode === 'loadingMore' ? generation.current : ++generation.current;
+      dispatch({ type: 'start', mode });
+      const result = await api.request<SearchResult>(`/v1/search?${searchQuery(filters, cursor)}`, {
+        auth: false,
+      });
+      if (current !== generation.current) return;
+      if (result.ok)
+        dispatch({ type: 'page', result: result.data, append: mode === 'loadingMore' });
+      else dispatch({ type: 'fail', message: result.error.message });
+    },
+    // `key` süzgeçlerin içeriğini temsil eder; nesne kimliği değişse de aynı arama tekrarlanmaz.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, key, market, locale],
+  );
+
+  useEffect(() => {
+    void fetchPage('loading');
+  }, [fetchPage]);
+
+  const loadMore = useCallback(() => {
+    const { status, nextCursor } = stateRef.current;
+    if (status === 'ready' && nextCursor) void fetchPage('loadingMore');
+  }, [fetchPage]);
+
+  return {
+    ...state,
+    refresh: () => void fetchPage('refreshing'),
+    loadMore,
+    retry: () => void fetchPage(stateRef.current.items.length > 0 ? 'loadingMore' : 'loading'),
+  };
+}
