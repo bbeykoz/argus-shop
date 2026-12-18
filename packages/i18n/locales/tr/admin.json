@@ -33,7 +33,8 @@
     "financeReports": "Raporlar",
     "invoices": "Faturalar",
     "promotions": "Doping satışları",
-    "stores": "Mağaza abonelikleri"
+    "stores": "Mağaza abonelikleri",
+    "legal": "Yasal metinler"
   },
   "market": {
     "selector": "Market seç"
@@ -1846,5 +1847,38 @@
       "level": "Seviye",
       "reason": "Gerekçe"
     }
+  },
+  "legal": {
+    "title": "Yasal metinler",
+    "body": "Sözleşme, aydınlatma metni, çerez politikası ve diğer yasal metinlerin güncel sürümleri. Yayımlanan sürüm değişmez; düzeltme yeni sürümdür.",
+    "columns": {
+      "type": "Metin",
+      "version": "Güncel sürüm"
+    },
+    "none": "Yayımlanmış metin yok",
+    "fallback": "Yok ({language} gösterilir)",
+    "reconsentBadge": "Yeniden onay istendi",
+    "back": "Yasal metinlere dön",
+    "current": "Güncel sürüm {version} · {date}",
+    "newVersion": "Yeni sürüm yayımla",
+    "history": "Sürüm geçmişi",
+    "seeded": "Taslak (tohum)",
+    "defaultLocale": "Varsayılan dil (zorunlu)",
+    "include": "Bu dilde yayımla",
+    "excluded": "Bu dilde metin yayımlanmazsa {language} metni gösterilir.",
+    "fields": {
+      "title": "Başlık",
+      "body": "Metin (Markdown)",
+      "changeSummary": "Değişiklik özeti",
+      "requiresReconsent": "Kullanıcılardan yeniden onay iste"
+    },
+    "bodyHint": "## başlık, - liste, **kalın**, [bağlantı](/yol). HTML işlenmez.",
+    "changeSummaryHint": "İsteğe bağlı; sürüm geçmişinde ve metnin üstünde görünür.",
+    "reconsentHint": "Kabul edene kadar kullanıcılar ilan yayımlayamaz ve Güvenli Öde ile sipariş veremez. Yalnızca önemli değişikliklerde seçin.",
+    "preview": "Önizle",
+    "hidePreview": "Önizlemeyi kapat",
+    "publish": "Yayımla",
+    "immutable": "Yayımlanan sürüm değiştirilemez; hata için yeni sürüm yayımlanır.",
+    "published": "Sürüm {version} yayımlandı."
   }
 }

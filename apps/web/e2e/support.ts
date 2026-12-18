@@ -125,7 +125,8 @@ export async function registerAndLogin(
   await page.getByLabel(t('auth.register.displayName'), { exact: true }).fill(account.displayName);
   await page.getByLabel(t('auth.register.email'), { exact: true }).fill(account.email);
   await page.getByLabel(t('auth.register.password'), { exact: true }).fill(account.password);
-  await page.getByLabel(t('auth.register.acceptTerms'), { exact: true }).check();
+  // Onay yazısı yasal metin bağlantıları içerir (Faz 9a): kutu adıyla bulunur.
+  await page.locator('input[name="acceptTerms"]').check();
   await page.getByRole('button', { name: t('auth.register.submit') }).click();
   await expect(page.getByTestId('register-sent')).toBeVisible();
 

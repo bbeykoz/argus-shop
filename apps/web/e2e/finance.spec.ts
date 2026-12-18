@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+  ADMIN,
   adminSession,
   messages,
   orderBuyer,
@@ -23,6 +24,22 @@ import {
 const t = messages('tr');
 const ta = messages('tr', 'admin');
 const tw = (key: string) => t(`wallet.${key}`);
+
+/**
+ * İnceleme kuyruğu eskiden yeniye sayfalıdır: aynı veritabanında önceki koşulardan kalan
+ * talepler varken yeni talep sonraki sayfalardadır. İlk sayfadan başlayıp talebi bulana kadar
+ * ilerler.
+ */
+async function showOnQueue(admin: Page, item: Locator) {
+  await admin.goto(`${ADMIN}/tr/tr/withdrawals?status=REVIEW`);
+  const next = admin.getByRole('link', { name: ta('users.next'), exact: true });
+  await expect(admin.getByTestId('withdrawal-item').first()).toBeVisible();
+  while ((await item.count()) === 0 && (await next.count()) > 0) {
+    await next.click();
+    await admin.waitForURL(/page=\d+/);
+    await expect(admin.getByTestId('withdrawal-item').first()).toBeVisible();
+  }
+}
 
 test('TR: finans panosu, para çekme reddi ve onayı', async ({ page, browser }) => {
   test.setTimeout(300_000);
@@ -73,6 +90,7 @@ test('TR: finans panosu, para çekme reddi ve onayı', async ({ page, browser })
   await admin.getByTestId('alert-withdrawalsInReview').click();
 
   const item = admin.getByTestId('withdrawal-item').filter({ hasText: sellerName });
+  await showOnQueue(admin, item);
   await expect(item).toContainText(ta('finance.withdrawals.status.REVIEW'));
   await expect(item).toContainText('1.187,97');
   const reject = item.getByTestId('form-withdrawalReject');
@@ -96,7 +114,7 @@ test('TR: finans panosu, para çekme reddi ve onayı', async ({ page, browser })
   );
 
   // Finans onaylar: talep incelemeden çıkar, ödeme kuruluşa gider.
-  await admin.reload();
+  await showOnQueue(admin, item);
   await item.getByTestId('withdrawal-approve').getByRole('button').click();
   await expect(item).toHaveCount(0);
   await page.reload();

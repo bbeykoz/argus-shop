@@ -13,3 +13,4 @@ export {
   type AvatarProps,
   type BadgeProps,
 } from './feedback.js';
+export { Markdown, parseMarkdown, safeHref, type MarkdownProps } from './markdown.js';

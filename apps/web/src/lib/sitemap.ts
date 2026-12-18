@@ -1,5 +1,5 @@
 import { localizedUrl } from '@argus/config';
-import { listingSlugParam, type Locale } from '@argus/types';
+import { LEGAL_SLUGS, listingSlugParam, type LegalDocumentType, type Locale } from '@argus/types';
 
 /** API `GET /v1/sitemap/categories` öğesi. */
 export interface SitemapCategory {
@@ -31,18 +31,21 @@ export interface SitemapEntry {
 /** Dil dosyasının adı: `categories.xml` veya `listings-2026-12-08-1.xml`. */
 export type SitemapFile =
   | { readonly kind: 'categories' }
+  | { readonly kind: 'pages' }
   | { readonly kind: 'listings'; readonly day: string; readonly page: number };
 
 const LISTINGS_FILE = /^listings-(\d{4}-\d{2}-\d{2})-([1-9]\d{0,3})\.xml$/;
 
 export function parseSitemapFile(name: string): SitemapFile | null {
   if (name === 'categories.xml') return { kind: 'categories' };
+  if (name === 'pages.xml') return { kind: 'pages' };
   const match = LISTINGS_FILE.exec(name);
   return match ? { kind: 'listings', day: match[1]!, page: Number(match[2]) } : null;
 }
 
 export function sitemapFileName(file: SitemapFile): string {
-  return file.kind === 'categories' ? 'categories.xml' : `listings-${file.day}-${file.page}.xml`;
+  if (file.kind === 'listings') return `listings-${file.day}-${file.page}.xml`;
+  return `${file.kind}.xml`;
 }
 
 const escapeXml = (value: string) =>
@@ -70,6 +73,7 @@ export function sitemapIndexXml(
   };
   for (const locale of locales) {
     add(locale, { kind: 'categories' });
+    add(locale, { kind: 'pages' });
     for (const day of days) {
       for (let page = 1; page <= day.pages; page += 1) {
         add(locale, { kind: 'listings', day: day.day, page }, day.lastModified);
@@ -154,4 +158,27 @@ export function robotsTxt(baseUrl: string, disallow: readonly string[]): string 
     `Sitemap: ${baseUrl}/sitemap.xml`,
     '',
   ].join('\n');
+}
+
+/**
+ * Sabit sayfalar: güvenli alışveriş, yasal metin dizini ve yayımlanmış yasal metinler (Faz 9a).
+ * Metin listesi API'den; metni olmayan tür site haritasına girmez.
+ */
+export function pageEntries(
+  baseUrl: string,
+  locales: readonly Locale[],
+  legal: readonly { readonly type: LegalDocumentType; readonly publishedAt: string }[],
+): SitemapEntry[] {
+  const each = (url: (locale: Locale) => string) =>
+    Object.fromEntries(locales.map((locale) => [locale, url(locale)]));
+  return [
+    { urls: each((locale) => localizedUrl(baseUrl, locale, 'safety')) },
+    { urls: each((locale) => localizedUrl(baseUrl, locale, 'legal')) },
+    ...legal.map((item) => ({
+      urls: each((locale) =>
+        localizedUrl(baseUrl, locale, 'legalDocument', undefined, { slug: LEGAL_SLUGS[item.type] }),
+      ),
+      lastModified: item.publishedAt,
+    })),
+  ];
 }

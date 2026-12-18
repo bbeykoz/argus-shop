@@ -4,6 +4,7 @@ import { serverEnv } from '../env';
 import { actAsCookie } from '../lib/act-as-cookie';
 import { clearedSessionCookies, cookieNames, mfaCookie } from '../lib/session-cookies';
 import { api } from './api';
+import type { LegalDocumentType } from '@argus/types';
 
 export interface Me {
   readonly id: string;
@@ -20,6 +21,8 @@ export interface Me {
   /** Kısıtlama veya askının bitişi; süresizse ya da yaptırım yoksa null (Faz 7h). */
   readonly statusUntil: string | null;
   readonly deletionScheduledFor: string | null;
+  /** Yeniden onay bekleyen yasal metinler (Faz 9a, ADR-0066). */
+  readonly pendingConsents?: readonly LegalDocumentType[];
   readonly displayName: string | null;
   readonly bio: string | null;
   readonly avatarUrl: string | null;

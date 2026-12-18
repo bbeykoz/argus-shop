@@ -20,5 +20,19 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: /legal-reconsent\.spec\.ts$/,
+    },
+    // Yeniden onaylı sözleşme yayımı o ana kadar kayıt olan herkesi bekletir (ADR-0066): diğer
+    // testlerin kullanıcılarını etkilemesin diye en sonda koşar. Tek başına: `--no-deps`.
+    {
+      name: 'reconsent',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /legal-reconsent\.spec\.ts$/,
+      dependencies: ['chromium'],
+    },
+  ],
 });

@@ -24,7 +24,7 @@ Proje sahibinin kararları (18.12.2026):
 
 | Adım | Kapsam                                                                                                    | Durum    |
 | ---- | --------------------------------------------------------------------------------------------------------- | -------- |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Sürüyor  |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
 | 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Bekliyor |
 | 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Bekliyor |
 | 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor |
@@ -35,10 +35,38 @@ Proje sahibinin kararları (18.12.2026):
 | 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
 | 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                              | Durum    |
-| -------- | ----------------------------------------------------------------------------------- | -------- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam    |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Bekliyor |
+| Alt adım | Kapsam                                                                              | Durum |
+| -------- | ----------------------------------------------------------------------------------- | ----- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam |
+
+### 9a-2 — yapılanlar (ADR-0066)
+
+- Ortak güvenli Markdown işleyici (`@argus/ui` `Markdown`): başlık, paragraf, liste, alıntı, kalın, bağlantı. Ham HTML işlenmez; bağlantı yalnızca site içi yol veya `https`.
+- Web:
+  - `/yasal` (BG `/pravna-informatsiya`, EN `/legal`) dizini ve `/yasal/[tür]` metin sayfası: sürüm, yürürlük tarihi, değişiklik özeti, sürüm geçmişi, eski sürümde uyarı (dizine girmez), dil yedeği notu, `hreflang`;
+  - site haritasına `pages.xml` (güvenli alışveriş, yasal dizin, yayımlanmış metinler);
+  - bağlantılar: alt bilgi (sözleşme, aydınlatma, çerez, yasaklı ürünler, tümü), kayıt formundaki onay kutuları (yeni sekmede), çerez bandı, Hesabım > Gizlilik;
+  - yeniden onay bandı: kapatılamaz, metne bağlantı ve "Kabul ediyorum".
+- Yönetim paneli "Yasal metinler" (`ADMIN`): tür × dil tablosu; türün sayfasında güncel metinle dolu yeni sürüm formu (dil başına başlık, Markdown, değişiklik özeti; varsayılan dil zorunlu, diğer diller seçmeli), önizleme, sözleşmede yeniden onay kutusu, sürüm geçmişi.
+- API düzeltmesi: aynı milisaniyedeki rıza kayıtlarında son karar kimlik sırasıyla belirlenir (yeniden onay ve Gizlilik sayfası).
+- ESLint `no-literal-string` kuralı next-intl `t.rich` çağrılarını tanır.
+- E2E:
+  - `legal.spec`: alt bilgiden metne, dizin, dil yedeği, BG Bulgarca metin, bilinmeyen tür 404, kayıt formu ve çerez bandı bağlantıları;
+  - `legal-reconsent.spec`: yönetici güncel metni özetle ve yeniden onayla yayımlar; eski kullanıcı bandı görür, kabul edince kalkar. Yeniden onay o ana kadar kayıt olan herkesi beklettiği için ayrı Playwright projesinde, diğer tüm testlerden sonra koşar;
+  - `finance.spec`: inceleme kuyruğu sayfalı; önceki koşulardan kalan talepler varken talep sayfalar gezilerek bulunur.
+
+### 9a-2 — doğrulama (18.12.2026)
+
+- Birim: Markdown (ayrıştırma, HTML kaçırma, bağlantı güvenliği), site haritası `pages.xml`, `?version=` ve açıklama, panel yayım gövdesi ve alan eşlemesi, menü.
+- E2E: tüm paket 45/45 (yeniden onay en sonda).
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+
+### 9a-2 — teknik borç
+
+- Yeniden onay E2E'si her koşuda yeni bir sözleşme sürümü ekler (metin aynı); dev veritabanında sürüm geçmişi büyür.
+- Metin adres parçası dilden bağımsız (`/yasal/terms`); Türkçe/Bulgarca adres parçası istenirse `LEGAL_SLUGS` dile göre genişletilmeli.
 
 ### 9a-1 — yapılanlar (ADR-0066)
 
@@ -57,7 +85,6 @@ Proje sahibinin kararları (18.12.2026):
 
 ### 9a-1 — teknik borç
 
-- Web sayfaları, onay bandı ve panel ekranı 9a-2'de.
 - Siparişe özel doldurulmuş mesafeli satış sözleşmesi ve e-postayla gönderimi yok.
 - Şirket unvanı, adresi ve vergi numarası yer tutucu; tescille metinler yeniden yayımlanmalı.
 

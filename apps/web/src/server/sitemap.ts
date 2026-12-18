@@ -1,5 +1,5 @@
 import { getMarketConfig, LOCALIZED_PATHS, type MarketConfig } from '@argus/config';
-import type { Locale, Market } from '@argus/types';
+import type { LegalDocumentType, Locale, Market } from '@argus/types';
 import { serverEnv } from '../env';
 import { resolveRequestMarket } from '../lib/market';
 
@@ -46,6 +46,21 @@ export async function sitemapApi<T>(market: Market, path: string): Promise<T | n
       cache: 'no-store',
     });
     return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Yasal metin dizini (`GET /v1/legal`, oturumsuz). Hata null döner. */
+export async function legalIndex(
+  market: Market,
+): Promise<{ items: { type: LegalDocumentType; publishedAt: string }[] } | null> {
+  try {
+    const response = await fetch(`${serverEnv().apiUrl}/v1/legal`, {
+      headers: { 'X-Argus-Market': market },
+      cache: 'no-store',
+    });
+    return response.ok ? await response.json() : null;
   } catch {
     return null;
   }

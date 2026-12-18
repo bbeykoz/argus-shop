@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   categoryEntries,
   listingEntries,
+  pageEntries,
   parseSitemapFile,
   robotsTxt,
   sitemapFileName,
@@ -15,6 +16,8 @@ const ID = '0193a5b2-7c1e-7f00-8a00-000000000001';
 describe('sitemap dosya adları', () => {
   it('kategori ve gün/sayfa dosyaları; geçersiz ad null', () => {
     expect(parseSitemapFile('categories.xml')).toEqual({ kind: 'categories' });
+    expect(parseSitemapFile('pages.xml')).toEqual({ kind: 'pages' });
+    expect(sitemapFileName({ kind: 'pages' })).toBe('pages.xml');
     expect(parseSitemapFile('listings-2026-12-08-2.xml')).toEqual({
       kind: 'listings',
       day: '2026-12-08',
@@ -42,7 +45,8 @@ describe('sitemapIndexXml', () => {
     expect(xml).toContain(
       '<sitemap><loc>https://argus.bg/sitemaps/tr/listings-2026-12-08-2.xml</loc><lastmod>2026-12-08T10:00:00.000Z</lastmod></sitemap>',
     );
-    expect(xml.match(/<sitemap>/g)).toHaveLength(6);
+    expect(xml).toContain('<sitemap><loc>https://argus.bg/sitemaps/tr/pages.xml</loc></sitemap>');
+    expect(xml.match(/<sitemap>/g)).toHaveLength(8);
   });
 });
 
@@ -91,5 +95,27 @@ describe('robotsTxt', () => {
     expect(robotsTxt(BASE, ['/bg/vhod'])).toBe(
       'User-agent: *\nAllow: /\nDisallow: /bg/vhod\nSitemap: https://argus.bg/sitemap.xml\n',
     );
+  });
+});
+
+describe('pageEntries', () => {
+  it('güvenli alışveriş, yasal dizin ve metinler; dile göre yol, metnin yayım tarihi', () => {
+    const entries = pageEntries(
+      BASE,
+      ['bg', 'tr'],
+      [{ type: 'TERMS', publishedAt: '2026-12-18T10:00:00.000Z' }],
+    );
+    expect(entries).toHaveLength(3);
+    expect(entries[1]!.urls).toEqual({
+      bg: 'https://argus.bg/bg/pravna-informatsiya',
+      tr: 'https://argus.bg/tr/yasal',
+    });
+    expect(entries[2]).toEqual({
+      urls: {
+        bg: 'https://argus.bg/bg/pravna-informatsiya/terms',
+        tr: 'https://argus.bg/tr/yasal/terms',
+      },
+      lastModified: '2026-12-18T10:00:00.000Z',
+    });
   });
 });

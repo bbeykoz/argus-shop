@@ -127,6 +127,13 @@ export const LOCALIZED_PATHS = {
     bg: '/bezopasno-pazaruvane',
     en: '/safe-shopping',
   },
+  /** Yasal metinler (Faz 9a, ADR-0066); metin adres parçası dilden bağımsız (`terms`). */
+  legal: { tr: '/yasal', bg: '/pravna-informatsiya', en: '/legal' },
+  legalDocument: {
+    tr: '/yasal/[slug]',
+    bg: '/pravna-informatsiya/[slug]',
+    en: '/legal/[slug]',
+  },
 } as const satisfies Record<string, Record<Locale, `/${string}`>>;
 
 export type LocalizedPage = keyof typeof LOCALIZED_PATHS;

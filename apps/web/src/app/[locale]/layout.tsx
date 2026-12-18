@@ -10,6 +10,7 @@ import { ConsentBanner } from '../../components/ads/consent-banner';
 import { MarketSettings } from '../../components/market-settings';
 import { SiteFooter } from '../../components/site-footer';
 import { StandingBanner } from '../../components/standing';
+import { LegalConsentBanner } from '../../components/legal-consent';
 import { SiteHeader } from '../../components/site-header';
 import { ActingBanner } from '../../components/store/acting-banner';
 import { LiveChatEntry } from '../../components/support/live-chat-entry';
@@ -88,6 +89,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
           <SiteHeader theme={theme} />
           <ActingBanner />
           <StandingBanner />
+          <LegalConsentBanner />
           <main id="main" className="flex-1">
             {children}
           </main>
