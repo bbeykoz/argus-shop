@@ -1,0 +1,31 @@
+# Giriş ve çıkış: e-postası doğrulanmış bir kullanıcı gerekir.
+# maestro test -e EMAIL=... -e PASSWORD=... .maestro/login.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+- scrollUntilVisible:
+    element:
+      id: settings-logout
+- tapOn:
+    id: settings-logout
+- assertVisible:
+    id: account-login

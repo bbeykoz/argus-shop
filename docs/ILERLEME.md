@@ -25,7 +25,7 @@ Proje sahibinin kararları (18.12.2026):
 | Adım | Kapsam                                                                                                    | Durum    |
 | ---- | --------------------------------------------------------------------------------------------------------- | -------- |
 | 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Bekliyor |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
 | 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Bekliyor |
 | 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor |
 | 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor |
@@ -39,6 +39,49 @@ Proje sahibinin kararları (18.12.2026):
 | -------- | ----------------------------------------------------------------------------------- | ----- |
 | 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam |
 | 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam |
+
+### 9b — yapılanlar (ADR-0067)
+
+- Gezinme: expo-router, beş sekme (Keşfet, İlan ver, Mesajlar, Siparişler, Hesabım; ilk dördü 9c–9f için yer tutucu). Erişim kök düzende `Stack.Protected` ile: market seçilmeden karşılama ekranı, oturum kapalıyken kimlik ekranları, oturum açıkken telefon doğrulama.
+- API istemcisi: `X-Argus-Market`, `X-Argus-Locale`, `X-Argus-Device` başlıkları; tokenlar SecureStore'da (`WHEN_UNLOCKED_THIS_DEVICE_ONLY`); 401'de tek uçuşlu yenileme; geçersiz yenilemede oturum kapanır, API yoksa korunur. Adres `EXPO_PUBLIC_API_URL`.
+- Ekranlar:
+  - giriş;
+  - 2FA (TOTP veya yedek kod);
+  - kayıt: sözleşme, aydınlatma ve ticari ileti metinleri uygulama içi tarayıcıda;
+  - e-posta doğrulama bekleniyor (tekrar gönder);
+  - şifremi unuttum;
+  - telefon SMS OTP (gönder, doğrula, tekrar gönder);
+  - Hesabım: hesap özeti, yeniden onay kartı, ülke, dil, biyometrik kilit, yasal metinler, çıkış.
+- Market ve dil: ilk açılışta market seçici (cihaz bölgesine göre öneri). Oturumda market hesabınkidir. Dil değişikliği hesaba da yazılır. Ayarlar `@argus/config`'ten.
+- Biyometrik kilit: isteğe bağlı. Saklı oturumla açılışta ve arka plandan dönüşte Face ID veya parmak izi istenir; doğrulanamazsa şifreyle girişe dönülür.
+- Tema: web ile aynı renk belirteçleri (testle eşitlik), açık/koyu, 44 pt dokunma hedefi.
+- Metinler: yeni `mobile` ad alanı (tr/bg/en); Face ID izin metni üç dilde.
+- Test altyapısı:
+  - jest-expo ve Testing Library 14 (`pnpm test` içinde, `src/lib` %80 eşik);
+  - Maestro akışları (`.maestro/`: market ve dil, kayıt, giriş/çıkış);
+  - `apps/mobile/README.md` (çalıştırma, emülatör adresi, Maestro).
+
+### 9b — doğrulama (18.12.2026)
+
+- Mobil testler 73/73:
+  - API istemcisi (yenileme, eşzamanlılık, hata biçimleri);
+  - depolama, tercihler, oturum;
+  - ekranlar;
+  - `expo-router/testing-library` ile kök gezinme korumaları.
+- `src/lib` kapsamı: satır %98, dal %87.
+- Tasarım belirteçlerinin web CSS'iyle eşitliği test edildi.
+- Çalışan API'ye karşı elle doğrulandı. Kimlik akışı uç uca çalıştı: kayıt, doğrulanmamış girişte `403`, e-posta doğrulama, giriş, yenileme, `/v1/me`, telefon kodu, dil güncelleme, çıkış. Eski yenileme tokenının tekrarı reddedildi.
+- `pnpm lint typecheck test build i18n:check`: 39/39 yeşil. `expo export` Android paketi derlendi. `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı.
+- Maestro akışları koşturulmadı: bu makinede emülatör yok (proje sahibinin kararı).
+
+### 9b — teknik borç
+
+- Maestro akışları emülatör veya cihaz kurulunca koşturulmalı.
+- Mobil paket tüm çeviri ad alanlarını içeriyor (Android paketi 4,4 MB). Ad alanı bazlı paketleme 9g'de.
+- Uygulama değiştiricide ekran görüntüsü gizlenmiyor.
+- E-posta doğrulama ve şifre sıfırlama bağlantıları sitede açılıyor. Uygulamada açılması derin bağlantılarla (9e) gelecek.
+- 2FA kurulumu ve oturum listesi mobilde yok; web'deki güvenlik ayarlarından yapılıyor.
 
 ### 9a-2 — yapılanlar (ADR-0066)
 

@@ -1,0 +1,132 @@
+{
+  "nav": {
+    "back": "Back"
+  },
+  "tabs": {
+    "discover": "Discover",
+    "post": "Sell",
+    "messages": "Messages",
+    "orders": "Orders",
+    "account": "Account"
+  },
+  "placeholder": {
+    "body": "This section is coming to the app soon."
+  },
+  "welcome": {
+    "title": "Welcome to Argus",
+    "body": "Choose the country you shop in. Listings, prices and payment options are shown for that country.",
+    "suggested": "Suggested",
+    "continue": "Continue"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Log in",
+      "forgot": "Forgot password",
+      "register": "No account? Sign up"
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "body": "Enter the 6-digit code from your authenticator app or one of your backup codes.",
+      "code": "Verification code",
+      "submit": "Verify",
+      "cancel": "Cancel",
+      "expired": "Verification expired. Please log in again."
+    },
+    "register": {
+      "title": "Sign up",
+      "displayName": "Display name",
+      "displayNameHint": "Shown on your profile and listings.",
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least {min} characters.",
+      "acceptTerms": "I have read and accept the User Agreement and the privacy notice on the processing of personal data.",
+      "termsRequired": "You must accept the User Agreement to continue.",
+      "marketing": "I want to hear about campaigns and offers by email (optional).",
+      "read": "Read the {document}",
+      "submit": "Sign up",
+      "login": "Already a member? Log in"
+    },
+    "verifyEmail": {
+      "title": "Check your email",
+      "body": "We sent a verification link to {email}. You can log in after opening it.",
+      "resend": "Resend the link",
+      "resent": "The verification link was sent again.",
+      "login": "Log in"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "body": "Enter the email of your account and we will send you a reset link.",
+      "email": "Email",
+      "submit": "Send link",
+      "sent": "If an account exists for this address, a reset link has been sent."
+    }
+  },
+  "phone": {
+    "title": "Phone verification",
+    "body": "We will send a 6-digit code to your number by SMS.",
+    "number": "Mobile phone",
+    "send": "Send code",
+    "sent": "The code was sent to {phone}.",
+    "code": "SMS code",
+    "verify": "Verify",
+    "resend": "Resend code",
+    "change": "Change number",
+    "verified": "Your phone number is verified."
+  },
+  "account": {
+    "title": "Account",
+    "guest": "Log in to post listings, send messages and shop with Safe Pay.",
+    "login": "Log in",
+    "register": "Sign up",
+    "loadError": "Account details could not be loaded.",
+    "retry": "Try again",
+    "emailUnverified": "Your email address is not verified yet. Tap the link in your inbox.",
+    "phone": {
+      "label": "Phone",
+      "verified": "Verified",
+      "unverified": "Not verified",
+      "none": "Not added",
+      "verify": "Verify phone"
+    },
+    "twoFactor": {
+      "label": "Two-step verification",
+      "on": "On",
+      "off": "Off. You can turn it on in the security settings on the website."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "market": "Country",
+    "marketLocked": "The country is the one your account is registered in.",
+    "language": "Language",
+    "biometric": "Lock with Face ID or fingerprint",
+    "biometricUnavailable": "Biometric authentication is not set up on this device.",
+    "legal": "Legal",
+    "logout": "Log out"
+  },
+  "reconsent": {
+    "title": "The User Agreement was updated",
+    "body": "To post listings and order with Safe Pay, read and accept the current text.",
+    "read": "Read the text",
+    "accept": "I accept"
+  },
+  "lock": {
+    "title": "Argus is locked",
+    "body": "Verify your identity to continue.",
+    "unlock": "Unlock",
+    "prompt": "Unlock Argus",
+    "cancel": "Cancel",
+    "password": "Log in with password"
+  },
+  "validation": {
+    "too_small": "This field is too short.",
+    "too_big": "This field is too long.",
+    "invalid_format": "The format is invalid.",
+    "invalid_type": "This field is required.",
+    "invalid_value": "Invalid value.",
+    "default": "Check this field."
+  }
+}

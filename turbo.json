@@ -8,7 +8,7 @@
       "dependsOn": ["^build", "generate"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.spec.ts", "!**/*.test.ts", "!README.md"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["NEXT_PUBLIC_*", "SENTRY_*", "MARKET_HOSTS", "API_URL"]
+      "env": ["NEXT_PUBLIC_*", "EXPO_PUBLIC_*", "SENTRY_*", "MARKET_HOSTS", "API_URL"]
     },
     "typecheck": {
       "dependsOn": ["^build", "generate"]

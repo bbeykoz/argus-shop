@@ -1,0 +1,34 @@
+# Kayıt: API ve Mailpit çalışıyor olmalı. E-posta her koşuda benzersiz.
+appId: app.argus.mobile
+env:
+  PASSWORD: maestro-parola-123
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-register
+- tapOn:
+    id: register-name
+- inputText: Maestro
+- tapOn:
+    id: register-email
+- inputRandomEmail
+- tapOn:
+    id: register-password
+- inputText: ${PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: register-terms
+- scrollUntilVisible:
+    element:
+      id: register-submit
+- tapOn:
+    id: register-submit
+- assertVisible:
+    id: verify-email-screen
