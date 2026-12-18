@@ -97,6 +97,22 @@ const SPECS: Record<string, TableSpec> = {
     }),
   },
   analyticsActiveDay: { uniques: [['day']], touch: true, defaults: () => ({ updatedAt: now() }) },
+  legalDocument: {
+    uniques: [['id'], ['type', 'version', 'locale']],
+    defaults: () => ({
+      id: orderedId(),
+      title: null,
+      body: null,
+      changeSummary: null,
+      requiresReconsent: false,
+      publishedById: null,
+      publishedAt: now(),
+    }),
+  },
+  consent: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), ipHash: null, userAgent: null, createdAt: now() }),
+  },
   feeOverride: {
     uniques: [['id'], ['categoryKey', 'mediated']],
     touch: true,
@@ -1131,6 +1147,8 @@ export class MemoryDb {
   readonly review: Table;
   readonly reviewReport: Table;
   readonly analyticsActiveDay: Table;
+  readonly legalDocument: Table;
+  readonly consent: Table;
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
@@ -1207,7 +1225,11 @@ export class MemoryDb {
     this.review = table('review');
     this.reviewReport = table('reviewReport');
     this.analyticsActiveDay = table('analyticsActiveDay');
+    this.legalDocument = table('legalDocument');
+    this.consent = table('consent');
     this.tables = [
+      this.legalDocument,
+      this.consent,
       this.category,
       this.categorySlug,
       this.attributeDefinition,

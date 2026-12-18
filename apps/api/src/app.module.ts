@@ -23,6 +23,8 @@ import { ActivityInterceptor } from './analytics/activity.interceptor.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { MarketSettingsModule } from './settings/market-settings.module.js';
 import { TransparencyModule } from './transparency/transparency.module.js';
+import { LegalModule } from './legal/legal.module.js';
+import { CurrentTermsGuard } from './legal/current-terms.guard.js';
 import { StoreDelegationGuard } from './stores/store-delegation.js';
 import { StoresModule } from './stores/stores.module.js';
 import { AdsModule } from './ads/ads.module.js';
@@ -151,6 +153,7 @@ export class AppModule implements NestModule {
         AnalyticsModule,
         MarketSettingsModule,
         TransparencyModule,
+        LegalModule,
       ],
       controllers: [HelloController],
       providers: [
@@ -161,6 +164,7 @@ export class AppModule implements NestModule {
         { provide: APP_GUARD, useClass: StoreDelegationGuard },
         { provide: APP_GUARD, useExisting: AccountStandingGuard },
         { provide: APP_GUARD, useClass: RequireKycGuard },
+        { provide: APP_GUARD, useClass: CurrentTermsGuard },
         { provide: APP_GUARD, useClass: StaffGuard },
         { provide: APP_INTERCEPTOR, useClass: StoreActivityInterceptor },
         { provide: APP_INTERCEPTOR, useClass: ActivityInterceptor },

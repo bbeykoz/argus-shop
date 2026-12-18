@@ -210,18 +210,32 @@ enum LegalDocumentType {
   TERMS
   PRIVACY_NOTICE
   MARKETING_CONSENT
+  COOKIE_POLICY
+  DISTANCE_SALES
+  PROHIBITED_ITEMS
 }
 
-/// Yasal metin sürümleri. Metnin kendisi Faz 9'da; şimdilik sürüm kaydı ve rıza bağlantısı.
+/// Yasal metin sürümleri (Faz 9a, ADR-0066). Bir sürüm türün tüm dillerindeki satırlarıdır;
+/// yayımlanan satır değişmez, düzeltme yeni sürümdür. Metni olmayan eski satırlar yalnızca rıza
+/// kaydı içindir (Faz 1); tohum komutu bunlara metin ekler.
 model LegalDocument {
-  id          String            @id @default(uuid(7)) @db.Uuid
-  type        LegalDocumentType
-  version     String            @db.VarChar(20)
-  locale      Locale
-  publishedAt DateTime          @default(now())
-  consents    Consent[]
+  id                String            @id @default(uuid(7)) @db.Uuid
+  type              LegalDocumentType
+  version           String            @db.VarChar(20)
+  locale            Locale
+  title             String?           @db.VarChar(200)
+  /// Markdown (ham HTML yok)
+  body              String?
+  changeSummary     String?           @db.VarChar(500)
+  /// Kabul edilmesi gereken metinde (sözleşme) yeni sürüm kullanıcıdan yeniden onay ister.
+  requiresReconsent Boolean           @default(false)
+  /// Yayımlayan görevli; tohumdan gelende boş.
+  publishedById     String?           @db.Uuid
+  publishedAt       DateTime          @default(now())
+  consents          Consent[]
 
   @@unique([type, version, locale])
+  @@index([type, publishedAt])
 }
 
 /// Yalnızca ekleme yapılır: geri alma da yeni bir satırdır (granted = false). Zaman damgalı

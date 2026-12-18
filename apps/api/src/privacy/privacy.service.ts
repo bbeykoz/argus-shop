@@ -17,6 +17,7 @@ import { MailService } from '../mail/mail.service.js';
 import { renderEmail } from '../mail/templates.js';
 import { TotpService } from '../mfa/totp.service.js';
 import { recordConsents } from './consents.js';
+import { currentVersion } from '../legal/legal-documents.js';
 import { PrivacyJobs } from './privacy-jobs.service.js';
 import { PrivacyQueue } from './privacy.queue.js';
 
@@ -62,17 +63,21 @@ export class PrivacyService {
       include: { document: true },
       orderBy: { createdAt: 'desc' },
     });
-    const current = getMarketConfig(auth.market).legalDocuments;
-    return DOCUMENT_TYPES.map((type) => {
-      const latest = rows.find((row) => row.document.type === type);
-      return {
-        type,
-        granted: latest?.granted ?? false,
-        version: latest?.document.version ?? null,
-        currentVersion: current[type],
-        decidedAt: latest?.createdAt.toISOString() ?? null,
-      };
-    });
+    const db = this.databases.db(auth.market);
+    const seeded = getMarketConfig(auth.market).legalDocuments;
+    return Promise.all(
+      DOCUMENT_TYPES.map(async (type) => {
+        const latest = rows.find((row) => row.document.type === type);
+        const current = await currentVersion(db, type);
+        return {
+          type,
+          granted: latest?.granted ?? false,
+          version: latest?.document.version ?? null,
+          currentVersion: current?.version ?? seeded[type],
+          decidedAt: latest?.createdAt.toISOString() ?? null,
+        };
+      }),
+    );
   }
 
   /** Pazarlama izni verme / geri alma (her değişiklik yeni kayıt). */

@@ -2,6 +2,7 @@ import { getMarketConfig } from '@argus/config';
 import type { Locale, Market } from '@argus/types';
 import type { LegalDocumentType, Prisma } from '../generated/prisma/client.js';
 import type { Database } from '../infra/database-router.js';
+import { currentVersion, documentIn } from '../legal/legal-documents.js';
 
 type Tx = Prisma.TransactionClient | Database;
 
@@ -19,8 +20,9 @@ export interface ConsentContext {
 }
 
 /**
- * Marketin güncel yasal metin sürümünün kaydı. Metinler Faz 9'da yazılacak; şimdilik sürüm
- * yapılandırmadan (`legalDocuments`) gelir ve kayıt ilk kullanımda oluşturulur.
+ * Kullanıcının onayladığı yasal metin satırı (Faz 9a, ADR-0066): türün güncel sürümünün
+ * kullanıcının dilindeki metni, o dilde yoksa marketin varsayılan dilindeki metni. Henüz metin
+ * yayımlanmamışsa sürüm yapılandırmadan (`legalDocuments`) gelir ve kayıt ilk kullanımda oluşur.
  */
 export async function legalDocumentId(
   db: Tx,
@@ -28,6 +30,11 @@ export async function legalDocumentId(
   type: LegalDocumentType,
   locale: Locale,
 ): Promise<string> {
+  const current = await currentVersion(db, type);
+  if (current) {
+    const found = await documentIn(db, market, type, current.version, locale, { id: true });
+    if (found) return found.row.id;
+  }
   const version = getMarketConfig(market).legalDocuments[type];
   const document = await db.legalDocument.upsert({
     where: { type_version_locale: { type, version, locale } },

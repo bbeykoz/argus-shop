@@ -1,0 +1,22 @@
+# Çerez Politikası
+
+> Bu metin avukat onayı bekleyen bir şablondur. Yayına almadan önce hukuki inceleme yapılmalıdır.
+
+## Çerez nedir?
+
+Çerez, siteyi ziyaret ettiğinizde tarayıcınıza kaydedilen küçük bir metin dosyasıdır.
+
+## Kullandığımız çerezler
+
+- **Zorunlu çerezler:** oturum, güvenlik (CSRF), dil ve market tercihi, çerez tercihinin kendisi. Bunlar olmadan site çalışmaz ve izin gerektirmez.
+- **Reklam çerezleri:** reklam ağının ilgi alanına göre reklam göstermesi için. Varsayılan olarak kapalıdır. Yalnızca izin verirseniz çalışır.
+
+Ziyaret sayımı çerezsiz yapılır. Analitik için çerez kullanılmaz.
+
+## Tercihinizi değiştirme
+
+Sayfanın altındaki "Çerez tercihleri" bağlantısından tercihinizi istediğiniz zaman değiştirebilirsiniz. Tarayıcı ayarlarından da çerezleri silebilirsiniz.
+
+## İletişim
+
+Sorularınız için: {{email}}.

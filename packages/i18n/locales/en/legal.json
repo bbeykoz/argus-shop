@@ -1,4 +1,17 @@
 {
   "privacyNotice": "Privacy Notice",
-  "termsOfUse": "Terms of Use"
+  "termsOfUse": "Terms of Use",
+  "errors": {
+    "notFound": "Legal document not found.",
+    "reconsentRequired": "To continue, accept the updated Terms of Use.",
+    "defaultLocaleRequired": "The text in the market's default language ({locale}) is required."
+  },
+  "types": {
+    "TERMS": "Terms of Use",
+    "PRIVACY_NOTICE": "Privacy Notice",
+    "MARKETING_CONSENT": "Marketing Communications Consent",
+    "COOKIE_POLICY": "Cookie Policy",
+    "DISTANCE_SALES": "Distance Sales Agreement",
+    "PROHIBITED_ITEMS": "Prohibited Items List"
+  }
 }

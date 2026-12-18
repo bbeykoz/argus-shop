@@ -13,6 +13,54 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
 
+## Faz 9 — Mobil uygulama, performans ve yayına alma — devam ediyor
+
+Proje sahibinin kararları (18.12.2026):
+
+- Mağaza: `eas.json`, build profilleri ve üç dilde mağaza metinleri hazırlanır. Apple Developer, Google Play ve Expo hesapları şirket kurulunca açılır; yükleme proje sahibince yapılır. Kabul kriterinin "test kanalında" kısmı o zamana kadar açık kalır.
+- Mobil kapsam: çekirdek akışlar (giriş, keşif, hızlı ilan, mesaj, push, siparişler, uygulama içi tarayıcıda Güvenli Öde). Mağaza paneli, kapora ve DSA formu web'e yönlendirilir.
+- Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
+- Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
+
+| Adım | Kapsam                                                                                                    | Durum    |
+| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Sürüyor  |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Bekliyor |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Bekliyor |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
+
+| Alt adım | Kapsam                                                                              | Durum    |
+| -------- | ----------------------------------------------------------------------------------- | -------- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam    |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Bekliyor |
+
+### 9a-1 — yapılanlar (ADR-0066)
+
+- Veri: `LegalDocumentType` +3 tür (çerez politikası, mesafeli satış, yasaklı ürünler); `LegalDocument` başlık, Markdown metin, değişiklik özeti, yeniden onay ve yayımlayan alanlarını aldı. Tür listesi ve adres parçaları `@argus/types` (`LEGAL_DOCUMENT_TYPES`, `LEGAL_SLUGS`).
+- Taslak metinler: `apps/api/prisma/data/legal/{tr,bg}/` altında 30 Markdown dosyası (TR: tr+en, BG: bg+tr+en; 6 tür). Her birinde avukat onayı notu; şirket bilgisi yapılandırmadan. `seed-legal` komutu (`seed` içinde) yayımlanmış türe dokunmaz, rıza için açılmış eski satırları doldurur.
+- API: herkese açık dizin ve metin (dil yedeği, sürüm geçmişi, `?version=`); `ADMIN` yayımı (varsayılan dil zorunlu, günlük sürüm adı, denetim kaydı); rıza güncel metne bağlanır.
+- Yeniden onay: `/v1/me` `pendingConsents`; `POST /v1/me/legal/accept`; `@RequireCurrentTerms()` ilan yayını/yenileme/etkinleştirme ve sipariş oluşturmada `403`.
+
+### 9a-1 — doğrulama (18.12.2026)
+
+- Birim: yayım ve sürüm adları, dil yedeği, doğrulamalar, yönetim özeti, yeniden onay ve kabul, rıza satırı, guard, tohum (yer tutucu, eski satırı doldurma, ikinci koşu), paketle gelen 30 metnin bütünlüğü. API birim testleri 1228.
+- Entegrasyon `legal.int-spec`: tohum metinler ve dil yedeği, kayıt rızasının metne bağlanması, yönetimden yayım, yetki, yeniden onayla yayın engeli ve kabul.
+- Tüm entegrasyon testleri: 35 dosya, 177 test geçti.
+- `pnpm lint typecheck test build i18n:check`: 38/38 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build` sağlıklı; tohum TR'ye 12, BG'ye 18 metin yükledi, Faz 1'den kalan rıza satırları dolduruldu.
+
+### 9a-1 — teknik borç
+
+- Web sayfaları, onay bandı ve panel ekranı 9a-2'de.
+- Siparişe özel doldurulmuş mesafeli satış sözleşmesi ve e-postayla gönderimi yok.
+- Şirket unvanı, adresi ve vergi numarası yer tutucu; tescille metinler yeniden yayımlanmalı.
+
 ## Faz 8 — Yönetim paneli, gelir modelleri ve raporlama — tamamlandı (18.12.2026)
 
 Proje sahibinin kararları (11.12.2026):

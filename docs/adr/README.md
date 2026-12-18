@@ -72,3 +72,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0063](0063-analitik-panosu.md)                                      | Analitik panosu                                                         | Kabul edildi |
 | [0064](0064-panelden-market-ayarlari.md)                             | Panelden düzenlenen market ayarları                                     | Kabul edildi |
 | [0065](0065-dsa-seffaflik-raporu-ve-ceza-bagi.md)                    | DSA şeffaflık raporu, bildirim–yaptırım bağı ve yorum gizleme gerekçesi | Kabul edildi |
+| [0066](0066-yasal-metinler-ve-yeniden-onay.md)                       | Yasal metinler, sürüm yayımı ve yeniden onay                            | Kabul edildi |

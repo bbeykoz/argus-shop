@@ -30,6 +30,7 @@ import {
 } from './listings.schemas.js';
 import { ListingsService } from './listings.service.js';
 import { Restrictable } from '../penalties/account-standing.guard.js';
+import { RequireCurrentTerms } from '../legal/current-terms.guard.js';
 import { Delegable } from '../stores/store-delegation.js';
 
 const status = (value: unknown): ListingStatus | undefined =>
@@ -128,6 +129,7 @@ export class MyListingsController {
 
   @Delegable('listing.published')
   @Restrictable()
+  @RequireCurrentTerms()
   @Post(':id/publish')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)
@@ -137,6 +139,7 @@ export class MyListingsController {
 
   @Delegable('listing.renewed')
   @Restrictable()
+  @RequireCurrentTerms()
   @Post(':id/renew')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)
@@ -146,6 +149,7 @@ export class MyListingsController {
 
   @Delegable('listing.activated')
   @Restrictable()
+  @RequireCurrentTerms()
   @Post(':id/activate')
   @HttpCode(HttpStatus.OK)
   @RequireKycLevel(1)
