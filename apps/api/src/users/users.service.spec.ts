@@ -56,6 +56,8 @@ function setup(
       update: vi.fn(async () => ({})),
       findUnique: vi.fn(async () => (record as { profile?: unknown } | null)?.profile ?? null),
     },
+    // Yayımlanmış yasal metin yok: yeniden onay beklenmez.
+    legalDocument: { findFirst: vi.fn(async () => null) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
   const storage = {
@@ -112,6 +114,7 @@ describe('UsersService.me', () => {
       bio: null,
       avatarUrl: null,
       deletionScheduledFor: null,
+      pendingConsents: [],
       badges: ['phoneVerified'],
       staffRoles: [],
       staffMarkets: [],

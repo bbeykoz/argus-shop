@@ -1018,11 +1018,17 @@ export const marketConfigSchema = z
     businessIdTypes: z.array(z.enum(['VKN', 'TCKN', 'EIK'])).nonempty(),
     /** Kimlik doğrulama (satış, para çekme) için alt yaş sınırı. */
     minAge: z.number().int().min(16).max(21),
-    /** Kayıtta ve rıza ekranında kullanılan yasal metin sürümleri (metinler Faz 9'da). */
+    /**
+     * Yasal metinlerin tohum sürümleri (Faz 9a, ADR-0066). Güncel sürüm veritabanındaki son
+     * yayımdır; bu tarih yalnızca ilk metin yüklenirken ve metin yokken rıza kaydında kullanılır.
+     */
     legalDocuments: z.object({
       TERMS: legalVersion,
       PRIVACY_NOTICE: legalVersion,
       MARKETING_CONSENT: legalVersion,
+      COOKIE_POLICY: legalVersion,
+      DISTANCE_SALES: legalVersion,
+      PROHIBITED_ITEMS: legalVersion,
     }),
     /** Hesap silme talebinden sonra kişisel verilerin anonimleştirilmesine kadar geçen süre. */
     accountDeletionGraceDays: z.number().int().min(0).max(90),

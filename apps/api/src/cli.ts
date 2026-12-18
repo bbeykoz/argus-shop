@@ -12,6 +12,7 @@ import { PriceDropService } from './favorites/price-drops.service.js';
 import { PiiCrypto } from './crypto/pii-crypto.service.js';
 import { DatabaseRouter } from './infra/database-router.js';
 import { InfraModule } from './infra/infra.module.js';
+import { LegalSeeder } from './legal/legal-seed.js';
 import { ModerationRulesService } from './moderation/moderation-rules.service.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -25,10 +26,11 @@ import { STAFF_ROLES, type StaffRole } from './staff/staff.guard.js';
 
 /**
  * Yönetim komutları (HTTP yok). Örnekler:
- *   node dist/cli.js seed [--market TR]          (katalog + adres birimleri + moderasyon kuralları)
+ *   node dist/cli.js seed [--market TR]   (katalog, adres birimleri, moderasyon kuralları, yasal metinler)
  *   node dist/cli.js seed-catalog [--market TR]
  *   node dist/cli.js seed-moderation [--market TR]
  *   node dist/cli.js seed-places [--market BG]
+ *   node dist/cli.js seed-legal [--market BG]   (taslak yasal metinler; yayımlanmış türe dokunmaz)
  *   node dist/cli.js grant-role --email a@b.c --role CATALOG_ADMIN --markets TR,BG
  *   node dist/cli.js revoke-roles --email a@b.c
  *   node dist/cli.js price-drops [--market TR]     (fiyat düşüşü özetini hemen gönderir)
@@ -53,7 +55,7 @@ class CliModule {
         RealtimeModule,
         NotificationsModule,
       ],
-      providers: [PriceDropService, SavedSearchDigestService],
+      providers: [PriceDropService, SavedSearchDigestService, LegalSeeder],
     };
   }
 }
@@ -82,6 +84,7 @@ export interface CliDeps {
   readonly seeder: Pick<CatalogSeeder, 'seed'>;
   readonly places: Pick<PlacesService, 'import'>;
   readonly moderation: Pick<ModerationRulesService, 'seed'>;
+  readonly legal: Pick<LegalSeeder, 'seed'>;
   readonly priceDrops: Pick<PriceDropService, 'digest'>;
   readonly savedSearches: Pick<SavedSearchDigestService, 'digest'>;
   readonly search: Pick<SearchIndexer, 'reindex'>;
@@ -98,7 +101,7 @@ export async function runCommand(
   args: Record<string, string>,
   deps: CliDeps,
 ): Promise<void> {
-  const seeds = ['seed', 'seed-catalog', 'seed-places', 'seed-moderation'];
+  const seeds = ['seed', 'seed-catalog', 'seed-places', 'seed-moderation', 'seed-legal'];
   if (command !== undefined && seeds.includes(command)) {
     for (const market of markets(args.market)) {
       if (command === 'seed' || command === 'seed-catalog') {
@@ -114,6 +117,10 @@ export async function runCommand(
       if (command === 'seed' || command === 'seed-moderation') {
         const created = await deps.moderation.seed(market);
         deps.log(`${market}: +${created} moderasyon kuralı`);
+      }
+      if (command === 'seed' || command === 'seed-legal') {
+        const written = await deps.legal.seed(market);
+        deps.log(`${market}: +${written} yasal metin`);
       }
     }
     return;
@@ -188,6 +195,7 @@ async function main(): Promise<void> {
       seeder: app.get(CatalogSeeder),
       places: app.get(PlacesService),
       moderation: app.get(ModerationRulesService),
+      legal: app.get(LegalSeeder),
       priceDrops: app.get(PriceDropService),
       savedSearches: app.get(SavedSearchDigestService),
       search: app.get(SearchIndexer),

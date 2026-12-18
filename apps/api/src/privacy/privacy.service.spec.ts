@@ -61,7 +61,11 @@ function setup(
       ]),
       create: vi.fn(async () => ({})),
     },
-    legalDocument: { upsert: vi.fn(async () => ({ id: 'doc' })) },
+    legalDocument: {
+      upsert: vi.fn(async () => ({ id: 'doc' })),
+      findFirst: vi.fn(async () => null),
+      findMany: vi.fn(async () => []),
+    },
     dataRequest: {
       findFirst: vi.fn(async () => options.recent ?? null),
       findMany: vi.fn(async () => [

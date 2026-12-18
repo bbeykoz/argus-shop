@@ -13,6 +13,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { ReviewStatsService } from '../reviews/review-stats.service.js';
 import { StoreStatsService } from './store-stats.service.js';
 import { computeBadges, computeTrustScore, TRUST_SELECT, trustFacts } from './trust.js';
+import { pendingConsents } from '../legal/legal-documents.js';
 
 /** Profil fotoğrafı türleri → uzantı. Boyutlandırma ve WebP dönüşümü Faz 2'de (sharp). */
 export const AVATAR_TYPES = {
@@ -57,9 +58,10 @@ export class UsersService {
       include: { profile: true },
     });
     if (!user || user.status === 'DELETED') throw unauthorized();
-    const [facts, rating] = await Promise.all([
+    const [facts, rating, legalPending] = await Promise.all([
       this.facts(auth.market, user.id),
       this.reviews.forSeller(auth.market, user.id),
+      pendingConsents(this.databases.db(auth.market), user.id),
     ]);
     const config = getMarketConfig(auth.market);
     const now = new Date();
@@ -81,6 +83,8 @@ export class UsersService {
           ? (user.restrictedUntil?.toISOString() ?? null)
           : null,
       deletionScheduledFor: user.deletionScheduledFor?.toISOString() ?? null,
+      // Yeniden onay bekleyen yasal metinler (Faz 9a, ADR-0066): sitede kabul bandı.
+      pendingConsents: legalPending,
       displayName: user.profile?.displayName ?? null,
       bio: user.profile?.bio ?? null,
       avatarUrl: await this.avatarUrl(user.profile?.avatarKey),

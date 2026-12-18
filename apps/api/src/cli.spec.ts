@@ -11,6 +11,7 @@ function setup(user: Record<string, unknown> | null, market: 'TR' | 'BG' = 'BG')
     seeder: { seed: vi.fn(async () => ({ categories: 2, attributes: 3, options: 4 })) },
     places: { import: vi.fn(async () => ({ total: 10, created: 7 })) },
     moderation: { seed: vi.fn(async () => 5) },
+    legal: { seed: vi.fn(async () => 7) },
     priceDrops: { digest: vi.fn(async (m: string) => (m === 'TR' ? 2 : 0)) },
     savedSearches: { digest: vi.fn(async (m: string) => (m === 'TR' ? 3 : 1)) },
     search: { reindex: vi.fn(async (m: string) => (m === 'TR' ? 12 : null)) },
@@ -77,20 +78,24 @@ describe('runCommand', () => {
     );
   });
 
-  it('seed-places, seed-moderation ve seed (katalog + adres birimleri + kurallar)', async () => {
+  it('seed-places, seed-moderation, seed-legal ve seed (hepsi)', async () => {
     const { deps, log } = setup(null);
     await runCommand('seed-places', { market: 'TR' }, deps);
     await runCommand('seed-moderation', { market: 'TR' }, deps);
+    await runCommand('seed-legal', { market: 'TR' }, deps);
     await runCommand('seed', { market: 'BG' }, deps);
     expect(log).toEqual([
       'TR: +7 adres birimi (toplam 10)',
       'TR: +5 moderasyon kuralı',
+      'TR: +7 yasal metin',
       'BG: +2 kategori, +3 alan, +4 seçenek',
       'BG: +7 adres birimi (toplam 10)',
       'BG: +5 moderasyon kuralı',
+      'BG: +7 yasal metin',
     ]);
     expect(deps.seeder.seed).toHaveBeenCalledTimes(1);
     expect(deps.moderation.seed).toHaveBeenCalledTimes(2);
+    expect(deps.legal.seed).toHaveBeenCalledTimes(2);
   });
 
   it('grant-role: kullanıcının marketinde rol ve market ekler, 2FA kapalıysa uyarır', async () => {

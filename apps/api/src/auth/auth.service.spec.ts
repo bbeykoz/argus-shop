@@ -45,7 +45,11 @@ function fakeDb() {
       updateMany: vi.fn(async () => ({ count: 1 })),
     },
     auditLog: { create: vi.fn(async () => ({})) },
-    legalDocument: { upsert: vi.fn(async () => ({ id: 'doc' })) },
+    legalDocument: {
+      upsert: vi.fn(async () => ({ id: 'doc' })),
+      findFirst: vi.fn(async () => null),
+      findMany: vi.fn(async () => []),
+    },
     consent: { create: vi.fn(async () => ({})) },
     $transaction: vi.fn(async (arg: unknown): Promise<unknown> =>
       typeof arg === 'function'

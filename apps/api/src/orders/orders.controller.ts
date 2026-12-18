@@ -33,6 +33,7 @@ import {
 } from './orders.schemas.js';
 import { OrdersService } from './orders.service.js';
 import { AllowSuspended } from '../penalties/account-standing.guard.js';
+import { RequireCurrentTerms } from '../legal/current-terms.guard.js';
 
 /** Siparişler (Faz 5c, ADR-0032). Satın alma telefon doğrulaması (KYC 1) ister. */
 @AllowSuspended()
@@ -53,6 +54,7 @@ export class OrdersController {
   @AllowSuspended(false)
   @Post()
   @RequireKycLevel(1)
+  @RequireCurrentTerms()
   create(
     @CurrentUser() user: AuthUser,
     @Ctx() ctx: RequestContext,

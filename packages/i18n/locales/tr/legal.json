@@ -1,4 +1,17 @@
 {
   "privacyNotice": "KVKK Aydınlatma Metni",
-  "termsOfUse": "Kullanıcı Sözleşmesi"
+  "termsOfUse": "Kullanıcı Sözleşmesi",
+  "errors": {
+    "notFound": "Yasal metin bulunamadı.",
+    "reconsentRequired": "Devam etmek için güncellenen Kullanıcı Sözleşmesini kabul etmelisin.",
+    "defaultLocaleRequired": "Marketin varsayılan dilindeki ({locale}) metin zorunlu."
+  },
+  "types": {
+    "TERMS": "Kullanıcı Sözleşmesi",
+    "PRIVACY_NOTICE": "KVKK Aydınlatma Metni",
+    "MARKETING_CONSENT": "Ticari Elektronik İleti İzni",
+    "COOKIE_POLICY": "Çerez Politikası",
+    "DISTANCE_SALES": "Mesafeli Satış Sözleşmesi",
+    "PROHIBITED_ITEMS": "Yasaklı Ürünler Listesi"
+  }
 }

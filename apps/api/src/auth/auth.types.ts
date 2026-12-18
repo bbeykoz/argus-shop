@@ -152,6 +152,7 @@ export const AUDIT_ACTIONS = {
   marketSettingReset: 'settings.reset',
   marketSettingReverted: 'settings.reverted',
   transparencyExported: 'transparency.exported',
+  legalPublished: 'legal.published',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
