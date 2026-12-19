@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StandingBanner } from '../../components/standing-banner';
 import { Body, Button, Card, Heading, Notice, Screen, Title, Toggle } from '../../components/ui';
 import { authenticate, biometricAvailable } from '../../lib/biometric';
 import { openLegal } from '../../lib/legal';
@@ -69,6 +70,7 @@ function SignedIn() {
       : t('account.phone.unverified');
   return (
     <>
+      <StandingBanner />
       <Reconsent />
       <Card>
         <Title>{me.displayName ?? me.email}</Title>

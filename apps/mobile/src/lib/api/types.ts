@@ -56,6 +56,8 @@ export interface Me {
   readonly twoFactorEnabled: boolean;
   readonly kycLevel: number;
   readonly status: string;
+  /** Süreli yaptırımın bitişi (bant metni, ADR-0075). */
+  readonly statusUntil?: string | null;
   readonly pendingConsents?: readonly LegalDocumentType[];
   readonly displayName: string | null;
 }

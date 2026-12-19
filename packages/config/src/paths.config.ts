@@ -196,6 +196,7 @@ export const APP_LINK_PAGES = [
   'messages',
   'conversation',
   'notifications',
+  'order',
 ] as const satisfies readonly LocalizedPage[];
 
 export type AppLinkPage = (typeof APP_LINK_PAGES)[number];

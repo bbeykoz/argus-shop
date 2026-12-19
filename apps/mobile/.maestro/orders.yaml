@@ -1,0 +1,39 @@
+# Siparişler: liste (alış ve satış), ilk siparişin ayrıntısı. Güvenli Öde ile en az bir siparişi
+# olan, e-postası doğrulanmış bir kullanıcı gerekir.
+# maestro test -e EMAIL=... -e PASSWORD=... .maestro/orders.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+- tapOn:
+    id: tab-orders
+- tapOn:
+    id: orders-tab-seller
+- tapOn:
+    id: orders-tab-buyer
+- tapOn:
+    id: 'order-[a-z]{2}_.*'
+    index: 0
+- assertVisible:
+    id: order-status
+- assertVisible:
+    id: order-amounts
+- back

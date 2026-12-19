@@ -31,6 +31,8 @@ export function appRouteFor(target: NotificationTarget): string | null {
       return '/messages';
     case 'notifications':
       return '/notifications';
+    case 'order':
+      return params.id && /^[a-z]{2}_[0-9a-f-]{36}$/.test(params.id) ? `/order/${params.id}` : null;
     default:
       return null;
   }

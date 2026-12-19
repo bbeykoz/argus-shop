@@ -116,3 +116,27 @@ jest.mock('expo-notifications', () => ({
   useLastNotificationResponse: jest.fn(() => undefined),
   clearLastNotificationResponse: jest.fn(),
 }));
+
+// Kamera (QR okutma, ADR-0075): izin verilmiş; testler `onBarcodeScanned`'i doğrudan çağırır.
+jest.mock('expo-camera', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    CameraView: (props: Record<string, unknown>) =>
+      jest.requireActual('react').createElement(View, props),
+    useCameraPermissions: jest.fn(() => [
+      { granted: true, canAskAgain: true, status: 'granted' },
+      jest.fn(() => Promise.resolve({ granted: true })),
+    ]),
+  };
+});
+
+jest.mock('react-native-qrcode-svg', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: ({ value }: { value: string }) =>
+      jest
+        .requireActual('react')
+        .createElement(View, { testID: 'qr', accessibilityValue: { text: value } }),
+  };
+});
