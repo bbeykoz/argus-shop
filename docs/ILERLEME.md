@@ -22,32 +22,32 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum        |
-| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam        |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam        |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam        |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Devam ediyor |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor     |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor     |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
+| Adım | Kapsam                                                                                                    | Durum    |
+| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam    |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam    |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam    |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                                               | Durum    |
-| -------- | ---------------------------------------------------------------------------------------------------- | -------- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam    |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam    |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam    |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam    |
-| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam    |
-| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam    |
-| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam    |
-| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam    |
-| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam    |
-| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam    |
-| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Bekliyor |
+| Alt adım | Kapsam                                                                                               | Durum |
+| -------- | ---------------------------------------------------------------------------------------------------- | ----- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam |
+| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam |
+| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam |
+| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam |
+| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam |
+| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam |
 
 ### 9d — kararlar (19.12.2026)
 
@@ -60,6 +60,32 @@ Proje sahibinin kararları (18.12.2026):
 - Plan onaylandı: 9f-1 siparişler ve yaptırım bandı, 9f-2 uygulamada Güvenli Öde.
 - Güvenli Öde uygulamada: teslim şekli, adres ve ücret dökümü uygulamada; kart ve 3D Secure ödeme kuruluşunun sayfasında (uygulama içi tarayıcı).
 - Elden teslimde PIN + QR (satıcı gösterir, alıcı okutur veya yazar).
+
+### 9f-2 — yapılanlar (ADR-0076)
+
+- İlan ayrıntısında "Güvenli Öde ile satın al" (kapora kategorisinde "Kapora öde"). Web ile aynı kurallar: Güvenli Öde açık, ilan yayında, aynı market, kendi ilanı değil, teslim seçeneği var, hesap satın almaya kapalı değil. Oturum yoksa giriş istenir.
+- Sohbette kabul edilen teklifin "Güvenli Öde" düğmesi uygulamadaki ödeme ekranını teklifle açar.
+- Ödeme ekranı (`/checkout`):
+  - teslim şekli (kargo, elden, kapıda ödeme), her seçimde tutar yeniden alınır;
+  - adrese teslim (il/ilçe seçici) veya ofis/dolap (kapıda ödemede yalnızca kapıda ödeme firmaları);
+  - tutar dökümü ve notlar; satıcı hazır değil uyarısı; telefon doğrulaması eksikse doğrulama ekranı.
+- Sipariş tek `Idempotency-Key` ile açılır; kartla ödemede kuruluşun sayfası uygulama içi tarayıcıda, ardından sipariş ekranı. Kapıda ödemede doğrudan sipariş ekranı.
+- Dijital teslim ve kapora: ödeme ekranı sitenin satın alma sayfasını (teklifle) açar.
+- Metinler üç dilde (`mobile.orders.app`). Maestro: `.maestro/checkout.yaml`.
+
+### 9f-2 — doğrulama (20.12.2026)
+
+- Birim testleri: `canSafePay`, teslim seçenekleri (TR, BG kapıda ödeme, dijital, kapora), ofis firmaları, adres gövdesi, site adresi, ekran parametreleri.
+- Ekran testleri: ilan düğmesi (giriş, ödeme ekranı, kendi ilanı, askıdaki hesap, teslim yok, kapora), kargo (adres, alan hatası, aynı anahtarla tekrar, ödeme sayfası, sipariş ekranı), elden teslim ve teklif, BG kapıda ödeme ofise, telefon doğrulaması, satıcı hazır değil, dijital ilan sitede, kapalı ilan, geçersiz parametre.
+- Mobil: 230 test geçti; kapsam satır %95,1, dal %87,3.
+- `expo export` Android ve iOS başarılı.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+
+### 9f-2 — teknik borç
+
+- `canSafePay` ve teslim seçenekleri web ve mobilde iki kopya (sipariş kurallarıyla birlikte paylaşılan pakete).
+- Kayıtlı adres defteri yok; ofis/dolap kodu elle yazılıyor (harita seçici kargo sözleşmeleriyle).
+- Dijital teslim ve kapora sitede.
 
 ### 9f-1 — yapılanlar (ADR-0075)
 
@@ -146,7 +172,7 @@ Proje sahibinin kararları (18.12.2026):
 
 - Sohbet mantığı (birleştirme, son teklif, okundu) web'deki `lib/messaging.ts` ile yinelenmiş; paylaşılan pakete taşınmalı.
 - İletilerdeki bağlantılar tıklanamıyor; güvenli bağlantı önizlemesi yok.
-- Ödeme 9f'ye kadar sitede (uygulama içi tarayıcı).
+- Ödeme 9f'ye kadar sitede (uygulama içi tarayıcı); 9f-2'de uygulamaya taşındı.
 - İleti bazında şikâyet ve tam ekran görsel görüntüleyici yok.
 - Arka planda ileti yalnızca push ile ulaşır (9e-3).
 

@@ -814,7 +814,10 @@
       "scanTitle": "Scan the handover QR code",
       "signIn": "Sign in to see your orders.",
       "payHint": "Payment is made on the secure page of the licensed payment institution. When you finish, close the page; the order status will update.",
-      "penalties": "Reason and appeal"
+      "penalties": "Reason and appeal",
+      "place": "Region and city",
+      "offerNote": "You are buying at the accepted offer amount; it will not change.",
+      "checkoutOnSite": "This purchase (digital delivery or deposit) is completed on the website."
     }
   },
   "standing": {

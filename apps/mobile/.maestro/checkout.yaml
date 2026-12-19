@@ -1,0 +1,54 @@
+# Güvenli Öde: aramadan elden teslimli bir ilan, ödeme ekranı, elden teslim seçimi ve sipariş.
+# Telefonu doğrulanmış bir kullanıcı ve Güvenli Öde açık, elden teslimli bir ilan (başkasının)
+# gerekir. Geliştirme ödeme kuruluşunun sayfası uygulama içi tarayıcıda açılır; kapatınca
+# sipariş ekranı görünür.
+# maestro test -e EMAIL=... -e PASSWORD=... -e QUERY=... .maestro/checkout.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: discover-search
+- tapOn:
+    id: search-input
+- inputText: ${QUERY}
+- pressKey: Enter
+- tapOn:
+    id: listing-card-.*
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: listing-buy
+- tapOn:
+    id: listing-buy
+- assertVisible:
+    id: checkout-summary
+- tapOn:
+    id: fulfillment-PICKUP
+- assertVisible:
+    id: checkout-total
+- tapOn:
+    id: checkout-submit
+- back
+- assertVisible:
+    id: order-status
