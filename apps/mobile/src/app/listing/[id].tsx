@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FavoriteButton } from '../../components/favorite-button';
+import { canContact, ContactSeller } from '../../components/messaging/contact-seller';
 import { ListingCardView } from '../../components/listing-card';
 import { Body, Button, Card, Heading, Loading, Notice, Title } from '../../components/ui';
 import type { ListingCard, PhotoView, PublicListing } from '../../lib/api/listing-types';
@@ -87,6 +88,9 @@ function ListingDetail({
   const palette = usePalette();
   const { market, suggestedMarket, locale } = usePreferences();
   const favorites = useFavorites();
+  const { me, status } = useSession();
+  // Oturum yüklenirken ileti düğmesi gösterilmez (kendi ilanı mı, giriş gerekli mi bilinmiyor).
+  const contact = status !== 'loading' && canContact(listing, me?.id ?? null);
   const current = market ?? suggestedMarket;
   const price = priceText(listing.price, locale);
   const previous = droppedFrom(listing.price, listing.previousPrice);
@@ -180,6 +184,15 @@ function ListingDetail({
                 .join(' · ')}
             </Body>
           </Card>
+          {contact ? (
+            // İleti düğmesi alt çubukta; ilanın sitedeki sayfası (Güvenli Öde, kapora) buradan.
+            <Button
+              label={t('listing.openOnSite')}
+              variant="link"
+              onPress={() => void openBrowserAsync(url)}
+              testID="listing-open-site"
+            />
+          ) : null}
           {similar.length > 0 ? (
             <View style={styles.section}>
               <Heading>{t('listing.similar')}</Heading>
@@ -209,11 +222,15 @@ function ListingDetail({
           testID="listing-share"
         />
         <View style={styles.flex}>
-          <Button
-            label={t('listing.openOnSite')}
-            onPress={() => void openBrowserAsync(url)}
-            testID="listing-open-site"
-          />
+          {contact ? (
+            <ContactSeller listing={listing} />
+          ) : (
+            <Button
+              label={t('listing.openOnSite')}
+              onPress={() => void openBrowserAsync(url)}
+              testID="listing-open-site"
+            />
+          )}
         </View>
       </View>
     </SafeAreaView>

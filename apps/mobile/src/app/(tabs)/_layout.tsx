@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useRealtime } from '../../lib/realtime';
 import { usePalette } from '../../theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -17,6 +18,7 @@ const TABS: readonly { name: string; title: string; icon: IconName }[] = [
 export default function TabsLayout() {
   const { t } = useTranslation();
   const palette = usePalette();
+  const { unread } = useRealtime();
   return (
     <Tabs
       screenOptions={{
@@ -35,6 +37,8 @@ export default function TabsLayout() {
           options={{
             title: t(tab.title),
             tabBarButtonTestID: `tab-${tab.name}`,
+            // Okunmamış iletisi olan sohbet sayısı (ADR-0073).
+            tabBarBadge: tab.name === 'messages' && unread > 0 ? unread : undefined,
             tabBarIcon: ({ focused, size }) => (
               <Ionicons
                 name={tab.icon}

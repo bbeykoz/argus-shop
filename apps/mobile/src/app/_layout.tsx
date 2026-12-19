@@ -8,6 +8,7 @@ import { AppLock } from '../components/app-lock';
 import { Loading } from '../components/ui';
 import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesProvider, usePreferences } from '../lib/preferences';
+import { RealtimeProvider } from '../lib/realtime';
 import { SessionProvider, useSession } from '../lib/session';
 import { usePalette } from '../theme';
 
@@ -16,9 +17,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <PreferencesProvider>
         <SessionProvider>
-          <FavoritesProvider>
-            <RootStack />
-          </FavoritesProvider>
+          <RealtimeProvider>
+            <FavoritesProvider>
+              <RootStack />
+            </FavoritesProvider>
+          </RealtimeProvider>
         </SessionProvider>
       </PreferencesProvider>
     </SafeAreaProvider>
@@ -70,6 +73,7 @@ function RootStack() {
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
+            <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
             <Stack.Screen
               name="sell"
               options={{

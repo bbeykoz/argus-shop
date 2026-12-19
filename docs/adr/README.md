@@ -79,3 +79,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0070](0070-fotograftan-ilan-onerisi.md)                             | Fotoğraftan ilan önerisi                                                | Kabul edildi |
 | [0071](0071-mobil-hizli-ilan.md)                                     | Mobil hızlı ilan                                                        | Kabul edildi |
 | [0072](0072-expo-push-ve-uygulama-baglantilari.md)                   | Expo push ve uygulama bağlantıları                                      | Kabul edildi |
+| [0073](0073-mobil-mesajlasma-ve-gercek-zamanli-kanal.md)             | Mobil mesajlaşma ve gerçek zamanlı kanal                                | Kabul edildi |
