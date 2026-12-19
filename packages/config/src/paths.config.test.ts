@@ -1,6 +1,14 @@
 import { LOCALES } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { intlPathnames, LOCALIZED_PATHS, localizedUrl, reservedSegments } from './paths.config.js';
+import {
+  APP_LINK_PAGES,
+  appLinkPatterns,
+  intlPathnames,
+  LOCALIZED_PATHS,
+  localizedUrl,
+  matchLocalizedPath,
+  reservedSegments,
+} from './paths.config.js';
 
 describe('LOCALIZED_PATHS', () => {
   it('her sayfanın her dilde ASCII, küçük harfli ve benzersiz yolu var', () => {
@@ -50,5 +58,56 @@ describe('reservedSegments', () => {
     );
     expect(reservedSegments('bg')).toContain('tarsene');
     expect(new Set(reservedSegments('en')).size).toBe(reservedSegments('en').length);
+  });
+});
+
+describe('matchLocalizedPath', () => {
+  it('localizedUrl ile üretilen her yolu geri çözer', () => {
+    for (const locale of LOCALES) {
+      for (const [page, paths] of Object.entries(LOCALIZED_PATHS)) {
+        const keys = [...paths[locale].matchAll(/\[(\w+)\]/g)].map((m) => m[1]!);
+        const params = Object.fromEntries(keys.map((k) => [k, `değer ${k}`]));
+        const url = new URL(
+          localizedUrl(
+            'https://argus.bg',
+            locale,
+            page as keyof typeof LOCALIZED_PATHS,
+            undefined,
+            params,
+          ),
+        );
+        expect(matchLocalizedPath(url.pathname)).toEqual({ locale, page, params });
+      }
+    }
+  });
+
+  it('sabit parça önce; tablo dışı, dilsiz ve bozuk yol null', () => {
+    expect(matchLocalizedPath('/tr/hesabim/destek/yeni')?.page).toBe('accountSupportNew');
+    expect(matchLocalizedPath('/tr/mesajlar/')).toEqual({
+      locale: 'tr',
+      page: 'messages',
+      params: {},
+    });
+    expect(matchLocalizedPath('/tr/vasita/otomobil')).toBeNull();
+    expect(matchLocalizedPath('/mesajlar/abc')).toBeNull();
+    expect(matchLocalizedPath('/de/messages')).toBeNull();
+    expect(matchLocalizedPath('/en/messages/%E0%A4%A')).toBeNull();
+    expect(matchLocalizedPath('/')).toBeNull();
+  });
+});
+
+describe('appLinkPatterns', () => {
+  it('uygulama sayfalarının her dilde kalıbı', () => {
+    const patterns = appLinkPatterns();
+    expect(patterns).toHaveLength(APP_LINK_PAGES.length * LOCALES.length);
+    expect(patterns).toContain('/tr/ilan/*');
+    expect(patterns).toContain('/bg/saobshteniya/*');
+    expect(patterns).toContain('/en/notifications');
+    expect(appLinkPatterns(['bg'])).toEqual([
+      '/bg/obyava/*',
+      '/bg/saobshteniya',
+      '/bg/saobshteniya/*',
+      '/bg/izvestiya',
+    ]);
   });
 });

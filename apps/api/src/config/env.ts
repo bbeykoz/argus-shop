@@ -107,9 +107,12 @@ export const envSchema = z
     /** SMS sağlayıcısı. `dev`: SMS'i Mailpit'e e-posta olarak gönderir (gerçek SMS yok). */
     SMS_PROVIDER: z.enum(['dev']).default('dev'),
     /**
-     * Push sağlayıcısı (FCM/APNs, Faz 9 mobil uygulamayla). `dev`: push yalnızca loglanır.
+     * Push sağlayıcısı (ADR-0072). `expo`: Expo Push Service (FCM ve APNs). `dev`: push
+     * yalnızca loglanır.
      */
-    PUSH_PROVIDER: z.enum(['dev']).default('dev'),
+    PUSH_PROVIDER: z.enum(['dev', 'expo']).default('dev'),
+    /** Expo erişim tokenı: Expo'da gelişmiş push güvenliği açıksa zorunlu (gizli). */
+    EXPO_ACCESS_TOKEN: z.string().default(''),
     /**
      * IP itibarı (VPN, vekil, Tor; Faz 7d). `dev`: yalnızca belgeleme aralığı 203.0.113.0/24
      * anonim sayılır (testler için).

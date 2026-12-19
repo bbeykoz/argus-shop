@@ -35,20 +35,53 @@ Proje sahibinin kararları (18.12.2026):
 | 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
 | 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                                 | Durum |
-| -------- | -------------------------------------------------------------------------------------- | ----- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay    | Tamam |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                  | Tamam |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler         | Tamam |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                          | Tamam |
-| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır) | Tamam |
-| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın       | Tamam |
+| Alt adım | Kapsam                                                                                  | Durum    |
+| -------- | --------------------------------------------------------------------------------------- | -------- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay     | Tamam    |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                   | Tamam    |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler          | Tamam    |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                           | Tamam    |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)  | Tamam    |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın        | Tamam    |
+| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları | Tamam    |
+| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj  | Bekliyor |
+| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                     | Bekliyor |
 
 ### 9d — kararlar (19.12.2026)
 
 - Plan onaylandı: 9d-1 API önerisi, 9d-2 mobil akış.
 - Mobilde dijital ve iş dışındaki türler (ürün, araç, emlak, hizmet). Dijital ürün ve iş ilanında taslak açılır, "Sitede devam et".
 - Geliştirme stub'ı markette en çok ilanı olan kategorileri önerir, başlık önermez.
+
+### 9e — kararlar (19.12.2026)
+
+- Plan onaylandı: 9e-1 API ve web, 9e-2 mobil mesajlaşma, 9e-3 push, bildirim ve derin bağlantılar.
+- Push Expo Push Service ile (FCM ve APNs anahtarları Expo hesabında).
+- Mobil sohbet: metin, teklif (ver, kabul, ret, geri çek), fotoğraf, şikâyet ve engelleme.
+- Derin bağlantılar: alan adı bağlantıları ve `argus://`.
+
+### 9e-1 — yapılanlar (ADR-0072)
+
+- `ExpoPushProvider` (`PUSH_PROVIDER=expo`, `EXPO_ACCESS_TOKEN`):
+  - tek ileti, 10 sn zaman aşımı;
+  - `DeviceNotRegistered` ve Expo dışı token kaydı siler, web platformu gönderilmez;
+  - geçici ve bilinmeyen hatalar kuyrukta yeniden denenir.
+- Push iletisi uygulama içi hedefi taşır (`data: {url, page, params}`). Hiçbir cihaza gitmeyen push "atlandı".
+- `@argus/config`: `APP_LINK_PAGES`, `appLinkPatterns`, `matchLocalizedPath` (yol → dil, sayfa, parametre).
+- Web: `/.well-known/apple-app-site-association` ve `/.well-known/assetlinks.json` (`MOBILE_APP_ID`, `APPLE_TEAM_ID`, `ANDROID_CERT_FINGERPRINTS`; boşsa 404). `.env.example` ve `compose.yaml` güncel.
+
+### 9e-1 — doğrulama (19.12.2026)
+
+- Birim testler: Expo sağlayıcısı (gövde, yetki başlığı, kayıtsız cihaz, web, hız sınırı, bilinmeyen hata), teslim (hedef, desteklenmeyen platform), ortam kuralı, yol eşleştirici (bütün sayfalar üç dilde gidiş-dönüş), uygulama bağlantısı dosyaları.
+- Compose üzerinde canlı: ayarsız iki dosya 404; `APPLE_TEAM_ID` ve parmak iziyle 200 JSON, `Cache-Control: public, max-age=3600`.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+- `docker compose up --build`: 8 servis sağlıklı.
+
+### 9e-1 — teknik borç
+
+- Expo teslim makbuzları sorgulanmıyor; toplu gönderim yok.
+- Expo, FCM/APNs anahtarları, Apple ekip kimliği ve Android parmak izi mağaza hesaplarıyla (9j).
+- Aydınlatma metnine push altyapısı (Expo, Apple, Google) eklenmeli; yurt dışı aktarım hukukçuyla.
 
 ### 9d-2 — yapılanlar (ADR-0071)
 

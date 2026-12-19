@@ -46,6 +46,25 @@ const serverEnvSchema = z.object({
   ADSENSE_UNITS: z.string().default(''),
   /** Panelden değişen market ayarlarının API'den yeniden okunma aralığı (saniye, ADR-0064). */
   MARKET_SETTINGS_REFRESH_SECONDS: z.coerce.number().int().min(5).max(600).default(60),
+  /**
+   * Mobil uygulama bağlantıları (ADR-0072): paket ve bundle kimliği, Apple ekip kimliği ve
+   * Android imza sertifikası SHA-256 parmak izleri (virgülle). Boşsa `.well-known` dosyaları 404.
+   */
+  MOBILE_APP_ID: z
+    .string()
+    .regex(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/)
+    .default('app.argus.mobile'),
+  APPLE_TEAM_ID: z.union([z.string().regex(/^[A-Z0-9]{10}$/), z.literal('')]).default(''),
+  ANDROID_CERT_FINGERPRINTS: z
+    .string()
+    .default('')
+    .transform((value) =>
+      value
+        .split(',')
+        .map((item) => item.trim().toUpperCase())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().regex(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/))),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -61,6 +80,13 @@ export interface ServerEnv {
   readonly siteUrls: Readonly<Record<Market, string>>;
   readonly adNetwork: AdNetwork;
   readonly settingsRefreshMs: number;
+  readonly appLinks: AppLinkConfig;
+}
+
+export interface AppLinkConfig {
+  readonly appId: string;
+  readonly appleTeamId: string | null;
+  readonly androidFingerprints: readonly string[];
 }
 
 function adNetwork(parsed: z.output<typeof serverEnvSchema>): AdNetwork {
@@ -94,6 +120,11 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
     },
     adNetwork: adNetwork(parsed),
     settingsRefreshMs: parsed.MARKET_SETTINGS_REFRESH_SECONDS * 1_000,
+    appLinks: {
+      appId: parsed.MOBILE_APP_ID,
+      appleTeamId: parsed.APPLE_TEAM_ID || null,
+      androidFingerprints: parsed.ANDROID_CERT_FINGERPRINTS,
+    },
   };
   if (source === process.env) cached = env;
   return env;

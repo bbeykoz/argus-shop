@@ -78,3 +78,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0069](0069-mobil-suzgec-ve-konum.md)                                | Mobil özellik süzgeçleri ve yakındakiler                                | Kabul edildi |
 | [0070](0070-fotograftan-ilan-onerisi.md)                             | Fotoğraftan ilan önerisi                                                | Kabul edildi |
 | [0071](0071-mobil-hizli-ilan.md)                                     | Mobil hızlı ilan                                                        | Kabul edildi |
+| [0072](0072-expo-push-ve-uygulama-baglantilari.md)                   | Expo push ve uygulama bağlantıları                                      | Kabul edildi |

@@ -1,4 +1,4 @@
-import type { Locale } from '@argus/types';
+import { LOCALES, type Locale } from '@argus/types';
 
 /**
  * Dile göre çevrilmiş sayfa yolları (Faz 1 kararı). Web yönlendirmesi (next-intl `pathnames`) ve
@@ -185,4 +185,67 @@ export function localizedUrl(
   const url = new URL(`/${locale}${path}`, baseUrl);
   if (fragment) url.hash = new URLSearchParams(fragment).toString();
   return url.href;
+}
+
+/**
+ * Mobil uygulamanın kendisi açtığı sayfalar (ADR-0072). Bunların web adresleri uygulama
+ * bağlantısıdır (iOS universal link, Android App Link); gerisi uygulama içi tarayıcıda açılır.
+ */
+export const APP_LINK_PAGES = [
+  'listing',
+  'messages',
+  'conversation',
+  'notifications',
+] as const satisfies readonly LocalizedPage[];
+
+export type AppLinkPage = (typeof APP_LINK_PAGES)[number];
+
+/** Uygulama bağlantısı yol kalıpları (`/tr/ilan/*`): parametre parçası `*` olur. */
+export function appLinkPatterns(locales: readonly Locale[] = LOCALES): string[] {
+  return locales.flatMap((locale) =>
+    APP_LINK_PAGES.map(
+      (page) => `/${locale}${LOCALIZED_PATHS[page][locale].replace(/\[\w+\]/g, '*')}`,
+    ),
+  );
+}
+
+export interface LocalizedMatch {
+  readonly locale: Locale;
+  readonly page: LocalizedPage;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+/**
+ * `localizedUrl`'in tersi: yol (`/bg/saobshteniya/abc`) → dil, sayfa ve parametreler. Kategori
+ * gibi tabloda olmayan yollar null; birden çok eşleşmede en az parametrelisi. Derin bağlantı ve push hedefi için (ADR-0072).
+ */
+export function matchLocalizedPath(pathname: string): LocalizedMatch | null {
+  const [, prefix, ...rest] = pathname.replace(/\/+$/, '').split('/');
+  const locale = LOCALES.find((l) => l === prefix);
+  if (!locale) return null;
+  const parts = rest.filter((part) => part !== '');
+  let best: LocalizedMatch | null = null;
+  for (const [page, paths] of Object.entries(LOCALIZED_PATHS) as [
+    LocalizedPage,
+    Record<Locale, string>,
+  ][]) {
+    const pattern = paths[locale].split('/').slice(1);
+    if (pattern.length !== parts.length) continue;
+    const params: Record<string, string> = {};
+    const matched = pattern.every((segment, i) => {
+      const key = /^\[(\w+)\]$/.exec(segment)?.[1];
+      if (!key) return segment === parts[i];
+      try {
+        params[key] = decodeURIComponent(parts[i]!);
+        return params[key] !== '';
+      } catch {
+        return false;
+      }
+    });
+    // Sabit parça parametreden önceliklidir (`/destek/yeni` ile `/destek/[id]`).
+    if (matched && (!best || Object.keys(params).length < Object.keys(best.params).length)) {
+      best = { locale, page, params };
+    }
+  }
+  return best;
 }
