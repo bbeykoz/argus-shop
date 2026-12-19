@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLock } from '../components/app-lock';
+import { NotificationTaps } from '../components/notification-taps';
 import { Loading } from '../components/ui';
 import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesProvider, usePreferences } from '../lib/preferences';
+import { PushProvider } from '../lib/push';
 import { RealtimeProvider } from '../lib/realtime';
 import { SessionProvider, useSession } from '../lib/session';
 import { usePalette } from '../theme';
@@ -18,9 +20,11 @@ export default function RootLayout() {
       <PreferencesProvider>
         <SessionProvider>
           <RealtimeProvider>
-            <FavoritesProvider>
-              <RootStack />
-            </FavoritesProvider>
+            <PushProvider>
+              <FavoritesProvider>
+                <RootStack />
+              </FavoritesProvider>
+            </PushProvider>
           </RealtimeProvider>
         </SessionProvider>
       </PreferencesProvider>
@@ -47,6 +51,7 @@ function RootStack() {
   return (
     <AppLock>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {hasMarket ? <NotificationTaps /> : null}
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: palette.card },
@@ -74,6 +79,11 @@ function RootStack() {
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
             <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
+            <Stack.Screen name="notifications" options={{ title: t('notifications:page.title') }} />
+            <Stack.Screen
+              name="notification-settings"
+              options={{ title: t('notifications:settings.title') }}
+            />
             <Stack.Screen
               name="sell"
               options={{

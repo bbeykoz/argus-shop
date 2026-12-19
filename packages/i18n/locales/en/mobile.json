@@ -459,5 +459,18 @@
     "contactPhone": "Verify your phone before sending messages.",
     "contactVerify": "Verify phone",
     "contactLogin": "Sign in to send a message"
+  },
+  "push": {
+    "channel": "Notifications",
+    "promptTitle": "Turn on notifications?",
+    "promptBody": "Hear about new messages, offers and order updates right away. Choose which notifications you get in settings and turn them off at any time.",
+    "promptAllow": "Turn on notifications",
+    "promptLater": "Not now",
+    "enable": "Turn on push notifications on this device",
+    "on": "Push notifications are on for this device.",
+    "denied": "Notification permission is off on this device. You can turn it on in your phone settings.",
+    "openSettings": "Open phone settings",
+    "unavailable": "Push notifications are not available on this device. You will still get notifications in the app and by email.",
+    "emptyHint": "Notifications about messages, offers and orders appear here."
   }
 }

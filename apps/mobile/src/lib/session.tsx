@@ -52,6 +52,8 @@ export interface Session {
   cancelMfa(): void;
   register(input: RegisterInput): Promise<ApiError | null>;
   logout(): Promise<void>;
+  /** Çıkıştan önce (oturum hâlâ açıkken) çalışır; ör. push cihaz kaydını silmek. */
+  onLogout(handler: () => Promise<void>): () => void;
   reloadMe(): Promise<void>;
   /** Dili değiştirir; oturum açıksa hesaptaki dil tercihi de güncellenir (e-posta, bildirim). */
   changeLocale(locale: Locale): Promise<void>;
@@ -201,7 +203,18 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
     [api],
   );
 
+  const logoutHandlers = useRef(new Set<() => Promise<void>>());
+  const onLogout = useCallback((handler: () => Promise<void>) => {
+    logoutHandlers.current.add(handler);
+    return () => {
+      logoutHandlers.current.delete(handler);
+    };
+  }, []);
+
   const logout = useCallback(async () => {
+    await Promise.all(
+      [...logoutHandlers.current].map((handler) => handler().catch(() => undefined)),
+    );
     // API'ye ulaşılamasa da cihazdaki oturum silinir; sunucu oturumu süresiyle düşer.
     await api.request<null>('/v1/auth/logout', { method: 'POST' }).catch(() => undefined);
     await api.signOut();
@@ -232,6 +245,7 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
       cancelMfa,
       register,
       logout,
+      onLogout,
       reloadMe,
       changeLocale,
     }),
@@ -246,6 +260,7 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
       cancelMfa,
       register,
       logout,
+      onLogout,
       reloadMe,
       changeLocale,
     ],

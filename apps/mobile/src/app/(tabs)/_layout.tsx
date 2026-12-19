@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NotificationBell } from '../../components/notification-bell';
 import { useRealtime } from '../../lib/realtime';
 import { usePalette } from '../../theme';
 
@@ -39,6 +40,8 @@ export default function TabsLayout() {
             tabBarButtonTestID: `tab-${tab.name}`,
             // Okunmamış iletisi olan sohbet sayısı (ADR-0073).
             tabBarBadge: tab.name === 'messages' && unread > 0 ? unread : undefined,
+            // Ana sayfada bildirim zili (ADR-0074).
+            ...(tab.name === 'index' ? { headerRight: () => <NotificationBell /> } : {}),
             tabBarIcon: ({ focused, size }) => (
               <Ionicons
                 name={tab.icon}

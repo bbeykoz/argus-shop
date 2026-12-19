@@ -22,30 +22,30 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum        |
-| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam        |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam        |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Devam ediyor |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor     |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor     |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor     |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
+| Adım | Kapsam                                                                                                    | Durum    |
+| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam    |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam    |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                                  | Durum    |
-| -------- | --------------------------------------------------------------------------------------- | -------- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay     | Tamam    |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                   | Tamam    |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler          | Tamam    |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                           | Tamam    |
-| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)  | Tamam    |
-| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın        | Tamam    |
-| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları | Tamam    |
-| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj  | Tamam    |
-| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                     | Bekliyor |
+| Alt adım | Kapsam                                                                                  | Durum |
+| -------- | --------------------------------------------------------------------------------------- | ----- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay     | Tamam |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                   | Tamam |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler          | Tamam |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                           | Tamam |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)  | Tamam |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın        | Tamam |
+| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları | Tamam |
+| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj  | Tamam |
+| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                     | Tamam |
 
 ### 9d — kararlar (19.12.2026)
 
@@ -59,6 +59,37 @@ Proje sahibinin kararları (18.12.2026):
 - Push Expo Push Service ile (FCM ve APNs anahtarları Expo hesabında).
 - Mobil sohbet: metin, teklif (ver, kabul, ret, geri çek), fotoğraf, şikâyet ve engelleme.
 - Derin bağlantılar: alan adı bağlantıları ve `argus://`.
+- Push izni anlamlı anda (ilk ileti, ilk ilan, ayarlar), önce kısa açıklama; bildirimlere ana sayfa zili ve Hesap sekmesinden girilir.
+
+### 9e-3 — yapılanlar (ADR-0074)
+
+- `PushProvider`:
+  - izin durumu (`granted`, `undetermined`, `denied`, `unavailable`);
+  - oturum açılınca Expo tokenı ile `POST /v1/devices`; çıkışta cihaz kaydı silinir (`Session.onLogout`);
+  - Android bildirim kanalı, uygulama simgesinde okunmamış bildirim sayısı;
+  - açık sohbetin push'u önplanda gösterilmez.
+- İzin önerisi: ilk iletiden, ilandan ilk mesajdan ve ilk ilan yayınından sonra açıklama kartı (cihazda bir kez); "Şimdi değil" sistem penceresini açmaz.
+- Push'a dokunma: `data.page` ve `params` uygulama ekranına (ilan, sohbet, mesajlar, bildirimler); diğer sayfalar sitede. Kapalı uygulamadan açılış da karşılanır.
+- Bildirimler ekranı: sayfalı liste, dokununca okundu + hedef, tümünü okundu yap, canlı yeni bildirim. Ana sayfada rozetli zil; Hesap'ta "Bildirimler" ve "Bildirim ayarları".
+- Bildirim ayarları: push kartı (aç, telefon ayarları, kullanılamıyor notu) ve kategori × kanal anahtarları (kilitli ve doğrulanmamış kanal kapalı; hata olursa geri alınır).
+- Derin bağlantı: `app.config.ts` (https site adreslerinden `associatedDomains` ve `intentFilters`, `EAS_PROJECT_ID`, `expo-notifications` eklentisi); `+native-intent` site yolunu ekrana çevirir.
+- Metinler üç dilde (`mobile.push`; bildirim metinleri web ile ortak `notifications` ad alanından). Maestro: `.maestro/notifications.yaml`.
+
+### 9e-3 — doğrulama (20.12.2026)
+
+- Birim ve ekran testleri: hedef eşleme (üç dilde yol, push verisi, alan adı süzgeci), izin durumları, kayıt ve çıkışta silme, öneri bir kez, ret sonrası ayarlar, önplan süzgeci, bildirim listesi (metin ve tutar, okundu, site hedefi, sayfalama, tümünü okundu, canlı olay ve zil rozeti), ayarlar (kayıt, geri alma, kilit), dokunma (bir kez).
+- Mobil: 195 test geçti; kapsam satır %94,5, dal %86,7.
+- `npx expo config`: https adreslerle 2 alan adı, 24 yol kalıbı; yerel http adreslerle bağlantı ayarı yok.
+- `expo export` Android ve iOS başarılı.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+
+### 9e-3 — teknik borç
+
+- Gerçek push için EAS projesi, FCM ve APNs anahtarları (9j). O zamana kadar ayarlarda "kullanılamıyor" notu.
+- Diğer marketin alan adından gelen ilan bağlantısı seçili markette aranıyor ("bulunamadı"); bağlantıdan market seçimi yok.
+- Sipariş ve destek bildirimleri sitede açılıyor (sipariş ekranları 9f).
+- Maestro akışları cihazda elle çalıştırılmalı (CI'da emülatör yok).
+- Aydınlatma metnine Expo, Apple ve Google push altyapısı eklenmeli.
 
 ### 9e-2 — yapılanlar (ADR-0073)
 

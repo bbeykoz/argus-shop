@@ -72,7 +72,7 @@ describe('Keşfet', () => {
     expect(await screen.findByText('İlan 1')).toBeOnTheScreen();
     expect(query(calls.find((c) => c.url.startsWith('/v1/search?'))!.url).sort).toBe('newest');
 
-    fireEvent(screen.getByTestId('tab-screen-discover'), 'onEndReached');
+    await fireEvent(screen.getByTestId('tab-screen-discover'), 'onEndReached');
     expect(await screen.findByText('İlan 3')).toBeOnTheScreen();
 
     const user = userEvent.setup();
@@ -166,7 +166,7 @@ describe('Arama', () => {
     await user.press(within(sheet).getByTestId(`filter-sub-${sub.id}`));
     await user.type(within(sheet).getByLabelText('En az'), '1.000');
     await user.type(within(sheet).getByLabelText('En çok'), '2.500,50');
-    fireEvent(within(sheet).getByTestId('filter-safe-pay'), 'valueChange', true);
+    await fireEvent(within(sheet).getByTestId('filter-safe-pay'), 'valueChange', true);
     await user.press(within(sheet).getByTestId('filter-apply'));
 
     await waitFor(() =>

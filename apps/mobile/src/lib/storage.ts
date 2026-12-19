@@ -13,6 +13,8 @@ const KEYS = {
   market: 'argus.market',
   locale: 'argus.locale',
   biometric: 'argus.biometric',
+  pushDevice: 'argus.pushDevice',
+  pushAsked: 'argus.pushAsked',
 } as const;
 
 const SECRET: SecureStore.SecureStoreOptions = {
@@ -93,4 +95,19 @@ export const savePreference = {
     on
       ? SecureStore.setItemAsync(KEYS.biometric, 'on')
       : SecureStore.deleteItemAsync(KEYS.biometric),
+};
+
+/**
+ * Push kaydı (ADR-0074): API'nin verdiği cihaz kimliği (çıkışta silmek için) ve izin açıklamasının
+ * bir kez gösterildiği bilgisi.
+ */
+export const pushStore = {
+  deviceId: async () => {
+    const value = await SecureStore.getItemAsync(KEYS.pushDevice);
+    return value && /^[A-Za-z0-9_-]{1,128}$/.test(value) ? value : null;
+  },
+  saveDeviceId: (id: string) => SecureStore.setItemAsync(KEYS.pushDevice, id),
+  clearDeviceId: () => SecureStore.deleteItemAsync(KEYS.pushDevice),
+  asked: async () => (await SecureStore.getItemAsync(KEYS.pushAsked)) === 'yes',
+  markAsked: () => SecureStore.setItemAsync(KEYS.pushAsked, 'yes'),
 };
