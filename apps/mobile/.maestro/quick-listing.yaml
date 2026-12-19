@@ -1,0 +1,97 @@
+# Hızlı ilan: telefonu doğrulanmış (KYC 1) kullanıcı ve galeride en az bir fotoğraf gerekir.
+# Kategori aramayla seçilir ("ayakkabı" araması bir yaprak kategori döndürmeli).
+# maestro test -e EMAIL=... -e PASSWORD=... .maestro/quick-listing.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      photos: allow
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+- tapOn:
+    id: tab-post
+- tapOn:
+    id: post-library
+# Galeride ilk fotoğraf seçilir (sistem seçicisi; cihaza göre metin değişebilir).
+- tapOn:
+    point: 20%,25%
+- tapOn:
+    text: 'Add|Ekle|Done|Bitti'
+    optional: true
+- assertVisible:
+    id: sell-photo-0
+- tapOn:
+    id: sell-next
+- assertVisible:
+    id: sell-step-details
+- tapOn:
+    id: sell-title
+- eraseText
+- inputText: 'Maestro deneme ilanı'
+- extendedWaitUntil:
+    visible:
+      id: sell-suggested
+    timeout: 10000
+- tapOn:
+    id: sell-choose-category
+- tapOn:
+    id: category-search
+- inputText: 'ayakkabı'
+- tapOn:
+    id: 'category-option-.*'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: sell-description
+- tapOn:
+    id: sell-description
+- inputText: 'Maestro ile oluşturulan deneme ilanı, yayından sonra kaldırın.'
+- hideKeyboard
+- tapOn:
+    id: sell-next
+- assertVisible:
+    id: sell-step-price
+- tapOn:
+    id: sell-price
+- inputText: '250'
+- hideKeyboard
+- tapOn:
+    id: sell-delivery-PICKUP
+- tapOn:
+    id: sell-next
+- assertVisible:
+    id: sell-step-location
+# İl, sonra ilçe (place-back ve place-all eşleşmesin diye yalnızca kodlar).
+- tapOn:
+    id: 'place-[0-9A-Z][0-9A-Z-]*'
+    index: 0
+- tapOn:
+    id: 'place-[0-9A-Z][0-9A-Z-]*'
+    index: 0
+- tapOn:
+    id: sell-next
+- assertVisible:
+    id: sell-preview-price
+- tapOn:
+    id: sell-publish
+- extendedWaitUntil:
+    visible:
+      id: sell-success
+    timeout: 120000

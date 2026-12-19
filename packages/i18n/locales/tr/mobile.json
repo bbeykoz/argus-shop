@@ -224,5 +224,146 @@
     "add": "Favorilere ekle",
     "remove": "Favorilerden çıkar",
     "empty": "Favori ilanın yok. Beğendiğin ilanlarda kalbe dokun."
+  },
+  "sell": {
+    "progress": "Adım {step}/{total}",
+    "next": "Devam",
+    "entry": {
+      "title": "İlan ver",
+      "body": "Fotoğrafını çek, kategorini önerelim; fiyatı yaz, yayınla.",
+      "signIn": "İlan vermek için giriş yap.",
+      "phone": "İlan vermek için telefon numaranı doğrulaman gerekiyor.",
+      "verifyPhone": "Telefonu doğrula",
+      "camera": "Fotoğraf çek",
+      "library": "Galeriden seç"
+    },
+    "close": {
+      "button": "Kapat",
+      "title": "İlan vermekten vazgeçiyor musun?",
+      "kept": "Taslağın kaydedildi; sitede İlanlarım sayfasından devam edebilirsin.",
+      "lost": "Seçtiğin fotoğraflar ve yazdıkların silinecek.",
+      "stay": "Devam et",
+      "leave": "Vazgeç"
+    },
+    "photos": {
+      "title": "Fotoğraflar",
+      "hint": "İlk fotoğraf kapak olur. En fazla {max} fotoğraf ekleyebilirsin.",
+      "cover": "Kapak",
+      "makeCover": "Kapak yap",
+      "remove": "Fotoğrafı kaldır",
+      "camera": "Fotoğraf çek",
+      "library": "Galeriden ekle",
+      "full": "En fazla {max} fotoğraf eklenebilir.",
+      "denied": "Kamera izni verilmedi. Galeriden ekleyebilirsin.",
+      "blocked": "Kamera izni kapalı. Ayarlardan açabilir ya da galeriden ekleyebilirsin.",
+      "failed": "Fotoğraf eklenemedi. Tekrar dene."
+    },
+    "details": {
+      "title": "Ayrıntılar",
+      "listingTitle": "İlan başlığı",
+      "category": "Kategori",
+      "suggesting": "Fotoğrafa göre kategori öneriliyor…",
+      "chooseCategory": "Kategori seç",
+      "changeCategory": "Kategoriyi değiştir",
+      "webOnly": "Bu kategorideki ilanlar sitede tamamlanır (kod stoku, anlık teslim veya iş ilanı ayrıntıları).",
+      "continueOnWeb": "Sitede devam et",
+      "description": "Açıklama",
+      "optional": "(isteğe bağlı)",
+      "range": "{min} – {max}",
+      "datePlaceholder": "YYYY-AA-GG",
+      "choose": "Seç",
+      "searchOption": "Ara"
+    },
+    "category": {
+      "title": "Kategori seç",
+      "search": "Kategori ara",
+      "web": "Sitede"
+    },
+    "price": {
+      "title": "Fiyat ve seçenekler",
+      "label": "Fiyat ({currency})",
+      "labelOptional": "Ücret ({currency}, isteğe bağlı)",
+      "negotiable": "Pazarlık payı var",
+      "swap": "Takas olur",
+      "delivery": "Teslimat",
+      "deliveryOption": {
+        "PICKUP": "Elden teslim",
+        "SHIPPING": "Kargo"
+      },
+      "parcel": "Paket boyutu",
+      "parcelSize": "{size} · {price}",
+      "parcelName": {
+        "S": "Küçük",
+        "M": "Orta",
+        "L": "Büyük"
+      },
+      "payer": "Kargo ücretini kim öder?",
+      "payerName": {
+        "BUYER": "Alıcı",
+        "SELLER": "Ben"
+      },
+      "safeTitle": "Güvenli Öde ile sat",
+      "safeBody": "Alıcı platformda öder; para, ürün teslim edilip onaylanınca sana aktarılır.",
+      "depositTitle": "Kapora ile Güvenli Öde",
+      "depositBody": "Alıcı kaporayı platformda öder (hizmet bedeli {fee}); {days} gün içinde görüşmede kalan tutarı size öder.",
+      "deposit": "Kapora tutarı",
+      "depositHint": "{min} – {max}",
+      "earnings": {
+        "price": "Satış fiyatı",
+        "commission": "Komisyon",
+        "shipping": "Kargo",
+        "net": "Eline geçecek"
+      }
+    },
+    "location": {
+      "title": "Konum",
+      "hint": "İlanın il ve ilçesi; tam adresin paylaşılmaz.",
+      "choose": "İl ve ilçe seç",
+      "change": "Konumu değiştir",
+      "neighborhood": "Mahalle (isteğe bağlı)"
+    },
+    "preview": {
+      "title": "Ön izleme",
+      "photos": "Fotoğraflar",
+      "photoCount": "{count, plural, one {# fotoğraf} other {# fotoğraf}}",
+      "safePay": "Güvenli Öde açık.",
+      "hint": "Bir satıra dokunarak düzeltebilirsin. Yayınlayınca ilan kurallara göre kontrol edilir.",
+      "publish": "Yayınla",
+      "publishing": "Fotoğraflar işleniyor ve ilan yayınlanıyor…"
+    },
+    "success": {
+      "live": "İlanın yayında",
+      "liveBody": "Alıcılar ilanını görebilir. Mesajları ve teklifleri bildirimle göstereceğiz.",
+      "review": "İlanın incelemede",
+      "reviewBody": "Kısa süre içinde kontrol edip yayınlayacağız.",
+      "view": "İlanı gör",
+      "another": "Yeni ilan ver",
+      "done": "Kapat"
+    },
+    "errors": {
+      "upload": "Fotoğraf yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+      "processing": "Bir fotoğraf işlenemedi. Onu kaldırıp başka bir fotoğraf ekle.",
+      "processingSlow": "Fotoğraflar hâlâ işleniyor. Biraz sonra tekrar dene.",
+      "photosMin": "En az bir fotoğraf ekle.",
+      "photosMax": "Fotoğraf sayısı sınırı aştı.",
+      "title": "Başlık {titleMin}–{titleMax} karakter olmalı.",
+      "category": "Bir kategori seç.",
+      "categoryWeb": "Bu kategoride ilan sitede tamamlanır.",
+      "description": "Açıklama {descriptionMin}–{descriptionMax} karakter olmalı.",
+      "priceInvalid": "Geçerli bir tutar yaz.",
+      "priceRequired": "Fiyat yaz.",
+      "delivery": "En az bir teslimat seçeneği seç.",
+      "depositPrice": "Bu fiyat için kapora alınamaz; fiyatı kontrol et.",
+      "depositRange": "Kapora izin verilen aralıkta olmalı.",
+      "place": "İl ve ilçe seç.",
+      "neighborhood": "Mahalle en fazla {neighborhoodMax} karakter olabilir.",
+      "attribute": {
+        "required": "Bu alan zorunlu.",
+        "number": "Geçerli bir sayı yaz.",
+        "range": "Değer izin verilen aralıkta olmalı.",
+        "date": "Tarihi YYYY-AA-GG biçiminde yaz.",
+        "length": "Bu alan çok uzun."
+      }
+    }
   }
 }

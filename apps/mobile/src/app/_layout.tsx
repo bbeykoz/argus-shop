@@ -70,6 +70,14 @@ function RootStack() {
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
+            <Stack.Screen
+              name="sell"
+              options={{
+                headerShown: false,
+                presentation: 'fullScreenModal',
+                gestureEnabled: false,
+              }}
+            />
           </Stack.Protected>
         </Stack.Protected>
       </Stack>

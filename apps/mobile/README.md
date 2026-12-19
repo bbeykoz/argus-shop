@@ -37,7 +37,8 @@ src/theme/          tasarım belirteçleri (web ile aynı renkler)
 | `pnpm --filter @argus/mobile test:e2e` | Maestro akışları (cihaz veya emülatör ister) |
 
 Maestro kurulumu: <https://docs.maestro.dev>. Akışlar `.maestro/` altında; çalışan bir
-uygulama derlemesi (`app.argus.mobile`) ve giriş akışı için doğrulanmış bir kullanıcı gerekir:
+uygulama derlemesi (`app.argus.mobile`) ve giriş akışı için doğrulanmış bir kullanıcı gerekir
+(hızlı ilan için telefonu da doğrulanmış olmalı, galeride en az bir fotoğraf bulunmalı):
 
 ```bash
 maestro test .maestro/market-and-language.yaml
@@ -45,6 +46,7 @@ maestro test .maestro/register.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/login.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola -e QUERY=bisiklet .maestro/discovery.yaml
 maestro test .maestro/nearby.yaml
+maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/quick-listing.yaml
 ```
 
 Maestro CI'da çalışmaz (emülatör yok); mağaza derlemeleri ve test kanalı 9j adımında.
