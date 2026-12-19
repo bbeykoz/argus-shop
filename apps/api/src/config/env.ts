@@ -199,6 +199,13 @@ export const envSchema = z
     /** Süresi dolan ilanları kapatan taramanın aralığı. */
     LISTING_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),
+    /**
+     * Fotoğraftan ilan önerisi (ADR-0070). `dev`: fotoğrafa bakmaz, markette en çok ilanı olan
+     * kategorileri önerir. Gerçek yapay zekâ sağlayıcısı şirket sözleşmesiyle eklenecek.
+     */
+    IMAGE_SUGGESTER: z.enum(['dev']).default('dev'),
+    /** Kullanıcı başına günlük öneri sınırı (sağlayıcı ücretli olacak). */
+    LISTING_SUGGESTIONS_PER_DAY: z.coerce.number().int().min(1).max(1000).default(30),
     /** Tarayıcının belge yüklediği S3 adresi (konteyner içi adres dışarıdan erişilemiyorsa). */
     S3_PUBLIC_ENDPOINT: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
     /**
@@ -305,6 +312,7 @@ export const envSchema = z
     if (env.NODE_ENV === 'production' && !env.ALLOW_DEV_PROVIDERS) {
       const devOnly = [
         ['SMS_PROVIDER', env.SMS_PROVIDER === 'dev'],
+        ['IMAGE_SUGGESTER', env.IMAGE_SUGGESTER === 'dev'],
         ['PUSH_PROVIDER', env.PUSH_PROVIDER === 'dev'],
         ['IP_REPUTATION_PROVIDER', env.IP_REPUTATION_PROVIDER === 'dev'],
         ['DOMAIN_RESOLVER', env.DOMAIN_RESOLVER === 'dev'],

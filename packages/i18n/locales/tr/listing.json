@@ -30,7 +30,8 @@
     "promotionDuplicate": "Bir üründen tek alımda yalnızca bir süre seçebilirsiniz.",
     "promotionTooLong": "Bu ürünün süresi çok ileri uzanıyor. Mevcut süre bitmeye yaklaşınca yeniden alın.",
     "quotaExceeded": "Bu kategoride en fazla {limit} aktif ilanınız olabilir. Yeni ilan veya yenileme için bir ilanı yayından kaldırın ya da mağaza aboneliği alın.",
-    "creditInsufficient": "Mağaza krediniz bu alımı karşılamıyor. Kart veya cüzdanla ödeyin."
+    "creditInsufficient": "Mağaza krediniz bu alımı karşılamıyor. Kart veya cüzdanla ödeyin.",
+    "suggestionLimit": "Bugünlük fotoğraf önerisi sınırına ulaştın. Kategoriyi kendin seçebilirsin."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",

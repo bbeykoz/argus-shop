@@ -76,3 +76,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0067](0067-mobil-temel.md)                                          | Mobil temel: gezinme, oturum, market ve biyometrik kilit                | Kabul edildi |
 | [0068](0068-mobil-kesif.md)                                          | Mobil keşif: ana sayfa, arama, ilan ayrıntısı ve favoriler              | Kabul edildi |
 | [0069](0069-mobil-suzgec-ve-konum.md)                                | Mobil özellik süzgeçleri ve yakındakiler                                | Kabul edildi |
+| [0070](0070-fotograftan-ilan-onerisi.md)                             | Fotoğraftan ilan önerisi                                                | Kabul edildi |
