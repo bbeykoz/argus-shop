@@ -22,25 +22,62 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum    |
-| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
+| Adım | Kapsam                                                                                                    | Durum        |
+| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam        |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Devam ediyor |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor     |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor     |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor     |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor     |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
 
-| Alt adım | Kapsam                                                                              | Durum |
-| -------- | ----------------------------------------------------------------------------------- | ----- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler      | Tamam |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                       | Tamam |
+| Alt adım | Kapsam                                                                                 | Durum    |
+| -------- | -------------------------------------------------------------------------------------- | -------- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay    | Tamam    |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                  | Tamam    |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler         | Tamam    |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                          | Tamam    |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır) | Tamam    |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın       | Bekliyor |
+
+### 9d — kararlar (19.12.2026)
+
+- Plan onaylandı: 9d-1 API önerisi, 9d-2 mobil akış.
+- Mobilde dijital ve iş dışındaki türler (ürün, araç, emlak, hizmet). Dijital ürün ve iş ilanında taslak açılır, "Sitede devam et".
+- Geliştirme stub'ı markette en çok ilanı olan kategorileri önerir, başlık önermez.
+
+### 9d-1 — yapılanlar (ADR-0070)
+
+- `ImageSuggester` adapter'ı ve `dev` stub'ı (`IMAGE_SUGGESTER`; üretimde `ALLOW_DEV_PROVIDERS` olmadan açılmaz).
+- `POST /v1/listing-suggestions/upload-url`: en çok 1 MB JPEG/PNG/WebP, kullanıcıya özel anahtar.
+- `POST /v1/listing-suggestions`:
+  - yalnızca markette görünen yaprak kategoriler (en çok 3; ad, üst kategoriler, tür) ve başlık;
+  - dosya her durumda silinir;
+  - kullanıcı başına günlük sınır (`LISTING_SUGGESTIONS_PER_DAY`, varsayılan 30): aşılınca 429.
+- Hata metni üç dilde (`listing.errors.suggestionLimit`). `.env.example` güncel.
+
+### 9d-1 — doğrulama (19.12.2026)
+
+- Birim testler: servis (önek, tür ve boyut, yaprak süzme, silme, sınır, Redis yok, silme hatası) ve stub; ortam kuralı.
+- Entegrasyon testi (`listing-suggestions.int-spec.ts`):
+  - popüler yapraklar yoluyla;
+  - dosya silinir, ikinci deneme 422;
+  - günlük sınır 429;
+  - oturumsuz 401;
+  - başkasının dosyası 422;
+  - büyük dosya ve HEIC 400.
+- Compose üzerinde canlı: kayıt → giriş → yükleme adresi → RustFS'e imzalı PUT 200 → öneri 200 (3 yaprak kategori) → aynı anahtar 422 → oturumsuz 401.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+- `docker compose up --build`: 8 servis sağlıklı.
+
+### 9d-1 — teknik borç
+
+- Yüklenip öneri istenmeyen dosyalar kalıyor. Üretim deposunda `uploads/suggestions/` için 1 günlük yaşam döngüsü kuralı gerekli (9i runbook'u).
+- Gerçek yapay zekâ sağlayıcısı yok; sözleşmede fotoğrafı saklamama ve eğitimde kullanmama şartı aranacak.
 
 ### 9c-2 — kararlar (19.12.2026)
 

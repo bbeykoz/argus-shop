@@ -1,3 +1,4 @@
+import { ListingSuggestionsModule } from './listing-suggestions/listing-suggestions.module.js';
 import { randomUUID } from 'node:crypto';
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -123,6 +124,7 @@ export class AppModule implements NestModule {
         KycModule,
         PrivacyModule,
         CatalogModule,
+        ListingSuggestionsModule,
         PlacesModule,
         ListingsModule,
         SearchModule,

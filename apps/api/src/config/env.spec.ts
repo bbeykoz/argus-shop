@@ -64,6 +64,7 @@ describe('parseEnv', () => {
       testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'false', LISTING_REVIEW_MODE: 'auto' }),
     ).not.toThrow(/LISTING_REVIEW_MODE/);
     expect(testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'true' }).SMS_PROVIDER).toBe('dev');
+    expect(testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'true' }).IMAGE_SUGGESTER).toBe('dev');
   });
 
   it('perMarket market değişkenini seçer', () => {
