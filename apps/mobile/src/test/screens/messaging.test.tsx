@@ -311,7 +311,10 @@ describe('Sohbet', () => {
     await user.press(screen.getByTestId('offer-accept'));
     expect(await screen.findByTestId('offer-status-tr_o1')).toHaveTextContent('Kabul edildi');
     await user.press(screen.getByTestId('offer-checkout'));
-    expect(openBrowserAsync).toHaveBeenCalledWith('http://tr.localhost:3000/tr/odeme/tr_o1');
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: '/checkout',
+      params: { listing: card(1).id, offer: 'tr_o1' },
+    });
   });
 
   it('fotoğraf gönderir: yükleme adresi, depo, ileti', async () => {

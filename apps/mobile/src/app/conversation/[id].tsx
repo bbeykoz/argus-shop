@@ -1,9 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { localizedUrl } from '@argus/config';
 import { formatDateTime, formatMoney } from '@argus/i18n';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -24,7 +22,6 @@ import { MessageBubble, type BubbleContext } from '../../components/messaging/me
 import { Sheet } from '../../components/search-sheets';
 import { Body, Button, Loading, Notice, TextField } from '../../components/ui';
 import type { OfferView } from '../../lib/api/messaging-types';
-import { env } from '../../lib/env';
 import {
   counterpartName,
   deviceTimeZone,
@@ -83,12 +80,14 @@ export default function ConversationScreen() {
     busy: chat.busy !== null,
     onRespond: (offer, response) => void chat.respond(offer, response),
     onCounter: () => openOffer(),
-    onCheckout: (offer: OfferView) =>
-      void openBrowserAsync(
-        localizedUrl(env.siteUrls[conversation.market], chat.locale, 'checkout', undefined, {
-          offerId: offer.id,
-        }),
-      ),
+    // Kabul edilen teklifle Güvenli Öde (ADR-0076); tutar teklifte kilitli.
+    onCheckout: (offer: OfferView) => {
+      if (!conversation.listing) return;
+      router.push({
+        pathname: '/checkout',
+        params: { listing: conversation.listing.id, offer: offer.id },
+      });
+    },
   };
 
   const openOffer = () => {

@@ -80,6 +80,7 @@ function RootStack() {
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
             <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
             <Stack.Screen name="order/[id]" options={{ title: t('orders.detail.title') }} />
+            <Stack.Screen name="checkout" options={{ title: t('orders.checkout.title') }} />
             <Stack.Screen name="notifications" options={{ title: t('notifications:page.title') }} />
             <Stack.Screen
               name="notification-settings"

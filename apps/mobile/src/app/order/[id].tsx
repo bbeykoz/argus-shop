@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HandoverCodeCard, HandoverEntry } from '../../components/orders/handover';
+import { Line } from '../../components/orders/line';
 import { ShipSheet } from '../../components/orders/ship-sheet';
 import { StatusBadge } from '../../components/orders/status-badge';
 import { StandingBanner } from '../../components/standing-banner';
@@ -365,40 +366,10 @@ function Progress({ order }: { readonly order: OrderDetail }) {
   );
 }
 
-function Line({
-  label,
-  value,
-  strong,
-  testID,
-}: {
-  readonly label: string;
-  readonly value: string;
-  readonly strong?: boolean;
-  readonly testID?: string;
-}) {
-  const palette = usePalette();
-  const weight = strong ? '700' : '400';
-  return (
-    <View style={styles.line}>
-      <Text style={[TYPE.body, styles.flex, { color: palette.foreground, fontWeight: weight }]}>
-        {label}
-      </Text>
-      <Text
-        style={[TYPE.body, { color: palette.foreground, fontWeight: weight }]}
-        selectable
-        testID={testID}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { padding: SPACE.lg, gap: SPACE.lg },
   gap: { gap: SPACE.sm },
-  line: { flexDirection: 'row', gap: SPACE.md },
   steps: { flexDirection: 'row', gap: SPACE.xs },
   step: { flex: 1, gap: SPACE.xs },
   bar: { height: 4, borderRadius: 2 },

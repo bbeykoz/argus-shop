@@ -1,5 +1,6 @@
+import { getMarketConfig } from '@argus/config';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,12 +18,16 @@ import { FavoriteButton } from '../../components/favorite-button';
 import { canContact, ContactSeller } from '../../components/messaging/contact-seller';
 import { ListingCardView } from '../../components/listing-card';
 import { Body, Button, Card, Heading, Loading, Notice, Title } from '../../components/ui';
+import type { Market } from '@argus/types';
 import type { ListingCard, PhotoView, PublicListing } from '../../lib/api/listing-types';
+import type { Me } from '../../lib/api/types';
+import { canSafePay, listingFulfillments } from '../../lib/checkout';
 import { env, listingUrl } from '../../lib/env';
 import { useFavorites } from '../../lib/favorites';
 import { attributeText, dateText, droppedFrom, priceText, ratingText } from '../../lib/format';
 import { usePreferences } from '../../lib/preferences';
 import { useSession } from '../../lib/session';
+import { isBlocked } from '../../lib/standing';
 import { RADIUS, SPACE, TYPE, usePalette } from '../../theme';
 
 type Load =
@@ -30,7 +35,7 @@ type Load =
   | { readonly status: 'ready'; readonly listing: PublicListing }
   | { readonly status: 'error'; readonly message: string; readonly notFound: boolean };
 
-/** İlan ayrıntısı. Mesaj ve satın alma 9e/9f'ye kadar sitede (uygulama içi tarayıcı). */
+/** İlan ayrıntısı: ileti, Güvenli Öde ile satın alma (ADR-0076), paylaşma ve favori. */
 export default function ListingScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -92,6 +97,7 @@ function ListingDetail({
   // Oturum yüklenirken ileti düğmesi gösterilmez (kendi ilanı mı, giriş gerekli mi bilinmiyor).
   const contact = status !== 'loading' && canContact(listing, me?.id ?? null);
   const current = market ?? suggestedMarket;
+  const buy = buyOption(listing, current, status === 'loading' ? undefined : me);
   const price = priceText(listing.price, locale);
   const previous = droppedFrom(listing.price, listing.previousPrice);
   const url = listingUrl(env, current, locale, listing);
@@ -184,6 +190,19 @@ function ListingDetail({
                 .join(' · ')}
             </Body>
           </Card>
+          {buy ? (
+            <Button
+              label={
+                buy === 'DEPOSIT' ? t('orders.checkout.depositTitle') : t('orders.checkout.title')
+              }
+              onPress={() =>
+                status === 'signedIn'
+                  ? router.push({ pathname: '/checkout', params: { listing: listing.id } })
+                  : router.push('/login')
+              }
+              testID="listing-buy"
+            />
+          ) : null}
           {contact ? (
             // İleti düğmesi alt çubukta; ilanın sitedeki sayfası (Güvenli Öde, kapora) buradan.
             <Button
@@ -235,6 +254,32 @@ function ListingDetail({
       </View>
     </SafeAreaView>
   );
+}
+
+/**
+ * Güvenli Öde düğmesi: satıcı istemiş, ödeme açık, teslim seçeneği var, kendi ilanı değil ve hesap
+ * satın almaya kapalı değil. Oturum yoksa da gösterilir (giriş istenir); başka marketin hesabında
+ * gösterilmez. Kapora kategorisinde "Kapora öde".
+ */
+function buyOption(
+  listing: PublicListing,
+  market: Market,
+  me: Me | null | undefined,
+): 'DEPOSIT' | 'BUY' | null {
+  if (me === undefined) return null;
+  const config = getMarketConfig(market);
+  const allowed = canSafePay({
+    safePayment: listing.safePayment,
+    status: listing.status,
+    paymentsEnabled: config.payments.enabled,
+    listingMarket: market,
+    viewerMarket: me?.market ?? market,
+    isOwner: me?.id === listing.seller.id,
+  });
+  if (!allowed || isBlocked(me?.status, 'buy')) return null;
+  const fulfillments = listingFulfillments(listing, config);
+  if (fulfillments.length === 0) return null;
+  return fulfillments.includes('DEPOSIT') ? 'DEPOSIT' : 'BUY';
 }
 
 function Gallery({

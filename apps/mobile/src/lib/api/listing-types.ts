@@ -127,13 +127,15 @@ export interface PublicListing {
   readonly category: {
     readonly id: string;
     readonly listingType: ListingType;
-    readonly path: readonly { readonly id: string; readonly name: string }[];
+    readonly path: readonly { readonly id: string; readonly key?: string; readonly name: string }[];
   };
   readonly attributes: readonly DisplayAttribute[];
   readonly price: MoneyView | null;
   readonly previousPrice: MoneyView | null;
   readonly negotiable: boolean;
   readonly swap: boolean;
+  /** Teslim şekilleri (Güvenli Öde seçenekleri, ADR-0076). */
+  readonly delivery?: readonly string[];
   readonly safePayment: boolean;
   readonly deposit: MoneyView | null;
   readonly location: {

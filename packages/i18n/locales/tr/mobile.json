@@ -814,7 +814,10 @@
       "scanTitle": "Teslim QR kodunu okut",
       "signIn": "Siparişlerini görmek için giriş yap.",
       "payHint": "Ödeme, lisanslı ödeme kuruluşunun güvenli sayfasında yapılır. Ödemeyi bitirince sayfayı kapatın; sipariş durumu güncellenir.",
-      "penalties": "Gerekçe ve itiraz"
+      "penalties": "Gerekçe ve itiraz",
+      "place": "İl ve ilçe",
+      "offerNote": "Kabul edilen teklifin tutarıyla satın alıyorsun; tutar değişmez.",
+      "checkoutOnSite": "Bu ilanın satın alması (dijital teslim veya kapora) sitede tamamlanır."
     }
   },
   "standing": {

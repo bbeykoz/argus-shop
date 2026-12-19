@@ -63,6 +63,7 @@ maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/quick-li
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola -e QUERY=bisiklet .maestro/messaging.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/notifications.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/orders.yaml
+maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola -e QUERY=bisiklet .maestro/checkout.yaml
 ```
 
 Maestro CI'da çalışmaz (emülatör yok); mağaza derlemeleri ve test kanalı 9j adımında.
