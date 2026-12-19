@@ -1,0 +1,60 @@
+# Keşif: arama → ilan → favori → Favorilerim. E-postası doğrulanmış bir kullanıcı ve
+# aramaya uyan en az bir yayında ilan gerekir.
+# maestro test -e EMAIL=... -e PASSWORD=... -e QUERY=bisiklet .maestro/discovery.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+# Önce giriş: favori oturum ister.
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+# Arama
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: discover-search
+- tapOn:
+    id: search-input
+- inputText: ${QUERY}
+- pressKey: Enter
+- assertVisible:
+    id: search-total
+# Süzgeç sayfası açılır ve kapanır
+- tapOn:
+    id: search-filters
+- assertVisible:
+    id: filter-sheet
+- tapOn:
+    id: filter-apply
+# İlan ayrıntısı ve favori
+- tapOn:
+    id: listing-card-.*
+    index: 0
+- assertVisible:
+    id: listing-place
+- tapOn:
+    id: favorite-.*
+- back
+- back
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-favorites
+- assertVisible:
+    id: listing-card-.*

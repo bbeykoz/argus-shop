@@ -1,5 +1,6 @@
 {
   "ios": {
-    "NSFaceIDUsageDescription": "Argus uses Face ID to unlock the app."
+    "NSFaceIDUsageDescription": "Argus uses Face ID to unlock the app.",
+    "NSLocationWhenInUseUsageDescription": "Argus uses your location only when you ask, to show listings near you."
   }
 }

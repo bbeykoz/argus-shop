@@ -43,6 +43,8 @@ uygulama derlemesi (`app.argus.mobile`) ve giriş akışı için doğrulanmış 
 maestro test .maestro/market-and-language.yaml
 maestro test .maestro/register.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/login.yaml
+maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola -e QUERY=bisiklet .maestro/discovery.yaml
+maestro test .maestro/nearby.yaml
 ```
 
 Maestro CI'da çalışmaz (emülatör yok); mağaza derlemeleri ve test kanalı 9j adımında.

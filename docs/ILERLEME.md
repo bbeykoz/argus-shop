@@ -22,25 +22,68 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum        |
-| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Devam ediyor |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor     |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor     |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor     |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor     |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor     |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
+| Adım | Kapsam                                                                                                    | Durum    |
+| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Bekliyor |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Bekliyor |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Bekliyor |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Bekliyor |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                              | Durum    |
-| -------- | ----------------------------------------------------------------------------------- | -------- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam    |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam    |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler      | Tamam    |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                       | Bekliyor |
+| Alt adım | Kapsam                                                                              | Durum |
+| -------- | ----------------------------------------------------------------------------------- | ----- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay | Tamam |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E               | Tamam |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler      | Tamam |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                       | Tamam |
+
+### 9c-2 — kararlar (19.12.2026)
+
+- Konum izni yalnızca dokununca; izin yoksa il/ilçe seçici.
+- Cihaz konumu ~1 km'ye yuvarlanır, saklanmaz.
+
+### 9c-2 — yapılanlar (ADR-0069)
+
+- Süzgeç sayfasında kategori alanları:
+  - seçimli alanlarda çoklu seçim ve sayılar, 8'den fazlası "Tümünü göster";
+  - sayı alanlarında en az / en çok;
+  - evet/hayır alanlarında "Fark etmez / Evet / Hayır";
+  - bağımlı alan (model) üst alan seçilince görünür, üst alan boşalınca temizlenir.
+- Taslak değiştikçe önizleme: "N ilanı göster" ve güncel seçenek sayımları (300 ms bekleme, tek kartlık istek).
+- Konum:
+  - "Konumumu kullan", yarıçap (5/10/25/50/100 km), "En yakın" sıralaması;
+  - izin yoksa nedeni ve il → ilçe seçici; kalıcı retteyse "Ayarları aç";
+  - Keşfet'te "Yakınımdakiler".
+- `expo-location`:
+  - Android'de yalnızca kaba konum (ince ve arka plan izinleri manifestten çıkarıldı);
+  - iOS'ta yalnızca "kullanımdayken" izin metni, üç dilde.
+- Maestro: `discovery.yaml` (giriş → arama → süzgeç → ilan → favori → Favorilerim) ve `nearby.yaml`.
+
+### 9c-2 — doğrulama (19.12.2026)
+
+- Mobil testler 131/131 (yeni 22). `src/lib` kapsamı: satır %98,8, dal %94,9.
+  - Kitaplık: alan süzgeçlerinin rota ve sorgu parametreleri, bağımlı alan temizliği, görünür alanlar, konum yuvarlama ve doğrulama, sıralama kuralları; konum isteği (izin, son bilinen konum, hizmet kapalı, hata); il/ilçe önbelleği.
+  - Ekranlar: alan süzgeçleri ve önizleme; konumla yarıçap ve en yakın sıralaması; izin reddi ve il/ilçe seçimi; Keşfet'ten "Yakınımdakiler"; konum gelmeden istek gitmemesi; izin reddinde il/ilçe önerisi.
+- Çalışan API'ye karşı elle denendi:
+  - Otomobil alanları (markaya bağlı model, sayı aralığı);
+  - 81 il ve İstanbul'un 39 ilçesi;
+  - `near` + `radiusKm` + `nearest`;
+  - konumsuz `nearest` 400.
+- `expo export` Android paketi derlendi. `expo config` çıktısında ince ve arka plan konum izinleri kaldırılmış.
+- `pnpm lint typecheck test build i18n:check`: 39/39 yeşil; `pnpm format:check` temiz.
+- `docker compose up --build`: 8 servis sağlıklı.
+- Maestro akışları yazıldı, koşulmadı (emülatör yok).
+
+### 9c-2 — teknik borç
+
+- Kartta uzaklık gösterilmiyor (API kartta uzaklık döndürmüyor); haritadan konum seçimi yok.
+- Süzgeç önizlemesi her taslak değişiminde bir arama isteği daha gönderiyor; yükü 9g'de ölçülecek.
+- iOS yapılandırmasında `expo-location`'ın tam doğruluk izni metni duruyor; uygulama bu izni hiç istemiyor.
 
 ### 9c — kararlar (18.12.2026)
 

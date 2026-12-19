@@ -157,3 +157,13 @@ export interface Page<T> {
   readonly items: readonly T[];
   readonly nextCursor: string | null;
 }
+
+/** `GET /v1/places?parent=` (il / ilçe; BG'de област / община). */
+export interface PlaceView {
+  readonly id: string;
+  readonly code: string;
+  readonly level: number;
+  readonly name: string;
+  readonly lat: number | null;
+  readonly lng: number | null;
+}

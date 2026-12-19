@@ -40,6 +40,7 @@ export default function DiscoverTab() {
   const header = (
     <View style={styles.header}>
       <SearchEntry />
+      <NearbyEntry />
       {categories.length > 0 ? (
         <View style={styles.section}>
           <Heading>{t('discover.categories')}</Heading>
@@ -103,6 +104,24 @@ function SearchEntry() {
   );
 }
 
+/** Yakınımdakiler: konum izni arama ekranında, bu dokunuşla istenir. */
+function NearbyEntry() {
+  const { t } = useTranslation();
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('discover.nearby')}
+      onPress={() => router.push({ pathname: '/search', params: { nearby: '1' } })}
+      testID="discover-nearby"
+      style={[styles.nearby, { backgroundColor: palette.trustMuted }]}
+    >
+      <Ionicons name="location-outline" size={20} color={palette.trust} />
+      <Text style={[TYPE.label, { color: palette.foreground }]}>{t('discover.nearby')}</Text>
+    </Pressable>
+  );
+}
+
 function CategoryStrip({ categories }: { readonly categories: readonly CategoryNode[] }) {
   const palette = usePalette();
   return (
@@ -158,4 +177,13 @@ const styles = StyleSheet.create({
   },
   categoryName: { textAlign: 'center' },
   showcaseCard: { width: 160 },
+  nearby: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    paddingHorizontal: SPACE.lg,
+    borderRadius: RADIUS.full,
+    alignSelf: 'flex-start',
+  },
 });
