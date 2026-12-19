@@ -7,7 +7,16 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { SearchResult } from '../lib/api/listing-types';
 import { usePreferences } from '../lib/preferences';
-import { SORTS, type SearchFilters, type Sort } from '../lib/search';
+import { withCategory, type SearchFilters, type Sort } from '../lib/search';
+import { useFacetPreview } from '../lib/use-search';
+import {
+  AttributeFiltersView,
+  applyNumberTexts,
+  numberTexts,
+  type NumberTexts,
+} from './attribute-filters';
+import { Chip } from './chip';
+import { LocationFilter, type LocationProblem } from './location-filter';
 import { MIN_TOUCH, SPACE, TYPE, usePalette } from '../theme';
 import { Button, Heading, TextField, Toggle } from './ui';
 
@@ -49,11 +58,13 @@ function Sheet({
 export function SortSheet({
   visible,
   value,
+  sorts,
   onSelect,
   onClose,
 }: {
   readonly visible: boolean;
   readonly value: Sort;
+  readonly sorts: readonly Sort[];
   readonly onSelect: (sort: Sort) => void;
   readonly onClose: () => void;
 }) {
@@ -62,7 +73,7 @@ export function SortSheet({
   return (
     <Sheet visible={visible} title={t('search.sort.title')} onClose={onClose} testID="sort-sheet">
       <View accessibilityRole="radiogroup">
-        {SORTS.map((sort) => (
+        {sorts.map((sort) => (
           <Pressable
             key={sort}
             accessibilityRole="radio"
@@ -84,14 +95,15 @@ export function SortSheet({
 }
 
 /**
- * Süzgeç sayfası: alt kategori (arama sonucundaki sayımlarla), fiyat aralığı ve seçenekler.
- * Değişiklikler "Sonuçları göster" ile uygulanır.
+ * Süzgeç sayfası: alt kategori, konum, fiyat aralığı, kategori alanları ve seçenekler. Taslak
+ * değiştikçe sonuç sayısı ve seçenek sayımları önizlenir; "N ilanı göster" ile uygulanır.
  */
 export function FilterSheet({
   visible,
   filters,
   facets,
   market,
+  locationProblem = null,
   onApply,
   onClose,
 }: {
@@ -99,6 +111,7 @@ export function FilterSheet({
   readonly filters: SearchFilters;
   readonly facets: SearchResult['facets'] | null;
   readonly market: Market;
+  readonly locationProblem?: LocationProblem | null;
   readonly onApply: (filters: SearchFilters) => void;
   readonly onClose: () => void;
 }) {
@@ -111,6 +124,7 @@ export function FilterSheet({
   const [draft, setDraft] = useState(filters);
   const [minText, setMinText] = useState(format(filters.priceMin));
   const [maxText, setMaxText] = useState(format(filters.priceMax));
+  const [texts, setTexts] = useState<NumberTexts>(() => numberTexts(filters.attributes, locale));
   const [opened, setOpened] = useState(visible);
 
   // Sayfa her açılışta güncel süzgeçlerle başlar.
@@ -119,6 +133,7 @@ export function FilterSheet({
     setDraft(filters);
     setMinText(format(filters.priceMin));
     setMaxText(format(filters.priceMax));
+    setTexts(numberTexts(filters.attributes, locale));
   } else if (!visible && opened) {
     setOpened(false);
   }
@@ -127,28 +142,35 @@ export function FilterSheet({
     text.trim() ? (parseAmountInput(text, currency, locale) ?? undefined) : undefined;
   const minInvalid = Boolean(minText.trim()) && parse(minText) === undefined;
   const maxInvalid = Boolean(maxText.trim()) && parse(maxText) === undefined;
+  const numbers = applyNumberTexts(draft.attributes, texts, locale);
 
-  const apply = () => {
+  /** Uygulanacak süzgeçler: taslak, yazılan fiyat ve sayılar. */
+  const effective = (): SearchFilters => {
     const priceMin = parse(minText);
     const priceMax = parse(maxText);
-    const { priceMin: _min, priceMax: _max, ...rest } = draft;
-    onApply({
+    const { priceMin: _min, priceMax: _max, attributes: _attributes, ...rest } = draft;
+    return {
       ...rest,
       ...(priceMin !== undefined ? { priceMin } : {}),
       ...(priceMax !== undefined ? { priceMax } : {}),
-    });
+      ...(numbers.attributes && draft.category ? { attributes: numbers.attributes } : {}),
+    };
   };
+  const preview = useFacetPreview(effective(), visible);
+  const current = preview?.facets ?? facets;
+  const invalid = minInvalid || maxInvalid || numbers.invalid.length > 0;
 
   const reset = () => {
     setDraft({
       ...(filters.q ? { q: filters.q } : {}),
-      ...(filters.sort ? { sort: filters.sort } : {}),
+      ...(filters.sort && filters.sort !== 'nearest' ? { sort: filters.sort } : {}),
     });
     setMinText('');
     setMaxText('');
+    setTexts({});
   };
 
-  const subcategories = facets?.categories ?? [];
+  const subcategories = current?.categories ?? [];
 
   return (
     <Sheet
@@ -167,8 +189,8 @@ export function FilterSheet({
               label={draft.category.name || t('search.filters.anyCategory')}
               active
               onPress={() => {
-                const { category: _c, ...rest } = draft;
-                setDraft(rest);
+                setDraft(withCategory(draft, undefined));
+                setTexts({});
               }}
               testID="filter-category-clear"
               removable
@@ -187,6 +209,7 @@ export function FilterSheet({
                 key={sub.id}
                 label={t('search.filters.count', { name: sub.name, count: sub.count })}
                 active={draft.category?.id === sub.id}
+                // Alt kategori üstün alanlarını taşır; seçimler korunur.
                 onPress={() => setDraft({ ...draft, category: { id: sub.id, name: sub.name } })}
                 testID={`filter-sub-${sub.id}`}
               />
@@ -194,6 +217,12 @@ export function FilterSheet({
           </View>
         </View>
       ) : null}
+      <LocationFilter
+        key={visible ? 'open' : 'closed'}
+        draft={draft}
+        onChange={setDraft}
+        problem={locationProblem}
+      />
       <View style={styles.group}>
         <Text style={[TYPE.label, { color: palette.foreground }]}>
           {t('search.filters.price', { currency })}
@@ -221,6 +250,21 @@ export function FilterSheet({
           </View>
         </View>
       </View>
+      {draft.category && current ? (
+        <AttributeFiltersView
+          facets={current.attributes}
+          attributes={draft.attributes}
+          texts={texts}
+          invalid={numbers.invalid}
+          onChange={(attributes) => {
+            const { attributes: _a, ...rest } = draft;
+            setDraft(attributes ? { ...rest, attributes } : rest);
+          }}
+          onText={(key, bound, text) =>
+            setTexts({ ...texts, [key]: { min: '', max: '', ...texts[key], [bound]: text } })
+          }
+        />
+      ) : null}
       <Toggle
         label={t('search.filters.safePay')}
         value={Boolean(draft.safePay)}
@@ -240,9 +284,13 @@ export function FilterSheet({
         testID="filter-business"
       />
       <Button
-        label={t('search.filters.apply')}
-        onPress={apply}
-        disabled={minInvalid || maxInvalid}
+        label={
+          preview
+            ? t('search.filters.applyCount', { count: preview.total })
+            : t('search.filters.apply')
+        }
+        onPress={() => onApply(effective())}
+        disabled={invalid}
         testID="filter-apply"
       />
       <Button
@@ -252,44 +300,6 @@ export function FilterSheet({
         testID="filter-reset"
       />
     </Sheet>
-  );
-}
-
-function Chip({
-  label,
-  active,
-  onPress,
-  testID,
-  removable,
-}: {
-  readonly label: string;
-  readonly active: boolean;
-  readonly onPress: () => void;
-  readonly testID: string;
-  readonly removable?: boolean;
-}) {
-  const palette = usePalette();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={label}
-      onPress={onPress}
-      testID={testID}
-      style={[
-        styles.chip,
-        {
-          backgroundColor: active ? palette.primary : palette.card,
-          borderColor: active ? palette.primary : palette.input,
-        },
-      ]}
-    >
-      <Text
-        style={[TYPE.small, { color: active ? palette.primaryForeground : palette.foreground }]}
-      >
-        {removable ? `${label}  ✕` : label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -308,12 +318,5 @@ const styles = StyleSheet.create({
   selected: { fontWeight: '700' },
   group: { gap: SPACE.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
-  chip: {
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: SPACE.md,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
   price: { flexDirection: 'row', gap: SPACE.md },
 });

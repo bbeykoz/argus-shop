@@ -1,0 +1,35 @@
+# Yakınımdakiler: konum izni verilmiş, cihaz konumu Kadıköy. İzin yalnızca dokununca istenir.
+# maestro test .maestro/nearby.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- setLocation:
+    latitude: 40.9903
+    longitude: 29.0291
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: discover-nearby
+- assertVisible:
+    id: search-total
+- tapOn:
+    id: search-sort
+- assertVisible:
+    id: sort-nearest
+- tapOn:
+    id: sort-nearest
+- tapOn:
+    id: search-filters
+- assertVisible:
+    id: filter-location-clear
+- tapOn:
+    id: filter-radius-10
+- tapOn:
+    id: filter-apply
+- assertVisible:
+    id: search-results

@@ -139,7 +139,8 @@
     "newest": "New listings",
     "empty": "No listings yet.",
     "allIn": "All listings in {category}",
-    "categoryMissing": "This category was not found."
+    "categoryMissing": "This category was not found.",
+    "nearby": "Near me"
   },
   "search": {
     "placeholder": "What are you looking for?",
@@ -153,7 +154,8 @@
       "recommended": "Recommended",
       "newest": "Newest",
       "priceAsc": "Price: low to high",
-      "priceDesc": "Price: high to low"
+      "priceDesc": "Price: high to low",
+      "nearest": "Nearest"
     },
     "filters": {
       "button": "Filters",
@@ -171,7 +173,27 @@
       "photos": "With photos only",
       "business": "Business sellers only",
       "apply": "Show results",
-      "reset": "Clear filters"
+      "reset": "Clear filters",
+      "applyCount": "{count, plural, =0 {No results} one {Show # listing} other {Show # listings}}",
+      "invalidNumber": "Enter a valid range.",
+      "any": "Any",
+      "yes": "Yes",
+      "no": "No",
+      "showAll": "Show all ({count})",
+      "showLess": "Show less"
+    },
+    "location": {
+      "title": "Location",
+      "myLocation": "My location",
+      "radius": "Distance",
+      "km": "{radius} km",
+      "useMine": "Use my location",
+      "pickPlace": "Choose a region",
+      "allOf": "All of {name}",
+      "denied": "Location permission was not granted. You can choose a region instead.",
+      "blocked": "Location permission is off. Turn it on in Settings or choose a region.",
+      "unavailable": "Couldn't get your location. Turn on location services or choose a region.",
+      "settings": "Open Settings"
     }
   },
   "listing": {

@@ -1,5 +1,6 @@
 {
   "ios": {
-    "NSFaceIDUsageDescription": "Argus, uygulama kilidini açmak için Face ID kullanır."
+    "NSFaceIDUsageDescription": "Argus, uygulama kilidini açmak için Face ID kullanır.",
+    "NSLocationWhenInUseUsageDescription": "Argus, yakınındaki ilanları göstermek için konumunu yalnızca sen istediğinde kullanır."
   }
 }

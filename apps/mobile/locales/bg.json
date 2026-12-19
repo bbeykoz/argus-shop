@@ -1,5 +1,6 @@
 {
   "ios": {
-    "NSFaceIDUsageDescription": "Argus използва Face ID, за да отключи приложението."
+    "NSFaceIDUsageDescription": "Argus използва Face ID, за да отключи приложението.",
+    "NSLocationWhenInUseUsageDescription": "Argus използва местоположението ти само когато поискаш, за да покаже обяви наблизо."
   }
 }

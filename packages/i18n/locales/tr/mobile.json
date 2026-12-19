@@ -139,7 +139,8 @@
     "newest": "Yeni ilanlar",
     "empty": "Henüz ilan yok.",
     "allIn": "{category} içindeki tüm ilanlar",
-    "categoryMissing": "Bu kategori bulunamadı."
+    "categoryMissing": "Bu kategori bulunamadı.",
+    "nearby": "Yakınımdakiler"
   },
   "search": {
     "placeholder": "Ne arıyorsun?",
@@ -153,7 +154,8 @@
       "recommended": "Önerilen",
       "newest": "En yeni",
       "priceAsc": "Fiyat: düşükten yükseğe",
-      "priceDesc": "Fiyat: yüksekten düşüğe"
+      "priceDesc": "Fiyat: yüksekten düşüğe",
+      "nearest": "En yakın"
     },
     "filters": {
       "button": "Süzgeç",
@@ -171,7 +173,27 @@
       "photos": "Yalnızca fotoğraflı",
       "business": "Yalnızca kurumsal satıcı",
       "apply": "Sonuçları göster",
-      "reset": "Süzgeçleri temizle"
+      "reset": "Süzgeçleri temizle",
+      "applyCount": "{count, plural, =0 {Sonuç yok} other {# ilanı göster}}",
+      "invalidNumber": "Geçerli bir aralık yaz.",
+      "any": "Fark etmez",
+      "yes": "Evet",
+      "no": "Hayır",
+      "showAll": "Tümünü göster ({count})",
+      "showLess": "Daha az göster"
+    },
+    "location": {
+      "title": "Konum",
+      "myLocation": "Konumum",
+      "radius": "Uzaklık",
+      "km": "{radius} km",
+      "useMine": "Konumumu kullan",
+      "pickPlace": "İl / ilçe seç",
+      "allOf": "Tüm {name}",
+      "denied": "Konum izni verilmedi. İl veya ilçe seçebilirsin.",
+      "blocked": "Konum izni kapalı. Ayarlardan açabilir ya da il veya ilçe seçebilirsin.",
+      "unavailable": "Konumun alınamadı. Konum hizmetini aç ya da il veya ilçe seç.",
+      "settings": "Ayarları aç"
     }
   },
   "listing": {

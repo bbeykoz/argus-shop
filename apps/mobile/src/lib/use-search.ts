@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { SearchResult } from './api/listing-types';
 import {
   INITIAL_SEARCH,
@@ -18,9 +18,9 @@ export interface SearchControls extends SearchState {
 
 /**
  * Sonsuz kaydırmalı arama. Süzgeç, market veya dil değişince baştan yüklenir; eski isteğin geç
- * gelen yanıtı yok sayılır.
+ * gelen yanıtı yok sayılır. `enabled` false iken (ör. konum beklenirken) istek gitmez.
  */
-export function useSearch(filters: SearchFilters): SearchControls {
+export function useSearch(filters: SearchFilters, enabled = true): SearchControls {
   const { api } = useSession();
   const { market, locale } = usePreferences();
   const [state, dispatch] = useReducer(searchReducer, INITIAL_SEARCH);
@@ -49,8 +49,8 @@ export function useSearch(filters: SearchFilters): SearchControls {
   );
 
   useEffect(() => {
-    void fetchPage('loading');
-  }, [fetchPage]);
+    if (enabled) void fetchPage('loading');
+  }, [fetchPage, enabled]);
 
   const loadMore = useCallback(() => {
     const { status, nextCursor } = stateRef.current;
@@ -63,4 +63,42 @@ export function useSearch(filters: SearchFilters): SearchControls {
     loadMore,
     retry: () => void fetchPage(stateRef.current.items.length > 0 ? 'loadingMore' : 'loading'),
   };
+}
+
+/** Süzgeç sayfasında önizleme gecikmesi (yazarken her tuşta istek gitmesin). */
+export const PREVIEW_DELAY_MS = 300;
+
+export interface FacetPreview {
+  readonly total: number;
+  readonly facets: SearchResult['facets'];
+}
+
+/**
+ * Süzgeç sayfası açıkken taslak süzgeçlerle sonuç sayısı ve süzgeç sayımları (tek kartlık
+ * istek). Bağımlı alanların seçenekleri (ör. markaya göre modeller) buradan gelir.
+ */
+export function useFacetPreview(filters: SearchFilters, enabled: boolean): FacetPreview | null {
+  const { api } = useSession();
+  const { market, locale } = usePreferences();
+  const [preview, setPreview] = useState<FacetPreview | null>(null);
+  const latest = useRef(0);
+  const key = searchQuery(filters, null, 1);
+
+  useEffect(() => {
+    const id = ++latest.current;
+    if (!enabled) {
+      setPreview(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      void api.request<SearchResult>(`/v1/search?${key}`, { auth: false }).then((result) => {
+        if (id === latest.current && result.ok) {
+          setPreview({ total: result.data.total.value, facets: result.data.facets });
+        }
+      });
+    }, PREVIEW_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [api, key, enabled, market, locale]);
+
+  return preview;
 }

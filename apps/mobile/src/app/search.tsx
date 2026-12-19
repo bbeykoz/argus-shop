@@ -9,7 +9,15 @@ import { ListingGrid } from '../components/listing-grid';
 import { FilterSheet, SortSheet } from '../components/search-sheets';
 import type { Suggestions } from '../lib/api/listing-types';
 import { usePreferences } from '../lib/preferences';
-import { activeFilterCount, filtersFromParams, type SearchFilters } from '../lib/search';
+import { applyLocation, type LocationProblem } from '../components/location-filter';
+import { requestLocation } from '../lib/location';
+import {
+  activeFilterCount,
+  availableSorts,
+  filtersFromParams,
+  withCategory,
+  type SearchFilters,
+} from '../lib/search';
 import { useSearch } from '../lib/use-search';
 import { useSession } from '../lib/session';
 import { MIN_TOUCH, RADIUS, SPACE, TYPE, usePalette } from '../theme';
@@ -26,7 +34,33 @@ export default function SearchScreen() {
   const [text, setText] = useState(filters.q ?? '');
   const [focused, setFocused] = useState(!filters.q && !filters.category);
   const [sheet, setSheet] = useState<'sort' | 'filters' | null>(null);
-  const search = useSearch(filters);
+  const [locationProblem, setLocationProblem] = useState<LocationProblem | null>(null);
+  const nearby = params.nearby === '1';
+  const [locating, setLocating] = useState(nearby);
+  const search = useSearch(filters, !locating);
+
+  // Keşfet'teki "Yakınımdakiler" dokunuşu: izin burada istenir; olmazsa süzgeç sayfası il/ilçe
+  // seçimiyle açılır.
+  useEffect(() => {
+    if (!nearby) return;
+    let live = true;
+    void requestLocation().then((result) => {
+      if (!live) return;
+      const next = applyLocation({ ...filters, sort: 'nearest' }, result);
+      if (typeof next === 'string') {
+        setLocationProblem(next);
+        setSheet('filters');
+      } else {
+        setFilters(next);
+      }
+      setLocating(false);
+    });
+    return () => {
+      live = false;
+    };
+    // Yalnızca açılışta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const suggestions = useSuggestions(focused ? text : '');
   const filterCount = activeFilterCount(filters);
 
@@ -132,7 +166,7 @@ export default function SearchScreen() {
               onPress={() => {
                 setText('');
                 const { q: _q, ...rest } = filters;
-                setFilters({ ...rest, category: { id: category.id, name: category.name } });
+                setFilters(withCategory(rest, { id: category.id, name: category.name }));
                 setFocused(false);
               }}
             />
@@ -151,7 +185,7 @@ export default function SearchScreen() {
           testID="search-results"
           items={search.items}
           header={header}
-          loading={search.status === 'loading'}
+          loading={locating || search.status === 'loading'}
           loadingMore={search.status === 'loadingMore'}
           refreshing={search.status === 'refreshing'}
           error={search.error}
@@ -164,6 +198,7 @@ export default function SearchScreen() {
       <SortSheet
         visible={sheet === 'sort'}
         value={filters.sort ?? 'recommended'}
+        sorts={availableSorts(filters)}
         onSelect={(sort) => {
           setFilters({ ...filters, sort });
           setSheet(null);
@@ -175,11 +210,16 @@ export default function SearchScreen() {
         filters={filters}
         facets={search.facets}
         market={market ?? suggestedMarket}
+        locationProblem={locationProblem}
         onApply={(next) => {
           setFilters(next);
+          setLocationProblem(null);
           setSheet(null);
         }}
-        onClose={() => setSheet(null)}
+        onClose={() => {
+          setLocationProblem(null);
+          setSheet(null);
+        }}
       />
     </SafeAreaView>
   );
