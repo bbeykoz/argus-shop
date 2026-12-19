@@ -218,7 +218,7 @@ describe('Hızlı ilan', () => {
     await user.press(await screen.findByTestId(`sell-suggested-${SHOES}`));
     expect(await screen.findByTestId('sell-category')).toHaveTextContent('Moda › Ayakkabı');
     await user.press(await screen.findByTestId('sell-attr-size-42'));
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByTestId('sell-description'),
       'Bir kez giyildi, kutusuyla birlikte.',
     );
@@ -239,10 +239,10 @@ describe('Hızlı ilan', () => {
       ).toBe(true),
     );
 
-    fireEvent.changeText(screen.getByTestId('sell-price'), '1.250');
+    await fireEvent.changeText(screen.getByTestId('sell-price'), '1.250');
     await user.press(screen.getByTestId('sell-delivery-SHIPPING'));
     expect(screen.queryByTestId('sell-earnings')).not.toBeOnTheScreen();
-    fireEvent(screen.getByTestId('sell-safe-payment'), 'valueChange', true);
+    await fireEvent(screen.getByTestId('sell-safe-payment'), 'valueChange', true);
     expect(await screen.findByTestId('sell-earnings')).toHaveTextContent(/1\.250,00/);
     await user.press(screen.getByTestId('sell-next'));
 
@@ -285,7 +285,7 @@ describe('Hızlı ilan', () => {
     });
     await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
     const user = await toDetails();
-    fireEvent.changeText(screen.getByTestId('sell-title'), 'Kısa');
+    await fireEvent.changeText(screen.getByTestId('sell-title'), 'Kısa');
     await user.press(screen.getByTestId('sell-next'));
 
     expect(await screen.findByText('Başlık 10–100 karakter olmalı.')).toBeOnTheScreen();
@@ -313,12 +313,12 @@ describe('Hızlı ilan', () => {
     const user = await toDetails();
     await user.press(await screen.findByTestId(`sell-suggested-${SHOES}`));
     await user.press(await screen.findByTestId('sell-attr-size-43'));
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByTestId('sell-description'),
       'Bir kez giyildi, kutusuyla birlikte.',
     );
     await user.press(screen.getByTestId('sell-next'));
-    fireEvent.changeText(await screen.findByTestId('sell-price'), '900');
+    await fireEvent.changeText(await screen.findByTestId('sell-price'), '900');
     await user.press(screen.getByTestId('sell-delivery-PICKUP'));
     await user.press(screen.getByTestId('sell-next'));
     await user.press(await screen.findByTestId('place-34'));

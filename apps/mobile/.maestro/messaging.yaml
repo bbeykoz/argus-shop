@@ -1,0 +1,68 @@
+# Mesajlaşma: aramadan bulunan başkasının ilanına ilk ileti, sohbet ekranında yanıt ve
+# Mesajlar sekmesinde sohbetin görünmesi. Telefonu doğrulanmış (KYC 1) bir kullanıcı ve
+# aramaya uyan, başka bir satıcının yayında ilanı gerekir.
+# maestro test -e EMAIL=... -e PASSWORD=... -e QUERY=bisiklet .maestro/messaging.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+# İlan bulunur, satıcıya ilk ileti gönderilir
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: discover-search
+- tapOn:
+    id: search-input
+- inputText: ${QUERY}
+- pressKey: Enter
+- tapOn:
+    id: listing-card-.*
+    index: 0
+- tapOn:
+    id: listing-contact
+- assertVisible:
+    id: contact-sheet
+- tapOn:
+    id: contact-quick-shipping
+- tapOn:
+    id: contact-send
+# Sohbet ekranı açılır; ikinci ileti yazılır
+- extendedWaitUntil:
+    visible:
+      id: messages-list
+    timeout: 10000
+- assertVisible:
+    id: conversation-listing
+- tapOn:
+    id: composer-input
+- inputText: 'Maestro deneme iletisi'
+- tapOn:
+    id: composer-send
+- assertVisible:
+    text: 'Maestro deneme iletisi'
+# Mesajlar sekmesinde sohbet listelenir
+- back
+- back
+- back
+- tapOn:
+    id: tab-messages
+- assertVisible:
+    id: conversation-.*

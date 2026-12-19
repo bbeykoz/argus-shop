@@ -81,3 +81,8 @@ jest.mock('expo-file-system/legacy', () => ({
   FileSystemUploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
   uploadAsync: jest.fn(() => Promise.resolve({ status: 200, body: '', headers: {} })),
 }));
+
+jest.mock('socket.io-client', () => ({
+  io: (url: string, options: never) =>
+    jest.requireActual('./fake-socket').createSocket(url, options),
+}));

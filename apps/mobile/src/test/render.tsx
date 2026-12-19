@@ -5,6 +5,7 @@ import i18n from '../i18n';
 import type { TokenStore } from '../lib/api/client';
 import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesTestProvider, type Preferences } from '../lib/preferences';
+import { RealtimeProvider } from '../lib/realtime';
 import { SessionProvider } from '../lib/session';
 
 const METRICS = {
@@ -30,6 +31,8 @@ export interface RenderAppOptions {
   readonly prefs?: Preferences;
   readonly tokens: TokenStore;
   readonly fetch: typeof fetch;
+  /** Gerçek zamanlı sağlayıcı (sahte Socket.IO, ADR-0073); yoksa kanal kapalı sayılır. */
+  readonly realtime?: boolean;
 }
 
 /** Ekranı gerçek oturum sağlayıcısıyla, sahte API ve bellek içi token deposuyla çizer. */
@@ -40,7 +43,13 @@ export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
     <SafeAreaProvider initialMetrics={METRICS}>
       <PreferencesTestProvider value={prefs}>
         <SessionProvider tokens={options.tokens} fetchImpl={options.fetch}>
-          <FavoritesProvider>{ui}</FavoritesProvider>
+          {options.realtime ? (
+            <RealtimeProvider>
+              <FavoritesProvider>{ui}</FavoritesProvider>
+            </RealtimeProvider>
+          ) : (
+            <FavoritesProvider>{ui}</FavoritesProvider>
+          )}
         </SessionProvider>
       </PreferencesTestProvider>
     </SafeAreaProvider>,

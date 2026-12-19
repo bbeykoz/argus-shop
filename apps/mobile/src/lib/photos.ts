@@ -4,6 +4,7 @@ import { FileSystemUploadType, uploadAsync } from 'expo-file-system/legacy';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import type { ApiClient } from './api/client';
+import type { MessageView } from './api/messaging-types';
 import type { ListingSuggestion, OwnPhoto, UploadTicket } from './api/sell-types';
 import type { ApiError, ApiResult } from './api/types';
 import type { LocalPhoto } from './quick-listing';
@@ -145,4 +146,24 @@ export async function requestSuggestion(api: ApiClient, uri: string): Promise<Li
   } catch {
     return empty;
   }
+}
+
+/**
+ * Sohbete fotoğraf (ADR-0073): yükleme adresi → depoya yükleme → ileti. Sunucu fotoğrafı işler,
+ * metnini dolandırıcılık için tarar ve iletiyi döndürür.
+ */
+export async function sendMessagePhoto(
+  api: ApiClient,
+  conversationId: string,
+  photo: LocalPhoto,
+  failMessage: string,
+): Promise<ApiResult<MessageView>> {
+  const base = `/v1/conversations/${encodeURIComponent(conversationId)}/photos`;
+  const ticket = await api.request<UploadTicket>(`${base}/uploads`, {
+    method: 'POST',
+    body: { contentType: JPEG, size: fileSize(photo.uri) },
+  });
+  if (!ticket.ok) return ticket;
+  if (!(await put(ticket.data, photo.uri))) return failed(failMessage);
+  return api.request<MessageView>(base, { method: 'POST', body: { key: ticket.data.key } });
 }
