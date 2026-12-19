@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSFaceIDUsageDescription": "Argus, uygulama kilidini açmak için Face ID kullanır.",
-    "NSLocationWhenInUseUsageDescription": "Argus, yakınındaki ilanları göstermek için konumunu yalnızca sen istediğinde kullanır."
+    "NSLocationWhenInUseUsageDescription": "Argus, yakınındaki ilanları göstermek için konumunu yalnızca sen istediğinde kullanır.",
+    "NSCameraUsageDescription": "Argus, ilan fotoğrafı çekmek için kamerayı yalnızca sen istediğinde kullanır.",
+    "NSPhotoLibraryUsageDescription": "Argus, ilanına eklemek için seçtiğin fotoğraflara erişir."
   }
 }

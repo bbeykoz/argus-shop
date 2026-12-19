@@ -20,7 +20,7 @@ import { LocationFilter, type LocationProblem } from './location-filter';
 import { MIN_TOUCH, SPACE, TYPE, usePalette } from '../theme';
 import { Button, Heading, TextField, Toggle } from './ui';
 
-function Sheet({
+export function Sheet({
   visible,
   title,
   onClose,

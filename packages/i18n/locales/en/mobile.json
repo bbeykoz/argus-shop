@@ -224,5 +224,146 @@
     "add": "Add to favorites",
     "remove": "Remove from favorites",
     "empty": "You have no favorites. Tap the heart on listings you like."
+  },
+  "sell": {
+    "progress": "Step {step}/{total}",
+    "next": "Continue",
+    "entry": {
+      "title": "Post a listing",
+      "body": "Take a photo and we will suggest a category; set a price and publish.",
+      "signIn": "Sign in to post a listing.",
+      "phone": "You need to verify your phone number to post a listing.",
+      "verifyPhone": "Verify phone",
+      "camera": "Take a photo",
+      "library": "Choose from gallery"
+    },
+    "close": {
+      "button": "Close",
+      "title": "Stop posting this listing?",
+      "kept": "Your draft is saved; you can continue from My listings on the website.",
+      "lost": "The photos you picked and what you typed will be discarded.",
+      "stay": "Keep going",
+      "leave": "Stop"
+    },
+    "photos": {
+      "title": "Photos",
+      "hint": "The first photo is the cover. You can add up to {max} photos.",
+      "cover": "Cover",
+      "makeCover": "Make cover",
+      "remove": "Remove photo",
+      "camera": "Take a photo",
+      "library": "Add from gallery",
+      "full": "You can add up to {max} photos.",
+      "denied": "Camera permission was not granted. You can add photos from your gallery.",
+      "blocked": "Camera permission is off. Turn it on in Settings or add photos from your gallery.",
+      "failed": "Couldn't add the photo. Try again."
+    },
+    "details": {
+      "title": "Details",
+      "listingTitle": "Listing title",
+      "category": "Category",
+      "suggesting": "Suggesting a category from your photo…",
+      "chooseCategory": "Choose a category",
+      "changeCategory": "Change category",
+      "webOnly": "Listings in this category are completed on the website (code stock, instant delivery or job details).",
+      "continueOnWeb": "Continue on the website",
+      "description": "Description",
+      "optional": "(optional)",
+      "range": "{min} – {max}",
+      "datePlaceholder": "YYYY-MM-DD",
+      "choose": "Choose",
+      "searchOption": "Search"
+    },
+    "category": {
+      "title": "Choose a category",
+      "search": "Search categories",
+      "web": "On website"
+    },
+    "price": {
+      "title": "Price and options",
+      "label": "Price ({currency})",
+      "labelOptional": "Pay ({currency}, optional)",
+      "negotiable": "Price is negotiable",
+      "swap": "Open to swaps",
+      "delivery": "Delivery",
+      "deliveryOption": {
+        "PICKUP": "In person",
+        "SHIPPING": "Shipping"
+      },
+      "parcel": "Parcel size",
+      "parcelSize": "{size} · {price}",
+      "parcelName": {
+        "S": "Small",
+        "M": "Medium",
+        "L": "Large"
+      },
+      "payer": "Who pays for shipping?",
+      "payerName": {
+        "BUYER": "Buyer",
+        "SELLER": "Me"
+      },
+      "safeTitle": "Sell with Safe Pay",
+      "safeBody": "The buyer pays on the platform; the money reaches you after delivery and confirmation.",
+      "depositTitle": "Safe Pay with a deposit",
+      "depositBody": "The buyer pays the deposit on the platform (service fee {fee}) and pays you the rest at the meeting within {days} days.",
+      "deposit": "Deposit amount",
+      "depositHint": "{min} – {max}",
+      "earnings": {
+        "price": "Sale price",
+        "commission": "Commission",
+        "shipping": "Shipping",
+        "net": "You receive"
+      }
+    },
+    "location": {
+      "title": "Location",
+      "hint": "The region of your listing; your exact address is not shown.",
+      "choose": "Choose a region",
+      "change": "Change location",
+      "neighborhood": "Neighbourhood (optional)"
+    },
+    "preview": {
+      "title": "Preview",
+      "photos": "Photos",
+      "photoCount": "{count, plural, one {# photo} other {# photos}}",
+      "safePay": "Safe Pay is on.",
+      "hint": "Tap a row to fix it. Once published, the listing is checked against the rules.",
+      "publish": "Publish",
+      "publishing": "Processing photos and publishing your listing…"
+    },
+    "success": {
+      "live": "Your listing is live",
+      "liveBody": "Buyers can see it now. We will notify you about messages and offers.",
+      "review": "Your listing is under review",
+      "reviewBody": "We will check and publish it shortly.",
+      "view": "View listing",
+      "another": "Post another",
+      "done": "Close"
+    },
+    "errors": {
+      "upload": "Couldn't upload the photo. Check your connection and try again.",
+      "processing": "A photo couldn't be processed. Remove it and add another one.",
+      "processingSlow": "Photos are still processing. Try again in a moment.",
+      "photosMin": "Add at least one photo.",
+      "photosMax": "Too many photos.",
+      "title": "The title must be {titleMin}–{titleMax} characters.",
+      "category": "Choose a category.",
+      "categoryWeb": "Listings in this category are completed on the website.",
+      "description": "The description must be {descriptionMin}–{descriptionMax} characters.",
+      "priceInvalid": "Enter a valid amount.",
+      "priceRequired": "Enter a price.",
+      "delivery": "Choose at least one delivery option.",
+      "depositPrice": "A deposit is not possible at this price; check the price.",
+      "depositRange": "The deposit must be within the allowed range.",
+      "place": "Choose a region.",
+      "neighborhood": "The neighbourhood can be at most {neighborhoodMax} characters.",
+      "attribute": {
+        "required": "This field is required.",
+        "number": "Enter a valid number.",
+        "range": "The value must be within the allowed range.",
+        "date": "Enter the date as YYYY-MM-DD.",
+        "length": "This field is too long."
+      }
+    }
   }
 }
