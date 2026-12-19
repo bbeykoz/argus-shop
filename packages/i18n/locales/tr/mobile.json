@@ -459,5 +459,18 @@
     "contactPhone": "Mesaj göndermek için önce telefonunu doğrula.",
     "contactVerify": "Telefonu doğrula",
     "contactLogin": "Mesaj göndermek için giriş yap"
+  },
+  "push": {
+    "channel": "Bildirimler",
+    "promptTitle": "Bildirimleri açalım mı?",
+    "promptBody": "Yeni ileti, teklif ve sipariş durumunu anında öğren. Hangi bildirimleri alacağını ayarlardan seçebilir, istediğin zaman kapatabilirsin.",
+    "promptAllow": "Bildirimleri aç",
+    "promptLater": "Şimdi değil",
+    "enable": "Bu cihazda anlık bildirimleri aç",
+    "on": "Bu cihazda anlık bildirimler açık.",
+    "denied": "Bu cihazda bildirim izni kapalı. Telefonun ayarlarından açabilirsin.",
+    "openSettings": "Telefon ayarlarını aç",
+    "unavailable": "Bu cihazda anlık bildirim kullanılamıyor. Bildirimler uygulama içinde ve e-postayla gelmeye devam eder.",
+    "emptyHint": "İleti, teklif ve sipariş bildirimlerin burada görünür."
   }
 }

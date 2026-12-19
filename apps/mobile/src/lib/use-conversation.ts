@@ -28,6 +28,7 @@ import {
 } from './messaging';
 import { pickPhotos, sendMessagePhoto } from './photos';
 import { usePreferences } from './preferences';
+import { setActiveConversation, usePush } from './push';
 import { useRealtime } from './realtime';
 import { useSession } from './session';
 
@@ -50,6 +51,13 @@ export function useConversation(id: string) {
   const { api } = useSession();
   const { market, suggestedMarket, locale } = usePreferences();
   const realtime = useRealtime();
+  const { suggest } = usePush();
+
+  // Açık sohbetin push'u önplanda gösterilmez (ADR-0074).
+  useEffect(() => {
+    setActiveConversation(id);
+    return () => setActiveConversation(null);
+  }, [id]);
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [messages, setMessages] = useState<MessageView[]>([]);
   const [before, setBefore] = useState<string | null>(null);
@@ -215,6 +223,8 @@ export function useConversation(id: string) {
     }
     setError(null);
     setMessages((current) => mergeMessages(current, [result.data]));
+    // Yanıtı kaçırmamak için bildirim izni anlamlı anda önerilir (ADR-0074).
+    suggest();
     return true;
   };
 

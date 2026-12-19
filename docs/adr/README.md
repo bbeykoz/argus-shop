@@ -80,3 +80,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0071](0071-mobil-hizli-ilan.md)                                     | Mobil hızlı ilan                                                        | Kabul edildi |
 | [0072](0072-expo-push-ve-uygulama-baglantilari.md)                   | Expo push ve uygulama bağlantıları                                      | Kabul edildi |
 | [0073](0073-mobil-mesajlasma-ve-gercek-zamanli-kanal.md)             | Mobil mesajlaşma ve gerçek zamanlı kanal                                | Kabul edildi |
+| [0074](0074-mobil-push-bildirim-ve-derin-baglanti.md)                | Mobil push, bildirim ekranları ve derin bağlantılar                     | Kabul edildi |

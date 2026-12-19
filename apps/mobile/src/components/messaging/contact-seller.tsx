@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import type { PublicListing } from '../../lib/api/listing-types';
 import { MESSAGE_MAX, QUICK_REPLIES } from '../../lib/messaging';
+import { usePush } from '../../lib/push';
 import { useSession } from '../../lib/session';
 import { SPACE } from '../../theme';
 import { Chip } from '../chip';
@@ -22,6 +23,7 @@ export function canContact(listing: PublicListing, meId: string | null): boolean
 export function ContactSeller({ listing }: { readonly listing: PublicListing }) {
   const { t } = useTranslation();
   const { status, me, api } = useSession();
+  const { suggest } = usePush();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function ContactSeller({ listing }: { readonly listing: PublicListing }) 
     }
     setOpen(false);
     setText('');
+    suggest();
     router.push({ pathname: '/conversation/[id]', params: { id: result.data.id } });
   };
 

@@ -20,6 +20,7 @@ import { PreviewStep } from '../components/sell/preview-step';
 import { PriceStep } from '../components/sell/price-step';
 import { Body, Button, Notice, Title } from '../components/ui';
 import { pickPhotos } from '../lib/photos';
+import { usePush } from '../lib/push';
 import { photoLimits } from '../lib/quick-listing';
 import { useQuickListing, type QuickListing } from '../lib/use-quick-listing';
 import { SPACE, TYPE, usePalette } from '../theme';
@@ -140,6 +141,11 @@ function Success({ flow }: { readonly flow: QuickListing }) {
   const palette = usePalette();
   const published = flow.published!;
   const live = published.status === 'ACTIVE';
+  const { suggest } = usePush();
+  // Teklif ve iletileri kaçırmamak için bildirim izni ilk yayından sonra önerilir (ADR-0074).
+  useEffect(() => {
+    suggest();
+  }, [suggest]);
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: palette.background }]}>
       <View style={styles.success} testID="sell-success">
