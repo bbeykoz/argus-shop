@@ -65,6 +65,8 @@ describe('parseEnv', () => {
     ).not.toThrow(/LISTING_REVIEW_MODE/);
     expect(testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'true' }).SMS_PROVIDER).toBe('dev');
     expect(testEnv({ ...prod, ALLOW_DEV_PROVIDERS: 'true' }).IMAGE_SUGGESTER).toBe('dev');
+    expect(() => testEnv({ ...prod, PUSH_PROVIDER: 'expo' })).not.toThrow(/PUSH_PROVIDER/);
+    expect(testEnv({ PUSH_PROVIDER: 'expo' }).EXPO_ACCESS_TOKEN).toBe('');
   });
 
   it('perMarket market değişkenini seçer', () => {

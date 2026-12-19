@@ -224,6 +224,9 @@ services:
       AD_NETWORK: ${AD_NETWORK:-stub}
       # Panelden değişen market ayarları (ADR-0064); yerelde ve E2E'de kısa aralık.
       MARKET_SETTINGS_REFRESH_SECONDS: ${MARKET_SETTINGS_REFRESH_SECONDS:-5}
+      # Mobil uygulama bağlantıları (ADR-0072); boşsa .well-known dosyaları 404.
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      ANDROID_CERT_FINGERPRINTS: ${ANDROID_CERT_FINGERPRINTS:-}
     ports: ['127.0.0.1:3000:3000']
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']

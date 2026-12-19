@@ -412,6 +412,17 @@ describe('NotificationDeliveryService', () => {
     vi.spyOn(s.push, 'send').mockResolvedValueOnce('invalidToken');
     expect(await s.deliveries.deliver('TR', delivery.id, NOON)).toBe('sent');
     expect(s.dbs.TR.pushDevice.rows).toHaveLength(1);
+    // Uygulama içi hedef web adresiyle birlikte gider (ADR-0072).
+    expect(s.push.sent.at(-1)?.message).toMatchObject({
+      target: { page: 'conversation', params: { id: expect.any(String) } },
+      url: expect.stringContaining('/mesajlar/'),
+    });
+
+    // Hiçbir cihaza gitmezse (desteklenmeyen platform) atlanır, kayıt kalır.
+    const unsupported = await pending(s, 'offerReceived', 'PUSH');
+    vi.spyOn(s.push, 'send').mockResolvedValueOnce('unsupported');
+    expect(await s.deliveries.deliver('TR', unsupported.id, NOON)).toBe('skipped');
+    expect(s.dbs.TR.pushDevice.rows).toHaveLength(1);
 
     const next = await pending(s, 'offerReceived', 'PUSH');
     s.dbs.TR.pushDevice.rows = [];

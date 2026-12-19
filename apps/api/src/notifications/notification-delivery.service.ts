@@ -79,11 +79,8 @@ export class NotificationDeliveryService {
     if (await this.seen(market, delivery.userId, type, notification)) return skip('read');
 
     const locale = user.locale;
-    const url = targetUrl(
-      perMarket(this.env, 'APP_BASE_URL', market),
-      locale,
-      targetOf(type, notification.data),
-    );
+    const target = targetOf(type, notification.data);
+    const url = targetUrl(perMarket(this.env, 'APP_BASE_URL', market), locale, target);
     try {
       switch (delivery.channel) {
         case 'EMAIL': {
@@ -112,16 +109,20 @@ export class NotificationDeliveryService {
         case 'PUSH': {
           const devices = await db.pushDevice.findMany({ where: { userId: delivery.userId } });
           if (devices.length === 0) return skip('noDevice');
-          const message = { ...renderPush(locale, type, notification.data), url };
+          const message = { ...renderPush(locale, type, notification.data), url, target };
+          let delivered = 0;
           for (const device of devices) {
             const result = await this.push.send(
               { platform: device.platform, token: this.pii.decrypt(market, device.tokenEnc) },
               message,
             );
+            if (result === 'sent') delivered += 1;
             if (result === 'invalidToken') {
               await db.pushDevice.deleteMany({ where: { id: device.id } });
             }
           }
+          // Hiçbir cihaza gitmediyse (hepsi geçersiz veya desteklenmeyen) gönderilmiş sayılmaz.
+          if (delivered === 0) return skip('noDevice');
           break;
         }
         default:
