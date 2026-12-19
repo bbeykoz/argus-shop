@@ -472,5 +472,366 @@
     "openSettings": "Telefon ayarlarını aç",
     "unavailable": "Bu cihazda anlık bildirim kullanılamıyor. Bildirimler uygulama içinde ve e-postayla gelmeye devam eder.",
     "emptyHint": "İleti, teklif ve sipariş bildirimlerin burada görünür."
+  },
+  "orders": {
+    "checkout": {
+      "title": "Güvenli Öde ile satın al",
+      "fulfillment": "Teslim şekli",
+      "address": "Teslimat bilgileri",
+      "kind": {
+        "ADDRESS": "Adrese teslim",
+        "POINT": "Kargo ofisi veya dolabı"
+      },
+      "fullName": "Ad soyad",
+      "phone": "Cep telefonu",
+      "carrier": "Kargo firması",
+      "pointCode": "Ofis veya dolap kodu",
+      "pointCodeHint": "Kargo firmasının sitesindeki ofis/dolap kodu.",
+      "neighborhood": "Mahalle",
+      "line": "Adres (sokak, bina, daire)",
+      "postalCode": "Posta kodu",
+      "region": "İl",
+      "place": "İlçe",
+      "choose": "Seçin",
+      "pickupHint": "Satıcıyla buluşup ürünü kontrol edin. Ürünü beğenirseniz satıcının gösterdiği kodu okutun; para ancak o zaman satıcıya geçer.",
+      "summary": "Ödeme özeti",
+      "escrowNote": "Ödemeniz lisanslı ödeme kuruluşunda bloke edilir. Siz ürünü onaylayana kadar satıcıya geçmez.",
+      "codNote": "Ürünü kargo ofisinde açıp kontrol edersiniz. Beğenirseniz ödemeyi kuryeye yaparsınız.",
+      "sellerNotReady": "Satıcı henüz güvenli ödemeyle satış yapamıyor.",
+      "pay": "{amount} öde",
+      "placeCod": "Kapıda ödemeli siparişi ver",
+      "unavailable": "Bu ilan şu anda Güvenli Öde ile satın alınamıyor.",
+      "cardNote": "Kart bilgileriniz Argus sunucularından geçmez; ödeme kuruluşunun güvenli sayfasında girilir.",
+      "digital": {
+        "title": "Dijital teslim",
+        "hint": {
+          "INSTANT": "Kodlar ödemeden hemen sonra sipariş sayfanızda görünür.",
+          "MANUAL": "Satıcı ürünü oyun içinde elle teslim eder. Teslim için gereken bilgiyi aşağıya yazın.",
+          "ACCOUNT": "Satıcı hesap bilgilerini iletir; bilgileri değiştirip kontrol listesini tamamladıktan sonra onaylarsınız.",
+          "MEDIATED": "Hesap devri destek görevlisi aracılığıyla yapılır: görevli hesabı doğruladıktan sonra bilgiler size açılır."
+        },
+        "stock": "{count, plural, one {Stokta # adet var} other {Stokta # adet var}}",
+        "quantity": "Adet",
+        "quantityHint": "En çok {max, number} adet.",
+        "buyerNote": "Teslim bilgisi",
+        "buyerNoteHint": "Karakter adı, sunucu, oyun içi kullanıcı adı gibi. Yalnızca satıcı görür.",
+        "outOfStock": "Bu ilanın stoku bitti."
+      },
+      "depositTitle": "Kapora öde",
+      "verify": "Kimliğinizi doğrulayın",
+      "deposit": {
+        "title": "Kapora nasıl işler?",
+        "appointment": "Satıcı {days} gün içinde noter veya tapu randevusu girer; girmezse kaporanız iade edilir.",
+        "release": "Randevudan sonra satış gerçekleştiyse onaylarsınız. {hours} saat içinde sorun bildirmezseniz kapora satıcıya geçer.",
+        "withdraw": "Siz vazgeçerseniz kapora satıcıya geçer.",
+        "refund": "Satıcı vazgeçerse veya satış gerçekleşmezse kaporanız hizmet bedeliyle birlikte iade edilir.",
+        "escrowNote": "Kaporanız lisanslı ödeme kuruluşunda bloke edilir. Satışı onaylayana veya süre dolana kadar satıcıya geçmez."
+      }
+    },
+    "fulfillment": {
+      "SHIPPING": "Kargo ile",
+      "PICKUP": "Elden teslim",
+      "CASH_ON_DELIVERY": "Kapıda ödeme (kontrol ederek)",
+      "DIGITAL": "Dijital teslim",
+      "DEPOSIT": "Kapora"
+    },
+    "fulfillmentHint": {
+      "SHIPPING": "Satıcı anlaşmalı kargoyla gönderir; teslimden sonra onaylarsınız.",
+      "PICKUP": "Satıcıyla buluşursunuz; para kodu okutunca satıcıya geçer.",
+      "CASH_ON_DELIVERY": "Kargo ofisinde açıp kontrol edersiniz, beğenirseniz ödersiniz.",
+      "DIGITAL": "Ürün platform üzerinden teslim edilir; teslimden sonra kontrol edip onaylarsınız.",
+      "DEPOSIT": "Kapora ödersiniz; kalan tutarı noterde veya tapuda ödersiniz."
+    },
+    "amounts": {
+      "item": "Ürün",
+      "shipping": "Kargo",
+      "freeShipping": "Ücretsiz (satıcı öder)",
+      "serviceFee": "Hizmet bedeli",
+      "total": "Toplam",
+      "commission": "Komisyon",
+      "net": "Size geçecek",
+      "quantity": "Adet",
+      "deposit": "Kapora"
+    },
+    "carriers": {
+      "yurtici": "Yurtiçi Kargo",
+      "aras": "Aras Kargo",
+      "mng": "MNG Kargo",
+      "ptt": "PTT Kargo",
+      "surat": "Sürat Kargo",
+      "econt": "Econt",
+      "speedy": "Speedy",
+      "boxnow": "BOX NOW"
+    },
+    "actions": {
+      "pay": "Ödemeye devam et",
+      "approve": "Ürünü aldım, onayla",
+      "cancel": "Siparişi iptal et",
+      "report": "Sorun bildir",
+      "approveDeposit": "Satış gerçekleşti, onayla",
+      "forfeit": "Satıştan vazgeç"
+    },
+    "confirm": {
+      "approve": "Onaylayınca ödeme satıcıya aktarılır. Bu işlem geri alınamaz.",
+      "cancel": "Sipariş iptal edilecek. Ödeme yapıldıysa tamamı iade edilir.",
+      "report": "Onay süresi durur ve destek ekibi inceler. Kanıtları saklayın.",
+      "yes": "Evet, devam et",
+      "no": "Vazgeç",
+      "approveDeposit": "Onaylayınca kapora satıcıya aktarılır. Bu işlem geri alınamaz.",
+      "forfeit": "Vazgeçerseniz kapora satıcıya geçer ve size iade edilmez. Bu işlem geri alınamaz."
+    },
+    "ship": {
+      "title": "Kargoya ver",
+      "mode": {
+        "PLATFORM": "Anlaşmalı gönderi kodu",
+        "MANUAL": "Kendi gönderim (takip numarası)"
+      },
+      "modeHint": {
+        "PLATFORM": "Kodu kargo şubesine söyleyin; kargo ücreti siparişten ödenir.",
+        "MANUAL": "Kargoyu kendiniz gönderdiyseniz takip numarasını girin."
+      },
+      "codPlatformOnly": "Kapıda ödemede gönderi kodu platformdan alınır; kurye tahsil edeceği tutarı bu kodla bilir.",
+      "trackingNumber": "Takip numarası",
+      "submitPlatform": "Gönderi kodu oluştur",
+      "submitManual": "Takip numarasını kaydet"
+    },
+    "handover": {
+      "sellerTitle": "Teslim kodu",
+      "sellerHint": "Buluşmada alıcı bu kodu okutur veya girer. Kodu ürünü teslim etmeden paylaşmayın.",
+      "qrLabel": "Teslim QR kodu",
+      "attemptsLeft": "{count, plural, =0 {Deneme hakkı kalmadı; yeni kod üretin.} other {Alıcının # deneme hakkı var.}}",
+      "rotate": "Yeni kod üret",
+      "buyerTitle": "Teslim aldım",
+      "buyerHint": "Ürünü kontrol edin. Beğendiyseniz satıcının QR kodunu okutun veya 6 haneli kodu girin; ödeme satıcıya geçer.",
+      "scan": "QR kodu kamerayla okut",
+      "stopScan": "Kamerayı kapat",
+      "cameraError": "Kamera açılamadı. Kodu elle girin.",
+      "pinLabel": "6 haneli kod",
+      "submit": "Teslimi onayla",
+      "invalidCode": "6 haneli kodu veya QR içeriğini girin."
+    },
+    "list": {
+      "title": "Siparişlerim",
+      "description": "Güvenli Öde ile aldığınız ve sattığınız ürünler.",
+      "tabs": "Sipariş türü",
+      "role": {
+        "buyer": "Aldıklarım",
+        "seller": "Sattıklarım"
+      },
+      "empty": {
+        "buyer": "Henüz satın aldığınız bir ürün yok.",
+        "seller": "Henüz bir satışınız yok."
+      },
+      "actionNeeded": "Sıra sizde",
+      "more": "Daha fazla"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Ödeme bekleniyor",
+      "AWAITING_SHIPMENT": "Kargolanması bekleniyor",
+      "PAID": "Ödendi, bloke",
+      "SHIPPED": "Kargoda",
+      "DELIVERED": "Teslim edildi, onay bekleniyor",
+      "COMPLETED": "Tamamlandı",
+      "CANCELLED": "İptal edildi",
+      "REFUND_REQUESTED": "İade talebi",
+      "DISPUTED": "İnceleniyor",
+      "REFUNDED": "İade edildi"
+    },
+    "step": {
+      "PENDING_PAYMENT": "Ödeme",
+      "AWAITING_SHIPMENT": "Sipariş",
+      "PAID": "Ödendi",
+      "SHIPPED": "Kargoda",
+      "DELIVERED": "Teslim",
+      "COMPLETED": "Tamam",
+      "CANCELLED": "İptal",
+      "REFUND_REQUESTED": "İade",
+      "DISPUTED": "İnceleme",
+      "REFUNDED": "İade edildi",
+      "deposit": {
+        "PENDING_PAYMENT": "Kapora",
+        "PAID": "Randevu",
+        "DELIVERED": "Onay",
+        "COMPLETED": "Tamam"
+      }
+    },
+    "deadline": {
+      "payment": {
+        "buyer": "Ödemeyi {date} tarihine kadar tamamlayın; sonra sipariş düşer.",
+        "seller": "Alıcının ödemesi bekleniyor (son: {date})."
+      },
+      "pickup": {
+        "buyer": "{date} tarihine kadar teslim almazsanız ödemeniz otomatik iade edilir.",
+        "seller": "Ürünü {date} tarihine kadar teslim edin; sonra ödeme alıcıya iade edilir."
+      },
+      "ship": {
+        "buyer": "Satıcının {date} tarihine kadar kargolaması gerekiyor.",
+        "seller": "Ürünü {date} tarihine kadar kargoya verin."
+      },
+      "approve": {
+        "buyer": "Ürünü kontrol edin. {date} tarihine kadar sorun bildirmezseniz sipariş otomatik onaylanır.",
+        "seller": "Alıcının onayı bekleniyor; {date} tarihinde otomatik onaylanır."
+      },
+      "digital": {
+        "buyer": "Satıcının {date} tarihine kadar teslim etmesi gerekiyor; teslim edilmezse ödemeniz iade edilir.",
+        "seller": "Siparişi {date} tarihine kadar teslim edin; sonra ödeme alıcıya iade edilir."
+      },
+      "verify": {
+        "buyer": "Destek görevlisi hesabı doğruluyor; {date} tarihine kadar doğrulanmazsa ödemeniz iade edilir.",
+        "seller": "Destek görevlisi hesabı {date} tarihine kadar doğrulamalı; doğrulanmazsa ödeme alıcıya iade edilir."
+      },
+      "appointmentDue": {
+        "buyer": "Satıcının {date} tarihine kadar randevu girmesi gerekiyor; girmezse kaporanız iade edilir.",
+        "seller": "Noter veya tapu randevusunu {date} tarihine kadar girin; sonra kapora alıcıya iade edilir."
+      },
+      "appointment": {
+        "buyer": "Randevu: {date}.",
+        "seller": "Randevu: {date}."
+      },
+      "depositApprove": {
+        "buyer": "Satış gerçekleştiyse onaylayın, gerçekleşmediyse sorun bildirin. {date} tarihinde kapora satıcıya geçer.",
+        "seller": "Alıcının onayı bekleniyor; kapora {date} tarihinde size geçer."
+      }
+    },
+    "detail": {
+      "title": "Sipariş ayrıntısı",
+      "disputed": "Bildirilen sorun inceleniyor. Ödeme karar verilene kadar blokede kalır.",
+      "amounts": "Tutar",
+      "shipment": "Kargo",
+      "shipmentCode": "Gönderi kodu",
+      "trackingNumber": "Takip numarası",
+      "label": "Gönderi etiketini aç",
+      "address": "Teslimat bilgileri",
+      "point": "Teslim noktası: {code}",
+      "history": "Geçmiş",
+      "back": "Siparişlerim",
+      "progress": "Sipariş adımları",
+      "viewDispute": "Uyuşmazlığı gör",
+      "payoutReview": "Sipariş tamamlandı. Kazancınız rutin güvenlik incelemesinde; inceleme bitince cüzdanınıza geçer.",
+      "support": "Bu siparişle ilgili destek talebi aç"
+    },
+    "shipment": {
+      "CREATED": "Gönderi kodu oluşturuldu",
+      "ACCEPTED": "Kargo teslim aldı",
+      "IN_TRANSIT": "Yolda",
+      "DELIVERED": "Teslim edildi",
+      "RETURNED": "Göndericiye döndü"
+    },
+    "events": {
+      "created": "Sipariş oluşturuldu",
+      "paid": "Ödeme alındı",
+      "paymentExpired": "Ödeme süresi doldu",
+      "shipped": "Kargoya verildi",
+      "delivered": "Teslim edildi",
+      "approved": "Alıcı onayladı",
+      "autoApproved": "Otomatik onaylandı",
+      "handedOver": "Elden teslim edildi",
+      "cancelledBySeller": "Satıcı iptal etti",
+      "cancelledByBuyer": "Alıcı iptal etti",
+      "autoRefunded": "Otomatik iade edildi",
+      "issueReported": "Sorun bildirildi",
+      "codCollected": "Kapıda ödendi",
+      "codRefused": "Alıcı teslim almadı",
+      "codCancelledBySeller": "Satıcı iptal etti",
+      "codCancelledByBuyer": "Alıcı iptal etti",
+      "codExpired": "Süre doldu, iptal edildi",
+      "digitalDelivered": "Kodlar teslim edildi",
+      "manualDelivered": "Satıcı teslim etti",
+      "accountDelivered": "Hesap bilgileri iletildi",
+      "accountRecoveryReported": "Hesabın geri alındığı bildirildi",
+      "payoutReleased": "Kazanç satıcıya aktarıldı",
+      "accountSubmitted": "Hesap bilgileri doğrulamaya gönderildi",
+      "mediationVerified": "Destek hesabı doğruladı",
+      "mediationRejected": "Destek hesabı reddetti, iade edildi",
+      "appointmentSet": "Randevu girildi",
+      "appointmentChanged": "Randevu değiştirildi",
+      "appointmentPassed": "Randevu saati geçti",
+      "depositForfeited": "Alıcı vazgeçti, kapora satıcıya geçti"
+    },
+    "dev": {
+      "title": "Test ödemesi",
+      "banner": "TEST ORTAMI: Gerçek para çekilmez. Gerçek ödeme kuruluşunda bu sayfa kuruluşun kart formudur.",
+      "success": "Ödeme başarılı",
+      "failure": "Kart reddedildi",
+      "backToOrder": "Siparişe dön",
+      "status": {
+        "PENDING": "Ödeme bekleniyor.",
+        "SUCCEEDED": "Ödeme alındı.",
+        "FAILED": "Ödeme reddedildi. Siparişten yeniden deneyebilirsiniz."
+      },
+      "backToPromotion": "Öne çıkarma sayfasına dön"
+    },
+    "digital": {
+      "mediation": {
+        "waitingSeller": {
+          "buyer": "Satıcının hesap bilgilerini iletmesi bekleniyor. Bilgiler önce destek görevlisine gider.",
+          "seller": "Hesap bilgilerini iletin; destek görevlisi doğruladıktan sonra alıcıya açılır."
+        },
+        "verifying": {
+          "buyer": "Satıcı bilgileri iletti; destek görevlisi hesabı doğruluyor. Doğrulanınca bilgiler size açılır.",
+          "seller": "Bilgiler destek görevlisinde. Görevli isterse sohbetten yazar; doğrulanana kadar bilgileri düzeltebilirsiniz."
+        }
+      },
+      "payout": {
+        "pending": "Hesap satışında kazancınız bekleme süresinden sonra, {date} tarihinde cüzdanınıza geçer.",
+        "released": "Kazancınız {date} tarihinde cüzdanınıza aktarıldı.",
+        "held": "Alıcı hesabın geri alındığını bildirdi; kazancınız destek ekibi inceleyene kadar tutuluyor."
+      }
+    },
+    "appointment": {
+      "title": "Noter / tapu randevusu",
+      "kind": "Tür",
+      "at": "Tarih ve saat",
+      "note": "Yer ve not",
+      "setTitle": "Randevuyu girin",
+      "changeTitle": "Randevuyu değiştirin",
+      "setHint": "Alıcıyla anlaştığınız noter veya tapu randevusunu girin. Alıcıya bildirim gider.",
+      "changeHint": "{count, plural, one {# değişiklik hakkınız kaldı.} other {# değişiklik hakkınız kaldı.}}",
+      "atHint": "Saat ilanın bulunduğu ülkenin saatidir.",
+      "noteHint": "Noterlik veya tapu müdürlüğü adı, adres.",
+      "save": "Randevuyu kaydet",
+      "noChangesLeft": "Randevuyu değiştirme hakkınız doldu.",
+      "atRequired": "Geçerli bir tarih ve saat girin.",
+      "kindRequired": "Randevu türünü seçin.",
+      "kinds": {
+        "NOTARY": "Noter",
+        "LAND_REGISTRY": "Tapu müdürlüğü"
+      },
+      "pending": {
+        "buyer": "Satıcı henüz randevu girmedi.",
+        "seller": "Henüz randevu girmediniz."
+      },
+      "rules": {
+        "buyer": "Kalan tutarı randevuda ödersiniz. Satış gerçekleşmezse sorun bildirin; vazgeçerseniz kapora satıcıya geçer.",
+        "seller": "Satış gerçekleşip alıcı onaylayınca kapora cüzdanınıza geçer. Vazgeçerseniz kapora alıcıya iade edilir."
+      }
+    },
+    "app": {
+      "siteContinue": "Sitede devam et",
+      "siteHint": "Bu siparişin bazı işlemleri (sorun bildirme, dijital teslim, kapora) sitede yapılır.",
+      "notFound": "Sipariş bulunamadı.",
+      "cameraDenied": "Kamera izni verilmedi. Kodu elle girin.",
+      "scanTitle": "Teslim QR kodunu okut",
+      "signIn": "Siparişlerini görmek için giriş yap.",
+      "payHint": "Ödeme, lisanslı ödeme kuruluşunun güvenli sayfasında yapılır. Ödemeyi bitirince sayfayı kapatın; sipariş durumu güncellenir.",
+      "penalties": "Gerekçe ve itiraz"
+    }
+  },
+  "standing": {
+    "banner": {
+      "restricted": "Hesabınız {date} tarihine kadar kısıtlı: yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız.",
+      "restrictedIndefinite": "Hesabınız kısıtlı: yeni ilan yayınlayamaz ve yeni sohbet başlatamazsınız.",
+      "suspended": "Hesabınız {date} tarihine kadar askıda: yalnızca siparişlerinize, cüzdanınıza ve itirazlarınıza erişebilirsiniz.",
+      "suspendedIndefinite": "Hesabınız askıda: yalnızca siparişlerinize, cüzdanınıza ve itirazlarınıza erişebilirsiniz.",
+      "banned": "Hesabınız kalıcı olarak kapatıldı: yalnızca siparişlerinize, cüzdanınıza ve itirazlarınıza erişebilirsiniz."
+    },
+    "details": "Gerekçe ve itiraz",
+    "note": {
+      "restricted": "Hesabınız kısıtlı olduğu için bu işlem kapalı.",
+      "suspended": "Hesabınız askıda olduğu için bu işlem kapalı.",
+      "banned": "Hesabınız kapatıldığı için bu işlem kapalı."
+    },
+    "postListingClosed": "Hesabınız yaptırım altında: yeni ilan yayınlayamazsınız.",
+    "postListingTitle": "İlan ver"
   }
 }

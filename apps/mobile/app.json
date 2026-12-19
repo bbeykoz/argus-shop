@@ -83,6 +83,15 @@
           "photosPermission": "Argus accesses the photos you choose to add to your listing.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Argus uses the camera only when you ask, to take photos for your listing or scan a handover code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
       ]
     ],
     "experiments": {

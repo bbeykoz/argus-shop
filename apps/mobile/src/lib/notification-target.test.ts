@@ -24,10 +24,12 @@ describe('appRouteFor', () => {
     );
     expect(appRouteFor({ page: 'messages' })).toBe('/messages');
     expect(appRouteFor({ page: 'notifications' })).toBe('/notifications');
+    expect(appRouteFor({ page: 'order', params: { id: `tr_${ID}` } })).toBe(`/order/tr_${ID}`);
   });
 
   it('ekranı olmayan ya da bozuk hedef null', () => {
     expect(appRouteFor({ page: 'order', params: { id: 'tr_o1' } })).toBeNull();
+    expect(appRouteFor({ page: 'accountSupportTicket', params: { id: 'tr_s1' } })).toBeNull();
     expect(appRouteFor({ page: 'listing', params: { slug: 'kimliksiz' } })).toBeNull();
     expect(appRouteFor({ page: 'listing' })).toBeNull();
     expect(appRouteFor({ page: 'conversation', params: { id: '../x' } })).toBeNull();

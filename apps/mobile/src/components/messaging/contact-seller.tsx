@@ -5,10 +5,12 @@ import { StyleSheet, View } from 'react-native';
 import type { PublicListing } from '../../lib/api/listing-types';
 import { MESSAGE_MAX, QUICK_REPLIES } from '../../lib/messaging';
 import { usePush } from '../../lib/push';
+import { isBlocked } from '../../lib/standing';
 import { useSession } from '../../lib/session';
 import { SPACE } from '../../theme';
 import { Chip } from '../chip';
 import { Sheet } from '../search-sheets';
+import { StandingNote } from '../standing-banner';
 import { Button, Notice, TextField } from '../ui';
 
 /** Yayındaki, başkasının ilanına yazılabilir. */
@@ -61,6 +63,7 @@ export function ContactSeller({ listing }: { readonly listing: PublicListing }) 
   };
 
   const verified = me?.phoneVerified ?? false;
+  const blocked = isBlocked(me?.status, 'startConversation');
   return (
     <>
       <Button label={t('messages.contactSend')} onPress={start} testID="listing-contact" />
@@ -70,7 +73,10 @@ export function ContactSeller({ listing }: { readonly listing: PublicListing }) 
         onClose={() => setOpen(false)}
         testID="contact-sheet"
       >
-        {verified ? (
+        {blocked ? (
+          // Kısıtlı veya askıdaki hesap yeni sohbet başlatamaz (ADR-0075).
+          <StandingNote />
+        ) : verified ? (
           <>
             <View style={styles.chips}>
               {QUICK_REPLIES.BUYER.map((key) => {

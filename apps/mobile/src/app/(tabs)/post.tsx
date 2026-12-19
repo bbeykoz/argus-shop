@@ -2,8 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { StandingBanner } from '../../components/standing-banner';
 import { Body, Button, Notice, Screen, Title } from '../../components/ui';
 import { useSession } from '../../lib/session';
+import { isBlocked } from '../../lib/standing';
 import { SPACE, usePalette } from '../../theme';
 
 /**
@@ -30,6 +32,16 @@ export default function PostTab() {
           variant="secondary"
           onPress={() => router.push('/register')}
         />
+      </Screen>
+    );
+  }
+
+  // Yaptırım altındaki hesap yeni ilan yayınlayamaz (ADR-0051, ADR-0075).
+  if (isBlocked(me?.status, 'publish')) {
+    return (
+      <Screen testID="tab-screen-post">
+        <Title>{t('sell.entry.title')}</Title>
+        <StandingBanner />
       </Screen>
     );
   }

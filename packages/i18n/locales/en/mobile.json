@@ -472,5 +472,366 @@
     "openSettings": "Open phone settings",
     "unavailable": "Push notifications are not available on this device. You will still get notifications in the app and by email.",
     "emptyHint": "Notifications about messages, offers and orders appear here."
+  },
+  "orders": {
+    "checkout": {
+      "title": "Buy with Safe Pay",
+      "fulfillment": "Delivery method",
+      "address": "Delivery details",
+      "kind": {
+        "ADDRESS": "Home delivery",
+        "POINT": "Courier office or locker"
+      },
+      "fullName": "Full name",
+      "phone": "Mobile phone",
+      "carrier": "Courier",
+      "pointCode": "Office or locker code",
+      "pointCodeHint": "The office/locker code from the courier’s website.",
+      "neighborhood": "Neighbourhood",
+      "line": "Address (street, building, flat)",
+      "postalCode": "Postcode",
+      "region": "Region",
+      "place": "City / district",
+      "choose": "Select",
+      "pickupHint": "Meet the seller and check the item. If you like it, scan the seller’s code; only then is the money released to the seller.",
+      "summary": "Payment summary",
+      "escrowNote": "Your payment is held by a licensed payment institution. It is not released to the seller until you approve the item.",
+      "codNote": "You open and check the item at the courier office. If you like it, you pay the courier.",
+      "sellerNotReady": "The seller cannot sell with Safe Pay yet.",
+      "pay": "Pay {amount}",
+      "placeCod": "Place cash-on-delivery order",
+      "unavailable": "This listing cannot be bought with Safe Pay right now.",
+      "cardNote": "Your card details never pass through Argus servers; you enter them on the payment institution’s secure page.",
+      "digital": {
+        "title": "Digital delivery",
+        "hint": {
+          "INSTANT": "Your codes appear on the order page right after payment.",
+          "MANUAL": "The seller delivers in game by hand. Enter the details needed for delivery below.",
+          "ACCOUNT": "The seller sends the account details; you approve after changing them and completing the checklist.",
+          "MEDIATED": "The account transfer is mediated by a support agent: you see the details after the agent verifies the account."
+        },
+        "stock": "{count, plural, one {# in stock} other {# in stock}}",
+        "quantity": "Quantity",
+        "quantityHint": "At most {max, number}.",
+        "buyerNote": "Delivery details",
+        "buyerNoteHint": "Character name, server, in-game username, etc. Only the seller sees this.",
+        "outOfStock": "This listing is out of stock."
+      },
+      "depositTitle": "Pay deposit",
+      "verify": "Verify your identity",
+      "deposit": {
+        "title": "How does the deposit work?",
+        "appointment": "The seller enters a notary or land registry appointment within {days} days; otherwise your deposit is refunded.",
+        "release": "After the appointment you confirm if the sale went through. If you do not report a problem within {hours} hours, the deposit goes to the seller.",
+        "withdraw": "If you withdraw, the deposit goes to the seller.",
+        "refund": "If the seller withdraws or the sale does not go through, your deposit is refunded together with the service fee.",
+        "escrowNote": "Your deposit is held by a licensed payment institution. It does not go to the seller until you confirm the sale or the period ends."
+      }
+    },
+    "fulfillment": {
+      "SHIPPING": "Shipping",
+      "PICKUP": "In-person handover",
+      "CASH_ON_DELIVERY": "Cash on delivery (with inspection)",
+      "DIGITAL": "Digital delivery",
+      "DEPOSIT": "Deposit"
+    },
+    "fulfillmentHint": {
+      "SHIPPING": "The seller ships with a contracted courier; you approve after delivery.",
+      "PICKUP": "You meet the seller; the money is released when you scan the code.",
+      "CASH_ON_DELIVERY": "You open and check it at the courier office and pay only if you like it.",
+      "DIGITAL": "Delivered through the platform; you check and approve after delivery.",
+      "DEPOSIT": "You pay a deposit; you pay the rest at the notary or land registry."
+    },
+    "amounts": {
+      "item": "Item",
+      "shipping": "Shipping",
+      "freeShipping": "Free (seller pays)",
+      "serviceFee": "Service fee",
+      "total": "Total",
+      "commission": "Commission",
+      "net": "You receive",
+      "quantity": "Quantity",
+      "deposit": "Deposit"
+    },
+    "carriers": {
+      "yurtici": "Yurtiçi Kargo",
+      "aras": "Aras Kargo",
+      "mng": "MNG Kargo",
+      "ptt": "PTT Kargo",
+      "surat": "Sürat Kargo",
+      "econt": "Econt",
+      "speedy": "Speedy",
+      "boxnow": "BOX NOW"
+    },
+    "actions": {
+      "pay": "Continue to payment",
+      "approve": "I received it, approve",
+      "cancel": "Cancel order",
+      "report": "Report a problem",
+      "approveDeposit": "The sale went through, confirm",
+      "forfeit": "Withdraw from the sale"
+    },
+    "confirm": {
+      "approve": "Approving releases the payment to the seller. This cannot be undone.",
+      "cancel": "The order will be cancelled. Any payment is refunded in full.",
+      "report": "The approval timer stops and our support team reviews the case. Keep your evidence.",
+      "yes": "Yes, continue",
+      "no": "Go back",
+      "approveDeposit": "Once you confirm, the deposit is transferred to the seller. This cannot be undone.",
+      "forfeit": "If you withdraw, the deposit goes to the seller and is not refunded to you. This cannot be undone."
+    },
+    "ship": {
+      "title": "Ship the item",
+      "mode": {
+        "PLATFORM": "Contracted shipment code",
+        "MANUAL": "My own shipment (tracking number)"
+      },
+      "modeHint": {
+        "PLATFORM": "Give the code at the courier branch; shipping is paid from the order.",
+        "MANUAL": "If you shipped it yourself, enter the tracking number."
+      },
+      "codPlatformOnly": "For cash on delivery the shipment code comes from the platform so the courier knows the amount to collect.",
+      "trackingNumber": "Tracking number",
+      "submitPlatform": "Create shipment code",
+      "submitManual": "Save tracking number"
+    },
+    "handover": {
+      "sellerTitle": "Handover code",
+      "sellerHint": "At the meeting the buyer scans or enters this code. Do not share it before you hand over the item.",
+      "qrLabel": "Handover QR code",
+      "attemptsLeft": "{count, plural, =0 {No attempts left; create a new code.} one {The buyer has # attempt left.} other {The buyer has # attempts left.}}",
+      "rotate": "Create new code",
+      "buyerTitle": "I received it",
+      "buyerHint": "Check the item. If you are happy, scan the seller’s QR code or enter the 6-digit code; the payment is released to the seller.",
+      "scan": "Scan QR code with camera",
+      "stopScan": "Close camera",
+      "cameraError": "The camera could not be opened. Enter the code manually.",
+      "pinLabel": "6-digit code",
+      "submit": "Confirm handover",
+      "invalidCode": "Enter the 6-digit code or the QR content."
+    },
+    "list": {
+      "title": "My orders",
+      "description": "Items you bought and sold with Safe Pay.",
+      "tabs": "Order type",
+      "role": {
+        "buyer": "Purchases",
+        "seller": "Sales"
+      },
+      "empty": {
+        "buyer": "You have not bought anything yet.",
+        "seller": "You have no sales yet."
+      },
+      "actionNeeded": "Your turn",
+      "more": "Load more"
+    },
+    "status": {
+      "PENDING_PAYMENT": "Awaiting payment",
+      "AWAITING_SHIPMENT": "Awaiting shipment",
+      "PAID": "Paid, held",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered, awaiting approval",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled",
+      "REFUND_REQUESTED": "Refund requested",
+      "DISPUTED": "Under review",
+      "REFUNDED": "Refunded"
+    },
+    "step": {
+      "PENDING_PAYMENT": "Payment",
+      "AWAITING_SHIPMENT": "Ordered",
+      "PAID": "Paid",
+      "SHIPPED": "Shipped",
+      "DELIVERED": "Delivered",
+      "COMPLETED": "Done",
+      "CANCELLED": "Cancelled",
+      "REFUND_REQUESTED": "Refund",
+      "DISPUTED": "Review",
+      "REFUNDED": "Refunded",
+      "deposit": {
+        "PENDING_PAYMENT": "Deposit",
+        "PAID": "Appointment",
+        "DELIVERED": "Confirmation",
+        "COMPLETED": "Done"
+      }
+    },
+    "deadline": {
+      "payment": {
+        "buyer": "Complete the payment by {date}, otherwise the order lapses.",
+        "seller": "Waiting for the buyer’s payment (until {date})."
+      },
+      "pickup": {
+        "buyer": "If you do not collect it by {date}, your payment is refunded automatically.",
+        "seller": "Hand over the item by {date}; after that the payment is refunded to the buyer."
+      },
+      "ship": {
+        "buyer": "The seller must ship by {date}.",
+        "seller": "Ship the item by {date}."
+      },
+      "approve": {
+        "buyer": "Check the item. Unless you report a problem by {date}, the order is approved automatically.",
+        "seller": "Waiting for the buyer’s approval; it is approved automatically on {date}."
+      },
+      "digital": {
+        "buyer": "The seller must deliver by {date}; otherwise your payment is refunded.",
+        "seller": "Deliver the order by {date}; after that the payment is refunded to the buyer."
+      },
+      "verify": {
+        "buyer": "A support agent is verifying the account; if not verified by {date}, your payment is refunded.",
+        "seller": "Support must verify the account by {date}; otherwise the payment is refunded to the buyer."
+      },
+      "appointmentDue": {
+        "buyer": "The seller must enter an appointment by {date}; otherwise your deposit is refunded.",
+        "seller": "Enter the notary or land registry appointment by {date}; after that the deposit is refunded to the buyer."
+      },
+      "appointment": {
+        "buyer": "Appointment: {date}.",
+        "seller": "Appointment: {date}."
+      },
+      "depositApprove": {
+        "buyer": "If the sale went through, confirm it; if not, report a problem. The deposit goes to the seller on {date}.",
+        "seller": "Waiting for the buyer to confirm; the deposit goes to you on {date}."
+      }
+    },
+    "detail": {
+      "title": "Order details",
+      "disputed": "The reported problem is under review. The payment stays held until a decision is made.",
+      "amounts": "Amount",
+      "shipment": "Shipment",
+      "shipmentCode": "Shipment code",
+      "trackingNumber": "Tracking number",
+      "label": "Open shipping label",
+      "address": "Delivery details",
+      "point": "Pickup point: {code}",
+      "history": "History",
+      "back": "My orders",
+      "progress": "Order steps",
+      "viewDispute": "View dispute",
+      "payoutReview": "The order is complete. Your earnings are in a routine security review and will reach your wallet when it ends.",
+      "support": "Open a support request about this order"
+    },
+    "shipment": {
+      "CREATED": "Shipment code created",
+      "ACCEPTED": "Picked up by courier",
+      "IN_TRANSIT": "In transit",
+      "DELIVERED": "Delivered",
+      "RETURNED": "Returned to sender"
+    },
+    "events": {
+      "created": "Order created",
+      "paid": "Payment received",
+      "paymentExpired": "Payment time expired",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "approved": "Buyer approved",
+      "autoApproved": "Approved automatically",
+      "handedOver": "Handed over in person",
+      "cancelledBySeller": "Cancelled by seller",
+      "cancelledByBuyer": "Cancelled by buyer",
+      "autoRefunded": "Refunded automatically",
+      "issueReported": "Problem reported",
+      "codCollected": "Paid on delivery",
+      "codRefused": "Buyer did not collect",
+      "codCancelledBySeller": "Cancelled by seller",
+      "codCancelledByBuyer": "Cancelled by buyer",
+      "codExpired": "Expired, cancelled",
+      "digitalDelivered": "Codes delivered",
+      "manualDelivered": "Seller delivered",
+      "accountDelivered": "Account details sent",
+      "accountRecoveryReported": "Account takeback reported",
+      "payoutReleased": "Earnings released to seller",
+      "accountSubmitted": "Account details sent for verification",
+      "mediationVerified": "Support verified the account",
+      "mediationRejected": "Support rejected the account, refunded",
+      "appointmentSet": "Appointment entered",
+      "appointmentChanged": "Appointment changed",
+      "appointmentPassed": "Appointment time passed",
+      "depositForfeited": "Buyer withdrew, deposit went to the seller"
+    },
+    "dev": {
+      "title": "Test payment",
+      "banner": "TEST ENVIRONMENT: no real money is charged. With a real payment institution this page is the institution’s card form.",
+      "success": "Payment succeeds",
+      "failure": "Card declined",
+      "backToOrder": "Back to order",
+      "status": {
+        "PENDING": "Awaiting payment.",
+        "SUCCEEDED": "Payment received.",
+        "FAILED": "Payment declined. You can retry from the order."
+      },
+      "backToPromotion": "Back to promotion"
+    },
+    "digital": {
+      "mediation": {
+        "waitingSeller": {
+          "buyer": "Waiting for the seller to send the account details. They go to a support agent first.",
+          "seller": "Send the account details; they are shown to the buyer after a support agent verifies them."
+        },
+        "verifying": {
+          "buyer": "The seller sent the details; a support agent is verifying the account. You will see the details once verified.",
+          "seller": "The details are with a support agent, who may write in the chat. You can correct them until they are verified."
+        }
+      },
+      "payout": {
+        "pending": "For account sales your earnings move to your wallet after the holding period, on {date}.",
+        "released": "Your earnings were moved to your wallet on {date}.",
+        "held": "The buyer reported that the account was taken back; your earnings are held until support reviews it."
+      }
+    },
+    "appointment": {
+      "title": "Notary / land registry appointment",
+      "kind": "Type",
+      "at": "Date and time",
+      "note": "Place and note",
+      "setTitle": "Enter the appointment",
+      "changeTitle": "Change the appointment",
+      "setHint": "Enter the notary or land registry appointment you agreed with the buyer. The buyer is notified.",
+      "changeHint": "{count, plural, one {You have # change left.} other {You have # changes left.}}",
+      "atHint": "The time is in the listing country's time zone.",
+      "noteHint": "Name of the notary or land registry office, address.",
+      "save": "Save appointment",
+      "noChangesLeft": "You can no longer change the appointment.",
+      "atRequired": "Enter a valid date and time.",
+      "kindRequired": "Choose the appointment type.",
+      "kinds": {
+        "NOTARY": "Notary",
+        "LAND_REGISTRY": "Land registry"
+      },
+      "pending": {
+        "buyer": "The seller has not entered an appointment yet.",
+        "seller": "You have not entered an appointment yet."
+      },
+      "rules": {
+        "buyer": "You pay the rest at the appointment. If the sale does not go through, report a problem; if you withdraw, the deposit goes to the seller.",
+        "seller": "When the sale goes through and the buyer confirms, the deposit goes to your wallet. If you withdraw, the deposit is refunded to the buyer."
+      }
+    },
+    "app": {
+      "siteContinue": "Continue on the website",
+      "siteHint": "Some actions for this order (reporting a problem, digital delivery, deposit) are done on the website.",
+      "notFound": "Order not found.",
+      "cameraDenied": "Camera permission was not granted. Enter the code manually.",
+      "scanTitle": "Scan the handover QR code",
+      "signIn": "Sign in to see your orders.",
+      "payHint": "Payment is made on the secure page of the licensed payment institution. When you finish, close the page; the order status will update.",
+      "penalties": "Reason and appeal"
+    }
+  },
+  "standing": {
+    "banner": {
+      "restricted": "Your account is restricted until {date}: you cannot publish new listings or start new conversations.",
+      "restrictedIndefinite": "Your account is restricted: you cannot publish new listings or start new conversations.",
+      "suspended": "Your account is suspended until {date}: you can only access your orders, wallet and appeals.",
+      "suspendedIndefinite": "Your account is suspended: you can only access your orders, wallet and appeals.",
+      "banned": "Your account has been permanently closed: you can only access your orders, wallet and appeals."
+    },
+    "details": "Reasons and appeal",
+    "note": {
+      "restricted": "This action is unavailable because your account is restricted.",
+      "suspended": "This action is unavailable because your account is suspended.",
+      "banned": "This action is unavailable because your account is closed."
+    },
+    "postListingClosed": "Your account is under a penalty: you cannot publish new listings.",
+    "postListingTitle": "Post a listing"
   }
 }
