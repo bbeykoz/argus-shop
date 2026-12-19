@@ -16,6 +16,19 @@ pnpm --filter @argus/mobile dev                 # Expo geliştirme sunucusu
   `.env` içinde `EXPO_PUBLIC_API_URL=http://10.0.2.2:4000`.
 - Fiziksel cihazda bilgisayarın yerel ağ adresini yazın (ör. `http://192.168.1.20:4000`).
 
+## Push ve derin bağlantılar
+
+[ADR-0074](../../docs/adr/0074-mobil-push-bildirim-ve-derin-baglanti.md). `app.config.ts`, `app.json` üzerine
+ortama bağlı ayarları ekler:
+
+- `EAS_PROJECT_ID`: Expo push tokenı için EAS proje kimliği. Boşsa (Expo Go, yerel derleme)
+  push kaydı yapılmaz; bildirimler uygulama içinde ve e-postayla gelir.
+- `EXPO_PUBLIC_SITE_URL_TR` / `_BG` https ise alan adı bağlantıları (iOS `associatedDomains`,
+  Android doğrulanmış `intentFilters`) bu alan adlarıyla üretilir. Sunucu tarafı dosyalar web'de
+  (`/.well-known/…`, ADR-0072).
+- Uygulama şeması: `argus://listing/<kimlik>`, `argus://conversation/<kimlik>`,
+  `argus://notifications`.
+
 ## Yapı
 
 ```
@@ -48,6 +61,7 @@ maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola -e QUERY=bisiklet
 maestro test .maestro/nearby.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/quick-listing.yaml
 maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola -e QUERY=bisiklet .maestro/messaging.yaml
+maestro test -e EMAIL=kullanici@example.com -e PASSWORD=parola .maestro/notifications.yaml
 ```
 
 Maestro CI'da çalışmaz (emülatör yok); mağaza derlemeleri ve test kanalı 9j adımında.

@@ -5,6 +5,7 @@ import i18n from '../i18n';
 import type { TokenStore } from '../lib/api/client';
 import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesTestProvider, type Preferences } from '../lib/preferences';
+import { PushProvider } from '../lib/push';
 import { RealtimeProvider } from '../lib/realtime';
 import { SessionProvider } from '../lib/session';
 
@@ -33,23 +34,21 @@ export interface RenderAppOptions {
   readonly fetch: typeof fetch;
   /** Gerçek zamanlı sağlayıcı (sahte Socket.IO, ADR-0073); yoksa kanal kapalı sayılır. */
   readonly realtime?: boolean;
+  /** Push sağlayıcısı (sahte expo-notifications, ADR-0074). */
+  readonly push?: boolean;
 }
 
 /** Ekranı gerçek oturum sağlayıcısıyla, sahte API ve bellek içi token deposuyla çizer. */
 export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
   const prefs = options.prefs ?? testPreferences();
   await i18n.changeLanguage(prefs.locale);
+  const inner = <FavoritesProvider>{ui}</FavoritesProvider>;
+  const withPush = options.push ? <PushProvider>{inner}</PushProvider> : inner;
   return render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <PreferencesTestProvider value={prefs}>
         <SessionProvider tokens={options.tokens} fetchImpl={options.fetch}>
-          {options.realtime ? (
-            <RealtimeProvider>
-              <FavoritesProvider>{ui}</FavoritesProvider>
-            </RealtimeProvider>
-          ) : (
-            <FavoritesProvider>{ui}</FavoritesProvider>
-          )}
+          {options.realtime ? <RealtimeProvider>{withPush}</RealtimeProvider> : withPush}
         </SessionProvider>
       </PreferencesTestProvider>
     </SafeAreaProvider>,

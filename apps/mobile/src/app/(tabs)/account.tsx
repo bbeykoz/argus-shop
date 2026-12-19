@@ -9,6 +9,7 @@ import { authenticate, biometricAvailable } from '../../lib/biometric';
 import { openLegal } from '../../lib/legal';
 import { marketLocales } from '../../lib/market';
 import { usePreferences } from '../../lib/preferences';
+import { useRealtime } from '../../lib/realtime';
 import { useSession } from '../../lib/session';
 import { MIN_TOUCH, RADIUS, SPACE, TYPE, usePalette } from '../../theme';
 
@@ -45,6 +46,7 @@ function Guest() {
 }
 
 function SignedIn() {
+  const { notifications } = useRealtime();
   const { t } = useTranslation();
   const session = useSession();
   const me = session.me;
@@ -93,6 +95,22 @@ function SignedIn() {
         variant="secondary"
         onPress={() => router.push('/favorites')}
         testID="account-favorites"
+      />
+      <Button
+        label={
+          notifications > 0
+            ? t('notifications:page.bell', { count: notifications })
+            : t('notifications:page.title')
+        }
+        variant="secondary"
+        onPress={() => router.push('/notifications')}
+        testID="account-notifications"
+      />
+      <Button
+        label={t('notifications:settings.title')}
+        variant="secondary"
+        onPress={() => router.push('/notification-settings')}
+        testID="account-notification-settings"
       />
     </>
   );

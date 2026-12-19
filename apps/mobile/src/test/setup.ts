@@ -86,3 +86,33 @@ jest.mock('socket.io-client', () => ({
   io: (url: string, options: never) =>
     jest.requireActual('./fake-socket').createSocket(url, options),
 }));
+
+// Push (ADR-0074): gerçek cihaz, EAS proje kimliği var, izin henüz sorulmadı. Testler değiştirebilir.
+jest.mock('expo-device', () => ({ isDevice: true }));
+
+jest.mock('expo-constants', () => {
+  const actual = jest.requireActual('expo-constants');
+  const constants = actual.default ?? actual;
+  return {
+    __esModule: true,
+    default: {
+      ...constants,
+      expoConfig: { ...constants.expoConfig, extra: { eas: { projectId: 'test-project' } } },
+    },
+  };
+});
+
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { HIGH: 4 },
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: false, canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+  getExpoPushTokenAsync: jest.fn(() =>
+    Promise.resolve({ type: 'expo', data: 'ExponentPushToken[abcdefghijkl]' }),
+  ),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  setBadgeCountAsync: jest.fn(() => Promise.resolve(true)),
+  useLastNotificationResponse: jest.fn(() => undefined),
+  clearLastNotificationResponse: jest.fn(),
+}));

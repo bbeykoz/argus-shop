@@ -1,0 +1,46 @@
+# Bildirimler: ana sayfa zili → liste → ayarlar; "argus://" bağlantısıyla doğrudan açılış.
+# E-postası doğrulanmış bir kullanıcı gerekir. Push izni penceresi çıkarsa reddedilir
+# (simülatörde push kullanılamaz; ayarlarda bilgi notu görünür).
+# maestro test -e EMAIL=... -e PASSWORD=... .maestro/notifications.yaml
+appId: app.argus.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: market-TR
+- tapOn:
+    id: welcome-continue
+- tapOn:
+    id: tab-account
+- tapOn:
+    id: account-login
+- tapOn:
+    id: login-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: login-password
+- inputText: ${PASSWORD}
+- tapOn:
+    id: login-submit
+- assertVisible:
+    id: account-email
+# Zil
+- tapOn:
+    id: tab-index
+- tapOn:
+    id: header-bell
+- assertVisible:
+    id: notifications-list
+# Ayarlar
+- tapOn:
+    id: notifications-settings
+- assertVisible:
+    id: notification-settings
+- assertVisible:
+    id: 'push-(on|enable|denied|unavailable)'
+- back
+- back
+# Derin bağlantı
+- openLink: argus://notifications
+- assertVisible:
+    id: notifications-list

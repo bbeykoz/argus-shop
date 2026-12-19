@@ -23,6 +23,9 @@ export interface Realtime {
   readonly status: RealtimeStatus;
   /** Okunmamış iletisi olan sohbet sayısı (Mesajlar sekmesinin rozeti). */
   readonly unread: number;
+  /** Okunmamış bildirim sayısı (zil rozeti ve uygulama simgesi, ADR-0074). */
+  readonly notifications: number;
+  /** İki sayacı API'den tazeler. */
   refreshUnread(): void;
   /** Sunucu olayını dinler; dinlemeyi bırakan işlev döner. */
   on<T>(event: string, handler: (payload: T) => void): () => void;
@@ -35,6 +38,7 @@ export interface Realtime {
 const OFF: Realtime = {
   status: 'off',
   unread: 0,
+  notifications: 0,
   refreshUnread: () => undefined,
   on: () => () => undefined,
   onConnect: () => () => undefined,
@@ -54,6 +58,7 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const [status, setStatus] = useState<RealtimeStatus>('idle');
   const [unread, setUnread] = useState(0);
+  const [notifications, setNotifications] = useState(0);
   const socketRef = useRef<Socket | null>(null);
   const handlers = useRef(new Map<string, Set<Handler>>());
   const connectHandlers = useRef(new Set<(reconnect: boolean) => void>());
@@ -70,11 +75,15 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
     void api.request<{ conversations: number }>('/v1/conversations/unread').then((result) => {
       if (result.ok) setUnread(result.data.conversations);
     });
+    void api.request<{ notifications: number }>('/v1/notifications/unread').then((result) => {
+      if (result.ok) setNotifications(result.data.notifications);
+    });
   }, [api, signedIn]);
 
   useEffect(() => {
     if (!signedIn) {
       setUnread(0);
+      setNotifications(0);
       return;
     }
     if (active) refreshUnread();
@@ -133,20 +142,32 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
   }, [api, signedIn, active]);
 
   // Yeni ileti gelince rozet tazelenir (sohbet ekranı açıksa okundu bilgisi de tazeler).
+  // Bildirim olayları okunmamış sayısını taşır.
   useEffect(() => {
-    const set = handlers.current.get(SERVER_EVENTS.message) ?? new Set();
-    const handler = (() => refreshUnread()) as Handler;
-    set.add(handler);
-    handlers.current.set(SERVER_EVENTS.message, set);
-    return () => {
-      set.delete(handler);
+    const listen = (event: string, handler: Handler) => {
+      const set = handlers.current.get(event) ?? new Set();
+      set.add(handler);
+      handlers.current.set(event, set);
+      return () => {
+        set.delete(handler);
+      };
     };
+    const count = ((event: { unread?: unknown }) => {
+      if (typeof event?.unread === 'number') setNotifications(event.unread);
+    }) as Handler;
+    const stops = [
+      listen(SERVER_EVENTS.message, (() => refreshUnread()) as Handler),
+      listen(SERVER_EVENTS.notification, count),
+      listen(SERVER_EVENTS.notificationRead, count),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [refreshUnread]);
 
   const value = useMemo<Realtime>(
     () => ({
       status,
       unread,
+      notifications,
       refreshUnread,
       on: (event, handler) => {
         const set = handlers.current.get(event) ?? new Set();
@@ -170,7 +191,7 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
         return true;
       },
     }),
-    [status, unread, refreshUnread],
+    [status, unread, notifications, refreshUnread],
   );
 
   return <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>;
