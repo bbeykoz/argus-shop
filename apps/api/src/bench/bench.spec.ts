@@ -4,6 +4,13 @@ import type { PlaceRow } from '../places/places.service.js';
 import { benchPlaces, loadBenchCorpus, type BenchCorpus } from './bench-corpus.js';
 import { benchId, createGenerator, seededRandom } from './bench-generator.js';
 import { percentile, summarize, TR_BENCH_QUERIES } from './bench-queries.js';
+import {
+  assertBenchDatabase,
+  benchEmail,
+  benchUserId,
+  DEFAULT_PLAN,
+  relationsFor,
+} from './load-seed.js';
 import { BENCH_PREFIX, resultTable } from './search-bench.js';
 
 const place = (id: string, parentId: string | null, lat: number | null = null): PlaceRow =>
@@ -119,6 +126,20 @@ describe('createGenerator', () => {
     }
   });
 
+  it('ilan satırı belgeyle aynı çekiliş; satıcılar verilen listeden', () => {
+    const sellers = ['s-1', 's-2'];
+    const a = createGenerator(corpus, 'TR', 'TRY', { ...options, sellers });
+    const b = createGenerator(corpus, 'TR', 'TRY', { ...options, sellers });
+    for (let n = 0; n < 20; n += 1) {
+      const listing = a.listing(n);
+      const doc = b.next(n);
+      expect(listing.id).toBe(doc.id);
+      expect(listing.title).toBe(doc.title);
+      expect(sellers).toContain(listing.sellerId);
+      expect(doc.sellerId).toBe(listing.sellerId);
+    }
+  });
+
   it('katalog veya adres yoksa hata', () => {
     expect(() => createGenerator({ categories: [], places: [] }, 'BG', 'EUR', options)).toThrow(
       'BG: katalog veya adres verisi yok',
@@ -188,5 +209,55 @@ describe('loadBenchCorpus', () => {
     expect(loaded.categories.find((c) => c.key === 'vehicles')).toBeUndefined();
     expect(loaded.categories.find((c) => c.key === 'digital.gameAccount')).toBeUndefined();
     expect(loaded.places.map((p) => p.id)).toEqual(['p2']);
+  });
+});
+
+describe('yük testi tohumu', () => {
+  it('yalnızca adında bench geçen veritabanı', () => {
+    expect(assertBenchDatabase('postgresql://u:p@db:5432/argus_bench_tr')).toBe('argus_bench_tr');
+    expect(() => assertBenchDatabase('postgresql://u:p@db:5432/argus_tr')).toThrow(
+      'Veritabanı adı "bench" içermeli',
+    );
+  });
+
+  it('k6 ile aynı e-posta kuralı ve kimlik bloğu', () => {
+    expect(benchEmail('BG', 7)).toBe('load-bg-7@bench.argus.test');
+    expect(benchUserId(0)).toBe(benchId(10_000_000));
+  });
+
+  it('sohbetler tekil ilanda, kendi ilanında değil; iletiler sırayla', () => {
+    const plan = { ...DEFAULT_PLAN, listings: 12, conversationsPerUser: 10 };
+    // Çift sıralı ilanlar alıcının kendisine ait: atlanmalı.
+    const seller = (n: number) => (n % 2 === 0 ? benchUserId(3) : benchUserId(99));
+    const now = new Date('2026-12-20T00:00:00Z');
+    const { conversations, messages } = relationsFor(plan, seller, 3, now, () => 0);
+    expect(conversations).toHaveLength(6);
+    expect(new Set(conversations.map((c) => c.listingId)).size).toBe(6);
+    expect(conversations.every((c) => c.sellerId === benchUserId(99))).toBe(true);
+    expect(conversations.every((c) => c.buyerId === benchUserId(3))).toBe(true);
+    expect(messages).toHaveLength(6 * plan.messagesPerConversation);
+    const first = messages.filter((m) => m.conversationId === conversations[0]!.id);
+    expect(first.map((m) => m.side)).toEqual([
+      'BUYER',
+      'SELLER',
+      'BUYER',
+      'SELLER',
+      'BUYER',
+      'SELLER',
+    ]);
+    expect(conversations[0]!.lastMessageAt).toEqual(first.at(-1)!.createdAt);
+  });
+
+  it('uygun ilan kalmazsa sohbet açılmaz', () => {
+    const plan = { ...DEFAULT_PLAN, listings: 3 };
+    const now = new Date('2026-12-20T00:00:00Z');
+    const result = relationsFor(
+      plan,
+      () => benchUserId(1),
+      1,
+      now,
+      () => 0.5,
+    );
+    expect(result).toEqual({ conversations: [], messages: [] });
   });
 });

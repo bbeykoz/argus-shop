@@ -22,34 +22,34 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum        |
-| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam        |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam        |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam        |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam        |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Devam ediyor |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor     |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
+| Adım | Kapsam                                                                                                    | Durum    |
+| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam    |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam    |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam    |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam    |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                                               | Durum    |
-| -------- | ---------------------------------------------------------------------------------------------------- | -------- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam    |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam    |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam    |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam    |
-| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam    |
-| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam    |
-| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam    |
-| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam    |
-| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam    |
-| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam    |
-| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam    |
-| 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam    |
-| 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Bekliyor |
+| Alt adım | Kapsam                                                                                               | Durum |
+| -------- | ---------------------------------------------------------------------------------------------------- | ----- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam |
+| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam |
+| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam |
+| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam |
+| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam |
+| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam |
+| 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam |
+| 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Tamam |
 
 ### 9d — kararlar (19.12.2026)
 
@@ -82,10 +82,48 @@ Proje sahibinin kararları (18.12.2026):
 
 ### 9g-1 — teknik borç
 
-- İndeks ekleme kararları boş veritabanında verilmedi; 9g-2'de `db-report` çıktısıyla.
-- Prometheus ve Grafana imaj etiketleri 9g-2'de Colima açılınca çekilerek doğrulanacak.
+- ~~İndeks ekleme kararları boş veritabanında verilmedi~~ 9g-2'de ölçüldü: yeni indeks gerekmedi.
+- ~~Prometheus ve Grafana imaj etiketleri doğrulanacak~~ 9g-2'de çekildi ve çalıştı.
 - Veritabanı havuzu metriği yok (sürücü bağdaştırıcısı havuzu açmıyor); `pg_stat_activity` ile izlenir.
 - CDN sağlayıcısı ve API önbellek anahtarı kuralı yayına almada (9j).
+
+### 9g-2 — kararlar (20.12.2026)
+
+- Proje sahibi: üretim güçlü bir VPS'te, depolama Cloudflare'da (R2 + CDN). Yerel makinenin kapasite rakamları üretimi göstermez. Yerel koşu yalnızca kod darboğazlarını bulmak içindir. Kapasite yayından önce VPS'te aynı araçlarla ölçülür.
+
+### 9g-2 — yapılanlar (ADR-0078)
+
+- Sentetik veri aracı `bench/load-seed.ts`. Yalnızca adında `bench` geçen veritabanına yazar.
+  - Market başına 20.000 kullanıcı ve 100.000 ilan.
+  - İlk 2.000 kullanıcıya sohbet, ileti, bildirim, favori ve tamamlanmış sipariş.
+  - Tekrar çalıştırılabilir.
+- k6 senaryosu `infra/k6/load.js`: %60 anonim web, %40 girişli uygulama; 1.000 VU rampası. Eşikler: p95 < 500 ms, hata < %1. Çalıştırma: `infra/k6/README.md`.
+- Bench ortamı `infra/k6/bench.env`: ayrı veritabanları ve arama dizini, yükseltilmiş hız sınırları. `compose.yaml` veritabanı adı, dizin öneki, havuz ve erişim anahtarı süresini ortamdan alır.
+- Gelen kutusu N+1 düzeltmesi:
+  - ilan, kart ve okunmamış sayıları market başına tek sorgu;
+  - karşı taraf için tam profil yerine hafif `UsersService.summaries` (ad ve avatar). Engel listesi de bunu kullanır.
+- `db-report`: sıfırlama hatası (`void` dönüş) düzeltildi; satır sayısı `reltuples`'tan; raporun kendi sorguları çıkarıldı.
+
+### 9g-2 — doğrulama (20.12.2026)
+
+- Yerel koşu: Colima 6 vCPU / 10 GB; API ve web birer süreç.
+  - Düzeltmeden önce uygulama senaryosu p50/p95 86/703 ms. Sonra 23/465 ms, hata %0.
+  - Web p95 ~38 sn: tek Next.js süreci saniyede ~60–70 sayfa üretiyor, senaryo ~300 sayfa/sn istiyor (kapasite sorunu).
+- `db-report`:
+  - en pahalı sorguların ortalaması ≤ 0,4 ms;
+  - büyük tablolarda sıralı tarama yok;
+  - yeni indeks gerekmedi.
+- Prometheus v3.16.0 ve Grafana 13.3.0 imajları çekildi ve çalıştı; rota bazlı p95 okundu.
+- Birim testleri: üreteç satır/belge eşliği, bench veritabanı koruması, sohbet ilişkileri, profil özetleri, gelen kutusu.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+- Colima ve compose kapatıldı.
+
+### 9g-2 — teknik borç
+
+- VPS'te yük testi (9j, yayından önce): web süreç sayısı ve yük dengeleyici bu koşuyla belirlenir.
+- Web SSR sayfası ~230 KB HTML. Sayfa başına katalog, reklam ve vitrin çağrıları var. Gerekirse VPS ölçümünden sonra küçültülür.
+- Kategori bağlantısı (`/kategori/<slug>`) kanonik yola yönlendiriyor; her ziyaret bir istek daha demek.
+- Colima profili yük testi için 6 vCPU / 10 GB'ye çıkarıldı (önce 4 / 6).
 
 ### 9f — kararlar (20.12.2026)
 

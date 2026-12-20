@@ -1,6 +1,5 @@
 import { getMarketConfig } from '@argus/config';
 import { encodeId } from '@argus/types';
-import { HttpStatus } from '@nestjs/common';
 import { rejection } from '../../test/kyc-helpers.js';
 import { memoryRouter } from '../../test/memory-db.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -77,12 +76,20 @@ async function setup() {
     },
   });
   const users = {
-    publicProfile: vi.fn(async (publicId: string) => {
-      if (publicId.endsWith(id(99))) {
-        throw new AppException('common.errors.notFound', HttpStatus.NOT_FOUND);
-      }
-      return { displayName: `Ad ${publicId.slice(-2)}`, avatarUrl: null };
-    }),
+    summaries: vi.fn(async (parties: { market: 'TR' | 'BG'; userId: string }[]) =>
+      parties.map(({ market, userId }) => {
+        const publicId = encodeId(market, userId);
+        return userId === id(99)
+          ? { id: publicId, market, displayName: '', avatarUrl: null, available: false }
+          : {
+              id: publicId,
+              market,
+              displayName: `Ad ${publicId.slice(-2)}`,
+              avatarUrl: null,
+              available: true,
+            };
+      }),
+    ),
   };
   const listings = {
     cards: vi.fn(async (_m: unknown, _l: unknown, rows: { id: string; title: string }[]) =>

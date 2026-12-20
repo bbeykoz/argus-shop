@@ -97,8 +97,9 @@ export async function ensureStatements(db: Database): Promise<boolean> {
 /** Yük testinden önce sayaçları sıfırlar. */
 export async function resetStatements(db: Database): Promise<boolean> {
   if (!(await ensureStatements(db))) return false;
-  await db.$queryRawUnsafe('SELECT pg_stat_statements_reset()');
-  await db.$queryRawUnsafe('SELECT pg_stat_reset()');
+  // İki işlev de void döner: Prisma void sütunu çözemez, metne çevrilir.
+  await db.$queryRawUnsafe('SELECT pg_stat_statements_reset()::text');
+  await db.$queryRawUnsafe('SELECT pg_stat_reset()::text');
   return true;
 }
 
@@ -108,9 +109,11 @@ export async function dbReport(
 ): Promise<DbReport> {
   const tables = (
     await db.$queryRawUnsafe<Record<string, unknown>[]>(
-      `SELECT relname AS "table", n_live_tup AS "liveRows", seq_scan AS "seqScans",
-              COALESCE(idx_scan, 0) AS "indexScans"
-         FROM pg_stat_user_tables ORDER BY seq_tup_read DESC LIMIT 30`,
+      // Satır sayısı planlayıcı tahmininden: `pg_stat_reset()` sonrası `n_live_tup` sıfırlanır.
+      `SELECT s.relname AS "table", GREATEST(c.reltuples, 0)::bigint AS "liveRows",
+              s.seq_scan AS "seqScans", COALESCE(s.idx_scan, 0) AS "indexScans"
+         FROM pg_stat_user_tables s JOIN pg_class c ON c.oid = s.relid
+        ORDER BY s.seq_tup_read DESC, c.reltuples DESC`,
     )
   ).map((r) => ({
     table: String(r.table),
@@ -119,6 +122,7 @@ export async function dbReport(
     indexScans: num(r.indexScans),
   }));
   const liveRows = new Map(tables.map((t) => [t.table, t.liveRows]));
+  const busiest = tables.slice(0, 30);
   const unusedIndexes = (
     await db.$queryRawUnsafe<Record<string, unknown>[]>(
       `SELECT s.indexrelname AS "index", s.relname AS "table",
@@ -136,6 +140,7 @@ export async function dbReport(
       `SELECT query, calls, total_exec_time AS "totalMs", mean_exec_time AS "meanMs", rows
          FROM pg_stat_statements
         WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+          AND query !~* '(pg_stat_|pg_catalog|information_schema|^\\s*EXPLAIN)'
         ORDER BY total_exec_time DESC LIMIT ${Math.max(1, Math.min(100, options.top))}`,
     );
     for (const row of rows) {
@@ -167,7 +172,7 @@ export async function dbReport(
       }
     }
   }
-  return { extension, statements, tables, unusedIndexes };
+  return { extension, statements, tables: busiest, unusedIndexes };
 }
 
 const ms = (value: number) => value.toFixed(1);

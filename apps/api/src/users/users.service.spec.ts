@@ -273,6 +273,53 @@ describe('UsersService avatar', () => {
   });
 });
 
+describe('UsersService.summaries', () => {
+  it('market başına tek sorgu; girdi sırası, avatar adresi ve kapalı hesap', async () => {
+    const { service, db, databases } = setup(null);
+    const OTHER = '0193a5b2-7c1e-7f00-8a00-000000000077';
+    const MISSING = '0193a5b2-7c1e-7f00-8a00-000000000078';
+    const findMany = vi.fn(async (args: { where: { id: { in: string[] } } }) =>
+      [
+        { id: USER_ID, profile: { displayName: 'Ayşe', avatarKey: 'avatars/bg/a.webp' } },
+        { id: OTHER, profile: null },
+      ].filter((row) => args.where.id.in.includes(row.id)),
+    );
+    Object.assign(db.user, { findMany });
+    const result = await service.summaries([
+      { market: 'BG', userId: MISSING },
+      { market: 'BG', userId: USER_ID },
+      { market: 'TR', userId: OTHER },
+      { market: 'BG', userId: USER_ID },
+    ]);
+    expect(result).toEqual([
+      { id: `bg_${MISSING}`, market: 'BG', displayName: '', avatarUrl: null, available: false },
+      {
+        id: `bg_${USER_ID}`,
+        market: 'BG',
+        displayName: 'Ayşe',
+        avatarUrl: 'https://s3.test/avatars/bg/a.webp?sig',
+        available: true,
+      },
+      { id: `tr_${OTHER}`, market: 'TR', displayName: '', avatarUrl: null, available: true },
+      {
+        id: `bg_${USER_ID}`,
+        market: 'BG',
+        displayName: 'Ayşe',
+        avatarUrl: 'https://s3.test/avatars/bg/a.webp?sig',
+        available: true,
+      },
+    ]);
+    expect(databases.db).toHaveBeenCalledWith('BG');
+    expect(databases.db).toHaveBeenCalledWith('TR');
+    expect(findMany).toHaveBeenCalledTimes(2);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: [MISSING, USER_ID] }, status: { in: ['ACTIVE', 'RESTRICTED'] } },
+      }),
+    );
+  });
+});
+
 describe('UsersService.publicProfile', () => {
   it('kişisel veri olmadan açık profil', async () => {
     const { service } = setup(userRow());
