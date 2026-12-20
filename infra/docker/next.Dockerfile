@@ -25,7 +25,13 @@ FROM node:26-alpine AS runtime
 ARG APP
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 APP=${APP}
 WORKDIR /app
-RUN addgroup -S argus && adduser -S argus -G argus
+# Güvenlik (ADR-0079): Alpine yamaları; çalışma anında gereksiz paket yöneticileri kaldırılır
+# (npm'e gömülü bağımlılıklar imaj taramasında açık veriyordu ve saldırı yüzeyi büyütür).
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+  && addgroup -S argus && adduser -S argus -G argus
 COPY --from=build --chown=argus:argus /repo/apps/${APP}/.next/standalone ./
 COPY --from=build --chown=argus:argus /repo/apps/${APP}/.next/static ./apps/${APP}/.next/static
 USER argus
