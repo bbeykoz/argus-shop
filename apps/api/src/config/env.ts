@@ -304,6 +304,17 @@ export const envSchema = z
           .map((part) => part.trim())
           .filter(Boolean);
       }),
+    /**
+     * Kenar vekilin istemci IP'sini tek değer olarak yazdığı başlık (Cloudflare: `cf-connecting-ip`,
+     * ADR-0081). Yalnızca köken dışarıya kapalıyken (Cloudflare Tunnel) ayarlanır; başlık yoksa
+     * `TRUST_PROXY` kuralı geçerli (web BFF'den gelen istekler). Boş: yok sayılır.
+     */
+    CLIENT_IP_HEADER: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9-]*$/)
+      .default(''),
     CORS_ORIGINS: csv,
 
     THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),

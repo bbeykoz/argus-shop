@@ -1,3 +1,19 @@
+const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+
+/**
+ * Geçerli tek bir IPv4 veya IPv6 adresi mi. `node:net` kullanılmaz: paket istemci bileşenlerine
+ * de girer (tarayıcı paketi).
+ */
+export function isIpAddress(value: string): boolean {
+  if (IPV4.test(value)) return true;
+  if (!value.includes(':') || /[^0-9a-fA-F:.]/.test(value)) return false;
+  try {
+    return new URL(`http://[${value}]/`).hostname.length > 2;
+  } catch {
+    return false;
+  }
+}
+
 interface HeaderReader {
   get(name: string): string | null;
 }
@@ -7,7 +23,17 @@ interface HeaderReader {
  * bırakır. Bu yüzden başlık yalnızca güvenilen vekil sayısı kadar sağdan okunur: daha soldaki
  * değerler istemcinin uydurabileceği değerlerdir.
  */
-export function clientIp(headers: HeaderReader, trustedHops: number): string {
+export function clientIp(
+  headers: HeaderReader,
+  trustedHops: number,
+  ipHeader: string | null = null,
+): string {
+  // Kenar vekilin tek IP'lik başlığı (Cloudflare: `cf-connecting-ip`, ADR-0081). Yalnızca köken
+  // dışarıya kapalıyken (Cloudflare Tunnel) güvenilir; geçersiz değer yok sayılır.
+  if (ipHeader) {
+    const edge = headers.get(ipHeader)?.trim();
+    if (edge && isIpAddress(edge)) return edge;
+  }
   const chain = (headers.get('x-forwarded-for') ?? '')
     .split(',')
     .map((part) => part.trim())

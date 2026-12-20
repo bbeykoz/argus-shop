@@ -26,6 +26,16 @@ const serverEnvSchema = z.object({
    */
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   /**
+   * Kenar vekilin istemci IP'sini tek değer olarak yazdığı başlık (Cloudflare: `cf-connecting-ip`,
+   * ADR-0081). Yalnızca köken dışarıya kapalıyken (Cloudflare Tunnel) ayarlanır. Boş: yok sayılır.
+   */
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]*$/)
+    .default(''),
+  /**
    * Harita stili (MapLibre). Varsayılan: OpenFreeMap (ücretsiz, anahtarsız, OSM verisi). Boş:
    * harita gösterilmez, yalnızca konum adı yazılır.
    */
@@ -95,6 +105,8 @@ export interface ServerEnv {
   readonly realtimeUrl: string;
   readonly cookieSecure: boolean;
   readonly trustedProxyHops: number;
+  /** İstemci IP'sinin okunacağı kenar vekil başlığı; null: yalnızca X-Forwarded-For. */
+  readonly clientIpHeader: string | null;
   readonly mapStyleUrl: string | null;
   /** Fotoğraf CDN'inin kökeni (`https://cdn.example`); yoksa null. */
   readonly mediaOrigin: string | null;
@@ -159,6 +171,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
         ? parsed.NODE_ENV === 'production'
         : parsed.COOKIE_SECURE === 'true',
     trustedProxyHops: parsed.TRUSTED_PROXY_HOPS,
+    clientIpHeader: parsed.CLIENT_IP_HEADER || null,
     mapStyleUrl: parsed.MAP_STYLE_URL || null,
     mediaOrigin: parsed.MEDIA_PUBLIC_URL ? new URL(parsed.MEDIA_PUBLIC_URL).origin : null,
     siteUrls: {

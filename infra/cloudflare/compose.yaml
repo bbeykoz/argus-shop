@@ -1,0 +1,30 @@
+# Üretim kenarı: Cloudflare Tunnel (ADR-0081, docs/runbook/cloudflare-waf-ddos.md).
+#   docker compose -f compose.yaml -f infra/cloudflare/compose.yaml up -d
+# Tünel kökene dışarıdan bağlantı açmadan bağlanır: VPS'te 80/443 kapalı kalır, compose portları
+# yalnızca 127.0.0.1'e bağlıdır. Ana makine adları (web, api, panel) Cloudflare panelinde tünele
+# yönlendirilir; belirteç secret manager'dan gelir.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Cloudflare tünel belirteci gerekli}
+    depends_on:
+      web: { condition: service_healthy }
+      admin: { condition: service_healthy }
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  # Köken yalnızca tünelden erişilebilir: istemci IP'si Cloudflare'in yazdığı tek değerli başlıktan.
+  # Başlık yoksa (web BFF'den API'ye iç istek) X-Forwarded-For kuralı geçerli.
+  api:
+    environment:
+      CLIENT_IP_HEADER: cf-connecting-ip
+  web:
+    environment:
+      CLIENT_IP_HEADER: cf-connecting-ip
+      TRUSTED_PROXY_HOPS: '1'
+  admin:
+    environment:
+      CLIENT_IP_HEADER: cf-connecting-ip
+      TRUSTED_PROXY_HOPS: '1'

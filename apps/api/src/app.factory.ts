@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { noStoreByDefault } from './common/cache-control.js';
+import { edgeClientIp } from './common/client-ip.js';
 import { MetricsService } from './metrics/metrics.service.js';
 import type { Env } from './config/env.js';
 
@@ -17,6 +18,16 @@ export function configureApp(app: NestExpressApplication, env: Env): NestExpress
   // Ters vekil (load balancer, web BFF) arkasında gerçek istemci IP'si rate limit ve giriş
   // kilidi için gerekir. Yalnızca güvenilen ağdan gelen X-Forwarded-For okunur.
   app.set('trust proxy', env.TRUST_PROXY);
+  // Cloudflare Tunnel arkasında istemci IP'si kenar başlığından (ADR-0081).
+  if (env.CLIENT_IP_HEADER) app.use(edgeClientIp(env.CLIENT_IP_HEADER));
+  if (env.NODE_ENV === 'production' && env.TRUST_PROXY === false && !env.CLIENT_IP_HEADER) {
+    // Vekil arkasında tüm istekler aynı IP'den gelir: rate limit herkesi birlikte sınırlar.
+    app
+      .get(Logger)
+      .warn(
+        'TRUST_PROXY ve CLIENT_IP_HEADER boş: istemci IP olarak soket adresi kullanılıyor (ADR-0081)',
+      );
+  }
   app.enableCors({
     origin: env.CORS_ORIGINS.length > 0 ? env.CORS_ORIGINS : false,
     credentials: true,
