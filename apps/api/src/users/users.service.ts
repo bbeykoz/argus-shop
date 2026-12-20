@@ -39,6 +39,15 @@ const notFound = () => new AppException('common.errors.notFound', HttpStatus.NOT
 const unauthorized = () => new AppException('common.errors.unauthorized', HttpStatus.UNAUTHORIZED);
 
 /** Hesap ve profil: kendi hesabı (`/v1/me`), profil düzenleme, profil fotoğrafı, açık profil. */
+/** Sohbet karşı tarafı ve engel listesi için profil özeti. */
+export interface UserSummary {
+  readonly id: string;
+  readonly market: Market;
+  readonly displayName: string;
+  readonly avatarUrl: string | null;
+  readonly available: boolean;
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -168,6 +177,46 @@ export class UsersService {
   async removeAvatar(auth: AuthUser, meta: RequestMeta): Promise<void> {
     const user = await this.activeUser(auth);
     await this.replaceAvatar(auth, user.id, null, meta);
+  }
+
+  /**
+   * Sohbet ve engel listeleri için hafif özet: yalnızca görünen ad ve avatar (Faz 9g-2). Güven
+   * skoru ve istatistik hesaplanmaz. Hesap silinmiş veya askıdaysa `available: false`. Sonuç
+   * girdiyle aynı sırada; market başına tek sorgu.
+   */
+  async summaries(
+    parties: readonly { readonly market: Market; readonly userId: string }[],
+  ): Promise<UserSummary[]> {
+    const found = new Map<string, { displayName: string; avatarKey: string | null }>();
+    await Promise.all(
+      [...new Set(parties.map((p) => p.market))].map(async (market) => {
+        const ids = [...new Set(parties.filter((p) => p.market === market).map((p) => p.userId))];
+        const rows = await this.databases.db(market).user.findMany({
+          where: { id: { in: ids }, status: { in: ['ACTIVE', 'RESTRICTED'] } },
+          select: { id: true, profile: { select: { displayName: true, avatarKey: true } } },
+        });
+        for (const row of rows) {
+          found.set(`${market}:${row.id}`, {
+            displayName: row.profile?.displayName ?? '',
+            avatarKey: row.profile?.avatarKey ?? null,
+          });
+        }
+      }),
+    );
+    return Promise.all(
+      parties.map(async ({ market, userId }) => {
+        const id = encodeId(market, userId);
+        const row = found.get(`${market}:${userId}`);
+        if (!row) return { id, market, displayName: '', avatarUrl: null, available: false };
+        return {
+          id,
+          market,
+          displayName: row.displayName,
+          avatarUrl: await this.avatarUrl(row.avatarKey),
+          available: true,
+        };
+      }),
+    );
   }
 
   /** Herkese açık profil. Kişisel veri (e-posta, telefon, ad soyad) içermez. */

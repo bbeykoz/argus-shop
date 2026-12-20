@@ -44,6 +44,7 @@ export default [
       '**/scripts/**',
       '**/cli.ts',
       '**/bench/search-bench.ts',
+      '**/bench/load-seed.ts',
     ],
     rules: { 'no-console': 'off' },
   },

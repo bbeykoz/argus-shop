@@ -510,39 +510,70 @@ export class ConversationsService {
     return { conversations: counts.reduce((a, b) => a + b, 0) };
   }
 
-  /** Sohbet özetleri: ilan kartı, karşı taraf, son ileti, okunmamış ileti sayısı. */
+  /**
+   * Sohbet özetleri: ilan kartı, karşı taraf, son ileti, okunmamış ileti sayısı. Sorgular
+   * sohbet başına değil market başına (Faz 9g-2 yük testi: gelen kutusu N+1 sorgusu).
+   */
   private async views(auth: AuthUser, locale: Locale, located: readonly Located[]) {
-    return Promise.all(
-      located.map(async ({ market, conversation, side }) => {
-        const db = this.databases.db(market);
-        const readAt =
-          side === 'SELLER' ? conversation.sellerLastReadAt : conversation.buyerLastReadAt;
-        const [listingRow, counterpart, unread] = await Promise.all([
-          db.listing.findUnique({ where: { id: conversation.listingId } }),
-          this.blocks.profile(partyOf(market, conversation, otherSide(side))),
-          db.message.count({
-            where: {
-              conversationId: conversation.id,
-              side: otherSide(side),
-              ...(readAt ? { createdAt: { gt: readAt } } : {}),
-            },
-          }),
-        ]);
-        const [card] = listingRow ? await this.listings.cards(market, locale, [listingRow]) : [];
-        return {
-          id: encodeId(market, conversation.id),
-          market,
-          side,
-          listing: card ? { ...card, market } : null,
-          counterpart,
-          lastMessageAt: conversation.lastMessageAt.toISOString(),
-          lastKind: conversation.lastKind,
-          lastPreview: conversation.lastPreview,
-          lastFromMe: conversation.lastSide === side,
-          unread,
-        };
-      }),
-    );
+    const markets = [...new Set(located.map((l) => l.market))];
+    const [counterparts, perMarket] = await Promise.all([
+      this.blocks.profiles(
+        located.map(({ market, conversation, side }) =>
+          partyOf(market, conversation, otherSide(side)),
+        ),
+      ),
+      Promise.all(
+        markets.map(async (market) => {
+          const items = located.filter((l) => l.market === market);
+          const db = this.databases.db(market);
+          const [listingRows, unread] = await Promise.all([
+            db.listing.findMany({
+              where: { id: { in: [...new Set(items.map((l) => l.conversation.listingId))] } },
+            }),
+            this.unreadCounts(market, items),
+          ]);
+          const cards = await this.listings.cards(market, locale, listingRows);
+          return { market, cards: new Map(cards.map((card) => [card.id, card])), unread };
+        }),
+      ),
+    ]);
+    const byMarket = new Map(perMarket.map((entry) => [entry.market, entry]));
+    return located.map(({ market, conversation, side }, i) => {
+      const { cards, unread } = byMarket.get(market)!;
+      const card = cards.get(conversation.listingId);
+      return {
+        id: encodeId(market, conversation.id),
+        market,
+        side,
+        listing: card ? { ...card, market } : null,
+        counterpart: counterparts[i]!,
+        lastMessageAt: conversation.lastMessageAt.toISOString(),
+        lastKind: conversation.lastKind,
+        lastPreview: conversation.lastPreview,
+        lastFromMe: conversation.lastSide === side,
+        unread: unread.get(conversation.id) ?? 0,
+      };
+    });
+  }
+
+  /** Karşı taraftan gelen, okunduktan sonraki iletiler: tek gruplu sayım sorgusu. */
+  private async unreadCounts(market: Market, items: readonly Located[]) {
+    const groups = await this.databases.db(market).message.groupBy({
+      by: ['conversationId'],
+      where: {
+        OR: items.map(({ conversation, side }) => {
+          const readAt =
+            side === 'SELLER' ? conversation.sellerLastReadAt : conversation.buyerLastReadAt;
+          return {
+            conversationId: conversation.id,
+            side: otherSide(side),
+            ...(readAt ? { createdAt: { gt: readAt } } : {}),
+          };
+        }),
+      },
+      _count: { _all: true },
+    });
+    return new Map(groups.map((g) => [g.conversationId, g._count._all]));
   }
 
   messageView(

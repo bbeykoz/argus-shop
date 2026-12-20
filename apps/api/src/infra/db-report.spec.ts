@@ -133,7 +133,7 @@ describe('dbReport', () => {
   it('sıfırlama', async () => {
     const { db, executed } = fakeDb();
     expect(await resetStatements(db)).toBe(true);
-    expect(executed).toContain('SELECT pg_stat_statements_reset()');
-    expect(executed).toContain('SELECT pg_stat_reset()');
+    expect(executed).toContain('SELECT pg_stat_statements_reset()::text');
+    expect(executed).toContain('SELECT pg_stat_reset()::text');
   });
 });

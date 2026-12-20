@@ -1,9 +1,9 @@
-import { decodeId, encodeId, type Market } from '@argus/types';
+import { decodeId, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { UsersService } from '../users/users.service.js';
+import { UsersService, type UserSummary } from '../users/users.service.js';
 import type { Party } from './conversation-access.js';
 
 /** Bir kullanıcının engelleyebileceği en fazla kişi. */
@@ -60,12 +60,10 @@ export class BlocksService {
       where: { blockerId: auth.userId },
       orderBy: { createdAt: 'desc' },
     });
-    return Promise.all(
-      rows.map(async (row) => ({
-        user: await this.profile({ market: row.blockedMarket as Market, userId: row.blockedId }),
-        createdAt: row.createdAt.toISOString(),
-      })),
+    const users = await this.profiles(
+      rows.map((row) => ({ market: row.blockedMarket as Market, userId: row.blockedId })),
     );
+    return rows.map((row, i) => ({ user: users[i]!, createdAt: row.createdAt.toISOString() }));
   }
 
   /** `a` ile `b` arasında herhangi bir yönde engel var mı. */
@@ -87,22 +85,13 @@ export class BlocksService {
   }
 
   /** Karşı tarafın profil özeti; hesap silinmiş veya askıdaysa yalnızca kimlik. */
-  async profile(party: Party) {
-    const id = encodeId(party.market, party.userId);
-    try {
-      const profile = await this.users.publicProfile(id);
-      return {
-        id,
-        market: party.market,
-        displayName: profile.displayName,
-        avatarUrl: profile.avatarUrl,
-        available: true,
-      };
-    } catch (error) {
-      if (error instanceof AppException && error.getStatus() === HttpStatus.NOT_FOUND) {
-        return { id, market: party.market, displayName: '', avatarUrl: null, available: false };
-      }
-      throw error;
-    }
+  async profile(party: Party): Promise<UserSummary> {
+    const [summary] = await this.users.summaries([party]);
+    return summary!;
+  }
+
+  /** Birden çok tarafın özeti, aynı sırada (gelen kutusu: market başına tek sorgu). */
+  profiles(parties: readonly Party[]): Promise<UserSummary[]> {
+    return this.users.summaries(parties);
   }
 }

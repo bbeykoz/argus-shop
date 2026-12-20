@@ -13,10 +13,11 @@ x-app-env: &app-env
   SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local-docker}
 
 # Market başına ayrı veritabanı (ADR-0005): aynı Postgres sunucusunda argus_tr ve argus_bg.
-# Veritabanları yoksa api-migrate oluşturur.
+# Veritabanları yoksa api-migrate oluşturur. Yük testi ayrı veritabanlarında çalışır
+# (`--env-file infra/k6/bench.env`, ADR-0078).
 x-db-env: &db-env
-  DATABASE_URL_TR: postgresql://${POSTGRES_USER:-argus}:${POSTGRES_PASSWORD:-argus-dev-password}@postgres:5432/argus_tr
-  DATABASE_URL_BG: postgresql://${POSTGRES_USER:-argus}:${POSTGRES_PASSWORD:-argus-dev-password}@postgres:5432/argus_bg
+  DATABASE_URL_TR: postgresql://${POSTGRES_USER:-argus}:${POSTGRES_PASSWORD:-argus-dev-password}@postgres:5432/${DB_NAME_TR:-argus_tr}
+  DATABASE_URL_BG: postgresql://${POSTGRES_USER:-argus}:${POSTGRES_PASSWORD:-argus-dev-password}@postgres:5432/${DB_NAME_BG:-argus_bg}
 
 services:
   postgres:
@@ -176,6 +177,10 @@ services:
       THROTTLE_LIMIT: ${THROTTLE_LIMIT:-1200}
       # /metrics anahtarı (yalnızca yerel; Prometheus yapılandırmasıyla aynı, ADR-0077).
       METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics-token-0123456789abcdef}
+      # Yük testinde ayrı arama dizini ve daha büyük havuz (infra/k6/bench.env, ADR-0078).
+      SEARCH_INDEX_PREFIX: ${SEARCH_INDEX_PREFIX:-argus}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
       APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Aşağıdaki varsayılan anahtarlar YALNIZCA yerel geliştirme içindir ve herkese açıktır.

@@ -47,8 +47,13 @@ const ID_PREFIX = 'b0000000-0000-7000-8000-';
 /** Sentetik ilan kimliği: sabit önek ve sıra numarası (UUID biçiminde). */
 export const benchId = (n: number) => `${ID_PREFIX}${n.toString(16).padStart(12, '0')}`;
 
+/** Sentetik ilanın veritabanı satırı (tohum aracı, Faz 9g). */
+export type BenchListing = Parameters<typeof buildDocument>[0]['listing'];
+
 export interface Generator {
   next(n: number): ListingDocument;
+  /** Aynı çekilişin ilan satırı (arama belgesi kurulmaz). */
+  listing(n: number): BenchListing;
 }
 
 /**
@@ -59,7 +64,13 @@ export function createGenerator(
   corpus: BenchCorpus,
   market: Market,
   currency: string,
-  options: { readonly seed: number; readonly now: Date; readonly days: number },
+  options: {
+    readonly seed: number;
+    readonly now: Date;
+    readonly days: number;
+    /** Satıcı kimlikleri; verilmezse 50 bin sentetik kimlik (yalnızca arama ölçümü). */
+    readonly sellers?: readonly string[];
+  },
 ): Generator {
   const random = seededRandom(options.seed);
   const pickIndex = (length: number) => Math.floor(random() * length);
@@ -70,7 +81,8 @@ export function createGenerator(
   if (weighted.length === 0 || corpus.places.length === 0) {
     throw new Error(`${market}: katalog veya adres verisi yok (önce seed).`);
   }
-  const sellers = Array.from({ length: 50_000 }, (_, i) => benchId(10_000_000 + i));
+  const sellers =
+    options.sellers ?? Array.from({ length: 50_000 }, (_, i) => benchId(10_000_000 + i));
 
   const valueFor = (
     attribute: BenchAttribute,
@@ -101,78 +113,82 @@ export function createGenerator(
     }
   };
 
-  return {
-    next(n) {
-      const category = pick(weighted);
-      const place = pick(corpus.places);
-      const values: Record<string, unknown> = {};
-      const chosenOption = new Map<string, string>();
-      const titleParts: string[] = [];
-      for (const attribute of category.attributes) {
-        if (attribute.type === 'DATE') continue;
-        const value = valueFor(attribute, chosenOption);
-        if (value === undefined) continue;
-        values[attribute.key] = value;
-        if (typeof value === 'string' && attribute.options.length > 0) {
-          const option = attribute.options.find((o) => o.value === value);
-          if (option) {
-            chosenOption.set(attribute.key, option.id);
-            if (
-              attribute.key === 'brand' ||
-              attribute.key === 'model' ||
-              attribute.key === 'rooms'
-            ) {
-              titleParts.push(option.labels[0] ?? value);
-            }
+  const draw = (n: number) => {
+    const category = pick(weighted);
+    const place = pick(corpus.places);
+    const values: Record<string, unknown> = {};
+    const chosenOption = new Map<string, string>();
+    const titleParts: string[] = [];
+    for (const attribute of category.attributes) {
+      if (attribute.type === 'DATE') continue;
+      const value = valueFor(attribute, chosenOption);
+      if (value === undefined) continue;
+      values[attribute.key] = value;
+      if (typeof value === 'string' && attribute.options.length > 0) {
+        const option = attribute.options.find((o) => o.value === value);
+        if (option) {
+          chosenOption.set(attribute.key, option.id);
+          if (attribute.key === 'brand' || attribute.key === 'model' || attribute.key === 'rooms') {
+            titleParts.push(option.labels[0] ?? value);
           }
         }
       }
-      const name = category.ownNames[0] ?? category.key;
-      const title = [...titleParts, name, pick(WORDS)].join(' ').slice(0, 100);
-      const published = new Date(options.now.getTime() - random() * options.days * 86_400_000);
-      const hasPrice = category.listingType !== 'JOB' || random() < 0.5;
-      const photoCount = random() < 0.85 ? 1 + pickIndex(10) : 0;
-      const labels = new Map(
-        category.attributes.map((a) => [a.key, new Map(a.options.map((o) => [o.value, o.labels]))]),
-      );
-      return buildDocument({
-        listing: {
-          id: benchId(n),
-          title,
-          description: `${title}. ${pick(WORDS)} ${pick(WORDS)} ${pick(WORDS)}.`,
-          originalLocale: market === 'BG' ? 'bg' : 'tr',
-          categoryId: category.id,
-          attributes: values,
-          // Log-düzgün fiyat: 10 ile 10 milyon birim arası.
-          priceMinor: hasPrice ? BigInt(Math.round(10 ** (1 + random() * 6)) * 100) : null,
-          currency,
-          negotiable: random() < 0.4,
-          swap: random() < 0.1,
-          delivery: random() < 0.5 ? ['SHIPPING'] : ['PICKUP'],
-          safePayment: random() < 0.3,
-          placeId: place.id,
-          neighborhood: null,
-          sellerId: pick(sellers),
-          publishedAt: published,
-          updatedAt: published,
-        },
-        category: {
-          path: category.chain,
-          listingType: category.listingType,
-          names: category.names,
-        },
-        attributes: category.attributes.map((a) => ({
-          key: a.key,
-          type: a.type,
-          labels: labels.get(a.key)!,
-        })),
-        place: { path: place.path, names: place.names, location: place.location },
-        sellerBusiness: random() < 0.15,
-        photos: {
-          count: photoCount,
-          coverKey: photoCount > 0 ? `public/listings/bench/${n}/p-1600.webp` : null,
-        },
-      });
+    }
+    const name = category.ownNames[0] ?? category.key;
+    const title = [...titleParts, name, pick(WORDS)].join(' ').slice(0, 100);
+    const published = new Date(options.now.getTime() - random() * options.days * 86_400_000);
+    const hasPrice = category.listingType !== 'JOB' || random() < 0.5;
+    const photoCount = random() < 0.85 ? 1 + pickIndex(10) : 0;
+    const labels = new Map(
+      category.attributes.map((a) => [a.key, new Map(a.options.map((o) => [o.value, o.labels]))]),
+    );
+    const listing = {
+      id: benchId(n),
+      title,
+      description: `${title}. ${pick(WORDS)} ${pick(WORDS)} ${pick(WORDS)}.`,
+      originalLocale: market === 'BG' ? 'bg' : 'tr',
+      categoryId: category.id,
+      attributes: values,
+      // Log-düzgün fiyat: 10 ile 10 milyon birim arası.
+      priceMinor: hasPrice ? BigInt(Math.round(10 ** (1 + random() * 6)) * 100) : null,
+      currency,
+      negotiable: random() < 0.4,
+      swap: random() < 0.1,
+      delivery: random() < 0.5 ? ['SHIPPING'] : ['PICKUP'],
+      safePayment: random() < 0.3,
+      placeId: place.id,
+      neighborhood: null,
+      sellerId: pick(sellers),
+      publishedAt: published,
+      updatedAt: published,
+    };
+    return {
+      listing,
+      category: {
+        path: category.chain,
+        listingType: category.listingType,
+        names: category.names,
+      },
+      attributes: category.attributes.map((a) => ({
+        key: a.key,
+        type: a.type,
+        labels: labels.get(a.key)!,
+      })),
+      place: { path: place.path, names: place.names, location: place.location },
+      sellerBusiness: random() < 0.15,
+      photos: {
+        count: photoCount,
+        coverKey: photoCount > 0 ? `public/listings/bench/${n}/p-1600.webp` : null,
+      },
+    };
+  };
+
+  return {
+    next(n) {
+      return buildDocument(draw(n));
+    },
+    listing(n) {
+      return draw(n).listing;
     },
   };
 }
