@@ -83,3 +83,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0074](0074-mobil-push-bildirim-ve-derin-baglanti.md)                | Mobil push, bildirim ekranları ve derin bağlantılar                     | Kabul edildi |
 | [0075](0075-mobil-siparisler-ve-elden-teslim.md)                     | Mobil siparişler, elden teslim ve yaptırım bandı                        | Kabul edildi |
 | [0076](0076-mobil-guvenli-ode.md)                                    | Mobilde Güvenli Öde ile satın alma                                      | Kabul edildi |
+| [0077](0077-onbellek-metrik-ve-sorgu-analizi.md)                     | Önbellek başlıkları, metrikler ve sorgu analizi                         | Kabul edildi |

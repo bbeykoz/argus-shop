@@ -47,6 +47,8 @@ describe('API (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/health');
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+    // Varsayılan: hiçbir önbellekte tutulmaz (ADR-0077).
+    expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['x-request-id']).toMatch(/^[\w-]{8,64}$/);
   });
 

@@ -5,11 +5,13 @@ import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { searchQuerySchema, suggestQuerySchema, type SearchParams } from './search.schemas.js';
 import { SearchService } from './search.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const showcaseQuerySchema = z.strictObject({ category: z.uuid().optional() });
 
 /** Herkese açık arama: bulunulan marketin yayındaki ilanları (ADR-0020). */
 @Public()
+@CachePublic('search')
 @Controller('v1/search')
 export class SearchController {
   constructor(private readonly search: SearchService) {}

@@ -88,7 +88,13 @@ export default async function StorePage({
         {store.coverUrl ? (
           // İmzalı, süreli depo adresi.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={store.coverUrl} alt="" className="h-40 w-full object-cover sm:h-56" />
+          <img
+            src={store.coverUrl}
+            alt=""
+            fetchPriority="high"
+            decoding="async"
+            className="h-40 w-full object-cover sm:h-56"
+          />
         ) : (
           <div aria-hidden className="h-24 w-full bg-muted sm:h-32" />
         )}

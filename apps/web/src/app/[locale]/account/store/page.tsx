@@ -193,6 +193,7 @@ export default async function MyStorePage({ searchParams }: PageProps<'/[locale]
                     <img
                       src={url}
                       alt=""
+                      decoding="async"
                       className={
                         image === 'logo'
                           ? 'h-20 w-20 rounded-lg object-cover'

@@ -8,6 +8,7 @@ import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { MarketSettingsService } from './market-settings.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const marketOf = (value: string) => value.toUpperCase() as Market;
 
@@ -23,6 +24,7 @@ export const settingWriteSchema = z.strictObject(writeShape);
  * varsayılanlarına uygular. Dolandırıcılık ve yaptırım bölümleri verilmez.
  */
 @Public()
+@CachePublic('settings')
 @Controller('v1/markets/:market/settings')
 export class MarketSettingsController {
   constructor(private readonly settings: MarketSettingsService) {}

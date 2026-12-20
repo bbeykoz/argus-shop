@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
+import { preconnect } from 'react-dom';
 import { ConsentBanner } from '../../components/ads/consent-banner';
 import { MarketSettings } from '../../components/market-settings';
 import { SiteFooter } from '../../components/site-footer';
@@ -14,6 +15,7 @@ import { LegalConsentBanner } from '../../components/legal-consent';
 import { SiteHeader } from '../../components/site-header';
 import { ActingBanner } from '../../components/store/acting-banner';
 import { LiveChatEntry } from '../../components/support/live-chat-entry';
+import { serverEnv } from '../../env';
 import { routing } from '../../i18n/routing';
 import { parseTheme, THEME_COOKIE } from '../../lib/theme';
 import { readConsent } from '../../server/ads';
@@ -67,6 +69,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   );
   const t = await getTranslations('web.nav');
   const consent = await readConsent();
+  // İlan fotoğrafları CDN'den: bağlantı sayfa başında kurulur (LCP, ADR-0077).
+  const { mediaOrigin } = serverEnv();
+  if (mediaOrigin) preconnect(mediaOrigin);
 
   return (
     <html lang={LOCALE_TAGS[locale]} className={inter.variable} data-theme={theme}>

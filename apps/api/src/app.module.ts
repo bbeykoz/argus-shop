@@ -9,6 +9,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { AUTH_THROTTLE } from './auth/decorators.js';
 import { JwtAuthGuard } from './auth/jwt-auth.guard.js';
 import { AppExceptionFilter } from './common/app-exception.filter.js';
+import { CacheControlInterceptor } from './common/cache-control.js';
+import { MetricsModule } from './metrics/metrics.module.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { RequestContextMiddleware } from './context/request-context.middleware.js';
@@ -156,6 +158,7 @@ export class AppModule implements NestModule {
         MarketSettingsModule,
         TransparencyModule,
         LegalModule,
+        MetricsModule,
       ],
       controllers: [HelloController],
       providers: [
@@ -170,6 +173,7 @@ export class AppModule implements NestModule {
         { provide: APP_GUARD, useClass: StaffGuard },
         { provide: APP_INTERCEPTOR, useClass: StoreActivityInterceptor },
         { provide: APP_INTERCEPTOR, useClass: ActivityInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: CacheControlInterceptor },
         { provide: APP_FILTER, useClass: AppExceptionFilter },
       ],
     };

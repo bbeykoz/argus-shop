@@ -10,6 +10,7 @@ import {
   type PublicListing,
 } from '../lib/listing-api';
 import { api } from './api';
+import { cachedPublic, PUBLIC_TTL } from './public-cache';
 import { currentUser } from './session';
 
 /** Sayfa çiziminde kullanılan okumalar (istek başına bir kez). */
@@ -34,7 +35,7 @@ export const loadCategorySchema = cache(async (id: string): Promise<CategorySche
 export const loadPlaces = cache(async (parent?: string): Promise<readonly PlaceView[]> => {
   if (parent !== undefined && !isUuid(parent)) return [];
   const query = parent ? `?parent=${parent}` : '';
-  const result = await api<PlaceView[]>(`/v1/places${query}`, { auth: false });
+  const result = await cachedPublic<PlaceView[]>(`/v1/places${query}`, PUBLIC_TTL.places);
   return result.ok ? result.data : [];
 });
 

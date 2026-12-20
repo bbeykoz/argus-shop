@@ -18,6 +18,7 @@ import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { AVATAR_TYPES, UsersService } from './users.service.js';
 import { AllowSuspended } from '../penalties/account-standing.guard.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const profileSchema = z
   .strictObject({
@@ -84,6 +85,7 @@ export class PublicUsersController {
 
   /** Herkese açık profil (ilan sayfasındaki satıcı kartı, Faz 2). */
   @Public()
+  @CachePublic('listing')
   @Get(':id')
   profile(@Param('id') id: string) {
     return this.users.publicProfile(id);

@@ -2,9 +2,11 @@ import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
 import { Public } from '../auth/decorators.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { SitemapService } from './sitemap.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 /** Site haritası kaynağı: web `sitemap.xml` dosyalarını bundan üretir (ADR-0022). */
 @Public()
+@CachePublic('sitemap')
 @Controller('v1/sitemap')
 export class SitemapController {
   constructor(private readonly sitemap: SitemapService) {}

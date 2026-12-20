@@ -304,7 +304,15 @@ function SortablePhoto({
         {photo.status === 'READY' ? (
           // Depodaki işlenmiş küçük görsel (320 px WebP); next/image optimizasyonu gerekmez.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={photo.thumb} alt="" className="h-full w-full object-cover" draggable={false} />
+          <img
+            src={photo.thumb}
+            alt=""
+            width={320}
+            height={320}
+            decoding="async"
+            className="h-full w-full object-cover"
+            draggable={false}
+          />
         ) : (
           <span
             className={`flex h-full items-center justify-center p-2 text-center text-xs ${photo.status === 'FAILED' ? 'text-danger' : 'text-muted-foreground'}`}

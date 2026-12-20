@@ -15,6 +15,7 @@ import {
 } from '../lib/search-url';
 import { api, type ApiResult } from './api';
 import { loadCategoryTree, loadPlaces } from './listings';
+import { cachedPublic, PUBLIC_TTL } from './public-cache';
 
 /** Arama sayfasında bir sayfadaki ilan sayısı. */
 export const SEARCH_PAGE_SIZE = 24;
@@ -92,7 +93,7 @@ export async function loadPlaceFilter(placeId: string | undefined): Promise<{
 
 const loadPlaceChain = cache(async (id: string): Promise<readonly PlaceView[]> => {
   if (!isUuid(id)) return [];
-  const result = await api<PlaceView[]>(`/v1/places/${id}/chain`, { auth: false });
+  const result = await cachedPublic<PlaceView[]>(`/v1/places/${id}/chain`, PUBLIC_TTL.places);
   return result.ok ? result.data : [];
 });
 

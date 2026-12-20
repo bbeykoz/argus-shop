@@ -73,7 +73,14 @@ export default async function BuyPage({
       <Card className="flex items-center gap-3">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={cover} alt="" className="h-16 w-16 rounded-md object-cover" />
+          <img
+            src={cover}
+            alt=""
+            width={64}
+            height={64}
+            decoding="async"
+            className="h-16 w-16 rounded-md object-cover"
+          />
         ) : null}
         <div className="flex flex-col">
           <Link

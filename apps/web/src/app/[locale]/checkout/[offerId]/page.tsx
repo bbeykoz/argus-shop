@@ -38,7 +38,14 @@ export default async function CheckoutPage({ params }: PageProps<'/[locale]/chec
           <div className="flex items-center gap-3">
             {listing.cover ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={listing.cover} alt="" className="h-16 w-16 rounded-md object-cover" />
+              <img
+                src={listing.cover}
+                alt=""
+                width={64}
+                height={64}
+                decoding="async"
+                className="h-16 w-16 rounded-md object-cover"
+              />
             ) : null}
             <Link
               href={{

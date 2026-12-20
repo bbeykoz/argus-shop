@@ -3,7 +3,13 @@ import { ImageManipulator } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { fakeFetch, memoryTokens } from '../test/fakes';
 import { createApiClient } from './api/client';
-import { pickPhotos, prepareImage, requestSuggestion, uploadListingPhoto } from './photos';
+import {
+  photoSources,
+  pickPhotos,
+  prepareImage,
+  requestSuggestion,
+  uploadListingPhoto,
+} from './photos';
 
 function api(fetch: typeof globalThis.fetch) {
   return createApiClient({
@@ -156,5 +162,22 @@ describe('requestSuggestion', () => {
       throw new Error('bozuk');
     });
     await expect(requestSuggestion(api(limited.fetch), 'file:///a')).resolves.toEqual(empty);
+  });
+});
+
+describe('photoSources', () => {
+  it('üç boyut, oran korunur, küçük fotoğraf büyütülmez', () => {
+    const photo = { thumb: 't', medium: 'm', large: 'l', width: 2000, height: 1500 };
+    expect(photoSources(photo)).toEqual([
+      { uri: 't', width: 320, height: 240 },
+      { uri: 'm', width: 800, height: 600 },
+      { uri: 'l', width: 1600, height: 1200 },
+    ]);
+    const small = { ...photo, width: 600, height: 900 };
+    expect(photoSources(small).map((s) => [s.width, s.height])).toEqual([
+      [213, 320],
+      [533, 800],
+      [600, 900],
+    ]);
   });
 });

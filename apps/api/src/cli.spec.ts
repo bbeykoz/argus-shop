@@ -38,6 +38,24 @@ describe('parseArgs', () => {
 });
 
 describe('runCommand', () => {
+  it('db-report ve db-stats-reset: market başına; geçersiz sayı hata', async () => {
+    const { deps, log } = setup(null);
+    const fake = {
+      $queryRawUnsafe: vi.fn(async (sql: string) => {
+        if (sql.includes('pg_stat_statements') && !sql.includes('reset')) throw new Error('yok');
+        return [];
+      }),
+      $executeRawUnsafe: vi.fn(async () => 0),
+    };
+    const withFake = { ...deps, databases: { db: () => fake } as unknown as CliDeps['databases'] };
+    await runCommand('db-report', { market: 'tr' }, withFake);
+    expect(log[0]).toContain('## TR');
+    expect(log[0]).toContain('`pg_stat_statements` yüklü değil');
+    await runCommand('db-stats-reset', { market: 'bg' }, withFake);
+    expect(log[1]).toBe('BG: pg_stat_statements yok');
+    await expect(runCommand('db-report', { top: 'x' }, withFake)).rejects.toThrow('--top');
+  });
+
   it('price-drops: marketlerin özetini gönderir', async () => {
     const { deps, log } = setup(null);
     await runCommand('price-drops', {}, deps);

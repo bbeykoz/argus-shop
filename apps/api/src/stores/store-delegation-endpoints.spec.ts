@@ -52,24 +52,29 @@ const EXPECTED = [
 ];
 
 describe('mağaza adına kullanılabilen uçlar', () => {
-  it('yalnızca ilan ve mesaj uçları; yazma işlemleri etkinlik kaydına girer', async () => {
-    const found: string[] = [];
-    for (const file of controllerFiles(SRC)) {
-      const module = (await import(file)) as Record<string, unknown>;
-      for (const value of Object.values(module)) {
-        if (typeof value !== 'function' || !value.prototype) continue;
-        const target = value as { name: string; prototype: Record<string, unknown> };
-        if (Reflect.getMetadata(DELEGABLE, target)) {
-          found.push(`${target.name} (sınıf düzeyi): ${relative(SRC, file)}`);
-        }
-        for (const name of Object.getOwnPropertyNames(target.prototype)) {
-          const handler = target.prototype[name];
-          if (name === 'constructor' || typeof handler !== 'function') continue;
-          const meta = Reflect.getMetadata(DELEGABLE, handler) as DelegableMeta | undefined;
-          if (meta) found.push(`${target.name}.${name}${meta.action ? `:${meta.action}` : ''}`);
+  // Tüm denetleyici dosyalarını içe aktarır: paralel ve kapsamlı koşuda 5 sn'yi aşabiliyordu.
+  it(
+    'yalnızca ilan ve mesaj uçları; yazma işlemleri etkinlik kaydına girer',
+    { timeout: 30_000 },
+    async () => {
+      const found: string[] = [];
+      for (const file of controllerFiles(SRC)) {
+        const module = (await import(file)) as Record<string, unknown>;
+        for (const value of Object.values(module)) {
+          if (typeof value !== 'function' || !value.prototype) continue;
+          const target = value as { name: string; prototype: Record<string, unknown> };
+          if (Reflect.getMetadata(DELEGABLE, target)) {
+            found.push(`${target.name} (sınıf düzeyi): ${relative(SRC, file)}`);
+          }
+          for (const name of Object.getOwnPropertyNames(target.prototype)) {
+            const handler = target.prototype[name];
+            if (name === 'constructor' || typeof handler !== 'function') continue;
+            const meta = Reflect.getMetadata(DELEGABLE, handler) as DelegableMeta | undefined;
+            if (meta) found.push(`${target.name}.${name}${meta.action ? `:${meta.action}` : ''}`);
+          }
         }
       }
-    }
-    expect(found.sort()).toEqual(EXPECTED);
-  });
+      expect(found.sort()).toEqual(EXPECTED);
+    },
+  );
 });

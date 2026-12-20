@@ -167,3 +167,32 @@ export async function sendMessagePhoto(
   if (!(await put(ticket.data, photo.uri))) return failed(failMessage);
   return api.request<MessageView>(base, { method: 'POST', body: { key: ticket.data.key } });
 }
+
+/**
+ * İlan fotoğrafının boyutlu kaynakları (320, 800, 1600 piksel; uzun kenar, ADR-0077). Görsel
+ * bileşeni görünüm genişliği ve ekran yoğunluğuna en yakın olanı indirir: telefonda çoğunlukla
+ * 800'lük sürüm, mobil veride gereksiz büyük dosya inmez.
+ */
+export function photoSources(photo: {
+  readonly thumb: string;
+  readonly medium: string;
+  readonly large: string;
+  readonly width: number;
+  readonly height: number;
+}): { uri: string; width: number; height: number }[] {
+  const longest = Math.max(photo.width, photo.height, 1);
+  return (
+    [
+      [photo.thumb, 320],
+      [photo.medium, 800],
+      [photo.large, 1600],
+    ] as const
+  ).map(([uri, size]) => {
+    const scale = Math.min(1, size / longest);
+    return {
+      uri,
+      width: Math.round(photo.width * scale),
+      height: Math.round(photo.height * scale),
+    };
+  });
+}

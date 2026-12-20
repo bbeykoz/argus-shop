@@ -3,6 +3,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
+import { noStoreByDefault } from './common/cache-control.js';
+import { MetricsService } from './metrics/metrics.service.js';
 import type { Env } from './config/env.js';
 
 /** Güvenlik ve altyapı ayarlarını uygular; main.ts ve e2e testleri aynı kurulumu kullanır. */
@@ -10,6 +12,8 @@ export function configureApp(app: NestExpressApplication, env: Env): NestExpress
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.disable('x-powered-by');
+  app.use(noStoreByDefault);
+  app.use(app.get(MetricsService).middleware);
   // Ters vekil (load balancer, web BFF) arkasında gerçek istemci IP'si rate limit ve giriş
   // kilidi için gerekir. Yalnızca güvenilen ağdan gelen X-Forwarded-For okunur.
   app.set('trust proxy', env.TRUST_PROXY);
