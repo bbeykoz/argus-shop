@@ -13,6 +13,16 @@ const serverEnvSchema = z.object({
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
   /** Önümüzdeki güvenilen vekil sayısı (bkz. web, ADR-0009). */
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  /**
+   * Kenar vekilin istemci IP'sini tek değer olarak yazdığı başlık (Cloudflare: `cf-connecting-ip`,
+   * ADR-0081). Yalnızca köken dışarıya kapalıyken (Cloudflare Tunnel) ayarlanır. Boş: yok sayılır.
+   */
+  CLIENT_IP_HEADER: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]*$/)
+    .default(''),
   /** Sitenin market başına kök adresi: ilan bağlantıları ve 2FA ayar sayfası. */
   APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }).default('http://tr.localhost:3000'),
   APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
@@ -38,6 +48,8 @@ export interface ServerEnv {
   readonly defaultMarket: Market;
   readonly cookieSecure: boolean;
   readonly trustedProxyHops: number;
+  /** İstemci IP'sinin okunacağı kenar vekil başlığı; null: yalnızca X-Forwarded-For. */
+  readonly clientIpHeader: string | null;
   readonly siteUrls: Readonly<Record<Market, string>>;
   readonly settingsRefreshMs: number;
   readonly imageOrigins: readonly string[];
@@ -59,6 +71,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
         ? parsed.NODE_ENV === 'production'
         : parsed.COOKIE_SECURE === 'true',
     trustedProxyHops: parsed.TRUSTED_PROXY_HOPS,
+    clientIpHeader: parsed.CLIENT_IP_HEADER || null,
     siteUrls: {
       TR: parsed.APP_BASE_URL_TR.replace(/\/$/, ''),
       BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),

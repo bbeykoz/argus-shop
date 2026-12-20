@@ -87,3 +87,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0078](0078-yuk-testi-ve-darbogazlar.md)                             | Yük testi araçları ve ilk darboğazlar                                   | Kabul edildi |
 | [0079](0079-bagimlilik-ve-kod-taramasi.md)                           | Bağımlılık, gizli anahtar, kod ve imaj taraması                         | Kabul edildi |
 | [0080](0080-guvenlik-basliklari-ve-zap.md)                           | Güvenlik başlıkları (nonce'lu CSP) ve OWASP ZAP taraması                | Kabul edildi |
+| [0081](0081-cloudflare-kenar-guvenligi.md)                           | Cloudflare kenar güvenliği ve gerçek istemci IP'si                      | Kabul edildi |

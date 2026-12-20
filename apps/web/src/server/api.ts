@@ -42,7 +42,7 @@ export async function forwardHeaders(): Promise<Record<string, string>> {
   const result: Record<string, string> = {
     'X-Argus-Market': resolveRequestMarket(incoming, env),
     'X-Argus-Locale': await getLocale(),
-    'X-Forwarded-For': clientIp(incoming, env.trustedProxyHops),
+    'X-Forwarded-For': clientIp(incoming, env.trustedProxyHops, env.clientIpHeader),
   };
   const userAgent = incoming.get('user-agent');
   if (userAgent) result['User-Agent'] = userAgent.slice(0, 400);

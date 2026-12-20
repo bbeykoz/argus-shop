@@ -17,7 +17,7 @@ export async function routeApi<T>(
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Argus-Market': resolveRequestMarket(request.headers, env),
-    'X-Forwarded-For': clientIp(request.headers, env.trustedProxyHops),
+    'X-Forwarded-For': clientIp(request.headers, env.trustedProxyHops, env.clientIpHeader),
   };
   const userAgent = request.headers.get('user-agent');
   if (userAgent) headers['User-Agent'] = userAgent.slice(0, 400);

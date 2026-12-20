@@ -25,7 +25,7 @@ async function refreshSession(request: NextRequest): Promise<NextResponse | null
     apiUrl: env.apiUrl,
     headers: {
       'X-Argus-Market': env.defaultMarket,
-      'X-Forwarded-For': clientIp(request.headers, env.trustedProxyHops),
+      'X-Forwarded-For': clientIp(request.headers, env.trustedProxyHops, env.clientIpHeader),
       ...(userAgent ? { 'User-Agent': userAgent.slice(0, 400) } : {}),
     },
   });
