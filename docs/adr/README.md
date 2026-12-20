@@ -85,3 +85,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0076](0076-mobil-guvenli-ode.md)                                    | Mobilde Güvenli Öde ile satın alma                                      | Kabul edildi |
 | [0077](0077-onbellek-metrik-ve-sorgu-analizi.md)                     | Önbellek başlıkları, metrikler ve sorgu analizi                         | Kabul edildi |
 | [0078](0078-yuk-testi-ve-darbogazlar.md)                             | Yük testi araçları ve ilk darboğazlar                                   | Kabul edildi |
+| [0079](0079-bagimlilik-ve-kod-taramasi.md)                           | Bağımlılık, gizli anahtar, kod ve imaj taraması                         | Kabul edildi |

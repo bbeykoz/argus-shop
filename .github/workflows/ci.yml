@@ -43,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
       - uses: actions/setup-node@v5
         with:
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
 
       - uses: actions/setup-node@v5
         with:
@@ -285,6 +285,23 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+      # İmaj taraması (Faz 9h-1, ADR-0079): uygulama imajlarında düzeltmesi yayımlanmış kritik ve
+      # yüksek bulgu CI'ı kırar. Trivy imajı özetle sabitlenir (etiket ele geçirilse de aynı imaj).
+      - name: İmaj taraması (Trivy)
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          failed=0
+          for image in argus-api argus-web argus-admin; do
+            echo "::group::$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v trivy-cache:/root/.cache -v "$PWD/.trivyignore:/.trivyignore:ro" "$TRIVY_IMAGE" \
+              image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
+              --ignorefile /.trivyignore --exit-code 1 --no-progress "$image" || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
 
       - name: Hata olursa loglar
         if: failure()

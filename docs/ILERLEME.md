@@ -22,34 +22,37 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum    |
-| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam    |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam    |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam    |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam    |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Bekliyor |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
+| Adım | Kapsam                                                                                                    | Durum        |
+| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam        |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam        |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam        |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam        |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam        |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Devam ediyor |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Bekliyor     |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
 
-| Alt adım | Kapsam                                                                                               | Durum |
-| -------- | ---------------------------------------------------------------------------------------------------- | ----- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam |
-| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam |
-| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam |
-| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam |
-| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam |
-| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam |
-| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam |
-| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam |
-| 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam |
-| 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Tamam |
+| Alt adım | Kapsam                                                                                               | Durum    |
+| -------- | ---------------------------------------------------------------------------------------------------- | -------- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam    |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam    |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam    |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam    |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam    |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam    |
+| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam    |
+| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam    |
+| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam    |
+| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam    |
+| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam    |
+| 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam    |
+| 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Tamam    |
+| 9h-1     | Bağımlılık yamaları; CI'da audit, gitleaks, CodeQL, Trivy; Dependabot                                | Tamam    |
+| 9h-2     | Güvenlik başlıkları (nonce CSP, HSTS), CI'da ZAP pasif tarama, bir kez yerel aktif tarama            | Bekliyor |
+| 9h-3     | WAF/DDoS runbook'u (Cloudflare), gerçek IP zinciri                                                   | Bekliyor |
 
 ### 9d — kararlar (19.12.2026)
 
@@ -86,6 +89,39 @@ Proje sahibinin kararları (18.12.2026):
 - ~~Prometheus ve Grafana imaj etiketleri doğrulanacak~~ 9g-2'de çekildi ve çalıştı.
 - Veritabanı havuzu metriği yok (sürücü bağdaştırıcısı havuzu açmıyor); `pg_stat_activity` ile izlenir.
 - CDN sağlayıcısı ve API önbellek anahtarı kuralı yayına almada (9j).
+
+### 9h — kararlar (20.12.2026)
+
+- Plan onaylandı: 9h-1 bağımlılık ve kod taraması, 9h-2 güvenlik başlıkları ve ZAP, 9h-3 WAF/DDoS belgesi.
+- Sızma testi: CI'da her PR'da ZAP pasif tarama; 9h-2 sonunda bir kez yerelde girişli aktif tarama (Colima açılır, iş bitince kapanır).
+- Önde Cloudflare proxy: WAF, hız kuralları ve DDoS Cloudflare'da; VPS yalnızca Cloudflare üzerinden erişilir.
+
+### 9h-1 — yapılanlar (ADR-0079)
+
+- `pnpm audit` 15 bulgu verdi (2 yüksek).
+  - `overrides` ile `effect`, `ws`, `minimatch` ve `glob` yamalı sürüme çıktı.
+  - Kalan 4 orta bulgu gerekçeyle kabul edildi (`auditConfig.ignoreGhsas`): jest-expo'daki `glob` 7 ve `react-native-svg` içindeki `css-what` 6. Uygulama güvenilmeyen SVG/CSS işlemez.
+- CI `security.yml`: `pnpm audit --audit-level=moderate` ve gitleaks (git geçmişinin tamamı, `.gitleaks.toml`). PR'da, `main`'e itmede ve haftalık çalışır.
+- CI `codeql.yml`: TypeScript/JavaScript ve iş akışları, `security-extended` sorgu seti.
+- Compose duman testi işinde Trivy:
+  - `argus-api`, `argus-web` ve `argus-admin` imajlarını tarar;
+  - düzeltmesi olan kritik veya yüksek bulgu CI'ı kırar;
+  - araç imajları özetle (digest) sabitlenir.
+- Dependabot: npm, Actions ve Docker için haftalık, gruplu. Ana sürümler elle yükseltilir.
+- turbo: web ve panelde `typecheck` artık `build`'den sonra çalışır. `next typegen` ile `next build` aynı `.next` klasörünü yazıyordu; paralel çalışınca ara sıra kırılıyordu.
+
+### 9h-1 — doğrulama (20.12.2026)
+
+- `pnpm audit --audit-level=moderate` temiz (4 kabul edilen istisna).
+- gitleaks: ilk tarama git geçmişinde 56 eşleşme buldu; hepsi test parolası veya herkese açık geliştirme anahtarıydı. İzin listesinden sonra 0.
+- Mobil testler `glob`/`minimatch` yükseltmesinden sonra 231 testle geçti; kapsam aynı.
+- `actionlint`: yeni iş akışları temiz.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+
+### 9h-1 — teknik borç
+
+- `ci.yml`'deki eski adımlarda shellcheck uyarıları var (SC2337). `pipefail` altında `curl … | grep -q` SIGPIPE yüzünden ara sıra kırılabilir.
+- GitHub depo ayarlarında şunlar kapalı: gizli anahtar taraması, push koruması ve Dependabot güvenlik güncellemeleri. Proje sahibinin onayıyla açılır.
 
 ### 9g-2 — kararlar (20.12.2026)
 

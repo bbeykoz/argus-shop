@@ -1,0 +1,27 @@
+# Gizli anahtar taraması (Faz 9h-1, ADR-0079). Varsayılan kurallar + bilinen sahte değerler.
+# Gerçek anahtar repoya hiç girmez: üretimde secret manager (CLAUDE.md 1.4).
+title = "Argus gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Testler ve uçtan uca senaryolar: sahte parola, token ve kod"
+paths = [
+  '''(^|/)e2e/''',
+  '''(^|/)\.maestro/''',
+  '''^apps/api/test/''',
+  '''\.(spec|int-spec|e2e-spec|test)\.tsx?$''',
+]
+
+[[allowlists]]
+description = "Yerel geliştirme anahtarları (compose, .env.example): herkese açık, yalnızca yerel"
+regexes = [
+  '''YXJndXMtbG9jYWwtZGV2LW9ubHkt[A-Za-z0-9+/=]*''',
+  '''argus-local-dev-only-[a-z0-9-]+''',
+  '''local-metrics-token-[0-9a-f]+''',
+]
+
+[[allowlists]]
+description = "CI duman testi hesabı ve ortam değişkeni başvuruları"
+regexes = ['''Smoke-Test-2026''', '''^env\.[A-Z0-9_]+$''']

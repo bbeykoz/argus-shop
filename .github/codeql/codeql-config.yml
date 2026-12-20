@@ -1,0 +1,7 @@
+# Üretilmiş kod, derleme çıktısı ve test verisi analiz dışı (ADR-0079).
+paths-ignore:
+  - '**/generated/**'
+  - '**/dist/**'
+  - '**/.next/**'
+  - '**/coverage/**'
+  - '**/node_modules/**'

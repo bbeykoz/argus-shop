@@ -10,3 +10,25 @@ onlyBuiltDependencies:
   - prisma
   - sharp
   - unrs-resolver
+
+# Güvenlik yamaları (Faz 9h-1, ADR-0079): geçişli bağımlılıkların yamalı sürümleri. Üst paket
+# yamayı aldığında kaldırılır; `pnpm audit` CI'da denetler.
+overrides:
+  'effect@3': ^3.22.6
+  'ws@8': ^8.23.4
+  # 9.x ve 10.x için yama yok; API aynı, 11.x'e çıkarılır.
+  'minimatch@>=7 <11.0.10': ^11.0.10
+  # jest kapsam ve rapor araçları (yalnızca geliştirme); 10.x ve 13.x için yama yok.
+  'glob@>=10 <14.0.6': ^14.0.6
+
+# Kabul edilen bulgular (ADR-0079). Her biri gerekçeli; üst paket yamayı aldığında silinir.
+auditConfig:
+  ignoreGhsas:
+    # glob 7: yalnızca jest-expo kapsam aracı (babel-plugin-istanbul → test-exclude 6, geri
+    # çağırmalı API; 14.x'e çıkarılamaz). Üretim kodunda yok; güvenilmeyen desen verilmez.
+    - GHSA-c6wh-w8c3-cv3g
+    # css-what 6: react-native-svg → css-select 5. Yalnızca SvgXml/SvgCss satır içi CSS'i
+    # ayrıştırır; uygulama güvenilmeyen SVG/CSS işlemez. Yamalı 8.x yalnızca ESM (Metro'yu kırar).
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff

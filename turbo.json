@@ -13,6 +13,12 @@
     "typecheck": {
       "dependsOn": ["^build", "generate"]
     },
+    "@argus/web#typecheck": {
+      "dependsOn": ["^build", "generate", "build"]
+    },
+    "@argus/admin#typecheck": {
+      "dependsOn": ["^build", "generate", "build"]
+    },
     "lint": {
       "dependsOn": ["^build", "generate"]
     },
