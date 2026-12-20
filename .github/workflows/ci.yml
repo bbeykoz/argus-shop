@@ -286,9 +286,26 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+      # OWASP ZAP pasif tarama (Faz 9h-2, ADR-0080): web (TR, BG), panel ve API. Kabul
+      # edilmemiş orta/yüksek bulgu CI'ı kırar; kabul listesi infra/zap/accepted.tsv.
+      - name: Güvenlik taraması (OWASP ZAP, pasif)
+        # Önceki adım kırılsa da tarama sonuçları görünsün.
+        if: ${{ !cancelled() }}
+        run: infra/zap/zap.sh baseline zap-report
+
+      - name: ZAP raporu
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap-report
+          retention-days: 14
+
       # İmaj taraması (Faz 9h-1, ADR-0079): uygulama imajlarında düzeltmesi yayımlanmış kritik ve
       # yüksek bulgu CI'ı kırar. Trivy imajı özetle sabitlenir (etiket ele geçirilse de aynı imaj).
       - name: İmaj taraması (Trivy)
+        # Önceki adım kırılsa da tarama sonuçları görünsün.
+        if: ${{ !cancelled() }}
         env:
           TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
         run: |

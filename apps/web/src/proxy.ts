@@ -7,6 +7,7 @@ import { serverEnv } from './env';
 import { routing } from './i18n/routing';
 import { resolveRequestMarket } from './lib/market';
 import { deviceCookieName, newDeviceCookie, validDeviceId } from './lib/device-cookie';
+import { securityHeaders } from './lib/security-headers';
 import { clearedSessionCookies, cookieNames, sessionCookies } from './lib/session-cookies';
 
 /**
@@ -55,8 +56,13 @@ async function refreshSession(request: NextRequest, market: Market): Promise<Nex
 
 export default async function proxy(request: NextRequest) {
   const env = serverEnv();
+  // İstek başına nonce'lu CSP (ADR-0080): istek başlığı Next.js'e, yanıt başlığı tarayıcıya.
+  // next-intl istek başlıklarını sayfaya aynen iletir.
+  const security = securityHeaders(env);
+  for (const [name, value] of Object.entries(security.request)) request.headers.set(name, value);
   const market = resolveRequestMarket(request.headers, env);
   const response = (await refreshSession(request, market)) ?? intlByMarket[market](request);
+  for (const [name, value] of Object.entries(security.response)) response.headers.set(name, value);
   // Cihaz kimliği ilk ziyarette yazılır (dolandırıcılık skoru, ADR-0047).
   if (!validDeviceId(request.cookies.get(deviceCookieName(env.cookieSecure))?.value)) {
     const cookie = newDeviceCookie(env.cookieSecure);

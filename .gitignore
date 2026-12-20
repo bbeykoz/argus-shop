@@ -36,3 +36,5 @@ packages/i18n/src/generated/
 # Playwright çıktıları
 test-results/
 playwright-report/
+zap-report/
+zap-report.log

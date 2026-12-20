@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 import { serverEnv } from './env';
 import { routing } from './i18n/routing';
+import { securityHeaders } from './lib/security-headers';
 import { clearedSessionCookies, cookieNames, sessionCookies } from './lib/session-cookies';
 
 const intl = createMiddleware(routing);
@@ -39,7 +40,12 @@ async function refreshSession(request: NextRequest): Promise<NextResponse | null
 }
 
 export default async function proxy(request: NextRequest) {
-  return (await refreshSession(request)) ?? intl(request);
+  // İstek başına nonce'lu CSP (ADR-0080); next-intl istek başlıklarını sayfaya iletir.
+  const security = securityHeaders(serverEnv());
+  for (const [name, value] of Object.entries(security.request)) request.headers.set(name, value);
+  const response = (await refreshSession(request)) ?? intl(request);
+  for (const [name, value] of Object.entries(security.response)) response.headers.set(name, value);
+  return response;
 }
 
 export const config = {

@@ -1,0 +1,7 @@
+# Kabul edilen ZAP bulguları (ADR-0080). Sütunlar sekmeyle: eklenti kimliği, hedef (* = tümü), gerekçe.
+# Orta ve yüksek riskli bulgular burada gerekçesiyle yoksa tarama başarısız olur.
+10202	*	Formlar Next.js sunucu eylemi: yalnızca POST kabul eder, Origin başlığını Host ile karşılaştırır, uyuşmazsa reddeder. Oturum çerezleri httpOnly ve SameSite (web lax, panel strict). Ayrı CSRF jetonu gerekmez.
+10055	*	style-src 'unsafe-inline' bilinçli: Next.js ve bileşenler satır içi stil üretir. Betikler nonce ile korunur; CSS enjeksiyonu betik çalıştıramaz.
+10038	admin	Yalnızca nokta içeren bilinmeyen yolların 404 sayfası (ör. /sitemap.xml). Ara katman statik dosya yollarında çalışmaz. Sayfa kullanıcı girdisi yansıtmaz; panel sayfalarının hepsinde nonce'lu CSP var.
+10106	*	Yerel yığın HTTP üzerinden çalışır. Üretimde tüm trafik Cloudflare üzerinden HTTPS; HTTP isteği HTTPS'e yönlenir (9h-3).
+20012	*	10202 ile aynı formlar (aktif kural): Next.js sunucu eylemi Origin başlığını Host ile karşılaştırır; oturum çerezleri SameSite. Ayrı CSRF jetonu gerekmez.

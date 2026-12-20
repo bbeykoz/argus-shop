@@ -51,7 +51,7 @@ Proje sahibinin kararları (18.12.2026):
 | 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam    |
 | 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Tamam    |
 | 9h-1     | Bağımlılık yamaları; CI'da audit, gitleaks, CodeQL, Trivy; Dependabot                                | Tamam    |
-| 9h-2     | Güvenlik başlıkları (nonce CSP, HSTS), CI'da ZAP pasif tarama, bir kez yerel aktif tarama            | Bekliyor |
+| 9h-2     | Güvenlik başlıkları (nonce CSP, HSTS), CI'da ZAP pasif tarama, bir kez yerel aktif tarama            | Tamam    |
 | 9h-3     | WAF/DDoS runbook'u (Cloudflare), gerçek IP zinciri                                                   | Bekliyor |
 
 ### 9d — kararlar (19.12.2026)
@@ -121,7 +121,29 @@ Proje sahibinin kararları (18.12.2026):
 ### 9h-1 — teknik borç
 
 - `ci.yml`'deki eski adımlarda shellcheck uyarıları var (SC2337). `pipefail` altında `curl … | grep -q` SIGPIPE yüzünden ara sıra kırılabilir.
-- GitHub depo ayarlarında şunlar kapalı: gizli anahtar taraması, push koruması ve Dependabot güvenlik güncellemeleri. Proje sahibinin onayıyla açılır.
+- ~~GitHub depo ayarlarında gizli anahtar taraması, push koruması ve Dependabot güvenlik güncellemeleri kapalı.~~ Proje sahibinin onayıyla üçü de açıldı (20.12.2026).
+
+### 9h-2 — yapılanlar (ADR-0080)
+
+- Web ve panelde istek başına nonce'lu CSP (`'strict-dynamic'`). Politikayı `@argus/bff` üretir; kaynaklar ortam değişkenlerinden: medya CDN'i, depolama, gerçek zamanlı kanal, harita, reklam ağı, ödeme sayfaları.
+  - Yeni ortam değişkenleri: `STORAGE_PUBLIC_URL`, `PAYMENT_ORIGINS`, `CSP_REPORT_ONLY`, `CSP_REPORT_URI`.
+  - Zod 4'ün JIT yoklaması her sayfada CSP ihlali üretiyordu; istemcide `jitless` açıldı (`instrumentation-client.ts`).
+- HSTS yalnızca HTTPS'te. COOP `same-origin`; CORP web `same-site`, panel `same-origin`.
+- Panele `robots.txt` (tümü kapalı).
+- E2E `security-headers.spec.ts`: satıcı ve ziyaretçi ilan sayfası, arama, ana sayfa ve panel girişi CSP ihlali üretmez; başlıklar yerinde, nonce her istekte yeni.
+- OWASP ZAP: `infra/zap/zap.sh baseline|full`, `check.mjs` ve gerekçeli kabul listesi `accepted.tsv`. CI'da compose duman testinde pasif tarama; rapor yapıt olarak yüklenir.
+
+### 9h-2 — doğrulama (20.12.2026)
+
+- ZAP pasif tarama (web TR/BG, panel, API): yüksek bulgu yok. 3 orta bulgu gerekçeyle kabul edildi (CSRF jetonu, `style-src 'unsafe-inline'`, panelde nokta içeren yolların 404 sayfası).
+- ZAP aktif tarama, yerelde bir kez, girişsiz (web TR, panel, API; hedef başına 5 dk): yüksek bulgu yok. Enjeksiyon, XSS, yol geçişi, SSTI ve XXE kuralları geçti. Tek yeni orta bulgu (20012, panel giriş formu CSRF) 10202 gerekçesiyle kabul edildi.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+
+### 9h-2 — teknik borç
+
+- Girişli aktif tarama yapılamadı; yayından önce yapılmalı. Sabit `Cookie` başlığıyla verilen oturum ilk istekte geçersiz sayıldı; site çerezleri silip aynı adrese yönlendirdi ve ZAP döngüye girdi. Girişli tarama ZAP'ın kimlik doğrulama bağlamıyla (giriş betiği, oturum yenileme) yapılmalı.
+- Sınırsız aktif tarama web'de 40 dakikada Docker diskini doldurdu (ZAP her isteği kendi veritabanına yazar). `zap.sh full` artık hedef başına süre sınırlı (`ZAP_SCAN_MINUTES`).
+- Düşük bulgular açık: `NEXT_LOCALE` çerezi `httpOnly` değil, COEP yok.
 
 ### 9g-2 — kararlar (20.12.2026)
 
