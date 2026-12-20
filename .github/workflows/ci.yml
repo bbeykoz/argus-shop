@@ -286,6 +286,21 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+      # İmaj taraması (Faz 9h-1, ADR-0079): uygulama imajlarında düzeltmesi yayımlanmış kritik ve
+      # yüksek bulgu CI'ı kırar. Trivy imajı özetle sabitlenir (etiket ele geçirilse de aynı imaj).
+      - name: İmaj taraması (Trivy)
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          for image in argus-api argus-web argus-admin; do
+            echo "::group::$image"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v trivy-cache:/root/.cache -v "$PWD/.trivyignore:/.trivyignore:ro" "$TRIVY_IMAGE" \
+              image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL \
+              --ignorefile /.trivyignore --exit-code 1 --no-progress "$image"
+            echo "::endgroup::"
+          done
+
       - name: Hata olursa loglar
         if: failure()
         run: docker compose logs --no-color --tail=200
