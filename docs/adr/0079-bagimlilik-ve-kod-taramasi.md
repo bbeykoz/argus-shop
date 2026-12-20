@@ -42,6 +42,7 @@ Kabul edilen bulgular `auditConfig.ignoreGhsas` içinde, gerekçeleriyle:
     - İlk tarama 56 eşleşme buldu; hepsi bu sahte değerlerdi. Gerçek sızıntı yok.
 - **`codeql.yml`:** JavaScript/TypeScript ve iş akışı dosyaları, `security-extended` sorgu seti. Bulgular GitHub'ın Code scanning sekmesine düşer. Üretilmiş kod ve derleme çıktısı analiz dışındadır.
 - **Trivy (compose duman testi işi).** `argus-api`, `argus-web` ve `argus-admin` imajlarını tarar. Düzeltmesi yayımlanmış kritik ve yüksek bulgu CI'ı kırar. İstisnalar `.trivyignore` dosyasında, gerekçeyle; şu an boş.
+- **Üçüncü parti Action'lar commit hash'iyle sabitlenir** (CodeQL bulgusu: `pnpm/action-setup`). GitHub'ın kendi Action'ları etiketle kalır. Dependabot hash'i yorumdaki sürümle birlikte günceller.
 - **Araç imajları sürüm ve özetle (digest) sabitlenir.** 2026'da Trivy'nin GitHub Action etiketleri ele geçirildi. Bu yüzden Action yerine özetle sabitlenmiş resmî imaj çalıştırılır. Etiket değiştirilse de aynı imaj çekilir.
 
 ### Dependabot
