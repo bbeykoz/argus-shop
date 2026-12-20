@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # Kurulum yok: önbellek klasörü oluşmaz, otomatik önbellek kapatılır.
+          package-manager-cache: false
 
       # Kurulum gerekmez: denetim kilit dosyasını okur. Orta ve üstü bulgu kırar; kabul edilen
       # istisnalar gerekçeleriyle pnpm-workspace.yaml `auditConfig` içinde.
