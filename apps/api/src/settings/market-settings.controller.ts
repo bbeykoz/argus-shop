@@ -24,7 +24,7 @@ export const settingWriteSchema = z.strictObject(writeShape);
  * varsayılanlarına uygular. Dolandırıcılık ve yaptırım bölümleri verilmez.
  */
 @Public()
-@CachePublic('legal')
+@CachePublic('settings')
 @Controller('v1/markets/:market/settings')
 export class MarketSettingsController {
   constructor(private readonly settings: MarketSettingsService) {}

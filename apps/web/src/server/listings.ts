@@ -22,16 +22,13 @@ export const loadOwnListing = cache(async (id: string): Promise<OwnListing | nul
 });
 
 export const loadCategoryTree = cache(async (): Promise<readonly CategoryNode[]> => {
-  const result = await cachedPublic<CategoryNode[]>('/v1/categories', PUBLIC_TTL.catalog);
+  const result = await api<CategoryNode[]>('/v1/categories', { auth: false });
   return result.ok ? result.data : [];
 });
 
 export const loadCategorySchema = cache(async (id: string): Promise<CategorySchema | null> => {
   if (!isUuid(id)) return null;
-  const result = await cachedPublic<CategorySchema>(
-    `/v1/categories/${id}/attributes`,
-    PUBLIC_TTL.catalog,
-  );
+  const result = await api<CategorySchema>(`/v1/categories/${id}/attributes`, { auth: false });
   return result.ok ? result.data : null;
 });
 
@@ -59,10 +56,7 @@ const SLUG = /^[a-z0-9-]{1,120}$/;
 
 export const loadCategoryPage = cache(async (slug: string): Promise<CategoryPage | null> => {
   if (!SLUG.test(slug)) return null;
-  const result = await cachedPublic<CategoryPage>(
-    `/v1/categories/slug/${slug}`,
-    PUBLIC_TTL.catalog,
-  );
+  const result = await api<CategoryPage>(`/v1/categories/slug/${slug}`, { auth: false });
   return result.ok ? result.data : null;
 });
 

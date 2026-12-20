@@ -1,11 +1,11 @@
 import { api, forwardHeaders, type ApiResult } from './api';
 
 /**
- * Herkese açık, seyrek değişen okumaların süreç içi önbelleği (ADR-0077): kategori ağacı, şema,
- * kategori sayfası ve yerler. Anahtar market + dil + yol; yalnızca başarılı yanıt tutulur.
+ * Herkese açık, neredeyse hiç değişmeyen okumaların süreç içi önbelleği (ADR-0077): il, ilçe ve
+ * mahalle listeleri. Anahtar market + dil + yol; yalnızca başarılı yanıt tutulur. Katalog burada
+ * tutulmaz: API ağacı kendi belleğinde tutar ve panel değişikliğinde hemen yeniler.
  * Next'in fetch önbelleği istek başlıklarını (IP, tarayıcı) anahtara kattığı için burada işe
- * yaramaz. Her sunucu örneğinin kendi kopyası vardır; panelde yapılan değişiklik süre dolunca
- * görünür.
+ * yaramaz. Her sunucu örneğinin kendi kopyası vardır.
  */
 
 const MAX_ENTRIES = 1000;
@@ -39,4 +39,4 @@ export function clearPublicCache(): void {
 }
 
 /** Süreler (saniye): API'nin `Cache-Control` profilleriyle aynı. */
-export const PUBLIC_TTL = { catalog: 300, places: 3600 } as const;
+export const PUBLIC_TTL = { places: 3600 } as const;

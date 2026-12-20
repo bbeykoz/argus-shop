@@ -36,25 +36,27 @@ Proje sahibinin kararları (20.12.2026):
   - `Vary: x-argus-market, x-argus-locale, accept-language`.
 - Profiller:
 
-  | Profil    | Uçlar                           | max-age (sn) |
-  | --------- | ------------------------------- | ------------ |
-  | `catalog` | kategoriler                     | 300          |
-  | `places`  | yerler                          | 3600         |
-  | `listing` | ilan, satıcı, mağaza, yorumlar  | 60           |
-  | `search`  | arama, vitrin, öneri            | 30           |
-  | `legal`   | yasal metinler, market ayarları | 300          |
-  | `sitemap` | site haritası                   | 3600         |
+  | Profil     | Uçlar                          | max-age (sn) |
+  | ---------- | ------------------------------ | ------------ |
+  | `catalog`  | kategoriler                    | 60           |
+  | `places`   | yerler                         | 3600         |
+  | `listing`  | ilan, satıcı, mağaza, yorumlar | 60           |
+  | `search`   | arama, vitrin, öneri           | 30           |
+  | `legal`    | yasal metinler                 | 300          |
+  | `settings` | market ayarları                | 60           |
+  | `sitemap`  | site haritası                  | 3600         |
 
 - Ucun kendi `@Header('Cache-Control')` başlığı varsa o geçerli kalır.
 - Express'in zayıf ETag'i koşullu isteklerde (304) iş görür.
 
 ### Web
 
-- Katalog ağacı, şema, kategori sayfası ve yer listeleri web sunucusunda süreç içinde önbelleğe alınır:
+- Yer listeleri (il, ilçe, mahalle) web sunucusunda süreç içinde önbelleğe alınır:
   - anahtar market + dil + yol;
-  - süreler API profilleriyle aynı;
+  - süre 1 saat (API `places` profiliyle aynı);
   - yalnızca başarılı yanıt tutulur;
   - en çok 1.000 kayıt.
+- Katalog web'de önbelleğe alınmaz. API ağacı kendi belleğinde 60 sn tutar ve panel değişikliğinde hemen yeniler. Web'de ikinci bir katman yalnızca gecikme ekliyordu: CI'daki "personel yeni kategori tanımlar, ilan formunda hemen görür" uçtan uca testi bunu yakaladı.
 - Next'in fetch önbelleği bu iş için kullanılmaz. Anahtara istek başlıklarını (istemci IP'si, tarayıcı) katar; her ziyaretçi ayrı kayıt olurdu.
 - HTML önbelleğe alınmaz.
 - Fotoğraf kökenine `preconnect` yapılır (`MEDIA_PUBLIC_URL`).
@@ -115,7 +117,7 @@ Sağlayıcı seçimi yayına alma adımındadır.
 ## Sonuçlar
 
 - Bir uca `@CachePublic` eklemek, yanıtın kişiye özel alan içermediğinin incelenmesini gerektirir. Bu kural ADR'de ve CDN belgesinde yazılı.
-- İlan değişikliği önbellekte en çok 60 saniye, katalog değişikliği 5 dakika gecikir. Silinen ilanın 404 yanıtı önbelleğe alınmaz.
+- İlan, katalog ve market ayarı değişikliği tarayıcı, CDN ve uygulama önbelleğinde en çok 60 saniye gecikir. iOS'ta uygulamanın `fetch`'i (NSURLCache) bu başlıklara uyar; Android'de HTTP önbelleği yok. Silinen ilanın 404 yanıtı önbelleğe alınmaz.
 - Web süreç içi önbelleği her sunucu örneğinde ayrıdır; çok örnekte süre dolunca tutarlı hale gelir.
 - Veritabanı havuzu metriği yok. Prisma'nın sürücü bağdaştırıcısı havuzu dışarı açmıyor; bağlantı kullanımı `pg_stat_activity` ile izlenir.
 - İndeks kararları ve yük testi sonuçları 9g-2'de.

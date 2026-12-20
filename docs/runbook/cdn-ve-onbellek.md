@@ -24,14 +24,15 @@ Bu belge, Argus'u üretimde bir CDN (ör. Cloudflare, CloudFront, Bunny) arkası
 
 Herkese açık okumalar `@CachePublic` ile işaretlidir (`apps/api/src/common/cache-control.ts`):
 
-| Profil    | Uçlar                                                                                        | max-age | stale-while-revalidate |
-| --------- | -------------------------------------------------------------------------------------------- | ------- | ---------------------- |
-| `catalog` | `/v1/categories/*`                                                                           | 300     | 600                    |
-| `places`  | `/v1/places/*`                                                                               | 3600    | 86400                  |
-| `listing` | `/v1/listings/:id`, `/similar`, `/v1/users/:id`, `/listings`, `/reviews`, `/v1/stores/:slug` | 60      | 300                    |
-| `search`  | `/v1/search`, `/showcase`, `/suggest`                                                        | 30      | 120                    |
-| `legal`   | `/v1/legal/*`, `/v1/markets/:market/settings`                                                | 300     | 3600                   |
-| `sitemap` | `/v1/sitemap/*`                                                                              | 3600    | 3600                   |
+| Profil     | Uçlar                                                                                        | max-age | stale-while-revalidate |
+| ---------- | -------------------------------------------------------------------------------------------- | ------- | ---------------------- |
+| `catalog`  | `/v1/categories/*`                                                                           | 60      | 300                    |
+| `places`   | `/v1/places/*`                                                                               | 3600    | 86400                  |
+| `listing`  | `/v1/listings/:id`, `/similar`, `/v1/users/:id`, `/listings`, `/reviews`, `/v1/stores/:slug` | 60      | 300                    |
+| `search`   | `/v1/search`, `/showcase`, `/suggest`                                                        | 30      | 120                    |
+| `legal`    | `/v1/legal/*`                                                                                | 300     | 3600                   |
+| `settings` | `/v1/markets/:market/settings`                                                               | 60      | 300                    |
+| `sitemap`  | `/v1/sitemap/*`                                                                              | 3600    | 3600                   |
 
 - Yanıt market ve dile göre değişir: `Vary: x-argus-market, x-argus-locale, accept-language`. Market ayrıca alan adından da çıkarılır; ana makine adı zaten anahtardadır.
 - **CDN önbellek anahtarı bu üç başlığı içermelidir.** `Vary`'yi yok sayan CDN'lerde (ör. Cloudflare'in standart planı) özel önbellek anahtarı kuralı tanımlanır. Bu yapılamıyorsa API CDN'de önbelleğe alınmaz; tarayıcı ve uygulama önbelleği yine çalışır.
@@ -42,7 +43,7 @@ Herkese açık okumalar `@CachePublic` ile işaretlidir (`apps/api/src/common/ca
 ## Web
 
 - HTML önbelleğe alınmaz. Sayfalar oturuma, temaya, çerez onayına ve markete göre değişir.
-- Kategori ağacı, şema, kategori sayfası ve yer listeleri web sunucusunda süreç içi önbellekte tutulur. Süreler API profilleriyle aynıdır (`apps/web/src/server/public-cache.ts`). Panelde yapılan katalog değişikliği en geç 5 dakikada görünür.
+- Yer listeleri web sunucusunda süreç içi önbellekte 1 saat tutulur (`apps/web/src/server/public-cache.ts`). Katalog tutulmaz: API ağacı kendi belleğinde tutar ve panel değişikliğinde hemen yeniler.
 - `/_next/static/*` uzun süre önbelleğe alınabilir. Dosya adları içerik özetini taşır.
 
 ## Mobil

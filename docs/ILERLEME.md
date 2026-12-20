@@ -66,7 +66,7 @@ Proje sahibinin kararları (18.12.2026):
 ### 9g-1 — yapılanlar (ADR-0077)
 
 - API: varsayılan `Cache-Control: no-store` (hatalar ve koruyucu yanıtları dahil). Herkese açık okumalarda `@CachePublic` profilleri ve `Vary` başlığı: katalog, yerler, ilan/satıcı/mağaza/yorum, arama, yasal metinler, site haritası.
-- Web: katalog, şema, kategori sayfası ve yerler için süreç içi önbellek; fotoğraf kökenine `preconnect`; kalan görsellere boyut, `lazy` ve `async`.
+- Web: yer listeleri için süreç içi önbellek (katalog API'nin kendi belleğinde, panel değişikliğinde hemen yenilenir); fotoğraf kökenine `preconnect`; kalan görsellere boyut, `lazy` ve `async`.
 - Mobil: ilan galerisi ekrana uygun boyutu indirir (320/800/1600).
 - CDN kuralları: `docs/runbook/cdn-ve-onbellek.md`.
 - Veritabanı: `DATABASE_POOL_MAX`, yavaş sorgu logu (`DATABASE_SLOW_QUERY_MS`, parametresiz). Compose Postgres'i `pg_stat_statements` ile. `cli db-stats-reset` ve `cli db-report` (en pahalı sorgular, genel plan, sıralı tarama, kullanılmayan indeks).
@@ -78,6 +78,7 @@ Proje sahibinin kararları (18.12.2026):
 - Web: süreç içi önbellek (market/dil ayrımı, süre, hata tutulmaz). Mobil: fotoğraf kaynak boyutları.
 - `docker compose config` (varsayılan ve `observability` profili) geçerli.
 - `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+- CI uçtan uca testi ilk denemede web katalog önbelleğinin panel değişikliğini geciktirdiğini yakaladı; katalog web önbelleğinden çıkarıldı, API katalog süresi 60 sn'ye indi.
 
 ### 9g-1 — teknik borç
 

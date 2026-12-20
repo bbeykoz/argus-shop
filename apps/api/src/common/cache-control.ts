@@ -17,16 +17,21 @@ import { LOCALE_HEADER, MARKET_HEADER } from '../context/request-context.js';
  * verilir, arkada tazelenir.
  */
 export const CACHE_PROFILES = {
-  /** Kategori ağacı, şema ve seçenekler (yönetim panelinden seyrek değişir). */
-  catalog: { maxAge: 300, stale: 600 },
+  /**
+   * Kategori ağacı, şema ve seçenekler. API ağacı 60 sn bellekte tutar ve panel değişikliğinde
+   * hemen yeniler; istemci de en çok bu kadar eski kopya görür.
+   */
+  catalog: { maxAge: 60, stale: 300 },
   /** İl, ilçe, mahalle (neredeyse hiç değişmez). */
   places: { maxAge: 3600, stale: 86_400 },
   /** İlan ayrıntısı, satıcı profili, mağaza, yorumlar. */
   listing: { maxAge: 60, stale: 300 },
   /** Arama, vitrin, öneri: yeni ilanlar kısa sürede görünsün. */
   search: { maxAge: 30, stale: 120 },
-  /** Yasal metinler ve market ayarları. */
+  /** Yasal metinler (yayımlanan sürüm değişmez; yeni sürüm en geç 5 dk'da görünür). */
   legal: { maxAge: 300, stale: 3600 },
+  /** Panelden değişen market ayarları (web de 60 sn'de bir yeniden okur). */
+  settings: { maxAge: 60, stale: 300 },
   /** Site haritası kaynağı. */
   sitemap: { maxAge: 3600, stale: 3600 },
 } as const;
