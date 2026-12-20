@@ -236,6 +236,8 @@ services:
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Yerelde HTTP: `__Host-`/Secure çerezler yalnızca HTTPS'te. Üretimde true (varsayılan).
       COOKIE_SECURE: 'false'
+      # İmzalı görsel adresleri tarayıcıda bu kökenden (CSP img-src, ADR-0080).
+      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-http://s3.localhost:9000}
       # Reklam ağı yerleri yerelde gri kutu (ADR-0059); üretimde adsense + yayıncı kimliği.
       AD_NETWORK: ${AD_NETWORK:-stub}
       # Panelden değişen market ayarları (ADR-0064); yerelde ve E2E'de kısa aralık.
@@ -265,6 +267,7 @@ services:
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       COOKIE_SECURE: 'false'
       MARKET_SETTINGS_REFRESH_SECONDS: ${MARKET_SETTINGS_REFRESH_SECONDS:-5}
+      STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-http://s3.localhost:9000}
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health']
       interval: 10s

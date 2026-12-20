@@ -18,6 +18,18 @@ const serverEnvSchema = z.object({
   APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
   /** Panelden değişen market ayarlarının API'den yeniden okunma aralığı (saniye, ADR-0064). */
   MARKET_SETTINGS_REFRESH_SECONDS: z.coerce.number().int().min(5).max(600).default(60),
+  /**
+   * Panelde gösterilen görsellerin kökenleri (ADR-0080): fotoğraf CDN'i (`MEDIA_PUBLIC_URL`) ve
+   * imzalı depolama adresleri (`STORAGE_PUBLIC_URL`, API'deki `S3_PUBLIC_ENDPOINT`). CSP `img-src`.
+   */
+  MEDIA_PUBLIC_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+  STORAGE_PUBLIC_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+  /** CSP önce yalnızca raporlama modunda açılabilir; ihlal raporu adresi isteğe bağlı. */
+  CSP_REPORT_ONLY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  CSP_REPORT_URI: z.union([z.url({ protocol: /^https$/ }), z.literal('')]).default(''),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -28,6 +40,9 @@ export interface ServerEnv {
   readonly trustedProxyHops: number;
   readonly siteUrls: Readonly<Record<Market, string>>;
   readonly settingsRefreshMs: number;
+  readonly imageOrigins: readonly string[];
+  readonly csp: { readonly reportOnly: boolean; readonly reportUri: string | null };
+  readonly development: boolean;
 }
 
 let cached: ServerEnv | undefined;
@@ -49,6 +64,11 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
     },
     settingsRefreshMs: parsed.MARKET_SETTINGS_REFRESH_SECONDS * 1_000,
+    imageOrigins: [parsed.MEDIA_PUBLIC_URL, parsed.STORAGE_PUBLIC_URL]
+      .filter(Boolean)
+      .map((url) => new URL(url).origin),
+    csp: { reportOnly: parsed.CSP_REPORT_ONLY, reportUri: parsed.CSP_REPORT_URI || null },
+    development: parsed.NODE_ENV === 'development',
   };
   if (source === process.env) cached = env;
   return env;

@@ -37,6 +37,20 @@ const serverEnvSchema = z.object({
    * sayfa başında bu kökene erken bağlanılır (ADR-0077).
    */
   MEDIA_PUBLIC_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+  /**
+   * Depolamanın tarayıcıya açık adresi (API'deki `S3_PUBLIC_ENDPOINT`): imzalı görsel adresleri
+   * (ileti fotoğrafı, kanıt, avatar) buradan gelir; CSP `img-src` için (ADR-0080).
+   */
+  STORAGE_PUBLIC_URL: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+  /** Ödeme kuruluşu sayfalarının kökenleri (virgülle): CSP `form-action` (ADR-0080). */
+  PAYMENT_ORIGINS: z.string().default(''),
+  /** CSP önce yalnızca raporlama modunda açılabilir (ihlal engellenmez, raporlanır). */
+  CSP_REPORT_ONLY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  /** CSP ihlal raporlarının gideceği adres (ör. Sentry güvenlik uç noktası). */
+  CSP_REPORT_URI: z.union([z.url({ protocol: /^https$/ }), z.literal('')]).default(''),
   /** Sitenin market başına kök adresi: canonical, hreflang ve paylaşım bağlantıları. */
   APP_BASE_URL_TR: z.url({ protocol: /^https?$/ }).default('http://tr.localhost:3000'),
   APP_BASE_URL_BG: z.url({ protocol: /^https?$/ }).default('http://bg.localhost:3000'),
@@ -88,6 +102,16 @@ export interface ServerEnv {
   readonly adNetwork: AdNetwork;
   readonly settingsRefreshMs: number;
   readonly appLinks: AppLinkConfig;
+  readonly csp: CspConfig;
+  readonly development: boolean;
+}
+
+/** Güvenlik başlıkları için kökenler ve mod (ADR-0080). */
+export interface CspConfig {
+  readonly storageOrigin: string | null;
+  readonly paymentOrigins: readonly string[];
+  readonly reportOnly: boolean;
+  readonly reportUri: string | null;
 }
 
 export interface AppLinkConfig {
@@ -101,6 +125,21 @@ function adNetwork(parsed: z.output<typeof serverEnvSchema>): AdNetwork {
   if (kind !== 'adsense') return { kind };
   if (!parsed.ADSENSE_CLIENT) throw new Error('AD_NETWORK=adsense için ADSENSE_CLIENT gerekli');
   return { kind, client: parsed.ADSENSE_CLIENT, units: parseAdUnits(parsed.ADSENSE_UNITS) };
+}
+
+/** Virgülle ayrılmış adreslerin kökenleri; geçersiz adres açılışı durdurur. */
+function origins(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const url = new URL(item);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+        throw new Error(`Geçersiz köken: ${item}`);
+      }
+      return url.origin;
+    });
 }
 
 let cached: ServerEnv | undefined;
@@ -133,6 +172,13 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       appleTeamId: parsed.APPLE_TEAM_ID || null,
       androidFingerprints: parsed.ANDROID_CERT_FINGERPRINTS,
     },
+    csp: {
+      storageOrigin: parsed.STORAGE_PUBLIC_URL ? new URL(parsed.STORAGE_PUBLIC_URL).origin : null,
+      paymentOrigins: origins(parsed.PAYMENT_ORIGINS),
+      reportOnly: parsed.CSP_REPORT_ONLY,
+      reportUri: parsed.CSP_REPORT_URI || null,
+    },
+    development: parsed.NODE_ENV === 'development',
   };
   if (source === process.env) cached = env;
   return env;
