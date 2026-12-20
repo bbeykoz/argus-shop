@@ -3,11 +3,13 @@ import { Public } from '../auth/decorators.js';
 import { AppException } from '../common/app.exception.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { CatalogService } from './catalog.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const SLUG = /^[a-z0-9-]{1,120}$/;
 
 /** Herkese açık katalog: ağaç, kategori sayfası ve ilan formunun şeması (dil ve market isteğe göre). */
 @Public()
+@CachePublic('catalog')
 @Controller('v1/categories')
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}

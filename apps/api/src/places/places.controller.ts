@@ -4,11 +4,13 @@ import { AppException } from '../common/app.exception.js';
 import { UUID } from '../catalog/catalog.service.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { PlacesService } from './places.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const notFound = () => new AppException('listing.errors.placeNotFound', HttpStatus.NOT_FOUND);
 
 /** Adres seçici: `?parent=` verilmezse il / област listesi; bir birimin kökten yolu. */
 @Public()
+@CachePublic('places')
 @Controller('v1/places')
 export class PlacesController {
   constructor(private readonly places: PlacesService) {}

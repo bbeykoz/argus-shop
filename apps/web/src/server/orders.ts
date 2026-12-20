@@ -13,6 +13,7 @@ import {
   type OrderRole,
 } from '../lib/orders';
 import { api, type ApiResult } from './api';
+import { cachedPublic, PUBLIC_TTL } from './public-cache';
 
 /** Sipariş okumaları (Faz 5f). Kimlikler marketi taşır (`tr_<uuid>`). */
 
@@ -48,7 +49,7 @@ export async function loadHandoverCode(id: string): Promise<HandoverCode | null>
 /** Teslim adresindeki yerin üst yerleriyle adı (il › ilçe). */
 export async function loadPlaceChain(id: string | undefined): Promise<readonly PlaceView[]> {
   if (!id || !UUID.test(id)) return [];
-  const result = await api<PlaceView[]>(`/v1/places/${id}/chain`, { auth: false });
+  const result = await cachedPublic<PlaceView[]>(`/v1/places/${id}/chain`, PUBLIC_TTL.places);
   return result.ok ? result.data : [];
 }
 

@@ -32,6 +32,7 @@ import { ListingsService } from './listings.service.js';
 import { Restrictable } from '../penalties/account-standing.guard.js';
 import { RequireCurrentTerms } from '../legal/current-terms.guard.js';
 import { Delegable } from '../stores/store-delegation.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const status = (value: unknown): ListingStatus | undefined =>
   (LISTING_STATUSES as readonly unknown[]).includes(value) ? (value as ListingStatus) : undefined;
@@ -39,6 +40,7 @@ const cursor = (value: unknown) => (typeof value === 'string' ? value : undefine
 
 /** Herkese açık ilan sayfası ve listeler (bulunulan marketin ilanları). */
 @Public()
+@CachePublic('listing')
 @Controller('v1/listings')
 export class PublicListingsController {
   constructor(private readonly listings: ListingsService) {}
@@ -56,6 +58,7 @@ export class PublicListingsController {
 
 /** Satıcının yayındaki ilanları (genel profil sayfası). */
 @Public()
+@CachePublic('listing')
 @Controller('v1/users/:id/listings')
 export class SellerListingsController {
   constructor(private readonly listings: ListingsService) {}

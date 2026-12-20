@@ -10,6 +10,7 @@ import {
   type PublicListing,
 } from '../lib/listing-api';
 import { api } from './api';
+import { cachedPublic, PUBLIC_TTL } from './public-cache';
 import { currentUser } from './session';
 
 /** Sayfa çiziminde kullanılan okumalar (istek başına bir kez). */
@@ -21,20 +22,23 @@ export const loadOwnListing = cache(async (id: string): Promise<OwnListing | nul
 });
 
 export const loadCategoryTree = cache(async (): Promise<readonly CategoryNode[]> => {
-  const result = await api<CategoryNode[]>('/v1/categories', { auth: false });
+  const result = await cachedPublic<CategoryNode[]>('/v1/categories', PUBLIC_TTL.catalog);
   return result.ok ? result.data : [];
 });
 
 export const loadCategorySchema = cache(async (id: string): Promise<CategorySchema | null> => {
   if (!isUuid(id)) return null;
-  const result = await api<CategorySchema>(`/v1/categories/${id}/attributes`, { auth: false });
+  const result = await cachedPublic<CategorySchema>(
+    `/v1/categories/${id}/attributes`,
+    PUBLIC_TTL.catalog,
+  );
   return result.ok ? result.data : null;
 });
 
 export const loadPlaces = cache(async (parent?: string): Promise<readonly PlaceView[]> => {
   if (parent !== undefined && !isUuid(parent)) return [];
   const query = parent ? `?parent=${parent}` : '';
-  const result = await api<PlaceView[]>(`/v1/places${query}`, { auth: false });
+  const result = await cachedPublic<PlaceView[]>(`/v1/places${query}`, PUBLIC_TTL.places);
   return result.ok ? result.data : [];
 });
 
@@ -55,7 +59,10 @@ const SLUG = /^[a-z0-9-]{1,120}$/;
 
 export const loadCategoryPage = cache(async (slug: string): Promise<CategoryPage | null> => {
   if (!SLUG.test(slug)) return null;
-  const result = await api<CategoryPage>(`/v1/categories/slug/${slug}`, { auth: false });
+  const result = await cachedPublic<CategoryPage>(
+    `/v1/categories/slug/${slug}`,
+    PUBLIC_TTL.catalog,
+  );
   return result.ok ? result.data : null;
 });
 

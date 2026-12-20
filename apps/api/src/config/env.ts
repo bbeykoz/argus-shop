@@ -45,6 +45,18 @@ export const envSchema = z
     /** Market başına ayrı veritabanı (ADR-0005). */
     DATABASE_URL_TR: postgresUrl,
     DATABASE_URL_BG: postgresUrl,
+    /**
+     * Market başına bağlantı havuzunun üst sınırı (ADR-0077). Toplam bağlantı: örnek sayısı ×
+     * market sayısı × bu değer; veritabanının `max_connections` sınırının altında kalmalı.
+     */
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(200).default(10),
+    /** Bu süreyi (ms) aşan sorgu, parametresiz metniyle uyarı olarak loglanır. 0: kapalı. */
+    /**
+     * `/metrics` erişim anahtarı (Prometheus `authorization`). Boşsa uç üretimde kapalı,
+     * geliştirmede açık (ADR-0077).
+     */
+    METRICS_TOKEN: z.union([z.string().min(32), z.literal('')]).default(''),
+    DATABASE_SLOW_QUERY_MS: z.coerce.number().int().min(0).max(60_000).default(500),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
     ELASTICSEARCH_URL: z.url({ protocol: /^https?$/ }),
     /** Üretimde Elasticsearch API anahtarı (ADR-0003: TLS ve kimlik doğrulama zorunlu). */

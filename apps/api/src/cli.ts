@@ -10,6 +10,7 @@ import { parseEnv, type Env } from './config/env.js';
 import { normalizeEmail } from './crypto/normalize.js';
 import { PriceDropService } from './favorites/price-drops.service.js';
 import { PiiCrypto } from './crypto/pii-crypto.service.js';
+import { dbReport, formatReport, resetStatements } from './infra/db-report.js';
 import { DatabaseRouter } from './infra/database-router.js';
 import { InfraModule } from './infra/infra.module.js';
 import { LegalSeeder } from './legal/legal-seed.js';
@@ -36,6 +37,8 @@ import { STAFF_ROLES, type StaffRole } from './staff/staff.guard.js';
  *   node dist/cli.js price-drops [--market TR]     (fiyat düşüşü özetini hemen gönderir)
  *   node dist/cli.js saved-searches [--market TR]  (kayıtlı arama özetini hemen gönderir)
  *   node dist/cli.js search-reindex [--market TR]  (arama dizinini yeniden kurar, ADR-0019)
+ *   node dist/cli.js db-stats-reset [--market TR]  (sorgu istatistiklerini sıfırlar, ADR-0077)
+ *   node dist/cli.js db-report [--market TR] [--top 25] [--min-rows 10000]  (sorgu analizi)
  * Kullanıcı marketi e-postanın kayıtlı olduğu veritabanından bulunur.
  */
 /* v8 ignore start -- yalnızca main() kullanır. */
@@ -145,6 +148,26 @@ export async function runCommand(
     }
     return;
   }
+  if (command === 'db-stats-reset') {
+    for (const market of markets(args.market)) {
+      const reset = await resetStatements(deps.databases.db(market));
+      deps.log(
+        `${market}: ${reset ? 'sorgu istatistikleri sıfırlandı' : 'pg_stat_statements yok'}`,
+      );
+    }
+    return;
+  }
+  if (command === 'db-report') {
+    const top = Number(args.top ?? 25);
+    const minRows = Number(args['min-rows'] ?? 10_000);
+    if (!Number.isInteger(top) || !Number.isInteger(minRows) || top < 1 || minRows < 0) {
+      throw new Error('--top ve --min-rows tam sayı olmalı');
+    }
+    for (const market of markets(args.market)) {
+      deps.log(formatReport(market, await dbReport(deps.databases.db(market), { top, minRows })));
+    }
+    return;
+  }
   if (command === 'grant-role' || command === 'revoke-roles') {
     const email = normalizeEmail(args.email ?? '');
     const role = args.role as StaffRole;
@@ -179,7 +202,7 @@ export async function runCommand(
     throw new Error('Etkin kullanıcı bulunamadı.');
   }
   throw new Error(
-    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'saved-searches', 'search-reindex', 'grant-role', 'revoke-roles'].join(' | ')})`,
+    `Bilinmeyen komut: ${command ?? ''} (${[...seeds, 'price-drops', 'saved-searches', 'search-reindex', 'db-stats-reset', 'db-report', 'grant-role', 'revoke-roles'].join(' | ')})`,
   );
 }
 

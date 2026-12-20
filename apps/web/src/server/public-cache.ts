@@ -1,0 +1,42 @@
+import { api, forwardHeaders, type ApiResult } from './api';
+
+/**
+ * Herkese açık, seyrek değişen okumaların süreç içi önbelleği (ADR-0077): kategori ağacı, şema,
+ * kategori sayfası ve yerler. Anahtar market + dil + yol; yalnızca başarılı yanıt tutulur.
+ * Next'in fetch önbelleği istek başlıklarını (IP, tarayıcı) anahtara kattığı için burada işe
+ * yaramaz. Her sunucu örneğinin kendi kopyası vardır; panelde yapılan değişiklik süre dolunca
+ * görünür.
+ */
+
+const MAX_ENTRIES = 1000;
+
+interface Entry {
+  readonly expires: number;
+  readonly value: unknown;
+}
+
+const store = new Map<string, Entry>();
+
+export async function cachedPublic<T>(path: string, ttlSeconds: number): Promise<ApiResult<T>> {
+  const headers = await forwardHeaders();
+  const key = `${headers['X-Argus-Market']}|${headers['X-Argus-Locale']}|${path}`;
+  const now = Date.now();
+  const hit = store.get(key);
+  if (hit && hit.expires > now) return { ok: true, status: 200, data: hit.value as T };
+  const result = await api<T>(path, { auth: false });
+  if (result.ok) {
+    store.delete(key);
+    // En eski kayıt çıkar (Map ekleme sırasını korur).
+    if (store.size >= MAX_ENTRIES) store.delete(store.keys().next().value as string);
+    store.set(key, { expires: now + ttlSeconds * 1000, value: result.data });
+  }
+  return result;
+}
+
+/** Testler için. */
+export function clearPublicCache(): void {
+  store.clear();
+}
+
+/** Süreler (saniye): API'nin `Cache-Control` profilleriyle aynı. */
+export const PUBLIC_TTL = { catalog: 300, places: 3600 } as const;

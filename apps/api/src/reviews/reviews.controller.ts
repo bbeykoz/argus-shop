@@ -27,6 +27,7 @@ import {
   type ReviewInput,
   type ReviewReportInput,
 } from './reviews.schemas.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const text = (value: unknown) =>
   typeof value === 'string' && value.length <= 64 ? value : undefined;
@@ -111,6 +112,7 @@ export class SellerReviewsController {
   constructor(private readonly reviews: ReviewsService) {}
 
   @Public()
+  @CachePublic('listing')
   @Get()
   list(@Param('id') id: string, @Query() query: Record<string, unknown>) {
     return this.reviews.listForSeller(id, text(query.cursor), ratingOf(query.rating));

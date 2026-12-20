@@ -25,6 +25,7 @@ import { canSafePay, listingFulfillments } from '../../lib/checkout';
 import { env, listingUrl } from '../../lib/env';
 import { useFavorites } from '../../lib/favorites';
 import { attributeText, dateText, droppedFrom, priceText, ratingText } from '../../lib/format';
+import { photoSources } from '../../lib/photos';
 import { usePreferences } from '../../lib/preferences';
 import { useSession } from '../../lib/session';
 import { isBlocked } from '../../lib/standing';
@@ -317,7 +318,7 @@ function Gallery({
         testID="listing-gallery"
         renderItem={({ item, index: position }) => (
           <Image
-            source={{ uri: item.large, width: item.width, height: item.height }}
+            source={photoSources(item)}
             placeholder={{ uri: item.thumb }}
             style={[styles.photo, { width, backgroundColor: palette.muted }]}
             contentFit="contain"

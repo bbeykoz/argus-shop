@@ -9,6 +9,7 @@ import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { LegalService } from './legal.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const marketOf = (value: string) => value.toUpperCase() as Market;
 const VERSION = /^\d{4}-\d{2}-\d{2}(-\d{1,3})?$/;
@@ -43,6 +44,7 @@ function typeOf(slug: string) {
 
 /** Herkese açık yasal metinler (Faz 9a, ADR-0066): market ve dil istekten. */
 @Public()
+@CachePublic('legal')
 @Controller('v1/legal')
 export class LegalController {
   constructor(private readonly legal: LegalService) {}

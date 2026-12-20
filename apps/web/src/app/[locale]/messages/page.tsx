@@ -89,6 +89,10 @@ export default async function MessagesPage({ searchParams }: PageProps<'/[locale
                   <img
                     src={item.listing.cover}
                     alt=""
+                    width={48}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
                     className="hidden h-12 w-12 rounded-md object-cover sm:block"
                   />
                 ) : null}

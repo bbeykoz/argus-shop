@@ -366,7 +366,13 @@ function EvidenceList({
           {e.kind === 'IMAGE' ? (
             <a href={e.url} target="_blank" rel="noopener noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element -- kısa süreli imzalı adres */}
-              <img src={e.url} alt="" className="max-h-56 rounded-md" />
+              <img
+                src={e.url}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="max-h-56 rounded-md"
+              />
             </a>
           ) : (
             <video src={e.url} controls preload="metadata" className="max-h-56 rounded-md" />

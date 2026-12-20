@@ -25,6 +25,15 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-argus}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-argus-dev-password}
       POSTGRES_DB: ${POSTGRES_DB:-argus_tr}
+    # Sorgu istatistikleri (ADR-0077): `node dist/cli.js db-report` bunları okur.
+    command:
+      [
+        'postgres',
+        '-c',
+        'shared_preload_libraries=pg_stat_statements',
+        '-c',
+        'pg_stat_statements.track=top',
+      ]
     ports: ['127.0.0.1:5432:5432']
     # PostgreSQL 18 imajı veriyi /var/lib/postgresql altında sürüm klasöründe tutar.
     volumes: ['postgres-data:/var/lib/postgresql']
@@ -165,6 +174,8 @@ services:
       # Üretim varsayılanları: giriş 10/dk, genel 120/dk.
       AUTH_THROTTLE_LIMIT: ${AUTH_THROTTLE_LIMIT:-100}
       THROTTLE_LIMIT: ${THROTTLE_LIMIT:-1200}
+      # /metrics anahtarı (yalnızca yerel; Prometheus yapılandırmasıyla aynı, ADR-0077).
+      METRICS_TOKEN: ${METRICS_TOKEN:-local-metrics-token-0123456789abcdef}
       APP_BASE_URL_TR: ${APP_BASE_URL_TR:-http://tr.localhost:3000}
       APP_BASE_URL_BG: ${APP_BASE_URL_BG:-http://bg.localhost:3000}
       # Aşağıdaki varsayılan anahtarlar YALNIZCA yerel geliştirme içindir ve herkese açıktır.
@@ -255,7 +266,37 @@ services:
       timeout: 5s
       retries: 12
 
+  # İzleme (ADR-0077): varsayılan kapalı. Açmak için: docker compose --profile observability up -d
+  # Prometheus http://localhost:9090, Grafana http://localhost:3002 (anonim görüntüleyici).
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: ['observability']
+    depends_on:
+      api: { condition: service_healthy }
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.retention.time=7d']
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports: ['127.0.0.1:9090:9090']
+
+  grafana:
+    image: grafana/grafana:13.3.0
+    profiles: ['observability']
+    depends_on: [prometheus]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: 'false'
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-argus-dev-grafana}
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    volumes:
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ['127.0.0.1:3002:3000']
+
 volumes:
+  prometheus-data:
   postgres-data:
   redis-data:
   es-data:

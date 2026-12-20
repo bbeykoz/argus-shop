@@ -26,6 +26,7 @@ import { AVATAR_TYPES } from '../users/users.service.js';
 import { StoreMembersService } from './store-members.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 import { StoresService, type StoreImage } from './stores.service.js';
+import { CachePublic } from '../common/cache-control.js';
 
 const optionalText = (max: number) =>
   z
@@ -234,6 +235,7 @@ export class StoreMembershipsController {
 
 /** Herkese açık mağaza sayfası; market istek bağlamından. */
 @Public()
+@CachePublic('listing')
 @Controller('v1/stores')
 export class PublicStoresController {
   constructor(private readonly stores: StoresService) {}
