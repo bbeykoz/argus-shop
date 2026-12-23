@@ -19,23 +19,26 @@ Claude her fazın sonunda bu dosyayı günceller.
 
 Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından önce fazlarda biriken kod borcu kapatılır. Her adım ayrı PR. Hesap ve sağlayıcıya bağlı maddeler bağlama listesinde kalır.
 
-| Adım | Kapsam                                                                                                                           | Durum    |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
-| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam    |
-| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Tamam    |
-| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Tamam    |
-| T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
+| Adım | Kapsam                                                                                                                           | Durum   |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam   |
+| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam   |
+| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Tamam   |
+| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Tamam   |
+| T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Sürüyor |
 
-| Alt adım | Kapsam                                                                                  | Durum |
-| -------- | --------------------------------------------------------------------------------------- | ----- |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
-| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam |
-| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam |
-| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam |
-| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam |
-| T4       | Canlı sohbette ilk bağlanışta kaçan ileti, hidrasyon öncesi gönderim, CI shellcheck     | Tamam |
+| Alt adım | Kapsam                                                                                  | Durum  |
+| -------- | --------------------------------------------------------------------------------------- | ------ |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam  |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam  |
+| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam  |
+| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam  |
+| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam  |
+| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam  |
+| T4       | Canlı sohbette ilk bağlanışta kaçan ileti, hidrasyon öncesi gönderim, CI shellcheck     | Tamam  |
+| T5-1     | Mobil satıcı profili ve mağaza, son gezilenler, kayıtlı aramalar                        | Tamam  |
+| T5-2     | Mobil İlanlarım ve taslağa devam                                                        | Sırada |
+| T5-3     | Mesajdaki bağlantılar, tam ekran görsel, diğer marketin bağlantısı                      | Sırada |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -136,6 +139,25 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 ### T4 — açık kalanlar
 
 - JavaScript kapalıyken kategori sayfasında "Aramayı kaydet" gönderimi kaydı oluşturuyor ama sayfa yanıtı dönmüyor. Giriş formu JS'siz çalışıyor. Kök neden Next.js'in JS'siz Server Action yanıtında; araştırılmalı. Düğme kilidi kullanıcı tarafını kapatıyor.
+
+### T5-1 — yapılanlar (ADR-0091)
+
+- Proje sahibinin onayı (24.12.2026): T5 üç PR; T5-1 satıcı profili, mağaza, son gezilenler, kayıtlı aramalar.
+- API: herkese açık profil (`GET /v1/users/:id`, ilan sayfasındaki satıcı da) etkin abonelikli mağazayı döner (`store: {slug, name} | null`). Web satıcı kartında "Mağaza: …" bağlantısı.
+- Mobil ekranlar:
+  - `user/[id]`: güven puanı, çevrimiçi durumu, puan, tamamlanan satış, rozetler, tanıtım, mağaza düğmesi, imleçli ilanlar;
+  - `store/[slug]`: kapak, logo, şehir, tarih, kategoriler, tanıtım, satıcı profili, ilanlar;
+  - `saved-searches`: aramaya git (il/ilçe adı `chain` ile çözülür), bildirim anahtarı (iyimser, hata olursa geri alınır), silme onayı;
+  - arama ekranında yer imi düğmesi: önerilen adla kaydet; cihaz konumu kaydedilmez, notu gösterilir; oturum yoksa giriş ister.
+- İlan ekranında satıcı adı profile, mağaza düğmesi mağazaya gider. İlan açılınca son gezilenlere yazılır (market başına, uygulama belgeler klasöründe JSON; sunucuya gitmez). Keşfet'te "Son gezdiklerin" şeridi ve "Temizle".
+- Ortak kurallar `@argus/types`'ta: son gezilenler (`parseRecent`, `addRecent`, `RECENT_MAX`) web'den taşındı; mağaza adresi kuralı (`STORE_SLUG`, `isStoreSlug`) API, web ve mobilde tek.
+- Uygulama bağlantıları: profil ve mağaza adresleri (`/kullanici/…`, `/magaza/…` ve diğer diller) uygulamada açılır.
+- Çeviriler üç dilde (`mobile.profile`, `mobile.store`, `mobile.recent`, `mobile.savedSearches`, `web.listingPage.sellerStore`).
+
+### T5-1 — doğrulama (24.12.2026)
+
+- Yeni testler: mobil `saved-searches.test.ts` (5), `recently-viewed.test.tsx` (4), `sellers.test.tsx` (10 ekran testi), bağlantı eşlemesi; `@argus/types` `store.test.ts`; API profil mağazası (birim ve entegrasyon).
+- Mobil 252 test. `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -813,8 +835,8 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 
 ### 9c-1 — teknik borç
 
-- Son gezilen ilanlar ve kayıtlı aramalar mobilde yok.
-- Satıcı profili ve mağaza sayfası mobilde yok; satıcı kartı bağlantısız.
+- ~~Son gezilen ilanlar ve kayıtlı aramalar mobilde yok.~~ T5-1'de eklendi.
+- ~~Satıcı profili ve mağaza sayfası mobilde yok; satıcı kartı bağlantısız.~~ T5-1'de eklendi.
 - API birim testi `store-delegation-endpoints.spec` tam kapı koşusunda bir kez 5 sn zaman aşımına düştü; tek başına 3/3 geçti. Yük altında aralıklı. Test süresi sınırı gözden geçirilmeli.
 
 ### 9b — yapılanlar (ADR-0067)

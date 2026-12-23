@@ -101,6 +101,12 @@ function SignedIn() {
         testID="account-favorites"
       />
       <Button
+        label={t('savedSearches.title')}
+        variant="secondary"
+        onPress={() => router.push('/saved-searches')}
+        testID="account-saved-searches"
+      />
+      <Button
         label={
           notifications > 0
             ? t('notifications:page.bell', { count: notifications })

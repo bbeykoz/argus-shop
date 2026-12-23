@@ -172,8 +172,8 @@ export function activityTarget(
 export const isStoreMethod = (value: unknown): value is StoreMethod =>
   value === 'CARD' || value === 'WALLET';
 
-/** Mağaza adresi (API kuralının aynısı): küçük harf, rakam ve tek tire; 3–40 karakter. */
-export const STORE_SLUG = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;
+/** Mağaza adresi (ortak kural): küçük harf, rakam ve tek tire; 3–40 karakter. */
+export { STORE_SLUG } from '@argus/types';
 
 /** Ad veya serbest metinden önerilen adres: Türkçe ve Kiril harfler Latin'e. */
 export const suggestSlug = (name: string): string => slugify(name, 40);

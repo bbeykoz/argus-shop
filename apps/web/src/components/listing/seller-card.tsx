@@ -63,6 +63,15 @@ export async function SellerCard({
           ))}
         </ul>
       ) : null}
+      {seller.store ? (
+        <Link
+          href={{ pathname: '/store/[slug]', params: { slug: seller.store.slug } }}
+          className="text-sm font-medium text-primary hover:underline"
+          data-testid="seller-store"
+        >
+          {t('sellerStore', { name: seller.store.name })}
+        </Link>
+      ) : null}
       <Link href={profile} className="text-sm font-medium text-primary hover:underline">
         {t('sellerListings')}
       </Link>

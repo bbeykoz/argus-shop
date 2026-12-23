@@ -609,6 +609,7 @@
     "safetyTip": "Ödemeyi yalnızca Argus üzerinden yapın. IBAN, telefon veya harici bağlantıyla ödeme isteyenlere itibar etmeyin.",
     "seller": "Satıcı",
     "sellerListings": "Satıcının diğer ilanları",
+    "sellerStore": "Mağaza: {name}",
     "mapLabel": "İlanın yaklaşık konumu",
     "approximate": "Konum yaklaşıktır; tam adres paylaşılmaz.",
     "similar": "Benzer ilanlar",

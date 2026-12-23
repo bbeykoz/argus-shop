@@ -5,6 +5,8 @@ import {
   type LocalizedPage,
 } from '@argus/config';
 import {
+  decodeId,
+  isStoreSlug,
   listingIdFromParam,
   type Locale,
   type Market,
@@ -33,6 +35,10 @@ export function appRouteFor(target: NotificationTarget): string | null {
       return '/notifications';
     case 'order':
       return params.id && /^[a-z]{2}_[0-9a-f-]{36}$/.test(params.id) ? `/order/${params.id}` : null;
+    case 'userProfile':
+      return params.id && decodeId(params.id) ? `/user/${params.id}` : null;
+    case 'store':
+      return isStoreSlug(params.slug) ? `/store/${params.slug}` : null;
     default:
       return null;
   }

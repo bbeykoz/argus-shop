@@ -114,6 +114,8 @@ export interface SellerView {
   readonly memberSince: string;
   readonly badges: readonly string[];
   readonly stats?: { readonly rating: number | null; readonly reviewCount: number };
+  /** Etkin abonelikli mağaza; yoksa null. */
+  readonly store?: { readonly slug: string; readonly name: string } | null;
 }
 
 /** `GET /v1/listings/:id`: herkese açık ilan. */

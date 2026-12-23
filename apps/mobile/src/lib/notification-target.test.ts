@@ -25,6 +25,12 @@ describe('appRouteFor', () => {
     expect(appRouteFor({ page: 'messages' })).toBe('/messages');
     expect(appRouteFor({ page: 'notifications' })).toBe('/notifications');
     expect(appRouteFor({ page: 'order', params: { id: `tr_${ID}` } })).toBe(`/order/tr_${ID}`);
+    expect(appRouteFor({ page: 'userProfile', params: { id: `bg_${ID}` } })).toBe(`/user/bg_${ID}`);
+    expect(appRouteFor({ page: 'store', params: { slug: 'oto-yildiz' } })).toBe(
+      '/store/oto-yildiz',
+    );
+    expect(appRouteFor({ page: 'userProfile', params: { id: 'x' } })).toBeNull();
+    expect(appRouteFor({ page: 'store', params: { slug: '../x' } })).toBeNull();
   });
 
   it('ekranı olmayan ya da bozuk hedef null', () => {

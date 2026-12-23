@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { ListingCard } from './listing-api';
-import { addRecent, parseRecent, RECENT_MAX, recentStorageKey } from './recently-viewed';
+import {
+  addRecent,
+  parseRecent,
+  RECENT_MAX,
+  recentStorageKey,
+  type RecentCard,
+} from './recently-viewed.js';
 
-const card = (n: number): ListingCard => ({
+const card = (n: number): RecentCard => ({
   id: `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`,
   slug: `ilan-${n}`,
   title: `İlan ${n}`,
@@ -20,7 +25,7 @@ describe('son gezilenler', () => {
   });
 
   it('başa ekler, tekrarı kaldırır, en fazla RECENT_MAX', () => {
-    let list: ListingCard[] = [];
+    let list: RecentCard[] = [];
     for (let n = 1; n <= RECENT_MAX + 2; n += 1) list = addRecent(list, card(n));
     expect(list).toHaveLength(RECENT_MAX);
     expect(list[0]!.id).toBe(card(RECENT_MAX + 2).id);

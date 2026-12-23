@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ListingCardView } from '../components/listing-card';
 import { ListingGrid } from '../components/listing-grid';
+import { SaveSearchSheet } from '../components/save-search-sheet';
 import { FilterSheet, SortSheet } from '../components/search-sheets';
 import type { Suggestions } from '../lib/api/listing-types';
 import { usePreferences } from '../lib/preferences';
@@ -33,7 +34,7 @@ export default function SearchScreen() {
   const [filters, setFilters] = useState<SearchFilters>(() => filtersFromParams(params));
   const [text, setText] = useState(filters.q ?? '');
   const [focused, setFocused] = useState(!filters.q && !filters.category);
-  const [sheet, setSheet] = useState<'sort' | 'filters' | null>(null);
+  const [sheet, setSheet] = useState<'sort' | 'filters' | 'save' | null>(null);
   const [locationProblem, setLocationProblem] = useState<LocationProblem | null>(null);
   const nearby = params.nearby === '1';
   const [locating, setLocating] = useState(nearby);
@@ -98,6 +99,13 @@ export default function SearchScreen() {
           }
           onPress={() => setSheet('filters')}
           testID="search-filters"
+        />
+        <ToolButton
+          icon="bookmark-outline"
+          label={t('savedSearches.save')}
+          onPress={() => setSheet('save')}
+          testID="search-save"
+          iconOnly
         />
       </View>
       {search.promoted.length > 0 ? (
@@ -205,6 +213,11 @@ export default function SearchScreen() {
         }}
         onClose={() => setSheet(null)}
       />
+      <SaveSearchSheet
+        visible={sheet === 'save'}
+        filters={filters}
+        onClose={() => setSheet(null)}
+      />
       <FilterSheet
         visible={sheet === 'filters'}
         filters={filters}
@@ -292,11 +305,14 @@ function ToolButton({
   label,
   onPress,
   testID,
+  iconOnly = false,
 }: {
-  readonly icon: 'swap-vertical-outline' | 'options-outline';
+  readonly icon: 'swap-vertical-outline' | 'options-outline' | 'bookmark-outline';
   readonly label: string;
   readonly onPress: () => void;
   readonly testID: string;
+  /** Dar satırda yalnızca simge; ad erişilebilirlik etiketinde kalır. */
+  readonly iconOnly?: boolean;
 }) {
   const palette = usePalette();
   return (
@@ -308,7 +324,7 @@ function ToolButton({
       style={[styles.tool, { borderColor: palette.input, backgroundColor: palette.card }]}
     >
       <Ionicons name={icon} size={16} color={palette.foreground} />
-      <Text style={[TYPE.small, { color: palette.foreground }]}>{label}</Text>
+      {iconOnly ? null : <Text style={[TYPE.small, { color: palette.foreground }]}>{label}</Text>}
     </Pressable>
   );
 }

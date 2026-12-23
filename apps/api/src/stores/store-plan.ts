@@ -1,4 +1,5 @@
 import type { StorePlan, StoresConfig } from '@argus/config';
+import { STORE_SLUG } from '@argus/types';
 
 const DAY_MS = 86_400_000;
 
@@ -77,11 +78,7 @@ export function daysLeft(endsAt: Date, now: Date): number {
 
 export const addDays = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
 
-/**
- * Mağaza adresi: küçük Latin harf, rakam ve tire; 3–40 karakter, tireyle başlayıp bitmez,
- * art arda tire yok. Ayrılmış kelimeler (sayfa ve rol adları) kullanılamaz.
- */
-const SLUG = /^[a-z0-9](?:[a-z0-9]|-(?!-)){1,38}[a-z0-9]$/;
+/** Mağaza adresi `STORE_SLUG` kuralına uyar; ayrılmış kelimeler (sayfa ve rol adları) kullanılamaz. */
 const RESERVED_SLUGS = new Set([
   'admin',
   'api',
@@ -97,7 +94,7 @@ const RESERVED_SLUGS = new Set([
 ]);
 
 export function isValidSlug(slug: string): boolean {
-  return SLUG.test(slug) && !RESERVED_SLUGS.has(slug);
+  return STORE_SLUG.test(slug) && !RESERVED_SLUGS.has(slug);
 }
 
 /** Çalışan koltuğu: etkin planların en yükseği; plan yoksa 0 (ADR-0058). */

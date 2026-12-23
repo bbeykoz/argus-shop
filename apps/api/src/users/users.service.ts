@@ -229,14 +229,15 @@ export class UsersService {
     });
     if (!user || (user.status !== 'ACTIVE' && user.status !== 'RESTRICTED')) throw notFound();
     const id = encodeId(decoded.market, decoded.uuid);
-    const [facts, stats, rating, presence] = await Promise.all([
+    const now = new Date();
+    const [facts, stats, rating, presence, store] = await Promise.all([
       this.facts(decoded.market, decoded.uuid),
       this.stats.forSeller(decoded.market, decoded.uuid),
       this.reviews.forSeller(decoded.market, decoded.uuid),
       user.profile?.showOnlineStatus === false ? null : this.presence.status(id),
+      this.activeStore(decoded.market, decoded.uuid, now),
     ]);
     const config = getMarketConfig(decoded.market);
-    const now = new Date();
     return {
       id,
       market: decoded.market,
@@ -252,7 +253,24 @@ export class UsersService {
       stats: { ...stats, rating: rating.average, reviewCount: rating.count },
       // Gizleyen satıcıda null (çevrimdışı ile karıştırılmasın).
       presence,
+      // Etkin abonelikli mağaza (ADR-0057); satıcı kartından mağaza sayfasına bağlantı.
+      store,
     };
+  }
+
+  private async activeStore(
+    market: Market,
+    userId: string,
+    now: Date,
+  ): Promise<{ slug: string; name: string } | null> {
+    const db = this.databases.db(market);
+    const [store, subscribed] = await Promise.all([
+      db.store.findUnique({ where: { userId }, select: { slug: true, name: true } }),
+      db.storeSubscription.count({
+        where: { userId, cancelledAt: null, endsAt: { gt: now } },
+      }),
+    ]);
+    return store && subscribed > 0 ? store : null;
   }
 
   private async facts(market: Market, userId: string) {

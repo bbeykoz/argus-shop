@@ -5,10 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ListingCardView } from '../../components/listing-card';
 import { ListingGrid } from '../../components/listing-grid';
-import { Heading } from '../../components/ui';
+import { Button, Heading } from '../../components/ui';
 import type { CategoryNode, ListingCard } from '../../lib/api/listing-types';
 import { categoryIcon, loadCategories } from '../../lib/catalog';
 import { usePreferences } from '../../lib/preferences';
+import { useRecentlyViewed } from '../../lib/recently-viewed';
 import { useSearch } from '../../lib/use-search';
 import { useSession } from '../../lib/session';
 import { MIN_TOUCH, RADIUS, SPACE, TYPE, usePalette } from '../../theme';
@@ -63,6 +64,7 @@ export default function DiscoverTab() {
           </ScrollView>
         </View>
       ) : null}
+      <RecentStrip />
       <Heading>{t('discover.newest')}</Heading>
     </View>
   );
@@ -84,6 +86,37 @@ export default function DiscoverTab() {
       onEndReached={feed.loadMore}
       onRetry={feed.retry}
     />
+  );
+}
+
+/** Son gezilen ilanlar (cihazda, market başına); boşsa gösterilmez. */
+function RecentStrip() {
+  const { t } = useTranslation();
+  const recent = useRecentlyViewed();
+  if (recent.items.length === 0) return null;
+  return (
+    <View style={styles.section} testID="discover-recent">
+      <View style={styles.sectionHeader}>
+        <Heading>{t('recent.title')}</Heading>
+        <Button
+          label={t('recent.clear')}
+          variant="link"
+          onPress={recent.clear}
+          testID="discover-recent-clear"
+        />
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.strip}
+      >
+        {recent.items.map((card) => (
+          <View key={card.id} style={styles.showcaseCard}>
+            <ListingCardView card={card} />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -155,6 +188,7 @@ function CategoryStrip({ categories }: { readonly categories: readonly CategoryN
 }
 
 const styles = StyleSheet.create({
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   header: { gap: SPACE.lg, paddingBottom: SPACE.sm },
   section: { gap: SPACE.sm },
   search: {
