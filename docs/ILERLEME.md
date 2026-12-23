@@ -111,6 +111,14 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - [ ] Reklam: `AD_NETWORK`, `ADSENSE_*`; AEA için sertifikalı CMP (IAB TCF).
 - [ ] Google ve Apple ile giriş (Faz 1 kararı).
 - [ ] Araç marka/model lisanslı veri seti.
+- [ ] E-pin tedarikçileri (proje sahibinin notu, 23.12.2026). Platform resmi yayıncı veya distribütörlerle anlaşıp kod satın alacak, ör. PUBG Mobile UC.
+  - Kodlar kod deposunda (6a) tutulur ve alıcıya otomatik teslim edilir.
+  - Şimdilik CSV ile yükleniyor.
+  - Bağlamada yapılacaklar:
+    - tedarikçi API adapter'ı (anlık kod alma veya otomatik stok yenileme);
+    - düşük stok uyarısı;
+    - ürün ve tutar eşlemesi (UC miktarları, market bazlı TRY/EUR fiyat);
+    - tedarikçi mutabakatı.
 
 **C. Mobil mağaza (`docs/runbook/magaza-yayini.md`)**
 
