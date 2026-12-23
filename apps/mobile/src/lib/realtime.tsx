@@ -29,8 +29,8 @@ export interface Realtime {
   refreshUnread(): void;
   /** Sunucu olayını dinler; dinlemeyi bırakan işlev döner. */
   on<T>(event: string, handler: (payload: T) => void): () => void;
-  /** Bağlantı kurulunca ve her yeniden bağlanmada çağrılır (`reconnect` ilkinde false). */
-  onConnect(handler: (reconnect: boolean) => void): () => void;
+  /** Bağlantı kurulunca ve her yeniden bağlanmada çağrılır. */
+  onConnect(handler: () => void): () => void;
   /** Bağlıysa olayı gönderir; bağlı değilse false. */
   emit(event: string, payload: unknown, ack?: (response: never) => void): boolean;
 }
@@ -61,7 +61,7 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
   const [notifications, setNotifications] = useState(0);
   const socketRef = useRef<Socket | null>(null);
   const handlers = useRef(new Map<string, Set<Handler>>());
-  const connectHandlers = useRef(new Set<(reconnect: boolean) => void>());
+  const connectHandlers = useRef(new Set<() => void>());
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state: AppStateStatus) =>
@@ -105,7 +105,6 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
         return;
       }
       let pending: string | null = first.data.ticket;
-      let connectedBefore = false;
       const socket = io(env.apiUrl, {
         path: first.data.path,
         transports: ['websocket'],
@@ -123,8 +122,7 @@ export function RealtimeProvider({ children }: { readonly children: ReactNode })
       socketRef.current = socket;
       socket.on('connect', () => {
         setStatus('live');
-        for (const handler of connectHandlers.current) handler(connectedBefore);
-        connectedBefore = true;
+        for (const handler of connectHandlers.current) handler();
       });
       socket.on('disconnect', () => setStatus('connecting'));
       socket.io.on('reconnect_failed', () => setStatus('off'));

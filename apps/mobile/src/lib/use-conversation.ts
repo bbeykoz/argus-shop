@@ -173,8 +173,9 @@ export function useConversation(id: string) {
           setPresence({ online: event.online, lastSeenAt: event.lastSeenAt });
         }
       }),
-      realtime.onConnect((reconnect) => {
-        if (reconnect) void reloadLatest();
+      // Her bağlanışta (ilki dahil) kaçan iletiler alınır.
+      realtime.onConnect(() => {
+        void reloadLatest();
       }),
     ];
     return () => {

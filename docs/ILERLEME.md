@@ -24,7 +24,7 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
 | T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam    |
 | T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Tamam    |
-| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
+| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Tamam    |
 | T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
 
 | Alt adım | Kapsam                                                                                  | Durum |
@@ -35,6 +35,7 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam |
 | T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam |
 | T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam |
+| T4       | Canlı sohbette ilk bağlanışta kaçan ileti, hidrasyon öncesi gönderim, CI shellcheck     | Tamam |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -117,6 +118,24 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 
 - Yeni testler: `session.test.ts` (401/403 oturum yok, 429/503/500 geçici), `TotpService` kalan kod ve yenileme (yanlış parola, yanlış kod, eski kodların silinmesi, özetli kayıt, denetim).
 - `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T4 — yapılanlar (ADR-0090)
+
+- Kök neden 1, `digital.spec` aracılı devir: sohbet kaçan iletileri yalnızca yeniden bağlanınca alıyordu. Sunucu çizimi ile soketin ilk bağlanışı arasında gelen ileti kayboluyordu. Artık her bağlanışta (ilki dahil) ve soket zaten bağlıysa dinleme başlarken son sayfa REST'ten alınır. Düzeltilen yerler: web sipariş sohbeti, web mesajlaşma (`onReconnect` yerine `onSync`), mobil sohbet.
+- Kök neden 2, `listing-page` BG: süzgeç formu `GET` ile tam sayfa yükler. Test "Kaydet"e hidrasyon bitmeden tıklıyordu. Form tarayıcının yerel POST'uyla gidiyor, yanıt hiç dönmüyordu. Web ve paneldeki `SubmitButton` hidrasyona kadar kilitli (`useHydrated`). Yavaş cihazda erken tıklayan kullanıcıyı da korur.
+- `ads.spec` aynı gün tekrar sorunu 8m-2'de giderilmişti; iki tam koşuyla doğrulandı.
+- Redis kapanış hatası 8g-1'de giderilmişti; Redis kapalıyken `app.e2e-spec` 5 kez art arda temiz.
+- CI: `curl … | grep -q` satırları `grep … >/dev/null` oldu. `grep -q` ilk eşleşmede çıkınca `curl` SIGPIPE alıyor, `pipefail` ile adım ara sıra kırılıyordu. Kullanılmayan döngü değişkenleri `_`. `actionlint` temiz.
+
+### T4 — doğrulama (23.12.2026)
+
+- `digital.spec` ve `listing-page.spec` 4'er tekrar, 8 işçiyle: önce 4/16 düşüyordu, sonra 16/16.
+- Tüm E2E paketi yeniden deneme kapalı, aynı gün art arda iki kez: 46/46 ve 46/46.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T4 — açık kalanlar
+
+- JavaScript kapalıyken kategori sayfasında "Aramayı kaydet" gönderimi kaydı oluşturuyor ama sayfa yanıtı dönmüyor. Giriş formu JS'siz çalışıyor. Kök neden Next.js'in JS'siz Server Action yanıtında; araştırılmalı. Düğme kilidi kullanıcı tarafını kapatıyor.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -1211,7 +1230,7 @@ Proje sahibinin kararları (17.12.2026):
 
 - Mobil destek ekranları ve canlı destek düğmesi Faz 9'da.
 - Kullanıcının talep listesinde ve görevli kuyruğunda metin araması yok.
-- `e2e/ads.spec.ts` aynı veritabanında aynı gün tekrar koşulamıyor; test kendi kampanyasını ayırmalı ya da önceki E2E kampanyalarını kapatmalı.
+- ~~`e2e/ads.spec.ts` aynı veritabanında aynı gün tekrar koşulamıyor~~ 8m-2'de giderildi, T4'te doğrulandı.
 - Yönetim panelinde ek dosyaları yeni sekmede açılır; önizleme yok.
 
 ### 8i — kararlar ve bölümleme (ADR-0061)
@@ -1684,7 +1703,7 @@ Proje sahibinin kararları (11.12.2026): işlem başına fatura yok, satıcı ba
 - İade faturası / кредитно известие yok; dönem sonrası komisyon iadesi belgelenmiyor. İptal edilen faturanın yerine yeni fatura otomatik kesilmez.
 - Fatura saklama süresi (TR 5 yıl, BG 10 yıl) ile KVKK/GDPR silme talebinin ilişkisi hukukçuyla netleşmeli.
 - E2E'de kesilmiş fatura akışı yok: defter değiştirilemez olduğu için geçmiş aya satış yazılamıyor. Akış entegrasyon testinde doğrulanıyor.
-- `digital.spec` aracılı hesap devri E2E testi paralel yükte kararsız.
+- ~~`digital.spec` aracılı hesap devri E2E testi paralel yükte kararsız.~~ T4'te kök neden giderildi (ilk bağlanışta kaçan ileti).
 
 ### 8c — yapılanlar (ADR-0054)
 
@@ -1729,7 +1748,7 @@ Proje sahibinin kararları (11.12.2026): komisyon oranları KDV dahil, raporda n
 - Mobil uygulamada vergi bilgisi formu yok; çekim hata mesajıyla reddedilir.
 - DAC7 tutarları yaklaşık (ücret = komisyon hareketleri − alıcı hizmet bedeli; kargo hariç); muhasebeciyle doğrulanmalı.
 - Büyük dönemlerde rapor sorguları tek seferde belleğe alınır; hacim büyüyünce akışlı yazma gerekir.
-- `listing-page` BG E2E testi paralel yükte kararsız.
+- ~~`listing-page` BG E2E testi paralel yükte kararsız.~~ T4'te kök neden giderildi (hidrasyon öncesi gönderim).
 
 ### 8b — yapılanlar (ADR-0053)
 
@@ -1808,7 +1827,7 @@ Proje sahibinin kararları (11.12.2026): finans ekranları ve eylemleri `FINANCE
 - Kısmi e-posta veya telefonla arama yok (şifreli alan, bilinçli tercih).
 - Görünen ad araması `ILIKE` ile tam tarama yapar. Kullanıcı sayısı büyüyünce trigram indeksi gerekir.
 - Belge bağlantıları 10 dakika geçerli; görevli sayfayı yenileyerek yenisini alır.
-- `digital.spec` aracılı devir E2E testi kararsız; nedeni araştırılmalı.
+- ~~`digital.spec` aracılı devir E2E testi kararsız; nedeni araştırılmalı.~~ T4'te giderildi.
 
 ## Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme — tamamlandı (11.12.2026)
 
@@ -2841,9 +2860,8 @@ Yapılanlar:
 
 - Web ekranları 6g'de: adet seçici, kodları göster, satıcı stok ekranı.
 - Gösterim kayıtlarının saklama ve imha süresi KVKK politikasıyla belirlenecek.
-- Colima kapalıyken birim testlerde `app.e2e-spec` kapanışında 3 işlenmemiş Redis hatası
-  çıkıyor (`MessagingGateway.onApplicationShutdown`). Bu hata değişiklikten önce de vardı;
-  Redis açıkken çıkmıyor.
+- ~~Colima kapalıyken birim testlerde `app.e2e-spec` kapanışında 3 işlenmemiş Redis hatası
+  çıkıyor (`MessagingGateway.onApplicationShutdown`).~~ 8g-1'de giderildi, T4'te doğrulandı.
 
 ### 6a — yapılanlar (ADR-0037)
 
@@ -3052,8 +3070,8 @@ hemen çekilebilir.
 - Gerçek kuruluş günlük raporu ve Econt/Speedy kurye aktarım raporu sözleşmeyle gelecek.
 - İnceleme ve mutabakat ekranları, farkı "çözüldü" işaretleme Faz 8.
 - Cüzdan ve para çekme web sayfası 5f'de.
-- Redis yokken birim testlerde `MessagingGateway` kapanışında "Connection is closed" işlenmemiş
-  hatası görünüyor (testler geçiyor; CI'da Redis var). 8g-1'de giderildi.
+- ~~Redis yokken birim testlerde `MessagingGateway` kapanışında "Connection is closed" işlenmemiş
+  hatası görünüyor~~ 8g-1'de giderildi, T4'te doğrulandı.
 
 ### 5d — yapılanlar (ADR-0033)
 
