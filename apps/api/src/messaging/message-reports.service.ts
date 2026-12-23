@@ -10,7 +10,8 @@ import { BlocksService } from './blocks.service.js';
 import { otherSide, partyOf } from './conversation-access.js';
 import { ConversationsService } from './conversations.service.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
-import { MESSAGE_REPORT_NOTE_MAX, type MessageReportInput } from './messaging.schemas.js';
+import { MESSAGE_REPORT_NOTE_MAX } from '@argus/types';
+import type { MessageReportInput } from './messaging.schemas.js';
 
 /** Moderatör kuyruğunda bir sayfadaki şikâyet; incelemede gösterilen en fazla ileti. */
 export const MESSAGE_REPORT_PAGE = 20;

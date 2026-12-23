@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { PublicListing } from '../../lib/api/listing-types';
 import { MESSAGE_MAX, QUICK_REPLIES } from '../../lib/messaging';
 import { usePush } from '../../lib/push';
-import { isBlocked } from '../../lib/standing';
+import { isBlocked } from '@argus/types';
 import { useSession } from '../../lib/session';
 import { SPACE } from '../../theme';
 import { Chip } from '../chip';

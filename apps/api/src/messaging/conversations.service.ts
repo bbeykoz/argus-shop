@@ -3,6 +3,7 @@ import {
   decodeId,
   encodeId,
   MARKETS,
+  MESSAGE_MAX,
   SERVER_EVENTS,
   type Locale,
   type Market,
@@ -29,7 +30,6 @@ import {
 } from './conversation-access.js';
 import { MessagingFraudService } from './messaging-fraud.service.js';
 import { MessagingNotifier } from './messaging-notifier.service.js';
-import { MESSAGE_MAX } from './messaging.schemas.js';
 
 /** Gelen kutusunda bir sayfadaki sohbet; sohbet ekranında bir sayfadaki ileti. */
 export const INBOX_PAGE = 20;

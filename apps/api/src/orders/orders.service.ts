@@ -8,7 +8,15 @@ import {
   quoteOrder,
 } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
-import { decodeId, encodeId, money, type Currency, type Locale, type Market } from '@argus/types';
+import {
+  decodeId,
+  encodeId,
+  HANDOVER_QR_PREFIX,
+  money,
+  type Currency,
+  type Locale,
+  type Market,
+} from '@argus/types';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CatalogService } from '../catalog/catalog.service.js';
@@ -57,8 +65,6 @@ const SELLER_VISIBLE = {
 /** Açık kapıda ödemeli sipariş durumları (alıcı sınırı). */
 const COD_OPEN: OrderStatus[] = ['AWAITING_SHIPMENT', 'SHIPPED'];
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
-/** QR içeriği: `ARGUS-HO:<sipariş kimliği>:<PIN>`. */
-export const HANDOVER_QR_PREFIX = 'ARGUS-HO:';
 
 const conflict = (key: MessageKey) => new AppException(key, HttpStatus.CONFLICT);
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);

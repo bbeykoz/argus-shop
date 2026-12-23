@@ -1,12 +1,10 @@
 import type { MessageWarning } from '@argus/config';
-import type { Market } from '@argus/types';
+import type { Market, OfferStatus, Side } from '@argus/types';
 import type { ListingCard, MoneyView } from './listing-types';
 
 /** API'nin mesajlaşma görünümleri (ADR-0024, ADR-0027); web ile aynı sözleşme. */
 
-export type Side = 'SELLER' | 'BUYER';
-export type OfferStatus =
-  'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COUNTERED' | 'WITHDRAWN' | 'EXPIRED';
+export type { OfferStatus, Side } from '@argus/types';
 
 export interface OfferView {
   readonly id: string;

@@ -1,4 +1,5 @@
 import { APPOINTMENT_KINDS, CARRIERS } from '@argus/config';
+import { TRACKING_NUMBER } from '@argus/types';
 import { z } from 'zod';
 
 const name = z.string().trim().min(3).max(100);
@@ -57,10 +58,7 @@ export const shipmentSchema = z.discriminatedUnion('mode', [
   z.strictObject({
     mode: z.literal('MANUAL'),
     carrier: z.enum(CARRIERS),
-    trackingNumber: z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z0-9-]{6,40}$/),
+    trackingNumber: z.string().trim().regex(TRACKING_NUMBER),
   }),
 ]);
 

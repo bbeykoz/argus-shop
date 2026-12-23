@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowedListingActions, bannerKey, isBlocked, standingOf } from './standing';
+import { allowedListingActions, bannerKey, isBlocked, standingOf } from './standing.js';
 
 describe('standingOf', () => {
   it('yaptırım durumlarını eşler, diğerlerinde null', () => {

@@ -1,9 +1,5 @@
+import { MESSAGE_MAX, MESSAGE_REPORT_NOTE_MAX, MESSAGE_REPORT_REASONS } from '@argus/types';
 import { z } from 'zod';
-
-/** Bir iletinin en uzun metni (karakter). */
-export const MESSAGE_MAX = 2000;
-/** Sohbet şikâyeti notunun en uzun hâli. */
-export const MESSAGE_REPORT_NOTE_MAX = 1000;
 
 const text = z.string().max(MESSAGE_MAX * 2);
 
@@ -21,14 +17,6 @@ export const offerSchema = z.strictObject({
 export const blockSchema = z.strictObject({
   userId: z.string().min(1).max(50),
 });
-
-export const MESSAGE_REPORT_REASONS = [
-  'FRAUD',
-  'SPAM',
-  'HARASSMENT',
-  'OFF_PLATFORM_PAYMENT',
-  'OTHER',
-] as const;
 
 export const messageReportSchema = z.strictObject({
   reason: z.enum(MESSAGE_REPORT_REASONS),

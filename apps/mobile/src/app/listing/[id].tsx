@@ -28,7 +28,7 @@ import { attributeText, dateText, droppedFrom, priceText, ratingText } from '../
 import { photoSources } from '../../lib/photos';
 import { usePreferences } from '../../lib/preferences';
 import { useSession } from '../../lib/session';
-import { isBlocked } from '../../lib/standing';
+import { isBlocked } from '@argus/types';
 import { RADIUS, SPACE, TYPE, usePalette } from '../../theme';
 
 type Load =

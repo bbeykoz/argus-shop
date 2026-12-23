@@ -8,6 +8,7 @@ import {
   localizedUrl,
   matchLocalizedPath,
   reservedSegments,
+  safeRedirectUrl,
 } from './paths.config.js';
 
 describe('LOCALIZED_PATHS', () => {
@@ -110,5 +111,16 @@ describe('appLinkPatterns', () => {
       '/bg/izvestiya',
       '/bg/profil/porachki/*',
     ]);
+  });
+});
+
+describe('safeRedirectUrl', () => {
+  it('yalnızca http(s)', () => {
+    expect(safeRedirectUrl('https://pay.example.com/s/1')).toBe('https://pay.example.com/s/1');
+    expect(safeRedirectUrl('http://tr.localhost:3000/tr/dev-payment/x')).toBe(
+      'http://tr.localhost:3000/tr/dev-payment/x',
+    );
+    expect(safeRedirectUrl('javascript:alert(1)')).toBeNull();
+    expect(safeRedirectUrl('/relative')).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { decodeId, encodeId, SERVER_EVENTS, type Market } from '@argus/types';
+import { decodeId, encodeId, MESSAGE_MAX, SERVER_EVENTS, type Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
 import type {
@@ -11,7 +11,6 @@ import type {
 import { DatabaseRouter } from '../infra/database-router.js';
 import { normalizeText } from '../listings/listing-rules.js';
 import { MessagingFraudService } from '../messaging/messaging-fraud.service.js';
-import { MESSAGE_MAX } from '../messaging/messaging.schemas.js';
 import { OrderNotifier } from '../orders/order-notifier.service.js';
 import { RealtimePublisher } from '../realtime/realtime.publisher.js';
 

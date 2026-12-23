@@ -16,7 +16,7 @@ import { env } from '../lib/env';
 import { priceText } from '../lib/format';
 import { usePreferences } from '../lib/preferences';
 import { useSession } from '../lib/session';
-import { isBlocked } from '../lib/standing';
+import { isBlocked } from '@argus/types';
 import { checkoutParams, useCheckout } from '../lib/use-checkout';
 import { SPACE } from '../theme';
 

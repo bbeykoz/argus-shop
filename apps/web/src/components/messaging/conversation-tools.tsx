@@ -5,10 +5,18 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useActionState, useRef, useState, useTransition } from 'react';
 import { IDLE } from '@argus/bff';
+import { MESSAGE_REPORT_NOTE_MAX, type MessageReportReason } from '@argus/types';
 import { blockUserAction, reportConversationAction } from '../../server/actions/messaging';
 import { FormAlert, SubmitButton } from '../form-parts';
 
-const REASONS = ['FRAUD', 'OFF_PLATFORM_PAYMENT', 'SPAM', 'HARASSMENT', 'OTHER'] as const;
+/** Ekrandaki sıra: en sık iki sebep önde. */
+const REASONS: readonly MessageReportReason[] = [
+  'FRAUD',
+  'OFF_PLATFORM_PAYMENT',
+  'SPAM',
+  'HARASSMENT',
+  'OTHER',
+];
 
 /** Sohbet başlığındaki araçlar: engelle / engeli kaldır, şikâyet et. */
 export function ConversationTools({
@@ -100,7 +108,7 @@ export function ConversationTools({
               <Textarea
                 name="note"
                 rows={3}
-                maxLength={1000}
+                maxLength={MESSAGE_REPORT_NOTE_MAX}
                 defaultValue={state.values?.note}
                 {...fieldAria('conversation-report-note', noteError)}
               />

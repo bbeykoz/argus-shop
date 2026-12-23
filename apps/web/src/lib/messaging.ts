@@ -1,13 +1,18 @@
 import type { MessageWarning } from '@argus/config';
-import type { Locale, Market } from '@argus/types';
+import type { Locale, Market, OfferStatus, Side } from '@argus/types';
 import type { ListingCard, MoneyView } from './listing-api';
 import { outboundHref } from './links';
 
 /** API'nin mesajlaşma görünümleri (ADR-0024, ADR-0027). */
 
-export type Side = 'SELLER' | 'BUYER';
-export type OfferStatus =
-  'PENDING' | 'ACCEPTED' | 'REJECTED' | 'COUNTERED' | 'WITHDRAWN' | 'EXPIRED';
+export type { OfferStatus, Side } from '@argus/types';
+export {
+  counterpartName,
+  lastReadMine,
+  mergeMessages,
+  QUICK_REPLIES,
+  withLatestOffers,
+} from '@argus/types';
 
 export interface OfferView {
   readonly id: string;
@@ -42,11 +47,6 @@ export interface Counterpart {
   readonly available: boolean;
 }
 
-/** Karşı tarafın görünen adı; hesap silinmiş veya profil yoksa `null`. */
-export function counterpartName(counterpart: Counterpart): string | null {
-  return counterpart.available && counterpart.displayName ? counterpart.displayName : null;
-}
-
 export interface ConversationSummary {
   readonly id: string;
   readonly market: Market;
@@ -79,47 +79,6 @@ export interface CheckoutView {
   readonly seller: Counterpart;
   readonly listingAvailable: boolean;
   readonly safePayEnabled: boolean;
-}
-
-/** Hazır cevaplar (çeviri anahtarı `web.messages.quick.*`), tarafa göre. */
-export const QUICK_REPLIES: Readonly<Record<Side, readonly string[]>> = {
-  BUYER: ['available', 'lastPrice', 'shipping', 'safePay'],
-  SELLER: ['stillAvailable', 'useSafePay', 'shippingYes', 'thanks'],
-};
-
-/**
- * İletileri tek listede birleştirir: kimliğe göre tekil, eskiden yeniye. Gerçek zamanlı kanal
- * ve REST yanıtı aynı iletiyi iki kez getirebilir; son gelen (güncel teklif durumu) kalır.
- */
-export function mergeMessages(
-  current: readonly MessageView[],
-  incoming: readonly MessageView[],
-): MessageView[] {
-  const byId = new Map(current.map((m) => [m.id, m]));
-  for (const message of incoming) byId.set(message.id, message);
-  return [...byId.values()].sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt) || (a.id < b.id ? -1 : 1),
-  );
-}
-
-/**
- * Teklif iletileri aynı teklifi taşır; yanıt (sistem iletisi) gelince eski kart da güncel
- * durumu göstersin diye teklif durumu bütün listeye yayılır.
- */
-export function withLatestOffers(messages: readonly MessageView[]): MessageView[] {
-  const latest = new Map<string, OfferView>();
-  for (const m of messages) if (m.offer) latest.set(m.offer.id, m.offer);
-  return messages.map((m) => (m.offer ? { ...m, offer: latest.get(m.offer.id)! } : m));
-}
-
-/** Benim son iletim karşı tarafça okundu mu (okundu bilgisi). */
-export function lastReadMine(
-  messages: readonly MessageView[],
-  readByThemAt: string | null,
-): string | null {
-  if (!readByThemAt) return null;
-  const mine = messages.filter((m) => m.fromMe && m.createdAt <= readByThemAt);
-  return mine.at(-1)?.id ?? null;
 }
 
 export type TextSegment =

@@ -1,6 +1,6 @@
-import { addMoney, applyBasisPoints, money, type Money } from '@argus/types';
+import { addMoney, applyBasisPoints, money, type Fulfillment, type Money } from '@argus/types';
 import type { OrderQuote } from './fees.js';
-import type { DepositConfig } from './schema.js';
+import type { DepositConfig, MarketConfig } from './schema.js';
 
 /** Kategori yolu (kökten yaprağa anahtarlar) kapora kategorilerinden birine giriyor mu? */
 export function isDepositCategory(
@@ -47,4 +47,32 @@ export function quoteDeposit(deposit: DepositConfig, amount: Money): OrderQuote 
     sellerShipping: zero,
     sellerNet: amount,
   };
+}
+
+/**
+ * Ödeme sayfasındaki teslim seçenekleri (web ve mobil, ADR-0085): ilanın teslim şekilleri;
+ * kapıda ödeme markette açıksa kargolu ilanlarda (CLAUDE.md 6.3). Dijital ilan yalnızca platform
+ * üzerinden teslim edilir. Kapora kategorisinde (araç, emlak; ADR-0060) yalnızca kapora, o da
+ * satıcı girdiyse.
+ */
+export function checkoutFulfillments(
+  listing: {
+    readonly delivery: readonly string[];
+    readonly deposit: unknown;
+    readonly categoryKeys: readonly string[];
+  },
+  config: Pick<MarketConfig, 'cashOnDelivery' | 'deposit'>,
+): Fulfillment[] {
+  if (isDepositCategory(config.deposit, listing.categoryKeys)) {
+    return listing.deposit ? ['DEPOSIT'] : [];
+  }
+  const { delivery } = listing;
+  if (delivery.includes('DIGITAL')) return ['DIGITAL'];
+  const result: Fulfillment[] = [];
+  if (delivery.includes('SHIPPING')) result.push('SHIPPING');
+  if (delivery.includes('PICKUP')) result.push('PICKUP');
+  if (config.cashOnDelivery.enabled && delivery.includes('SHIPPING')) {
+    result.push('CASH_ON_DELIVERY');
+  }
+  return result;
 }

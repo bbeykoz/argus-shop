@@ -1,55 +1,37 @@
-import {
-  isDepositCategory,
-  type AppointmentKind,
-  type Carrier,
-  type MarketConfig,
-  type ParcelSize,
-} from '@argus/config';
-import type { Currency } from '@argus/types';
+import type { AppointmentKind, Carrier, ParcelSize } from '@argus/config';
+import type {
+  Currency,
+  DigitalDelivery,
+  Fulfillment,
+  OrderAction,
+  OrderRole,
+  OrderStatus,
+  ShipmentStatus,
+} from '@argus/types';
 import type { DisputeLink } from './disputes';
 
 /** Sipariş görünümleri (API `orderSummary` / `detail`, ADR-0032). Tutarlar alt birimde. */
 
-export type OrderStatus =
-  | 'PENDING_PAYMENT'
-  | 'AWAITING_SHIPMENT'
-  | 'PAID'
-  | 'SHIPPED'
-  | 'DELIVERED'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'REFUND_REQUESTED'
-  | 'DISPUTED'
-  | 'REFUNDED';
-
-export type Fulfillment = 'SHIPPING' | 'PICKUP' | 'CASH_ON_DELIVERY' | 'DIGITAL' | 'DEPOSIT';
-export type OrderRole = 'buyer' | 'seller';
-export type ShipmentStatus = 'CREATED' | 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED';
-
-/** Kullanıcının yapabileceği işlemler (API `orderActions`). */
-export type OrderAction =
-  | 'pay'
-  | 'ship'
-  | 'handoverCode'
-  | 'handover'
-  | 'approved'
-  | 'cancelledByBuyer'
-  | 'cancelledBySeller'
-  | 'issueReported'
-  | 'codCancelledByBuyer'
-  | 'codCancelledBySeller'
-  | 'deliver'
-  | 'deliverAccount'
-  | 'account'
-  | 'checklist'
-  | 'recovery'
-  | 'codes'
-  | 'chat'
-  | 'appointment'
-  | 'depositForfeited';
-
-/** Dijital teslim türü (ADR-0037/0039/0040). */
-export type DigitalDelivery = 'INSTANT' | 'MANUAL' | 'ACCOUNT';
+export type {
+  DigitalDelivery,
+  Fulfillment,
+  OrderAction,
+  OrderRole,
+  OrderStatus,
+  ShipmentStatus,
+} from '@argus/types';
+export {
+  activeDeadline,
+  CLOSED_STATUSES,
+  minutesLeft,
+  needsAttention,
+  normalizeHandoverCode,
+  orderSteps,
+  statusTone,
+  stepIndex,
+  stepKey,
+} from '@argus/types';
+export { checkoutFulfillments, safeRedirectUrl } from '@argus/config';
 
 /** Dijital siparişin özeti (API `orderSummary.digital`). */
 export interface DigitalSummary {
@@ -209,146 +191,3 @@ export type { ParcelSize };
 
 /** Herkese açık kimlik (`tr_<uuid>`). */
 export const PUBLIC_ID = /^[a-z]{2}_[0-9a-f-]{36}$/;
-
-/** Kapanmış siparişler (listede soluk). */
-export const CLOSED_STATUSES: readonly OrderStatus[] = ['COMPLETED', 'CANCELLED', 'REFUNDED'];
-
-/** Durum rozeti rengi. */
-export function statusTone(status: OrderStatus): 'neutral' | 'trust' | 'accent' | 'primary' {
-  if (status === 'COMPLETED') return 'trust';
-  if (status === 'PENDING_PAYMENT' || status === 'DISPUTED' || status === 'REFUND_REQUESTED') {
-    return 'accent';
-  }
-  if (CLOSED_STATUSES.includes(status)) return 'neutral';
-  return 'primary';
-}
-
-/** İlerleme adımları (teslim şekline göre); kapanmış siparişte ilerleme çubuğu yok. */
-export function orderSteps(fulfillment: Fulfillment): readonly OrderStatus[] {
-  if (fulfillment === 'PICKUP') return ['PENDING_PAYMENT', 'PAID', 'COMPLETED'];
-  if (fulfillment === 'CASH_ON_DELIVERY') return ['AWAITING_SHIPMENT', 'SHIPPED', 'COMPLETED'];
-  if (fulfillment === 'DIGITAL' || fulfillment === 'DEPOSIT') {
-    return ['PENDING_PAYMENT', 'PAID', 'DELIVERED', 'COMPLETED'];
-  }
-  return ['PENDING_PAYMENT', 'PAID', 'SHIPPED', 'DELIVERED', 'COMPLETED'];
-}
-
-/** Adım etiketinin çeviri anahtarı (`web.orders.step.*`); kaporada randevu adımları. */
-export function stepKey(fulfillment: Fulfillment, step: OrderStatus): string {
-  return fulfillment === 'DEPOSIT' ? `deposit.${step}` : step;
-}
-
-/** Adım dizisinde bulunulan yer; adımlarda olmayan durumda -1. */
-export function stepIndex(fulfillment: Fulfillment, status: OrderStatus): number {
-  return orderSteps(fulfillment).indexOf(status);
-}
-
-const PIN = /^\d{6}$/;
-const QR = /^ARGUS-HO:[a-z]{2}_[0-9a-f-]{36}:\d{6}$/;
-
-/**
- * Elden teslim kodu girdisi: 6 haneli PIN (boşluk ve tire yok sayılır) veya QR içeriği.
- * Geçersizse null.
- */
-export function normalizeHandoverCode(raw: string): string | null {
-  const trimmed = raw.trim();
-  if (QR.test(trimmed)) return trimmed;
-  const digits = trimmed.replace(/[\s-]/g, '');
-  return PIN.test(digits) ? digits : null;
-}
-
-/**
- * Ödeme kuruluşu yönlendirmesi yalnızca http(s) adrese (API'den gelir; kuruluşun sayfası
- * başka alan adında olabilir). Başka şema (`javascript:` vb.) reddedilir.
- */
-export function safeRedirectUrl(raw: string): string | null {
-  try {
-    const url = new URL(raw);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-/** Kalan süre (dakika, aşağı yuvarlanmış); geçmişse 0. */
-export function minutesLeft(deadline: string | null, now: Date): number | null {
-  if (!deadline) return null;
-  return Math.max(0, Math.floor((new Date(deadline).getTime() - now.getTime()) / 60_000));
-}
-
-/**
- * Ödeme sayfasındaki teslim seçenekleri: ilanın teslim şekilleri; kapıda ödeme markette açıksa
- * kargolu ilanlarda (CLAUDE.md 6.3). Dijital ilan yalnızca platform üzerinden teslim edilir.
- * Kapora kategorisinde (araç, emlak; ADR-0060) yalnızca kapora, o da satıcı girdiyse.
- */
-export function checkoutFulfillments(
-  listing: {
-    readonly delivery: readonly string[];
-    readonly deposit: unknown;
-    readonly categoryKeys: readonly string[];
-  },
-  config: Pick<MarketConfig, 'cashOnDelivery' | 'deposit'>,
-): Fulfillment[] {
-  if (isDepositCategory(config.deposit, listing.categoryKeys)) {
-    return listing.deposit ? ['DEPOSIT'] : [];
-  }
-  const { delivery } = listing;
-  const cashOnDelivery = config.cashOnDelivery.enabled;
-  if (delivery.includes('DIGITAL')) return ['DIGITAL'];
-  const result: Fulfillment[] = [];
-  if (delivery.includes('SHIPPING')) result.push('SHIPPING');
-  if (delivery.includes('PICKUP')) result.push('PICKUP');
-  if (cashOnDelivery && delivery.includes('SHIPPING')) result.push('CASH_ON_DELIVERY');
-  return result;
-}
-
-const ATTENTION: readonly OrderAction[] = [
-  'pay',
-  'ship',
-  'handover',
-  'handoverCode',
-  'approved',
-  'deliver',
-  'deliverAccount',
-  'checklist',
-  'appointment',
-];
-
-/**
- * Bulunulan aşamanın süresi: ödeme, kargolama veya dijital teslim, destek doğrulaması, otomatik
- * iade ya da onay. Anahtar `web.orders.deadline.<key>.<rol>` çevirisidir.
- */
-export function activeDeadline(order: OrderSummary): { key: string; at: string } | null {
-  const { status, fulfillment, deadlines, digital } = order;
-  if (status === 'PENDING_PAYMENT' && deadlines.payment) {
-    return { key: 'payment', at: deadlines.payment };
-  }
-  // Kapora: randevu girilene kadar otomatik iade süresi (satıcı), sonra randevu saati.
-  if (status === 'PAID' && fulfillment === 'DEPOSIT') {
-    if (order.appointment?.at) return { key: 'appointment', at: order.appointment.at };
-    return deadlines.autoRefund ? { key: 'appointmentDue', at: deadlines.autoRefund } : null;
-  }
-  if (status === 'PAID' && fulfillment === 'PICKUP' && deadlines.autoRefund) {
-    return { key: 'pickup', at: deadlines.autoRefund };
-  }
-  if (status === 'PAID' && digital) {
-    // Aracılı devirde bilgiler iletildikten sonra destek doğrulama süresi işler (ADR-0041).
-    if (digital.accountSubmittedAt && deadlines.autoRefund) {
-      return { key: 'verify', at: deadlines.autoRefund };
-    }
-    const at = deadlines.ship ?? deadlines.autoRefund;
-    return at ? { key: 'digital', at } : null;
-  }
-  if ((status === 'PAID' || status === 'AWAITING_SHIPMENT') && deadlines.ship) {
-    return { key: 'ship', at: deadlines.ship };
-  }
-  if (status === 'DELIVERED' && deadlines.approve) {
-    return { key: fulfillment === 'DEPOSIT' ? 'depositApprove' : 'approve', at: deadlines.approve };
-  }
-  return null;
-}
-
-/** Kullanıcının sırası: ödeme, kargolama, teslim kodu veya onay bekleniyor. */
-export function needsAttention(actions: readonly OrderAction[]): boolean {
-  return actions.some((a) => ATTENTION.includes(a));
-}
