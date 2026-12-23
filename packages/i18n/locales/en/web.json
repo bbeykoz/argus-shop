@@ -609,6 +609,7 @@
     "safetyTip": "Pay only through Argus. Never trust requests to pay by IBAN, phone or an outside link.",
     "seller": "Seller",
     "sellerListings": "Seller's other listings",
+    "sellerStore": "Store: {name}",
     "mapLabel": "Approximate location of the listing",
     "approximate": "The location is approximate; the exact address is not shown.",
     "similar": "Similar listings",

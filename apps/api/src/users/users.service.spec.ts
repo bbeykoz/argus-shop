@@ -58,6 +58,10 @@ function setup(
     },
     // Yayımlanmış yasal metin yok: yeniden onay beklenmez.
     legalDocument: { findFirst: vi.fn(async () => null) },
+    store: {
+      findUnique: vi.fn(async (): Promise<{ slug: string; name: string } | null> => null),
+    },
+    storeSubscription: { count: vi.fn(async () => 0) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
   const storage = {
@@ -340,8 +344,23 @@ describe('UsersService.publicProfile', () => {
         reviewCount: 0,
       },
       presence: { online: true, lastSeenAt: null },
+      store: null,
     });
     expect(JSON.stringify(profile)).not.toContain('example.bg');
+  });
+
+  it('mağaza yalnızca etkin abonelikte döner', async () => {
+    const { service, db } = setup(userRow());
+    db.store.findUnique.mockResolvedValue({ slug: 'ayse-butik', name: 'Ayşe Butik' });
+    expect((await service.publicProfile(`bg_${USER_ID}`)).store).toBeNull();
+    db.storeSubscription.count.mockResolvedValue(1);
+    expect((await service.publicProfile(`bg_${USER_ID}`)).store).toEqual({
+      slug: 'ayse-butik',
+      name: 'Ayşe Butik',
+    });
+    expect(db.storeSubscription.count).toHaveBeenCalledWith({
+      where: expect.objectContaining({ cancelledAt: null, endsAt: { gt: expect.any(Date) } }),
+    });
   });
 
   it('çevrimiçi durumunu gizleyen satıcıda durum null ve sorgulanmaz', async () => {

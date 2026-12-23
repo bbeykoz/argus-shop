@@ -850,5 +850,52 @@
     },
     "postListingClosed": "Your account is under a penalty: you cannot publish new listings.",
     "postListingTitle": "Post a listing"
+  },
+  "profile": {
+    "notFound": "This user was not found.",
+    "business": "Business seller",
+    "memberSince": "Member since {date}",
+    "trustScore": "Trust score",
+    "online": "Online",
+    "offline": "Offline",
+    "lastSeen": "Last seen: {time}",
+    "rating": "{rating} rating ({count, plural, one {# review} other {# reviews}})",
+    "completedSales": "{count, plural, one {# sale} other {# sales}} in the last {days, number} days",
+    "listings": "Listings",
+    "noListings": "No active listings.",
+    "store": "Store: {name}",
+    "open": "Seller's profile"
+  },
+  "store": {
+    "notFound": "This store was not found or is currently closed.",
+    "badge": "Store",
+    "since": "Store since {date}",
+    "listings": "Store's listings",
+    "sellerProfile": "Seller's profile",
+    "categories": {
+      "vehicles": "Vehicles",
+      "realEstate": "Real estate",
+      "digital": "Digital products"
+    }
+  },
+  "recent": {
+    "title": "Recently viewed",
+    "clear": "Clear"
+  },
+  "savedSearches": {
+    "title": "Saved searches",
+    "save": "Save search",
+    "name": "Search name",
+    "submit": "Save",
+    "cancel": "Cancel",
+    "saved": "Search saved. Find it under Account › Saved searches.",
+    "locationNote": "Device location is not saved; the selected province and district are.",
+    "notify": "Notify me about new listings",
+    "delete": "Delete",
+    "deleteConfirm": "Delete the search \"{name}\"?",
+    "open": "Open search",
+    "empty": "You have no saved searches. Add one from the search screen with \"Save search\".",
+    "categoryGone": "This category is no longer used.",
+    "loginRequired": "Sign in to save this search."
   }
 }

@@ -850,5 +850,52 @@
     },
     "postListingClosed": "Hesabınız yaptırım altında: yeni ilan yayınlayamazsınız.",
     "postListingTitle": "İlan ver"
+  },
+  "profile": {
+    "notFound": "Bu kullanıcı bulunamadı.",
+    "business": "Kurumsal satıcı",
+    "memberSince": "{date} tarihinden beri üye",
+    "trustScore": "Güven puanı",
+    "online": "Çevrimiçi",
+    "offline": "Çevrimdışı",
+    "lastSeen": "Son görülme: {time}",
+    "rating": "{rating} puan ({count, plural, one {# yorum} other {# yorum}})",
+    "completedSales": "Son {days, number} günde {count, plural, one {# satış} other {# satış}}",
+    "listings": "İlanları",
+    "noListings": "Yayında ilanı yok.",
+    "store": "Mağaza: {name}",
+    "open": "Satıcının profili"
+  },
+  "store": {
+    "notFound": "Bu mağaza bulunamadı veya şu anda kapalı.",
+    "badge": "Mağaza",
+    "since": "{date} tarihinden beri mağaza",
+    "listings": "Mağazanın ilanları",
+    "sellerProfile": "Satıcının profili",
+    "categories": {
+      "vehicles": "Vasıta",
+      "realEstate": "Emlak",
+      "digital": "Dijital ürünler"
+    }
+  },
+  "recent": {
+    "title": "Son gezdiklerin",
+    "clear": "Temizle"
+  },
+  "savedSearches": {
+    "title": "Kayıtlı aramalarım",
+    "save": "Aramayı kaydet",
+    "name": "Arama adı",
+    "submit": "Kaydet",
+    "cancel": "Vazgeç",
+    "saved": "Arama kaydedildi. Hesabım › Kayıtlı aramalar ekranından ulaşabilirsin.",
+    "locationNote": "Cihaz konumu kaydedilmez; il ve ilçe seçimi kaydedilir.",
+    "notify": "Yeni ilan çıkınca haber ver",
+    "delete": "Sil",
+    "deleteConfirm": "\"{name}\" araması silinsin mi?",
+    "open": "Aramaya git",
+    "empty": "Kayıtlı araman yok. Arama ekranında \"Aramayı kaydet\" ile ekleyebilirsin.",
+    "categoryGone": "Bu kategori artık kullanılmıyor.",
+    "loginRequired": "Aramayı kaydetmek için giriş yap."
   }
 }

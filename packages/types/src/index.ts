@@ -11,3 +11,5 @@ export * from './standing.js';
 export * from './dispute.js';
 export * from './attribute-form.js';
 export * from './session.js';
+export * from './recently-viewed.js';
+export * from './store.js';

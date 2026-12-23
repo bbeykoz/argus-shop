@@ -11,6 +11,7 @@ import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesProvider, usePreferences } from '../lib/preferences';
 import { PushProvider } from '../lib/push';
 import { RealtimeProvider } from '../lib/realtime';
+import { RecentlyViewedProvider } from '../lib/recently-viewed';
 import { SessionProvider, useSession } from '../lib/session';
 import { usePalette } from '../theme';
 
@@ -22,7 +23,9 @@ export default function RootLayout() {
           <RealtimeProvider>
             <PushProvider>
               <FavoritesProvider>
-                <RootStack />
+                <RecentlyViewedProvider>
+                  <RootStack />
+                </RecentlyViewedProvider>
               </FavoritesProvider>
             </PushProvider>
           </RealtimeProvider>
@@ -68,6 +71,8 @@ function RootStack() {
           <Stack.Screen name="search" options={{ headerShown: false }} />
           <Stack.Screen name="category/[id]" options={{ title: '' }} />
           <Stack.Screen name="listing/[id]" options={{ title: '' }} />
+          <Stack.Screen name="user/[id]" options={{ title: '' }} />
+          <Stack.Screen name="store/[slug]" options={{ title: '' }} />
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="login" options={{ title: t('auth.login.title') }} />
             <Stack.Screen name="mfa" options={{ title: t('auth.mfa.title') }} />
@@ -79,6 +84,7 @@ function RootStack() {
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
             <Stack.Screen name="delete-account" options={{ title: t('deleteAccount.title') }} />
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
+            <Stack.Screen name="saved-searches" options={{ title: t('savedSearches.title') }} />
             <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
             <Stack.Screen name="order/[id]" options={{ title: t('orders.detail.title') }} />
             <Stack.Screen name="checkout" options={{ title: t('orders.checkout.title') }} />

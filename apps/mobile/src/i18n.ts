@@ -30,7 +30,7 @@ void i18n
     fallbackLng: false,
     supportedLngs: [...LOCALES],
     defaultNS: 'mobile',
-    ns: ['mobile', 'common', 'legal', 'messaging', 'payment', 'notifications'],
+    ns: ['mobile', 'common', 'legal', 'messaging', 'payment', 'notifications', 'profile'],
     interpolation: { escapeValue: false },
     returnNull: false,
   });

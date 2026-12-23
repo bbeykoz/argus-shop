@@ -215,6 +215,9 @@ describe('kurumsal mağaza abonelikleri', () => {
       categories: ['vehicles'],
     });
     await http().get('/v1/stores/yok-boyle').set('Host', TR).expect(404);
+    // Satıcı kartı ve profil mağazaya bağlanır.
+    const profile = await http().get(`/v1/users/${seller.session.user.id}`).expect(200);
+    expect(profile.body.store).toEqual({ slug: 'oto-yildiz', name: 'Oto Yıldız' });
 
     // Kartla ikinci plan: kuruluş sayfası ve imzalı bildirim.
     const started = await subscribe(seller.auth, 'store-int-0002', {

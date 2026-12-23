@@ -27,6 +27,7 @@ import { useFavorites } from '../../lib/favorites';
 import { attributeText, dateText, droppedFrom, priceText, ratingText } from '../../lib/format';
 import { photoSources } from '../../lib/photos';
 import { usePreferences } from '../../lib/preferences';
+import { useRecentlyViewed } from '../../lib/recently-viewed';
 import { useSession } from '../../lib/session';
 import { isBlocked } from '@argus/types';
 import { RADIUS, SPACE, TYPE, usePalette } from '../../theme';
@@ -44,6 +45,7 @@ export default function ListingScreen() {
   const { locale } = usePreferences();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [similar, setSimilar] = useState<readonly ListingCard[]>([]);
+  const { record } = useRecentlyViewed();
 
   const fetchListing = useCallback(async () => {
     setLoad({ status: 'loading' });
@@ -57,7 +59,9 @@ export default function ListingScreen() {
         : { status: 'error', message: result.error.message, notFound: result.error.status === 404 },
     );
     setSimilar(related.ok ? related.data : []);
-  }, [api, id]);
+    // Son gezilenler (cihazda, ADR-0091): yalnızca yayında veya satılmış ilan.
+    if (result.ok) record(result.data);
+  }, [api, id, record]);
 
   useEffect(() => {
     void fetchListing();
@@ -173,7 +177,14 @@ function ListingDetail({
           </Card>
           <Card>
             <Heading>{t('listing.seller')}</Heading>
-            <Body testID="listing-seller">{listing.seller.displayName}</Body>
+            <Button
+              label={listing.seller.displayName}
+              variant="link"
+              onPress={() =>
+                router.push({ pathname: '/user/[id]', params: { id: listing.seller.id } })
+              }
+              testID="listing-seller"
+            />
             <Body muted>
               {[
                 listing.seller.type === 'BUSINESS' ? t('listing.business') : null,
@@ -190,6 +201,19 @@ function ListingDetail({
                 .filter(Boolean)
                 .join(' · ')}
             </Body>
+            {listing.seller.store ? (
+              <Button
+                label={t('profile.store', { name: listing.seller.store.name })}
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/store/[slug]',
+                    params: { slug: listing.seller.store!.slug },
+                  })
+                }
+                testID="listing-seller-store"
+              />
+            ) : null}
           </Card>
           {buy ? (
             <Button

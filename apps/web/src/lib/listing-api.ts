@@ -99,6 +99,8 @@ export interface SellerView {
   readonly trustScore: number;
   /** Puan (Faz 8i): ortalama yeterli yorumla, yoksa null. */
   readonly stats?: { readonly rating: number | null; readonly reviewCount: number };
+  /** Etkin abonelikli mağaza (ADR-0057); yoksa null. */
+  readonly store?: { readonly slug: string; readonly name: string } | null;
 }
 
 export interface ListingView {

@@ -110,6 +110,8 @@ describe('appLinkPatterns', () => {
       '/bg/saobshteniya/*',
       '/bg/izvestiya',
       '/bg/profil/porachki/*',
+      '/bg/potrebitel/*',
+      '/bg/magazin/*',
     ]);
   });
 });
