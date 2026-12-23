@@ -286,6 +286,11 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+      # Yedek ve geri yükleme tatbikatı (Faz 9i, ADR-0082): uçtan uca testlerin bıraktığı veriyle tam
+      # yedek, veri dizinini silme, WAL ile son ana geri yükleme; satır sayıları ve defter dengesi.
+      - name: Yedek ve geri yükleme tatbikatı (pgBackRest)
+        run: infra/backup/drill.sh
+
       # OWASP ZAP pasif tarama (Faz 9h-2, ADR-0080): web (TR, BG), panel ve API. Kabul
       # edilmemiş orta/yüksek bulgu CI'ı kırar; kabul listesi infra/zap/accepted.tsv.
       - name: Güvenlik taraması (OWASP ZAP, pasif)

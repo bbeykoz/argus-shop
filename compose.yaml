@@ -21,12 +21,30 @@ x-db-env: &db-env
 
 services:
   postgres:
-    image: postgres:18-alpine
+    # pgBackRest eklenmiş imaj (infra/postgres, ADR-0082).
+    build: { context: infra/postgres }
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-argus}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-argus-dev-password}
       POSTGRES_DB: ${POSTGRES_DB:-argus_tr}
+      # Yedek (ADR-0082): tek küme, iki market veritabanı. Yerelde depo bir birimde (posix);
+      # üretimde R2 (infra/backup/compose.r2.yaml). Yedekler AES-256 ile şifreli, 30 gün.
+      PGBACKREST_STANZA: argus
+      PGBACKREST_PG1_PATH: /var/lib/postgresql/18/docker
+      PGBACKREST_PG1_USER: ${POSTGRES_USER:-argus}
+      PGBACKREST_REPO1_PATH: /var/lib/pgbackrest
+      PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+      # YALNIZCA yerel geliştirme içindir; üretimde secret manager'dan.
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:-argus-local-dev-only-backup-cipher}
+      PGBACKREST_REPO1_RETENTION_FULL_TYPE: time
+      PGBACKREST_REPO1_RETENTION_FULL: '30'
+      PGBACKREST_COMPRESS_TYPE: zst
+      PGBACKREST_START_FAST: 'y'
+      PGBACKREST_PROCESS_MAX: '2'
+      PGBACKREST_LOG_LEVEL_CONSOLE: info
+      PGBACKREST_LOG_LEVEL_FILE: 'off'
     # Sorgu istatistikleri (ADR-0077): `node dist/cli.js db-report` bunları okur.
+    # WAL arşivi (ADR-0082): archive_timeout boş WAL'de segment kapatmaz; üretimde 60 sn.
     command:
       [
         'postgres',
@@ -34,10 +52,16 @@ services:
         'shared_preload_libraries=pg_stat_statements',
         '-c',
         'pg_stat_statements.track=top',
+        '-c',
+        'archive_mode=on',
+        '-c',
+        'archive_command=pgbackrest-archive-push %p',
+        '-c',
+        'archive_timeout=${PG_ARCHIVE_TIMEOUT:-0}',
       ]
     ports: ['127.0.0.1:5432:5432']
     # PostgreSQL 18 imajı veriyi /var/lib/postgresql altında sürüm klasöründe tutar.
-    volumes: ['postgres-data:/var/lib/postgresql']
+    volumes: ['postgres-data:/var/lib/postgresql', 'pgbackrest-repo:/var/lib/pgbackrest']
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
@@ -306,6 +330,7 @@ services:
 volumes:
   prometheus-data:
   postgres-data:
+  pgbackrest-repo:
   redis-data:
   es-data:
   s3-data:
