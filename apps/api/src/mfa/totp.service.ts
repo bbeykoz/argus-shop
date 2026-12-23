@@ -141,6 +141,52 @@ export class TotpService {
     });
   }
 
+  /** Kullanılmamış yedek kod sayısı (güvenlik sayfası azaldığında uyarır). */
+  async remainingRecoveryCodes(auth: AuthUser): Promise<{ remaining: number }> {
+    const user = await this.loadUser(auth);
+    if (!user.totpEnabledAt) {
+      throw new AppException('auth.errors.totpNotEnabled', HttpStatus.CONFLICT);
+    }
+    const remaining = await this.databases
+      .db(auth.market)
+      .recoveryCode.count({ where: { userId: user.id, usedAt: null } });
+    return { remaining };
+  }
+
+  /**
+   * Yeni 10 yedek kod üretir, eskilerin hepsi geçersiz olur (T3-2). Parola ve ikinci faktör
+   * gerekir; kodlar bir kez gösterilir, veritabanında yalnızca özetleri kalır.
+   */
+  async regenerateRecoveryCodes(auth: AuthUser, password: string, code: string, meta: RequestMeta) {
+    const user = await this.loadUser(auth);
+    if (!user.totpEnabledAt) {
+      throw new AppException('auth.errors.totpNotEnabled', HttpStatus.CONFLICT);
+    }
+    if (!(await this.passwords.verify(user.passwordHash, password))) {
+      throw new AppException('auth.errors.invalidPassword', HttpStatus.BAD_REQUEST);
+    }
+    if (!(await this.verifySecondFactor(auth.market, user, code))) {
+      throw new AppException('auth.errors.mfaInvalid', HttpStatus.BAD_REQUEST);
+    }
+    const recoveryCodes = generateRecoveryCodes();
+    await this.databases.db(auth.market).$transaction(async (tx) => {
+      await tx.recoveryCode.deleteMany({ where: { userId: user.id } });
+      await tx.recoveryCode.createMany({
+        data: recoveryCodes.map((c) => ({
+          userId: user.id,
+          codeHash: this.recoveryHash(auth.market, user.id, c),
+        })),
+      });
+      await this.audit.record(tx, auth.market, {
+        action: AUDIT_ACTIONS.recoveryCodesRegenerated,
+        actorId: user.id,
+        targetId: user.id,
+        meta,
+      });
+    });
+    return { recoveryCodes };
+  }
+
   /**
    * Girişte ikinci faktör: 6 haneli TOTP kodu veya yedek kod. Doğruysa hangi yöntemin
    * kullanıldığını, değilse `false` döner. Yedek kod tek kullanımlıktır.

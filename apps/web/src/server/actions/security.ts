@@ -73,3 +73,16 @@ export async function totpDisableAction(_: FormState, form: FormData): Promise<F
   const t = await getTranslations('web.security');
   return success(t('disabled'));
 }
+
+/** Yeni yedek kodlar (T3-2): eskiler geçersiz olur; kodlar yalnızca bu yanıtla gösterilir. */
+export async function regenerateRecoveryCodesAction(
+  _: FormState<{ readonly recoveryCodes: readonly string[] }>,
+  form: FormData,
+): Promise<FormState<{ readonly recoveryCodes: readonly string[] }>> {
+  const result = await api<{ recoveryCodes: string[] }>('/v1/me/2fa/totp/recovery-codes', {
+    method: 'POST',
+    body: { password: raw(form, 'password'), code: text(form, 'code') ?? '' },
+  });
+  if (!result.ok) return failure(result.error);
+  return success(undefined, { recoveryCodes: result.data.recoveryCodes });
+}

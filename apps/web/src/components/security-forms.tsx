@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
 import {
+  regenerateRecoveryCodesAction,
   sendPasswordResetAction,
   totpDisableAction,
   totpEnableAction,
@@ -35,25 +36,78 @@ async function totpStep(
   return form.get('step') === 'setup' ? totpSetupAction() : totpEnableAction(previous, form);
 }
 
+/** Yedek kodlar bir kez gösterilir; veritabanında yalnızca özetleri kalır. */
+function RecoveryCodes({ codes }: { readonly codes: readonly string[] }) {
+  const t = useTranslations('web.security');
+  return (
+    <Alert tone="success" className="flex flex-col gap-3" data-testid="recovery-codes">
+      <p className="font-semibold">{t('recoveryTitle')}</p>
+      <p>{t('recoveryBody')}</p>
+      <ul className="grid grid-cols-2 gap-1 font-mono text-sm">
+        {codes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+    </Alert>
+  );
+}
+
+/** Kalan yedek kod sayısı ve yenileme (T3-2): parola ve ikinci faktörle, eskiler geçersiz olur. */
+export function RecoveryCodesRegenerate({ remaining }: { readonly remaining: number | null }) {
+  const t = useTranslations('web.security');
+  const [state, action] = useActionState<
+    FormState<{ readonly recoveryCodes: readonly string[] }>,
+    FormData
+  >(regenerateRecoveryCodesAction, IDLE);
+  if (state.status === 'success' && state.data)
+    return <RecoveryCodes codes={state.data.recoveryCodes} />;
+  return (
+    <div className="flex flex-col gap-2">
+      {remaining === null ? null : (
+        <p className="text-sm" data-testid="recovery-remaining">
+          {t('recoveryRemaining', { count: remaining })}
+        </p>
+      )}
+      {remaining !== null && remaining <= RECOVERY_LOW ? (
+        <Alert tone="warning">{t('recoveryLow')}</Alert>
+      ) : null}
+      <details>
+        <summary className="cursor-pointer text-sm font-medium">{t('regenerate')}</summary>
+        <form action={action} className="flex flex-col gap-4 pt-4">
+          <p className="text-sm text-muted-foreground">{t('regenerateBody')}</p>
+          <FormAlert state={state} />
+          <TextField
+            name="password"
+            type="password"
+            label={t('password')}
+            state={state}
+            autoComplete="current-password"
+            required
+          />
+          <TextField
+            name="code"
+            label={t('code')}
+            state={state}
+            autoComplete="one-time-code"
+            required
+          />
+          <SubmitButton className="self-start">{t('regenerateSubmit')}</SubmitButton>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+/** Bu sayıda veya daha az kod kalınca yenileme önerilir. */
+const RECOVERY_LOW = 2;
+
 /** İki adımlı doğrulamayı açma: anahtar → uygulamadaki kod → yedek kodlar. */
 export function TotpEnable() {
   const t = useTranslations('web.security');
   const [state, action] = useActionState<FormState<TotpSetup>, FormData>(totpStep, IDLE);
   const setup = state.data;
 
-  if (setup?.recoveryCodes) {
-    return (
-      <Alert tone="success" className="flex flex-col gap-3" data-testid="recovery-codes">
-        <p className="font-semibold">{t('recoveryTitle')}</p>
-        <p>{t('recoveryBody')}</p>
-        <ul className="grid grid-cols-2 gap-1 font-mono text-sm">
-          {setup.recoveryCodes.map((code) => (
-            <li key={code}>{code}</li>
-          ))}
-        </ul>
-      </Alert>
-    );
-  }
+  if (setup?.recoveryCodes) return <RecoveryCodes codes={setup.recoveryCodes} />;
   if (!setup) {
     return (
       <form action={action} className="flex flex-col gap-3">

@@ -197,6 +197,11 @@
     "disable": "Turn off two-factor authentication",
     "password": "Password",
     "disableSubmit": "Turn off",
+    "recoveryRemaining": "{count, plural, =0 {You have no unused recovery codes left.} one {You have # unused recovery code.} other {You have # unused recovery codes.}}",
+    "recoveryLow": "You are running low on recovery codes. Create new ones so you can still sign in if you lose your phone.",
+    "regenerate": "Create new recovery codes",
+    "regenerateBody": "Once new codes are created, none of the old codes will work. Enter your password and the code from your app (or a recovery code).",
+    "regenerateSubmit": "Create new codes",
     "disabled": "Two-factor authentication was turned off."
   },
   "verification": {

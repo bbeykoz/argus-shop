@@ -10,14 +10,14 @@ import {
   type Staff,
   type StaffRole,
 } from '../lib/staff';
-import { currentUser } from './session';
+import { signedInUser } from './session';
 
 /**
  * Sayfa kapısı. Arayüz yalnızca menüyü ve sayfayı gizler; asıl yetki denetimi her API
  * isteğinde StaffGuard'dadır (rol, 2FA ve market veritabanından okunur, ADR-0010).
  */
 export async function requireSignedIn(): Promise<Staff> {
-  const staff = await currentUser();
+  const staff = await signedInUser();
   if (staff) return staff;
   const locale = (await getLocale()) as Locale;
   return redirect({ href: '/login', locale });

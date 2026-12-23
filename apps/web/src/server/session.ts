@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { sessionState, SessionUnavailableError, type SessionState } from '@argus/types';
 import { cache } from 'react';
 import { serverEnv } from '../env';
 import { actAsCookie } from '../lib/act-as-cookie';
@@ -33,14 +34,32 @@ export interface Me {
   readonly createdAt: string;
 }
 
-/** Oturum açık kullanıcı (istek başına bir kez sorgulanır); oturum yoksa `null`. */
-export const currentUser = cache(async (): Promise<Me | null> => {
+/** Oturum durumu (istek başına bir kez sorgulanır). */
+const session = cache(async (): Promise<SessionState<Me>> => {
   const jar = await cookies();
   const names = cookieNames(serverEnv().cookieSecure);
-  if (!jar.get(names.access) && !jar.get(names.refresh)) return null;
-  const result = await api<Me>('/v1/me');
-  return result.ok ? result.data : null;
+  if (!jar.get(names.access) && !jar.get(names.refresh)) return { kind: 'signed-out' };
+  return sessionState(await api<Me>('/v1/me'));
 });
+
+/**
+ * Oturum açık kullanıcı; oturum yoksa veya bilgi geçici olarak alınamadıysa `null`. Başlık,
+ * bantlar ve herkese açık sayfalar içindir: API'nin geçici hatası sayfayı düşürmez.
+ */
+export async function currentUser(): Promise<Me | null> {
+  const state = await session();
+  return state.kind === 'user' ? state.user : null;
+}
+
+/**
+ * Giriş gerektiren sayfalar için: oturum yoksa `null`, bilgi geçici olarak alınamadıysa
+ * `SessionUnavailableError` (hata sayfası "tekrar dene" gösterir, giriş sayfasına gönderilmez).
+ */
+export async function signedInUser(): Promise<Me | null> {
+  const state = await session();
+  if (state.kind === 'unavailable') throw new SessionUnavailableError(state.status);
+  return state.kind === 'user' ? state.user : null;
+}
 
 export async function clearSession(): Promise<void> {
   const jar = await cookies();

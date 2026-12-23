@@ -23,5 +23,9 @@
     "unavailable": "Hizmet geçici olarak kullanılamıyor. Lütfen tekrar deneyin.",
     "unauthorized": "Bu işlem için giriş yapmalısınız.",
     "notFound": "Aradığınız kayıt bulunamadı."
+  },
+  "errorPage": {
+    "title": "Bir sorun oluştu",
+    "retry": "Yeniden dene"
   }
 }

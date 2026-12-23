@@ -50,6 +50,7 @@ export const AUDIT_ACTIONS = {
   recoveryCodeUsed: 'auth.recovery_code_used',
   totpEnabled: 'auth.totp_enabled',
   totpDisabled: 'auth.totp_disabled',
+  recoveryCodesRegenerated: 'auth.recovery_codes_regenerated',
   newSignInAlert: 'auth.new_sign_in_alert',
   identityVerification: 'kyc.identity_verification',
   bankAccountAdded: 'kyc.bank_account_added',
