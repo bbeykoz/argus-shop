@@ -1015,6 +1015,16 @@ export const marketConfigSchema = z
     defaultLocale: localeSchema,
     supportedLocales: z.array(localeSchema).nonempty(),
     timeZone: z.string().min(1),
+    /**
+     * Resmî tatiller (market saatiyle `YYYY-MM-DD`): iş günü hesabı bu günleri atlar (kargolama
+     * süresi). Dini bayramlar her yıl değiştiği için liste yıllık güncellenir (panelden).
+     */
+    holidays: z
+      .array(z.iso.date())
+      .max(100)
+      .refine((days) => new Set(days).size === days.length, {
+        message: 'Aynı gün iki kez olamaz',
+      }),
     phoneCountryCode: z.string().regex(/^\+\d{1,3}$/),
     /** Telefon numarası doğrulamasında kullanılan ülke (ISO 3166-1 alfa-2). */
     phoneRegion: z.string().regex(/^[A-Z]{2}$/),

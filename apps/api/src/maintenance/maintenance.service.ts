@@ -1,6 +1,7 @@
 import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
+import { DigitalRekeyService } from '../digital/digital-rekey.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { StorageService } from '../storage/storage.service.js';
 
@@ -39,6 +40,8 @@ export interface MaintenanceResult {
   readonly storePurchasesExpired: number;
   readonly paymentWebhooksPruned: number;
   readonly shippingWebhooksPruned: number;
+  readonly digitalRekeyed: number;
+  readonly digitalRekeyFailed: number;
 }
 
 export interface UploadSweepResult {
@@ -55,6 +58,8 @@ const none = async (): Promise<string[]> => [];
  *   ödeme bildirimi alımı yine `PAID` yapar (ödeme işleme yalnızca `PAID` kaydı atlar).
  * - İşlenmiş ham ödeme ve kargo bildirimleri saklama süresi dolunca silinir. Hatalı veya
  *   işlenmemiş bildirim kalır.
+ * - Dijital kod anahtarı döndürülmüşse eski anahtarla yazılmış kayıtlar yeniden şifrelenir
+ *   (ADR-0087).
  * - Yüklenip hiçbir kayda bağlanmayan dosyalar silinir. Depolamanın yaşam döngüsü kuralına
  *   bağlı kalınmaz (ADR-0008): kural sağlayıcıya göre değişir ve kayda bağlılığı bilmez.
  */
@@ -63,6 +68,7 @@ export class MaintenanceService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly storage: StorageService,
+    private readonly rekey: DigitalRekeyService,
   ) {}
 
   async sweep(market: Market, now = new Date()): Promise<MaintenanceResult> {
@@ -97,11 +103,14 @@ export class MaintenanceService {
         },
       },
     });
+    const rekey = await this.rekey.rekey(market);
     return {
       promotionPurchasesExpired,
       storePurchasesExpired,
       paymentWebhooksPruned,
       shippingWebhooksPruned,
+      digitalRekeyed: rekey.rekeyed,
+      digitalRekeyFailed: rekey.failed,
     };
   }
 

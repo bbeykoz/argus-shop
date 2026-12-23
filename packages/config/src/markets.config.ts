@@ -15,6 +15,25 @@ export const MARKETS_CONFIG = {
     defaultLocale: 'tr',
     supportedLocales: ['tr', 'en', 'bg'],
     timeZone: 'Europe/Istanbul',
+    /**
+     * 2027 resmî tatilleri: ulusal bayramlar, Ramazan (9–11 Mart) ve Kurban (16–19 Mayıs)
+     * Bayramı. Arife ve 28 Ekim yarım gün: iş günü sayılır. Diyanet takvimiyle doğrulanmalı.
+     */
+    holidays: [
+      '2027-01-01',
+      '2027-03-09',
+      '2027-03-10',
+      '2027-03-11',
+      '2027-04-23',
+      '2027-05-01',
+      '2027-05-16',
+      '2027-05-17',
+      '2027-05-18',
+      '2027-05-19',
+      '2027-07-15',
+      '2027-08-30',
+      '2027-10-29',
+    ],
     phoneCountryCode: '+90',
     phoneRegion: 'TR',
     ibanCountryCode: 'TR',
@@ -420,6 +439,29 @@ export const MARKETS_CONFIG = {
     // BG marketinde Türkçe arayüz tam desteklenir (CLAUDE.md 6.2).
     supportedLocales: ['bg', 'tr', 'en'],
     timeZone: 'Europe/Sofia',
+    /**
+     * 2027 resmî tatilleri (Kodeks na truda md. 154): Paskalya 30 Nisan–3 Mayıs; hafta sonuna
+     * düşen 1 Mayıs 4 Mayıs'a, 25–26 Aralık 27–28 Aralık'a kayar. Bakanlar Kurulu takvimiyle
+     * doğrulanmalı.
+     */
+    holidays: [
+      '2027-01-01',
+      '2027-03-03',
+      '2027-04-30',
+      '2027-05-01',
+      '2027-05-02',
+      '2027-05-03',
+      '2027-05-04',
+      '2027-05-06',
+      '2027-05-24',
+      '2027-09-06',
+      '2027-09-22',
+      '2027-12-24',
+      '2027-12-25',
+      '2027-12-26',
+      '2027-12-27',
+      '2027-12-28',
+    ],
     phoneCountryCode: '+359',
     phoneRegion: 'BG',
     ibanCountryCode: 'BG',

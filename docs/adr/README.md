@@ -93,3 +93,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0084](0084-magaza-hazirligi.md)                                     | Mağaza hazırlığı ve uygulama içi hesap silme                            | Kabul edildi |
 | [0085](0085-ortak-is-kurallari.md)                                   | Web ve mobilin ortak iş kuralları                                       | Kabul edildi |
 | [0086](0086-arka-plan-bakim-isleri.md)                               | Arka plan bakım işleri                                                  | Kabul edildi |
+| [0087](0087-anahtar-dondurme-ve-tatil-takvimi.md)                    | Dijital kod anahtarı döndürme ve resmî tatil takvimi                    | Kabul edildi |

@@ -70,6 +70,17 @@ describe('addBusinessDays', () => {
       new Date('2026-12-13T21:30:00Z'),
     );
   });
+  it('resmî tatili atlar (market saatine göre gün)', () => {
+    // Çarşamba + 2 iş günü; perşembe tatil: cuma yerine pazartesi.
+    expect(addBusinessDays(WED, 2, 'Europe/Istanbul', ['2026-12-10'])).toEqual(
+      new Date('2026-12-14T07:00:00Z'),
+    );
+    // Sofya'da perşembe 00:30 (UTC'de çarşamba); cuma tatil, gün yerel saate göre: pazartesi.
+    const thursday = new Date('2026-12-09T22:30:00Z');
+    expect(addBusinessDays(thursday, 1, 'Europe/Sofia', ['2026-12-11'])).toEqual(
+      new Date('2026-12-13T22:30:00Z'),
+    );
+  });
 });
 
 describe('ledger', () => {

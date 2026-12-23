@@ -33,6 +33,13 @@ Yedek, anahtarı olmadan işe yaramaz. Aşağıdaki değerler secret manager'da 
 | Ödeme ve kargo webhook sırları            | Kuruluş panelinden yenilenir                                                                                 |
 | R2 erişim anahtarları, tünel belirteci    | Cloudflare panelinden yenilenir                                                                              |
 
+Dijital kod anahtarını döndürme (`DIGITAL_ENC_KEY_TR/BG`, ADR-0087):
+
+1. Yeni anahtar üretin (`openssl rand -base64 32`) ve secret manager'a yazın. Eski anahtarı silmeyin.
+2. Yeni anahtarı `DIGITAL_ENC_KEY_*`, eskisini `DIGITAL_ENC_KEY_PREVIOUS_*` olarak verin ve API'yi yeniden başlatın.
+3. Bakım işi saatlik çalışır ve eski kayıtları yeniden şifreler. Günlükteki `sweep TR` / `sweep BG` satırlarında `digitalRekeyed` sayısı görünür. Sayı 0 ise veya satır hiç yazılmıyorsa iş bitmiştir. `digitalRekeyFailed` sıfırdan büyükse kayıtları inceleyin.
+4. İş bitince `DIGITAL_ENC_KEY_PREVIOUS_*` değerini kaldırın. Eski anahtarı secret manager'da en az bir yedekleme döngüsü (30 gün) saklayın, çünkü eski yedekler onunla yazılmıştır.
+
 Kasa anahtar çifti bir kez, internete bağlı olmayan bir bilgisayarda üretilir:
 
 ```bash

@@ -31,6 +31,7 @@ export const SETTING_SECTIONS = [
   'newMemberDays',
   'accountDeletionGraceDays',
   'dataExportLinkDays',
+  'holidays',
 ] as const satisfies readonly (keyof MarketConfig)[];
 export type SettingSection = (typeof SETTING_SECTIONS)[number];
 

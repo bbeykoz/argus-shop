@@ -59,7 +59,17 @@ export class DigitalCrypto {
 
   /** Eski anahtarla yazılmış mı (döndürme sonrası yeniden şifreleme işi için). */
   isStale(market: Market, payload: string): boolean {
-    return payload.split('.')[1] !== keyId(perMarket(this.env, 'DIGITAL_ENC_KEY', market));
+    return !payload.startsWith(this.currentPrefix(market));
+  }
+
+  /** Güncel anahtarla yazılmış verinin öneki; eski kayıtlar veritabanında bununla bulunur. */
+  currentPrefix(market: Market): string {
+    return `${VERSION}.${keyId(perMarket(this.env, 'DIGITAL_ENC_KEY', market))}.`;
+  }
+
+  /** Döndürme sürüyor mu: eski anahtar tanımlıysa yeniden şifrelenecek kayıt olabilir. */
+  rotating(market: Market): boolean {
+    return Boolean(perMarket(this.env, 'DIGITAL_ENC_KEY_PREVIOUS', market));
   }
 
   private keys(market: Market): Buffer[] {

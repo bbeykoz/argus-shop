@@ -34,6 +34,11 @@ describe('DigitalCrypto', () => {
     expect(rotated.decrypt('TR', 'account:o1', payload)).toBe('parola');
     expect(rotated.isStale('TR', payload)).toBe(true);
     expect(rotated.isStale('TR', rotated.encrypt('TR', 'account:o1', 'x'))).toBe(false);
+    expect(rotated.rotating('TR')).toBe(true);
+    expect(rotated.rotating('BG')).toBe(false);
+    expect(rotated.encrypt('TR', 'account:o1', 'x').startsWith(rotated.currentPrefix('TR'))).toBe(
+      true,
+    );
     expect(() =>
       new DigitalCrypto(testEnv({ DIGITAL_ENC_KEY_TR: KEY(10) })).decrypt(
         'TR',

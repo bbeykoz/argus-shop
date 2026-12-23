@@ -61,6 +61,8 @@ export interface MachineContext {
   readonly disputes: DisputesConfig;
   readonly deposit: DepositConfig;
   readonly timeZone: string;
+  /** Resmî tatiller (yerel `YYYY-MM-DD`): kargolama süresi iş günüyle sayılır. */
+  readonly holidays?: readonly string[];
 }
 
 interface Rule {
@@ -240,7 +242,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     from: ['PENDING_PAYMENT'],
     to: 'PAID',
     actors: ['PROVIDER', 'SYSTEM'],
-    effects: (o, { now, payments, digital, deposit, timeZone }) => {
+    effects: (o, { now, payments, digital, deposit, timeZone, holidays }) => {
       // Kaporada satıcı süre içinde noter/tapu randevusu girmezse kapora alıcıya iade edilir.
       if (o.fulfillment === 'DEPOSIT') {
         return { paidAt: now, autoRefundAt: addDays(now, deposit.appointmentDays) };
@@ -259,7 +261,7 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
       if (!SHIPPED_FULFILLMENTS.includes(o.fulfillment)) return { paidAt: now };
       const { shipBusinessDays, shipGraceHours, autoRefundDays } = payments.timers;
       const shipDeadline = addHours(
-        addBusinessDays(now, shipBusinessDays, timeZone),
+        addBusinessDays(now, shipBusinessDays, timeZone, holidays),
         shipGraceHours,
       );
       return { paidAt: now, shipDeadline, autoRefundAt: addDays(shipDeadline, autoRefundDays) };

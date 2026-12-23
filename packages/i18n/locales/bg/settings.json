@@ -31,7 +31,8 @@
     "trustWeights": "Тегла на оценката за доверие",
     "newMemberDays": "Значка „нов член“ (дни)",
     "accountDeletionGraceDays": "Срок преди изтриване на акаунта (дни)",
-    "dataExportLinkDays": "Валидност на връзката за експорт на данни (дни)"
+    "dataExportLinkDays": "Валидност на връзката за експорт на данни (дни)",
+    "holidays": "Официални празници (ГГГГ-ММ-ДД)"
   },
   "fields": {
     "listing__durationDays": "Срок на публикуване (дни)",

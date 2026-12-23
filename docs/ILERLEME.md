@@ -22,17 +22,17 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | Adım | Kapsam                                                                                                                           | Durum    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
-| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Sürüyor  |
+| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam    |
 | T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Bekliyor |
 | T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
 | T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
 
-| Alt adım | Kapsam                                                                                  | Durum    |
-| -------- | --------------------------------------------------------------------------------------- | -------- |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam    |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam    |
-| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam    |
-| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Bekliyor |
+| Alt adım | Kapsam                                                                                  | Durum |
+| -------- | --------------------------------------------------------------------------------------- | ----- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
+| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam |
+| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -78,6 +78,22 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 
 - Yeni testler: `maintenance.spec.ts` (9: süre dolan alım, bildirim saklama, geçici ve kalıcı yüklemeler, veritabanı hatasında silme yok, önek uyumu, kuyruk yönlendirmesi) ve `StorageService.list` sayfalama. API 1269 test geçti.
 - `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T2-2 — yapılanlar (ADR-0087)
+
+- `DigitalRekeyService`: eski anahtarla yazılmış dijital kod ve hesap bilgilerini bakım işinde yeni anahtarla yazar. Yalnızca `DIGITAL_ENC_KEY_PREVIOUS_*` tanımlıyken çalışır; koşullu güncelleme, 200'lük sayfa, 60 saniye sınırı; açılamayan satır sayılır.
+- Runbook'a döndürme adımları eklendi.
+- Market ayarında `holidays` (panelde "Resmî tatiller"); `addBusinessDays` tatilleri atlar. Varsayılan 2027 listesi: TR ulusal ve dini bayramlar, BG İş Kanunu md. 154 günleri ve Paskalya, hafta sonundan kaydırılan günler.
+
+### T2-2 — doğrulama (23.12.2026)
+
+- Yeni testler: `digital-rekey.spec.ts` (4), `DigitalCrypto` döndürme yardımcıları, `addBusinessDays` tatil ve saat dilimi, tatil listesinin doğrulanması (geçersiz ve yinelenen tarih).
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T2-2 — açık kalanlar
+
+- Tatil tarihleri haber kaynaklarından; Diyanet takvimi ve Bulgaristan Bakanlar Kurulu kararıyla doğrulanmalı. 2028 listesi 2027 sonunda eklenmeli.
+- Kişisel veri şifrelemesinde (`PiiCrypto`) anahtar kimliği yok; döndürme için biçim sürümü (`v2`) ve aynı yeniden şifreleme işi gerekir.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -2829,7 +2845,7 @@ Yapılanlar:
 
 ### 6a — teknik borç
 
-- Anahtar döndürme sonrası yeniden şifreleme işi yok (`isStale` hazır).
+- ~~Anahtar döndürme sonrası yeniden şifreleme işi yok (`isStale` hazır).~~ T2-2'de bakım işi yeniden şifreler (ADR-0087).
 - Kod yükleme ve stok ekranı web'de 6g'de.
 
 ## Faz 5 — Güvenli ödeme (escrow) ve sipariş yönetimi — tamamlandı (09.12.2026)
@@ -2932,7 +2948,7 @@ SMS yalnızca kritik sipariş olaylarında.
 
 ### 5a — teknik borç
 
-- İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).
+- ~~İş günü hesabında resmî tatiller yok (market ayarına tatil takvimi).~~ T2-2'de market ayarında tatil listesi (ADR-0087).
 - `IdempotencyKey` temizliği 5c'de.
 - ~~`Listing.shippingPayer` ilan formunda henüz yok~~ (5e'de eklendi).
 

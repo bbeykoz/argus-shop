@@ -31,7 +31,8 @@
     "trustWeights": "Güven puanı ağırlıkları",
     "newMemberDays": "Yeni üye rozeti (gün)",
     "accountDeletionGraceDays": "Hesap silme bekleme süresi (gün)",
-    "dataExportLinkDays": "Veri dışa aktarma bağlantısı geçerliliği (gün)"
+    "dataExportLinkDays": "Veri dışa aktarma bağlantısı geçerliliği (gün)",
+    "holidays": "Resmî tatiller (YYYY-AA-GG)"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
