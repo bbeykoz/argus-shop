@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import type { ShipmentInput } from '../../lib/api/order-types';
-import { TRACKING } from '../../lib/orders';
+import { TRACKING_NUMBER } from '@argus/types';
 import { SPACE } from '../../theme';
 import { Chip } from '../chip';
 import { Sheet } from '../search-sheets';
@@ -40,7 +40,7 @@ export function ShipSheet({
     if (!carrier) return;
     if (mode === 'MANUAL') {
       const value = tracking.trim();
-      if (!TRACKING.test(value)) {
+      if (!TRACKING_NUMBER.test(value)) {
         setInvalid(true);
         return;
       }

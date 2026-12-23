@@ -1,6 +1,6 @@
 import { money } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { depositBounds, isDepositCategory, quoteDeposit } from './deposit.js';
+import { checkoutFulfillments, depositBounds, isDepositCategory, quoteDeposit } from './deposit.js';
 import { getMarketConfig } from './markets.js';
 import { depositSchema } from './schema.js';
 
@@ -67,5 +67,41 @@ describe('depositSchema', () => {
       depositSchema.safeParse({ ...tr, appointmentDays: 40, maxAppointmentDays: 30 }).success,
     ).toBe(false);
     expect(depositSchema.safeParse(tr).success).toBe(true);
+  });
+});
+
+describe('checkoutFulfillments', () => {
+  const trConfig = getMarketConfig('TR');
+  const bgConfig = getMarketConfig('BG');
+  const of = (
+    delivery: string[],
+    categoryKeys: string[] = ['fashion'],
+    deposit: unknown = null,
+  ) => ({
+    delivery,
+    categoryKeys,
+    deposit,
+  });
+
+  it('ilanın teslim şekilleri; kapıda ödeme yalnızca kargolu ilanda ve markette açıksa', () => {
+    expect(checkoutFulfillments(of(['SHIPPING', 'PICKUP']), trConfig)).toEqual([
+      'SHIPPING',
+      'PICKUP',
+    ]);
+    expect(checkoutFulfillments(of(['SHIPPING']), bgConfig)).toEqual([
+      'SHIPPING',
+      'CASH_ON_DELIVERY',
+    ]);
+    expect(checkoutFulfillments(of(['PICKUP']), bgConfig)).toEqual(['PICKUP']);
+    expect(checkoutFulfillments(of(['DIGITAL']), bgConfig)).toEqual(['DIGITAL']);
+  });
+
+  it('araç ve emlakta yalnızca kapora, satıcı girdiyse', () => {
+    const cars = ['vehicles', 'vehicles.cars'];
+    expect(checkoutFulfillments(of(['PICKUP'], cars), trConfig)).toEqual([]);
+    expect(checkoutFulfillments(of([], cars, { amountMinor: 1 }), trConfig)).toEqual(['DEPOSIT']);
+    expect(checkoutFulfillments(of([], ['realEstate'], { amountMinor: 1 }), bgConfig)).toEqual([
+      'DEPOSIT',
+    ]);
   });
 });

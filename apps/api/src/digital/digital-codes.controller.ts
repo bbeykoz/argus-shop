@@ -1,3 +1,4 @@
+import { MESSAGE_MAX } from '@argus/types';
 import {
   Body,
   Controller,
@@ -17,7 +18,6 @@ import { CurrentUser } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
-import { MESSAGE_MAX } from '../messaging/messaging.schemas.js';
 import { AccountTransferService } from './account-transfer.service.js';
 import { DigitalCodesService } from './digital-codes.service.js';
 import { DigitalDeliveryService, PROOF_CONTENT_TYPES } from './digital-delivery.service.js';

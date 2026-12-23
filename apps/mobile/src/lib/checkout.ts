@@ -1,12 +1,12 @@
-import { isDepositCategory, localizedUrl, type Carrier, type MarketConfig } from '@argus/config';
+import { checkoutFulfillments, localizedUrl, type Carrier, type MarketConfig } from '@argus/config';
 import type { Locale } from '@argus/types';
 import type { PublicListing } from './api/listing-types';
 import type { Fulfillment, OrderAmounts } from './api/order-types';
 
 /**
- * Güvenli Öde ile satın alma (ADR-0076). Web `lib/listing-seo.ts#canSafePay` ve
- * `lib/orders.ts#checkoutFulfillments` ile aynı kurallar; uygulama kargo, elden teslim ve kapıda
- * ödemeyi kendisi alır, dijital teslim ve kapora sitede tamamlanır.
+ * Güvenli Öde ile satın alma (ADR-0076). Ortak kurallar (`canSafePay`, `checkoutFulfillments`)
+ * paylaşılan paketlerde (ADR-0085); uygulama kargo, elden teslim ve kapıda ödemeyi kendisi alır,
+ * dijital teslim ve kapora sitede tamamlanır.
  */
 
 /** `POST /v1/orders/quote` yanıtı. */
@@ -18,49 +18,8 @@ export interface QuoteResult {
   readonly digital: unknown;
 }
 
-/** "Güvenli Öde": satıcı istemiş, ödeme açık, aynı market, kendi ilanı değil. */
-export function canSafePay(input: {
-  readonly safePayment: boolean;
-  readonly status: string;
-  readonly paymentsEnabled: boolean;
-  readonly listingMarket: string;
-  readonly viewerMarket: string;
-  readonly isOwner: boolean;
-}): boolean {
-  return (
-    input.safePayment &&
-    input.status === 'ACTIVE' &&
-    input.paymentsEnabled &&
-    input.listingMarket === input.viewerMarket &&
-    !input.isOwner
-  );
-}
-
-/**
- * İlanın teslim seçenekleri: kapora kategorisinde yalnızca kapora (satıcı girdiyse); dijital
- * ilanda dijital teslim; kapıda ödeme markette açıksa kargolu ilanlarda.
- */
-export function checkoutFulfillments(
-  listing: {
-    readonly delivery: readonly string[];
-    readonly deposit: unknown;
-    readonly categoryKeys: readonly string[];
-  },
-  config: Pick<MarketConfig, 'cashOnDelivery' | 'deposit'>,
-): Fulfillment[] {
-  if (isDepositCategory(config.deposit, listing.categoryKeys)) {
-    return listing.deposit ? ['DEPOSIT'] : [];
-  }
-  const { delivery } = listing;
-  if (delivery.includes('DIGITAL')) return ['DIGITAL'];
-  const result: Fulfillment[] = [];
-  if (delivery.includes('SHIPPING')) result.push('SHIPPING');
-  if (delivery.includes('PICKUP')) result.push('PICKUP');
-  if (config.cashOnDelivery.enabled && delivery.includes('SHIPPING')) {
-    result.push('CASH_ON_DELIVERY');
-  }
-  return result;
-}
+export { canSafePay } from '@argus/types';
+export { checkoutFulfillments } from '@argus/config';
 
 /** Herkese açık ilandan teslim seçenekleri (kategori anahtarları yoldan). */
 export function listingFulfillments(

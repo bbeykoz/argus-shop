@@ -12,6 +12,41 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [x] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [x] Faz 9 — Mobil uygulama, performans ve yayına alma (mağaza test kanalı ve VPS yük testi proje sonu bağlamada)
+- [ ] Teknik borç temizliği (T1–T5)
+- [ ] Proje sonu bağlama oturumu (Faz 9'daki liste)
+
+## Teknik borç temizliği — devam ediyor
+
+Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından önce fazlarda biriken kod borcu kapatılır. Her adım ayrı PR. Hesap ve sağlayıcıya bağlı maddeler bağlama listesinde kalır.
+
+| Adım | Kapsam                                                                                                                           | Durum    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Sürüyor  |
+| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Bekliyor |
+| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Bekliyor |
+| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
+| T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
+
+| Alt adım | Kapsam                                                                                  | Durum    |
+| -------- | --------------------------------------------------------------------------------------- | -------- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam    |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Bekliyor |
+
+### T1-1 — yapılanlar (ADR-0085)
+
+- `@argus/types`:
+  - `order.ts`: durum rozeti, adımlar, bulunulan aşamanın süresi, dikkat, elden teslim kodu, `TRACKING_NUMBER`, `HANDOVER_QR_PREFIX`, `canSafePay`;
+  - `messaging.ts`: ileti ve şikâyet sınırları, şikâyet sebepleri, hazır cevaplar, birleştirme, son teklif, okundu;
+  - `standing.ts`: yaptırım ve kapalı işlemler.
+- `@argus/config`: `checkoutFulfillments` (kapora ve kapıda ödeme market ayarıyla), `safeRedirectUrl`.
+- Web `lib/orders.ts`, `lib/messaging.ts` ve `lib/standing.ts` ortak kuralları yeniden dışa aktarır. Mobilde kopyalar silindi.
+- API ileti uzunluğu, şikâyet sebepleri ve not sınırı, takip numarası ve QR önekini ortak paketten okur.
+- Mobil aracılı hesap devrinde doğrulama süresini artık web gibi gösterir (kopyalar ayrışmıştı).
+
+### T1-1 — doğrulama (23.12.2026)
+
+- Testler kuralın yanında: `@argus/types` 46, `@argus/config` 56 test. Web 136, mobil 233 (kapsam satır %94,85, dal %86,52), API 1259 test geçti.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -430,7 +465,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 
 ### 9f-2 — teknik borç
 
-- `canSafePay` ve teslim seçenekleri web ve mobilde iki kopya (sipariş kurallarıyla birlikte paylaşılan pakete).
+- ~~`canSafePay` ve teslim seçenekleri web ve mobilde iki kopya (sipariş kurallarıyla birlikte paylaşılan pakete).~~ T1-1'de ortak pakete taşındı (ADR-0085).
 - Kayıtlı adres defteri yok; ofis/dolap kodu elle yazılıyor (harita seçici kargo sözleşmeleriyle).
 - Dijital teslim ve kapora sitede.
 
@@ -453,7 +488,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 
 ### 9f-1 — teknik borç
 
-- Sipariş kuralları web ve mobilde iki kopya; paylaşılan pakete taşınmalı.
+- ~~Sipariş kuralları web ve mobilde iki kopya; paylaşılan pakete taşınmalı.~~ T1-1'de ortak pakete taşındı (ADR-0085).
 - Ödemeden sonra uygulamaya otomatik dönüş yok (kullanıcı tarayıcıyı kapatır); kuruluş sözleşmesiyle değerlendirilecek.
 - Teslim bilgilerinde il/ilçe adı gösterilmiyor.
 - Maestro akışları cihazda elle çalıştırılmalı.
@@ -517,7 +552,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 
 ### 9e-2 — teknik borç
 
-- Sohbet mantığı (birleştirme, son teklif, okundu) web'deki `lib/messaging.ts` ile yinelenmiş; paylaşılan pakete taşınmalı.
+- ~~Sohbet mantığı (birleştirme, son teklif, okundu) web'deki `lib/messaging.ts` ile yinelenmiş; paylaşılan pakete taşınmalı.~~ T1-1'de ortak pakete taşındı (ADR-0085).
 - İletilerdeki bağlantılar tıklanamıyor; güvenli bağlantı önizlemesi yok.
 - Ödeme 9f'ye kadar sitede (uygulama içi tarayıcı); 9f-2'de uygulamaya taşındı.
 - İleti bazında şikâyet ve tam ekran görsel görüntüleyici yok.

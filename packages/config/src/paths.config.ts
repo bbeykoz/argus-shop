@@ -250,3 +250,16 @@ export function matchLocalizedPath(pathname: string): LocalizedMatch | null {
   }
   return best;
 }
+
+/**
+ * Ödeme kuruluşu yönlendirmesi yalnızca http(s) adrese (API'den gelir; kuruluşun sayfası başka
+ * alan adında olabilir). Başka şema (`javascript:` vb.) reddedilir.
+ */
+export function safeRedirectUrl(raw: string): string | null {
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,45 +1,23 @@
 import type { Carrier } from '@argus/config';
-import type { Currency } from '@argus/types';
+import type {
+  Currency,
+  DigitalDelivery,
+  Fulfillment,
+  OrderAction,
+  OrderRole,
+  OrderStatus,
+  ShipmentStatus,
+} from '@argus/types';
 
 /** Sipariş görünümleri (API `orderSummary` / `detail`, ADR-0032, ADR-0075). Tutarlar alt birimde. */
 
-export type OrderStatus =
-  | 'PENDING_PAYMENT'
-  | 'AWAITING_SHIPMENT'
-  | 'PAID'
-  | 'SHIPPED'
-  | 'DELIVERED'
-  | 'COMPLETED'
-  | 'CANCELLED'
-  | 'REFUND_REQUESTED'
-  | 'DISPUTED'
-  | 'REFUNDED';
-
-export type Fulfillment = 'SHIPPING' | 'PICKUP' | 'CASH_ON_DELIVERY' | 'DIGITAL' | 'DEPOSIT';
-export type OrderRole = 'buyer' | 'seller';
-export type ShipmentStatus = 'CREATED' | 'ACCEPTED' | 'IN_TRANSIT' | 'DELIVERED' | 'RETURNED';
-
-/** Kullanıcının yapabileceği işlemler (API `orderActions`). */
-export type OrderAction =
-  | 'pay'
-  | 'ship'
-  | 'handoverCode'
-  | 'handover'
-  | 'approved'
-  | 'cancelledByBuyer'
-  | 'cancelledBySeller'
-  | 'issueReported'
-  | 'codCancelledByBuyer'
-  | 'codCancelledBySeller'
-  | 'deliver'
-  | 'deliverAccount'
-  | 'account'
-  | 'checklist'
-  | 'recovery'
-  | 'codes'
-  | 'chat'
-  | 'appointment'
-  | 'depositForfeited';
+export type {
+  Fulfillment,
+  OrderAction,
+  OrderRole,
+  OrderStatus,
+  ShipmentStatus,
+} from '@argus/types';
 
 export interface Money {
   readonly amountMinor: number;
@@ -63,7 +41,10 @@ export interface OrderSummary {
   readonly status: OrderStatus;
   readonly fulfillment: Fulfillment;
   readonly quantity: number;
-  readonly digital: { readonly delivery: 'INSTANT' | 'MANUAL' | 'ACCOUNT' } | null;
+  readonly digital: {
+    readonly delivery: DigitalDelivery;
+    readonly accountSubmittedAt?: string | null;
+  } | null;
   readonly listing: { readonly id: string; readonly title: string };
   readonly appointment: { readonly at: string | null } | null;
   readonly amounts: OrderAmounts;

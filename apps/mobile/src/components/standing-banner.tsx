@@ -8,7 +8,7 @@ import { localizedUrl } from '@argus/config';
 import { deviceTimeZone } from '../lib/messaging';
 import { usePreferences } from '../lib/preferences';
 import { useSession } from '../lib/session';
-import { bannerKey, standingOf } from '../lib/standing';
+import { bannerKey, standingOf } from '@argus/types';
 import { SPACE } from '../theme';
 import { Button, Notice } from './ui';
 

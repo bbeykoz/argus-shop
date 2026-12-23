@@ -78,23 +78,4 @@ export function serializeJsonLd(value: unknown): string {
     .replace(/\u2029/g, '\\u2029');
 }
 
-/**
- * "Güvenli Öde ile Satın Al" düğmesi: satıcı istemişse, ödeme altyapısı açıksa ve alıcı aynı
- * marketteyse (sınır ötesi satış ileriki faz, CLAUDE.md 6.1). Satıcı kendi ilanında görmez.
- */
-export function canSafePay(input: {
-  readonly safePayment: boolean;
-  readonly status: string;
-  readonly paymentsEnabled: boolean;
-  readonly listingMarket: string;
-  readonly viewerMarket: string;
-  readonly isOwner: boolean;
-}): boolean {
-  return (
-    input.safePayment &&
-    input.status === 'ACTIVE' &&
-    input.paymentsEnabled &&
-    input.listingMarket === input.viewerMarket &&
-    !input.isOwner
-  );
-}
+export { canSafePay } from '@argus/types';

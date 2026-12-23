@@ -1,8 +1,6 @@
 import { getMarketConfig } from '@argus/config';
 import {
   addressBody,
-  canSafePay,
-  checkoutFulfillments,
   EMPTY_ADDRESS,
   effectiveAddress,
   inApp,
@@ -15,49 +13,8 @@ import {
 import { checkoutParams } from './use-checkout';
 
 const TR = getMarketConfig('TR');
-const BG = getMarketConfig('BG');
-const BASE = {
-  safePayment: true,
-  status: 'ACTIVE',
-  paymentsEnabled: true,
-  listingMarket: 'TR',
-  viewerMarket: 'TR',
-  isOwner: false,
-};
 
-describe('canSafePay', () => {
-  it('yalnızca açık, aynı markette ve başkasının ilanında', () => {
-    expect(canSafePay(BASE)).toBe(true);
-    expect(canSafePay({ ...BASE, safePayment: false })).toBe(false);
-    expect(canSafePay({ ...BASE, status: 'SOLD' })).toBe(false);
-    expect(canSafePay({ ...BASE, paymentsEnabled: false })).toBe(false);
-    expect(canSafePay({ ...BASE, viewerMarket: 'BG' })).toBe(false);
-    expect(canSafePay({ ...BASE, isOwner: true })).toBe(false);
-  });
-});
-
-describe('checkoutFulfillments', () => {
-  const physical = { delivery: ['SHIPPING', 'PICKUP'], deposit: null, categoryKeys: ['bikes'] };
-
-  it('TR: kargo ve elden; kapıda ödeme yok', () => {
-    expect(checkoutFulfillments(physical, TR)).toEqual(['SHIPPING', 'PICKUP']);
-    expect(checkoutFulfillments({ ...physical, delivery: ['PICKUP'] }, TR)).toEqual(['PICKUP']);
-  });
-
-  it('BG: kargolu ilanda kapıda ödeme de', () => {
-    expect(checkoutFulfillments(physical, BG)).toEqual(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY']);
-    expect(checkoutFulfillments({ ...physical, delivery: ['PICKUP'] }, BG)).toEqual(['PICKUP']);
-  });
-
-  it('dijital ve kapora', () => {
-    expect(checkoutFulfillments({ ...physical, delivery: ['DIGITAL'] }, TR)).toEqual(['DIGITAL']);
-    const car = { delivery: ['PICKUP'], deposit: null, categoryKeys: ['vehicles', 'cars'] };
-    expect(checkoutFulfillments(car, TR)).toEqual([]);
-    expect(
-      checkoutFulfillments({ ...car, deposit: { amountMinor: 1, currency: 'TRY' } }, TR),
-    ).toEqual(['DEPOSIT']);
-  });
-
+describe('listingFulfillments', () => {
   it('ilandan: kategori anahtarları yoldan, teslim yoksa boş', () => {
     const listing = {
       delivery: undefined,

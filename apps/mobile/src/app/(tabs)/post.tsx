@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { StandingBanner } from '../../components/standing-banner';
 import { Body, Button, Notice, Screen, Title } from '../../components/ui';
 import { useSession } from '../../lib/session';
-import { isBlocked } from '../../lib/standing';
+import { isBlocked } from '@argus/types';
 import { SPACE, usePalette } from '../../theme';
 
 /**
