@@ -93,6 +93,7 @@ export const MARKETS_CONFIG = {
         approveHours: { physical: 72, digital: 24, account: 48 },
         reminderHours: 24,
       },
+      webhookRetentionDays: 90,
     },
     shipping: {
       // Anlaşmalı tarife sözleşmeyle gelecek; şimdilik yer tutucu fiyatlar (KDV dahil).
@@ -101,6 +102,7 @@ export const MARKETS_CONFIG = {
       pointDelivery: { enabled: false, carriers: [] },
       postalCode: { pattern: '^\\d{5}$', required: false },
       trackingPollMinutes: 60,
+      webhookRetentionDays: 90,
     },
     // Kapıda ödeme yalnızca Bulgaristan'da (CLAUDE.md 6.3).
     cashOnDelivery: {
@@ -496,6 +498,7 @@ export const MARKETS_CONFIG = {
         approveHours: { physical: 72, digital: 24, account: 48 },
         reminderHours: 24,
       },
+      webhookRetentionDays: 90,
     },
     shipping: {
       // Anlaşmalı tarife sözleşmeyle gelecek; şimdilik yer tutucu fiyatlar (KDV dahil).
@@ -505,6 +508,7 @@ export const MARKETS_CONFIG = {
       pointDelivery: { enabled: true, carriers: ['econt', 'speedy', 'boxnow'] },
       postalCode: { pattern: '^\\d{4}$', required: true },
       trackingPollMinutes: 60,
+      webhookRetentionDays: 90,
     },
     // Proje sahibinin kararı (09.12.2026): alıcı başına 3 açık sipariş, 90 günde 2 ret sınırı.
     cashOnDelivery: {

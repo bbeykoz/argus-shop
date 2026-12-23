@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -16,6 +17,11 @@ export interface UploadTicket {
   /** Yüklemede aynen gönderilmesi gereken başlıklar (imzanın parçası). */
   readonly headers: Readonly<Record<string, string>>;
   readonly expiresIn: number;
+}
+
+export interface StoredObject {
+  readonly key: string;
+  readonly lastModified: Date;
 }
 
 const UPLOAD_TTL_SECONDS = 600;
@@ -139,6 +145,26 @@ export class StorageService implements OnModuleDestroy {
         CopySource: `${this.env.S3_BUCKET}/${encodeURIComponent(from).replace(/%2F/g, '/')}`,
       }),
     );
+  }
+
+  /** Önekteki nesneleri sayfa sayfa (en çok 1000) listeler. */
+  async *list(prefix: string): AsyncGenerator<StoredObject[]> {
+    let token: string | undefined;
+    do {
+      const result = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.env.S3_BUCKET,
+          Prefix: prefix,
+          ...(token ? { ContinuationToken: token } : {}),
+        }),
+      );
+      yield (result.Contents ?? []).flatMap((object) =>
+        object.Key && object.LastModified
+          ? [{ key: object.Key, lastModified: object.LastModified }]
+          : [],
+      );
+      token = result.IsTruncated ? result.NextContinuationToken : undefined;
+    } while (token);
   }
 
   /** Nesneyi siler; yoksa hata vermez. */
