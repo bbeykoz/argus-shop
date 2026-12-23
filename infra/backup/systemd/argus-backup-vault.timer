@@ -1,0 +1,12 @@
+# Kasaya günlük şifreli döküm (ADR-0082, ADR-0083). Persistent: sunucu kapalıyken kaçan iş açılışta çalışır.
+[Unit]
+Description=Argus: Kasaya günlük şifreli döküm
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Europe/Istanbul
+Persistent=true
+RandomizedDelaySec=10min
+Unit=argus-backup@vault.service
+
+[Install]
+WantedBy=timers.target
