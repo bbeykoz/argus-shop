@@ -77,6 +77,7 @@ function RootStack() {
           </Stack.Protected>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
+            <Stack.Screen name="delete-account" options={{ title: t('deleteAccount.title') }} />
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
             <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
             <Stack.Screen name="order/[id]" options={{ title: t('orders.detail.title') }} />

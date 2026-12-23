@@ -11,9 +11,9 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 6 — Dijital ürün, e-pin ve oyun ticareti
 - [x] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [x] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
-- [ ] Faz 9 — Mobil uygulama, performans ve yayına alma
+- [x] Faz 9 — Mobil uygulama, performans ve yayına alma (mağaza test kanalı ve VPS yük testi proje sonu bağlamada)
 
-## Faz 9 — Mobil uygulama, performans ve yayına alma — devam ediyor
+## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
 Proje sahibinin kararları (18.12.2026):
 
@@ -22,18 +22,18 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum    |
-| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam    |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam    |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam    |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam    |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Tamam    |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Tamam    |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
+| Adım | Kapsam                                                                                                    | Durum |
+| ---- | --------------------------------------------------------------------------------------------------------- | ----- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Tamam |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Tamam |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Tamam |
 
 | Alt adım | Kapsam                                                                                               | Durum |
 | -------- | ---------------------------------------------------------------------------------------------------- | ----- |
@@ -55,6 +55,145 @@ Proje sahibinin kararları (18.12.2026):
 | 9h-3     | WAF/DDoS runbook'u (Cloudflare), gerçek IP zinciri                                                   | Tamam |
 | 9i-1     | pgBackRest: sürekli WAL arşivi, şifreli tam/fark yedeği, CI'da geri yükleme tatbikatı                | Tamam |
 | 9i-2     | Kilitli kasa kovasına günlük şifreli döküm, zamanlayıcılar, felaket kurtarma runbook'u               | Tamam |
+
+### Faz 9 kabul kriterleri
+
+- [ ] Uygulamalar mağazalarda test kanalında. Derleme, gönderim, metinler, gizlilik beyanları ve uygulama içi hesap silme hazır (9j). Hesaplar proje sonunda açılır; adımlar `docs/runbook/magaza-yayini.md`.
+- [ ] Yük testi hedefleri karşılandı. Yerel 1.000 VU koşusunda uygulama senaryosu p95 465 ms, hata %0 (9g-2). Web kapasitesi ve kesin ölçüm VPS'te, yayından önce.
+- [x] Kritik güvenlik bulgusu yok: bağımlılık, gizli anahtar, kod ve imaj taraması CI'da; ZAP pasif (her PR) ve yerel aktif taramada yüksek bulgu yok (9h).
+
+Açık iki kriter proje sahibinin kararıyla (23.12.2026) aşağıdaki bağlama listesine taşındı.
+
+### Proje sonu bağlama listesi
+
+Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantılarının hepsi proje sonunda birlikte yapılır. Kod ve runbook'lar hazır; bağlama günü değerler doldurulur. Üretimde `dev` sağlayıcısı API açılışını durdurur (`ALLOW_DEV_PROVIDERS`). Bu yüzden B bölümünün tamamı yayından önce zorunludur.
+
+**A. Altyapı**
+
+- [ ] VPS kurulumu, compose üretim dosyaları, gizli anahtarlar (`.env.example` listesi).
+- [ ] Cloudflare: alan adları, Tunnel, SSL, WAF ve hız kuralı (`docs/runbook/cloudflare-waf-ddos.md`). `CLIENT_IP_HEADER=cf-connecting-ip`.
+- [ ] CDN ve API önbellek anahtarı kuralı (`docs/runbook/cdn-ve-onbellek.md`).
+- [ ] R2 kovaları:
+  - medya (`uploads/suggestions/` için 1 günlük yaşam döngüsü);
+  - pgBackRest deposu;
+  - kilitli kasa (30 gün kilit);
+  - kovaya özel anahtarlar.
+
+  Runbook: `docs/runbook/yedekleme-ve-felaket-kurtarma.md`.
+
+- [ ] Yedek zamanlayıcıları (systemd), izleme sinyali `BACKUP_HEARTBEAT_URL`, kasa açık anahtarı `BACKUP_VAULT_RECIPIENT`, yedek şifresi `BACKUP_CIPHER_PASS`.
+- [ ] E-posta: `SMTP_*`, `MAIL_FROM`; SPF, DKIM, DMARC kayıtları.
+- [ ] İzleme: `SENTRY_DSN` (API, web, panel), `METRICS_TOKEN`, Prometheus + Grafana profili.
+
+**B. Sağlayıcılar (`apps/api/src/config/env.ts`)**
+
+- [ ] SMS: `SMS_PROVIDER` (TR ve +359).
+- [ ] Kimlik doğrulama:
+  - `IDENTITY_PROVIDER_TR`: NVİ / e-Devlet;
+  - `IDENTITY_PROVIDER_BG`: ödeme sağlayıcısının KYC'si.
+- [ ] IBAN doğrulama: `IBAN_VERIFIER`.
+- [ ] Ödeme:
+  - `PAYMENT_PROVIDER_TR`: PayTR veya iyzico pazaryeri;
+  - `PAYMENT_PROVIDER_BG`: Stripe Connect veya Mangopay;
+  - web'de `PAYMENT_ORIGINS` (CSP);
+  - kuruluş günlük raporu ile mutabakat.
+- [ ] Kargo:
+  - `CARGO_PROVIDER_TR`: Yurtiçi, Aras, MNG, PTT, Sürat;
+  - `CARGO_PROVIDER_BG`: Econt, Speedy, BOX NOW;
+  - kapıda ödeme kurye aktarım raporu;
+  - ofis/dolap harita seçici.
+- [ ] Push: `PUSH_PROVIDER=expo`, `EXPO_ACCESS_TOKEN`.
+- [ ] Fotoğraftan öneri: `IMAGE_SUGGESTER` (görsel modeli).
+- [ ] Dolandırıcılık sinyalleri: `IP_REPUTATION_PROVIDER`, `DOMAIN_RESOLVER` (`dns` hazır), `CERT_LOG_PROVIDER` (`crtsh` hazır).
+- [ ] Canlı destek: `LIVE_CHAT_PROVIDER` (Crisp, Intercom veya `none`).
+- [ ] Kurumsal satıcı incelemesi: `BUSINESS_REVIEW_MODE` (üretimde `auto` olamaz).
+- [ ] E-fatura / e-arşiv: market ayarı `finance.invoicing.provider` (şimdilik `dev`).
+- [ ] Reklam: `AD_NETWORK`, `ADSENSE_*`; AEA için sertifikalı CMP (IAB TCF).
+- [ ] Google ve Apple ile giriş (Faz 1 kararı).
+- [ ] Araç marka/model lisanslı veri seti.
+
+**C. Mobil mağaza (`docs/runbook/magaza-yayini.md`)**
+
+- [ ] Apple Developer (kurum, D-U-N-S), Google Play Console (kurum), Expo hesabı.
+- [ ] EAS ortam değişkenleri: `EAS_PROJECT_ID`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SITE_URL_TR`, `EXPO_PUBLIC_SITE_URL_BG`.
+- [ ] APNs anahtarı ve FCM V1 hizmet hesabı EAS'ta.
+- [ ] Web'de `APPLE_TEAM_ID` ve `ANDROID_CERT_FINGERPRINTS` (Play uygulama imzalama parmak izi).
+- [ ] `store.config.json`'a destek, pazarlama ve gizlilik adresleri.
+- [ ] Ekran görüntüleri (iPhone, iPad, Play; üç dil), demo hesaplar, inceleme notu.
+- [ ] Apple AB tacir beyanı (DSA), yaş derecelendirmesi 18+, gizlilik formları.
+- [ ] TestFlight dahili test ve Play dahili test kanalında derleme (Faz 9 kabul kriteri).
+
+**D. Yayın öncesi doğrulamalar**
+
+- [ ] VPS'te k6 1.000 VU yük testi (`infra/k6/README.md`); web süreç sayısı ve yük dengeleyici bu koşuyla belirlenir (Faz 9 kabul kriteri).
+- [ ] Girişli ZAP aktif taraması (ZAP kimlik doğrulama bağlamıyla, 9h-2 teknik borcu).
+- [ ] R2 ile ilk gerçek pgBackRest yedeği, kasa dökümü ve geri yükleme tatbikatı.
+- [ ] Gerçek cihazda push; alan adı bağlantıları (`/.well-known/…` 200).
+- [ ] Ödeme ve kargo sağlayıcılarının sandbox'ında uçtan uca sipariş (TR kart, BG kart ve SEPA aktarımı, BG kapıda ödeme).
+
+**E. Hukuk ve kayıtlar (avukatla)**
+
+- [ ] Yasal metin taslaklarının onayı (9a); gizlilik metnine yedeklerde 30 günlük saklama cümlesi.
+- [ ] KVKK m. 9: TR verisinin yurt dışındaki R2'de tutulması (medya ve yedek).
+- [ ] 5651: Cloudflare kaynak portunu iletmiyor; CGNAT arkasındaki kullanıcı için port gerekliliği.
+- [ ] Ödeme kuruluşu sözleşmeleri (bloke süresi, iade, chargeback sorumluluğu); ePay.bg pazaryeri desteği.
+- [ ] Dijital ürünlerin mağaza ödeme kurallarına uygunluğu (ADR-0084 riski) ve oyun şirketlerinin kullanım koşulları.
+- [ ] ETİBS, VERBİS, DAC7 raporlama ve BG KDV kaydı.
+
+### 9j — kararlar (23.12.2026)
+
+- Plan onaylandı: `eas.json`, üç dilde mağaza metinleri, gizlilik beyanları, uygulama içi hesap silme, izin metinleri, Faz 9 kapanışı ve proje sonu bağlama listesi.
+- Yaş sınırı 18+.
+- Gerçek hesap ve sağlayıcı bağlantıları proje sonunda proje sahibiyle birlikte yapılır.
+
+### 9j — yapılanlar (ADR-0084)
+
+- `apps/mobile/eas.json`:
+  - profiller `development`, `preview` ve `production`;
+  - ortam değerleri EAS ortamlarında;
+  - sürüm numarası sunucuda, görünen sürüm 1.0.0;
+  - gönderim: Android dahili kanala taslak, iOS metinleri EAS Metadata'dan.
+- Mağaza metinleri `apps/mobile/store/`:
+  - App Store `store.config.json` (tr, en-US; App Store Bulgarca sayfa desteklemiyor);
+  - Google Play `play/{tr-TR,bg,en-US}`;
+  - uzunluk sınırı testi.
+- iOS gizlilik bildirimi (`ios.privacyManifests`):
+  - izleme yok;
+  - toplanan veri türleri;
+  - gerekçeli API'ler.
+
+  Ayrıca `usesNonExemptEncryption: false`. App Privacy ve Data safety yanıtları runbook'ta.
+
+- Uygulama içi hesap silme (`/delete-account`):
+  - şifre, 2FA kodu ve onay kutusu;
+  - başarıda cihazdaki oturum silinir ve silinme tarihi bildirilir.
+
+  Hesabım'da bekleyen silme bandı ve "Silmeyi iptal et" var. Metinler üç dilde (`mobile.deleteAccount`).
+
+- Kamera izin metni üç dilde teslim QR'ını da anlatır.
+- Runbook `docs/runbook/magaza-yayini.md`:
+  - hesaplar, EAS, imza ve push;
+  - test derlemesi, mağaza kayıtları, zorunlu adresler;
+  - gizlilik formları, yaş ve inceleme;
+  - ekran görüntüleri, kontrol listesi.
+
+### 9j — doğrulama (23.12.2026)
+
+- Ekran testleri:
+  - silme isteği onaysız gitmez;
+  - şifreyle silme oturumu kapatır ve tarihi bildirir;
+  - 2FA'da kod gönderilir ve API hatası gösterilir;
+  - Hesabım'dan bağlantı açılır;
+  - bekleyen silme gösterilir ve iptal edilir.
+- Mağaza metni testleri: App Store ve Play sınırları, dil listeleri, yaş anketi.
+- Mobil: 244 test geçti; kapsam satır %95,1, dal %87,3. `expo export` Android başarılı.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### 9j — teknik borç
+
+- Dijital ürün satın almada mağaza itirazına karşı platform bazlı kapatma bayrağı yok (ADR-0084 riski); inceleme sonucuna göre.
+- Apple'ın yeni 18+ yaş seçeneği EAS Metadata şemasında yok; formda elle seçilir.
+- Kablosuz güncelleme (`expo-updates`) yok.
 
 ### 9d — kararlar (19.12.2026)
 

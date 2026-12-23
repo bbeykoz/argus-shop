@@ -90,3 +90,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0081](0081-cloudflare-kenar-guvenligi.md)                           | Cloudflare kenar güvenliği ve gerçek istemci IP'si                      | Kabul edildi |
 | [0082](0082-veritabani-yedegi-pgbackrest.md)                         | Veritabanı yedeği: pgBackRest ve geri yükleme tatbikatı                 | Kabul edildi |
 | [0083](0083-kilitli-kasa-ve-felaket-kurtarma.md)                     | Kilitli kasa dökümü ve felaket kurtarma                                 | Kabul edildi |
+| [0084](0084-magaza-hazirligi.md)                                     | Mağaza hazırlığı ve uygulama içi hesap silme                            | Kabul edildi |

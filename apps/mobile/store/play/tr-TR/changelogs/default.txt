@@ -1,0 +1,1 @@
+Argus'un ilk sürümü: ilan verme, yakındaki ilanlar, mesajlaşma, Güvenli Öde ile sipariş ve uygulama içinden hesap silme.

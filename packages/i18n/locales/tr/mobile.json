@@ -107,6 +107,20 @@
     "legal": "Yasal metinler",
     "logout": "Çıkış yap"
   },
+  "deleteAccount": {
+    "title": "Hesabımı sil",
+    "body": "Hesabın hemen gizlenir ve tüm oturumların kapanır. {days} gün içinde giriş yapıp vazgeçebilirsin; sonra kişisel verilerin kalıcı olarak silinir.",
+    "keep": "Yasal saklama süresi olan kayıtlar (ör. ödeme ve fatura kayıtları) bu süre boyunca anonim olarak tutulur.",
+    "password": "Şifre",
+    "code": "İki adımlı doğrulama kodu",
+    "confirm": "Hesabımın ve verilerimin silineceğini anladım.",
+    "confirmRequired": "Devam etmek için onay kutusunu işaretle.",
+    "submit": "Hesabımı kalıcı olarak sil",
+    "scheduled": "Silme talebin alındı. Hesabın {date} tarihinde silinecek. Bu tarihe kadar giriş yapıp vazgeçebilirsin.",
+    "deleted": "Hesabın silindi.",
+    "pending": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
+    "cancel": "Silmeyi iptal et"
+  },
   "reconsent": {
     "title": "Kullanıcı Sözleşmesi güncellendi",
     "body": "İlan yayınlamak ve Güvenli Öde ile sipariş vermek için güncel metni okuyup kabul etmelisin.",

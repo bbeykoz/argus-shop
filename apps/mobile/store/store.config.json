@@ -1,0 +1,66 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "copyright": "2026 Argus",
+    "primaryLocale": "tr",
+    "categories": ["SHOPPING", "LIFESTYLE"],
+    "info": {
+      "tr": {
+        "title": "Argus: Güvenli Alışveriş",
+        "subtitle": "İlan ver, Güvenli Öde ile al",
+        "description": "Argus, her türlü ürünü ve hizmeti ilan olarak verip güvenle alıp satabileceğin pazaryeridir. Vasıta, emlak, ikinci el ve sıfır ürünler, moda, yedek parça, hizmetler ve dijital ürünler tek uygulamada.\n\nGÜVENLİ ÖDE\nÖdemen lisanslı ödeme kuruluşunda bloke bekler. Ürün eline ulaşıp sen onaylayınca para satıcıya aktarılır. Sorun olursa iki tarafın da kanıt yüklediği uyuşmazlık süreciyle çözülür.\n\nHIZLI İLAN\nFotoğrafını çek, başlığı ve fiyatı yaz, ilanın yayında. Kategoriye özel alanlar (marka, model, yıl, m², beden) ilanını doğru alıcıya ulaştırır.\n\nYAKININDAKİ İLANLAR\nKonumuna göre yakındaki ilanları keşfet; kategori, fiyat ve özellik filtreleriyle aradığını hemen bul.\n\nUYGULAMA İÇİ MESAJLAŞMA\nSatıcıyla uygulama içinden yazış, teklif ver. IBAN, telefon veya dış bağlantıyla platform dışına yönlendiren mesajlarda seni uyarırız.\n\nDİJİTAL ÜRÜNLER\nE-pin, hediye kartı ve oyun ürünlerinde anlık teslimat.\n\nGÜVENLİK\nFace ID veya parmak iziyle uygulama kilidi, iki adımlı doğrulama, doğrulanmış satıcı rozetleri, satıcı puanları ve yorumları.\n\nArgus Türkiye ve Bulgaristan'da çalışır; uygulamayı Türkçe, Bulgarca veya İngilizce kullanabilirsin. Ödemeler yalnızca Argus içinden yapılır; platform dışında yapılan ödemeler korunmaz.",
+        "keywords": [
+          "ilan",
+          "ikinci el",
+          "pazaryeri",
+          "güvenli ödeme",
+          "vasıta",
+          "emlak",
+          "moda",
+          "e-pin",
+          "kargo",
+          "satış"
+        ],
+        "releaseNotes": "Argus'un ilk sürümü: ilan verme, yakındaki ilanlar, mesajlaşma, Güvenli Öde ile sipariş ve uygulama içinden hesap silme."
+      },
+      "en-US": {
+        "title": "Argus: Safe Marketplace",
+        "subtitle": "Buy and sell with Safe Pay",
+        "description": "Argus is a marketplace where you can list any product or service and buy and sell with confidence. Vehicles, real estate, second-hand and new goods, fashion, spare parts, services and digital products in one app.\n\nSAFE PAY\nYour payment is held by a licensed payment institution. The seller is paid only after the item reaches you and you confirm. If something goes wrong, a dispute process lets both sides upload evidence.\n\nQUICK LISTINGS\nTake a photo, add a title and a price, and your listing is live. Category fields (make, model, year, m², size) bring your listing to the right buyers.\n\nLISTINGS NEAR YOU\nDiscover listings close to you and find what you need with category, price and attribute filters.\n\nIN-APP MESSAGING\nChat with sellers and make offers inside the app. We warn you about messages that try to move the deal off the platform with an IBAN, a phone number or an outside link.\n\nDIGITAL PRODUCTS\nInstant delivery for e-pins, gift cards and game items.\n\nSECURITY\nApp lock with Face ID or fingerprint, two-step verification, verified seller badges, seller ratings and reviews.\n\nArgus works in Türkiye and Bulgaria, in Turkish, Bulgarian and English. Pay only inside Argus; payments made outside the platform are not protected.",
+        "keywords": [
+          "marketplace",
+          "second hand",
+          "classifieds",
+          "escrow",
+          "safe pay",
+          "cars",
+          "fashion",
+          "e-pin",
+          "Bulgaria"
+        ],
+        "releaseNotes": "First release of Argus: listings, nearby search, messaging, Safe Pay orders and in-app account deletion."
+      }
+    },
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "gambling": false,
+      "unrestrictedWebAccess": false,
+      "seventeenPlus": true
+    },
+    "review": {
+      "demoRequired": true,
+      "notes": "Demo account and steps are added at submission (see docs/runbook/magaza-yayini.md)."
+    }
+  }
+}
