@@ -24,8 +24,10 @@ export {
   TITLE_MIN,
   placeRequired,
   priceRequired,
+  renewCheck,
   type DeliveryOption,
   type ListingStatus,
+  type RenewCheck,
 } from '@argus/types';
 
 const DAY_MS = 86_400_000;
@@ -122,28 +124,6 @@ export function depositIssues(deposit: DepositConfig, facts: DepositFacts): Fiel
   if (amount < bounds.minMinor) return [{ field, code: 'too_small' }];
   if (amount > bounds.maxMinor) return [{ field, code: 'too_big' }];
   return [];
-}
-
-export type RenewCheck =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly key: 'renewNotYet' | 'renewTooLate'; readonly days: number };
-
-/** Yayında: bitişe `renewWindowDays` kala. Süresi dolmuş: en geç `expiredRenewDays` sonra. */
-export function renewCheck(
-  status: ListingStatus,
-  expiresAt: Date | null,
-  rules: ListingRules,
-  now: Date,
-): RenewCheck {
-  if (!expiresAt) return { ok: true };
-  const left = expiresAt.getTime() - now.getTime();
-  if (status === 'ACTIVE' && left > rules.renewWindowDays * DAY_MS) {
-    return { ok: false, key: 'renewNotYet', days: rules.renewWindowDays };
-  }
-  if (status === 'EXPIRED' && -left > rules.expiredRenewDays * DAY_MS) {
-    return { ok: false, key: 'renewTooLate', days: rules.expiredRenewDays };
-  }
-  return { ok: true };
 }
 
 export const expiry = (rules: ListingRules, now: Date) =>

@@ -1,6 +1,12 @@
 import { formatNumberInput, parseNumberInput } from '@argus/i18n';
-import { placeRequired, type ListingType, type Locale } from '@argus/types';
-import type { AttributeType } from './listing-api';
+import {
+  attributePayload as sharedPayload,
+  placeRequired,
+  type AttributeShape,
+  type FormValue,
+  type ListingType,
+  type Locale,
+} from '@argus/types';
 
 /** Sihirbaz adımları; konum dijital üründe yoktur. */
 export const WIZARD_STEPS = [
@@ -42,14 +48,12 @@ export function stepForField(field: string): WizardStep {
   return 'details';
 }
 
-export interface AttributeShape {
-  readonly key: string;
-  readonly type: AttributeType;
-  readonly required: boolean;
-}
-
-/** Form değeri: metin alanları metin, çoklu seçim liste. */
-export type FormValue = string | readonly string[];
+export {
+  clearDependents,
+  missingAttributes,
+  type AttributeShape,
+  type FormValue,
+} from '@argus/types';
 
 /** İlandaki değerler → form alanları. */
 export function attributeFormValues(
@@ -70,67 +74,11 @@ export function attributeFormValues(
   return form;
 }
 
-/**
- * Form alanları → API'ye gidecek değerler. Boş alanlar gönderilmez (ilanın bütün değerleri
- * birlikte gönderilir: silinen değer böylece kalkar). Sayı (arayüz dilinin ayırıcılarıyla) ve
- * evet/hayır dönüştürülür; dönüştürülemeyen değer olduğu gibi gider, API alan hatasıyla döner.
- */
+/** Form alanları → API'ye gidecek değerler; sayı arayüz dilinin ayırıcılarıyla okunur. */
 export function attributePayload(
   defs: readonly AttributeShape[],
   form: Readonly<Record<string, FormValue>>,
   locale: Locale,
 ): Record<string, unknown> {
-  const payload: Record<string, unknown> = {};
-  for (const def of defs) {
-    const value = form[def.key];
-    if (value === undefined) continue;
-    if (Array.isArray(value)) {
-      if (value.length > 0) payload[def.key] = [...value];
-      continue;
-    }
-    const text = (value as string).trim();
-    if (text === '') continue;
-    if (def.type === 'NUMBER') {
-      payload[def.key] = parseNumberInput(text, locale) ?? text;
-    } else if (def.type === 'BOOLEAN') {
-      payload[def.key] = text === 'true';
-    } else {
-      payload[def.key] = text;
-    }
-  }
-  return payload;
-}
-
-/** Doldurulmamış zorunlu alanlar (adım geçişinde istemcide denetlenir; API ayrıca doğrular). */
-export function missingAttributes(
-  defs: readonly AttributeShape[],
-  form: Readonly<Record<string, FormValue>>,
-): string[] {
-  return defs
-    .filter((def) => def.required)
-    .filter((def) => {
-      const value = form[def.key];
-      return value === undefined || (Array.isArray(value) ? value.length === 0 : value === '');
-    })
-    .map((def) => def.key);
-}
-
-/** Bağımlı alanın üst alanı değişince bağımlı değer(ler) silinir (model → marka). */
-export function clearDependents(
-  defs: readonly (AttributeShape & { readonly dependsOn: string | null })[],
-  form: Readonly<Record<string, FormValue>>,
-  changed: string,
-): Record<string, FormValue> {
-  const next = { ...form };
-  const queue = [changed];
-  while (queue.length > 0) {
-    const parent = queue.shift()!;
-    for (const def of defs) {
-      if (def.dependsOn === parent && next[def.key] !== undefined) {
-        delete next[def.key];
-        queue.push(def.key);
-      }
-    }
-  }
-  return next;
+  return sharedPayload(defs, form, (text) => parseNumberInput(text, locale));
 }

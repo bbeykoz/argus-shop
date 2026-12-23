@@ -1,6 +1,7 @@
+import type { AttributeType } from '@argus/types';
 import type { FieldIssue } from '../common/app.exception.js';
 
-export type AttributeType = 'TEXT' | 'NUMBER' | 'SELECT' | 'MULTISELECT' | 'DATE' | 'BOOLEAN';
+export type { AttributeType } from '@argus/types';
 
 /** Bir kategoride geçerli (miras alınmış veya kendi) alan tanımı. */
 export interface AttributeDef {

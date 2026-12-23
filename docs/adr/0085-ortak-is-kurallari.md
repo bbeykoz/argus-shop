@@ -2,7 +2,7 @@
 
 - **Durum:** Kabul edildi
 - **Tarih:** 23.12.2026
-- **Faz:** Teknik borç T1-1
+- **Faz:** Teknik borç T1-1, T1-2
 
 ## Bağlam
 
@@ -37,7 +37,12 @@ Kopyalar ayrışmaya başlamıştı. Mobil `activeDeadline` aracılı hesap devr
 
 - Bir gösterim kuralı tek yerde değişir; web, mobil ve API sınırları birlikte kalır.
 - Mobil, aracılı hesap devrinde doğrulama süresini artık web gibi gösterir.
-- Kalan kopyalar T1-2'de ele alınacak:
-  - uyuşmazlık sebepleri ve kanıt kuralı (API ve web);
-  - İlanlarım işlemleri ve yenileme kuralı (API ve web);
-  - ilan özellik formu (web sihirbazı ve mobil hızlı ilan).
+
+## T1-2 ekleri
+
+Kalan kopyalar aynı yaklaşımla taşındı:
+
+- `dispute.ts`: açılabilir sebepler (`OPENABLE_DISPUTE_REASONS`, API'nin `z.enum` girdisi), sebep listesi (`disputeReasons`, `reasonsFor`), kanıt türleri ve zorunluluğu, iade gerekip gerekmediği. API `dispute-evidence.ts` imza baytı denetimini (`SNIFF_BYTES`, `videoMatches`) kendinde tutar; tür listeleri ortak paketten gelir.
+- `listing.ts`: yenileme kuralı (`renewCheck`, `canRenew`) ve İlanlarım işlemleri (`listingActions`). API `listing-rules.ts` aynı `renewCheck`'i yeniden dışa aktarır.
+- `attribute-form.ts`: özellik tipleri, form değerinden API gövdesi (`attributePayload`), eksik zorunlu alanlar (`missingAttributes`), bağımlı alanların temizlenmesi (`clearDependents`), görünür alanlar (`visibleDefs`). Sayı ayrıştırma dile bağlı olduğu için dışarıdan verilir (`NumberParser`); web ve mobil kendi `parseNumberInput`'unu geçirir. `@argus/types` `@argus/i18n`'e bağımlı olmaz.
+- `missingAttributes` artık yalnızca boşluk içeren metni de eksik sayar; web sihirbazı ve mobil hızlı ilan aynı davranır.
