@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   addressFieldErrors,
   disputeDeadline,
-  disputeReasons,
   disputeTimeline,
   disputeTone,
   evidenceMaxBytes,
@@ -42,30 +41,6 @@ const view = (patch: Partial<DisputeView> = {}): DisputeView => ({
   evidence: [],
   actions: [],
   ...patch,
-});
-
-describe('disputeReasons', () => {
-  it('kargodaki siparişte yalnızca "ürün gelmedi"', () => {
-    expect(disputeReasons('SHIPPING', 'SHIPPED')).toEqual(['NOT_ARRIVED']);
-  });
-
-  it('teslim edilen fiziksel siparişte tüm fiziksel sebepler', () => {
-    expect(disputeReasons('SHIPPING', 'DELIVERED')).toContain('DAMAGED');
-    expect(disputeReasons('PICKUP', 'COMPLETED')).not.toContain('NOT_WORKING');
-    expect(disputeReasons('DEPOSIT', 'DELIVERED')).toEqual([
-      'DEAL_NOT_COMPLETED',
-      'NOT_AS_DESCRIBED',
-    ]);
-    expect(evidenceRequired('DEAL_NOT_COMPLETED')).toBe(false);
-  });
-
-  it('dijital siparişte dijital sebepler', () => {
-    expect(disputeReasons('DIGITAL', 'DELIVERED')).toEqual([
-      'NOT_WORKING',
-      'NOT_AS_DESCRIBED',
-      'MISSING_PARTS',
-    ]);
-  });
 });
 
 describe('evidence', () => {

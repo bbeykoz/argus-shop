@@ -83,3 +83,74 @@ const TRAILING_UUID = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 export function listingIdFromParam(param: string): string | undefined {
   return TRAILING_UUID.exec(param.toLowerCase())?.[1];
 }
+
+const DAY_MS = 86_400_000;
+
+/** Yenileme süreleri (market ayarı `listings`). */
+export interface RenewRules {
+  readonly renewWindowDays: number;
+  readonly expiredRenewDays: number;
+}
+
+export type RenewCheck =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly key: 'renewNotYet' | 'renewTooLate'; readonly days: number };
+
+/**
+ * Yenileme süresi (ADR-0012, ADR-0085). Yayında: bitişe `renewWindowDays` kala. Süresi dolmuş:
+ * en geç `expiredRenewDays` sonra. API yenilemeyi bununla denetler, İlanlarım düğmeyi bununla
+ * gösterir.
+ */
+export function renewCheck(
+  status: ListingStatus,
+  expiresAt: Date | string | null,
+  rules: RenewRules,
+  now: Date,
+): RenewCheck {
+  if (!expiresAt) return { ok: true };
+  const left = new Date(expiresAt).getTime() - now.getTime();
+  if (status === 'ACTIVE' && left > rules.renewWindowDays * DAY_MS) {
+    return { ok: false, key: 'renewNotYet', days: rules.renewWindowDays };
+  }
+  if (status === 'EXPIRED' && -left > rules.expiredRenewDays * DAY_MS) {
+    return { ok: false, key: 'renewTooLate', days: rules.expiredRenewDays };
+  }
+  return { ok: true };
+}
+
+/** Yalnızca yayındaki veya süresi dolmuş ilan yenilenir. */
+export function canRenew(
+  status: ListingStatus,
+  expiresAt: Date | string | null,
+  rules: RenewRules,
+  now: Date,
+): boolean {
+  return (
+    (status === 'ACTIVE' || status === 'EXPIRED') && renewCheck(status, expiresAt, rules, now).ok
+  );
+}
+
+/** İlanlarım listesindeki işlemler (API durum makinesiyle aynı kurallar). */
+export type ListingAction =
+  'edit' | 'publish' | 'renew' | 'deactivate' | 'activate' | 'sold' | 'delete';
+
+export function listingActions(
+  item: { readonly status: ListingStatus; readonly expiresAt: string | null },
+  rules: RenewRules,
+  now: Date,
+): ListingAction[] {
+  const { status, expiresAt } = item;
+  const actions: ListingAction[] = [];
+  if (EDITABLE_STATUSES.includes(status)) actions.push('edit');
+  const renew = canRenew(status, expiresAt, rules, now);
+  // Süresi uzun önce dolmuş ilan yenilenemez; yeniden yayınlanır (moderasyondan geçer).
+  if (status === 'DRAFT' || status === 'REJECTED' || (status === 'EXPIRED' && !renew)) {
+    actions.push('publish');
+  }
+  if (renew) actions.push('renew');
+  if (status === 'ACTIVE') actions.push('deactivate');
+  if (status === 'PASSIVE' && expiresAt && new Date(expiresAt) > now) actions.push('activate');
+  if (status === 'ACTIVE' || status === 'PASSIVE') actions.push('sold');
+  if (status === 'DRAFT') actions.push('delete');
+  return actions;
+}

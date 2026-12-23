@@ -21,16 +21,16 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 
 | Adım | Kapsam                                                                                                                           | Durum    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Sürüyor  |
+| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
 | T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Bekliyor |
 | T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Bekliyor |
 | T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
 | T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
 
-| Alt adım | Kapsam                                                                                  | Durum    |
-| -------- | --------------------------------------------------------------------------------------- | -------- |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam    |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Bekliyor |
+| Alt adım | Kapsam                                                                                  | Durum |
+| -------- | --------------------------------------------------------------------------------------- | ----- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -46,6 +46,21 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 ### T1-1 — doğrulama (23.12.2026)
 
 - Testler kuralın yanında: `@argus/types` 46, `@argus/config` 56 test. Web 136, mobil 233 (kapsam satır %94,85, dal %86,52), API 1259 test geçti.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T1-2 — yapılanlar (ADR-0085)
+
+- `@argus/types`:
+  - `dispute.ts`: açılabilir sebepler, teslim şekli ve sipariş durumuna göre sebep listesi, kanıt türleri ve zorunluluğu, iade gereği;
+  - `listing.ts`: yenileme kuralı ve İlanlarım işlemleri;
+  - `attribute-form.ts`: özellik tipleri, API gövdesi, eksik zorunlu alanlar, bağımlı alan temizliği, görünür alanlar. Sayı ayrıştırıcı dışarıdan verilir.
+- API: uyuşmazlık şeması `OPENABLE_DISPUTE_REASONS`'u, kanıt denetimi ortak tür listelerini, `listing-rules.ts` ortak `renewCheck`'i, katalog şeması ortak `AttributeType`'ı kullanır.
+- Web `lib/disputes.ts`, `lib/listing-actions.ts`, `lib/listing-wizard.ts` ortak kuralları yeniden dışa aktarır. Mobil `lib/attribute-form.ts` ortak formu kendi ayrıştırıcısıyla sarar.
+- Yalnızca boşluk içeren zorunlu alan artık iki uygulamada da eksik sayılır.
+
+### T1-2 — doğrulama (23.12.2026)
+
+- `@argus/types` 57, `@argus/config` 56 test. Web 131 (taşınan testler pakette), mobil 233, API 1259 test geçti.
 - `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
@@ -606,7 +621,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 
 ### 9d-2 — teknik borç
 
-- Alan formu mantığı web'deki `listing-wizard.ts` ile yinelenmiş; ortak pakete taşınmalı.
+- ~~Alan formu mantığı web'deki `listing-wizard.ts` ile yinelenmiş; ortak pakete taşınmalı.~~ T1-2'de ortak pakete taşındı (ADR-0085).
 - Taslak cihazda saklanmıyor; mobilde "İlanlarım" (taslağa devam, düzenleme) yok.
 - Fotoğraf sırası yalnızca kapak seçimiyle; sürükleyerek sıralama yok.
 - Tarih alanı serbest metin (YYYY-AA-GG); tarih seçici yok.
@@ -1865,7 +1880,7 @@ Faz 7 tamamlandı. Faz 8'e kalanlar:
 ### 7g — teknik borç ve açık sorular
 
 - Web'den 10 MB üstü video yüklenemiyor (Server Action gövde sınırı). Tarayıcıdan imzalı adrese doğrudan yükleme (depoda CORS) veya mobil uygulama (Faz 9) değerlendirilmeli.
-- Sebep listesi ve kanıt zorunluluğu web'de de kopyalı (`lib/disputes.ts`); API kuralları değişirse birlikte güncellenmeli.
+- ~~Sebep listesi ve kanıt zorunluluğu web'de de kopyalı (`lib/disputes.ts`); API kuralları değişirse birlikte güncellenmeli.~~ T1-2'de ortak pakete taşındı (ADR-0085).
 - İlk hakem kararının itiraz süresi sonunda uygulanması E2E'de değil, entegrasyon testlerinde sınanıyor (48 saat beklenemez).
 - Sipariş listesinde uyuşmazlık durumu ayrıca gösterilmiyor; satır "İnceleniyor" durumunu gösteriyor.
 
@@ -4120,9 +4135,9 @@ Proje sahibinin kararları (07.12.2026):
   tekrar eden harf teke inmiş). Moderatör için asıl metinden alıntı daha okunur olur (ADR-0018).
 - **Paneldeki katalog sayı alanları** (`numberField`) binlik ayırıcıyı tanımıyor; böyle bir
   giriş API'de alan hatası verir, yanlış değer kaydedilmez.
-- **İlanlarım'daki geçiş kuralları web'de tekrar yazıldı** (`lib/listing-actions.ts`: yenileme
-  penceresi, hangi durumda hangi düğme). Düzenlenebilir durumlar ortak; API durum makinesi
-  değişirse web de güncellenmeli.
+- ~~**İlanlarım'daki geçiş kuralları web'de tekrar yazıldı** (`lib/listing-actions.ts`: yenileme
+  penceresi, hangi durumda hangi düğme).~~ T1-2'de ortak pakete taşındı; API ve web aynı
+  `renewCheck`'i kullanır (ADR-0085).
 
 ## Faz 1 — Kullanıcı, kimlik ve güven sistemi — 07.12.2026
 

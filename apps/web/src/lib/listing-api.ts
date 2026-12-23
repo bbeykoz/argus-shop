@@ -1,5 +1,12 @@
 import type { ParcelSize, ShippingPayer } from '@argus/config';
-import type { Currency, DeliveryOption, ListingStatus, ListingType, Locale } from '@argus/types';
+import type {
+  AttributeType,
+  Currency,
+  DeliveryOption,
+  ListingStatus,
+  ListingType,
+  Locale,
+} from '@argus/types';
 import type { SavedFilters } from './search-url';
 
 /** API yanıtlarının web tarafındaki biçimi (yalnızca kullanılan alanlar). */
@@ -19,7 +26,7 @@ export interface CategoryNode {
   readonly children: readonly CategoryNode[];
 }
 
-export type AttributeType = 'TEXT' | 'NUMBER' | 'SELECT' | 'MULTISELECT' | 'DATE' | 'BOOLEAN';
+export type { AttributeType } from '@argus/types';
 
 export interface OptionView {
   readonly value: string;

@@ -1,21 +1,16 @@
 import type { Carrier } from '@argus/config';
-import type { Currency } from '@argus/types';
-import type { Fulfillment, OrderRole, OrderStatus, ShipmentStatus } from './orders';
+import {
+  EVIDENCE_IMAGE_TYPES,
+  EVIDENCE_VIDEO_TYPES,
+  type Currency,
+  type DisputeReason,
+} from '@argus/types';
+import type { OrderRole, ShipmentStatus } from './orders';
 
 /**
  * Uyuşmazlık görünümü (API `GET /v1/orders/:id/dispute`, ADR-0044/0045/0046) ve ekran kuralları
  * (Faz 7g). Asıl denetimi API yapar; buradaki kurallar formu yalnızca doğru seçeneklerle açar.
  */
-
-export type DisputeReason =
-  | 'NOT_ARRIVED'
-  | 'NOT_AS_DESCRIBED'
-  | 'DAMAGED'
-  | 'COUNTERFEIT'
-  | 'MISSING_PARTS'
-  | 'NOT_WORKING'
-  | 'ACCOUNT_RECOVERED'
-  | 'DEAL_NOT_COMPLETED';
 
 export type DisputeStatus =
   | 'AWAITING_SELLER'
@@ -100,9 +95,14 @@ export interface DisputeLink {
   readonly outcome: DisputeOutcome | null;
 }
 
-/** Kanıt dosya türleri (API `EVIDENCE_TYPES` ile aynı). */
-export const EVIDENCE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const EVIDENCE_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'] as const;
+export {
+  disputeReasons,
+  EVIDENCE_IMAGE_TYPES,
+  EVIDENCE_VIDEO_TYPES,
+  evidenceRequired,
+  type DisputeReason,
+} from '@argus/types';
+
 export const EVIDENCE_ACCEPT = [...EVIDENCE_IMAGE_TYPES, ...EVIDENCE_VIDEO_TYPES].join(',');
 
 /**
@@ -110,28 +110,6 @@ export const EVIDENCE_ACCEPT = [...EVIDENCE_IMAGE_TYPES, ...EVIDENCE_VIDEO_TYPES
  * çok parçalı gövdenin payıyla). Daha büyük video mobil uygulamadan veya kısaltılarak yüklenir.
  */
 export const WEB_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
-
-/** Teslim şekline göre seçilebilen sebepler (API `reasonsFor` ile aynı). */
-const REASONS: Record<'PHYSICAL' | 'DIGITAL' | 'DEPOSIT', readonly DisputeReason[]> = {
-  PHYSICAL: ['NOT_ARRIVED', 'NOT_AS_DESCRIBED', 'DAMAGED', 'COUNTERFEIT', 'MISSING_PARTS'],
-  DIGITAL: ['NOT_WORKING', 'NOT_AS_DESCRIBED', 'MISSING_PARTS'],
-  // Kapora (Faz 8h): randevuda satış olmadı veya araç/taşınmaz ilandakinden farklı.
-  DEPOSIT: ['DEAL_NOT_COMPLETED', 'NOT_AS_DESCRIBED'],
-};
-
-/** Kargo teslim bildirmeden yalnızca "ürün gelmedi" seçilebilir. */
-export function disputeReasons(
-  fulfillment: Fulfillment,
-  status: OrderStatus,
-): readonly DisputeReason[] {
-  if (fulfillment === 'DIGITAL') return REASONS.DIGITAL;
-  if (fulfillment === 'DEPOSIT') return REASONS.DEPOSIT;
-  return status === 'SHIPPED' ? ['NOT_ARRIVED'] : REASONS.PHYSICAL;
-}
-
-/** "Ürün gelmedi" ve kaporada "satış olmadı"da kanıt isteğe bağlı; diğerlerinde en az bir dosya. */
-export const evidenceRequired = (reason: DisputeReason): boolean =>
-  reason !== 'NOT_ARRIVED' && reason !== 'DEAL_NOT_COMPLETED';
 
 export interface EvidenceLimits {
   readonly max: number;

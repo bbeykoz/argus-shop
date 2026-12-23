@@ -1,4 +1,4 @@
-import type { Currency, Locale, ListingStatus, ListingType } from '@argus/types';
+import type { AttributeType, Currency, Locale, ListingStatus, ListingType } from '@argus/types';
 
 /** Keşif ekranlarının kullandığı API yanıtları (web `listing-api.ts` ile aynı biçim). */
 
@@ -37,7 +37,7 @@ export interface ListingCard {
   };
 }
 
-export type AttributeType = 'TEXT' | 'NUMBER' | 'SELECT' | 'MULTISELECT' | 'DATE' | 'BOOLEAN';
+export type { AttributeType } from '@argus/types';
 
 interface FacetBase {
   readonly key: string;

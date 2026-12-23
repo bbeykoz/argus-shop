@@ -1,17 +1,7 @@
 import { CARRIERS } from '@argus/config';
 import { z } from 'zod';
 import { addressSchema } from '../orders/orders.schemas.js';
-import { EVIDENCE_TYPES } from './dispute-evidence.js';
-
-const REASONS = [
-  'NOT_ARRIVED',
-  'NOT_AS_DESCRIBED',
-  'DAMAGED',
-  'COUNTERFEIT',
-  'MISSING_PARTS',
-  'NOT_WORKING',
-  'DEAL_NOT_COMPLETED',
-] as const;
+import { EVIDENCE_TYPES, OPENABLE_DISPUTE_REASONS } from './dispute-evidence.js';
 
 const uploadKeys = z.array(z.string().max(300)).max(20).default([]);
 
@@ -21,7 +11,7 @@ export const evidenceUploadSchema = z.strictObject({
 });
 
 export const openDisputeSchema = z.strictObject({
-  reason: z.enum(REASONS),
+  reason: z.enum(OPENABLE_DISPUTE_REASONS),
   description: z.string().trim().min(10).max(2000),
   uploadKeys,
 });
