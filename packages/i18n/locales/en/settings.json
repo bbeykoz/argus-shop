@@ -31,7 +31,8 @@
     "trustWeights": "Trust score weights",
     "newMemberDays": "New member badge (days)",
     "accountDeletionGraceDays": "Account deletion grace period (days)",
-    "dataExportLinkDays": "Data export link validity (days)"
+    "dataExportLinkDays": "Data export link validity (days)",
+    "holidays": "Public holidays (YYYY-MM-DD)"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",

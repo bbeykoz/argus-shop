@@ -12,16 +12,22 @@ function weekday(date: Date, timeZone: string): string {
 }
 
 /**
- * `start`a market saatine göre `days` iş günü ekler (cumartesi ve pazar sayılmaz). Saat korunur.
- * Resmî tatiller henüz sayılmıyor (teknik borç: market ayarında tatil takvimi).
+ * `start`a market saatine göre `days` iş günü ekler. Cumartesi, pazar ve market ayarındaki resmî
+ * tatiller (`holidays`, yerel `YYYY-MM-DD`) sayılmaz. Saat korunur.
  */
-export function addBusinessDays(start: Date, days: number, timeZone: string): Date {
+export function addBusinessDays(
+  start: Date,
+  days: number,
+  timeZone: string,
+  holidays: readonly string[] = [],
+): Date {
+  const closed = new Set(holidays);
   let date = start;
   let added = 0;
   while (added < days) {
     date = new Date(date.getTime() + DAY_MS);
     const day = weekday(date, timeZone);
-    if (day !== 'Sat' && day !== 'Sun') added++;
+    if (day !== 'Sat' && day !== 'Sun' && !closed.has(localDate(date, timeZone))) added++;
   }
   return date;
 }

@@ -107,6 +107,7 @@ export class OrderTransitions {
         disputes: config.disputes,
         deposit: config.deposit,
         timeZone: config.timeZone,
+        holidays: config.holidays,
       };
       const effects = rule.effects?.(order, machine);
       // Hesap satışında kazanç tamamlanınca bekler: defter kaydı ve kuruluş onayı bırakmada.

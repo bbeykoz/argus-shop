@@ -170,7 +170,7 @@ export class OrdersService {
       if (cod) await this.assertCodAllowed(market, auth.userId, listing.sellerId, now);
       const { shipBusinessDays, shipGraceHours, autoRefundDays } = config.payments.timers;
       const codShipDeadline = addHours(
-        addBusinessDays(now, shipBusinessDays, config.timeZone),
+        addBusinessDays(now, shipBusinessDays, config.timeZone, config.holidays),
         shipGraceHours,
       );
       const big = (m: { amountMinor: number }) => BigInt(m.amountMinor);

@@ -30,6 +30,17 @@ describe('market yapılandırması', () => {
     expect(listMarketConfigs().map((c) => c.code)).toEqual(['TR', 'BG']);
   });
 
+  it('resmî tatiller geçerli ve tekil tarih olmalı', () => {
+    expect(getMarketConfig('TR').holidays).toContain('2027-05-19');
+    expect(getMarketConfig('BG').holidays).toContain('2027-05-03');
+    const withHolidays = (holidays: string[]) => ({
+      ...MARKETS_CONFIG,
+      TR: { ...MARKETS_CONFIG.TR, holidays },
+    });
+    expect(() => loadMarketConfigs(withHolidays(['2027-02-30']))).toThrow(/holidays/);
+    expect(() => loadMarketConfigs(withHolidays(['2027-01-01', '2027-01-01']))).toThrow(/holidays/);
+  });
+
   it('desteklenmeyen varsayılan dili reddeder', () => {
     const broken = {
       ...MARKETS_CONFIG,

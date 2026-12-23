@@ -46,7 +46,12 @@ function setup(objects: Record<string, Listed[]> = {}) {
     }),
     delete: vi.fn(async (_key: string) => undefined),
   };
-  const service = new MaintenanceService({ db: () => db } as never, storage as never);
+  const rekey = { rekey: vi.fn(async () => ({ rekeyed: 4, failed: 0 })) };
+  const service = new MaintenanceService(
+    { db: () => db } as never,
+    storage as never,
+    rekey as never,
+  );
   return { service, db, storage };
 }
 
@@ -58,6 +63,8 @@ describe('MaintenanceService.sweep', () => {
       storePurchasesExpired: 1,
       paymentWebhooksPruned: 5,
       shippingWebhooksPruned: 3,
+      digitalRekeyed: 4,
+      digitalRekeyFailed: 0,
     });
     const config = getMarketConfig('TR');
     const unpaid = {

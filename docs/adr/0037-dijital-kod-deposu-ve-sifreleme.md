@@ -49,7 +49,7 @@ Proje sahibinin Faz 6 kararları (09.12.2026):
 - **Anahtar döndürme:**
   - Yeni anahtar `DIGITAL_ENC_KEY_*` olur, eski anahtar `DIGITAL_ENC_KEY_PREVIOUS_*` olur.
   - Okumada iki anahtar da denenir, yazma yeni anahtarla yapılır.
-  - `isStale` ile bulunan eski kayıtları yeniden şifreleme işi, gerektiğinde yazılacak.
+  - Eski kayıtları bakım işi yeniden şifreler (T2-2, ADR-0087).
 - **Anahtar kaybı satılmış ve satılmamış bütün kodların kaybı demektir.** Bu yüzden anahtar
   secret manager'da yedekli tutulur. Yerel geliştirme anahtarları herkese açıktır ve yalnızca
   `.env.example` ile `compose.yaml` içindedir.
