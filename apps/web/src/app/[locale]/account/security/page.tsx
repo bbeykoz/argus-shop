@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
 import {
   PasswordResetButton,
+  RecoveryCodesRegenerate,
   TotpDisable,
   TotpEnable,
 } from '../../../../components/security-forms';
@@ -24,6 +25,9 @@ export default async function SecurityPage() {
   const t = await getTranslations('web.security');
   const { dateTime } = await pageContext();
   const sessions = await api<SessionView[]>('/v1/auth/sessions');
+  const recovery = me.twoFactorEnabled
+    ? await api<{ remaining: number }>('/v1/me/2fa/totp/recovery-codes')
+    : null;
 
   return (
     <>
@@ -66,7 +70,14 @@ export default async function SecurityPage() {
         title={t('twoFactor')}
         description={me.twoFactorEnabled ? t('twoFactorOn') : t('twoFactorOff')}
       >
-        {me.twoFactorEnabled ? <TotpDisable /> : <TotpEnable />}
+        {me.twoFactorEnabled ? (
+          <div className="flex flex-col gap-4">
+            <RecoveryCodesRegenerate remaining={recovery?.ok ? recovery.data.remaining : null} />
+            <TotpDisable />
+          </div>
+        ) : (
+          <TotpEnable />
+        )}
       </Section>
     </>
   );

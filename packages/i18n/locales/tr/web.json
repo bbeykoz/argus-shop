@@ -197,6 +197,11 @@
     "disable": "İki adımlı doğrulamayı kapat",
     "password": "Şifre",
     "disableSubmit": "Kapat",
+    "recoveryRemaining": "{count, plural, =0 {Kullanılmamış yedek kodun kalmadı.} other {# kullanılmamış yedek kodun var.}}",
+    "recoveryLow": "Yedek kodların azaldı. Telefonunu kaybedersen hesabına girebilmek için yeni kodlar oluştur.",
+    "regenerate": "Yeni yedek kodlar oluştur",
+    "regenerateBody": "Yeni kodlar oluşturulunca eski kodların hiçbiri çalışmaz. Parolanı ve uygulamadaki kodu (veya bir yedek kodu) gir.",
+    "regenerateSubmit": "Yeni kodları oluştur",
     "disabled": "İki adımlı doğrulama kapatıldı."
   },
   "verification": {

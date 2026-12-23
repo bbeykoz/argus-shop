@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AuthThrottle, CurrentUser } from '../auth/decorators.js';
@@ -9,6 +9,7 @@ import { TotpService } from './totp.service.js';
 import { AllowSuspended } from '../penalties/account-standing.guard.js';
 
 const codeSchema = z.strictObject({ code: z.string().trim().min(6).max(20) });
+/** Kapatma ve yedek kod yenileme: parola + ikinci faktör. */
 const disableSchema = z.strictObject({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
   code: z.string().trim().min(6).max(20),
@@ -34,6 +35,22 @@ export class TotpController {
     @Meta() meta: RequestMeta,
   ) {
     return this.totp.enable(user, body.code, meta);
+  }
+
+  @Get('recovery-codes')
+  remainingRecoveryCodes(@CurrentUser() user: AuthUser) {
+    return this.totp.remainingRecoveryCodes(user);
+  }
+
+  /** Yeni yedek kodlar; eskiler geçersiz olur (parola ve ikinci faktör gerekir). */
+  @Post('recovery-codes')
+  @HttpCode(HttpStatus.OK)
+  regenerateRecoveryCodes(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodBodyPipe(disableSchema)) body: z.output<typeof disableSchema>,
+    @Meta() meta: RequestMeta,
+  ) {
+    return this.totp.regenerateRecoveryCodes(user, body.password, body.code, meta);
   }
 
   @Post('disable')

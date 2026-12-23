@@ -23,18 +23,18 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
 | T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam    |
-| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Sürüyor  |
+| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Tamam    |
 | T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
 | T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
 
-| Alt adım | Kapsam                                                                                  | Durum    |
-| -------- | --------------------------------------------------------------------------------------- | -------- |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam    |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam    |
-| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam    |
-| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam    |
-| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam    |
-| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Bekliyor |
+| Alt adım | Kapsam                                                                                  | Durum |
+| -------- | --------------------------------------------------------------------------------------- | ----- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
+| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam |
+| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam |
+| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam |
+| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -106,6 +106,16 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 ### T3-1 — doğrulama (23.12.2026)
 
 - Yeni testler: `video-metadata.spec.ts` (konum, Apple meta verisi, meta izi, XMP, 64 bit ve boyut 0 kutular, bozuk dosyalar, eksik okuma, parça sınırı), depolama `range`/`rewrite`, IBAN ad uyuşmazlığı ve yarış, dışa aktarmada uyuşmazlık. Entegrasyon testi gerçek kutu yapılı videoyla konumun silindiğini denetler.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T3-2 — yapılanlar (ADR-0089)
+
+- `/v1/me` yanıtı üç duruma ayrıldı (`sessionState`, `@argus/types`): kullanıcı, oturum yok (401/403), geçici hata. `currentUser()` başlık ve genel sayfalar için `null` döner; `signedInUser()` sayfa kapılarında (web `requireUser`, panel `requireSignedIn`) geçici hatada hata sayfası gösterir. Web ve panele `error.tsx` ("Yeniden dene").
+- 2FA yedek kodları: kalan sayı (`GET /v1/me/2fa/totp/recovery-codes`) ve parola + ikinci faktörle yenileme (`POST`); eskiler geçersiz, denetim kaydı. Web güvenlik sayfasında sayı, azalınca uyarı ve yenileme formu (üç dilde).
+
+### T3-2 — doğrulama (23.12.2026)
+
+- Yeni testler: `session.test.ts` (401/403 oturum yok, 429/503/500 geçici), `TotpService` kalan kod ve yenileme (yanlış parola, yanlış kod, eski kodların silinmesi, özetli kayıt, denetim).
 - `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
@@ -4169,9 +4179,9 @@ Proje sahibinin kararları (07.12.2026):
   gitmez.
 - **Panel form önizlemesi web sihirbazının bileşenini kullanmıyor** (ADR-0017). İki uygulama
   ayrı; kural değişirse (ör. yeni alan tipi) önizleme de güncellenmeli.
-- **`/v1/me` 429 veya 503 dönerse web ve panel kullanıcıyı giriş sayfasına gönderiyor**
+- ~~**`/v1/me` 429 veya 503 dönerse web ve panel kullanıcıyı giriş sayfasına gönderiyor**
   (`currentUser` her hatada `null`). Oturum geçerli olduğu hâlde çıkış yapılmış görünür. Hata
-  sayfası ile oturumsuzluk ayrılmalı.
+  sayfası ile oturumsuzluk ayrılmalı.~~ T3-2'de ayrıldı (ADR-0089).
 - **Panelde bir alanın birimi veya açıklaması boşaltılamıyor** (API en az 1 karakter istiyor).
   Değiştirilebilir ama silinemez.
 - **Benzer ilanlarda ve kategori sayfasında kullanıcının kendi ilanının kalbi görünüyor**

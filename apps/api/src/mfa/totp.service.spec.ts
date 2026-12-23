@@ -36,6 +36,7 @@ function setup(userOverrides: Record<string, unknown> = {}) {
       deleteMany: vi.fn(async () => ({})),
       createMany: vi.fn(async () => ({})),
       updateMany: vi.fn(async () => ({ count: 1 })),
+      count: vi.fn(async () => 7),
     },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
@@ -171,5 +172,56 @@ describe('TotpService ikinci faktör ve kapatma', () => {
     expect((await rejection(setup().service.disable(auth, 'parola', '1', meta))).getStatus()).toBe(
       409,
     );
+  });
+});
+
+describe('TotpService yedek kodlar', () => {
+  const secret = 'JA77WRBZK4H7X45VHM43TKDKF32QJRZF';
+  const enabled = () =>
+    setup({ totpEnabledAt: new Date(), totpSecretEnc: pii.encrypt('TR', secret) });
+
+  it('kalan kod sayısı; 2FA kapalıysa 409', async () => {
+    const { service, db } = enabled();
+    await expect(service.remainingRecoveryCodes(auth)).resolves.toEqual({ remaining: 7 });
+    expect(db.recoveryCode.count).toHaveBeenCalledWith({
+      where: { userId: USER_ID, usedAt: null },
+    });
+    expect((await rejection(setup().service.remainingRecoveryCodes(auth))).key).toBe(
+      'auth.errors.totpNotEnabled',
+    );
+  });
+
+  it('yenileme: parola ve ikinci faktör gerekir; eski kodlar silinir, yeni 10 kod döner', async () => {
+    const { service, db, audit } = enabled();
+    expect(
+      (await rejection(service.regenerateRecoveryCodes(auth, 'yanlis', '000000', meta))).key,
+    ).toBe('auth.errors.invalidPassword');
+    expect(
+      (await rejection(service.regenerateRecoveryCodes(auth, 'parola', '000000', meta))).key,
+    ).toBe('auth.errors.mfaInvalid');
+    expect(db.recoveryCode.deleteMany).not.toHaveBeenCalled();
+
+    const { recoveryCodes } = await service.regenerateRecoveryCodes(
+      auth,
+      'parola',
+      await generate({ secret }),
+      meta,
+    );
+    expect(recoveryCodes).toHaveLength(10);
+    expect(db.recoveryCode.deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
+    const created = (
+      db.recoveryCode.createMany.mock.calls[0] as unknown as [{ data: { codeHash: string }[] }]
+    )[0].data;
+    expect(created).toHaveLength(10);
+    expect(JSON.stringify(created)).not.toContain(recoveryCodes[0]!.replace('-', ''));
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.anything(),
+      'TR',
+      expect.objectContaining({ action: 'auth.recovery_codes_regenerated' }),
+    );
+    expect(
+      (await rejection(setup().service.regenerateRecoveryCodes(auth, 'parola', '123456', meta)))
+        .key,
+    ).toBe('auth.errors.totpNotEnabled');
   });
 });

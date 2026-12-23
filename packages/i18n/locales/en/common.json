@@ -23,5 +23,9 @@
     "unavailable": "The service is temporarily unavailable. Please try again.",
     "unauthorized": "You need to sign in to do this.",
     "notFound": "The requested record was not found."
+  },
+  "errorPage": {
+    "title": "Something went wrong",
+    "retry": "Try again"
   }
 }
