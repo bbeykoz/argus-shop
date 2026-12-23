@@ -31,13 +31,13 @@
   "dependencies": {
     "@argus/types": "workspace:*",
     "@formatjs/icu-messageformat-parser": "^3.5.23",
-    "intl-messageformat": "^12.2.1"
+    "intl-messageformat": "^12.2.2"
   },
   "devDependencies": {
     "@argus/eslint-config": "workspace:*",
-    "@types/node": "^24.10.0",
+    "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }
