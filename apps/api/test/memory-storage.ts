@@ -36,6 +36,30 @@ export class MemoryStorage {
       ? Promise.resolve(body.subarray(0, bytes))
       : Promise.reject(new Error(`NoSuchKey: ${key}`));
   }
+  range(key: string, offset: number, length: number): Promise<Uint8Array> {
+    const body = this.binaries.get(key);
+    return body
+      ? Promise.resolve(body.subarray(offset, offset + length))
+      : Promise.reject(new Error(`NoSuchKey: ${key}`));
+  }
+  rewrite(
+    from: string,
+    to: string,
+    size: number,
+    contentType: string,
+    patch: (chunk: Uint8Array, offset: number) => void,
+  ): Promise<void> {
+    const body = this.binaries.get(from);
+    if (!body || body.length !== size) return Promise.reject(new Error(`NoSuchKey: ${from}`));
+    const copy = new Uint8Array(body);
+    // Akışı taklit eder: iki parça.
+    const half = Math.floor(copy.length / 2);
+    patch(copy.subarray(0, half), 0);
+    patch(copy.subarray(half), half);
+    this.objects.set(to, { contentType, size });
+    this.binaries.set(to, copy);
+    return Promise.resolve();
+  }
   copy(from: string, to: string): Promise<void> {
     const object = this.objects.get(from);
     if (!object) return Promise.reject(new Error(`NoSuchKey: ${from}`));

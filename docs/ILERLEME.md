@@ -23,16 +23,18 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
 | T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam    |
-| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Bekliyor |
+| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Sürüyor  |
 | T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
 | T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
 
-| Alt adım | Kapsam                                                                                  | Durum |
-| -------- | --------------------------------------------------------------------------------------- | ----- |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
-| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam |
-| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam |
+| Alt adım | Kapsam                                                                                  | Durum    |
+| -------- | --------------------------------------------------------------------------------------- | -------- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam    |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam    |
+| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam    |
+| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam    |
+| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam    |
+| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Bekliyor |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -94,6 +96,17 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 
 - Tatil tarihleri haber kaynaklarından; Diyanet takvimi ve Bulgaristan Bakanlar Kurulu kararıyla doğrulanmalı. 2028 listesi 2027 sonunda eklenmeli.
 - Kişisel veri şifrelemesinde (`PiiCrypto`) anahtar kimliği yok; döndürme için biçim sürümü (`v2`) ve aynı yeniden şifreleme işi gerekir.
+
+### T3-1 — yapılanlar (ADR-0088)
+
+- IBAN: silinmemiş kayıtlarda kısmi benzersiz dizin (göç `20270311090000_t3_iban_unique`); yarışta 409 (`ibanExists` / `ibanInUse`). Ad-soyad eşleşme kuralı değişmedi, bireysel uyuşmazlık testi eklendi.
+- Uyuşmazlık videosu: `udta`, `meta`, XMP `uuid` kutuları ve meta veri izleri aynı boyutta `free` kutusuna çevrilir; yeniden kodlama yok. Yapısı bozuk video reddedilir. `StorageService.range` ve akışla `rewrite`.
+- KVKK dışa aktarma: `disputes` bölümü (kendi açıklaması, itirazı, karar, kendi kanıt listesi; karşı tarafın metni yok).
+
+### T3-1 — doğrulama (23.12.2026)
+
+- Yeni testler: `video-metadata.spec.ts` (konum, Apple meta verisi, meta izi, XMP, 64 bit ve boyut 0 kutular, bozuk dosyalar, eksik okuma, parça sınırı), depolama `range`/`rewrite`, IBAN ad uyuşmazlığı ve yarış, dışa aktarmada uyuşmazlık. Entegrasyon testi gerçek kutu yapılı videoyla konumun silindiğini denetler.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -2346,9 +2359,9 @@ RESTRICTION`). `recompute` kullanıcı satırını kilitler; süresi dolan ceza 
 
 ### 7a — teknik borç
 
-- Video meta verisi (konum dahil) temizlenmiyor; yalnızca taraflar ve görevliler görür.
-- Uyuşmazlık verisi KVKK veri dışa aktarmasında yok; saklama süresi ve silme politikası
-  belirlenmeli.
+- ~~Video meta verisi (konum dahil) temizlenmiyor; yalnızca taraflar ve görevliler görür.~~ T3-1'de meta veri kutuları siliniyor (ADR-0088).
+- ~~Uyuşmazlık verisi KVKK veri dışa aktarmasında yok~~ (T3-1, ADR-0088); saklama süresi ve
+  silme politikası hukukçuyla belirlenmeli.
 - ~~Görevlinin kanıtlara erişimi~~: 7c hakem panelinde.
 - Tam E2E koşusunda ara sıra ilgisiz bir test düşüyor (her seferinde farklı); kök neden
   incelenmeli.
@@ -4401,8 +4414,9 @@ i18n:check` 33/33.
 - **Tek S3 kovası** (TR/BG belgeleri önekle ayrılıyor). GDPR/KVKK veri yerelliği için market
   başına kova Faz 2'de değerlendirilecek.
 - **Kurumsal adres düz alanlar;** Faz 2'deki market bazlı adres modeline taşınacak.
-- **IBAN benzersizliği uygulama düzeyinde;** eşzamanlı iki ekleme yarışında aynı IBAN iki hesaba
-  yazılabilir (kısmi benzersiz dizin Prisma'da modellenemiyor). Gerekirse ham SQL dizini.
+- ~~**IBAN benzersizliği uygulama düzeyinde;** eşzamanlı iki ekleme yarışında aynı IBAN iki hesaba
+  yazılabilir (kısmi benzersiz dizin Prisma'da modellenemiyor). Gerekirse ham SQL dizini.~~ T3-1'de
+  kısmi benzersiz dizin (ADR-0088).
 
 ## Faz 0 — 07.12.2026
 

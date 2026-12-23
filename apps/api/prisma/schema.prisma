@@ -307,6 +307,7 @@ model BankAccount {
   deletedAt     DateTime?
 
   @@index([userId, deletedAt])
+  /// Silinmemiş kayıtlarda tekil (kısmi benzersiz dizin, migration'da; ADR-0088)
   @@index([ibanHash])
 }
 

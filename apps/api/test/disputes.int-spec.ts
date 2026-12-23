@@ -8,6 +8,7 @@ import { PlacesService } from '../src/places/places.service.js';
 import { OrderTimersService } from '../src/orders/order-timers.service.js';
 import { signedUp, staffSession, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
+import { LOCATION, videoWithLocation } from './mp4.js';
 
 /**
  * Faz 7a (ADR-0044): uyuşmazlık açma, kanıt doğrulama ve taşıma, satıcının kabulü (iade
@@ -23,7 +24,7 @@ const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
   'base64',
 );
-const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(64)]);
+const MP4 = videoWithLocation();
 const FAKE_MP4 = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(64)]);
 
 let h: Harness;
@@ -303,6 +304,13 @@ describe('uyuşmazlık: video kanıtı ve itiraz', () => {
       .expect(201);
     expect(opened.body.evidence).toMatchObject([{ kind: 'VIDEO', contentType: 'video/mp4' }]);
     expect(h.storage.objects.has(video)).toBe(false);
+    // Konum ve cihaz meta verisi silindi; boyut ve görüntü verisi aynı (ADR-0088).
+    const [stored] = await db().disputeEvidence.findMany();
+    const kept = Buffer.from(h.storage.binaries.get(stored!.key)!);
+    expect(kept.length).toBe(MP4.length);
+    expect(kept.includes(LOCATION)).toBe(false);
+    expect(kept.includes('com.apple.quicktime.make')).toBe(false);
+    expect(kept.includes('frames')).toBe(true);
 
     await http()
       .post(`${url}/contest`)
