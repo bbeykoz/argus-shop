@@ -1,0 +1,12 @@
+# Günlük fark yedeği (ADR-0082, ADR-0083). Persistent: sunucu kapalıyken kaçan iş açılışta çalışır.
+[Unit]
+Description=Argus: Günlük fark yedeği
+
+[Timer]
+OnCalendar=Mon..Sat *-*-* 02:00:00 Europe/Istanbul
+Persistent=true
+RandomizedDelaySec=10min
+Unit=argus-backup@diff.service
+
+[Install]
+WantedBy=timers.target

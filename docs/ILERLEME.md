@@ -22,39 +22,39 @@ Proje sahibinin kararları (18.12.2026):
 - Fotoğraftan kategori ve başlık önerisi: adapter ve geliştirme stub'ı; gerçek görsel modeli anahtar ve sözleşmeyle sonra.
 - Yasal metinler: veritabanında market, dil ve sürüm bazında; panelden yayım. Taslakları Claude yazar (avukat onayı notuyla). Diller: TR'de tr+en, BG'de bg+tr+en. Sözleşmenin yeniden onay isteyen sürümünde kapatılamayan bant; kabul edene kadar ilan yayını ve güvenli ödemeli sipariş kapalı.
 
-| Adım | Kapsam                                                                                                    | Durum        |
-| ---- | --------------------------------------------------------------------------------------------------------- | ------------ |
-| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam        |
-| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam        |
-| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam        |
-| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam        |
-| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam        |
-| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam        |
-| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam        |
-| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Tamam        |
-| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Devam ediyor |
-| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor     |
+| Adım | Kapsam                                                                                                    | Durum    |
+| ---- | --------------------------------------------------------------------------------------------------------- | -------- |
+| 9a   | Yasal metinler: veri, taslaklar, API, web sayfaları, panel ekranı, yeniden onay                           | Tamam    |
+| 9b   | Mobil temel: gezinme, API istemcisi, giriş/kayıt/OTP/2FA, market ve dil, biyometrik kilit, test altyapısı | Tamam    |
+| 9c   | Mobil keşif: ana sayfa, kategori, sonsuz kaydırmalı arama, ilan ayrıntısı, favoriler, yakındakiler        | Tamam    |
+| 9d   | Mobil hızlı ilan: kamera/galeri, HEIC→JPEG, kategori ve başlık önerisi (adapter), fiyat, yayın            | Tamam    |
+| 9e   | Mobil mesaj ve bildirim: sohbet, Expo push adapter'ı, cihaz kaydı, derin bağlantılar                      | Tamam    |
+| 9f   | Mobil sipariş ve hesap: uygulama içi tarayıcıda Güvenli Öde, siparişler, teslim onayı, yaptırım bandı     | Tamam    |
+| 9g   | Performans: CDN ve önbellek başlıkları, görsel yükleme, indeks ve sorgu analizi, k6 yük testi             | Tamam    |
+| 9h   | Güvenlik: bağımlılık taraması, OWASP ZAP, güvenlik başlıkları, WAF/DDoS yapılandırma belgesi              | Tamam    |
+| 9i   | Yedekleme ve felaket kurtarma: şifreli günlük yedek, geri yükleme tatbikatı, runbook                      | Tamam    |
+| 9j   | Mağaza hazırlığı (`eas.json`, üç dilde metinler, gizlilik beyanları) ve Faz 9 kapanışı                    | Bekliyor |
 
-| Alt adım | Kapsam                                                                                               | Durum    |
-| -------- | ---------------------------------------------------------------------------------------------------- | -------- |
-| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam    |
-| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam    |
-| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam    |
-| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam    |
-| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam    |
-| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam    |
-| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam    |
-| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam    |
-| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam    |
-| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam    |
-| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam    |
-| 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam    |
-| 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Tamam    |
-| 9h-1     | Bağımlılık yamaları; CI'da audit, gitleaks, CodeQL, Trivy; Dependabot                                | Tamam    |
-| 9h-2     | Güvenlik başlıkları (nonce CSP, HSTS), CI'da ZAP pasif tarama, bir kez yerel aktif tarama            | Tamam    |
-| 9h-3     | WAF/DDoS runbook'u (Cloudflare), gerçek IP zinciri                                                   | Tamam    |
-| 9i-1     | pgBackRest: sürekli WAL arşivi, şifreli tam/fark yedeği, CI'da geri yükleme tatbikatı                | Tamam    |
-| 9i-2     | Kilitli kasa kovasına günlük şifreli döküm, zamanlayıcılar, felaket kurtarma runbook'u               | Bekliyor |
+| Alt adım | Kapsam                                                                                               | Durum |
+| -------- | ---------------------------------------------------------------------------------------------------- | ----- |
+| 9a-1     | Veri modeli, taslak metinler ve tohum, herkese açık ve yönetim API'si, yeniden onay                  | Tamam |
+| 9a-2     | Web yasal sayfaları ve yeniden onay bandı, yönetim paneli ekranı, E2E                                | Tamam |
+| 9c-1     | Mobil ana sayfa, kategori, arama ve temel süzgeçler, ilan ayrıntısı, favoriler                       | Tamam |
+| 9c-2     | Özellik süzgeçleri, yakındakiler (konum), Maestro keşif akışı                                        | Tamam |
+| 9d-1     | API: fotoğraftan kategori ve başlık önerisi (adapter, geliştirme stub'ı, günlük sınır)               | Tamam |
+| 9d-2     | Mobil hızlı ilan: fotoğraf, öneri ve ayrıntılar, fiyat, konum, önizleme ve yayın                     | Tamam |
+| 9e-1     | API: Expo push adapter'ı, push'ta uygulama hedefi; web'de uygulama bağlantısı dosyaları              | Tamam |
+| 9e-2     | Mobil mesajlaşma: gelen kutusu, gerçek zamanlı sohbet, teklif, fotoğraf, ilandan mesaj               | Tamam |
+| 9e-3     | Mobil push kaydı, bildirim listesi ve tercihleri, derin bağlantılar                                  | Tamam |
+| 9f-1     | Mobil siparişler: liste, ayrıntı, ödeme, onay, iptal, kargo, elden teslim (PIN + QR), yaptırım bandı | Tamam |
+| 9f-2     | Mobil Güvenli Öde: teslim şekli, adres, ücret dökümü, sipariş, kuruluşun ödeme sayfası               | Tamam |
+| 9g-1     | Önbellek başlıkları, görsel yükleme, CDN belgesi, sorgu analizi aracı, `/metrics` ve izleme profili  | Tamam |
+| 9g-2     | Sentetik veri, k6 senaryoları, yerel 1.000 VU yük testi, darboğaz düzeltmeleri ve indeksler          | Tamam |
+| 9h-1     | Bağımlılık yamaları; CI'da audit, gitleaks, CodeQL, Trivy; Dependabot                                | Tamam |
+| 9h-2     | Güvenlik başlıkları (nonce CSP, HSTS), CI'da ZAP pasif tarama, bir kez yerel aktif tarama            | Tamam |
+| 9h-3     | WAF/DDoS runbook'u (Cloudflare), gerçek IP zinciri                                                   | Tamam |
+| 9i-1     | pgBackRest: sürekli WAL arşivi, şifreli tam/fark yedeği, CI'da geri yükleme tatbikatı                | Tamam |
+| 9i-2     | Kilitli kasa kovasına günlük şifreli döküm, zamanlayıcılar, felaket kurtarma runbook'u               | Tamam |
 
 ### 9d — kararlar (19.12.2026)
 
@@ -131,6 +131,28 @@ Proje sahibinin kararları (18.12.2026):
 - Yedek yeri Cloudflare R2, ayrı kova. pgBackRest deposu dizin dosyalarını güncellediği için kilitlenemez; silinemez kopya günlük şifreli dökümle ayrı, kilitli bir kasa kovasında (9i-2).
 - Saklama 30 gün. KVKK: silinen kullanıcı yedekte en geç 30 gün kalır.
 - Redis ve Elasticsearch yedeklenmez: sipariş süreleri ve zamanlanmış işler veritabanından yeniden kurulur, arama dizini `search-reindex` ile.
+
+### 9i-2 — yapılanlar (ADR-0083)
+
+- Kasa dökümü `infra/backup/vault.sh`: her market veritabanı `pg_dump` → age (açık anahtar) → kilitli kasa kovası. Sunucuda gizli anahtar yok.
+- `backup.sh vault` komutu ve iş başına izleme sinyali (`BACKUP_HEARTBEAT_URL`, başarı ve `/fail`).
+- systemd zamanlayıcıları: haftalık tam, günlük fark, günlük kasa (`infra/backup/systemd`).
+- Tatbikat genişledi: API durdurulur; kasa dökümü geçici anahtarla yazılır, geri okunup boş veritabanına açılır ve karşılaştırılır.
+- Runbook `docs/runbook/yedekleme-ve-felaket-kurtarma.md`: hedefler, anahtar envanteri, kurulum, izleme, beş senaryo, aylık tatbikat, KVKK notları. Medya kovasında `uploads/suggestions/` için 1 günlük yaşam döngüsü kuralı (9d teknik borcu) runbook'ta.
+
+### 9i-2 — doğrulama (23.12.2026)
+
+- Yerel tatbikat (macOS bash 3.2 ile): 2 veritabanı, 193 tablo, 2 kasa dökümü aynı; WAL ile geri yükleme ve defter dengesi doğrulandı.
+- systemd zaman ifadeleri `systemd-analyze calendar` ile doğrulandı (İstanbul saati).
+- 9i sırasında 10 yeni bağımlılık uyarısı yayımlandı (4 yüksek). `mysql2`, `plist` ve `parse5` `overrides` ile yamalandı; `domutils` uyarıları `css-what` ile aynı gerekçeyle kabul listesinde (react-native-svg yolu, ADR-0079).
+- Yerel Redis AOF dosyası 9h-2'deki disk dolmasında bozulmuştu; `redis-check-aof --fix` ile onarıldı ve runbook'a eklendi.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz.
+
+### 9i — teknik borç
+
+- R2 kovaları, kilit kuralı, zamanlayıcılar ve izleme yayına almada (9j) runbook'la kurulur. R2 ile pgBackRest ilk gerçek koşuda doğrulanır.
+- KVKK m. 9: TR verisinin yurt dışındaki R2'de tutulması (medya ve yedek) avukatla netleştirilecek.
+- Gizlilik metnine yedeklerde 30 günlük saklama cümlesi eklenecek (yasal metinler, 9a; avukat onayıyla).
 
 ### 9i-1 — yapılanlar (ADR-0082)
 

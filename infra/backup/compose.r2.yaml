@@ -1,4 +1,4 @@
-# Üretim yedek deposu: Cloudflare R2 (ADR-0082). Yerel birim yerine ayrı bir R2 kovası:
+# Üretim yedek depoları: Cloudflare R2 (ADR-0082, ADR-0083). Yerel birim yerine ayrı bir R2 kovası:
 #   COMPOSE_FILE=compose.yaml:infra/cloudflare/compose.yaml:infra/backup/compose.r2.yaml
 # Kova yalnızca yedeğe ayrılır; erişim anahtarı yalnızca bu kovada okuma-yazma yetkilidir
 # (medya kovasının anahtarı yedeklere dokunamaz). Değerler secret manager'dan gelir.
@@ -14,3 +14,12 @@ services:
       PGBACKREST_REPO1_S3_KEY: ${BACKUP_R2_ACCESS_KEY_ID:?R2 erişim anahtarı gerekli}
       PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_R2_SECRET_ACCESS_KEY:?R2 gizli anahtarı gerekli}
       PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?yedek şifreleme parolası gerekli}
+      # Kasa: ayrı kova, kova kilidi 30 gün. Anahtar yalnızca bu kovada yazma yetkili; kilit
+      # süresince nesne silinemez ve üzerine yazılamaz.
+      BACKUP_VAULT_RECIPIENT: ${BACKUP_VAULT_RECIPIENT:?kasa açık anahtarı (age1...) gerekli}
+      BACKUP_VAULT_BUCKET: ${BACKUP_VAULT_BUCKET:?kasa kovası gerekli}
+      RCLONE_CONFIG_VAULT_PROVIDER: Cloudflare
+      RCLONE_CONFIG_VAULT_ENDPOINT: https://${BACKUP_R2_ACCOUNT_ID}.r2.cloudflarestorage.com
+      RCLONE_CONFIG_VAULT_REGION: auto
+      RCLONE_CONFIG_VAULT_ACCESS_KEY_ID: ${BACKUP_VAULT_ACCESS_KEY_ID:?kasa erişim anahtarı gerekli}
+      RCLONE_CONFIG_VAULT_SECRET_ACCESS_KEY: ${BACKUP_VAULT_SECRET_ACCESS_KEY:?kasa gizli anahtarı gerekli}

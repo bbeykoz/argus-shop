@@ -1,0 +1,15 @@
+# Argus yedek işi (ADR-0082, ADR-0083). %i: full, diff veya vault.
+# Kurulum: docs/runbook/yedekleme-ve-felaket-kurtarma.md, bölüm 3.
+[Unit]
+Description=Argus yedek (%i)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/argus
+# COMPOSE_FILE, BACKUP_HEARTBEAT_URL ve yedek değişkenleri.
+EnvironmentFile=/opt/argus/.env
+ExecStart=/opt/argus/infra/backup/backup.sh %i
+Nice=10
+IOSchedulingClass=idle

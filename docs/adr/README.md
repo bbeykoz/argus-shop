@@ -89,3 +89,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0080](0080-guvenlik-basliklari-ve-zap.md)                           | Güvenlik başlıkları (nonce'lu CSP) ve OWASP ZAP taraması                | Kabul edildi |
 | [0081](0081-cloudflare-kenar-guvenligi.md)                           | Cloudflare kenar güvenliği ve gerçek istemci IP'si                      | Kabul edildi |
 | [0082](0082-veritabani-yedegi-pgbackrest.md)                         | Veritabanı yedeği: pgBackRest ve geri yükleme tatbikatı                 | Kabul edildi |
+| [0083](0083-kilitli-kasa-ve-felaket-kurtarma.md)                     | Kilitli kasa dökümü ve felaket kurtarma                                 | Kabul edildi |

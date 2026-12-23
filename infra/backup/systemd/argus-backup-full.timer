@@ -1,0 +1,12 @@
+# Haftalık tam yedek (ADR-0082, ADR-0083). Persistent: sunucu kapalıyken kaçan iş açılışta çalışır.
+[Unit]
+Description=Argus: Haftalık tam yedek
+
+[Timer]
+OnCalendar=Sun *-*-* 02:00:00 Europe/Istanbul
+Persistent=true
+RandomizedDelaySec=10min
+Unit=argus-backup@full.service
+
+[Install]
+WantedBy=timers.target
