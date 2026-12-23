@@ -1812,6 +1812,8 @@ model ShippingWebhookEvent {
   createdAt   DateTime  @default(now())
 
   @@id([provider, eventId])
+  /// Saklama süresi dolan işlenmiş bildirimlerin silinmesi (ADR-0086)
+  @@index([processedAt])
 }
 
 // --- Faz 5e: satıcı cüzdanı, para çekme, mutabakat (ADR-0034) -----------------------------------

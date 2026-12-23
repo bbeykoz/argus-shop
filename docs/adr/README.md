@@ -92,3 +92,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0083](0083-kilitli-kasa-ve-felaket-kurtarma.md)                     | Kilitli kasa dökümü ve felaket kurtarma                                 | Kabul edildi |
 | [0084](0084-magaza-hazirligi.md)                                     | Mağaza hazırlığı ve uygulama içi hesap silme                            | Kabul edildi |
 | [0085](0085-ortak-is-kurallari.md)                                   | Web ve mobilin ortak iş kuralları                                       | Kabul edildi |
+| [0086](0086-arka-plan-bakim-isleri.md)                               | Arka plan bakım işleri                                                  | Kabul edildi |

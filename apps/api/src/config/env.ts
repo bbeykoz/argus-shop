@@ -202,6 +202,10 @@ export const envSchema = z
     ORDER_TIMER_SWEEP_SECONDS: z.coerce.number().int().min(10).max(3600).default(60),
     /** Tekrar koruması kayıtlarının saklama süresi. */
     IDEMPOTENCY_KEY_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(48),
+    /** Bakım işi (ödenmemiş alımlar, eski bildirimler; ADR-0086) aralığı, dakika. */
+    MAINTENANCE_SWEEP_MINUTES: z.coerce.number().int().min(1).max(1440).default(60),
+    /** Kayda bağlanmayan yüklemelerin tarama aralığı, saat (depo listelemesi pahalı). */
+    UPLOAD_SWEEP_HOURS: z.coerce.number().int().min(1).max(168).default(24),
     /** Kurumsal belge incelemesi: manual (admin, Faz 8) veya auto (yalnızca geliştirme). */
     BUSINESS_REVIEW_MODE: z.enum(['manual', 'auto']).default('manual'),
     /**

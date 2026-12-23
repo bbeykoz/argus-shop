@@ -27,6 +27,7 @@ import { AnalyticsModule } from './analytics/analytics.module.js';
 import { MarketSettingsModule } from './settings/market-settings.module.js';
 import { TransparencyModule } from './transparency/transparency.module.js';
 import { LegalModule } from './legal/legal.module.js';
+import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { CurrentTermsGuard } from './legal/current-terms.guard.js';
 import { StoreDelegationGuard } from './stores/store-delegation.js';
 import { StoresModule } from './stores/stores.module.js';
@@ -158,6 +159,7 @@ export class AppModule implements NestModule {
         MarketSettingsModule,
         TransparencyModule,
         LegalModule,
+        MaintenanceModule,
         MetricsModule,
       ],
       controllers: [HelloController],

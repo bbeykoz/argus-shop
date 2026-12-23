@@ -284,6 +284,11 @@ export const paymentsSchema = z.object({
     /** Kargolama ve onay süresi dolmadan bu kadar saat önce bir kez hatırlatma gider. */
     reminderHours: z.number().int().min(1).max(72),
   }),
+  /**
+   * İşlenmiş ham ödeme bildiriminin saklama süresi (gün). Sağlayıcının yeniden deneme süresinden
+   * uzun olmalı: silinen bildirim tekrar gelirse yinelenen olarak tanınmaz.
+   */
+  webhookRetentionDays: z.number().int().min(30).max(3650),
 });
 
 /** Anlaşmalı kargo firmaları (adapter kodu). Markette hangilerinin açık olduğu ayardadır. */
@@ -318,6 +323,8 @@ export const shippingSchema = z.object({
   postalCode: z.object({ pattern: z.string().min(1), required: z.boolean() }),
   /** Elle girilen takip numarasının kargo firmasından sorgulanma aralığı. */
   trackingPollMinutes: z.number().int().min(5).max(1440),
+  /** İşlenmiş ham kargo bildiriminin saklama süresi (gün); gönderi hareketleri siparişte kalır. */
+  webhookRetentionDays: z.number().int().min(30).max(3650),
 });
 
 export type ShippingConfig = z.infer<typeof shippingSchema>;

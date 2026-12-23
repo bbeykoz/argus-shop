@@ -22,15 +22,17 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | Adım | Kapsam                                                                                                                           | Durum    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam    |
-| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Bekliyor |
+| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Sürüyor  |
 | T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Bekliyor |
 | T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Bekliyor |
 | T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Bekliyor |
 
-| Alt adım | Kapsam                                                                                  | Durum |
-| -------- | --------------------------------------------------------------------------------------- | ----- |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
+| Alt adım | Kapsam                                                                                  | Durum    |
+| -------- | --------------------------------------------------------------------------------------- | -------- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam    |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam    |
+| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam    |
+| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Bekliyor |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -61,6 +63,20 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 ### T1-2 — doğrulama (23.12.2026)
 
 - `@argus/types` 57, `@argus/config` 56 test. Web 131 (taşınan testler pakette), mobil 233, API 1259 test geçti.
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T2-1 — yapılanlar (ADR-0086)
+
+- Yeni `maintenance` kuyruğu, market başına iki iş: `sweep` saatlik (`MAINTENANCE_SWEEP_MINUTES`), `uploads` günlük (`UPLOAD_SWEEP_HOURS`).
+- Kartlı doping ve mağaza alımı ödeme sayfası süresi dolunca `FAILED` ("Ödenmedi"). Geç gelen ödeme bildirimi alımı yine tamamlar.
+- İşlenmiş ham ödeme ve kargo bildirimleri 90 gün sonra silinir (proje sahibinin kararı). Süre market ayarında (`payments.webhookRetentionDays`, `shipping.webhookRetentionDays`, en az 30), panelde üç dilde etiketli. Hatalı bildirim kalır.
+- 24 saatten eski, kayda bağlanmayan yüklemeler silinir: geçici `uploads/` dosyaları (işlenmeyi bekleyen ilan fotoğrafı hariç), avatar, mağaza görseli, KYC belgesi, dijital teslim kanıtı. Veritabanı okunamazsa hiçbir dosya silinmez.
+- `StorageService.list` (sayfalı listeleme); `ShippingWebhookEvent.processedAt` indeksi (göç `20270310090000_t2_maintenance`).
+- Runbook: medya kovasına yaşam döngüsü kuralı gerekmez.
+
+### T2-1 — doğrulama (23.12.2026)
+
+- Yeni testler: `maintenance.spec.ts` (9: süre dolan alım, bildirim saklama, geçici ve kalıcı yüklemeler, veritabanı hatasında silme yok, önek uyumu, kuyruk yönlendirmesi) ve `StorageService.list` sayfalama. API 1269 test geçti.
 - `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
@@ -124,7 +140,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - [ ] Cloudflare: alan adları, Tunnel, SSL, WAF ve hız kuralı (`docs/runbook/cloudflare-waf-ddos.md`). `CLIENT_IP_HEADER=cf-connecting-ip`.
 - [ ] CDN ve API önbellek anahtarı kuralı (`docs/runbook/cdn-ve-onbellek.md`).
 - [ ] R2 kovaları:
-  - medya (`uploads/suggestions/` için 1 günlük yaşam döngüsü);
+  - medya (yaşam döngüsü kuralı gerekmez; yetim yüklemeleri bakım işi siler, ADR-0086);
   - pgBackRest deposu;
   - kilitli kasa (30 gün kilit);
   - kovaya özel anahtarlar.
@@ -335,7 +351,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - `backup.sh vault` komutu ve iş başına izleme sinyali (`BACKUP_HEARTBEAT_URL`, başarı ve `/fail`).
 - systemd zamanlayıcıları: haftalık tam, günlük fark, günlük kasa (`infra/backup/systemd`).
 - Tatbikat genişledi: API durdurulur; kasa dökümü geçici anahtarla yazılır, geri okunup boş veritabanına açılır ve karşılaştırılır.
-- Runbook `docs/runbook/yedekleme-ve-felaket-kurtarma.md`: hedefler, anahtar envanteri, kurulum, izleme, beş senaryo, aylık tatbikat, KVKK notları. Medya kovasında `uploads/suggestions/` için 1 günlük yaşam döngüsü kuralı (9d teknik borcu) runbook'ta.
+- Runbook `docs/runbook/yedekleme-ve-felaket-kurtarma.md`: hedefler, anahtar envanteri, kurulum, izleme, beş senaryo, aylık tatbikat, KVKK notları. Medya kovasında `uploads/suggestions/` için 1 günlük yaşam döngüsü kuralı (9d teknik borcu) runbook'ta (T2-1'de yerini bakım işi aldı, ADR-0086).
 
 ### 9i-2 — doğrulama (23.12.2026)
 
@@ -653,7 +669,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 
 ### 9d-1 — teknik borç
 
-- Yüklenip öneri istenmeyen dosyalar kalıyor. Üretim deposunda `uploads/suggestions/` için 1 günlük yaşam döngüsü kuralı gerekli (9i runbook'u).
+- ~~Yüklenip öneri istenmeyen dosyalar kalıyor. Üretim deposunda `uploads/suggestions/` için 1 günlük yaşam döngüsü kuralı gerekli (9i runbook'u).~~ T2-1'de bakım işi temizler (ADR-0086).
 - Gerçek yapay zekâ sağlayıcısı yok; sözleşmede fotoğrafı saklamama ve eğitimde kullanmama şartı aranacak.
 
 ### 9c-2 — kararlar (19.12.2026)
@@ -1454,7 +1470,7 @@ Proje sahibinin kararları (12.12.2026):
 
 - Web ekranları 8f-3'te tamamlandı; geliştirme ödeme sayfası abonelik ödemesinden sonra Mağazam'a dönüyor.
 - Mağaza adı ve tanıtımı otomatik moderasyondan geçmiyor; adres değişince eski adres yönlendirilmiyor.
-- Ödenmeyen `PENDING` kart alımları için zaman aşımı işi yok (doping ile ortak).
+- ~~Ödenmeyen `PENDING` kart alımları için zaman aşımı işi yok (doping ile ortak).~~ T2-1'de bakım işi temizler (ADR-0086).
 - Fiyatlar yer tutucu; iade edilmezlik hukukçuyla netleşmeli.
 
 ### 8f-3 — yapılanlar (ADR-0057, ADR-0058)
@@ -1588,7 +1604,7 @@ Proje sahibinin kararları (12.12.2026): paket yok, tekil ürün + süre; aramad
 ### 8e — teknik borç ve açık sorular
 
 - Cüzdan ödemesinde sağlayıcı tarafında gerçek transfer komutu yok; yalnızca defter kaydı.
-- Tamamlanmayan `PENDING` kart alımları için zaman aşımı işi yok.
+- ~~Tamamlanmayan `PENDING` kart alımları için zaman aşımı işi yok.~~ T2-1'de bakım işi temizler (ADR-0086).
 - Kategori sayfası vitrini yok; doping başlangıç/bitiş bildirimi yok.
 - Fiyatlar yer tutucu; iade edilmezlik koşulu kullanıcı sözleşmesine ve mesafeli satış kurallarına göre hukukçuyla netleşmeli.
 
@@ -2731,7 +2747,7 @@ Yapılanlar:
 
 ### 6c — teknik borç
 
-- Bağlanmayan kanıt yüklemeleri için depolama yaşam döngüsü kuralı yok.
+- ~~Bağlanmayan kanıt yüklemeleri için depolama yaşam döngüsü kuralı yok.~~ T2-1'de bakım işi temizler (ADR-0086).
 - Kanıt görselinde içerikten tür doğrulaması ve EXIF temizliği Faz 7'de.
 - Stok alanı ve teslim ekranları web'de 6g'de.
 
@@ -3076,7 +3092,7 @@ rezerve olur.
   orada).
 - İlan formunda paket boyutu ve kargo ödeyen seçimi 5e'de.
 - Ödeme süresi dolan teklifli siparişte teklif yeniden kullanılamaz.
-- Kargo bildirimi gelen kutusu için saklama süresi yok.
+- ~~Kargo bildirimi gelen kutusu için saklama süresi yok.~~ T2-1'de bakım işi temizler (ADR-0086).
 
 ### 5b — yapılanlar (ADR-0031)
 
@@ -3105,7 +3121,7 @@ rezerve olur.
 
 - Gerçek sağlayıcılar (iyzico/PayTR, Stripe Connect/Mangopay) ve kendi imza şemaları yok.
 - `FAILED` ödeme komutları için yönetici ekranı ve uyarı yok (Faz 8).
-- Webhook gelen kutusu için saklama süresi ve temizlik işi yok.
+- ~~Webhook gelen kutusu için saklama süresi ve temizlik işi yok.~~ T2-1'de bakım işi temizler (ADR-0086).
 
 ## Faz 4 — Mesajlaşma ve bildirimler — tamamlandı (09.12.2026)
 
@@ -3218,8 +3234,8 @@ Proje sahibinin kararları (09.12.2026, bildirimler):
 
 - Silinen hesabın görünen adı karşı tarafların bildirim kayıtlarında (`data.from`) 90 günlük
   saklama dolana kadar kalır.
-- Yüklenmiş ama iletiye bağlanmamış mesaj fotoğrafları hesap silmede silinmez; depolama yaşam
-  döngüsü kuralı (Faz 9) gerekli.
+- ~~Yüklenmiş ama iletiye bağlanmamış mesaj fotoğrafları hesap silmede silinmez; depolama yaşam
+  döngüsü kuralı (Faz 9) gerekli.~~ T2-1'de bakım işi temizler (ADR-0086).
 - Moderatör kısıtlaması şikâyet kapandıktan sonra ayrı işlemde uygulanır; arada hata olursa
   şikâyet `ACTIONED` görünür ama kısıtlama yoktur (denetim kaydında görülür).
 - Mesaj şikâyetinde karar notu ve kullanıcıya karar bildirimi yok; uyuşmazlık ve DSA itiraz
@@ -4099,8 +4115,8 @@ Proje sahibinin kararları (07.12.2026):
   (`text_pattern_ops` Prisma şemasında ifade edilemiyor). Zararsız; göç dosyası elle
   temizlenebilir.
 - **Adres önbelleği süreç içinde ve süresiz.** Veri tohumla değişince API yeniden başlatılmalı.
-- **Yarım kalan yüklemeler** (adres alınmış, bildirilmemiş) `uploads/` önekinde kalıyor.
-  Üretimde depoya 1 günlük yaşam döngüsü kuralı konulacak.
+- ~~**Yarım kalan yüklemeler** (adres alınmış, bildirilmemiş) `uploads/` önekinde kalıyor.
+  Üretimde depoya 1 günlük yaşam döngüsü kuralı konulacak.~~ T2-1'de bakım işi temizler (ADR-0086).
 - **İncelemedeki ve reddedilmiş ilanların fotoğrafları adresi bilenlere açık** (adresler tahmin
   edilemez ama gizli değil). Moderatör kurala aykırı fotoğrafı kaldırabiliyor (2d).
 - **Kopya fotoğraf sorgusu bütün hazır fotoğrafları tarıyor** (Hamming uzaklığı dizinlenemez).
@@ -4365,7 +4381,7 @@ i18n:check` 33/33.
 - **Kurumsal başvuru inceleme ekranı yok** (Faz 8). Üretimde `manual` modda başvurular PENDING
   kalır.
 - **Yüklenen belgelerde virüs taraması yok;** Faz 2'deki dosya işleme hattına eklenecek.
-  Yüklenip gönderilmeyen belgeler için S3 yaşam döngüsü kuralı yok.
+  ~~Yüklenip gönderilmeyen belgeler için S3 yaşam döngüsü kuralı yok.~~ T2-1'de bakım işi temizler (ADR-0086).
 - **Tek S3 kovası** (TR/BG belgeleri önekle ayrılıyor). GDPR/KVKK veri yerelliği için market
   başına kova Faz 2'de değerlendirilecek.
 - **Kurumsal adres düz alanlar;** Faz 2'deki market bazlı adres modeline taşınacak.

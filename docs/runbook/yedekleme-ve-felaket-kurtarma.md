@@ -52,7 +52,7 @@ grep 'public key' argus-vault.key # açık anahtar (age1…): sunucuda BACKUP_VA
 4. `argus-vault` → Settings → **Object lifecycle**: 31 günden eski nesneleri sil. Kilit süresi dolmadan kural nesneye dokunamaz.
 5. Kilit kuralını yalnızca Cloudflare hesabının yöneticisi kaldırabilir. Hesapta 2FA zorunlu, yönetici sayısı en az.
 
-Medya kovası için yaşam döngüsü kuralı (9d teknik borcu): `uploads/suggestions/` öneki 1 gün sonra silinir.
+Medya kovasına yaşam döngüsü kuralı gerekmez: kayda bağlanmayan yüklemeleri API'nin bakım işi siler (ADR-0086).
 
 ### 3.2 Sunucu
 

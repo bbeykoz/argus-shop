@@ -74,4 +74,24 @@ describe('StorageService', () => {
     expect(inputs[0]).toMatchObject({ CacheControl: 'public, max-age=1' });
     expect(inputs[1]).not.toHaveProperty('CacheControl');
   });
+
+  it('list: sayfaları devam belirteciyle gezer, anahtarsız kaydı atlar', async () => {
+    const { service, send } = setup();
+    const at = new Date('2026-12-23T00:00:00Z');
+    send.mockResolvedValueOnce({
+      Contents: [{ Key: 'uploads/a', LastModified: at }, { Key: 'uploads/b' }],
+      IsTruncated: true,
+      NextContinuationToken: 't1',
+    });
+    send.mockResolvedValueOnce({ Contents: [{ Key: 'uploads/c', LastModified: at }] });
+    const pages = [];
+    for await (const page of service.list('uploads/')) pages.push(page);
+    expect(pages).toEqual([
+      [{ key: 'uploads/a', lastModified: at }],
+      [{ key: 'uploads/c', lastModified: at }],
+    ]);
+    const inputs = send.mock.calls.map((c) => (c[0] as { input: Record<string, unknown> }).input);
+    expect(inputs[0]).not.toHaveProperty('ContinuationToken');
+    expect(inputs[1]).toMatchObject({ Prefix: 'uploads/', ContinuationToken: 't1' });
+  });
 });
