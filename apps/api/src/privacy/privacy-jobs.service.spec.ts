@@ -236,6 +236,39 @@ function setup(
         ),
       },
       reviewReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
+      dispute: {
+        findMany: vi.fn(async () =>
+          user
+            ? [
+                {
+                  buyerId: 'buyer',
+                  sellerId: USER_ID,
+                  orderId: 'order-2',
+                  reason: 'NOT_AS_DESCRIBED',
+                  status: 'RESOLVED',
+                  createdAt: new Date(),
+                  description: 'Alıcının açıklaması',
+                  sellerStatement: 'Ürün ilandakiyle aynı',
+                  respondedAt: new Date(),
+                  appealedBy: 'BUYER',
+                  appealedAt: new Date(),
+                  appealStatement: 'Alıcının itirazı',
+                  decidedAt: new Date(),
+                  decisionOutcome: 'PARTIAL_REFUND',
+                  decisionReason: 'Kısmi iade uygun',
+                  decisionRefundMinor: 1500n,
+                  outcome: 'PARTIAL_REFUND',
+                  refundMinor: 1500n,
+                  resolvedAt: new Date(),
+                  order: { currency: 'EUR' },
+                  evidence: [
+                    { kind: 'IMAGE', contentType: 'image/webp', size: 1200, createdAt: new Date() },
+                  ],
+                },
+              ]
+            : [],
+        ),
+      },
       supportTicket: {
         deleteMany: vi.fn(),
         findMany: vi.fn(async () =>
@@ -336,6 +369,27 @@ describe('PrivacyJobs.processExport', () => {
     expect(db.supportTicket.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         include: { messages: expect.objectContaining({ where: { internal: false } }) },
+      }),
+    );
+    // Uyuşmazlık: kullanıcının kendi metni ve kanıtı; karşı tarafın metni dosyaya girmez.
+    expect(file.disputes).toEqual([
+      expect.objectContaining({
+        role: 'SELLER',
+        statement: 'Ürün ilandakiyle aynı',
+        appeal: null,
+        decision: expect.objectContaining({
+          outcome: 'PARTIAL_REFUND',
+          refund: { amountMinor: 1500, currency: 'EUR' },
+        }),
+        evidence: [expect.objectContaining({ kind: 'IMAGE', size: 1200 })],
+      }),
+    ]);
+    expect(body).not.toContain('Alıcının');
+    expect(db.dispute.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          evidence: expect.objectContaining({ where: { uploaderId: USER_ID } }),
+        }),
       }),
     );
     expect(file.profile).toEqual({ displayName: 'Иван', bio: null, hasAvatar: true });

@@ -38,6 +38,7 @@ import {
   SNIFF_BYTES,
   videoMatches,
 } from './dispute-evidence.js';
+import { applyPatches, metadataPatches, type Patch, VideoRejected } from './video-metadata.js';
 import {
   chargeSeller,
   HANDED_OVER,
@@ -851,7 +852,23 @@ export class DisputesService {
         await this.storage.delete(key);
         throw this.rejected();
       }
-      await this.storage.copy(key, target);
+      // Konum ve cihaz meta verisi silinir (ADR-0088); görüntü yeniden kodlanmaz.
+      let patches: Patch[];
+      try {
+        patches = await metadataPatches(object.size, (offset, length) =>
+          this.storage.range(key, offset, length),
+        );
+      } catch (error) {
+        if (!(error instanceof VideoRejected)) throw error;
+        await this.storage.delete(key);
+        throw this.rejected();
+      }
+      if (patches.length === 0) await this.storage.copy(key, target);
+      else {
+        await this.storage.rewrite(key, target, object.size, object.contentType, (chunk, at) =>
+          applyPatches(chunk, at, patches),
+        );
+      }
       await this.storage.delete(key);
       return { kind, key: target, contentType: object.contentType, size: object.size };
     }

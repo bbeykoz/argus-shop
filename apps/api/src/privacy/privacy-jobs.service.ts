@@ -83,6 +83,7 @@ export class PrivacyJobs {
       reviews,
       reviewReports,
       supportTickets,
+      disputes,
     ] = await Promise.all([
       exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
       db.notification.findMany({
@@ -115,6 +116,16 @@ export class PrivacyJobs {
             orderBy: { createdAt: 'asc' },
             include: { _count: { select: { attachments: true } } },
           },
+        },
+      }),
+      // Uyuşmazlıklar (ADR-0088): taraf olduğu siparişler; karşı tarafın yazdıkları ve kanıtları
+      // onun kişisel verisidir, dosyaya yalnızca kullanıcının kendi metinleri ve kanıtları girer.
+      db.dispute.findMany({
+        where: { OR: [{ buyerId: user.id }, { sellerId: user.id }] },
+        orderBy: { createdAt: 'asc' },
+        include: {
+          order: { select: { currency: true } },
+          evidence: { where: { uploaderId: user.id }, orderBy: { createdAt: 'asc' } },
         },
       }),
     ]);
@@ -280,6 +291,38 @@ export class PrivacyJobs {
           createdAt: m.createdAt,
         })),
       })),
+      disputes: disputes.map((d) => {
+        const role = d.buyerId === user.id ? 'BUYER' : 'SELLER';
+        const money = (minor: bigint | null) =>
+          minor === null ? null : { amountMinor: Number(minor), currency: d.order.currency };
+        return {
+          role,
+          orderId: d.orderId,
+          reason: d.reason,
+          status: d.status,
+          createdAt: d.createdAt,
+          statement: role === 'BUYER' ? d.description : d.sellerStatement,
+          respondedAt: d.respondedAt,
+          appeal: d.appealedBy === role ? { at: d.appealedAt, statement: d.appealStatement } : null,
+          decision: d.decidedAt
+            ? {
+                outcome: d.decisionOutcome,
+                reason: d.decisionReason,
+                refund: money(d.decisionRefundMinor),
+                decidedAt: d.decidedAt,
+              }
+            : null,
+          outcome: d.outcome,
+          refund: money(d.refundMinor),
+          resolvedAt: d.resolvedAt,
+          evidence: d.evidence.map((e) => ({
+            kind: e.kind,
+            contentType: e.contentType,
+            size: e.size,
+            createdAt: e.createdAt,
+          })),
+        };
+      }),
       notifications: notifications.map((n) => ({
         type: n.type,
         data: n.data,

@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { testEnv } from '../test-env.js';
 import { StorageService } from './storage.service.js';
 
@@ -93,5 +94,36 @@ describe('StorageService', () => {
     const inputs = send.mock.calls.map((c) => (c[0] as { input: Record<string, unknown> }).input);
     expect(inputs[0]).not.toHaveProperty('ContinuationToken');
     expect(inputs[1]).toMatchObject({ Prefix: 'uploads/', ContinuationToken: 't1' });
+  });
+
+  it('range ve rewrite: aralıklı okur, akışla yamalayıp yazar', async () => {
+    const { service, send } = setup();
+    send.mockResolvedValueOnce({
+      Body: { transformToByteArray: async () => new Uint8Array([5, 6, 7]) },
+    });
+    await expect(service.range('a', 10, 2)).resolves.toEqual(new Uint8Array([5, 6]));
+    expect((send.mock.calls[0]![0] as { input: { Range: string } }).input.Range).toBe(
+      'bytes=10-11',
+    );
+
+    let written: Buffer | undefined;
+    send.mockResolvedValueOnce({ Body: Readable.from([Buffer.from([1, 2]), Buffer.from([3, 4])]) });
+    send.mockImplementationOnce(async (command: { input: { Body: Readable } }) => {
+      const parts: Buffer[] = [];
+      for await (const part of command.input.Body) parts.push(part as Buffer);
+      written = Buffer.concat(parts);
+      return {};
+    });
+    await service.rewrite('from', 'to', 4, 'video/mp4', (chunk, offset) => {
+      if (offset === 2) chunk[0] = 9;
+    });
+    expect([...written!]).toEqual([1, 2, 9, 4]);
+    const put = (send.mock.calls[2]![0] as { input: Record<string, unknown> }).input;
+    expect(put).toMatchObject({ Key: 'to', ContentLength: 4, ContentType: 'video/mp4' });
+
+    send.mockResolvedValueOnce({ Body: undefined });
+    await expect(service.rewrite('from', 'to', 4, 'video/mp4', () => undefined)).rejects.toThrow(
+      'okunamadı',
+    );
   });
 });

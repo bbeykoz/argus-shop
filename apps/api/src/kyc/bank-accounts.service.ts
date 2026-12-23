@@ -104,32 +104,46 @@ export class BankAccountsService {
       throw new AppException('kyc.errors.ibanOwnershipFailed', HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
-    const row = await db.$transaction(async (tx) => {
-      const existing = await tx.bankAccount.count({
-        where: { userId: user.id, deletedAt: null },
+    const ibanHash = this.pii.hash(market, 'iban', iban);
+    const row = await db
+      .$transaction(async (tx) => {
+        const existing = await tx.bankAccount.count({
+          where: { userId: user.id, deletedAt: null },
+        });
+        const created = await tx.bankAccount.create({
+          data: {
+            userId: user.id,
+            country,
+            ibanHash,
+            ibanEnc: this.pii.encrypt(market, iban),
+            last4: iban.slice(-4),
+            holderNameEnc: this.pii.encrypt(market, input.holderName.trim()),
+            isDefault: existing === 0,
+            verifiedAt: new Date(),
+          },
+        });
+        await recalculateKycLevel(tx, user.id);
+        await this.audit.record(tx, market, {
+          action: AUDIT_ACTIONS.bankAccountAdded,
+          actorId: user.id,
+          targetId: created.id,
+          meta,
+          metadata: { verifier: this.verifier.name },
+        });
+        return created;
+      })
+      .catch(async (error: unknown) => {
+        // Ön denetimden sonra aynı IBAN eşzamanlı eklendi: kısmi benzersiz dizin keser (ADR-0088).
+        if ((error as { code?: unknown } | null)?.code !== 'P2002') throw error;
+        const winner = await db.bankAccount.findFirst({
+          where: { ibanHash, deletedAt: null },
+          select: { userId: true },
+        });
+        throw new AppException(
+          winner?.userId === user.id ? 'kyc.errors.ibanExists' : 'kyc.errors.ibanInUse',
+          HttpStatus.CONFLICT,
+        );
       });
-      const created = await tx.bankAccount.create({
-        data: {
-          userId: user.id,
-          country,
-          ibanHash: this.pii.hash(market, 'iban', iban),
-          ibanEnc: this.pii.encrypt(market, iban),
-          last4: iban.slice(-4),
-          holderNameEnc: this.pii.encrypt(market, input.holderName.trim()),
-          isDefault: existing === 0,
-          verifiedAt: new Date(),
-        },
-      });
-      await recalculateKycLevel(tx, user.id);
-      await this.audit.record(tx, market, {
-        action: AUDIT_ACTIONS.bankAccountAdded,
-        actorId: user.id,
-        targetId: created.id,
-        meta,
-        metadata: { verifier: this.verifier.name },
-      });
-      return created;
-    });
     return this.view(auth, row);
   }
 

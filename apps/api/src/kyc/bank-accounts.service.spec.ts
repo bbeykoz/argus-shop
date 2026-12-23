@@ -182,6 +182,39 @@ describe('BankAccountsService.add', () => {
     );
   });
 
+  it('IBAN sahibinin adı kimlikteki ad-soyadla uyuşmazsa 422, kayıt yazılmaz', async () => {
+    const { service, dbs } = setup();
+    for (const holderName of ['Mehmet Demir', 'Ayşe', 'Ayşe Yılmaz Demir']) {
+      expect(
+        (await rejection(service.add(authFor('TR'), { ...input, holderName }, meta))).key,
+      ).toBe('kyc.errors.ibanNameMismatch');
+    }
+    expect(dbs.TR.bankAccount.create).not.toHaveBeenCalled();
+    // Kimliği doğrulanmamış kullanıcı IBAN ekleyemez.
+    const unverified = setup({ user: { identityVerifiedAt: null } });
+    expect((await rejection(unverified.service.add(authFor('TR'), input, meta))).getStatus()).toBe(
+      403,
+    );
+  });
+
+  it('eşzamanlı ekleme yarışında tekil dizin ihlali 409 olur', async () => {
+    for (const [winner, key] of [
+      [OTHER_ID, 'kyc.errors.ibanInUse'],
+      [USER_ID, 'kyc.errors.ibanExists'],
+    ] as const) {
+      const { service, dbs } = setup();
+      dbs.TR.bankAccount.create.mockRejectedValueOnce({ code: 'P2002' });
+      // Ön denetimde (iki market) yok, ihlalden sonra kazanan kayıt görünür.
+      dbs.TR.bankAccount.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ userId: winner });
+      expect((await rejection(service.add(authFor('TR'), input, meta))).key).toBe(key);
+    }
+    const { service, dbs } = setup();
+    dbs.TR.bankAccount.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.add(authFor('TR'), input, meta)).rejects.toThrow('db down');
+  });
+
   it('banka sahiplik doğrulaması başarısızsa 422', async () => {
     const { service, dbs } = setup({ verifier: false });
     expect((await rejection(service.add(authFor('TR'), input, meta))).key).toBe(

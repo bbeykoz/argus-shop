@@ -5,92 +5,93 @@ silinmez; durumu "Yerini aldı: ADR-XXXX" olarak güncellenir ve yeni bir kayıt
 
 Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 
-| No                                                                   | Başlık                                                                  | Durum        |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------ |
-| [0001](0001-monorepo-ve-arac-zinciri.md)                             | Monorepo ve araç zinciri                                                | Kabul edildi |
-| [0002](0002-market-ve-locale-modeli.md)                              | Market ve locale modeli                                                 | Kabul edildi |
-| [0003](0003-arama-motoru-elasticsearch.md)                           | Arama motoru: Elasticsearch                                             | Kabul edildi |
-| [0004](0004-s3-uyumlu-yerel-depolama.md)                             | Yerel S3 uyumlu depolama: RustFS                                        | Kabul edildi |
-| [0005](0005-market-basina-ayri-veritabani.md)                        | Market başına ayrı veritabanı                                           | Kabul edildi |
-| [0006](0006-kimlik-dogrulama.md)                                     | Kimlik doğrulama ve oturumlar                                           | Kabul edildi |
-| [0007](0007-kyc-ve-dogrulama-saglayicilari.md)                       | KYC seviyeleri ve doğrulama sağlayıcıları                               | Kabul edildi |
-| [0008](0008-kisisel-veri-haklari-ve-arka-plan-isleri.md)             | Kişisel veri hakları ve arka plan işleri                                | Kabul edildi |
-| [0009](0009-web-bff-ve-oturum-cerezleri.md)                          | Web BFF, oturum çerezleri ve yükleme                                    | Kabul edildi |
-| [0010](0010-katalog-ve-personel-yetkileri.md)                        | Katalog, market kopyası, personel yetkisi                               | Kabul edildi |
-| [0011](0011-dinamik-alan-semasi.md)                                  | Dinamik alan şeması ve doğrulama                                        | Kabul edildi |
-| [0012](0012-ilan-modeli-ve-adres-birimleri.md)                       | İlan modeli, durumlar ve adres birimleri                                | Kabul edildi |
-| [0013](0013-ilan-fotograflari.md)                                    | İlan fotoğrafları: yükleme, işleme, sunum                               | Kabul edildi |
-| [0014](0014-otomatik-moderasyon.md)                                  | Otomatik moderasyon: metin, OCR, kopya                                  | Kabul edildi |
-| [0015](0015-web-ilan-sihirbazi.md)                                   | Web ilan sihirbazı, fotoğraf hazırlığı                                  | Kabul edildi |
-| [0016](0016-ilan-sayfasi-favoriler-sikayet.md)                       | İlan sayfası, favoriler, kayıtlı arama, şikâyet                         | Kabul edildi |
-| [0017](0017-yonetim-paneli-oturumu.md)                               | Yönetim paneli oturumu ve katalog ekranları                             | Kabul edildi |
-| [0018](0018-moderasyon-ekranlari.md)                                 | İnceleme, şikâyet, kural ekranları; sayı girişi                         | Kabul edildi |
-| [0019](0019-arama-dizini-ve-senkron.md)                              | Arama dizini, analizörler ve outbox senkronu                            | Kabul edildi |
-| [0020](0020-arama-api.md)                                            | Arama API'si, sorgu yorumu ve süzgeç sayımları                          | Kabul edildi |
-| [0021](0021-arama-sayfalari-ve-adresler.md)                          | Arama ve kategori sayfaları, adres yapısı                               | Kabul edildi |
-| [0022](0022-ana-sayfa-site-haritasi-kayitli-arama-ozeti.md)          | Ana sayfa, site haritaları, kayıtlı arama özeti                         | Kabul edildi |
-| [0023](0023-arama-performans-olcumu.md)                              | Arama performans ölçümü (1 milyon ilan)                                 | Kabul edildi |
-| [0024](0024-mesajlasma-modeli.md)                                    | Mesajlaşma modeli, teklifler ve engelleme                               | Kabul edildi |
-| [0025](0025-mesaj-dolandiricilik-onleme.md)                          | Mesajlarda dolandırıcılık önleme                                        | Kabul edildi |
-| [0026](0026-gercek-zamanli-kanal.md)                                 | Gerçek zamanlı kanal: Socket.IO, bilet, çevrimiçi                       | Kabul edildi |
-| [0027](0027-mesaj-fotograflari-ve-web-mesajlasma.md)                 | Mesaj fotoğrafları ve web mesajlaşma arayüzü                            | Kabul edildi |
-| [0028](0028-bildirim-merkezi.md)                                     | Bildirim merkezi: kanallar, outbox, tercihler                           | Kabul edildi |
-| [0029](0029-mesaj-moderasyonu-ve-kvkk.md)                            | Mesaj şikâyeti moderasyonu, mesajlarda KVKK                             | Kabul edildi |
-| [0030](0030-siparis-durum-makinesi-ve-defter.md)                     | Sipariş durum makinesi, çift kayıtlı defter                             | Kabul edildi |
-| [0031](0031-odeme-saglayici-adapteri.md)                             | Ödeme sağlayıcı adapter'ı, imzalı webhook                               | Kabul edildi |
-| [0032](0032-siparis-akisi-kargo-ve-zamanlayicilar.md)                | Sipariş akışı, rezervasyon, kargo, zamanlayıcılar                       | Kabul edildi |
-| [0033](0033-elden-teslim-kodu-ve-kapida-odeme.md)                    | Elden teslim kodu, BG kapıda ödeme                                      | Kabul edildi |
-| [0034](0034-satici-cuzdani-para-cekme-ve-mutabakat.md)               | Satıcı cüzdanı, para çekme, günlük mutabakat                            | Kabul edildi |
-| [0035](0035-web-guvenli-ode-ve-siparis-ekranlari.md)                 | Web Güvenli Öde, sipariş ekranları, teslim kodu                         | Kabul edildi |
-| [0036](0036-siparis-bildirimleri-hatirlatmalar-ve-cuzdan-sayfasi.md) | Sipariş bildirimleri, hatırlatmalar, cüzdan sayfası                     | Kabul edildi |
-| [0037](0037-dijital-kod-deposu-ve-sifreleme.md)                      | Dijital kod deposu ve şifreleme                                         | Kabul edildi |
-| [0038](0038-aninda-dijital-teslim-ve-kod-ayirma.md)                  | Anında dijital teslim ve kod ayırma                                     | Kabul edildi |
-| [0039](0039-elle-dijital-teslim-ve-stok.md)                          | Elle dijital teslim ve stok                                             | Kabul edildi |
-| [0040](0040-hesap-satisi-ve-kazanc-bekletme.md)                      | Hesap satışı ve kazanç bekletme                                         | Kabul edildi |
-| [0041](0041-aracili-devir-ve-siparis-sohbeti.md)                     | Aracılı devir ve sipariş sohbeti                                        | Kabul edildi |
-| [0042](0042-panelden-komisyon-yonetimi.md)                           | Panelden komisyon yönetimi                                              | Kabul edildi |
-| [0043](0043-magaza-istatistikleri-ve-cevrimici-gizliligi.md)         | Mağaza istatistikleri ve çevrimiçi gizliliği                            | Kabul edildi |
-| [0044](0044-uyusmazlik-acma-ve-satici-yaniti.md)                     | Uyuşmazlık açma, kanıt ve satıcı yanıtı                                 | Kabul edildi |
-| [0045](0045-uyusmazlikta-iade-kargosu.md)                            | Uyuşmazlıkta iade kargosu ve satıcının kontrolü                         | Kabul edildi |
-| [0046](0046-hakem-karar-ve-itiraz.md)                                | Hakem paneli, karar, kısmi iade ve itiraz                               | Kabul edildi |
-| [0047](0047-dolandiricilik-skoru.md)                                 | Dolandırıcılık skoru ve risk incelemesi                                 | Kabul edildi |
-| [0048](0048-yaptirim-ve-dsa-bildirimi.md)                            | Yaptırım sistemi, itiraz ve DSA bildirimi                               | Kabul edildi |
-| [0049](0049-oltalama-korumasi.md)                                    | Oltalama koruması ve sahte alan adı izleme                              | Kabul edildi |
-| [0050](0050-uyusmazlik-ekranlari.md)                                 | Uyuşmazlık ekranları (web)                                              | Kabul edildi |
-| [0051](0051-yaptirim-ekranlari-ve-dsa-formu.md)                      | Yaptırım ekranları, yaptırım altındaki hesap ve DSA formu               | Kabul edildi |
-| [0052](0052-personel-ve-kullanici-yonetimi.md)                       | Personel ve kullanıcı yönetimi                                          | Kabul edildi |
-| [0053](0053-finans-ekranlari.md)                                     | Finans ekranları                                                        | Kabul edildi |
-| [0054](0054-finans-raporlari-ve-dac7.md)                             | Finans raporları ve DAC7                                                | Kabul edildi |
-| [0055](0055-komisyon-faturasi-ve-e-fatura.md)                        | Komisyon faturası ve e-fatura adapter'ı                                 | Kabul edildi |
-| [0056](0056-doping-ve-vitrin.md)                                     | Doping ve vitrin paketleri                                              | Kabul edildi |
-| [0057](0057-kurumsal-magaza-abonelikleri.md)                         | Kurumsal mağaza abonelikleri                                            | Kabul edildi |
-| [0058](0058-magaza-kredisi-ve-calisanlar.md)                         | Mağaza kredisi ve çalışanlar                                            | Kabul edildi |
-| [0059](0059-reklam-alanlari.md)                                      | Reklam alanları                                                         | Kabul edildi |
-| [0060](0060-arac-ve-emlak-kaporasi.md)                               | Araç ve emlak kaporası                                                  | Kabul edildi |
-| [0061](0061-puan-ve-yorumlar.md)                                     | Puan ve yorumlar                                                        | Kabul edildi |
-| [0062](0062-destek-talepleri-ve-canli-destek.md)                     | Destek talepleri ve canlı destek                                        | Kabul edildi |
-| [0063](0063-analitik-panosu.md)                                      | Analitik panosu                                                         | Kabul edildi |
-| [0064](0064-panelden-market-ayarlari.md)                             | Panelden düzenlenen market ayarları                                     | Kabul edildi |
-| [0065](0065-dsa-seffaflik-raporu-ve-ceza-bagi.md)                    | DSA şeffaflık raporu, bildirim–yaptırım bağı ve yorum gizleme gerekçesi | Kabul edildi |
-| [0066](0066-yasal-metinler-ve-yeniden-onay.md)                       | Yasal metinler, sürüm yayımı ve yeniden onay                            | Kabul edildi |
-| [0067](0067-mobil-temel.md)                                          | Mobil temel: gezinme, oturum, market ve biyometrik kilit                | Kabul edildi |
-| [0068](0068-mobil-kesif.md)                                          | Mobil keşif: ana sayfa, arama, ilan ayrıntısı ve favoriler              | Kabul edildi |
-| [0069](0069-mobil-suzgec-ve-konum.md)                                | Mobil özellik süzgeçleri ve yakındakiler                                | Kabul edildi |
-| [0070](0070-fotograftan-ilan-onerisi.md)                             | Fotoğraftan ilan önerisi                                                | Kabul edildi |
-| [0071](0071-mobil-hizli-ilan.md)                                     | Mobil hızlı ilan                                                        | Kabul edildi |
-| [0072](0072-expo-push-ve-uygulama-baglantilari.md)                   | Expo push ve uygulama bağlantıları                                      | Kabul edildi |
-| [0073](0073-mobil-mesajlasma-ve-gercek-zamanli-kanal.md)             | Mobil mesajlaşma ve gerçek zamanlı kanal                                | Kabul edildi |
-| [0074](0074-mobil-push-bildirim-ve-derin-baglanti.md)                | Mobil push, bildirim ekranları ve derin bağlantılar                     | Kabul edildi |
-| [0075](0075-mobil-siparisler-ve-elden-teslim.md)                     | Mobil siparişler, elden teslim ve yaptırım bandı                        | Kabul edildi |
-| [0076](0076-mobil-guvenli-ode.md)                                    | Mobilde Güvenli Öde ile satın alma                                      | Kabul edildi |
-| [0077](0077-onbellek-metrik-ve-sorgu-analizi.md)                     | Önbellek başlıkları, metrikler ve sorgu analizi                         | Kabul edildi |
-| [0078](0078-yuk-testi-ve-darbogazlar.md)                             | Yük testi araçları ve ilk darboğazlar                                   | Kabul edildi |
-| [0079](0079-bagimlilik-ve-kod-taramasi.md)                           | Bağımlılık, gizli anahtar, kod ve imaj taraması                         | Kabul edildi |
-| [0080](0080-guvenlik-basliklari-ve-zap.md)                           | Güvenlik başlıkları (nonce'lu CSP) ve OWASP ZAP taraması                | Kabul edildi |
-| [0081](0081-cloudflare-kenar-guvenligi.md)                           | Cloudflare kenar güvenliği ve gerçek istemci IP'si                      | Kabul edildi |
-| [0082](0082-veritabani-yedegi-pgbackrest.md)                         | Veritabanı yedeği: pgBackRest ve geri yükleme tatbikatı                 | Kabul edildi |
-| [0083](0083-kilitli-kasa-ve-felaket-kurtarma.md)                     | Kilitli kasa dökümü ve felaket kurtarma                                 | Kabul edildi |
-| [0084](0084-magaza-hazirligi.md)                                     | Mağaza hazırlığı ve uygulama içi hesap silme                            | Kabul edildi |
-| [0085](0085-ortak-is-kurallari.md)                                   | Web ve mobilin ortak iş kuralları                                       | Kabul edildi |
-| [0086](0086-arka-plan-bakim-isleri.md)                               | Arka plan bakım işleri                                                  | Kabul edildi |
-| [0087](0087-anahtar-dondurme-ve-tatil-takvimi.md)                    | Dijital kod anahtarı döndürme ve resmî tatil takvimi                    | Kabul edildi |
+| No                                                                           | Başlık                                                                  | Durum        |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------ |
+| [0001](0001-monorepo-ve-arac-zinciri.md)                                     | Monorepo ve araç zinciri                                                | Kabul edildi |
+| [0002](0002-market-ve-locale-modeli.md)                                      | Market ve locale modeli                                                 | Kabul edildi |
+| [0003](0003-arama-motoru-elasticsearch.md)                                   | Arama motoru: Elasticsearch                                             | Kabul edildi |
+| [0004](0004-s3-uyumlu-yerel-depolama.md)                                     | Yerel S3 uyumlu depolama: RustFS                                        | Kabul edildi |
+| [0005](0005-market-basina-ayri-veritabani.md)                                | Market başına ayrı veritabanı                                           | Kabul edildi |
+| [0006](0006-kimlik-dogrulama.md)                                             | Kimlik doğrulama ve oturumlar                                           | Kabul edildi |
+| [0007](0007-kyc-ve-dogrulama-saglayicilari.md)                               | KYC seviyeleri ve doğrulama sağlayıcıları                               | Kabul edildi |
+| [0008](0008-kisisel-veri-haklari-ve-arka-plan-isleri.md)                     | Kişisel veri hakları ve arka plan işleri                                | Kabul edildi |
+| [0009](0009-web-bff-ve-oturum-cerezleri.md)                                  | Web BFF, oturum çerezleri ve yükleme                                    | Kabul edildi |
+| [0010](0010-katalog-ve-personel-yetkileri.md)                                | Katalog, market kopyası, personel yetkisi                               | Kabul edildi |
+| [0011](0011-dinamik-alan-semasi.md)                                          | Dinamik alan şeması ve doğrulama                                        | Kabul edildi |
+| [0012](0012-ilan-modeli-ve-adres-birimleri.md)                               | İlan modeli, durumlar ve adres birimleri                                | Kabul edildi |
+| [0013](0013-ilan-fotograflari.md)                                            | İlan fotoğrafları: yükleme, işleme, sunum                               | Kabul edildi |
+| [0014](0014-otomatik-moderasyon.md)                                          | Otomatik moderasyon: metin, OCR, kopya                                  | Kabul edildi |
+| [0015](0015-web-ilan-sihirbazi.md)                                           | Web ilan sihirbazı, fotoğraf hazırlığı                                  | Kabul edildi |
+| [0016](0016-ilan-sayfasi-favoriler-sikayet.md)                               | İlan sayfası, favoriler, kayıtlı arama, şikâyet                         | Kabul edildi |
+| [0017](0017-yonetim-paneli-oturumu.md)                                       | Yönetim paneli oturumu ve katalog ekranları                             | Kabul edildi |
+| [0018](0018-moderasyon-ekranlari.md)                                         | İnceleme, şikâyet, kural ekranları; sayı girişi                         | Kabul edildi |
+| [0019](0019-arama-dizini-ve-senkron.md)                                      | Arama dizini, analizörler ve outbox senkronu                            | Kabul edildi |
+| [0020](0020-arama-api.md)                                                    | Arama API'si, sorgu yorumu ve süzgeç sayımları                          | Kabul edildi |
+| [0021](0021-arama-sayfalari-ve-adresler.md)                                  | Arama ve kategori sayfaları, adres yapısı                               | Kabul edildi |
+| [0022](0022-ana-sayfa-site-haritasi-kayitli-arama-ozeti.md)                  | Ana sayfa, site haritaları, kayıtlı arama özeti                         | Kabul edildi |
+| [0023](0023-arama-performans-olcumu.md)                                      | Arama performans ölçümü (1 milyon ilan)                                 | Kabul edildi |
+| [0024](0024-mesajlasma-modeli.md)                                            | Mesajlaşma modeli, teklifler ve engelleme                               | Kabul edildi |
+| [0025](0025-mesaj-dolandiricilik-onleme.md)                                  | Mesajlarda dolandırıcılık önleme                                        | Kabul edildi |
+| [0026](0026-gercek-zamanli-kanal.md)                                         | Gerçek zamanlı kanal: Socket.IO, bilet, çevrimiçi                       | Kabul edildi |
+| [0027](0027-mesaj-fotograflari-ve-web-mesajlasma.md)                         | Mesaj fotoğrafları ve web mesajlaşma arayüzü                            | Kabul edildi |
+| [0028](0028-bildirim-merkezi.md)                                             | Bildirim merkezi: kanallar, outbox, tercihler                           | Kabul edildi |
+| [0029](0029-mesaj-moderasyonu-ve-kvkk.md)                                    | Mesaj şikâyeti moderasyonu, mesajlarda KVKK                             | Kabul edildi |
+| [0030](0030-siparis-durum-makinesi-ve-defter.md)                             | Sipariş durum makinesi, çift kayıtlı defter                             | Kabul edildi |
+| [0031](0031-odeme-saglayici-adapteri.md)                                     | Ödeme sağlayıcı adapter'ı, imzalı webhook                               | Kabul edildi |
+| [0032](0032-siparis-akisi-kargo-ve-zamanlayicilar.md)                        | Sipariş akışı, rezervasyon, kargo, zamanlayıcılar                       | Kabul edildi |
+| [0033](0033-elden-teslim-kodu-ve-kapida-odeme.md)                            | Elden teslim kodu, BG kapıda ödeme                                      | Kabul edildi |
+| [0034](0034-satici-cuzdani-para-cekme-ve-mutabakat.md)                       | Satıcı cüzdanı, para çekme, günlük mutabakat                            | Kabul edildi |
+| [0035](0035-web-guvenli-ode-ve-siparis-ekranlari.md)                         | Web Güvenli Öde, sipariş ekranları, teslim kodu                         | Kabul edildi |
+| [0036](0036-siparis-bildirimleri-hatirlatmalar-ve-cuzdan-sayfasi.md)         | Sipariş bildirimleri, hatırlatmalar, cüzdan sayfası                     | Kabul edildi |
+| [0037](0037-dijital-kod-deposu-ve-sifreleme.md)                              | Dijital kod deposu ve şifreleme                                         | Kabul edildi |
+| [0038](0038-aninda-dijital-teslim-ve-kod-ayirma.md)                          | Anında dijital teslim ve kod ayırma                                     | Kabul edildi |
+| [0039](0039-elle-dijital-teslim-ve-stok.md)                                  | Elle dijital teslim ve stok                                             | Kabul edildi |
+| [0040](0040-hesap-satisi-ve-kazanc-bekletme.md)                              | Hesap satışı ve kazanç bekletme                                         | Kabul edildi |
+| [0041](0041-aracili-devir-ve-siparis-sohbeti.md)                             | Aracılı devir ve sipariş sohbeti                                        | Kabul edildi |
+| [0042](0042-panelden-komisyon-yonetimi.md)                                   | Panelden komisyon yönetimi                                              | Kabul edildi |
+| [0043](0043-magaza-istatistikleri-ve-cevrimici-gizliligi.md)                 | Mağaza istatistikleri ve çevrimiçi gizliliği                            | Kabul edildi |
+| [0044](0044-uyusmazlik-acma-ve-satici-yaniti.md)                             | Uyuşmazlık açma, kanıt ve satıcı yanıtı                                 | Kabul edildi |
+| [0045](0045-uyusmazlikta-iade-kargosu.md)                                    | Uyuşmazlıkta iade kargosu ve satıcının kontrolü                         | Kabul edildi |
+| [0046](0046-hakem-karar-ve-itiraz.md)                                        | Hakem paneli, karar, kısmi iade ve itiraz                               | Kabul edildi |
+| [0047](0047-dolandiricilik-skoru.md)                                         | Dolandırıcılık skoru ve risk incelemesi                                 | Kabul edildi |
+| [0048](0048-yaptirim-ve-dsa-bildirimi.md)                                    | Yaptırım sistemi, itiraz ve DSA bildirimi                               | Kabul edildi |
+| [0049](0049-oltalama-korumasi.md)                                            | Oltalama koruması ve sahte alan adı izleme                              | Kabul edildi |
+| [0050](0050-uyusmazlik-ekranlari.md)                                         | Uyuşmazlık ekranları (web)                                              | Kabul edildi |
+| [0051](0051-yaptirim-ekranlari-ve-dsa-formu.md)                              | Yaptırım ekranları, yaptırım altındaki hesap ve DSA formu               | Kabul edildi |
+| [0052](0052-personel-ve-kullanici-yonetimi.md)                               | Personel ve kullanıcı yönetimi                                          | Kabul edildi |
+| [0053](0053-finans-ekranlari.md)                                             | Finans ekranları                                                        | Kabul edildi |
+| [0054](0054-finans-raporlari-ve-dac7.md)                                     | Finans raporları ve DAC7                                                | Kabul edildi |
+| [0055](0055-komisyon-faturasi-ve-e-fatura.md)                                | Komisyon faturası ve e-fatura adapter'ı                                 | Kabul edildi |
+| [0056](0056-doping-ve-vitrin.md)                                             | Doping ve vitrin paketleri                                              | Kabul edildi |
+| [0057](0057-kurumsal-magaza-abonelikleri.md)                                 | Kurumsal mağaza abonelikleri                                            | Kabul edildi |
+| [0058](0058-magaza-kredisi-ve-calisanlar.md)                                 | Mağaza kredisi ve çalışanlar                                            | Kabul edildi |
+| [0059](0059-reklam-alanlari.md)                                              | Reklam alanları                                                         | Kabul edildi |
+| [0060](0060-arac-ve-emlak-kaporasi.md)                                       | Araç ve emlak kaporası                                                  | Kabul edildi |
+| [0061](0061-puan-ve-yorumlar.md)                                             | Puan ve yorumlar                                                        | Kabul edildi |
+| [0062](0062-destek-talepleri-ve-canli-destek.md)                             | Destek talepleri ve canlı destek                                        | Kabul edildi |
+| [0063](0063-analitik-panosu.md)                                              | Analitik panosu                                                         | Kabul edildi |
+| [0064](0064-panelden-market-ayarlari.md)                                     | Panelden düzenlenen market ayarları                                     | Kabul edildi |
+| [0065](0065-dsa-seffaflik-raporu-ve-ceza-bagi.md)                            | DSA şeffaflık raporu, bildirim–yaptırım bağı ve yorum gizleme gerekçesi | Kabul edildi |
+| [0066](0066-yasal-metinler-ve-yeniden-onay.md)                               | Yasal metinler, sürüm yayımı ve yeniden onay                            | Kabul edildi |
+| [0067](0067-mobil-temel.md)                                                  | Mobil temel: gezinme, oturum, market ve biyometrik kilit                | Kabul edildi |
+| [0068](0068-mobil-kesif.md)                                                  | Mobil keşif: ana sayfa, arama, ilan ayrıntısı ve favoriler              | Kabul edildi |
+| [0069](0069-mobil-suzgec-ve-konum.md)                                        | Mobil özellik süzgeçleri ve yakındakiler                                | Kabul edildi |
+| [0070](0070-fotograftan-ilan-onerisi.md)                                     | Fotoğraftan ilan önerisi                                                | Kabul edildi |
+| [0071](0071-mobil-hizli-ilan.md)                                             | Mobil hızlı ilan                                                        | Kabul edildi |
+| [0072](0072-expo-push-ve-uygulama-baglantilari.md)                           | Expo push ve uygulama bağlantıları                                      | Kabul edildi |
+| [0073](0073-mobil-mesajlasma-ve-gercek-zamanli-kanal.md)                     | Mobil mesajlaşma ve gerçek zamanlı kanal                                | Kabul edildi |
+| [0074](0074-mobil-push-bildirim-ve-derin-baglanti.md)                        | Mobil push, bildirim ekranları ve derin bağlantılar                     | Kabul edildi |
+| [0075](0075-mobil-siparisler-ve-elden-teslim.md)                             | Mobil siparişler, elden teslim ve yaptırım bandı                        | Kabul edildi |
+| [0076](0076-mobil-guvenli-ode.md)                                            | Mobilde Güvenli Öde ile satın alma                                      | Kabul edildi |
+| [0077](0077-onbellek-metrik-ve-sorgu-analizi.md)                             | Önbellek başlıkları, metrikler ve sorgu analizi                         | Kabul edildi |
+| [0078](0078-yuk-testi-ve-darbogazlar.md)                                     | Yük testi araçları ve ilk darboğazlar                                   | Kabul edildi |
+| [0079](0079-bagimlilik-ve-kod-taramasi.md)                                   | Bağımlılık, gizli anahtar, kod ve imaj taraması                         | Kabul edildi |
+| [0080](0080-guvenlik-basliklari-ve-zap.md)                                   | Güvenlik başlıkları (nonce'lu CSP) ve OWASP ZAP taraması                | Kabul edildi |
+| [0081](0081-cloudflare-kenar-guvenligi.md)                                   | Cloudflare kenar güvenliği ve gerçek istemci IP'si                      | Kabul edildi |
+| [0082](0082-veritabani-yedegi-pgbackrest.md)                                 | Veritabanı yedeği: pgBackRest ve geri yükleme tatbikatı                 | Kabul edildi |
+| [0083](0083-kilitli-kasa-ve-felaket-kurtarma.md)                             | Kilitli kasa dökümü ve felaket kurtarma                                 | Kabul edildi |
+| [0084](0084-magaza-hazirligi.md)                                             | Mağaza hazırlığı ve uygulama içi hesap silme                            | Kabul edildi |
+| [0085](0085-ortak-is-kurallari.md)                                           | Web ve mobilin ortak iş kuralları                                       | Kabul edildi |
+| [0086](0086-arka-plan-bakim-isleri.md)                                       | Arka plan bakım işleri                                                  | Kabul edildi |
+| [0087](0087-anahtar-dondurme-ve-tatil-takvimi.md)                            | Dijital kod anahtarı döndürme ve resmî tatil takvimi                    | Kabul edildi |
+| [0088](0088-iban-tekilligi-video-meta-verisi-ve-uyusmazlik-disa-aktarimi.md) | IBAN tekilliği, video meta verisi ve uyuşmazlık dışa aktarımı           | Kabul edildi |

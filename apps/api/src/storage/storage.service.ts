@@ -8,6 +8,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { Readable, Transform } from 'node:stream';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 
@@ -42,7 +43,13 @@ export class StorageService implements OnModuleDestroy {
       forcePathStyle: true,
       credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
     };
-    this.client = new S3Client({ ...base, endpoint: env.S3_ENDPOINT });
+    // Sağlama toplamı yalnızca gerektiğinde: akışla yazmada (`rewrite`) S3 uyumlu depolar
+    // (RustFS, R2) `aws-chunked` gövdesi yerine düz gövde ve Content-Length alır.
+    this.client = new S3Client({
+      ...base,
+      endpoint: env.S3_ENDPOINT,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+    });
     // İmzalı adres tarayıcının erişebildiği uç noktayla üretilir (imza host'u kapsar).
     this.signer = new S3Client({ ...base, endpoint: env.S3_PUBLIC_ENDPOINT || env.S3_ENDPOINT });
     this.publicBase = (
@@ -128,12 +135,57 @@ export class StorageService implements OnModuleDestroy {
 
   /** Nesnenin ilk `bytes` baytı (dosya türünü içerikten doğrulamak için). */
   async peek(key: string, bytes: number): Promise<Uint8Array> {
+    return this.range(key, 0, bytes);
+  }
+
+  /** Nesnenin `offset` konumundan en çok `length` baytı. */
+  async range(key: string, offset: number, length: number): Promise<Uint8Array> {
     const result = await this.client.send(
-      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key, Range: `bytes=0-${bytes - 1}` }),
+      new GetObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: key,
+        Range: `bytes=${offset}-${offset + length - 1}`,
+      }),
     );
     const body = await result.Body?.transformToByteArray();
     if (!body) throw new Error(`Nesne okunamadı: ${key}`);
-    return body.subarray(0, bytes);
+    return body.subarray(0, length);
+  }
+
+  /**
+   * Nesneyi akışla okuyup başka anahtara yazar; `patch` her parçayı (dosyadaki konumuyla) yerinde
+   * değiştirebilir, boyut aynı kalır. Bellekte dosyanın tamamı tutulmaz.
+   */
+  async rewrite(
+    from: string,
+    to: string,
+    size: number,
+    contentType: string,
+    patch: (chunk: Uint8Array, offset: number) => void,
+  ): Promise<void> {
+    const source = await this.client.send(
+      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: from }),
+    );
+    if (!(source.Body instanceof Readable)) throw new Error(`Nesne okunamadı: ${from}`);
+    let offset = 0;
+    const patched = source.Body.pipe(
+      new Transform({
+        transform(chunk: Buffer, _encoding, done) {
+          patch(chunk, offset);
+          offset += chunk.length;
+          done(null, chunk);
+        },
+      }),
+    );
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: to,
+        Body: patched,
+        ContentType: contentType,
+        ContentLength: size,
+      }),
+    );
   }
 
   /** Nesneyi depo içinde kopyalar (ör. geçici yüklemeden kalıcı yere). */
