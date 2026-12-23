@@ -78,7 +78,7 @@ jobs:
 
       - name: Entegrasyon testleri (PostgreSQL TR/BG + Redis + Elasticsearch)
         run: |
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             curl -fsS "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s" \
               >/dev/null && break
             sleep 2
@@ -128,26 +128,26 @@ jobs:
 
       - name: Katalog tohumu (TR ve BG, Latin harfli Bulgarca adres)
         run: |
-          curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/categories | grep -q '"name":"Otomobil"'
-          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories | grep -q '"name":"Автомобили"'
+          curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/categories | grep '"name":"Otomobil"' >/dev/null
+          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories | grep '"name":"Автомобили"' >/dev/null
           cars=$(curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories/slug/avtomobili | jq -r '.id')
           curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/categories/$cars/attributes/model/options?parent=renault" \
-            | grep -q '"value":"renault-clio"'
+            | grep '"value":"renault-clio"' >/dev/null
 
       - name: Adres birimleri (TR il/ilçe, BG област Kiril)
         run: |
           test "$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/places | jq length)" = 81
           test "$(curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/places | jq length)" = 28
-          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/places | grep -q '"name":"София (столица)"'
+          curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/places | grep '"name":"София (столица)"' >/dev/null
           istanbul=$(curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/places | jq -r '.[] | select(.code=="34") | .id')
-          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/places?parent=$istanbul" | grep -q '"name":"Kadıköy"'
+          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/places?parent=$istanbul" | grep '"name":"Kadıköy"' >/dev/null
 
       - name: Web ana sayfa (TR ve BG, çevrilmiş yollar)
         run: |
-          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep -q 'Güvenli Öde'
-          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep -q 'Сигурно плащане'
-          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr/kayit | grep -q 'Üye ol'
-          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg/registratsiya | grep -q 'Регистрация'
+          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr | grep 'Güvenli Öde' >/dev/null
+          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg | grep 'Сигурно плащане' >/dev/null
+          curl -fsS -H 'Host: tr.localhost:3000' http://localhost:3000/tr/kayit | grep 'Üye ol' >/dev/null
+          curl -fsS -H 'Host: bg.localhost:3000' http://localhost:3000/bg/registratsiya | grep 'Регистрация' >/dev/null
           curl -fsS http://localhost:3001/health
 
       - name: Kayıt → doğrulama → giriş (Mailpit üzerinden)
@@ -163,7 +163,7 @@ jobs:
           access=$(curl -fsS -X POST -H 'Content-Type: application/json' \
             -d '{"email":"smoke@example.com","password":"Smoke-Test-2026"}' \
             http://localhost:4000/v1/auth/login | jq -r '.accessToken')
-          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"emailVerified":true'
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep '"emailVerified":true' >/dev/null
           echo "access=$access" >> "$GITHUB_ENV"
 
       - name: Telefon doğrulama (geliştirme SMS'i Mailpit üzerinden)
@@ -175,7 +175,7 @@ jobs:
           code=$(curl -fsS "http://localhost:8025/api/v1/message/$id" | jq -r '.Text' | grep -oE '[0-9]{6}' | head -1)
           curl -fsS -X POST -H "Authorization: Bearer $access" -H 'Content-Type: application/json' \
             -d "{\"code\":\"$code\"}" http://localhost:4000/v1/me/phone/verify
-          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"phoneVerified":true'
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep '"phoneVerified":true' >/dev/null
 
       - name: İlan, fotoğraf (imzalı yükleme → BullMQ + sharp → herkese açık WebP) ve yayın
         run: |
@@ -195,17 +195,17 @@ jobs:
             "http://localhost:4000/v1/me/listings/$listing/photos/upload-url")
           curl -fsS -X PUT -H 'Content-Type: image/jpeg' --data-binary @/tmp/photo.jpg "$(echo "$ticket" | jq -r '.uploadUrl')"
           curl -fsS -X POST "${auth[@]}" -d "{\"key\":$(echo "$ticket" | jq '.key')}" "http://localhost:4000/v1/me/listings/$listing/photos"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             status=$(curl -fsS "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing" | jq -r '.photos[0].status')
             [ "$status" = READY ] && break
             sleep 1
           done
           test "$status" = READY
-          curl -fsS -X POST "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing/publish" | grep -q '"status":"ACTIVE"'
+          curl -fsS -X POST "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing/publish" | grep '"status":"ACTIVE"' >/dev/null
           view=$(curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/listings/$listing")
           echo "$view" | jq -e '.price.currency == "TRY" and .location.path[1].name == "Kadıköy" and (.photos | length) == 1'
           large=$(echo "$view" | jq -r '.photos[0].large')
-          curl -fsS -D - -o /tmp/large.webp "$large" | grep -qi 'content-type: image/webp'
+          curl -fsS -D - -o /tmp/large.webp "$large" | grep -i 'content-type: image/webp' >/dev/null
           docker compose exec -T api node -e "import('sharp').then(async ({default: s}) => { const m = await s(require('fs').readFileSync(0)).metadata(); if (m.exif || m.format !== 'webp') process.exit(1); })" < /tmp/large.webp
           echo "listing=$listing" >> "$GITHUB_ENV"
 
@@ -222,7 +222,7 @@ jobs:
             "$(echo "$ticket" | jq -r '.uploadUrl')"
           photo=$(curl -fsS -X POST "${auth[@]}" -d "{\"key\":$(echo "$ticket" | jq '.key')}" \
             "http://localhost:4000/v1/me/listings/$listing/photos" | jq -r '.photo.id')
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             state=$(curl -fsS "${auth[@]}" "http://localhost:4000/v1/me/listings/$listing" \
               | jq -r --arg p "$photo" '.photos[] | select(.id == $p) | "\(.status) \(.failReason)"')
             [ "${state%% *}" != PROCESSING ] && break
@@ -248,19 +248,19 @@ jobs:
             "$(echo "$ticket" | jq -r '.uploadUrl')"
           key=$(echo "$ticket" | jq -r '.key')
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/business/submit \
-            -d "{\"documentKeys\":[\"$key\"]}" | grep -q '"status":"PENDING"'
+            -d "{\"documentKeys\":[\"$key\"]}" | grep '"status":"PENDING"' >/dev/null
           # Kurumsal belge panelde elle incelenir (ADR-0052); onay → seviye 3 akışını E2E sınar.
-          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me/kyc | grep -q '"business":"PENDING"'
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me/kyc | grep '"business":"PENDING"' >/dev/null
 
       - name: Profil, veri indirme (BullMQ + RustFS) ve hesap silme
         run: |
           auth=(-H "Authorization: Bearer $access" -H 'Content-Type: application/json')
           curl -fsS -X PATCH "${auth[@]}" http://localhost:4000/v1/me/profile \
-            -d '{"displayName":"Smoke Satıcı","bio":"Duman testi"}' | grep -q '"bio":"Duman testi"'
+            -d '{"displayName":"Smoke Satıcı","bio":"Duman testi"}' | grep '"bio":"Duman testi"' >/dev/null
           id=$(curl -fsS http://localhost:4000/v1/me -H "Authorization: Bearer $access" | jq -r '.id')
-          curl -fsS "http://localhost:4000/v1/users/$id" | grep -q '"displayName":"Smoke Satıcı"'
+          curl -fsS "http://localhost:4000/v1/users/$id" | grep '"displayName":"Smoke Satıcı"' >/dev/null
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/data-export
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             msg=$(curl -fsS 'http://localhost:8025/api/v1/search?query=subject:%22indirilmeye%22' | jq -r '.messages[0].ID // empty')
             [ -n "$msg" ] && break
             sleep 1
@@ -268,12 +268,12 @@ jobs:
           link=$(curl -fsS "http://localhost:8025/api/v1/message/$msg" | jq -r '.Text' | grep -o 'http://s3.localhost:9000/[^[:space:]]*' | head -1)
           curl -fsS "$link" | jq -e '.account.email == "smoke@example.com" and (.listings | length) == 1'
           curl -fsS -X POST "${auth[@]}" http://localhost:4000/v1/me/delete -d '{"password":"Smoke-Test-2026"}' \
-            | grep -q '"status":"scheduled"'
+            | grep '"status":"scheduled"' >/dev/null
           access=$(curl -fsS -X POST -H 'Content-Type: application/json' \
             -d '{"email":"smoke@example.com","password":"Smoke-Test-2026"}' \
             http://localhost:4000/v1/auth/login | jq -r '.accessToken')
           curl -fsS -X POST -H "Authorization: Bearer $access" http://localhost:4000/v1/me/delete/cancel
-          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep -q '"status":"ACTIVE"'
+          curl -fsS -H "Authorization: Bearer $access" http://localhost:4000/v1/me | grep '"status":"ACTIVE"' >/dev/null
 
       - name: Uçtan uca testler (Playwright; TR + BG, kayıt → SMS → profil, 2FA, silme)
         run: pnpm --filter @argus/web test:e2e

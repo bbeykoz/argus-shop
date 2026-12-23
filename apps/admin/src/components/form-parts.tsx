@@ -11,14 +11,42 @@ import {
   Textarea,
   type ButtonProps,
 } from '@argus/ui';
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  useId,
+  useSyncExternalStore,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react';
 import { useFormStatus } from 'react-dom';
+
+const noSubscribe = () => () => {};
+
+/**
+ * Sunucu çiziminde ve hidrasyon sırasında false, React devraldıktan sonra true. Gönder düğmeleri
+ * bununla kilitlenir: hidrasyon bitmeden tıklanan form tarayıcının yerel POST'uyla gider ve
+ * Server Action'ın istemci akışı (durum, hata, yönlendirme) atlanır.
+ */
+export function useHydrated(): boolean {
+  return useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
+}
 
 /** Gönderim sürerken kilitlenen düğme (çift gönderimi önler). */
 export function SubmitButton({ children, disabled, ...props }: Omit<ButtonProps, 'type'>) {
   const { pending } = useFormStatus();
+  // Hidrasyondan önce kilitli: erken tıklama Server Action'ı tarayıcının yerel POST'uyla gönderir.
+  const hydrated = useHydrated();
   return (
-    <Button type="submit" disabled={pending || disabled} aria-busy={pending} {...props}>
+    <Button
+      type="submit"
+      disabled={pending || disabled || !hydrated}
+      aria-busy={pending}
+      {...props}
+    >
       {children}
     </Button>
   );

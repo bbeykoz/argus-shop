@@ -21,8 +21,11 @@ export interface RealtimeHandlers {
   readonly onRead: (event: ReadEvent) => void;
   readonly onTyping: () => void;
   readonly onPresence: (state: PresenceState) => void;
-  /** Yeniden bağlanınca çağrılır: kopukluk sırasında kaçan iletiler REST'ten alınır. */
-  readonly onReconnect: () => void;
+  /**
+   * Her bağlanışta (ilki dahil) ve soket zaten bağlıysa dinleme başlarken çağrılır: sunucu
+   * çizimiyle dinleme arasında veya kopukluk sırasında kaçan iletiler REST'ten alınır.
+   */
+  readonly onSync: () => void;
 }
 
 /**
@@ -47,8 +50,6 @@ export function useRealtime(
   useEffect(() => {
     let stopped = false;
     let socket: Socket | null = null;
-    let connectedBefore = false;
-
     const watch = (target: Socket) => {
       target.emit(CLIENT_EVENTS.watch, { conversationId }, (ack: WatchAck) => {
         if (ack.ok)
@@ -58,8 +59,7 @@ export function useRealtime(
     const onConnect = () => {
       setStatus('live');
       if (socket) watch(socket);
-      if (connectedBefore) handlersRef.current.onReconnect();
-      connectedBefore = true;
+      handlersRef.current.onSync();
     };
     const onDisconnect = () => setStatus('connecting');
     const onFailed = () => setStatus('off');
@@ -97,7 +97,7 @@ export function useRealtime(
       if (shared.connected) {
         setStatus('live');
         watch(shared);
-        connectedBefore = true;
+        handlersRef.current.onSync();
       }
     });
 

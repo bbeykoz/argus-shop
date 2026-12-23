@@ -96,3 +96,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0087](0087-anahtar-dondurme-ve-tatil-takvimi.md)                            | Dijital kod anahtarı döndürme ve resmî tatil takvimi                    | Kabul edildi |
 | [0088](0088-iban-tekilligi-video-meta-verisi-ve-uyusmazlik-disa-aktarimi.md) | IBAN tekilliği, video meta verisi ve uyuşmazlık dışa aktarımı           | Kabul edildi |
 | [0089](0089-gecici-oturum-hatasi-ve-yedek-kod-yenileme.md)                   | Geçici oturum hatası ve yedek kod yenileme                              | Kabul edildi |
+| [0090](0090-ilk-baglanista-esitleme-ve-hidrasyon-oncesi-gonderim.md)         | Canlı sohbette ilk bağlanışta eşitleme ve hidrasyon öncesi gönderim     | Kabul edildi |

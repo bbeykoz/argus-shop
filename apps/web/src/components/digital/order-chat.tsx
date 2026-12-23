@@ -19,7 +19,8 @@ import { acquireSocket, releaseSocket } from '../realtime/shared-socket';
 /**
  * Aracılı hesap devrinin üçlü sohbeti (ADR-0041): alıcı, satıcı ve destek görevlisi. Yeni iletiler
  * gerçek zamanlı gelir (`order:message`); bağlantı yoksa sayfa yine çalışır (gönderilen ileti
- * listeye eklenir, diğerleri yenilemeyle gelir). Yeniden bağlanınca son sayfa REST'ten alınır.
+ * listeye eklenir, diğerleri yenilemeyle gelir). Her bağlanışta (ilki dahil) son sayfa REST'ten
+ * alınır: sunucu çizimi ile soketin dinlemeye başlaması arasında gelen ileti kaybolmaz.
  */
 export function OrderChat({
   orderId,
@@ -45,33 +46,29 @@ export function OrderChat({
   useEffect(() => {
     let stopped = false;
     let socket: Socket | null = null;
-    let connectedBefore = false;
     const onMessage = (event: OrderMessageEvent) => {
       if (event.orderId === orderId) setMessages((current) => mergeChat(current, [event.message]));
     };
-    const onConnect = () => {
-      if (connectedBefore) {
-        // Kopukluk sırasında kaçan iletiler.
-        void orderChatPageAction(orderId).then((page) => {
-          if (!page) return;
-          setMessages((current) => mergeChat(current, page.items));
-          setOpen(page.open);
-        });
-      }
-      connectedBefore = true;
+    // Dinleme başlamadan veya kopukluk sırasında kaçan iletiler.
+    const catchUp = () => {
+      void orderChatPageAction(orderId).then((page) => {
+        if (stopped || !page) return;
+        setMessages((current) => mergeChat(current, page.items));
+        setOpen(page.open);
+      });
     };
     void acquireSocket().then((shared) => {
       if (stopped || !shared) return;
       socket = shared;
       socketRef.current = shared;
-      shared.on('connect', onConnect);
+      shared.on('connect', catchUp);
       shared.on(SERVER_EVENTS.orderMessage, onMessage);
-      if (shared.connected) connectedBefore = true;
+      if (shared.connected) catchUp();
     });
     return () => {
       stopped = true;
       if (socket) {
-        socket.off('connect', onConnect);
+        socket.off('connect', catchUp);
         socket.off(SERVER_EVENTS.orderMessage, onMessage);
       }
       socketRef.current = null;

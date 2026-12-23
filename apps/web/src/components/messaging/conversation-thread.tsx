@@ -86,7 +86,7 @@ export function ConversationThread(props: ConversationThreadProps) {
     },
     onTyping: () => setTypingUntil(Date.now() + TYPING_SHOWN_MS),
     onPresence: setPresence,
-    onReconnect: () => run(reloadLatest),
+    onSync: () => run(reloadLatest),
   });
 
   // İlk açılışta ve sekmeye dönünce okundu; "yazıyor" kendiliğinden söner.
