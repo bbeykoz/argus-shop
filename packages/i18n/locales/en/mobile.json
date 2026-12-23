@@ -107,6 +107,20 @@
     "legal": "Legal",
     "logout": "Log out"
   },
+  "deleteAccount": {
+    "title": "Delete my account",
+    "body": "Your account is hidden at once and all sessions are signed out. You can sign in and change your mind within {days} days; after that your personal data is deleted for good.",
+    "keep": "Records with a legal retention period (such as payment and invoice records) are kept in anonymised form for that period.",
+    "password": "Password",
+    "code": "Two-step verification code",
+    "confirm": "I understand that my account and data will be deleted.",
+    "confirmRequired": "Tick the confirmation box to continue.",
+    "submit": "Delete my account for good",
+    "scheduled": "We received your request. Your account will be deleted on {date}. Until then you can sign in and change your mind.",
+    "deleted": "Your account has been deleted.",
+    "pending": "Your account will be deleted for good on {date}. If you changed your mind, you can cancel the request.",
+    "cancel": "Cancel deletion"
+  },
   "reconsent": {
     "title": "The User Agreement was updated",
     "body": "To post listings and order with Safe Pay, read and accept the current text.",

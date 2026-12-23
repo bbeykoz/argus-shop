@@ -29,6 +29,16 @@ ortama bağlı ayarları ekler:
 - Uygulama şeması: `argus://listing/<kimlik>`, `argus://conversation/<kimlik>`,
   `argus://notifications`.
 
+## Mağaza
+
+[ADR-0084](../../docs/adr/0084-magaza-hazirligi.md), adımlar
+[magaza-yayini.md](../../docs/runbook/magaza-yayini.md).
+
+- `eas.json`: `development`, `preview`, `production` profilleri; ortam değerleri EAS ortamlarında.
+- `store/store.config.json`: App Store metinleri (`eas metadata:push`).
+- `store/play/<dil>/`: Google Play metinleri (fastlane `supply` yapısı).
+- Metin uzunluk sınırlarını `src/test/store-metadata.test.ts` denetler.
+
 ## Yapı
 
 ```

@@ -59,5 +59,7 @@ export interface Me {
   /** Süreli yaptırımın bitişi (bant metni, ADR-0075). */
   readonly statusUntil?: string | null;
   readonly pendingConsents?: readonly LegalDocumentType[];
+  /** Hesap silme bekleme süresindeyse kalıcı silme tarihi. */
+  readonly deletionScheduledFor?: string | null;
   readonly displayName: string | null;
 }

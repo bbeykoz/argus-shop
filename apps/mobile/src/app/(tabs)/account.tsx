@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StandingBanner } from '../../components/standing-banner';
 import { Body, Button, Card, Heading, Notice, Screen, Title, Toggle } from '../../components/ui';
 import { authenticate, biometricAvailable } from '../../lib/biometric';
+import { dateText } from '../../lib/format';
 import { openLegal } from '../../lib/legal';
 import { marketLocales } from '../../lib/market';
 import { usePreferences } from '../../lib/preferences';
@@ -71,6 +72,7 @@ function SignedIn() {
   return (
     <>
       <StandingBanner />
+      <PendingDeletion />
       <Reconsent />
       <Card>
         <Title>{me.displayName ?? me.email}</Title>
@@ -115,6 +117,40 @@ function SignedIn() {
         testID="account-notification-settings"
       />
     </>
+  );
+}
+
+/** Hesap silme bekleme süresindeyse tarih ve iptal düğmesi (ADR-0084). */
+function PendingDeletion() {
+  const { t } = useTranslation();
+  const session = useSession();
+  const prefs = usePreferences();
+  const [busy, setBusy] = useState(false);
+  const me = session.me;
+  if (!me?.deletionScheduledFor) return null;
+
+  const cancel = async () => {
+    setBusy(true);
+    await session.api.request('/v1/me/delete/cancel', { method: 'POST' });
+    await session.reloadMe();
+    setBusy(false);
+  };
+
+  return (
+    <Notice tone="warning" testID="account-deletion-pending">
+      <Body>
+        {t('deleteAccount.pending', {
+          date: dateText(me.deletionScheduledFor, prefs.locale, me.market),
+        })}
+      </Body>
+      <Button
+        label={t('deleteAccount.cancel')}
+        variant="secondary"
+        onPress={() => void cancel()}
+        busy={busy}
+        testID="account-deletion-cancel"
+      />
+    </Notice>
   );
 }
 
@@ -232,12 +268,22 @@ function Settings() {
         ))}
       </Card>
       {signedIn ? (
-        <Button
-          label={t('settings.logout')}
-          variant="danger"
-          onPress={() => void session.logout()}
-          testID="settings-logout"
-        />
+        <>
+          <Button
+            label={t('settings.logout')}
+            variant="danger"
+            onPress={() => void session.logout()}
+            testID="settings-logout"
+          />
+          {session.me && !session.me.deletionScheduledFor ? (
+            <Button
+              label={t('deleteAccount.title')}
+              variant="link"
+              onPress={() => router.push('/delete-account')}
+              testID="settings-delete-account"
+            />
+          ) : null}
+        </>
       ) : null}
     </>
   );

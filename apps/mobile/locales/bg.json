@@ -2,7 +2,7 @@
   "ios": {
     "NSFaceIDUsageDescription": "Argus използва Face ID, за да отключи приложението.",
     "NSLocationWhenInUseUsageDescription": "Argus използва местоположението ти само когато поискаш, за да покаже обяви наблизо.",
-    "NSCameraUsageDescription": "Argus използва камерата само когато поискаш, за да снимаш за обява.",
+    "NSCameraUsageDescription": "Argus използва камерата само когато поискаш, за да снимаш за обява или да сканираш код за предаване.",
     "NSPhotoLibraryUsageDescription": "Argus има достъп до снимките, които избереш за обявата си."
   }
 }

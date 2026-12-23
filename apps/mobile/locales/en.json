@@ -2,7 +2,7 @@
   "ios": {
     "NSFaceIDUsageDescription": "Argus uses Face ID to unlock the app.",
     "NSLocationWhenInUseUsageDescription": "Argus uses your location only when you ask, to show listings near you.",
-    "NSCameraUsageDescription": "Argus uses the camera only when you ask, to take photos for your listing.",
+    "NSCameraUsageDescription": "Argus uses the camera only when you ask, to take photos for your listing or scan a handover code.",
     "NSPhotoLibraryUsageDescription": "Argus accesses the photos you choose to add to your listing."
   }
 }
