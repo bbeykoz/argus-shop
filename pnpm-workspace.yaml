@@ -20,6 +20,13 @@ overrides:
   'minimatch@>=7 <11.0.10': ^11.0.10
   # jest kapsam ve rapor araçları (yalnızca geliştirme); 10.x ve 13.x için yama yok.
   'glob@>=10 <14.0.6': ^14.0.6
+  # prisma CLI'nin MySQL sürücüsü (kullanılmıyor, yalnızca geliştirme aracı).
+  'mysql2@<3.25.0': ^3.25.0
+  # Expo yapılandırma eklentileri (xcode → simple-plist); yalnızca derleme zamanı. 5.x ESM,
+  # Node 26 require(esm) ile yüklenir.
+  'plist@<5.0.1': ^5.0.1
+  # jsdom 26 (test ortamı); 8.x ESM, aynı adlı dışa aktarımlar.
+  'parse5@>=7 <8.1.1': ^8.1.1
 
 # Kabul edilen bulgular (ADR-0079). Her biri gerekçeli; üst paket yamayı aldığında silinir.
 auditConfig:
@@ -32,3 +39,11 @@ auditConfig:
     - GHSA-4x64-245j-54h4
     - GHSA-2xp8-p559-r942
     - GHSA-9j36-46c5-8qff
+    # domutils 3: aynı yol (react-native-svg → css-select 5), aynı gerekçe. Yamalı 4.x yalnızca
+    # ESM; css-select 5 CommonJS ile istiyor.
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-qx47-vpjg-465w
+    - GHSA-f3vc-4w2g-4762
+    - GHSA-5pwf-qwq7-cwxj
+    - GHSA-pvqx-4ghw-x6gp
+    - GHSA-67qx-9g9r-35qr
