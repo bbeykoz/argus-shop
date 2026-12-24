@@ -24,8 +24,13 @@ export const SORTS = ['recommended', 'newest', 'priceAsc', 'priceDesc', 'nearest
 export type Sort = (typeof SORTS)[number];
 export const SINCE = ['24h', '7d', '30d'] as const;
 export type Since = (typeof SINCE)[number];
-export const VIEWS = ['gallery', 'list'] as const;
+export const VIEWS = ['gallery', 'list', 'table'] as const;
 export type View = (typeof VIEWS)[number];
+
+/** Seçilmemiş görünüm: tablo sütunu olan kategoride tablo (giydirme b1), değilse galeri. */
+export function defaultView(columns: readonly unknown[] | undefined): View {
+  return columns && columns.length > 0 ? 'table' : 'gallery';
+}
 /** API ile aynı sınır: daha derin sayfa yok (ADR-0020). */
 export const PAGE_MAX = 200;
 
@@ -208,7 +213,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...((SINCE as readonly unknown[]).includes(since) ? { since: since as Since } : {}),
     ...((SORTS as readonly unknown[]).includes(sort) ? { sort: sort as Sort } : {}),
     ...(Number.isInteger(page) && page > 1 && page <= PAGE_MAX ? { page } : {}),
-    ...(view === 'list' ? { view: 'list' as const } : {}),
+    ...((VIEWS as readonly unknown[]).includes(view) ? { view: view as View } : {}),
     ...(one(query.interpret) === '0' ? { interpret: false as const } : {}),
     attributes: filters,
   };
@@ -268,7 +273,8 @@ export function encodeSearch(
     }
   }
   if (state.sort) query.sort = state.sort;
-  if (state.view === 'list') query.view = 'list';
+  // Varsayılan kategoriye göre değiştiği için seçilen her görünüm yazılır.
+  if (state.view) query.view = state.view;
   if (state.interpret === false) query.interpret = '0';
   if (state.page && state.page > 1) query.page = String(state.page);
   return { segments, query };

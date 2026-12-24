@@ -123,6 +123,7 @@ export async function SearchShell({
             state={state}
             hrefFor={hrefFor}
             locale={locale}
+            timeZone={config.timeZone}
             action={(card) =>
               canFavorite ? (
                 <FavoriteButton

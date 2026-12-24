@@ -737,7 +737,17 @@
     "views": {
       "label": "Görünüm",
       "gallery": "Galeri",
-      "list": "Liste"
+      "list": "Liste",
+      "table": "Tablo"
+    },
+    "table": {
+      "caption": "İlanlar tablo görünümünde",
+      "photo": "Fotoğraf",
+      "title": "İlan başlığı",
+      "price": "Fiyat",
+      "date": "İlan tarihi",
+      "place": "Konum",
+      "missing": "Belirtilmemiş"
     },
     "apply": "Uygula",
     "clear": "Filtreleri temizle",

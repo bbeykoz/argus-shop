@@ -5,8 +5,9 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import type { ApiResult } from '../../server/api';
 import type { ListingCard as Card, SearchResult } from '../../lib/listing-api';
-import { PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
+import { defaultView, PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
 import { CardGrid, ListingCard } from '../listing/listing-card';
+import { ListingTable } from './listing-table';
 
 /** Sayfa numaralarında geçerli sayfanın iki yanında bu kadar numara. */
 const PAGE_WINDOW = 2;
@@ -20,12 +21,15 @@ export async function SearchResults({
   state,
   hrefFor,
   locale,
+  timeZone,
   action,
 }: {
   readonly result: ApiResult<SearchResult>;
   readonly state: SearchState;
   readonly hrefFor: (state: SearchState) => string;
   readonly locale: Locale;
+  /** Tablo görünümündeki ilan tarihi için market saat dilimi. */
+  readonly timeZone: string;
   /** Kartın köşesindeki düğme (favori). */
   readonly action?: (card: Card) => ReactNode;
 }) {
@@ -33,7 +37,10 @@ export async function SearchResults({
   if (!result.ok) return <Alert tone="danger">{result.error.message}</Alert>;
   const { total, items, interpreted } = result.data;
   const promoted = result.data.promoted ?? [];
-  const view = state.view ?? 'gallery';
+  const columns = result.data.columns ?? [];
+  // Tablo yalnızca sütunu olan kategoride; başka yerde seçilmişse galeriye düşer.
+  const views = VIEWS.filter((option) => option !== 'table' || columns.length > 0);
+  const view = state.view && views.includes(state.view) ? state.view : defaultView(columns);
   const { page: _page, ...firstPage } = state;
   const page = state.page ?? 1;
   const lastPage = Math.min(PAGE_MAX, Math.max(1, Math.ceil(total.value / result.data.size)));
@@ -48,7 +55,7 @@ export async function SearchResults({
             : t('totalMore', { count: formatNumber(total.value, locale) })}
         </p>
         <nav aria-label={t('views.label')} className="flex gap-1">
-          {VIEWS.map((option) => (
+          {views.map((option) => (
             <a
               key={option}
               href={hrefFor({ ...firstPage, view: option })}
@@ -101,6 +108,14 @@ export async function SearchResults({
           <p className="font-medium">{t('empty')}</p>
           <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
         </div>
+      ) : view === 'table' ? (
+        <ListingTable
+          items={items}
+          columns={columns}
+          locale={locale}
+          timeZone={timeZone}
+          action={action}
+        />
       ) : view === 'list' ? (
         <ul className="flex flex-col gap-3" data-testid="search-results">
           {items.map((card) => (

@@ -737,7 +737,17 @@
     "views": {
       "label": "View",
       "gallery": "Gallery",
-      "list": "List"
+      "list": "List",
+      "table": "Table"
+    },
+    "table": {
+      "caption": "Listings in table view",
+      "photo": "Photo",
+      "title": "Listing title",
+      "price": "Price",
+      "date": "Date",
+      "place": "Location",
+      "missing": "Not specified"
     },
     "apply": "Apply",
     "clear": "Clear filters",

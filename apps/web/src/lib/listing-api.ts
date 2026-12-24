@@ -167,6 +167,18 @@ export interface ListingCard {
     readonly bold: boolean;
     readonly frame: boolean;
   };
+  /** Satır önizlemesi küçük görselleri (arama kartı, en fazla 5; giydirme b1). */
+  readonly photos?: readonly string[];
+  /** Tablo sütunlarının değerleri (seçimlerde etiket); yalnızca `columns` varken. */
+  readonly summary?: Readonly<Record<string, string | number>>;
+}
+
+/** Tablo görünümü sütunu (arama yanıtı; ad ve birim katalogdan, çevrilmiş). */
+export interface TableColumn {
+  readonly key: string;
+  readonly name: string;
+  readonly unit: string | null;
+  readonly better: 'lower' | 'higher' | null;
 }
 
 export interface FavoriteItem {
@@ -228,6 +240,8 @@ export interface SearchResult {
   readonly nextCursor: string | null;
   /** Ücretli öne çıkarılmış ilanlar (yalnızca ilk sayfada; Faz 8e). */
   readonly promoted?: readonly ListingCard[];
+  /** Kategori tablo dünyasındaysa sütunlar (giydirme b1); yoksa tablo görünümü yok. */
+  readonly columns?: readonly TableColumn[];
   /** Sorgudaki yer adı süzgece çevrildiyse: yer ve kalan metin. */
   readonly interpreted: {
     readonly placeId: string;

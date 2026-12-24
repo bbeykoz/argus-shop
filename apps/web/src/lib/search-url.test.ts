@@ -3,6 +3,7 @@ import {
   apiAttributeFilters,
   apiQuery,
   decodeSearch,
+  defaultView,
   encodeSearch,
   paramNames,
   pathAttributes,
@@ -214,6 +215,23 @@ describe('decodeSearch / encodeSearch', () => {
       min: '1500,50',
       godina_min: '2015',
     });
+  });
+});
+
+describe('görünüm', () => {
+  it('table ve gallery okunur; açıkça seçilen her görünüm adrese yazılır', () => {
+    for (const view of ['gallery', 'list', 'table'] as const) {
+      const state = decodeSearch({ query: { view }, ...tr })!;
+      expect(state.view).toBe(view);
+      expect(encodeSearch(state, tr).query.view).toBe(view);
+    }
+    expect(encodeSearch({ attributes: {} }, tr).query).not.toHaveProperty('view');
+  });
+
+  it('varsayılan: sütun varsa tablo, yoksa galeri', () => {
+    expect(defaultView([{ key: 'km' }])).toBe('table');
+    expect(defaultView([])).toBe('gallery');
+    expect(defaultView(undefined)).toBe('gallery');
   });
 });
 
