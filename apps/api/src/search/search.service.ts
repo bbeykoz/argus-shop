@@ -1,5 +1,5 @@
 import type { estypes } from '@elastic/elasticsearch';
-import { getMarketConfig } from '@argus/config';
+import { columnsForCategoryKey, getMarketConfig } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
 import type { Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
@@ -10,6 +10,7 @@ import { PlacesService } from '../places/places.service.js';
 import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
 import { PlaceMatcher } from './place-matcher.js';
+import { attrField } from './search-document.js';
 import { SearchIndexService } from './search-index.service.js';
 import {
   buildPromotedQuery,
@@ -43,6 +44,18 @@ export type FacetView =
       }[];
     })
   | (FacetViewBase & { readonly min: number | null; readonly max: number | null });
+
+/** Tablo görünümü sütunu (giydirme b1): ad ve birim kategori şemasından, çeviriyle. */
+export interface TableColumn {
+  readonly key: string;
+  readonly name: string;
+  readonly unit: string | null;
+  /** Karşılaştırmada hangi yön iyi; yönsüz sütunda `null`. */
+  readonly better: 'lower' | 'higher' | null;
+}
+type ColumnDef = TableColumn & { readonly field: string };
+type Summary = Record<string, string | number>;
+type Summarize = (hit: CardSource) => Summary;
 
 const fold = (text: string) => foldForComparison(text).toLowerCase();
 
@@ -84,10 +97,12 @@ export class SearchService {
     params: SearchParams,
     options: { readonly publishedAfter?: Date } = {},
   ) {
-    const [facets, children] = await Promise.all([
+    const [facets, children, categoryKeys] = await Promise.all([
       params.category ? this.catalog.facetSchema(market, locale, params.category) : null,
       this.catalog.children(market, locale, params.category ?? null),
+      params.category ? this.catalog.categoryKeys(market, params.category) : [],
     ]);
+    const columns = facets ? tableColumns(facets, categoryKeys[0] ?? '') : [];
     if (params.place && !(await this.places.find(market, params.place))) {
       throw new AppException('listing.errors.placeNotFound', HttpStatus.NOT_FOUND);
     }
@@ -122,10 +137,14 @@ export class SearchService {
       firstPage ? this.promoted(market, 'topUntil', plan) : [],
     ]);
     const result = readSearchResponse(plan, built, response);
+    const summarize =
+      facets && columns.length > 0
+        ? await summarizer(facets, columns, [...result.hits, ...promoted])
+        : undefined;
 
     const [items, promotedCards, attributes, place] = await Promise.all([
-      this.cards(market, locale, result.hits),
-      this.cards(market, locale, promoted),
+      this.cards(market, locale, result.hits, summarize),
+      this.cards(market, locale, promoted, summarize),
       facets ? this.facetViews(facets, result) : [],
       interpreted ? this.places.shortName(market, locale, interpreted.placeId) : null,
     ]);
@@ -138,6 +157,10 @@ export class SearchService {
       /** Ücretli öne çıkarılmış ilanlar (sonuçların üstünde, "öne çıkan" etiketiyle). */
       promoted: promotedCards,
       interpreted: interpreted && { ...interpreted, place },
+      /** Tablo görünümü sütunları: yalnızca sütun tanımı olan kategoride (giydirme b1). */
+      ...(columns.length > 0
+        ? { columns: columns.map(({ key, name, unit, better }) => ({ key, name, unit, better })) }
+        : {}),
       facets: {
         categories: children
           .map((c) => ({ ...c, count: result.categories.get(c.id) ?? 0 }))
@@ -239,7 +262,12 @@ export class SearchService {
   }
 
   /** Arama kartı: ilan listeleriyle aynı biçim (`ListingsService.cards`). */
-  private cards(market: Market, locale: Locale, hits: readonly CardSource[]) {
+  private cards(
+    market: Market,
+    locale: Locale,
+    hits: readonly CardSource[],
+    summarize?: Summarize,
+  ) {
     const now = new Date();
     return Promise.all(
       hits.map(async (hit) => ({
@@ -265,6 +293,11 @@ export class SearchService {
           hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now
             ? { slug: hit.storeSlug, name: hit.storeName }
             : null,
+        /** Satır önizlemesi (en fazla 5); eski belgede yalnızca kapak. */
+        photos: (hit.photoKeys ?? (hit.coverKey ? [hit.coverKey] : [])).map((key) =>
+          this.storage.publicUrl(variantKey(key, 320)),
+        ),
+        ...(summarize ? { summary: summarize(hit) } : {}),
       })),
     );
   }
@@ -358,4 +391,55 @@ export class SearchService {
     }
     return result;
   }
+}
+
+/** Kök kategorinin sütunları; kategori şemasında (süzülebilir) olmayan sütun düşer. */
+function tableColumns(facets: FacetSchema, rootKey: string): ColumnDef[] {
+  return columnsForCategoryKey(rootKey).flatMap((column): ColumnDef[] => {
+    const attribute = facets.attributes.find((a) => a.key === column.key);
+    const field = attribute && attrField(attribute.key, attribute.type);
+    if (!attribute || !field) return [];
+    return [
+      {
+        key: column.key,
+        name: attribute.name,
+        unit: attribute.unit,
+        better: column.better ?? null,
+        field,
+      },
+    ];
+  });
+}
+
+/** Kart özeti: sütun değerleri; seçim değerleri tek sorguda etikete çevrilir. */
+async function summarizer(
+  facets: FacetSchema,
+  columns: readonly ColumnDef[],
+  hits: readonly CardSource[],
+): Promise<Summarize> {
+  const wanted = new Map<string, string[]>();
+  for (const column of columns) {
+    if (!column.field.startsWith('k_')) continue;
+    const values = new Set<string>();
+    for (const hit of hits) {
+      for (const v of ([] as unknown[]).concat(hit.attrs?.[column.field] ?? [])) {
+        if (typeof v === 'string') values.add(v);
+      }
+    }
+    if (values.size > 0) wanted.set(column.key, [...values]);
+  }
+  const labels =
+    wanted.size > 0 ? await facets.labels(wanted) : new Map<string, Map<string, string>>();
+  return (hit) => {
+    const summary: Summary = {};
+    for (const column of columns) {
+      const value = hit.attrs?.[column.field];
+      if (typeof value === 'number') summary[column.key] = value;
+      else if (typeof value === 'string' || Array.isArray(value)) {
+        const label = (v: string) => labels.get(column.key)?.get(v) ?? v;
+        summary[column.key] = ([] as string[]).concat(value).map(label).join(', ');
+      }
+    }
+    return summary;
+  };
 }

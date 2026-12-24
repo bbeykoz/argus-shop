@@ -71,7 +71,11 @@ describe('arama kaynağı', () => {
     expect(source.category).toMatchObject({ path: [VEHICLES, CARS], listingType: 'VEHICLE' });
     expect(source.category.names).toEqual(expect.arrayContaining(['Vasıta', 'Otomobil', 'Cars']));
     expect(source.sellerBusiness).toBe(true);
-    expect(source.photos).toEqual({ count: 2, coverKey: 'public/a' });
+    expect(source.photos).toEqual({
+      count: 2,
+      coverKey: 'public/a',
+      keys: ['public/a', 'public/b'],
+    });
     const fuel = source.attributes.find((a) => a.key === 'fuel')!;
     expect(fuel.type).toBe('SELECT');
     expect(fuel.labels.get('diesel')).toEqual(expect.arrayContaining(['Dizel', 'Дизел', 'Diesel']));

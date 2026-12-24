@@ -737,7 +737,17 @@
     "views": {
       "label": "Görünüm",
       "gallery": "Galeri",
-      "list": "Liste"
+      "list": "Liste",
+      "table": "Tablo"
+    },
+    "table": {
+      "caption": "İlanlar tablo görünümünde",
+      "photo": "Fotoğraf",
+      "title": "İlan başlığı",
+      "price": "Fiyat",
+      "date": "İlan tarihi",
+      "place": "Konum",
+      "missing": "Belirtilmemiş"
     },
     "apply": "Uygula",
     "clear": "Filtreleri temizle",
@@ -2027,5 +2037,20 @@
       "name": "Oyun & E-pin",
       "tagline": "E-pin, oyun parası, hesap, item ve skin: anında teslim, güvenli ödeme."
     }
+  },
+  "compare": {
+    "toggle": "Karşılaştır",
+    "full": "En fazla {max} ilan karşılaştırılabilir.",
+    "open": "Karşılaştır ({count})",
+    "clear": "Temizle",
+    "remove": "{title} karşılaştırmadan çıkar",
+    "title": "İlan karşılaştırma",
+    "close": "Kapat",
+    "best": "En iyi",
+    "price": "Fiyat",
+    "place": "Konum",
+    "tray": "Karşılaştırılacak ilanlar",
+    "hint": "Karşılaştırmak için bir ilan daha seç.",
+    "missing": "Belirtilmemiş"
   }
 }

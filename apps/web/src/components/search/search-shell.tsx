@@ -75,7 +75,12 @@ export async function SearchShell({
   const canFavorite = (!me || me.market === config.code) && !isBlocked(me?.status, 'favorite');
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
+    <div
+      className={`mx-auto flex ${
+        // Tablo sütunu olan sayfada geniş kap: sahibinden düzeni (giydirme b1).
+        result.ok && (result.data.columns?.length ?? 0) > 0 ? 'max-w-7xl' : 'max-w-6xl'
+      } flex-col gap-6 px-4 py-8`}
+    >
       {heading}
       {top}
       <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
@@ -116,13 +121,15 @@ export async function SearchShell({
             />
           )}
         </aside>
-        <section aria-label={t('results')} className="flex flex-col gap-6">
+        <section aria-label={t('results')} className="flex min-w-0 flex-col gap-6">
           {beforeResults}
           <SearchResults
             result={result}
             state={state}
             hrefFor={hrefFor}
             locale={locale}
+            market={config.code}
+            timeZone={config.timeZone}
             action={(card) =>
               canFavorite ? (
                 <FavoriteButton

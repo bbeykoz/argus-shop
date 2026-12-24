@@ -166,10 +166,18 @@ export class SearchSourceLoader {
       labels.set(option.attributeId, byValue);
     }
 
-    const photoSummary = new Map<string, { count: number; coverKey: string | null }>();
+    const photoSummary = new Map<
+      string,
+      { count: number; coverKey: string | null; keys: string[] }
+    >();
     for (const photo of photos) {
-      const summary = photoSummary.get(photo.listingId) ?? { count: 0, coverKey: photo.publicKey };
+      const summary = photoSummary.get(photo.listingId) ?? {
+        count: 0,
+        coverKey: photo.publicKey,
+        keys: [],
+      };
       summary.count += 1;
+      if (photo.publicKey) summary.keys.push(photo.publicKey);
       photoSummary.set(photo.listingId, summary);
     }
 

@@ -737,7 +737,17 @@
     "views": {
       "label": "View",
       "gallery": "Gallery",
-      "list": "List"
+      "list": "List",
+      "table": "Table"
+    },
+    "table": {
+      "caption": "Listings in table view",
+      "photo": "Photo",
+      "title": "Listing title",
+      "price": "Price",
+      "date": "Date",
+      "place": "Location",
+      "missing": "Not specified"
     },
     "apply": "Apply",
     "clear": "Clear filters",
@@ -2027,5 +2037,20 @@
       "name": "Games & E-pins",
       "tagline": "E-pins, game currency, accounts, items and skins: instant delivery, safe payment."
     }
+  },
+  "compare": {
+    "toggle": "Compare",
+    "full": "You can compare up to {max} listings.",
+    "open": "Compare ({count})",
+    "clear": "Clear",
+    "remove": "Remove {title} from comparison",
+    "title": "Compare listings",
+    "close": "Close",
+    "best": "Best",
+    "price": "Price",
+    "place": "Location",
+    "tray": "Listings to compare",
+    "hint": "Pick one more listing to compare.",
+    "missing": "Not specified"
   }
 }
