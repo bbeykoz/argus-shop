@@ -272,6 +272,10 @@ export async function FilterPanel({
           </Select>
         </Field>
         {state.view === 'list' ? <input type="hidden" name="view" value="list" /> : null}
+        {/* Hızlı filtre çipleri (giydirme d1) form gönderilince kaybolmaz. */}
+        {state.freeShipping ? <input type="hidden" name="free" value="1" /> : null}
+        {state.topRated ? <input type="hidden" name="top" value="1" /> : null}
+        {state.fast ? <input type="hidden" name="fast" value="1" /> : null}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" data-testid="search-apply">

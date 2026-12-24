@@ -3,6 +3,7 @@ import { cache } from 'react';
 import { serverEnv } from '../env';
 import { actAsCookieName, validActAs } from '../lib/act-as-cookie';
 import type {
+  FollowedStore,
   MyStore,
   PublicStore,
   StoreActivityPage,
@@ -10,7 +11,12 @@ import type {
   StoreTeam,
 } from '../lib/stores';
 import { STORE_SLUG } from '../lib/stores';
+import type { SearchResult } from '../lib/listing-api';
 import { api } from './api';
+import { currentUser } from './session';
+
+/** Mağaza sayfasında bir sayfadaki ürün. */
+export const STORE_PAGE_SIZE = 24;
 
 /** Mağazam (Faz 8f): vitrin, planlar, abonelikler, kota, kredi, alımlar. */
 export async function loadMyStore(): Promise<MyStore | null> {
@@ -40,6 +46,32 @@ export const loadPublicStore = cache(async (slug: string): Promise<PublicStore |
   const result = await api<PublicStore>(`/v1/stores/${slug}`, { auth: false });
   return result.ok ? result.data : null;
 });
+
+/** Giriş yapmış kullanıcı bu mağazayı takip ediyor mu; girişsizse istek atılmaz. */
+export async function loadFollowing(slug: string): Promise<boolean> {
+  if (!STORE_SLUG.test(slug) || !(await currentUser())) return false;
+  const result = await api<{ following: boolean }>(`/v1/stores/${slug}/follow`);
+  return result.ok && result.data.following;
+}
+
+export async function loadFollowedStores(): Promise<readonly FollowedStore[]> {
+  const result = await api<{ items: FollowedStore[] }>('/v1/me/followed-stores');
+  return result.ok ? result.data.items : [];
+}
+
+/** Mağazanın yayındaki ürünleri; `q` ile mağaza içi arama. */
+export function loadStoreProducts(sellerId: string, q: string | undefined, page: number) {
+  const query = new URLSearchParams({
+    seller: sellerId,
+    sort: q ? 'recommended' : 'newest',
+    size: String(STORE_PAGE_SIZE),
+    page: String(page),
+    // Mağaza içinde yer adı konum süzgecine çevrilmez.
+    interpret: 'false',
+    ...(q ? { q } : {}),
+  });
+  return api<SearchResult>(`/v1/search?${query}`, { auth: false });
+}
 
 /**
  * Seçili mağaza (çalışan mağaza adına çalışıyorsa): çerezdeki sahip ve üyelik bilgisi. Üyelik

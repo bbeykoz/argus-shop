@@ -18,6 +18,7 @@ export type ReviewsTarget =
 export async function SellerReviews({
   page,
   target,
+  baseQuery = {},
   rating,
   minCount,
   canReport,
@@ -25,6 +26,8 @@ export async function SellerReviews({
 }: {
   readonly page: SellerReviewPage;
   readonly target: ReviewsTarget;
+  /** Her bağlantıda kalan sorgu (ör. mağaza sayfasının sekmesi). */
+  readonly baseQuery?: Readonly<Record<string, string>>;
   readonly rating: number | undefined;
   /** Ortalamanın gösterildiği en az yorum sayısı (satıcının marketinin kuralı). */
   readonly minCount: number;
@@ -34,7 +37,9 @@ export async function SellerReviews({
   const t = await getTranslations('web.reviews');
   const { stats, items, nextCursor } = page;
   const href = (query: Record<string, string>) =>
-    ({ ...target, query, hash: 'reviews' }) as Parameters<typeof Link>[0]['href'];
+    ({ ...target, query: { ...baseQuery, ...query }, hash: 'reviews' }) as Parameters<
+      typeof Link
+    >[0]['href'];
   const filters = [undefined, ...[...RATINGS].reverse()] as const;
 
   return (

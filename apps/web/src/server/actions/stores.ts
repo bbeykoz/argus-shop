@@ -16,6 +16,7 @@ import {
   type StoreInvite,
   type StorePurchaseResult,
   STORE_IMAGES,
+  STORE_SLUG,
   type StoreImage,
 } from '../../lib/stores';
 import { api } from '../api';
@@ -172,4 +173,14 @@ async function setActAs(owner: string | null) {
 async function invalid(): Promise<FormState> {
   const t = await getTranslations('web');
   return { status: 'error', message: t('validation.invalid_value') };
+}
+
+/**
+ * Mağazayı takip et ya da bırak (giydirme d1). Sayfa yeniden çizilmez: düğme sonucu kendisi
+ * gösterir, sayı bir sonraki açılışta sunucudan gelir.
+ */
+export async function followStoreAction(slug: string, follow: boolean): Promise<FormState> {
+  if (!STORE_SLUG.test(slug)) return invalid();
+  const result = await api(`/v1/stores/${slug}/follow`, { method: follow ? 'PUT' : 'DELETE' });
+  return result.ok ? { status: 'success' } : failure(result.error);
 }

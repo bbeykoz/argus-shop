@@ -343,3 +343,26 @@ describe('kayıtlı arama', () => {
     expect(savedSearchQuery(null, {}, 'TRY', 'tr')).toEqual({});
   });
 });
+
+describe('mağaza çipleri (giydirme d1)', () => {
+  it('adres, durum ve API sorgusu birbirini tutar', () => {
+    const options = { currency: 'TRY', locale: 'tr' } as const;
+    const query = { store: '1', free: '1', top: '1', fast: '1' };
+    const state = decodeSearch({ query, ...options })!;
+    expect(state).toEqual({
+      store: true,
+      freeShipping: true,
+      topRated: true,
+      fast: true,
+      attributes: {},
+    });
+    expect(encodeSearch(state, options).query).toEqual(query);
+    expect(Object.fromEntries(apiQuery(state, 24))).toEqual({
+      store: 'true',
+      freeShipping: 'true',
+      topRated: 'true',
+      fast: 'true',
+      size: '24',
+    });
+  });
+});

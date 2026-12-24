@@ -136,6 +136,7 @@
       "privacy": "Privacy and data",
       "favorites": "Favorites",
       "savedSearches": "Saved searches",
+      "followedStores": "Followed stores",
       "notifications": "Notifications",
       "orders": "My orders",
       "wallet": "Wallet",
@@ -1830,6 +1831,64 @@
     "listings": "Store listings",
     "noListings": "This store has no live listings.",
     "more": "See all listings"
+  },
+  "storefront": {
+    "verified": "Verified seller",
+    "rating": "Store rating: {value, number} out of 5",
+    "ratingShort": "{value, number}",
+    "reviewCount": "({count, number})",
+    "fast": "Fast delivery",
+    "chips": {
+      "label": "Quick filters",
+      "freeShipping": "Free shipping",
+      "topRated": "Top-rated sellers",
+      "safePay": "Safe Pay",
+      "fast": "Fast delivery"
+    },
+    "featured": {
+      "title": "Featured stores",
+      "subtitle": "The most followed stores"
+    },
+    "popular": "Popular products",
+    "categories": "Store categories",
+    "followers": "{count, plural, one {# follower} other {# followers}}",
+    "products": "{count, plural, one {# product} other {# products}}",
+    "visit": "Go to store",
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Unfollow: {name}",
+    "followOf": "Follow: {name}",
+    "followLogin": "Sign in to follow",
+    "ask": "Ask the seller",
+    "seller": "Seller store",
+    "tabs": {
+      "label": "Store sections",
+      "products": "Products",
+      "reviews": "Reviews",
+      "about": "About"
+    },
+    "search": {
+      "label": "Search in this store",
+      "submit": "Search",
+      "empty": "No products found for “{query}” in this store.",
+      "clear": "Clear search",
+      "result": "{count, plural, one {# product} other {# products}} for “{query}”"
+    },
+    "about": {
+      "title": "About the store",
+      "none": "The store hasn’t added a description yet.",
+      "city": "City",
+      "since": "On Argus since",
+      "speed": "Delivery"
+    },
+    "summary": "Product summary",
+    "followed": {
+      "title": "Followed stores",
+      "description": "When they add new products, you get at most one digest a day.",
+      "empty": "You don’t follow any stores yet.",
+      "explore": "Explore stores",
+      "since": "Following since {date}"
+    }
   },
   "ads": {
     "label": "Ad",

@@ -18,6 +18,7 @@ import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
 import { ShareButton } from '../../../../components/listing/share-button';
+import { StoreBox } from '../../../../components/store/store-box';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
 import { ClassifiedDetail } from '../../../../components/detail/classified-detail';
 import { isDigitalKey } from '../../../../lib/ads';
@@ -41,6 +42,7 @@ import {
   loadSimilar,
 } from '../../../../server/listings';
 import { currentUser } from '../../../../server/session';
+import { loadFollowing, loadPublicStore } from '../../../../server/stores';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
 import { PhishingNotice } from '../../../../components/phishing-notice';
@@ -109,11 +111,14 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   // İkinci el ve modada ürün sayfası (giydirme c): dünyanın şablonu yapılandırmadan.
   const product = usesProductCard(listing.category.path[0]?.key);
   const tProduct = await getTranslations('web.product');
-  const [similar, favorites, ads, others] = await Promise.all([
+  const storeSlug = listing.seller.store?.slug;
+  const [similar, favorites, ads, others, store, following] = await Promise.all([
     loadSimilar(listing.id),
     loadFavoriteIds([listing.id]),
     loadPageAds('listing', { digital, categoryId: listing.category.id }),
     product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
+    storeSlug ? loadPublicStore(storeSlug) : null,
+    storeSlug ? loadFollowing(storeSlug) : false,
   ]);
   const similarFavorites = await loadFavoriteIds([...similar, ...others].map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
@@ -240,6 +245,18 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       ) : null}
     </Card>
   );
+  const canContact = !isOwner && listing.status === 'ACTIVE' && !closed.contact;
+  // Etkin mağazanın ilanında satıcı kartı yerine mağaza kutusu (giydirme d1; her dünyada).
+  const storeBox = store ? (
+    <StoreBox
+      store={store}
+      following={following}
+      loginHref={login}
+      readOnly={isOwner || !sameMarket}
+      askHref={canContact ? (login ?? '#contact-text') : undefined}
+    />
+  ) : null;
+  const seller = storeBox ?? <SellerCard seller={listing.seller} date={date} />;
   const mapNode =
     point && mapStyle ? (
       <ListingMap lat={point.lat} lng={point.lng} styleUrl={mapStyle} label={t('mapLabel')} />
@@ -318,7 +335,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           date={date}
           gallery={<ListingGallery photos={listing.photos} title={listing.title} />}
           actions={actions}
-          seller={<SellerCard seller={listing.seller} date={date} />}
+          seller={seller}
           map={
             mapNode ? (
               <div className="flex flex-col gap-2">
@@ -336,7 +353,19 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           date={date}
           gallery={<ListingGallery photos={listing.photos} title={listing.title} counter />}
           actions={actions}
-          seller={<SellerCard seller={listing.seller} date={date} />}
+          seller={seller}
+          store={storeBox}
+          summaryAction={
+            safePay && !closed.buy ? (
+              <Link
+                href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
+                className={buttonVariants({ variant: 'trust', size: 'sm' })}
+                data-testid="sticky-buy"
+              >
+                {tProduct('buy')}
+              </Link>
+            ) : null
+          }
           map={
             mapNode ? (
               <div className="flex flex-col gap-2">
@@ -358,7 +387,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           />
           <aside className="flex flex-col gap-4">
             {actions}
-            <SellerCard seller={listing.seller} date={date} />
+            {seller}
             {mapNode ? (
               <Card className="flex flex-col gap-2 p-3">
                 {mapNode}

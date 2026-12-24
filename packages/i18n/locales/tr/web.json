@@ -136,6 +136,7 @@
       "privacy": "Gizlilik ve veriler",
       "favorites": "Favoriler",
       "savedSearches": "Kayıtlı aramalar",
+      "followedStores": "Takip edilen mağazalar",
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
       "wallet": "Cüzdanım",
@@ -1830,6 +1831,64 @@
     "listings": "Mağazanın ilanları",
     "noListings": "Mağazanın yayında ilanı yok.",
     "more": "Tüm ilanları gör"
+  },
+  "storefront": {
+    "verified": "Onaylı satıcı",
+    "rating": "Mağaza puanı: 5 üzerinden {value, number}",
+    "ratingShort": "{value, number}",
+    "reviewCount": "({count, number})",
+    "fast": "Hızlı teslimat",
+    "chips": {
+      "label": "Hızlı filtreler",
+      "freeShipping": "Kargo bedava",
+      "topRated": "Yüksek puanlı satıcılar",
+      "safePay": "Güvenli Öde",
+      "fast": "Hızlı teslimat"
+    },
+    "featured": {
+      "title": "Öne çıkan mağazalar",
+      "subtitle": "En çok takip edilen mağazalar"
+    },
+    "popular": "Popüler ürünler",
+    "categories": "Mağaza kategorileri",
+    "followers": "{count, plural, one {# takipçi} other {# takipçi}}",
+    "products": "{count, plural, one {# ürün} other {# ürün}}",
+    "visit": "Mağazaya git",
+    "follow": "Takip et",
+    "following": "Takip ediliyor",
+    "unfollow": "Takibi bırak: {name}",
+    "followOf": "Takip et: {name}",
+    "followLogin": "Takip etmek için giriş yapın",
+    "ask": "Satıcıya soru sor",
+    "seller": "Satıcı mağaza",
+    "tabs": {
+      "label": "Mağaza bölümleri",
+      "products": "Ürünler",
+      "reviews": "Değerlendirmeler",
+      "about": "Hakkında"
+    },
+    "search": {
+      "label": "Bu mağazada ara",
+      "submit": "Ara",
+      "empty": "Bu mağazada “{query}” için ürün bulunamadı.",
+      "clear": "Aramayı temizle",
+      "result": "“{query}” için {count, plural, one {# ürün} other {# ürün}}"
+    },
+    "about": {
+      "title": "Mağaza hakkında",
+      "none": "Mağaza henüz tanıtım yazısı eklemedi.",
+      "city": "Şehir",
+      "since": "Argus'ta",
+      "speed": "Teslimat"
+    },
+    "summary": "Ürün özeti",
+    "followed": {
+      "title": "Takip ettiğim mağazalar",
+      "description": "Yeni ürün eklediklerinde günde en fazla bir özet alırsınız.",
+      "empty": "Henüz mağaza takip etmiyorsunuz.",
+      "explore": "Mağazaları keşfet",
+      "since": "{date} tarihinden beri takip ediyorsunuz"
+    }
   },
   "ads": {
     "label": "Reklam",
