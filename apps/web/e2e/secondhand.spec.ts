@@ -108,12 +108,12 @@ test('TR: ikinci el kartı, Hızlı bak, mega menü ve ürün sayfası', async (
 
   // Mega menü: klavyeyle açılır, Esc kapatır ve odak düğmeye döner.
   await buyer.goto(`${WEB.TR}/tr/kesfet/ikinci-el`);
-  const mega = buyer.getByTestId('mega-fashion');
+  const mega = buyer.getByTestId('mega-fashion.women');
   await mega.focus();
   await buyer.keyboard.press('Enter');
   await expect(mega).toHaveAttribute('aria-expanded', 'true');
   const panel = buyer.getByTestId('mega-panel').filter({ visible: true });
-  await expect(panel.getByRole('link', { name: 'Kadın', exact: true })).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Elbise', exact: true })).toBeVisible();
   await buyer.keyboard.press('Escape');
   await expect(mega).toHaveAttribute('aria-expanded', 'false');
   await expect(mega).toBeFocused();
@@ -155,7 +155,7 @@ test('ikinci el: fareyle açılan mega menü tıklanınca açık kalır; klavyed
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${WEB.TR}/tr/kesfet/ikinci-el`);
-  const mega = page.getByTestId('mega-fashion');
+  const mega = page.getByTestId('mega-fashion.men');
   await mega.hover();
   await expect(mega).toHaveAttribute('aria-expanded', 'true');
   await mega.click();
@@ -181,4 +181,28 @@ test('ikinci el: azaltılmış harekette kart kalkmaz ve görsel büyümez', asy
   await card.hover();
   await expect(card).toHaveCSS('translate', 'none');
   await expect(card.locator('img').first()).toHaveCSS('scale', 'none');
+});
+
+test('ikinci el dünyası: dolap şeridi, gruplu panel ve karışık "İlanları Keşfet"', async ({
+  page,
+}) => {
+  const t = messages('tr');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${WEB.TR}/tr/kesfet/ikinci-el`);
+  // Şeritte ilk seviye kategoriler; kök adı "İkinci El".
+  await expect(page.getByTestId('mega-fashion.men')).toHaveText('Erkek');
+  await expect(page.getByTestId('mega-secondHand.electronics')).toBeVisible();
+  await expect(page.getByTestId('world-categories')).toContainText('İkinci El');
+  await expect(page.getByTestId('world-categories')).not.toContainText('Sıfır');
+  // Panel: grup başlığı ve alt kategori doğrudan seçilir.
+  await page.getByTestId('mega-fashion.men').hover();
+  const panel = page.getByTestId('mega-panel').filter({ visible: true });
+  await expect(panel.getByRole('link', { name: 'Üst Giyim', exact: true })).toBeVisible();
+  await panel.getByRole('link', { name: 'Tişört', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Tişört' })).toBeVisible();
+  // Dünya sayfasında kökler ayrı bölüm değil, tek karışık ızgara.
+  await page.goto(`${WEB.TR}/tr/kesfet/ikinci-el`);
+  await expect(page.getByRole('heading', { name: t('worlds.discover.title') })).toBeVisible();
+  await expect(page.getByTestId('world-discover').locator('[data-product-card]')).toHaveCount(20);
+  await expect(page.getByRole('heading', { level: 2, name: 'Moda', exact: true })).toHaveCount(0);
 });

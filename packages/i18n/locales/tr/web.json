@@ -2044,8 +2044,11 @@
       "tagline": "E-pin, oyun parası, hesap, item ve skin: anında teslim, güvenli ödeme."
     },
     "mega": {
-      "explore": "Keşfet",
-      "all": "Tüm {name} ilanları"
+      "all": "Tüm {name}"
+    },
+    "discover": {
+      "title": "İlanları Keşfet",
+      "subtitle": "Modadan ve ikinci elden en yeni ilanlar, bir arada."
     }
   },
   "compare": {

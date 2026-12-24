@@ -15,7 +15,7 @@ import { createHarness, type Harness } from './int/harness.js';
  * (gerçek DB: açık sipariş tekilliği ve defter tetikleyicileri dahil).
  */
 const TR = 'tr.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 let h: Harness;
 const http = () => request(h.app.getHttpServer());
 const bearer = (session: Session) => ({ Authorization: `Bearer ${session.accessToken}` });

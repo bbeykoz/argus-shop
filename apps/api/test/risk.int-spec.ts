@@ -15,7 +15,7 @@ import { createHarness, type Harness } from './int/harness.js';
  * kaldırma, defter, kuruluş komutu) ve yüksek skorlu ilanın moderasyona düşmesi.
  */
 const TR = 'tr.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const CARS = stableId('category:vehicles.cars');
 const KADIKOY = placeId('TR', '34-kadikoy');
 // 203.0.113.0/24: geliştirme taklidinde VPN/vekil sayılan belgeleme aralığı.

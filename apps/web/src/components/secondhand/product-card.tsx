@@ -137,7 +137,7 @@ export async function ProductCard({
           )}
           {card.store ? (
             <p
-              className="truncate text-xs font-medium text-info"
+              className="truncate text-xs font-medium text-muted-foreground"
               data-testid="listing-card-store"
               title={t('listing.store')}
             >

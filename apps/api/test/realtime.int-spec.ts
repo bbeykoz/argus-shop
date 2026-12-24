@@ -14,7 +14,7 @@ import { createHarness, type Harness } from './int/harness.js';
  */
 const TR = 'tr.localhost';
 const BG = 'bg.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 
 let h: Harness;
 let baseUrl: string;

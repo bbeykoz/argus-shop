@@ -56,7 +56,8 @@ describe('WORLDS', () => {
 
   it('ikinci el, mağazalar ve oyun dünyaları', () => {
     expect(worldById('secondhand')).toMatchObject({
-      rootKeys: ['secondHand', 'fashion'],
+      // Moda önde: şerit dolap gibi Kadın ile başlar (giydirme c2).
+      rootKeys: ['fashion', 'secondHand'],
       template: 'grid',
       stripRoot: 'secondHand',
       slugs: { tr: 'ikinci-el', bg: 'vtora-raka', en: 'second-hand' },

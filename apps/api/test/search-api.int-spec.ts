@@ -22,7 +22,7 @@ const RENT = stableId('category:realEstate.housing.rent');
 const ISTANBUL = placeId('TR', '34');
 const KADIKOY = placeId('TR', '34-kadikoy');
 const RIZE = placeId('TR', '53');
-const WOMEN = stableId('category:fashion.women');
+const WOMEN = stableId('category:fashion.women.tops.tshirts');
 
 let h: Harness;
 let indexer: SearchIndexer;

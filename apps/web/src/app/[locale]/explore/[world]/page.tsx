@@ -14,7 +14,7 @@ import { getPathname, Link } from '../../../../i18n/navigation';
 import { routing } from '../../../../i18n/routing';
 import type { CategoryNode, SearchResult } from '../../../../lib/listing-api';
 import { alternateLanguages } from '../../../../lib/listing-seo';
-import { worldRoots } from '../../../../lib/worlds';
+import { interleave, worldRoots } from '../../../../lib/worlds';
 import { pageContext } from '../../../../server/context';
 import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
 import { loadCategoryTree } from '../../../../server/listings';
@@ -23,6 +23,8 @@ type Props = PageProps<'/[locale]/explore/[world]'>;
 
 /** Kök başına gösterilen en yeni ilan sayısı. */
 const PER_ROOT = 8;
+/** Izgara şablonlu dünyada "İlanları Keşfet" kart sayısı (kökler karışık; giydirme c2). */
+const DISCOVER = 20;
 const STORES_COUNT = 12;
 
 async function resolve(props: Props): Promise<WorldConfig> {
@@ -83,7 +85,9 @@ export default async function WorldPage(props: Props) {
         ]
       : roots.map((root) =>
           cachedPublic<SearchResult>(
-            `/v1/search?category=${root.id}&sort=newest&size=${PER_ROOT}`,
+            `/v1/search?category=${root.id}&sort=newest&size=${
+              world.template === 'grid' ? DISCOVER : PER_ROOT
+            }`,
             PUBLIC_TTL.discovery,
           ),
         )),
@@ -96,6 +100,14 @@ export default async function WorldPage(props: Props) {
       ? [{ root: null, result: rows[0]?.ok ? rows[0].data : null }]
       : roots.map((root, i) => ({ root, result: rows[i]?.ok ? rows[i].data : null }));
   const empty = sections.every((s) => !s.result || s.result.items.length === 0);
+  // Izgara şablonunda kökler ayrı bölüm değil: tek "İlanları Keşfet" ızgarasında karışık.
+  const discover =
+    world.template === 'grid'
+      ? interleave(
+          sections.map((section) => section.result?.items ?? []),
+          DISCOVER,
+        )
+      : null;
 
   return (
     <div
@@ -136,11 +148,27 @@ export default async function WorldPage(props: Props) {
           </ul>
         ) : null}
 
-        {empty ? (
+        {discover && discover.length > 0 ? (
+          <section aria-labelledby="world-discover" className="flex flex-col gap-4">
+            <div className="flex flex-col gap-0.5">
+              <h2 id="world-discover" className="text-2xl font-bold">
+                {t('discover.title')}
+              </h2>
+              <p className="text-sm text-muted-foreground">{t('discover.subtitle')}</p>
+            </div>
+            <CardGrid testId="world-discover">
+              {discover.map((card) => (
+                <li key={card.id}>
+                  <ProductCard card={card} locale={locale} />
+                </li>
+              ))}
+            </CardGrid>
+          </section>
+        ) : empty ? (
           <p className="text-muted-foreground" data-testid="world-empty">
             {t('empty')}
           </p>
-        ) : (
+        ) : discover ? null : (
           sections.map(({ root, result }) =>
             result && result.items.length > 0 ? (
               <section

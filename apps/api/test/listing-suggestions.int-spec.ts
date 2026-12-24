@@ -8,7 +8,7 @@ import { createHarness, type Harness } from './int/harness.js';
 /** Faz 9d-1 uçtan uca: fotoğraftan öneri (yükleme adresi → öneri → dosya silinir). */
 const TR = 'tr.localhost';
 const CARS = stableId('category:vehicles.cars');
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const VEHICLES = stableId('category:vehicles');
 
 let h: Harness;

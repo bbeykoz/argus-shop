@@ -46,7 +46,7 @@ export const WORLDS: readonly WorldConfig[] = [
   },
   {
     id: 'secondhand',
-    rootKeys: ['secondHand', 'fashion'],
+    rootKeys: ['fashion', 'secondHand'],
     storesOnly: false,
     template: 'grid',
     theme: 'light',

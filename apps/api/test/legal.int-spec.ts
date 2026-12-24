@@ -12,7 +12,7 @@ import { createHarness, type Harness } from './int/harness.js';
  */
 const TR = 'tr.localhost';
 const BG = 'bg.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const BODY = 'Güncellenen sözleşme metni; avukat onayı bekleyen şablon. '.repeat(2);
 
 let h: Harness;
