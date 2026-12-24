@@ -63,7 +63,15 @@
     "recentClear": "Clear list",
     "recentNote": "This list is kept only in this browser.",
     "showcaseTitle": "Showcase",
-    "showcaseNote": "Listings in the showcase are featured for a fee."
+    "showcaseNote": "Listings in the showcase are featured for a fee.",
+    "choose": {
+      "title": "What are you looking for today?",
+      "body": "Pick a world and we will remember it. Click the logo to come back here.",
+      "label": "Worlds"
+    },
+    "popularTitle": "Popular listings",
+    "popularNote": "Most added to favorites",
+    "categoriesNote": "All categories and listing counts"
   },
   "auth": {
     "register": {

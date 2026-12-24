@@ -268,7 +268,7 @@ test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında
   // Başlıktaki arama: yer adları süzgece çevrilir, kalan kelimeler aranır.
   const digits = title.split(' ').at(-1)!;
   const search = page.getByTestId('header-search');
-  await search.getByRole('searchbox').fill(`istanbul kadıköy clio ${digits}`);
+  await search.getByRole('combobox').fill(`istanbul kadıköy clio ${digits}`);
   await search.getByRole('button').click();
   await expect(page).toHaveURL(/\/tr\/arama\?q=/);
   await expect(page.getByTestId('search-interpreted')).toContainText('Kadıköy, İstanbul');

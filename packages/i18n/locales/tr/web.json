@@ -63,7 +63,15 @@
     "recentClear": "Listeyi temizle",
     "recentNote": "Bu liste yalnızca bu tarayıcıda tutulur.",
     "showcaseTitle": "Vitrin",
-    "showcaseNote": "Vitrindeki ilanlar ücretli olarak öne çıkarılmıştır."
+    "showcaseNote": "Vitrindeki ilanlar ücretli olarak öne çıkarılmıştır.",
+    "choose": {
+      "title": "Bugün neye bakıyorsun?",
+      "body": "Bir dünya seç; seçimini hatırlarız. Logoya tıklayınca buraya dönersin.",
+      "label": "Dünyalar"
+    },
+    "popularTitle": "Popüler ilanlar",
+    "popularNote": "En çok favoriye eklenenler",
+    "categoriesNote": "Tüm kategoriler ve ilan sayıları"
   },
   "auth": {
     "register": {

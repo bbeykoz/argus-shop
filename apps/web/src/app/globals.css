@@ -3,3 +3,80 @@
 
 /* Paylaşılan bileşenlerin sınıflarını da tara. */
 @source '../../../../packages/ui/src';
+
+/*
+ * Ana sayfa dünya seçimi (giydirme a, ADR-0094). Panel zemini dünyanın rengiyle koyu bir geçiş;
+ * masaüstünde üzerine gelinen panel genişler ve son ilanların kapakları kayan şeritte görünür.
+ */
+.world-panel-face {
+  background:
+    radial-gradient(
+      120% 80% at 100% 0%,
+      color-mix(in oklab, var(--world-tint) 70%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(165deg, color-mix(in oklab, var(--world-tint) 55%, #111318) 0%, #16181d 85%);
+}
+
+.world-panel-glyph {
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.world-covers {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .world-panel {
+    flex: 1 1 0;
+    transition: flex-grow 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .world-panel:hover,
+  .world-panel:focus-within {
+    flex-grow: 2.2;
+  }
+
+  .world-panel:hover .world-panel-glyph,
+  .world-panel:focus-within .world-panel-glyph {
+    transform: rotate(-12deg) scale(1.15);
+  }
+
+  .world-covers {
+    display: block;
+    overflow: hidden;
+    margin-inline: -1.75rem;
+    opacity: 0;
+    transition: opacity 300ms ease 100ms;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .world-panel:hover .world-covers,
+  .world-panel:focus-within .world-covers {
+    opacity: 1;
+  }
+
+  .world-covers-track {
+    display: flex;
+    gap: 0.75rem;
+    width: max-content;
+    animation: argus-marquee 28s linear infinite;
+  }
+}
+
+@keyframes argus-marquee {
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-panel,
+  .world-panel-glyph {
+    transition: none;
+  }
+
+  .world-covers-track {
+    animation: none;
+  }
+}

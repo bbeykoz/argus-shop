@@ -24,7 +24,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
     <header className="bg-[image:var(--argus-band-gradient)] text-band-foreground shadow-md">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
         {/* Logo seçim ekranına döner: kayıtlı dünya yönlendirmesi atlanır (ADR-0094). */}
         <Link
           href={{ pathname: '/', query: { sec: '1' } }}
@@ -37,7 +37,10 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           </span>
         </Link>
         <SearchBox action={searchAction} />
-        <nav aria-label={t('main')} className="ml-auto flex items-center gap-2">
+        <nav
+          aria-label={t('main')}
+          className="ml-auto flex flex-wrap items-center justify-end gap-2"
+        >
           {publishClosed ? (
             // Yaptırım altındaki hesap: düğme kapalı, nedeni sayfa üstündeki bantta (Faz 7h).
             <Button
