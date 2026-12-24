@@ -934,5 +934,17 @@
       "sold": "Listing marked as sold.",
       "delete": "Draft deleted."
     }
+  },
+  "links": {
+    "externalTitle": "Link outside the platform",
+    "externalBody": "You are going to {host}. Do not pay or enter card or ID details on sites outside Argus. Use Safe Pay to shop safely.",
+    "open": "Open anyway",
+    "cancel": "Cancel"
+  },
+  "viewer": {
+    "close": "Close",
+    "counter": "{index} / {count}",
+    "photo": "Photo {index} of {count}",
+    "open": "Opens full screen"
   }
 }

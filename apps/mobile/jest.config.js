@@ -7,6 +7,8 @@
 module.exports = {
   preset: 'jest-expo',
   setupFilesAfterEnv: ['<rootDir>/src/test/setup.ts'],
+  // Reanimated ve worklets jest'te yerel olmayan (JS) uygulamalarıyla çalışır (ADR-0093).
+  resolver: require.resolve('react-native-reanimated/jest/resolver'),
   transformIgnorePatterns: [
     'node_modules/(?!(?:\\.pnpm/[^/]+/node_modules/)?((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|i18next.*|react-i18next|standard-navigation|intl-messageformat|@formatjs/.*|@argus/.*))',
   ],

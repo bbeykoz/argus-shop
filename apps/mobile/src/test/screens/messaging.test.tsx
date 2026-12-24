@@ -344,7 +344,12 @@ describe('Sohbet', () => {
     expect(await screen.findByTestId('message-photo-m6')).toBeOnTheScreen();
     expect(calls.find((c) => c.url.endsWith('/photos'))?.body).toEqual({ key: 'k1' });
     await user.press(screen.getByTestId('message-photo-m6'));
-    expect(openBrowserAsync).toHaveBeenCalledWith('http://s3.local/f');
+    expect(await screen.findByTestId('message-viewer-m6-image-0')).toBeOnTheScreen();
+    await user.press(screen.getByTestId('message-viewer-m6-close'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('message-viewer-m6-image-0')).not.toBeOnTheScreen(),
+    );
+    expect(openBrowserAsync).not.toHaveBeenCalled();
   });
 
   it('engeller ve şikâyet eder; engelliyken yazma alanı kapanır', async () => {
@@ -527,5 +532,54 @@ describe('İlandan mesaj', () => {
     });
     expect(await screen.findByTestId('listing-open-site')).toBeOnTheScreen();
     await waitFor(() => expect(screen.queryByTestId('listing-contact')).not.toBeOnTheScreen());
+  });
+});
+
+describe('İletideki bağlantılar', () => {
+  const ID = '0f8a7c1e-5b6d-4e2f-9a3b-1c2d3e4f5a6b';
+  const withLinks = () =>
+    chatRoutes({
+      [`GET /v1/conversations/${CONV}/messages`]: () => ({
+        status: 200,
+        body: {
+          items: [
+            message(1, {
+              fromMe: false,
+              side: 'SELLER',
+              body: `Bak http://tr.localhost:3000/tr/ilan/bisiklet-${ID} ya da pay-argus.com/odeme.`,
+            }),
+            message(2, { body: `BG: http://bg.localhost:3000/bg/obyava/kolelo-${ID}` }),
+          ],
+          nextBefore: null,
+        },
+      }),
+    });
+
+  it('platform bağlantısı uygulamada; diğer marketin ilanı oturumluda sitede; dış bağlantı uyarıyla', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { fetch } = withLinks();
+    const user = userEvent.setup();
+    await renderApp(<ConversationScreen />, {
+      tokens: memoryTokens(SESSION),
+      fetch,
+      realtime: true,
+    });
+
+    await user.press(await screen.findByTestId('message-link-m1-1'));
+    expect(router.push).toHaveBeenCalledWith(`/listing/${ID}`);
+
+    await user.press(screen.getByTestId('message-link-m1-3'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]![1]).toContain('pay-argus.com');
+    expect(openBrowserAsync).not.toHaveBeenCalled();
+    act(() => alert.mock.calls[0]![2]!.find((b) => b.style !== 'cancel')!.onPress!());
+    expect(openBrowserAsync).toHaveBeenCalledWith('https://pay-argus.com/odeme');
+
+    // Hesabın marketi kilitli: diğer marketin ilanı sitede açılır.
+    await user.press(screen.getByTestId('message-link-m2-1'));
+    expect(openBrowserAsync).toHaveBeenLastCalledWith(
+      `http://bg.localhost:3000/bg/obyava/kolelo-${ID}`,
+    );
+    expect(router.push).toHaveBeenCalledTimes(1);
   });
 });

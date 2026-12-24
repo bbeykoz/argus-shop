@@ -1,4 +1,12 @@
 import '../i18n';
+import 'react-native-gesture-handler/jestSetup';
+
+// Görüntüleyici (ADR-0093): gesture-handler'ın UI çalışma zamanı bağları jest'te (yerel modül yok)
+// kurulamaz; reanimated ve worklets JS uygulamalarıyla çalışır (jest.config `resolver`).
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));
 
 // SecureStore'un bellek içi karşılığı: her test dosyası temiz başlar.
 const mockSecure = new Map<string, string>();

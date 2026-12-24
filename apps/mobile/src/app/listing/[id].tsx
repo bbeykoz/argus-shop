@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
+  Pressable,
   ScrollView,
   Share,
   StyleSheet,
@@ -15,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FavoriteButton } from '../../components/favorite-button';
+import { ImageViewer } from '../../components/image-viewer';
 import { canContact, ContactSeller } from '../../components/messaging/contact-seller';
 import { ListingCardView } from '../../components/listing-card';
 import { Body, Button, Card, Heading, Loading, Notice, Title } from '../../components/ui';
@@ -318,6 +320,7 @@ function Gallery({
   const palette = usePalette();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
+  const [viewing, setViewing] = useState<number | null>(null);
   const onViewable = useCallback(
     ({ viewableItems }: { viewableItems: readonly { index?: number | null | undefined }[] }) => {
       const first = viewableItems[0];
@@ -341,19 +344,32 @@ function Gallery({
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         testID="listing-gallery"
         renderItem={({ item, index: position }) => (
-          <Image
-            source={photoSources(item)}
-            placeholder={{ uri: item.thumb }}
-            style={[styles.photo, { width, backgroundColor: palette.muted }]}
-            contentFit="contain"
-            transition={150}
-            accessibilityLabel={t('listing.photo', {
-              title,
-              index: position + 1,
-              count: photos.length,
-            })}
-          />
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityHint={t('viewer.open')}
+            onPress={() => setViewing(position)}
+            testID={`listing-photo-${position}`}
+          >
+            <Image
+              source={photoSources(item)}
+              placeholder={{ uri: item.thumb }}
+              style={[styles.photo, { width, backgroundColor: palette.muted }]}
+              contentFit="contain"
+              transition={150}
+              accessibilityLabel={t('listing.photo', {
+                title,
+                index: position + 1,
+                count: photos.length,
+              })}
+            />
+          </Pressable>
         )}
+      />
+      <ImageViewer
+        images={photos.map((photo) => ({ uri: photo.large }))}
+        index={viewing}
+        onClose={() => setViewing(null)}
+        testID="listing-viewer"
       />
       {photos.length > 1 ? (
         <Text

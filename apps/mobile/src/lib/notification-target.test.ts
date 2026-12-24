@@ -78,10 +78,11 @@ describe('pushTargetOf', () => {
 });
 
 describe('redirectLink', () => {
-  it('site alan adından gelen adresi ekrana çevirir; tanınmayan yol ana sayfa', () => {
-    expect(redirectLink(`https://argus.com.tr/tr/ilan/bisiklet-${ID}`, ENV)).toBe(`/listing/${ID}`);
+  it('site alan adından gelen adres ara durağa gider; tanınmayan yol ana sayfa', () => {
+    const listing = `https://argus.com.tr/tr/ilan/bisiklet-${ID}`;
+    expect(redirectLink(listing, ENV)).toBe(`/open?url=${encodeURIComponent(listing)}`);
     expect(redirectLink('https://argus.bg/bg/saobshteniya/bg_c1?x=1', ENV)).toBe(
-      '/conversation/bg_c1',
+      `/open?url=${encodeURIComponent('https://argus.bg/bg/saobshteniya/bg_c1?x=1')}`,
     );
     expect(redirectLink('https://argus.com.tr/tr/hesabim', ENV)).toBe('/');
   });

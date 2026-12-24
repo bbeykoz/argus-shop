@@ -80,8 +80,8 @@ export function pushTargetOf(data: unknown): NotificationTarget | null {
 }
 
 /**
- * Derin bağlantı adresi → expo-router yolu. Site alan adlarından gelen adresler eşlenir; eşlenemeyen
- * site adresi ana sayfaya düşer (sayfa uygulamada yok). Diğerleri (`argus://…`) olduğu gibi kalır.
+ * Derin bağlantı adresi → expo-router yolu. Uygulamada ekranı olan site adresi `open` ara durağına
+ * gider; eşlenemeyen site adresi ana sayfaya düşer. Diğerleri (`argus://…`) olduğu gibi kalır.
  */
 export function redirectLink(path: string, source: MobileEnv): string {
   let url: URL;
@@ -93,5 +93,6 @@ export function redirectLink(path: string, source: MobileEnv): string {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return path;
   const hosts = Object.values(source.siteUrls).map((site) => new URL(site).host);
   if (!hosts.includes(url.host)) return path;
-  return appRouteForPath(url.pathname) ?? '/';
+  // Market ve oturum burada bilinmez: ekran `open` ara durağında seçilir (ADR-0093).
+  return appRouteForPath(url.pathname) ? `/open?url=${encodeURIComponent(url.toString())}` : '/';
 }
