@@ -39,12 +39,14 @@
   - Sekmeler Açıklama, Konum (harita) ve Teknik Özellikler'dir (donanım ızgarası ve şema). Bütün paneller sunucuda çizilir; istemci yalnızca görünen paneli seçer. Sekmeler ok tuşları, Home ve End ile gezilir. İçeriği olmayan sekme çizilmez.
   - Sabit özet çubuğu: fiyat bloğu ekranın üstünden çıkınca üstte başlık, fiyat, öne çıkan alanlar (tablo sütunları sırasıyla) ve satıcı adı görünür. Kayma "hareketi azalt"ta kapalıdır.
   - Fiyat geçmişi: en az iki nokta varsa fiyatın yanında düğme bulunur. Düğme `<dialog>` içinde 2 px çizgili grafik ve tarih/fiyat/değişim tablosu açar. Düşüş yeşil ▼, artış kırmızı ▲ ile gösterilir; okun kendisi de anlam taşır.
-  - Yazdır düğmesi tarayıcının yazdırma penceresini açar.
+  - Yazdır düğmesi tarayıcının yazdırma penceresini açar. Yazdırmada bütün sekme panelleri kendi başlıklarıyla basılır; sekme çubuğu, sabit çubuk, eylem kartı ve reklam basılmaz.
 
 ### Arama kuyruğu (outbox) yayılması
 
 - Tohum bir kategoriye seçenek ekleyince her seçenek çevirisi bir `CATEGORY` kaydı açıyordu (ADR-0019 tetikleyicisi). Her kayıt da kategorideki bütün yayındaki ilanları yeniden kuyruğa ekliyordu. Yerel bench verisinde b2 tohumu, 38.682 otomobil için 7,17 milyon satır üretti ve yeni ilanların dizine yazılması durdu.
 - Düzeltme: bir turdaki aynı kategori ya da satıcı bir kez açılır. Zaten bekleyen kaydı olan ilan yeniden eklenmez, çünkü o kayıt işlenirken ilanın güncel hâli okunur. Bu denetim için işlenmemiş ilan kayıtlarına kısmi dizin eklendi (`SearchOutbox_pending_listing_idx`).
+- Yalnızca açılan kayıttan daha yeni bir bekleyen kayıt atlatır. Daha eski kayıt yeniden dizinleme işaretinin altında kalmış ya da başka bir süreçte zaten yüklenmiş olabilir; o zaman değişiklik kaybolurdu.
+- Kalan pencere: birden çok işçi süreçte, daha yeni ilan kaydı kategori işleminden önce kaydedilip yüklenirse ilan eski hâliyle kalabilir. Tek işçide bu olmaz.
 
 ## Sonuçlar
 

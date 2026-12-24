@@ -80,15 +80,19 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Web: sihirbazda tıklanarak işaretlenen araç şeması; listede "Değişensiz" ve "Boyasız" çipleri; tablo sütunlu kökte üç sütunlu ilan sayfası (İlan Bilgileri, sekmeler, donanım ızgarası, şema, sabit özet çubuğu, fiyat geçmişi grafiği, yazdır).
 - Sayılı kategori ağacı ve sık vitrin ızgarası zaten vardı (arama kabuğu ve b1); ayrı bir kategori ana sayfası yapılmadı.
 
-### b2 — doğrulama
+### b2 — doğrulama (25.12.2026)
 
-- (doldurulacak)
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39), `pnpm format:check` temiz. Arama entegrasyon testleri 12/12.
+- E2E: `classified-detail` (yeni: şema tıklama ve klavye, donanım, üç sütun, fiyat geçmişi, sekmeler, sabit çubuk, yazdırma, çipler), `classifieds-list`, `listing-wizard`, `listing-page`, `home-worlds` geçti.
+- Son inceleme (bağımsız): arama kuyruğunda daha eski bekleyen kayıt yüzünden kategori değişikliğinin kaybolabilmesi (yalnızca daha yeni bekleyen kayıt atlatır) ve eksik yazdırma çıktısı düzeltildi.
+- Ekran kontrolü: TR otomobil ve emlak, BG otomobil; 1440, 1100 ve 390 px.
 
 ### b2 — açık kalanlar
 
 - Çipler kayıtlı aramaya yazılmaz; parça ve donanım süzülebilir değil.
 - İlan numarası kimliğin ilk 8 hanesidir; aranabilir bir numara değildir.
-- Yazdırmada yalnızca açık sekme çıkar.
+- Arama kuyruğu: birden çok işçi süreçte, kategori işleminden önce kaydedilip yüklenen daha yeni ilan kaydı için dar bir pencere kalır (ADR-0096).
+- Küçük işler (son inceleme): sabit çubukta aynı metinli iki alan React anahtarı çakıştırır; parça durum etiketleri ("Orijinal", "Değişen") tam metin aramaya girer; sıfır fiyattan sonraki adım "İlk fiyat" yazar; parça alanının sunucu hatası sihirbazda görünmez; başlık satırında favori ve paylaş yok (eylem kartında); harita gizli sekmede kurulur.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 
