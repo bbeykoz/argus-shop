@@ -22,8 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Sohbet ekranı (Faz 4d): ilan, karşı taraf, iletiler; canlı kanal istemci tarafında. */
-export default async function ConversationPage({ params }: PageProps<'/[locale]/messages/[id]'>) {
+export default async function ConversationPage({
+  params,
+  searchParams,
+}: PageProps<'/[locale]/messages/[id]'>) {
   const { id } = await params;
+  const offerFirst = (await searchParams).offer === '1';
   await requireUser({ pathname: '/messages/[id]', params: { id } });
   const detail = await loadConversation(id);
   if (!detail) notFound();
@@ -75,6 +79,7 @@ export default async function ConversationPage({ params }: PageProps<'/[locale]/
         }
         currency={getMarketConfig(detail.market).currency}
         platformHosts={[...serverEnv().marketHosts.keys()]}
+        offerFirst={offerFirst}
       />
     </div>
   );

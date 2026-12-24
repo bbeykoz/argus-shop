@@ -22,6 +22,7 @@ const RENT = stableId('category:realEstate.housing.rent');
 const ISTANBUL = placeId('TR', '34');
 const KADIKOY = placeId('TR', '34-kadikoy');
 const RIZE = placeId('TR', '53');
+const WOMEN = stableId('category:fashion.women');
 
 let h: Harness;
 let indexer: SearchIndexer;
@@ -90,6 +91,8 @@ async function listing(data: {
   safePayment?: boolean;
   sellerId?: string;
   publishedAt?: Date;
+  delivery?: ('PICKUP' | 'SHIPPING')[];
+  shippingPayer?: 'BUYER' | 'SELLER';
 }) {
   minutes += 1;
   const created = await db().listing.create({
@@ -237,6 +240,34 @@ describe('süzgeçler ve sayımlar', () => {
       c.bmw,
       c.clioNew,
     ]);
+  });
+
+  it('ürün kartı (giydirme c): marka, durum ve beden etiketli; kargo bedava; favori sayısı', async () => {
+    const dress = await listing({
+      categoryId: WOMEN,
+      title: 'Mango elbise',
+      attributes: { brand: 'Mango', condition: 'barely-used', size: 'm' },
+      delivery: ['SHIPPING'],
+      shippingPayer: 'SELLER',
+    });
+    const plain = await listing({ categoryId: WOMEN, title: 'Markasız elbise', attributes: {} });
+    await sync();
+    // Kategorisiz arama da (dünya sayfası) kart bilgilerini taşır.
+    for (const query of [{ q: 'elbise' }, { category: WOMEN }] as Query[]) {
+      const body = await search(query);
+      const card = (id: string) => body.items.find((i: { id: string }) => i.id === id);
+      expect(card(dress)).toMatchObject({
+        facts: { brand: 'Mango', condition: 'Az kullanılmış', size: 'M' },
+        freeShipping: true,
+        favoriteCount: 0,
+      });
+      expect(card(plain)).toMatchObject({ facts: {}, freeShipping: false });
+    }
+    // Ürün kartı alanı olmayan kökte `facts` yok.
+    const car = await listing({ categoryId: CARS, title: 'Clio elbise', attributes: {} });
+    await sync();
+    const body = await search({ q: 'Clio elbise' });
+    expect(body.items.find((i: { id: string }) => i.id === car)).not.toHaveProperty('facts');
   });
 
   it('üst kategori, alt kategori sayımı, fiyat, yer, anahtarlar', async () => {

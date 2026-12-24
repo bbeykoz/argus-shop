@@ -827,7 +827,8 @@
       "stillAvailable": "Hi, yes, it's still available.",
       "useSafePay": "You can buy with Secure Pay; your payment is protected.",
       "shippingYes": "Yes, I can ship it.",
-      "thanks": "Thanks for your interest."
+      "thanks": "Thanks for your interest.",
+      "offer": "Hi, I'd like to make an offer on this item."
     },
     "system": {
       "offerAccepted": "Offer accepted.",
@@ -2041,6 +2042,10 @@
     "games": {
       "name": "Games & E-pins",
       "tagline": "E-pins, game currency, accounts, items and skins: instant delivery, safe payment."
+    },
+    "mega": {
+      "explore": "Explore",
+      "all": "All {name} listings"
     }
   },
   "compare": {
@@ -2109,5 +2114,33 @@
       "down": "▼ {value, number, ::percent .#}",
       "close": "Close"
     }
+  },
+  "product": {
+    "freeShipping": "Free shipping",
+    "favorites": "{count, plural, one {# person liked this} other {# people liked this}}",
+    "quickLook": "Quick look",
+    "quickLookOf": "Quick look: {title}",
+    "goTo": "Go to listing",
+    "close": "Close",
+    "gone": "This listing is no longer live.",
+    "loading": "Loading details…",
+    "photo": "Photo {index} of {total}",
+    "prev": "Previous photo",
+    "next": "Next photo",
+    "size": "Size {size}",
+    "noPhoto": "No photo",
+    "buy": "Buy now",
+    "negotiable": "Open to offers",
+    "protection": {
+      "title": "Buyer Protection",
+      "paid": "Your payment waits with a licensed payment institution until you receive and approve the item.",
+      "refund": "If the item is not as described, you can open a return request.",
+      "platform": "Pay only on the Argus page; ignore anyone who asks for an IBAN or a link."
+    },
+    "description": "Description",
+    "details": "Item details",
+    "similar": "Similar items",
+    "sellerOthers": "More from this seller",
+    "gallery": "{index} / {total}"
   }
 }

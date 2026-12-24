@@ -34,9 +34,47 @@ export async function startConversationAction(
   });
   if (!result.ok) return failure(result.error, { text });
   const locale = (await getLocale()) as Locale;
-  redirect(
-    getPathname({ href: { pathname: '/messages/[id]', params: { id: result.data.id } }, locale }),
-  );
+  const path = getPathname({
+    href: { pathname: '/messages/[id]', params: { id: result.data.id } },
+    locale,
+  });
+  // "Teklif ver" ile başlayan sohbet teklif formu açık açılır (giydirme c).
+  redirect(form.get('offer') === '1' ? `${path}?offer=1` : path);
+}
+
+/**
+ * Ürün sayfasından teklif (giydirme c): tutar önce doğrulanır, sonra sohbet açılır ve teklif
+ * gönderilir. Tutar girilmeden satıcıya ileti gitmez. Teklif reddedilirse (ör. sınır) sohbet
+ * teklif formu açık gelir ve hata orada görülür.
+ */
+export async function startOfferAction(
+  listingId: string,
+  currency: Currency,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const amount = String(form.get('amount') ?? '');
+  const locale = (await getLocale()) as Locale;
+  const amountMinor = parseAmountInput(amount, currency, locale);
+  if (amountMinor === null || amountMinor <= 0) {
+    const t = await getTranslations('web.validation');
+    return { status: 'error', fields: { amount: t('invalid_value') }, values: { amount } };
+  }
+  const tMessages = await getTranslations('web.messages');
+  const started = await api<{ id: string }>('/v1/conversations', {
+    method: 'POST',
+    body: { listingId, text: tMessages('quick.offer') },
+  });
+  if (!started.ok) return failure(started.error, { amount });
+  const path = getPathname({
+    href: { pathname: '/messages/[id]', params: { id: started.data.id } },
+    locale,
+  });
+  const offer = await api<OfferView>(`/v1/conversations/${started.data.id}/offers`, {
+    method: 'POST',
+    body: { amountMinor },
+  });
+  redirect(offer.ok ? path : `${path}?offer=1`);
 }
 
 export async function sendMessageAction(

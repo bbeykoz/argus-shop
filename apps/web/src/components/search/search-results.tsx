@@ -11,6 +11,7 @@ import { CompareToggle } from '../compare/compare-toggle';
 import { CompareTray } from '../compare/compare-tray';
 import { DenseGrid } from './dense-grid';
 import { ListingTable } from './listing-table';
+import { ProductCard } from '../secondhand/product-card';
 
 /** Sayfa numaralarında geçerli sayfanın iki yanında bu kadar numara. */
 const PAGE_WINDOW = 2;
@@ -27,6 +28,7 @@ export async function SearchResults({
   market,
   timeZone,
   action,
+  productCards = false,
 }: {
   readonly result: ApiResult<SearchResult>;
   readonly state: SearchState;
@@ -38,6 +40,8 @@ export async function SearchResults({
   readonly timeZone: string;
   /** Kartın köşesindeki düğme (favori). */
   readonly action?: (card: Card) => ReactNode;
+  /** Galeri görünümünde ürün kartı (ızgara şablonlu dünya; giydirme c). */
+  readonly productCards?: boolean;
 }) {
   const t = await getTranslations('web.search');
   if (!result.ok) return <Alert tone="danger">{result.error.message}</Alert>;
@@ -120,7 +124,11 @@ export async function SearchResults({
           <CardGrid>
             {promoted.map((card) => (
               <li key={card.id}>
-                <ListingCard card={card} locale={locale} promoted action={action?.(card)} />
+                {productCards ? (
+                  <ProductCard card={card} locale={locale} promoted action={action?.(card)} />
+                ) : (
+                  <ListingCard card={card} locale={locale} promoted action={action?.(card)} />
+                )}
               </li>
             ))}
           </CardGrid>
@@ -155,7 +163,11 @@ export async function SearchResults({
         <CardGrid testId="search-results">
           {items.map((card) => (
             <li key={card.id}>
-              <ListingCard card={card} locale={locale} action={action?.(card)} />
+              {productCards ? (
+                <ProductCard card={card} locale={locale} action={action?.(card)} />
+              ) : (
+                <ListingCard card={card} locale={locale} action={action?.(card)} />
+              )}
             </li>
           ))}
         </CardGrid>

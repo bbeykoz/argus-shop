@@ -10,7 +10,9 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
 import { ListingMap } from '../../../../components/listing/listing-map';
 import { ListingPreview } from '../../../../components/listing/listing-preview';
-import { ContactSeller } from '../../../../components/messaging/contact-seller';
+import { ContactSeller, MakeOffer } from '../../../../components/messaging/contact-seller';
+import { ProductCard } from '../../../../components/secondhand/product-card';
+import { ProductDetail } from '../../../../components/secondhand/product-detail';
 import { RecentlyViewedTracker } from '../../../../components/listing/recently-viewed';
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
@@ -30,8 +32,14 @@ import {
   serializeJsonLd,
 } from '../../../../lib/listing-seo';
 import { checkoutFulfillments } from '../../../../lib/orders';
+import { usesProductCard } from '../../../../lib/product-card';
 import { pageContext } from '../../../../server/context';
-import { loadFavoriteIds, loadPublicListing, loadSimilar } from '../../../../server/listings';
+import {
+  loadFavoriteIds,
+  loadPublicListing,
+  loadSellerListings,
+  loadSimilar,
+} from '../../../../server/listings';
 import { currentUser } from '../../../../server/session';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
@@ -98,12 +106,16 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   const digital = listing.category.path.some((node) =>
     isDigitalKey(node.key, config.ads.digitalRoot),
   );
-  const [similar, favorites, ads] = await Promise.all([
+  // İkinci el ve modada ürün sayfası (giydirme c): dünyanın şablonu yapılandırmadan.
+  const product = usesProductCard(listing.category.path[0]?.key);
+  const tProduct = await getTranslations('web.product');
+  const [similar, favorites, ads, others] = await Promise.all([
     loadSimilar(listing.id),
     loadFavoriteIds([listing.id]),
     loadPageAds('listing', { digital, categoryId: listing.category.id }),
+    product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
   ]);
-  const similarFavorites = await loadFavoriteIds(similar.map((c) => c.id));
+  const similarFavorites = await loadFavoriteIds([...similar, ...others].map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
   const base = serverEnv().siteUrls[market];
   const url = `${base}${getPathname({ href: listingHref(canonicalSlug), locale })}`;
@@ -151,8 +163,20 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           className={buttonVariants({ variant: 'trust', size: 'lg' })}
           data-testid="safe-pay"
         >
-          {deposit ? t('depositPay', { amount: formatMoney(deposit, locale) }) : t('safePay')}
+          {deposit
+            ? t('depositPay', { amount: formatMoney(deposit, locale) })
+            : product
+              ? tProduct('buy')
+              : t('safePay')}
         </Link>
+      ) : null}
+      {product &&
+      !isOwner &&
+      sameMarket &&
+      listing.status === 'ACTIVE' &&
+      listing.price &&
+      !closed.contact ? (
+        <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />
       ) : null}
       {safePay && deposit ? (
         <p className="text-xs text-muted-foreground" data-testid="deposit-note">
@@ -222,10 +246,18 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     ) : null;
   // Tablo sütunu olan kökte (vasıta, emlak, yedek parça, iş makinesi) üç sütunlu düzen (b2).
   const classified = columnsForCategoryKey(listing.category.path[0]?.key ?? '').length > 0;
+  const favoriteAction = (card: { readonly id: string }) =>
+    sameMarket && !closed.favorite ? (
+      <FavoriteButton
+        listingId={card.id}
+        initial={similarFavorites.has(card.id)}
+        loginHref={login}
+      />
+    ) : null;
 
   const page = (
     <div
-      className={`mx-auto flex ${classified ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
+      className={`mx-auto flex ${classified || product ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
     >
       <script
         type="application/ld+json"
@@ -297,6 +329,24 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           }
           aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
         />
+      ) : product ? (
+        <ProductDetail
+          listing={listing}
+          locale={locale}
+          date={date}
+          gallery={<ListingGallery photos={listing.photos} title={listing.title} counter />}
+          actions={actions}
+          seller={<SellerCard seller={listing.seller} date={date} />}
+          map={
+            mapNode ? (
+              <div className="flex flex-col gap-2">
+                {mapNode}
+                <p className="text-xs text-muted-foreground">{t('approximate')}</p>
+              </div>
+            ) : null
+          }
+          aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
           <ListingPreview
@@ -323,24 +373,31 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       {similar.length > 0 ? (
         <section aria-labelledby="similar" className="flex flex-col gap-3">
           <h2 id="similar" className="text-xl font-bold">
-            {t('similar')}
+            {product ? tProduct('similar') : t('similar')}
           </h2>
           <CardGrid testId="similar-listings">
             {similar.map((card) => (
               <li key={card.id}>
-                <ListingCard
-                  card={card}
-                  locale={locale}
-                  action={
-                    sameMarket && !closed.favorite ? (
-                      <FavoriteButton
-                        listingId={card.id}
-                        initial={similarFavorites.has(card.id)}
-                        loginHref={login}
-                      />
-                    ) : null
-                  }
-                />
+                {product ? (
+                  <ProductCard card={card} locale={locale} action={favoriteAction(card)} />
+                ) : (
+                  <ListingCard card={card} locale={locale} action={favoriteAction(card)} />
+                )}
+              </li>
+            ))}
+          </CardGrid>
+        </section>
+      ) : null}
+
+      {others.length > 0 ? (
+        <section aria-labelledby="seller-others" className="flex flex-col gap-3">
+          <h2 id="seller-others" className="text-xl font-bold">
+            {tProduct('sellerOthers')}
+          </h2>
+          <CardGrid testId="seller-others">
+            {others.map((card) => (
+              <li key={card.id}>
+                <ProductCard card={card} locale={locale} action={favoriteAction(card)} />
               </li>
             ))}
           </CardGrid>

@@ -1,3 +1,4 @@
+import { decodeId } from '@argus/types';
 import { cache } from 'react';
 import {
   isUuid,
@@ -9,6 +10,7 @@ import {
   type PlaceView,
   type PublicListing,
 } from '../lib/listing-api';
+import { otherListings } from '../lib/product-card';
 import { api } from './api';
 import { cachedPublic, PUBLIC_TTL } from './public-cache';
 import { currentUser } from './session';
@@ -51,6 +53,21 @@ export const loadSimilar = cache(async (id: string): Promise<readonly ListingCar
   const result = await api<ListingCard[]>(`/v1/listings/${id}/similar`, { auth: false });
   return result.ok ? result.data : [];
 });
+
+/** Ürün sayfasındaki "Satıcının diğer ürünleri" en fazla bu kadar kart. */
+const SELLER_OTHERS = 8;
+
+/** Satıcının yayındaki diğer ilanları (ilk sayfa); bulunulan ilan hariç. */
+export const loadSellerListings = cache(
+  async (sellerId: string, exceptId: string): Promise<readonly ListingCard[]> => {
+    // Satıcı kimliği genel kimliktir (`tr_…`), UUID değil.
+    if (!decodeId(sellerId)) return [];
+    const result = await api<{ items: ListingCard[] }>(`/v1/users/${sellerId}/listings`, {
+      auth: false,
+    });
+    return result.ok ? otherListings(result.data.items, exceptId, SELLER_OTHERS) : [];
+  },
+);
 
 const SLUG = /^[a-z0-9-]{1,120}$/;
 

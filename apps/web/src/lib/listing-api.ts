@@ -128,6 +128,8 @@ export interface ListingView {
   readonly previousPrice: MoneyView | null;
   /** İlk fiyat ve her değişiklik (giydirme b2); değişiklik yoksa boş. Tutarlar ilanın para biriminde. */
   readonly priceHistory?: readonly { readonly at: string; readonly amountMinor: number }[];
+  /** Favoriye ekleyen kullanıcı sayısı (giydirme c). */
+  readonly favoriteCount?: number;
   readonly negotiable: boolean;
   readonly swap: boolean;
   readonly delivery: readonly DeliveryOption[];
@@ -175,6 +177,10 @@ export interface ListingCard {
   readonly photos?: readonly string[];
   /** Tablo sütunlarının değerleri (seçimlerde etiket); yalnızca `columns` varken. */
   readonly summary?: Readonly<Record<string, string | number>>;
+  /** Ürün kartı (giydirme c): favori sayısı, kargo bedava; ikinci el ve modada marka/durum/beden. */
+  readonly favoriteCount?: number;
+  readonly freeShipping?: boolean;
+  readonly facts?: Readonly<Partial<Record<'brand' | 'condition' | 'size', string>>>;
 }
 
 /** Tablo görünümü sütunu (arama yanıtı; ad ve birim katalogdan, çevrilmiş). */

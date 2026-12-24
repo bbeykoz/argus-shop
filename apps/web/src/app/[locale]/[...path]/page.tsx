@@ -7,6 +7,7 @@ import { DigitalShowcase } from '../../../components/ads/digital-showcase';
 import { SearchShell } from '../../../components/search/search-shell';
 import { serverEnv } from '../../../env';
 import { isDigitalKey } from '../../../lib/ads';
+import { usesProductCard } from '../../../lib/product-card';
 import { alternateLanguages } from '../../../lib/listing-seo';
 import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/search-url';
 import { loadPageAds } from '../../../server/ads';
@@ -109,6 +110,7 @@ export default async function CategorySearchPage(props: Props) {
   const shell = (
     <SearchShell
       bodyChips={hasBodyParts(category.key)}
+      productCards={usesProductCard(category.key)}
       top={
         digital ? <AdArea ads={ads} slot="DIGITAL_TOP" /> : <AdArea ads={ads} slot="CATEGORY_TOP" />
       }

@@ -1,5 +1,10 @@
 import type { estypes } from '@elastic/elasticsearch';
-import { columnsForCategoryKey, getMarketConfig } from '@argus/config';
+import {
+  cardFieldsForCategoryKey,
+  columnsForCategoryKey,
+  getMarketConfig,
+  type CardField,
+} from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
 import type { Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
@@ -56,6 +61,7 @@ export interface TableColumn {
 type ColumnDef = TableColumn & { readonly field: string };
 type Summary = Record<string, string | number>;
 type Summarize = (hit: CardSource) => Summary;
+type CardFacts = Partial<Record<CardField, string>>;
 
 const fold = (text: string) => foldForComparison(text).toLowerCase();
 
@@ -262,13 +268,14 @@ export class SearchService {
   }
 
   /** Arama kartı: ilan listeleriyle aynı biçim (`ListingsService.cards`). */
-  private cards(
+  private async cards(
     market: Market,
     locale: Locale,
     hits: readonly CardSource[],
     summarize?: Summarize,
   ) {
     const now = new Date();
+    const factsOf = await this.cardFacts(market, locale, hits);
     return Promise.all(
       hits.map(async (hit) => ({
         id: hit.id,
@@ -298,8 +305,48 @@ export class SearchService {
           this.storage.publicUrl(variantKey(key, 320)),
         ),
         ...(summarize ? { summary: summarize(hit) } : {}),
+        favoriteCount: hit.favoriteCount ?? 0,
+        freeShipping: hit.freeShipping ?? false,
+        ...factsOf(hit),
       })),
     );
+  }
+
+  /**
+   * Ürün kartı bilgileri (giydirme c): kökü `CARD_FIELDS`'te olan ilanda marka, durum ve beden.
+   * Seçim etiketleri kategoriden bağımsız tek sorguda; diğer ilanlarda `facts` yok.
+   */
+  private async cardFacts(
+    market: Market,
+    locale: Locale,
+    hits: readonly CardSource[],
+  ): Promise<(hit: CardSource) => { facts?: CardFacts }> {
+    const roots = await this.catalog.keysById(
+      market,
+      hits.flatMap((hit) => hit.categoryPath?.slice(0, 1) ?? []),
+    );
+    const fieldsOf = (hit: CardSource) =>
+      cardFieldsForCategoryKey(roots.get(hit.categoryPath?.[0] ?? '') ?? '');
+    const wanted = new Map<string, string[]>();
+    for (const hit of hits) {
+      for (const field of fieldsOf(hit)) {
+        const value = hit.attrs?.[`k_${field}`];
+        if (typeof value !== 'string') continue;
+        wanted.set(field, [...(wanted.get(field) ?? []), value]);
+      }
+    }
+    const labels = await this.catalog.optionLabels(market, locale, wanted);
+    return (hit) => {
+      const fields = fieldsOf(hit);
+      if (fields.length === 0) return {};
+      const facts: CardFacts = {};
+      for (const field of fields) {
+        const value = hit.attrs?.[`k_${field}`];
+        if (typeof value === 'string') facts[field] = labels.get(field)?.get(value) ?? value;
+      }
+      if (fields.includes('brand') && hit.brand) facts.brand = hit.brand;
+      return { facts };
+    };
   }
 
   private async facetViews(

@@ -25,7 +25,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                    | Tamam |
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
-| c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Açık  |
+| c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d     | Mağazalar (trendyol): mağaza kartı ve kutusu, mağaza sayfası, takip, yalnızca mağaza ürünlerinde "Sepete Ekle"              | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
@@ -93,6 +93,26 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - İlan numarası kimliğin ilk 8 hanesidir; aranabilir bir numara değildir.
 - Arama kuyruğu: birden çok işçi süreçte, kategori işleminden önce kaydedilip yüklenen daha yeni ilan kaydı için dar bir pencere kalır (ADR-0096).
 - Küçük işler (son inceleme): sabit çubukta aynı metinli iki alan React anahtarı çakıştırır; parça durum etiketleri ("Orijinal", "Değişen") tam metin aramaya girer; sıfır fiyattan sonraki adım "İlk fiyat" yazar; parça alanının sunucu hatası sihirbazda görünmez; başlık satırında favori ve paylaş yok (eylem kartında); harita gizli sekmede kurulur.
+
+### c — yapılanlar (ADR-0097)
+
+- Yapılandırma: kartta gösterilecek alanlar `listing-card-fields.config.ts`'te; ürün kartı şablonu `grid` olan dünyada.
+- API: arama belgesinde `brand` ve `freeShipping`, dizin eşlemesi 7; arama kartında favori sayısı, kargo bedava ve marka/durum/beden; ilan görünümünde favori sayısı.
+- Web: dolap tarzı ürün kartı (fare üstünde ikinci fotoğraf, "Hızlı bak" penceresi), ikinci el dünyasında mega menü, ürün ilan sayfası (sayaçlı galeri, Satın Al ve Teklif ver, Alıcı Koruması, açılır bölümler, satıcının diğer ürünleri).
+
+### c — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API birim testleri 1296/1296 (bir fotoğraf testi E2E ile eşzamanlı koşuda zaman aşımına düştü, tek başına geçti). Web birim testleri 151/151.
+- E2E: yeni `secondhand` (kart, fare üstünde ikinci fotoğraf, Hızlı bak ve Esc, mega menü klavye ve fare, ürün sayfası, Teklif ver) ve `listing-page`, `home-worlds`, `messaging`, `orders`, `stores`, `promotions`, `listing-wizard`, `classified-detail`, `security-headers` geçti (20/20).
+- E2E bir hata yakaladı: satıcının diğer ürünleri UUID denetimi yüzünden hiç gelmiyordu; satıcı kimliği genel kimliktir (`tr_…`). Düzeltildi.
+- Ekran kontrolü: TR ikinci el dünyası ve mega menü, kadın moda listesi (fare üstü), Hızlı bak, ürün sayfası; 1440 ve 390 px; BG ikinci el dünyası.
+- Son inceleme (bağımsız): "Teklif ver" her tıklamada satıcıya ileti gönderiyordu (artık tutar sayfada girilir); ürün sayfasında teslimat, yer, harita ve yan reklam eksikti; mega menü fareyle açılıp tıklanınca kapanıyordu ve klavyede odak panele en son geliyordu; azaltılmış harekette kart yine kalkıyordu. Hepsi E2E ile düzeltildi.
+
+### c — açık kalanlar
+
+- Benzer ürünler ve satıcının diğer ürünleri kartlarında marka, durum ve beden yok (ilan hizmeti kartı).
+- Hızlı bak 320 px küçük görselleri kullanır.
+- Küçük işler (son inceleme): kartta favori sayısı ekran okuyucuda yalnızca sayı okunur; Hızlı bak sayacı en fazla 5 fotoğraf sayar; API hatasında Hızlı bak "yayında değil" der; pencere arka plana tıklayınca kapanmaz; satıcının diğer ürünlerinde başka kategoriler ve benzer ürünlerle tekrar olabilir; Alıcı Koruması kutusu satın alamayan ziyaretçiye de görünür; aramada seçenek etiketleri önbelleksiz ve hatası aramayı düşürür; girişten sonra `?offer=1` kaybolur.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

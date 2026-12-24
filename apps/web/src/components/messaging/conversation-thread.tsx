@@ -41,6 +41,8 @@ export interface ConversationThreadProps {
   readonly platformHosts: readonly string[];
   /** Hesap yaptırım altında ileti yazamıyorsa yazma alanının yerine gösterilir (Faz 7h). */
   readonly closedNote?: ReactNode;
+  /** İlan sayfasındaki "Teklif ver" ile gelindi: teklif formu açık başlar (giydirme c). */
+  readonly offerFirst?: boolean;
 }
 
 /**
@@ -59,7 +61,7 @@ export function ConversationThread(props: ConversationThreadProps) {
   const [now, setNow] = useState(() => Date.now());
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [offerOpen, setOfferOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(props.offerFirst ?? false);
   const [offerAmount, setOfferAmount] = useState('');
   const [pending, startTransition] = useTransition();
   const listEnd = useRef<HTMLDivElement>(null);

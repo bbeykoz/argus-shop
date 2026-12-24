@@ -1,11 +1,12 @@
 'use client';
 
-import { buttonVariants, Field, fieldAria, Textarea } from '@argus/ui';
+import type { Currency } from '@argus/types';
+import { buttonVariants, Field, fieldAria, Input, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { IDLE } from '@argus/bff';
 import { Link } from '../../i18n/navigation';
-import { startConversationAction } from '../../server/actions/messaging';
+import { startConversationAction, startOfferAction } from '../../server/actions/messaging';
 import { FormAlert, SubmitButton } from '../form-parts';
 
 /**
@@ -47,6 +48,68 @@ export function ContactSeller({
       </Field>
       <FormAlert state={state} />
       <SubmitButton>{t('contactSend')}</SubmitButton>
+    </form>
+  );
+}
+
+/**
+ * "Teklif ver" (giydirme c, ürün sayfası): düğme tutar alanını açar; tutar gönderilince sohbet
+ * başlar ve teklif iletilir. Yalnızca bakıp vazgeçen alıcı satıcıya ileti göndermiş olmaz.
+ * Oturum yoksa giriş bağlantısı.
+ */
+export function MakeOffer({
+  listingId,
+  currency,
+  loginHref,
+}: {
+  readonly listingId: string;
+  readonly currency: Currency;
+  readonly loginHref?: string;
+}) {
+  const t = useTranslations('web.messages');
+  const [open, setOpen] = useState(false);
+  const [state, action] = useActionState(startOfferAction.bind(null, listingId, currency), IDLE);
+  if (loginHref) {
+    return (
+      <Link
+        href={loginHref as never}
+        className={buttonVariants({ variant: 'outline', size: 'lg' })}
+        data-testid="make-offer"
+      >
+        {t('offerTitle')}
+      </Link>
+    );
+  }
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={buttonVariants({ variant: 'outline', size: 'lg' })}
+        data-testid="make-offer"
+      >
+        {t('offerTitle')}
+      </button>
+    );
+  }
+  const error = state.fields?.amount;
+  return (
+    <form action={action} className="flex flex-col gap-2" data-testid="make-offer-form">
+      <Field id="make-offer-amount" label={t('offerAmount')} error={error}>
+        <Input
+          name="amount"
+          inputMode="decimal"
+          required
+          autoFocus
+          defaultValue={state.values?.amount ?? ''}
+          data-testid="make-offer-amount"
+          {...fieldAria('make-offer-amount', error)}
+        />
+      </Field>
+      <FormAlert state={state} />
+      <SubmitButton variant="outline" size="lg" data-testid="make-offer-submit">
+        {t('offerSubmit')}
+      </SubmitButton>
     </form>
   );
 }

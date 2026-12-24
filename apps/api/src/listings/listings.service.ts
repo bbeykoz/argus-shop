@@ -849,22 +849,24 @@ export class ListingsService {
 
   private async view(market: Market, locale: Locale, listing: ListingRow) {
     const db = this.databases.db(market);
-    const [category, attributes, changes, seller, location, photos] = await Promise.all([
-      this.catalog.listingCategory(market, locale, listing.categoryId),
-      this.catalog.displayAttributes(
-        market,
-        locale,
-        listing.categoryId,
-        listing.attributes as Record<string, unknown>,
-      ),
-      db.listingPriceChange.findMany({
-        where: { listingId: listing.id },
-        orderBy: { createdAt: 'asc' },
-      }),
-      this.users.publicProfile(encodeId(market, listing.sellerId)),
-      this.location(market, locale, listing),
-      this.photos(market, listing.id, true),
-    ]);
+    const [category, attributes, changes, seller, location, photos, favoriteCount] =
+      await Promise.all([
+        this.catalog.listingCategory(market, locale, listing.categoryId),
+        this.catalog.displayAttributes(
+          market,
+          locale,
+          listing.categoryId,
+          listing.attributes as Record<string, unknown>,
+        ),
+        db.listingPriceChange.findMany({
+          where: { listingId: listing.id },
+          orderBy: { createdAt: 'asc' },
+        }),
+        this.users.publicProfile(encodeId(market, listing.sellerId)),
+        this.location(market, locale, listing),
+        this.photos(market, listing.id, true),
+        db.favorite.count({ where: { listingId: listing.id } }),
+      ]);
     const previous = previousPrice(changes, this.rules(market), new Date());
     return {
       id: listing.id,
@@ -879,6 +881,8 @@ export class ListingsService {
       price: this.price(listing.priceMinor, listing.currency),
       /** Fiyat geçmişi (giydirme b2): ilk fiyat ve her değişiklik; değişiklik yoksa boş. */
       priceHistory: priceHistory(changes, listing.publishedAt ?? listing.createdAt),
+      /** Favoriye ekleyen kullanıcı sayısı (ürün sayfası, giydirme c). */
+      favoriteCount,
       previousPrice:
         previous === null ? null : { amountMinor: previous, currency: listing.currency },
       negotiable: listing.negotiable,
