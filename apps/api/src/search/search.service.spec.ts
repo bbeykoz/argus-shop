@@ -146,7 +146,10 @@ function setup(options: { promotedFails?: boolean } = {}) {
       id === 'kad' ? ['Kadıköy', 'İstanbul'] : [byId.get(id)?.name ?? '?'],
   } as unknown as PlacesService;
   const storage = { publicUrl: (key: string) => `https://cdn/${key}` } as StorageService;
-  const service = new SearchService(index, catalog, places, storage);
+  const service = new SearchService(index, catalog, places, storage, {
+    forSellers: vi.fn(async () => new Map()),
+    qualifying: vi.fn(async () => []),
+  } as never);
   const main = () => search.mock.calls.filter((c) => c[0].track_total_hits !== false);
   const last = () => main().at(-1)![0];
   const promotedCalls = () => search.mock.calls.filter((c) => c[0].track_total_hits === false);

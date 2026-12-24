@@ -29,6 +29,11 @@ export interface QueryPlan {
   readonly childCategories: readonly string[];
   /** Yalnızca bu andan sonra yayınlananlar (kayıtlı arama özeti; herkese açık parametre değil). */
   readonly publishedAfter?: Date;
+  /**
+   * Yalnızca bu satıcıların ilanları (veritabanı kimlikleri): mağaza içi arama ve mağaza
+   * sinyali süzgeçlerinin kesişimi. Boş dizi sonuç döndürmez; yoksa süzgeç yok.
+   */
+  readonly sellerIds?: readonly string[];
 }
 
 export interface BuiltQuery {
@@ -94,6 +99,7 @@ export const CARD_SOURCE = [
   'storeSlug',
   'storeName',
   'storeUntil',
+  'sellerId',
 ] as const;
 
 export type CardSource = Pick<
@@ -122,6 +128,7 @@ export type CardSource = Pick<
     storeSlug: string | null;
     storeName: string | null;
     storeUntil: string | null;
+    sellerId: string;
   },
   (typeof CARD_SOURCE)[number]
 >;
@@ -227,6 +234,8 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
   if (params.business !== undefined) filters.push({ term: { sellerBusiness: params.business } });
   // Mağaza aboneliği süresi sorgu anında karşılaştırılır (ADR-0057).
   if (params.store) filters.push({ range: { storeUntil: { gt: 'now' } } });
+  if (params.freeShipping) filters.push({ term: { freeShipping: true } });
+  if (plan.sellerIds) filters.push({ terms: { sellerId: [...plan.sellerIds] } });
   if (params.photos) filters.push({ range: { photoCount: { gte: 1 } } });
   // Çipler yalnızca parça bilgisi verilmiş ilanları getirir (boş şema "değişensiz" sayılmaz).
   if (params.noReplaced || params.noPaint) filters.push({ term: { bodyKnown: true } });

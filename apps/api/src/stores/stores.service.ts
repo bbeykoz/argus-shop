@@ -8,6 +8,7 @@ import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Store } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { variantKey } from '../listings/listing-photos.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
   AVATAR_TYPES,
@@ -15,6 +16,7 @@ import {
   type AvatarContentType,
 } from '../users/users.service.js';
 import { findPlan, isValidSlug } from './store-plan.js';
+import { StoreSignalsService } from './store-signals.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 
 export type StoreImage = 'logo' | 'cover';
@@ -30,6 +32,8 @@ const MAX_IMAGE_BYTES = MAX_AVATAR_MEGABYTES * 1024 * 1024;
 /** İmzalı görsel adresinin ömrü (CDN gelene kadar). */
 const IMAGE_URL_TTL_SECONDS = 3600;
 const VISIBLE_STATUSES = ['ACTIVE', 'RESTRICTED'];
+/** Kapaksız mağaza başlığındaki ürün kolajı (giydirme d1). */
+const COLLAGE_SIZE = 4;
 
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === 'P2002';
@@ -46,6 +50,7 @@ export class StoresService {
     private readonly storage: StorageService,
     private readonly audit: AuditService,
     private readonly subscriptions: StoreSubscriptionsService,
+    private readonly signals: StoreSignalsService,
   ) {}
 
   /** Mağazam ekranı: vitrin, kurumsal başvuru durumu, planlar, abonelikler, kota kullanımı. */
@@ -159,14 +164,68 @@ export class StoresService {
     const categories = [
       ...new Set(plans.flatMap((code) => findPlan(config, code)?.categories ?? [])),
     ];
+    const [view, followers, listingCount, signals] = await Promise.all([
+      this.view(store),
+      db.storeFollow.count({ where: { storeUserId: store.userId } }),
+      db.listing.count({ where: { sellerId: store.userId, status: 'ACTIVE' } }),
+      this.signals.forSellers(market, [store.userId]),
+    ]);
+    const signal = signals.get(store.userId);
     return {
-      ...(await this.view(store)),
+      ...view,
       sellerId: encodeId(market, store.userId),
       plans,
       categories,
       since: store.createdAt.toISOString(),
-      // Takipçi sayısı (giydirme d1); "takip ediyor muyum" kimlikli uçta (önbellekli yanıta girmez).
-      followers: await db.storeFollow.count({ where: { storeUserId: store.userId } }),
+      // Giydirme d1: takipçi ("takip ediyor muyum" kimlikli uçta; önbellekli yanıta girmez),
+      // ilan sayısı, sinyaller ve kapak yoksa en yeni ürünlerden kolaj.
+      followers,
+      listingCount,
+      rating: signal?.rating ?? null,
+      reviewCount: signal?.reviewCount ?? 0,
+      verified: signal?.verified ?? false,
+      fast: signal?.fast ?? false,
+      collage: view.coverUrl ? [] : await this.collage(market, store.userId),
+    };
+  }
+
+  /**
+   * Öne çıkan mağazalar (giydirme d1): etkin abonelikli, görünür mağazalar takipçi sayısına göre
+   * (eşitlikte en eski mağaza önce).
+   */
+  async featured(market: Market, size: number, now = new Date()) {
+    const db = this.databases.db(market);
+    const rows = await db.$queryRaw<(Store & { followers: number })[]>`
+      SELECT s.*, (SELECT count(*)::int FROM "StoreFollow" f WHERE f."storeUserId" = s."userId")
+        AS "followers"
+      FROM "Store" s
+      JOIN "User" u ON u."id" = s."userId"
+      WHERE u."status" IN ('ACTIVE', 'RESTRICTED') AND EXISTS (
+        SELECT 1 FROM "StoreSubscription" sub
+        WHERE sub."userId" = s."userId" AND sub."cancelledAt" IS NULL AND sub."endsAt" > ${now}
+      )
+      ORDER BY "followers" DESC, s."createdAt", s."userId"
+      LIMIT ${size}`;
+    const signals = await this.signals.forSellers(
+      market,
+      rows.map((row) => row.userId),
+    );
+    return {
+      items: await Promise.all(
+        rows.map(async (row) => {
+          const signal = signals.get(row.userId);
+          return {
+            slug: row.slug,
+            name: row.name,
+            city: row.city,
+            logoUrl: await this.imageUrl(row.logoKey),
+            followers: row.followers,
+            rating: signal?.rating ?? null,
+            reviewCount: signal?.reviewCount ?? 0,
+            verified: signal?.verified ?? false,
+          };
+        }),
+      ),
     };
   }
 
@@ -185,6 +244,30 @@ export class StoresService {
     });
     if (subscriptions.length === 0) throw notFound();
     return { store, subscriptions };
+  }
+
+  /** Kapaksız mağazanın kolajı: en yeni etkin ilanların kapak fotoğrafları (en fazla 4). */
+  private async collage(market: Market, sellerId: string): Promise<string[]> {
+    const db = this.databases.db(market);
+    const listings = await db.listing.findMany({
+      where: { sellerId, status: 'ACTIVE' },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: COLLAGE_SIZE,
+      select: { id: true },
+    });
+    if (listings.length === 0) return [];
+    const photos = await db.listingPhoto.findMany({
+      where: { listingId: { in: listings.map((l) => l.id) }, status: 'READY' },
+      orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
+      select: { listingId: true, publicKey: true },
+    });
+    const covers = new Map<string, string>();
+    for (const photo of photos) {
+      if (photo.publicKey && !covers.has(photo.listingId)) {
+        covers.set(photo.listingId, this.storage.publicUrl(variantKey(photo.publicKey, 800)));
+      }
+    }
+    return listings.flatMap((l) => covers.get(l.id) ?? []);
   }
 
   /** Mağazanın logosu (süreli adres); yoksa null. */

@@ -1,0 +1,225 @@
+import { randomUUID } from 'node:crypto';
+import type { Client } from '@elastic/elasticsearch';
+import request from 'supertest';
+import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
+import { stableId } from '../src/catalog/seed/stable-id.js';
+import { SearchIndexService } from '../src/search/search-index.service.js';
+import { SearchIndexer } from '../src/search/search-indexer.service.js';
+import { withPhone } from './int/flows.js';
+import { createHarness, type Harness } from './int/harness.js';
+
+/**
+ * Giydirme d1 (ADR-0099): mağaza sinyalleri gerçek SQL ve Elasticsearch ile. Kartta tik, puan ve
+ * hızlı teslimat; hızlı süzgeçler ve kesişimleri; mağaza içi arama; öne çıkan mağazalar.
+ */
+const TR = 'tr.localhost';
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+let h: Harness;
+let indexer: SearchIndexer;
+let es: Client;
+let alias: string;
+const db = () => h.databases.db('TR');
+const get = (path: string) => request(h.app.getHttpServer()).get(path).set('Host', TR).expect(200);
+
+beforeAll(async () => {
+  h = await createHarness({ LISTING_REVIEW_MODE: 'auto', OCR_ENABLED: 'false' });
+  await h.app.get(CatalogSeeder).seed('TR');
+  indexer = h.app.get(SearchIndexer);
+  const index = h.app.get(SearchIndexService);
+  es = index.client;
+  alias = index.alias('TR');
+});
+afterAll(async () => {
+  const indices = Object.keys(await es.indices.get({ index: `${alias}-*` }));
+  if (indices.length > 0) await es.indices.delete({ index: indices });
+  await h.close();
+});
+beforeEach(async () => {
+  await h.reset();
+  await indexer.reindex('TR');
+});
+
+interface Shop {
+  readonly slug: string;
+  readonly phone: string;
+  readonly kycLevel: number;
+  readonly ratings: readonly number[];
+  readonly shipHours: number | null;
+  readonly endsIn?: number;
+}
+
+async function shop(input: Shop) {
+  const session = await withPhone(h, TR, `${input.slug}@example.com`, input.phone);
+  const id = session.user.id.replace(/^[a-z]{2}_/, '');
+  await db().user.update({ where: { id }, data: { kycLevel: input.kycLevel } });
+  await db().store.create({ data: { userId: id, slug: input.slug, name: input.slug } });
+  await db().storeSubscription.create({
+    data: {
+      userId: id,
+      plan: 'gallery',
+      startsAt: new Date(Date.now() - 2 * DAY),
+      endsAt: new Date(Date.now() + (input.endsIn ?? 30 * DAY)),
+      renewMonths: 1,
+    },
+  });
+  const paidAt = new Date(Date.now() - 5 * DAY);
+  const orders = Math.max(input.ratings.length, input.shipHours === null ? 0 : 5);
+  for (let i = 0; i < orders; i++) {
+    const order = await db().order.create({
+      data: {
+        listingId: randomUUID(),
+        listingTitle: 'Test',
+        sellerId: id,
+        buyerId: randomUUID(),
+        fulfillment: 'SHIPPING',
+        status: 'COMPLETED',
+        currency: 'TRY',
+        itemMinor: 10_000n,
+        shippingMinor: 0n,
+        buyerTotalMinor: 10_000n,
+        sellerCommissionMinor: 500n,
+        sellerNetMinor: 9_500n,
+        paymentDeadline: new Date(),
+        paidAt,
+        shippedAt:
+          input.shipHours === null ? null : new Date(paidAt.getTime() + input.shipHours * HOUR),
+      },
+    });
+    const rating = input.ratings[i];
+    if (rating !== undefined) {
+      await db().review.create({
+        data: { orderId: order.id, sellerId: id, buyerId: order.buyerId, rating, locale: 'tr' },
+      });
+    }
+  }
+  return { id, publicId: session.user.id };
+}
+
+async function listing(sellerId: string, title: string, shippingPayer: 'BUYER' | 'SELLER') {
+  await db().listing.create({
+    data: {
+      sellerId,
+      categoryId: SHOES,
+      title,
+      description: 'Açıklama metni en az birkaç kelime içerir.',
+      originalLocale: 'tr',
+      currency: 'TRY',
+      priceMinor: 150_000n,
+      status: 'ACTIVE',
+      delivery: ['SHIPPING'],
+      shippingPayer,
+      publishedAt: new Date(),
+      expiresAt: new Date(Date.now() + 30 * DAY),
+      attributes: {},
+    },
+  });
+}
+
+const titles = async (query: string) =>
+  ((await get(`/v1/search?${query}`)).body.items as { title: string }[])
+    .map((item) => item.title)
+    .sort();
+
+describe('mağaza sinyalleri', () => {
+  it('kart, süzgeçler, mağaza içi arama ve öne çıkan mağazalar', async () => {
+    const top = await shop({
+      slug: 'yuksek-puan',
+      phone: '+905301120001',
+      kycLevel: 3,
+      ratings: [5, 5, 4, 5],
+      shipHours: 10,
+    });
+    const slow = await shop({
+      slug: 'yavas-magaza',
+      phone: '+905301120002',
+      kycLevel: 1,
+      ratings: [5, 5],
+      shipHours: 60,
+    });
+    const plain = await withPhone(h, TR, 'bireysel@example.com', '+905301120003');
+    await listing(top.id, 'Kırmızı koşu ayakkabısı', 'SELLER');
+    await listing(top.id, 'Mavi bot', 'BUYER');
+    await listing(slow.id, 'Yeşil terlik', 'SELLER');
+    await listing(plain.user.id.replace(/^[a-z]{2}_/, ''), 'Bireysel ayakkabı', 'BUYER');
+    await indexer.drain('TR', { refresh: true });
+
+    const cards = (await get('/v1/search?store=true')).body.items as {
+      title: string;
+      store: unknown;
+    }[];
+    expect(cards).toHaveLength(3);
+    expect(cards.find((c) => c.title === 'Mavi bot')!.store).toEqual({
+      slug: 'yuksek-puan',
+      name: 'yuksek-puan',
+      rating: 4.8,
+      reviewCount: 4,
+      verified: true,
+      fast: true,
+    });
+    // Yorumu yetersiz mağaza: puan yok; "Yüksek puanlı" süzgecine de girmez.
+    expect(cards.find((c) => c.title === 'Yeşil terlik')!.store).toMatchObject({
+      rating: null,
+      reviewCount: 2,
+      verified: false,
+      fast: false,
+    });
+
+    expect(await titles('topRated=true')).toEqual(['Kırmızı koşu ayakkabısı', 'Mavi bot']);
+    expect(await titles('fast=true')).toEqual(['Kırmızı koşu ayakkabısı', 'Mavi bot']);
+    expect(await titles('freeShipping=true')).toEqual(['Kırmızı koşu ayakkabısı', 'Yeşil terlik']);
+    expect(await titles('topRated=true&freeShipping=true')).toEqual(['Kırmızı koşu ayakkabısı']);
+
+    expect(await titles(`seller=${slow.publicId}`)).toEqual(['Yeşil terlik']);
+    expect(await titles(`seller=${top.publicId}&q=bot`)).toEqual(['Mavi bot']);
+    expect(await titles(`seller=${slow.publicId}&topRated=true`)).toEqual([]);
+    expect(await titles(`seller=bg_${slow.id}`)).toEqual([]);
+    expect(await titles('seller=bozuk')).toEqual([]);
+
+    await db().storeFollow.create({
+      data: { userId: plain.user.id.replace(/^[a-z]{2}_/, ''), storeUserId: slow.id },
+    });
+    const featured = (await get('/v1/stores?size=5')).body.items as { slug: string }[];
+    expect(featured.map((s) => s.slug)).toEqual(['yavas-magaza', 'yuksek-puan']);
+    expect(featured[0]).toMatchObject({ followers: 1, rating: null, verified: false });
+
+    expect((await get('/v1/stores/yuksek-puan')).body).toMatchObject({
+      rating: 4.8,
+      reviewCount: 4,
+      verified: true,
+      fast: true,
+      followers: 0,
+      listingCount: 2,
+      collage: [],
+    });
+  });
+
+  it('önbellek doluyken açılan mağazanın sinyali beklemeden gelir', async () => {
+    const first = { slug: 'ilk-magaza', phone: '+905301120005', kycLevel: 2, ratings: [] };
+    await shop({ ...first, shipHours: null });
+    expect((await get('/v1/stores/ilk-magaza')).body.verified).toBe(true);
+    await shop({ ...first, slug: 'yeni-magaza', phone: '+905301120006', shipHours: null });
+    expect((await get('/v1/stores/yeni-magaza')).body.verified).toBe(true);
+  });
+
+  it('aboneliği biten mağaza ne öne çıkar ne süzgece girer', async () => {
+    const ended = await shop({
+      slug: 'bitmis-magaza',
+      phone: '+905301120004',
+      kycLevel: 3,
+      ratings: [5, 5, 5],
+      shipHours: 2,
+      endsIn: -DAY,
+    });
+    await listing(ended.id, 'Eski mağaza ürünü', 'SELLER');
+    await indexer.drain('TR', { refresh: true });
+
+    expect((await get('/v1/stores')).body.items).toEqual([]);
+    expect(await titles('topRated=true')).toEqual([]);
+    expect(await titles('fast=true')).toEqual([]);
+    const [card] = (await get('/v1/search?freeShipping=true')).body.items;
+    expect(card.store).toBeNull();
+  });
+});

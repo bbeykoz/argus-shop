@@ -66,7 +66,9 @@ async function setup(
     notifications as never,
     env as never,
   );
-  const stores = new StoresService(databases, storage as never, audit as never, subscriptions);
+  const stores = new StoresService(databases, storage as never, audit as never, subscriptions, {
+    forSellers: async () => new Map(),
+  } as never);
   const webhooks = new PaymentWebhooksService(databases, providers, {} as never, {} as never);
   await db.user.create({
     data: { id: SELLER, status: 'ACTIVE', emailEnc: 'enc:galeri@example.com' },

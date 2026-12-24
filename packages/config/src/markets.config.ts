@@ -416,6 +416,7 @@ export const MARKETS_CONFIG = {
       reminderDays: 7,
       renewLeadDays: 1,
       inviteDays: 7,
+      signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
     },
     ads: {
       slots: {
@@ -856,6 +857,7 @@ export const MARKETS_CONFIG = {
       reminderDays: 7,
       renewLeadDays: 1,
       inviteDays: 7,
+      signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
     },
     ads: {
       slots: {

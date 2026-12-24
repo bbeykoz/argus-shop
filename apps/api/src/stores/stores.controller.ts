@@ -64,6 +64,8 @@ export const extendSchema = z.strictObject({
 export const cancelSchema = z.strictObject({ note: z.string().trim().min(10).max(500) });
 
 const IMAGES = ['logo', 'cover'] as const;
+const FEATURED_DEFAULT = 12;
+const FEATURED_MAX = 24;
 const imageOf = (value: string): StoreImage => IMAGES.find((image) => image === value) ?? 'logo';
 const marketOf = (value: string) => value.toUpperCase() as Market;
 const pageOf = (value: unknown) => {
@@ -240,6 +242,16 @@ export class StoreMembershipsController {
 @Controller('v1/stores')
 export class PublicStoresController {
   constructor(private readonly stores: StoresService) {}
+
+  /** Öne çıkan mağazalar (giydirme d1): `?size=` 1–24, varsayılan 12. */
+  @Get()
+  featured(@Ctx() ctx: RequestContext, @Query('size') size: unknown) {
+    const number = typeof size === 'string' ? Number(size) : FEATURED_DEFAULT;
+    return this.stores.featured(
+      ctx.market,
+      Number.isInteger(number) && number >= 1 && number <= FEATURED_MAX ? number : FEATURED_DEFAULT,
+    );
+  }
 
   @Get(':slug')
   store(@Ctx() ctx: RequestContext, @Param('slug') slug: string) {

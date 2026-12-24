@@ -6,7 +6,7 @@ import {
   type CardField,
 } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
-import type { Locale, Market } from '@argus/types';
+import { decodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { CatalogService, type CategoryNode, type FacetSchema } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
@@ -14,6 +14,7 @@ import { variantKey } from '../listings/listing-photos.js';
 import { PlacesService } from '../places/places.service.js';
 import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
+import { StoreSignalsService } from '../stores/store-signals.service.js';
 import { PlaceMatcher } from './place-matcher.js';
 import { attrField } from './search-document.js';
 import { SearchIndexService } from './search-index.service.js';
@@ -78,6 +79,9 @@ interface SuggestCategory {
  * Herkese açık arama (ADR-0020): sorguyu yorumlar (yer adı), Elasticsearch'e sorar, sonucu
  * kart ve süzgeç sayımlarına çevirir. Dizinde yalnızca herkese açık ilanlar vardır (ADR-0019).
  */
+/** Sinyali henüz hesaplanmamış (ya da yeni bitmiş) mağaza. */
+const NO_SIGNAL = { rating: null, reviewCount: 0, verified: false, fast: false } as const;
+
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
@@ -92,6 +96,7 @@ export class SearchService {
     private readonly catalog: CatalogService,
     private readonly places: PlacesService,
     private readonly storage: StorageService,
+    private readonly signals: StoreSignalsService,
   ) {}
 
   /**
@@ -125,6 +130,7 @@ export class SearchService {
       }
     }
     const origin = params.near ?? (placeId ? await this.places.coordinates(market, placeId) : null);
+    const sellerIds = await this.sellerScope(market, params);
 
     const plan: QueryPlan = {
       params,
@@ -134,6 +140,7 @@ export class SearchService {
       attributes: facets?.attributes ?? [],
       childCategories: children.map((c) => c.id),
       ...(options.publishedAfter ? { publishedAfter: options.publishedAfter } : {}),
+      ...(sellerIds ? { sellerIds } : {}),
     };
     const built = this.build(plan);
     // Öne çıkanlar bandı yalnızca ilk sayfada (kayıtlı arama özetinde yok).
@@ -267,6 +274,25 @@ export class SearchService {
     return matcher;
   }
 
+  /**
+   * Satıcı süzgeci (giydirme d1): mağaza içi arama (`seller`) ile "Yüksek puanlı" ve "Hızlı
+   * teslimat" mağazalarının kesişimi. Başka marketin ya da bozuk kimlik boş küme; süzgeç yoksa null.
+   */
+  private async sellerScope(market: Market, params: SearchParams): Promise<string[] | null> {
+    let scope: string[] | null = null;
+    const narrow = (ids: readonly string[]) => {
+      const current = scope;
+      scope = current ? ids.filter((id) => current.includes(id)) : [...ids];
+    };
+    if (params.seller !== undefined) {
+      const decoded = decodeId(params.seller);
+      narrow(decoded && decoded.market === market ? [decoded.uuid] : []);
+    }
+    if (params.topRated) narrow(await this.signals.qualifying(market, 'topRated'));
+    if (params.fast) narrow(await this.signals.qualifying(market, 'fast'));
+    return scope;
+  }
+
   /** Arama kartı: ilan listeleriyle aynı biçim (`ListingsService.cards`). */
   private async cards(
     market: Market,
@@ -275,7 +301,14 @@ export class SearchService {
     summarize?: Summarize,
   ) {
     const now = new Date();
-    const factsOf = await this.cardFacts(market, locale, hits);
+    const storeActive = (hit: CardSource) =>
+      Boolean(hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now);
+    const [factsOf, signals] = await Promise.all([
+      this.cardFacts(market, locale, hits),
+      this.signals.forSellers(market, [
+        ...new Set(hits.filter(storeActive).map((hit) => hit.sellerId)),
+      ]),
+    ]);
     return Promise.all(
       hits.map(async (hit) => ({
         id: hit.id,
@@ -296,9 +329,14 @@ export class SearchService {
           },
           now,
         ),
+        // Mağaza sinyalleri (giydirme d1): tik, puan, yorum sayısı, hızlı teslimat.
         store:
-          hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now
-            ? { slug: hit.storeSlug, name: hit.storeName }
+          storeActive(hit) && hit.storeSlug && hit.storeName
+            ? {
+                slug: hit.storeSlug,
+                name: hit.storeName,
+                ...(signals.get(hit.sellerId) ?? NO_SIGNAL),
+              }
             : null,
         /** Satır önizlemesi (en fazla 5); eski belgede yalnızca kapak. */
         photos: (hit.photoKeys ?? (hit.coverKey ? [hit.coverKey] : [])).map((key) =>

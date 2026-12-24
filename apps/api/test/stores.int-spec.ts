@@ -203,7 +203,7 @@ describe('kurumsal mağaza abonelikleri', () => {
       .set('Host', TR)
       .expect(200);
     expect(stores.body.items).toHaveLength(4);
-    expect(stores.body.items[0].store).toEqual({ slug: 'oto-yildiz', name: 'Oto Yıldız' });
+    expect(stores.body.items[0].store).toMatchObject({ slug: 'oto-yildiz', name: 'Oto Yıldız' });
 
     const page = await http().get('/v1/stores/oto-yildiz').set('Host', TR).expect(200);
     expect(page.body).toMatchObject({
