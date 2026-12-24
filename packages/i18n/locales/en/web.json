@@ -2109,5 +2109,20 @@
       "down": "▼ {value, number, ::percent .#}",
       "close": "Close"
     }
+  },
+  "product": {
+    "freeShipping": "Free shipping",
+    "favorites": "{count, plural, one {# person liked this} other {# people liked this}}",
+    "quickLook": "Quick look",
+    "quickLookOf": "Quick look: {title}",
+    "goTo": "Go to listing",
+    "close": "Close",
+    "gone": "This listing is no longer live.",
+    "loading": "Loading details…",
+    "photo": "Photo {index} of {total}",
+    "prev": "Previous photo",
+    "next": "Next photo",
+    "size": "Size {size}",
+    "noPhoto": "No photo"
   }
 }

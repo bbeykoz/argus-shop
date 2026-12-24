@@ -2109,5 +2109,20 @@
       "down": "▼ {value, number, ::percent .#}",
       "close": "Затвори"
     }
+  },
+  "product": {
+    "freeShipping": "Безплатна доставка",
+    "favorites": "{count, plural, one {# човек го хареса} other {# души го харесаха}}",
+    "quickLook": "Бърз преглед",
+    "quickLookOf": "Бърз преглед: {title}",
+    "goTo": "Към обявата",
+    "close": "Затвори",
+    "gone": "Тази обява вече не е публикувана.",
+    "loading": "Подробностите се зареждат…",
+    "photo": "Снимка {index} / {total}",
+    "prev": "Предишна снимка",
+    "next": "Следваща снимка",
+    "size": "Размер {size}",
+    "noPhoto": "Няма снимка"
   }
 }

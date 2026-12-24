@@ -5,6 +5,7 @@ import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
+import { ProductCard } from '../../../../components/secondhand/product-card';
 import { RememberWorld } from '../../../../components/world/remember-world';
 import { WorldStrip } from '../../../../components/world/world-strip';
 import { serverEnv } from '../../../../env';
@@ -158,7 +159,11 @@ export default async function WorldPage(props: Props) {
                 <CardGrid>
                   {result.items.map((card) => (
                     <li key={card.id}>
-                      <ListingCard card={card} locale={locale} />
+                      {world.template === 'grid' ? (
+                        <ProductCard card={card} locale={locale} />
+                      ) : (
+                        <ListingCard card={card} locale={locale} />
+                      )}
                     </li>
                   ))}
                 </CardGrid>

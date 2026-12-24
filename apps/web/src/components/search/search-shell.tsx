@@ -42,6 +42,7 @@ export async function SearchShell({
   top,
   beforeResults,
   bodyChips,
+  productCards,
 }: {
   readonly heading: ReactNode;
   readonly categories: readonly CategoryLink[];
@@ -61,6 +62,8 @@ export async function SearchShell({
   readonly beforeResults?: ReactNode;
   /** Süzgeçte boya/değişen çipleri (otomobil; giydirme b2). */
   readonly bodyChips?: boolean;
+  /** Ürün kartı ızgarası (ızgara şablonlu dünya; giydirme c). */
+  readonly productCards?: boolean;
 }) {
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
@@ -134,6 +137,7 @@ export async function SearchShell({
             locale={locale}
             market={config.code}
             timeZone={config.timeZone}
+            productCards={productCards}
             action={(card) =>
               canFavorite ? (
                 <FavoriteButton

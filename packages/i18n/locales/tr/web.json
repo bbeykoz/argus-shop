@@ -2109,5 +2109,20 @@
       "down": "▼ {value, number, ::percent .#}",
       "close": "Kapat"
     }
+  },
+  "product": {
+    "freeShipping": "Kargo bedava",
+    "favorites": "{count, plural, one {# kişi favoriledi} other {# kişi favoriledi}}",
+    "quickLook": "Hızlı bak",
+    "quickLookOf": "Hızlı bak: {title}",
+    "goTo": "İlana git",
+    "close": "Kapat",
+    "gone": "Bu ilan artık yayında değil.",
+    "loading": "Ayrıntılar yükleniyor…",
+    "photo": "Fotoğraf {index} / {total}",
+    "prev": "Önceki fotoğraf",
+    "next": "Sonraki fotoğraf",
+    "size": "Beden {size}",
+    "noPhoto": "Fotoğraf yok"
   }
 }
