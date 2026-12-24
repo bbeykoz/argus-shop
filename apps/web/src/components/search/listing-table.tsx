@@ -37,157 +37,161 @@ export async function ListingTable({
   );
   return (
     <RowPreview>
-      <table
-        className="w-full border-separate border-spacing-0 overflow-hidden rounded-xl border border-border bg-card text-sm max-md:block"
-        data-testid="search-results"
-      >
-        <caption className="sr-only">{t('search.table.caption')}</caption>
-        <thead className="text-left text-xs text-muted-foreground max-md:hidden">
-          <tr className="bg-muted/60">
-            <th scope="col" className="w-24 p-2 font-medium">
-              <span className="sr-only">{t('search.table.photo')}</span>
-            </th>
-            <th scope="col" className="p-2 font-medium">
-              {t('search.table.title')}
-            </th>
-            {columns.map((column) => (
-              <th key={column.key} scope="col" className="whitespace-nowrap p-2 font-medium">
-                {column.name}
+      {/* Geniş sütun takımı dar sonuç alanında kendi içinde kayar; sayfa yatay kaymaz. */}
+      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <table
+          className="w-full border-separate border-spacing-0 text-sm max-md:block"
+          data-testid="search-results"
+        >
+          <caption className="sr-only">{t('search.table.caption')}</caption>
+          <thead className="text-left text-xs text-muted-foreground max-md:hidden">
+            <tr className="bg-muted/60">
+              <th scope="col" className="w-24 p-2 font-medium">
+                <span className="sr-only">{t('search.table.photo')}</span>
               </th>
-            ))}
-            <th scope="col" className="p-2 text-right font-medium">
-              {t('search.table.price')}
-            </th>
-            <th scope="col" className="p-2 font-medium">
-              {t('search.table.date')}
-            </th>
-            <th scope="col" className="p-2 font-medium">
-              {t('search.table.place')}
-            </th>
-            {action || compare ? <th aria-hidden className="w-10 p-2" /> : null}
-          </tr>
-        </thead>
-        <tbody className="max-md:block">
-          {items.map((card) => {
-            const highlights = card.highlights;
-            const photos = card.photos ?? (card.cover ? [card.cover] : []);
-            const price = card.price ? formatMoney(card.price, locale) : t('listing.noPrice');
-            const summary = columns
-              .map((column) => cellText(card.summary?.[column.key], column, locale))
-              .filter((text): text is string => text !== null);
-            return (
-              <tr
-                key={card.id}
-                data-testid="listing-row"
-                data-preview={photos.join(' ') || undefined}
-                data-frame={highlights?.frame ? 'true' : undefined}
-                className={cn(
-                  'relative transition-colors hover:bg-muted/70 focus-within:bg-muted/70 motion-reduce:transition-none max-md:flex max-md:gap-3 max-md:p-2 [&>td]:border-t [&>td]:border-border max-md:[&>td]:border-0 max-md:border-t max-md:border-border max-md:first:border-t-0',
-                  highlights?.frame && 'outline outline-2 -outline-offset-2 outline-accent',
-                )}
-              >
-                <td className="p-2 align-middle max-md:shrink-0 max-md:p-0">
-                  {card.cover ? (
-                    // Depodaki 320 px küçük görsel.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={card.cover}
-                      alt=""
-                      width={96}
-                      height={72}
-                      loading="lazy"
-                      className="aspect-[4/3] w-24 rounded-md bg-muted object-cover"
-                    />
-                  ) : (
-                    <div aria-hidden className="aspect-[4/3] w-24 rounded-md bg-muted" />
+              <th scope="col" className="min-w-48 p-2 font-medium">
+                {t('search.table.title')}
+              </th>
+              {columns.map((column) => (
+                <th key={column.key} scope="col" className="whitespace-nowrap p-2 font-medium">
+                  {column.name}
+                </th>
+              ))}
+              <th scope="col" className="p-2 text-right font-medium">
+                {t('search.table.price')}
+              </th>
+              <th scope="col" className="p-2 font-medium">
+                {t('search.table.place')}
+                <span className="block font-normal">{t('search.table.date')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="max-md:block">
+            {items.map((card) => {
+              const highlights = card.highlights;
+              const photos = card.photos ?? (card.cover ? [card.cover] : []);
+              const price = card.price ? formatMoney(card.price, locale) : t('listing.noPrice');
+              const summary = columns
+                .map((column) => cellText(card.summary?.[column.key], column, locale))
+                .filter((text): text is string => text !== null);
+              return (
+                <tr
+                  key={card.id}
+                  data-testid="listing-row"
+                  data-preview={photos.join(' ') || undefined}
+                  data-frame={highlights?.frame ? 'true' : undefined}
+                  className={cn(
+                    'relative transition-colors hover:bg-muted/70 focus-within:bg-muted/70 motion-reduce:transition-none max-md:flex max-md:gap-3 max-md:p-2 [&>td]:border-t [&>td]:border-border max-md:[&>td]:border-0 max-md:border-t max-md:border-border max-md:first:border-t-0',
+                    highlights?.frame && 'outline outline-2 -outline-offset-2 outline-accent',
                   )}
-                </td>
-                <td className="p-2 align-middle max-md:min-w-0 max-md:flex-1 max-md:p-0">
-                  <Link
-                    href={{
-                      pathname: '/listing/[slug]',
-                      params: { slug: listingSlugParam(card.slug, card.id) },
-                    }}
-                    className={cn(
-                      'line-clamp-2 after:absolute after:inset-0 after:content-[""] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring',
-                      highlights?.bold ? 'font-extrabold' : 'font-medium',
+                >
+                  <td className="relative p-2 align-middle max-md:shrink-0 max-md:p-0">
+                    {card.cover ? (
+                      // Depodaki 320 px küçük görsel.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={card.cover}
+                        alt=""
+                        width={96}
+                        height={72}
+                        loading="lazy"
+                        className="aspect-[4/3] w-24 rounded-md bg-muted object-cover"
+                      />
+                    ) : (
+                      <div aria-hidden className="aspect-[4/3] w-24 rounded-md bg-muted" />
                     )}
-                    data-testid="listing-card"
-                    data-bold={highlights?.bold ? 'true' : undefined}
-                  >
-                    {card.title}
-                  </Link>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {highlights?.urgent ? (
-                      <Badge tone="primary" data-testid="listing-card-urgent">
-                        {t('listing.urgent')}
-                      </Badge>
+                    {/* Favori kalbi fotoğraf köşesinde: ayrı eylem sütunu yok, tablo dar alana sığar. */}
+                    {action ? (
+                      <div className="absolute right-0.5 top-0.5 z-10 origin-top-right scale-75 md:right-2.5 md:top-2.5">
+                        {action(card)}
+                      </div>
                     ) : null}
-                    {card.safePayment ? (
-                      <Badge tone="trust">{t('listing.safePayment')}</Badge>
-                    ) : null}
-                    {card.store ? (
-                      <Badge
-                        tone="primary"
-                        data-testid="listing-card-store"
-                        title={t('listing.store')}
+                  </td>
+                  <td className="p-2 align-middle max-md:min-w-0 max-md:flex-1 max-md:p-0">
+                    <Link
+                      href={{
+                        pathname: '/listing/[slug]',
+                        params: { slug: listingSlugParam(card.slug, card.id) },
+                      }}
+                      className={cn(
+                        'line-clamp-2 after:absolute after:inset-0 after:content-[""] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring',
+                        highlights?.bold ? 'font-extrabold' : 'font-medium',
+                      )}
+                      data-testid="listing-card"
+                      data-bold={highlights?.bold ? 'true' : undefined}
+                    >
+                      {card.title}
+                    </Link>
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      {compare ? <div className="relative z-10">{compare(card)}</div> : null}
+                      {highlights?.urgent ? (
+                        <Badge tone="primary" data-testid="listing-card-urgent">
+                          {t('listing.urgent')}
+                        </Badge>
+                      ) : null}
+                      {card.safePayment ? (
+                        <Badge tone="trust">{t('listing.safePayment')}</Badge>
+                      ) : null}
+                      {card.store ? (
+                        <Badge
+                          tone="primary"
+                          data-testid="listing-card-store"
+                          title={t('listing.store')}
+                        >
+                          {card.store.name}
+                        </Badge>
+                      ) : null}
+                    </div>
+                    {/* Dar ekran: sütunlar tek satır özet, fiyat ve yer altında. */}
+                    <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">
+                      {summary.join(' · ')}
+                    </p>
+                    <p className="flex items-baseline justify-between gap-2 md:hidden">
+                      <span
+                        className={card.price ? 'font-bold text-price' : 'text-muted-foreground'}
                       >
-                        {card.store.name}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  {/* Dar ekran: sütunlar tek satır özet, fiyat ve yer altında. */}
-                  <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">
-                    {summary.join(' · ')}
-                  </p>
-                  <p className="flex items-baseline justify-between gap-2 md:hidden">
-                    <span className={card.price ? 'font-bold text-price' : 'text-muted-foreground'}>
+                        {price}
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {card.place.join(', ')}
+                      </span>
+                    </p>
+                  </td>
+                  {columns.map((column) => (
+                    <td
+                      key={column.key}
+                      className="whitespace-nowrap p-2 align-middle tabular-nums max-md:hidden"
+                      data-column={column.key}
+                    >
+                      {cellText(card.summary?.[column.key], column, locale) ?? missing}
+                    </td>
+                  ))}
+                  <td className="whitespace-nowrap p-2 text-right align-middle max-md:hidden">
+                    <span
+                      className={
+                        card.price ? 'font-bold text-price' : 'text-xs text-muted-foreground'
+                      }
+                    >
                       {price}
                     </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {card.place.join(', ')}
+                  </td>
+                  {/* Yer ve tarih tek hücrede: geniş sütun takımı dar alana sığar. */}
+                  <td className="max-w-36 p-2 align-middle text-xs text-muted-foreground max-md:hidden">
+                    <span className="block">
+                      {card.place.length > 0 ? card.place.join(', ') : missing}
                     </span>
-                  </p>
-                </td>
-                {columns.map((column) => (
-                  <td
-                    key={column.key}
-                    className="whitespace-nowrap p-2 align-middle tabular-nums max-md:hidden"
-                    data-column={column.key}
-                  >
-                    {cellText(card.summary?.[column.key], column, locale) ?? missing}
+                    <span className="block whitespace-nowrap" data-column="date">
+                      {card.publishedAt
+                        ? formatDate(new Date(card.publishedAt), locale, timeZone)
+                        : missing}
+                    </span>
                   </td>
-                ))}
-                <td className="whitespace-nowrap p-2 text-right align-middle max-md:hidden">
-                  <span
-                    className={
-                      card.price ? 'font-bold text-price' : 'text-xs text-muted-foreground'
-                    }
-                  >
-                    {price}
-                  </span>
-                </td>
-                <td className="whitespace-nowrap p-2 align-middle text-xs text-muted-foreground max-md:hidden">
-                  {card.publishedAt
-                    ? formatDate(new Date(card.publishedAt), locale, timeZone)
-                    : missing}
-                </td>
-                <td className="p-2 align-middle text-xs text-muted-foreground max-md:hidden">
-                  {card.place.length > 0 ? card.place.join(', ') : missing}
-                </td>
-                {action || compare ? (
-                  <td className="relative z-10 p-2 align-middle max-md:absolute max-md:right-2 max-md:top-2 max-md:p-0">
-                    <div className="flex flex-col items-end gap-1.5">
-                      {action?.(card)}
-                      {compare?.(card)}
-                    </div>
-                  </td>
-                ) : null}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </RowPreview>
   );
 }

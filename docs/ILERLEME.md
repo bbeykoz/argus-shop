@@ -20,14 +20,15 @@ Claude her fazın sonunda bu dosyayı günceller.
 
 Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web arayüzü giydirilir. Tek Argus kabuğu kullanılır: uzay grisi (itemci düzeni), açık gri üst ve alt şerit, koyu gri orta alan, hafif saydam kartlar ve süzülen baloncuklar. Ana düğmeler turuncu. Dört dünyanın her biri kendi referansını izler. Tasarım belgesi: `docs/superpowers/specs/2026-12-24-arayuz-giydirme-design.md`. Referans görüntüler depo dışında (`~/Desktop/argus-referans`). Her parça ayrı PR'dır ve localhost'ta gösterilir.
 
-| Parça | Kapsam                                                                                                                                | Durum |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                              | Tamam |
-| b     | Vasıta ve emlak (sahibinden): tablo listesi, sayılı kategori ana sayfası, detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi | Açık  |
-| c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                           | Açık  |
-| d     | Mağazalar (trendyol): mağaza kartı ve kutusu, mağaza sayfası, takip, yalnızca mağaza ürünlerinde "Sepete Ekle"                        | Açık  |
-| e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                                     | Açık  |
-| son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                                | Açık  |
+| Parça | Kapsam                                                                                                                      | Durum |
+| ----- | --------------------------------------------------------------------------------------------------------------------------- | ----- |
+| a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                    | Tamam |
+| b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
+| b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Açık  |
+| c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Açık  |
+| d     | Mağazalar (trendyol): mağaza kartı ve kutusu, mağaza sayfası, takip, yalnızca mağaza ürünlerinde "Sepete Ekle"              | Açık  |
+| e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
+| son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
 ### a — yapılanlar (ADR-0094)
 
@@ -53,6 +54,12 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Mobil başlık dar ekranda iki satıra sarılıyor. Dil ve tema seçicileri bir menüye taşınacak ("son" parçası).
 - Logo proje sahibinden gelecek; şimdilik `LogoMark`.
 - Küçük işler: Windows/Linux'ta ⌘K yerine Ctrl+K ipucu; favori tetikleyicisinde yalnızca yayındaki ilan; kategori önerisinin eski `/category/` adresi; ana sayfaya canonical; kullanılmayan `home.heroTitle`; API'de `size=1` sayım sorgusunun vitrin sorgusunu atlaması.
+
+### b1 — yapılanlar (ADR-0095)
+
+- `listing-columns.config.ts`: kök kategoriye göre tablo sütunları ve "daha iyi" yönü. Ad ve birim katalogdan.
+- Arama: istekte tablo dünyası kategorisi varsa yanıtta `columns`, kartta `summary` (seçimler etiketli) ve `photos` (en fazla 5). Belgede `photoKeys`; dizin eşlemesi 5.
+- Web: `table` görünümü (sütunlu kategoride varsayılan), satırda fareyle fotoğraf önizlemesi, sık vitrin ızgarası, en fazla üç ilanı yan yana karşılaştırma (tepsi ve pencere, "En iyi" rozeti).
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

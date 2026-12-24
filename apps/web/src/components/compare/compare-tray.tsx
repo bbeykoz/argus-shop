@@ -104,7 +104,7 @@ export function CompareTray({
       <dialog
         ref={dialog}
         aria-labelledby="compare-title"
-        className="w-[min(60rem,calc(100vw-1.5rem))] rounded-2xl border border-border bg-card-solid p-0 text-foreground backdrop:bg-black/60"
+        className="m-auto w-[min(60rem,calc(100vw-1.5rem))] rounded-2xl border border-border bg-card-solid p-0 text-foreground backdrop:bg-black/60"
         data-testid="compare-dialog"
       >
         <div className="flex items-center justify-between gap-2 border-b border-border p-4">
