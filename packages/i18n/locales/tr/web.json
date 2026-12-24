@@ -827,7 +827,8 @@
       "stillAvailable": "Merhaba, evet, ürün satışta.",
       "useSafePay": "Güvenli Öde ile satın alabilirsiniz; ödemeniz koruma altında olur.",
       "shippingYes": "Evet, kargoyla gönderebilirim.",
-      "thanks": "İlginiz için teşekkürler."
+      "thanks": "İlginiz için teşekkürler.",
+      "offer": "Merhaba, bu ürün için teklif vermek istiyorum."
     },
     "system": {
       "offerAccepted": "Teklif kabul edildi.",
@@ -2127,6 +2128,19 @@
     "prev": "Önceki fotoğraf",
     "next": "Sonraki fotoğraf",
     "size": "Beden {size}",
-    "noPhoto": "Fotoğraf yok"
+    "noPhoto": "Fotoğraf yok",
+    "buy": "Satın Al",
+    "negotiable": "Teklif verilebilir",
+    "protection": {
+      "title": "Alıcı Koruması",
+      "paid": "Ödemen, ürünü teslim alıp onaylayana kadar lisanslı ödeme kuruluşunda bekler.",
+      "refund": "Ürün anlatıldığı gibi değilse iade talebi açabilirsin.",
+      "platform": "Ödemeyi yalnızca Argus sayfasında yap; IBAN veya bağlantı isteyenlere itibar etme."
+    },
+    "description": "Açıklama",
+    "details": "Ürün detayları",
+    "similar": "Benzer ürünler",
+    "sellerOthers": "Satıcının diğer ürünleri",
+    "gallery": "{index} / {total}"
   }
 }

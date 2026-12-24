@@ -34,9 +34,12 @@ export async function startConversationAction(
   });
   if (!result.ok) return failure(result.error, { text });
   const locale = (await getLocale()) as Locale;
-  redirect(
-    getPathname({ href: { pathname: '/messages/[id]', params: { id: result.data.id } }, locale }),
-  );
+  const path = getPathname({
+    href: { pathname: '/messages/[id]', params: { id: result.data.id } },
+    locale,
+  });
+  // "Teklif ver" ile başlayan sohbet teklif formu açık açılır (giydirme c).
+  redirect(form.get('offer') === '1' ? `${path}?offer=1` : path);
 }
 
 export async function sendMessageAction(

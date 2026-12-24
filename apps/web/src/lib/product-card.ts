@@ -45,3 +45,12 @@ export function excerpt(text: string, max: number): string {
   const space = cut.lastIndexOf(' ');
   return `${(space > 0 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
+
+/** "Satıcının diğer ürünleri": bulunulan ilan çıkarılır, en fazla `max` kart. */
+export function otherListings<T extends { readonly id: string }>(
+  items: readonly T[],
+  exceptId: string,
+  max: number,
+): T[] {
+  return items.filter((item) => item.id !== exceptId).slice(0, max);
+}

@@ -50,3 +50,39 @@ export function ContactSeller({
     </form>
   );
 }
+
+/**
+ * "Teklif ver" (giydirme c, ürün sayfası): kısa bir ilk iletiyle sohbeti başlatır ve teklif
+ * formu açık sohbete gider. Oturum yoksa giriş bağlantısı.
+ */
+export function MakeOffer({
+  listingId,
+  loginHref,
+}: {
+  readonly listingId: string;
+  readonly loginHref?: string;
+}) {
+  const t = useTranslations('web.messages');
+  const [state, action] = useActionState(startConversationAction.bind(null, listingId), IDLE);
+  if (loginHref) {
+    return (
+      <Link
+        href={loginHref as never}
+        className={buttonVariants({ variant: 'outline', size: 'lg' })}
+        data-testid="make-offer"
+      >
+        {t('offerTitle')}
+      </Link>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="text" value={t('quick.offer')} />
+      <input type="hidden" name="offer" value="1" />
+      <FormAlert state={state} />
+      <SubmitButton variant="outline" size="lg" data-testid="make-offer">
+        {t('offerTitle')}
+      </SubmitButton>
+    </form>
+  );
+}

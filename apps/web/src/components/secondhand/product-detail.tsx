@@ -1,0 +1,223 @@
+import { cardFieldsForCategoryKey } from '@argus/config';
+import { formatMoney, formatNumber } from '@argus/i18n';
+import type { Locale } from '@argus/types';
+import { Card } from '@argus/ui';
+import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
+import type { PublicListing } from '../../lib/listing-api';
+import { attributeText } from '../listing/listing-preview';
+
+const CHIP = 'rounded-full px-3 py-1 text-xs font-semibold';
+
+function ShieldIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width={22}
+      height={22}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" />
+      <path d="M8.5 12.5l2.5 2.5 4.5-5" />
+    </svg>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 20 20"
+      width={16}
+      height={16}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      className="transition-transform group-open/d:rotate-180 motion-reduce:transition-none"
+    >
+      <path d="M5 8l5 5 5-5" />
+    </svg>
+  );
+}
+
+/**
+ * Ürün ilan sayfası (giydirme c, dolap düzeni): solda sayaçlı galeri; sağda marka ve favori
+ * sayısı, başlık, fiyat kartı ve çipler, eylemler (Satın Al, Teklif ver), Alıcı Koruması kutusu,
+ * açılır Açıklama ve Ürün detayları, satıcı kartı. Kart alanları kök kategorinin yapılandırmasından.
+ */
+export async function ProductDetail({
+  listing,
+  locale,
+  date,
+  gallery,
+  actions,
+  seller,
+}: {
+  readonly listing: PublicListing;
+  readonly locale: Locale;
+  readonly date: (value: string) => string;
+  readonly gallery: ReactNode;
+  readonly actions: ReactNode;
+  readonly seller: ReactNode;
+}) {
+  const t = await getTranslations('web.product');
+  const tListing = await getTranslations('web.listing');
+  const yesNo = (value: boolean) => tListing(value ? 'yes' : 'no');
+  const fields = cardFieldsForCategoryKey(listing.category.path[0]?.key ?? '');
+  const text = (key: string) => {
+    if (!fields.some((field) => field === key)) return null;
+    const attribute = listing.attributes.find((a) => a.key === key);
+    return attribute ? attributeText(attribute, locale, yesNo, date) : null;
+  };
+  const brand = text('brand');
+  const condition = text('condition');
+  const size = text('size');
+  const freeShipping = listing.shippingPayer === 'SELLER' && listing.delivery.includes('SHIPPING');
+  const favorites = listing.favoriteCount ?? 0;
+
+  return (
+    <div
+      className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+      data-testid="product-detail"
+    >
+      <div className="min-w-0">{gallery}</div>
+      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+        <div className="flex items-center justify-between gap-3">
+          {brand ? (
+            <p
+              className="text-sm font-extrabold uppercase tracking-[0.2em] text-muted-foreground"
+              data-testid="product-brand"
+            >
+              {brand}
+            </p>
+          ) : (
+            <span />
+          )}
+          {favorites > 0 ? (
+            <p
+              className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-danger"
+              data-testid="product-favorites"
+            >
+              <svg aria-hidden viewBox="0 0 24 24" width={16} height={16} fill="currentColor">
+                <path d="M12 21s-7.5-4.6-9.5-9.1C1.1 8.6 3.3 5 6.8 5c2 0 3.4 1.1 4.2 2.4h2C13.8 6.1 15.2 5 17.2 5c3.5 0 5.7 3.6 4.3 6.9C19.5 16.4 12 21 12 21z" />
+              </svg>
+              <span className="sr-only">{t('favorites', { count: favorites })}</span>
+              <span aria-hidden>{formatNumber(favorites, locale)}</span>
+            </p>
+          ) : null}
+        </div>
+        <h1 className="text-2xl font-semibold leading-tight" data-testid="preview-title">
+          {listing.title}
+        </h1>
+
+        <Card className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
+            {listing.price ? (
+              <p className="text-3xl font-extrabold text-price" data-testid="preview-price">
+                {formatMoney(listing.price, locale)}
+              </p>
+            ) : (
+              <p className="text-lg font-semibold text-muted-foreground">{tListing('noPrice')}</p>
+            )}
+            {listing.previousPrice ? (
+              <p className="text-sm text-muted-foreground line-through">
+                {formatMoney(listing.previousPrice, locale)}
+              </p>
+            ) : null}
+          </div>
+          <ul className="flex flex-wrap gap-1.5" data-testid="product-chips">
+            {condition ? (
+              <li className={`${CHIP} border border-border`} data-chip="condition">
+                {condition}
+              </li>
+            ) : null}
+            {size ? (
+              <li className={`${CHIP} border border-border`} data-chip="size">
+                {t('size', { size })}
+              </li>
+            ) : null}
+            {listing.negotiable ? (
+              <li className={`${CHIP} bg-chart/15 text-chart`} data-chip="negotiable">
+                {t('negotiable')}
+              </li>
+            ) : null}
+            {freeShipping ? (
+              <li className={`${CHIP} bg-info text-info-foreground`} data-chip="freeShipping">
+                {t('freeShipping')}
+              </li>
+            ) : null}
+            {listing.safePayment ? (
+              <li className={`${CHIP} bg-trust/15 text-trust`} data-chip="safePayment">
+                {tListing('safePayment')}
+              </li>
+            ) : null}
+          </ul>
+        </Card>
+
+        {actions}
+
+        {listing.safePayment ? (
+          <section
+            aria-labelledby="buyer-protection"
+            className="flex gap-3 rounded-xl border border-trust/40 bg-trust/10 p-4"
+            data-testid="buyer-protection"
+          >
+            <span className="mt-0.5 text-trust">
+              <ShieldIcon />
+            </span>
+            <div className="flex flex-col gap-1.5 text-sm">
+              <h2 id="buyer-protection" className="font-bold text-trust">
+                {t('protection.title')}
+              </h2>
+              <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
+                <li>{t('protection.paid')}</li>
+                <li>{t('protection.refund')}</li>
+                <li>{t('protection.platform')}</li>
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
+        <div className="divide-y divide-border rounded-xl border border-border bg-card">
+          <details open className="group/d p-4" data-testid="product-description">
+            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+              {t('description')}
+              <Chevron />
+            </summary>
+            <p className="mt-3 whitespace-pre-line break-words text-sm leading-relaxed">
+              {listing.description}
+            </p>
+          </details>
+          {listing.attributes.length > 0 ? (
+            <details className="group/d p-4" data-testid="product-details">
+              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
+                {t('details')}
+                <Chevron />
+              </summary>
+              <dl className="mt-3 flex flex-col text-sm">
+                {listing.attributes.map((attribute) => (
+                  <div
+                    key={attribute.key}
+                    className="flex justify-between gap-3 border-b border-border py-1.5 last:border-0"
+                  >
+                    <dt className="text-muted-foreground">{attribute.name}</dt>
+                    <dd className="text-right font-medium">
+                      {attributeText(attribute, locale, yesNo, date)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ) : null}
+        </div>
+
+        {seller}
+      </div>
+    </div>
+  );
+}

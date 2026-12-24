@@ -827,7 +827,8 @@
       "stillAvailable": "Hi, yes, it's still available.",
       "useSafePay": "You can buy with Secure Pay; your payment is protected.",
       "shippingYes": "Yes, I can ship it.",
-      "thanks": "Thanks for your interest."
+      "thanks": "Thanks for your interest.",
+      "offer": "Hi, I'd like to make an offer on this item."
     },
     "system": {
       "offerAccepted": "Offer accepted.",
@@ -2127,6 +2128,19 @@
     "prev": "Previous photo",
     "next": "Next photo",
     "size": "Size {size}",
-    "noPhoto": "No photo"
+    "noPhoto": "No photo",
+    "buy": "Buy now",
+    "negotiable": "Open to offers",
+    "protection": {
+      "title": "Buyer Protection",
+      "paid": "Your payment waits with a licensed payment institution until you receive and approve the item.",
+      "refund": "If the item is not as described, you can open a return request.",
+      "platform": "Pay only on the Argus page; ignore anyone who asks for an IBAN or a link."
+    },
+    "description": "Description",
+    "details": "Item details",
+    "similar": "Similar items",
+    "sellerOthers": "More from this seller",
+    "gallery": "{index} / {total}"
   }
 }

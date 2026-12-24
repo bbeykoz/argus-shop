@@ -11,11 +11,15 @@ const THUMB = 'h-16 w-16 shrink-0 overflow-hidden rounded-md border-2';
 export function ListingGallery({
   photos,
   title,
+  counter = false,
 }: {
   readonly photos: readonly PhotoView[];
   readonly title: string;
+  /** Görselin köşesinde "3 / 12" sayacı (ürün sayfası; giydirme c). */
+  readonly counter?: boolean;
 }) {
   const t = useTranslations('web.listing');
+  const tProduct = useTranslations('web.product');
   const [index, setIndex] = useState(0);
   const current = photos[index];
   if (!current) {
@@ -40,17 +44,28 @@ export function ListingGallery({
       data-testid="listing-gallery"
     >
       {/* Depodaki işlenmiş görseller (WebP, boyutlu); next/image optimizasyonu gerekmez. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={current.medium}
-        srcSet={`${current.thumb} 320w, ${current.medium} 800w, ${current.large} 1600w`}
-        sizes="(min-width: 1024px) 800px, 100vw"
-        width={current.width}
-        height={current.height}
-        alt={t('photoAlt', { title, index: index + 1 })}
-        fetchPriority={index === 0 ? 'high' : undefined}
-        className="max-h-[32rem] w-full rounded-lg bg-muted object-contain"
-      />
+      <div className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={current.medium}
+          srcSet={`${current.thumb} 320w, ${current.medium} 800w, ${current.large} 1600w`}
+          sizes="(min-width: 1024px) 800px, 100vw"
+          width={current.width}
+          height={current.height}
+          alt={t('photoAlt', { title, index: index + 1 })}
+          fetchPriority={index === 0 ? 'high' : undefined}
+          className="max-h-[32rem] w-full rounded-lg bg-muted object-contain"
+        />
+        {counter && photos.length > 1 ? (
+          <p
+            className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
+            aria-hidden
+            data-testid="gallery-counter"
+          >
+            {tProduct('gallery', { index: index + 1, total: photos.length })}
+          </p>
+        ) : null}
+      </div>
       {photos.length > 1 ? (
         <ul className="flex gap-2 overflow-x-auto pb-1">
           {photos.map((photo, i) => (

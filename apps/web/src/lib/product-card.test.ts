@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ListingCard } from './listing-api';
-import { excerpt, hoverPhoto, productChips, usesProductCard } from './product-card';
+import { excerpt, hoverPhoto, otherListings, productChips, usesProductCard } from './product-card';
 
 const CARD: ListingCard = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -47,5 +47,13 @@ describe('ürün kartı', () => {
     expect(excerpt('kısa   metin\n\nikinci', 50)).toBe('kısa metin ikinci');
     expect(excerpt('bir iki üç dört beş', 10)).toBe('bir iki…');
     expect(excerpt('   ', 10)).toBe('');
+  });
+
+  it('satıcının diğer ürünleri: bulunulan ilan çıkar, en fazla sınır kadar', () => {
+    const items = Array.from({ length: 12 }, (_, i) => ({ ...CARD, id: `id-${i}` }));
+    const others = otherListings(items, 'id-2', 8);
+    expect(others).toHaveLength(8);
+    expect(others.map((c) => c.id)).not.toContain('id-2');
+    expect(otherListings([{ ...CARD, id: 'x' }], 'x', 8)).toEqual([]);
   });
 });
