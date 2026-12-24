@@ -1,0 +1,102 @@
+import type { Locale } from '@argus/types';
+
+/**
+ * Sitenin dört "dünyası" (giydirme a, ADR-0094): ziyaretçi ana sayfada seçer; her dünyanın kök
+ * kategorileri, liste şablonu ve teması buradan okunur. Kategori görünürlüğü yine market
+ * ayarındadır: markette kapalı kök kategori dünyada da görünmez.
+ */
+export const WORLD_IDS = ['classifieds', 'secondhand', 'stores', 'games'] as const;
+export type WorldId = (typeof WORLD_IDS)[number];
+
+export interface WorldConfig {
+  readonly id: WorldId;
+  /** Kök kategori anahtarları, gösterim sırasıyla. */
+  readonly rootKeys: readonly string[];
+  /** Kategoriden bağımsız: yalnızca etkin mağazaların ilanları. */
+  readonly storesOnly: boolean;
+  readonly template: 'table' | 'grid' | 'store' | 'game';
+  readonly theme: 'light' | 'dark';
+  /** Seçim panelindeki kayan kapakların kök kategorisi (`null`: mağaza ilanları). */
+  readonly stripRoot: string | null;
+  /** Dünya sayfasının adres parçası; Bulgarca resmî transliterasyonla. */
+  readonly slugs: Readonly<Record<Locale, string>>;
+  /** Seçim paneli ve baloncuk tonu. */
+  readonly tint: string;
+}
+
+export const WORLDS: readonly WorldConfig[] = [
+  {
+    id: 'classifieds',
+    rootKeys: [
+      'vehicles',
+      'realEstate',
+      'parts',
+      'machinery',
+      'services',
+      'lessons',
+      'jobs',
+      'animals',
+    ],
+    storesOnly: false,
+    template: 'table',
+    theme: 'light',
+    stripRoot: 'vehicles',
+    slugs: { tr: 'vasita-emlak', bg: 'avtomobili-imoti', en: 'vehicles-property' },
+    tint: '#f97316',
+  },
+  {
+    id: 'secondhand',
+    rootKeys: ['secondHand', 'fashion'],
+    storesOnly: false,
+    template: 'grid',
+    theme: 'light',
+    stripRoot: 'secondHand',
+    slugs: { tr: 'ikinci-el', bg: 'vtora-raka', en: 'second-hand' },
+    tint: '#10b981',
+  },
+  {
+    id: 'stores',
+    rootKeys: [],
+    storesOnly: true,
+    template: 'store',
+    theme: 'light',
+    stripRoot: null,
+    slugs: { tr: 'magazalar', bg: 'magazini', en: 'stores' },
+    tint: '#3b82f6',
+  },
+  {
+    id: 'games',
+    rootKeys: ['digital'],
+    storesOnly: false,
+    template: 'game',
+    theme: 'dark',
+    stripRoot: 'digital',
+    slugs: { tr: 'oyun', bg: 'igri', en: 'games' },
+    tint: '#8b5cf6',
+  },
+];
+
+export function worldById(id: string): WorldConfig | null {
+  return WORLDS.find((w) => w.id === id) ?? null;
+}
+
+export function worldFromSlug(slug: string, locale: Locale): WorldConfig | null {
+  return WORLDS.find((w) => w.slugs[locale] === slug) ?? null;
+}
+
+/** Kategori anahtarının (ör. `vehicles.cars`) dünyası; mağaza dünyası kategoriye bağlı değildir. */
+export function worldOfCategoryKey(key: string): WorldId | null {
+  const root = key.split('.')[0]!;
+  return WORLDS.find((w) => w.rootKeys.includes(root))?.id ?? null;
+}
+
+/** Dünya tercihi çerezi: işlevsel tercih, gizli bilgi değildir (tema çerezi gibi). */
+export const WORLD_COOKIE = 'argus_world';
+
+export function worldFromCookie(value: string | undefined): WorldConfig | null {
+  return value ? worldById(value) : null;
+}
+
+export function worldCookie(id: WorldId): string {
+  return `${WORLD_COOKIE}=${id}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}
