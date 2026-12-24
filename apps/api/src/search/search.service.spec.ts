@@ -118,6 +118,8 @@ function setup(options: { promotedFails?: boolean } = {}) {
   const catalog = {
     facetSchema: vi.fn(async () => facets),
     categoryKeys: vi.fn(async () => ['vehicles', 'vehicles.cars']),
+    keysById: vi.fn(async () => new Map<string, string>()),
+    optionLabels: vi.fn(async () => new Map<string, Map<string, string>>()),
     children: vi.fn(async () => [
       { id: 'c1', name: 'Otomobil', slug: 'otomobil' },
       { id: 'c2', name: 'Motosiklet', slug: 'motosiklet' },
@@ -193,6 +195,9 @@ describe('SearchService.search', () => {
         ],
         // Seçim değeri etikete çevrilir; etiketi yoksa ham değer; sütun dışı alan yok.
         summary: { brand: 'Renault', km: 12_000, color: 'mavi' },
+        // Eski belge (eşleme 7 öncesi): favori sayısı 0, kargo bedava yok; araçta ürün bilgisi yok.
+        favoriteCount: 0,
+        freeShipping: false,
       },
       expect.objectContaining({ id: 'b', cover: null, photos: [], summary: {} }),
     ]);

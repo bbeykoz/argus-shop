@@ -463,6 +463,10 @@ describe('ListingsService: yayındaki ilan', () => {
       { at: expect.any(String), amountMinor: 1_250_000 },
       { at: expect.any(String), amountMinor: 1_000_000 },
     ]);
+    // Favori sayısı (giydirme c).
+    expect(view.favoriteCount).toBe(0);
+    await dbs.TR.favorite.create({ data: { userId: USER_ID, listingId: id } });
+    expect((await service.publicView('TR', 'en', id)).favoriteCount).toBe(1);
 
     const invalid = await rejection(service.update(ME, id, { attributes: { size: 18 } }));
     expect(invalid.details.fields).toEqual([

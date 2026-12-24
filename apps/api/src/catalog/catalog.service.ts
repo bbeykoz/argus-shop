@@ -339,6 +339,53 @@ export class CatalogService {
     return rows.filter((r) => r.path.startsWith(row.path)).map((r) => r.id);
   }
 
+  /** Kategori kimliğinden anahtar (görünür kategoriler); bilinmeyen kimlik yok sayılır. */
+  async keysById(market: Market, ids: readonly string[]): Promise<Map<string, string>> {
+    const wanted = new Set(ids);
+    const rows = await this.visible(market);
+    return new Map(rows.filter((r) => wanted.has(r.id)).map((r) => [r.id, r.key]));
+  }
+
+  /**
+   * Seçenek etiketleri, kategoriden bağımsız (ürün kartı, giydirme c): alan anahtarı → değer →
+   * etiket. Aynı anahtar ve değer birden çok kategoride varsa ilki alınır.
+   */
+  async optionLabels(
+    market: Market,
+    locale: Locale,
+    wanted: ReadonlyMap<string, readonly string[]>,
+  ): Promise<Map<string, Map<string, string>>> {
+    const result = new Map<string, Map<string, string>>();
+    const values = [...new Set([...wanted.values()].flat())];
+    if (values.length === 0) return result;
+    const db = this.databases.db(market);
+    const options = await db.attributeOption.findMany({
+      where: { value: { in: values }, attribute: { key: { in: [...wanted.keys()] } } },
+      select: { id: true, value: true, attribute: { select: { key: true } } },
+      orderBy: { id: 'asc' },
+    });
+    const locales = this.fallbacks(market, locale);
+    const names = await loadTranslations(
+      db,
+      'OPTION',
+      options.map((o) => o.id),
+      locales,
+    );
+    for (const option of options) {
+      const key = option.attribute.key;
+      if (!wanted.get(key)?.includes(option.value)) continue;
+      const byValue = result.get(key) ?? new Map<string, string>();
+      if (!byValue.has(option.value)) {
+        byValue.set(
+          option.value,
+          pick(names, option.id, 'name', locales, option.value) ?? option.value,
+        );
+      }
+      result.set(key, byValue);
+    }
+    return result;
+  }
+
   /** Kökten yaprağa kategori anahtarları (ücret istisnaları, ADR-0030). Bilinmeyen kategoride boş. */
   async categoryKeys(market: Market, categoryId: string): Promise<string[]> {
     const rows = await this.visible(market);

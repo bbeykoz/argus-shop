@@ -79,3 +79,4 @@ export * from './sync.js';
 export * from './worlds.config.js';
 export * from './listing-columns.config.js';
 export * from './body-parts.config.js';
+export * from './listing-card-fields.config.js';

@@ -80,6 +80,10 @@ export const CARD_SOURCE = [
   'coverKey',
   'photoKeys',
   'attrs',
+  'categoryPath',
+  'brand',
+  'freeShipping',
+  'favoriteCount',
   'placeId',
   'safePayment',
   'publishedAt',
@@ -102,6 +106,12 @@ export type CardSource = Pick<
     /** Eşleme 5 öncesi belgelerde yok. */
     photoKeys?: readonly string[];
     attrs?: Readonly<Record<string, number | string | boolean | readonly string[]>>;
+    /** Kökten yaprağa kategori kimlikleri. */
+    categoryPath?: readonly string[];
+    /** Eşleme 7 öncesi belgelerde yok (giydirme c). */
+    brand?: string | null;
+    freeShipping?: boolean;
+    favoriteCount?: number;
     placeId: string | null;
     safePayment: boolean;
     publishedAt: string | null;

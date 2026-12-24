@@ -42,6 +42,9 @@ export interface ListingDocument {
   readonly bodyKnown: boolean;
   readonly bodyReplaced: boolean;
   readonly bodyPainted: boolean;
+  /** Ürün kartı (giydirme c): marka (metin alanı ya da seçim etiketi) ve kargo bedava. */
+  readonly brand: string | null;
+  readonly freeShipping: boolean;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
   /**
@@ -79,6 +82,8 @@ export interface DocumentSource {
     readonly negotiable: boolean;
     readonly swap: boolean;
     readonly delivery: readonly string[];
+    /** Kargo ücretini kim öder (eski kaynakta yok). */
+    readonly shippingPayer?: 'BUYER' | 'SELLER' | undefined;
     readonly safePayment: boolean;
     readonly placeId: string | null;
     readonly neighborhood: string | null;
@@ -197,6 +202,8 @@ export function buildDocument(source: DocumentSource): ListingDocument {
       source.photos.keys ?? (source.photos.coverKey ? [source.photos.coverKey] : [])
     ).slice(0, PREVIEW_PHOTOS),
     ...bodySummary(values),
+    brand: brandOf(source.attributes, values),
+    freeShipping: listing.shippingPayer === 'SELLER' && listing.delivery.includes('SHIPPING'),
     publishedAt: listing.publishedAt?.toISOString() ?? null,
     updatedAt: listing.updatedAt.toISOString(),
     showcaseUntil: until(source, 'SHOWCASE'),
@@ -212,6 +219,17 @@ export function buildDocument(source: DocumentSource): ListingDocument {
 
 const until = (source: DocumentSource, kind: PromotionKind) =>
   source.promotions?.get(kind)?.toISOString() ?? null;
+
+/** Kart markası: `brand` alanı; metinse kendisi, seçimse ilk etiketi. */
+function brandOf(
+  attributes: readonly DocumentAttribute[],
+  values: Readonly<Record<string, unknown>>,
+): string | null {
+  const def = attributes.find((a) => a.key === 'brand');
+  const value = values.brand;
+  if (!def || typeof value !== 'string' || value.trim() === '') return null;
+  return def.type === 'TEXT' ? value.trim() : (def.labels.get(value)?.[0] ?? value);
+}
 
 const PAINTED: readonly BodyState[] = ['localPaint', 'painted', 'replaced'];
 

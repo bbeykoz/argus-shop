@@ -134,6 +134,32 @@ describe('arama belgesi', () => {
     expect(doc({ bodyHood: 'bozuk' })).toMatchObject({ bodyKnown: false });
   });
 
+  it('kart markası: metin alanı olduğu gibi, seçimde etiket; yoksa null', () => {
+    // Seçim: etiket (Renault).
+    expect(buildDocument(source()).brand).toBe('Renault');
+    const fashion = (brand: unknown, type: 'TEXT' | 'SELECT' = 'TEXT') =>
+      buildDocument(
+        source({
+          listing: { ...source().listing, attributes: { brand } },
+          attributes: [{ key: 'brand', type, labels: new Map() }],
+        }),
+      ).brand;
+    expect(fashion('  Mango ')).toBe('Mango');
+    expect(fashion('')).toBeNull();
+    expect(fashion(7)).toBeNull();
+    expect(buildDocument(source({ attributes: [] })).brand).toBeNull();
+  });
+
+  it('kargo bedava: satıcı öder ve kargoyla teslim var', () => {
+    const doc = (delivery: string[], shippingPayer?: 'BUYER' | 'SELLER') =>
+      buildDocument(source({ listing: { ...source().listing, delivery, shippingPayer } }))
+        .freeShipping;
+    expect(doc(['SHIPPING'], 'SELLER')).toBe(true);
+    expect(doc(['SHIPPING'], 'BUYER')).toBe(false);
+    expect(doc(['PICKUP'], 'SELLER')).toBe(false);
+    expect(doc(['SHIPPING'])).toBe(false);
+  });
+
   it('favori sayısı: verilmezse 0, negatif değer 0', () => {
     expect(buildDocument(source()).favoriteCount).toBe(0);
     expect(buildDocument({ ...source(), favoriteCount: 3 }).favoriteCount).toBe(3);

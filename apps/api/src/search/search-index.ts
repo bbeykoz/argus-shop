@@ -16,8 +16,9 @@ import type { Market } from '@argus/types';
  * Eşleme sürümü: alan eklenince artırılır; uygulama açılışta eski sürümü yeniden kurar.
  * 2: doping bitiş tarihleri (Faz 8e). 4: favori sayısı, popüler sıralaması (giydirme a).
  * 5: satır önizleme fotoğrafları `photoKeys` (giydirme b1). 6: boya/değişen özeti (giydirme b2).
+ * 7: ürün kartı markası ve kargo bedava (giydirme c).
  */
-export const INDEX_MAPPING_VERSION = 6;
+export const INDEX_MAPPING_VERSION = 7;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -231,6 +232,8 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     bodyKnown: { type: 'boolean' },
     bodyReplaced: { type: 'boolean' },
     bodyPainted: { type: 'boolean' },
+    brand: { type: 'keyword', index: false, doc_values: false },
+    freeShipping: { type: 'boolean' },
     publishedAt: { type: 'date' },
     updatedAt: { type: 'date' },
     showcaseUntil: { type: 'date' },
