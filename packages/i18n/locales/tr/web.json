@@ -1996,5 +1996,28 @@
       "read": "Metni oku",
       "accept": "Kabul ediyorum"
     }
+  },
+  "worlds": {
+    "strip": "Dünya menüsü",
+    "empty": "Bu bölümde henüz ilan yok. İlk ilanı sen ver!",
+    "all": "Tümünü gör",
+    "count": "{count, plural, one {# ilan} other {# ilan}}",
+    "classifieds": {
+      "name": "Vasıta & Emlak",
+      "tagline": "Otomobil, motosiklet, satılık ve kiralık ev, iş makinesi, hizmet ve iş ilanları."
+    },
+    "secondhand": {
+      "name": "İkinci El",
+      "tagline": "Giymediklerin, kullanmadıkların: uygun fiyata, Güvenli Öde ile."
+    },
+    "stores": {
+      "name": "Mağazalar",
+      "tagline": "Kurumsal satıcıların vitrinleri, onaylı mağazalardan ürünler.",
+      "latest": "Mağazalardan son ürünler"
+    },
+    "games": {
+      "name": "Oyun & E-pin",
+      "tagline": "E-pin, oyun parası, hesap, item ve skin: anında teslim, güvenli ödeme."
+    }
   }
 }

@@ -105,7 +105,12 @@ describe('pageEntries', () => {
       ['bg', 'tr'],
       [{ type: 'TERMS', publishedAt: '2026-12-18T10:00:00.000Z' }],
     );
-    expect(entries).toHaveLength(3);
+    expect(entries).toHaveLength(7);
+    // Dört dünya sayfası (giydirme a): dile göre çevrilmiş yol ve slug.
+    expect(entries.at(-1)!.urls).toEqual({
+      bg: 'https://argus.bg/bg/razgledai/igri',
+      tr: 'https://argus.bg/tr/kesfet/oyun',
+    });
     expect(entries[1]!.urls).toEqual({
       bg: 'https://argus.bg/bg/pravna-informatsiya',
       tr: 'https://argus.bg/tr/yasal',

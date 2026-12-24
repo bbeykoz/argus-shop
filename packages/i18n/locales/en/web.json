@@ -1996,5 +1996,28 @@
       "read": "Read the text",
       "accept": "I accept"
     }
+  },
+  "worlds": {
+    "strip": "Section menu",
+    "empty": "No listings in this section yet. Post the first one!",
+    "all": "See all",
+    "count": "{count, plural, one {# listing} other {# listings}}",
+    "classifieds": {
+      "name": "Vehicles & Property",
+      "tagline": "Cars, motorcycles, homes for sale and rent, machinery, services and jobs."
+    },
+    "secondhand": {
+      "name": "Second Hand",
+      "tagline": "Things you no longer use: good prices, with Safe Pay."
+    },
+    "stores": {
+      "name": "Stores",
+      "tagline": "Business sellers’ storefronts and products from verified stores.",
+      "latest": "Latest from stores"
+    },
+    "games": {
+      "name": "Games & E-pins",
+      "tagline": "E-pins, game currency, accounts, items and skins: instant delivery, safe payment."
+    }
   }
 }
