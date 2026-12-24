@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bestCells,
   compareColumns,
+  compareStorageKey,
   COMPARE_MAX,
   readCompare,
   toggleCompare,
@@ -38,6 +39,21 @@ describe('readCompare', () => {
     expect(readCompare(JSON.stringify([{ ...item('a'), cover: 'javascript:alert(1)' }]))).toEqual(
       [],
     );
+    // Ayrıştırılan ama biçimi bozuk kayıt (eski sürüm, elle düzenleme) atlanır: tepsi çökmez.
+    for (const broken of [
+      { price: {} },
+      { price: 5 },
+      { price: { amountMinor: 1.5, currency: 'TRY' } },
+      { columns: [{ key: 'km', name: { tr: 'KM' }, unit: null, better: null }] },
+      { columns: [{ key: 'km', name: 'KM', unit: null, better: 'best' }] },
+      { summary: { km: { value: 1 } } },
+      { place: [1] },
+    ]) {
+      expect(readCompare(JSON.stringify([{ ...item('a'), ...broken }, item('b')]))).toEqual([
+        item('b'),
+      ]);
+    }
+    expect(compareStorageKey('TR')).toBe('argus_compare_v1_TR');
     const four = ['a', 'b', 'c', 'd'].map((id) => item(id));
     expect(readCompare(JSON.stringify(four)).map((i) => i.id)).toEqual(['a', 'b', 'c']);
   });

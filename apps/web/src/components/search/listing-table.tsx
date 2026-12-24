@@ -10,7 +10,7 @@ import { RowPreview } from '../listing/row-preview';
 
 /**
  * Tablo görünümü (giydirme b1, sahibinden düzeni): fotoğraf, başlık, kategoriye göre sütunlar,
- * fiyat, tarih, yer. Bütün satır ilana gider (başlık bağlantısı satırı kaplar). Dar ekranda
+ * fiyat, tarih, yer. Bütün satır ilana gider (`RowPreview` tıklamayı başlık bağlantısına iletir). Dar ekranda
  * satır sıkı bir karta döner: fotoğraf solda, başlık, özet ve fiyat sağda.
  */
 export async function ListingTable({
@@ -78,10 +78,11 @@ export async function ListingTable({
                 <tr
                   key={card.id}
                   data-testid="listing-row"
+                  data-row-link
                   data-preview={photos.join(' ') || undefined}
                   data-frame={highlights?.frame ? 'true' : undefined}
                   className={cn(
-                    'relative transition-colors hover:bg-muted/70 focus-within:bg-muted/70 motion-reduce:transition-none max-md:flex max-md:gap-3 max-md:p-2 [&>td]:border-t [&>td]:border-border max-md:[&>td]:border-0 max-md:border-t max-md:border-border max-md:first:border-t-0',
+                    'cursor-pointer transition-colors hover:bg-muted/70 focus-within:bg-muted/70 motion-reduce:transition-none max-md:flex max-md:gap-3 max-md:p-2 [&>td]:border-t [&>td]:border-border max-md:[&>td]:border-0 max-md:border-t max-md:border-border max-md:first:border-t-0',
                     highlights?.frame && 'outline outline-2 -outline-offset-2 outline-accent',
                   )}
                 >
@@ -114,10 +115,11 @@ export async function ListingTable({
                         params: { slug: listingSlugParam(card.slug, card.id) },
                       }}
                       className={cn(
-                        'line-clamp-2 after:absolute after:inset-0 after:content-[""] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring',
+                        'line-clamp-2 rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         highlights?.bold ? 'font-extrabold' : 'font-medium',
                       )}
                       data-testid="listing-card"
+                      data-row-target
                       data-bold={highlights?.bold ? 'true' : undefined}
                     >
                       {card.title}

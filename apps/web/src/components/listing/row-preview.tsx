@@ -19,11 +19,31 @@ interface Preview {
  * Satır önizlemesi (giydirme b1): fareyle tablo satırının üzerine gelince satırın altında (yer
  * yoksa üstünde) 360 px'lik bir kutuda ilanın fotoğrafları görünür; fare satırda sağa sola
  * gittikçe fotoğraf değişir. Satırlar fotoğrafları `data-preview` niteliğinde (boşlukla ayrılmış
- * adresler) taşır. Dokunmatik ekranda hiç bağlanmaz: dokunuş doğrudan ilana gider.
+ * adresler) taşır. Dokunmatik ekranda önizleme bağlanmaz: dokunuş doğrudan ilana gider. Satır
+ * tıklaması `data-row-link` satırındaki `data-row-target` bağlantısına iletilir.
  */
 export function RowPreview({ children }: { readonly children: ReactNode }) {
   const host = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+
+  // Satırın herhangi bir yerine tıklama ilana gider: başlık bağlantısına iletilir. Tablo satırında
+  // "position: relative" tarayıcıdan tarayıcıya değiştiği için gerdirilmiş bağlantı kullanılmaz.
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    const click = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (event.defaultPrevented || target.closest('a, button, input, label, select, textarea'))
+        return;
+      if (window.getSelection()?.toString()) return; // Metin seçimi tıklama sayılmaz.
+      target
+        .closest('[data-row-link]')
+        ?.querySelector<HTMLAnchorElement>('a[data-row-target]')
+        ?.click();
+    };
+    element.addEventListener('click', click);
+    return () => element.removeEventListener('click', click);
+  }, []);
 
   useEffect(() => {
     const element = host.current;
@@ -39,9 +59,9 @@ export function RowPreview({ children }: { readonly children: ReactNode }) {
       const index = Math.min(photos.length - 1, Math.max(0, Math.floor(ratio * photos.length)));
       const below = rect.bottom + GAP + HEIGHT <= window.innerHeight;
       const top = below ? rect.bottom + GAP : Math.max(GAP, rect.top - GAP - HEIGHT);
-      const left = Math.min(
-        window.innerWidth - WIDTH - GAP,
-        Math.max(GAP, event.clientX - WIDTH / 2),
+      const left = Math.max(
+        GAP,
+        Math.min(window.innerWidth - WIDTH - GAP, event.clientX - WIDTH / 2),
       );
       setPreview((previous) =>
         previous?.row === row &&

@@ -61,6 +61,18 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Arama: istekte tablo dünyası kategorisi varsa yanıtta `columns`, kartta `summary` (seçimler etiketli) ve `photos` (en fazla 5). Belgede `photoKeys`; dizin eşlemesi 5.
 - Web: `table` görünümü (sütunlu kategoride varsayılan), satırda fareyle fotoğraf önizlemesi, sık vitrin ızgarası, en fazla üç ilanı yan yana karşılaştırma (tepsi ve pencere, "En iyi" rozeti).
 
+### b1 — doğrulama (24.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39), `pnpm format:check` temiz.
+- E2E: `classifieds-list` (yeni: tablo, km sütunu, hücre tıklaması, önizleme, sık ızgara, karşılaştırma, dolu liste, 360 px tepsi), `listing-wizard`, `home-worlds`, `listing-page` geçti.
+- Son inceleme (bağımsız): biçimi bozuk karşılaştırma kaydının sayfayı çökertmesi (alan doğrulaması, sürümlü anahtar), tablo satırı bağlantısının tarayıcı farkı (istemci tıklama iletimi), 360 px'de taşan tepsi düzeltildi.
+- Ekran kontrolü: TR otomobil ve emlak, BG vasıta; 1366 px'de tablo sığar, 390 px'de sıkı satır kartı.
+
+### b1 — açık kalanlar
+
+- Karşılaştırma kayıtlarının süresi yok (eski fiyat kalabilir); öne çıkan bandı kart ızgarasında kalır; detay sayfasında tepsi yok (b2).
+- Satır önizlemesi 320 px görseli 360 px kutuda biraz büyütür.
+
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 
 Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından önce fazlarda biriken kod borcu kapatılır. Her adım ayrı PR. Hesap ve sağlayıcıya bağlı maddeler bağlama listesinde kalır.

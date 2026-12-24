@@ -6,7 +6,7 @@ import { Badge, Button, buttonVariants } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useRef, type ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
-import { bestCells, compareColumns, type CompareItem } from '../../lib/compare';
+import { bestCells, COMPARE_MAX, compareColumns, type CompareItem } from '../../lib/compare';
 import { cellText } from '../../lib/table-cells';
 import { useCompare } from './use-compare';
 
@@ -51,12 +51,23 @@ export function CompareTray({
   );
   return (
     <>
+      {/* Sabit tepsi sayfanın sonunu örtmesin. */}
+      <div aria-hidden className="h-20" />
       <aside
         aria-label={t('tray')}
-        className="fixed inset-x-0 bottom-3 z-30 mx-auto flex w-[min(40rem,calc(100vw-1.5rem))] items-center gap-3 rounded-2xl border border-border bg-card-solid/95 p-2 shadow-2xl shadow-black/40 backdrop-blur"
+        className="fixed inset-x-0 bottom-3 z-30 mx-auto flex w-[min(40rem,calc(100vw-1.5rem))] items-center gap-2 sm:gap-3 rounded-2xl border border-border bg-card-solid/95 p-2 shadow-2xl shadow-black/40 backdrop-blur"
         data-testid="compare-tray"
       >
-        <ul className="flex min-w-0 flex-1 gap-2">
+        {items.length >= COMPARE_MAX ? (
+          // Dokunmatikte de görünür: dolu listede kapalı kutuların nedeni.
+          <p
+            className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-card-solid px-3 py-1 text-[11px] text-muted-foreground shadow"
+            data-testid="compare-full"
+          >
+            {t('full', { max: COMPARE_MAX })}
+          </p>
+        ) : null}
+        <ul className="flex min-w-0 flex-1 gap-1.5 sm:gap-2">
           {items.map((item) => (
             <li key={item.id} className="relative">
               {item.cover ? (
@@ -66,10 +77,10 @@ export function CompareTray({
                   alt={item.title}
                   width={64}
                   height={48}
-                  className="aspect-[4/3] w-16 rounded-md object-cover"
+                  className="aspect-[4/3] w-12 rounded-md object-cover sm:w-16"
                 />
               ) : (
-                <span className="flex aspect-[4/3] w-16 items-center overflow-hidden rounded-md bg-muted p-1 text-[10px] leading-tight">
+                <span className="flex aspect-[4/3] w-12 items-center sm:w-16 overflow-hidden rounded-md bg-muted p-1 text-[10px] leading-tight">
                   {item.title}
                 </span>
               )}
@@ -87,7 +98,7 @@ export function CompareTray({
         {items.length < 2 ? (
           <p className="hidden text-xs text-muted-foreground sm:block">{t('hint')}</p>
         ) : null}
-        <Button type="button" variant="ghost" size="sm" onClick={clear}>
+        <Button type="button" variant="ghost" size="sm" onClick={clear} className="max-sm:hidden">
           {t('clear')}
         </Button>
         <Button

@@ -27,11 +27,12 @@
 ### Web
 
 - Görünüm `table` eklendi. Sütunu olan kategoride varsayılan görünüm tablodur, diğerlerinde galeridir. Seçilen her görünüm adrese yazılır (`view=gallery` dahil), çünkü varsayılan kategoriye göre değişir. Sütunu olmayan sayfada `view=table` galeriye düşer.
-- Tablo: bütün satır ilana gider (başlık bağlantısı satırı kaplar). Eksik değer "–" olarak görünür. Dar ekranda satır sıkı bir karta döner: fotoğraf solda, özet tek satırda.
+- Tablo: bütün satır ilana gider. Satır tıklaması istemcide başlık bağlantısına iletilir; tablo satırında `position: relative` tarayıcıdan tarayıcıya değiştiği için gerdirilmiş bağlantı kullanılmaz. Eksik değer "–" olarak görünür. Dar ekranda satır sıkı bir karta döner: fotoğraf solda, özet tek satırda.
 - Satır önizlemesi: fareyle satırın üzerine gelince satırın altında (yer yoksa üstünde) 360 px'lik bir kutu açılır. Fare satırda sağa sola gittikçe fotoğraf değişir; altta bölme göstergesi vardır. Kutu imlecin yanında durur, çünkü sonuç sütununun sağında boş yer yoktur. Dokunmatik ekranda (`hover: hover` ve `pointer: fine` yoksa) hiç bağlanmaz.
-- Sık vitrin ızgarası: tablo dünyasında galeri görünümü kare fotoğraf ve tek satır başlıktır. Fiyat ve yer şeridi üzerine gelince alttan kayar. Dokunmatik ekranda ve "hareketi azalt" tercihinde şerit sürekli görünür.
+- "Tablo dünyası" burada sütunu olan kategori demektir (`columns` dolu). Dünya şablonu (`worlds.config.ts`) menü ve sayfa için, sütunlar ise liste için belirleyicidir; sütunsuz hizmet ve ders kategorileri kart ızgarasında kalır.
+- Sık vitrin ızgarası: sütunu olan kategoride galeri görünümü kare fotoğraf ve tek satır başlıktır. Fiyat ve yer şeridi üzerine gelince alttan kayar. Dokunmatik ekranda ve "hareketi azalt" tercihinde şerit sürekli görünür.
 - Karşılaştırma: tablo satırında ve sık ızgara kartında "Karşılaştır" onay kutusu bulunur. En fazla üç ilan seçilebilir. Liste doluyken diğer kutular kapalıdır ve nedenini söyler. Alttaki tepside küçük resimler ve "Karşılaştır (n)" düğmesi vardır. Düğme `<dialog>` içinde yan yana tabloyu açar. Yönü olan satırda tek kazanan yeşil "En iyi" rozeti alır; eşitlikte rozet yoktur. Fiyat her zaman düşük olan kazanır, ama yalnızca para birimleri aynıysa.
-- Karşılaştırma tamamen tarayıcıdadır (`localStorage`, `argus_compare_<market>`). Sunucuya gitmez. Bozuk veri boş liste sayılır. Görsel adresi yalnızca `http(s)` olabilir.
+- Karşılaştırma tamamen tarayıcıdadır (`localStorage`, `argus_compare_<market>`). Sunucuya gitmez. Anahtar sürümlüdür (`argus_compare_v1_<market>`). Her kayıt alan alan doğrulanır; bozuk kayıt atlanır, ayrıştırılamayan veri boş liste sayılır. Görsel adresi yalnızca `http(s)` olabilir. Liste doluyken nedeni tepsinin üstünde görünür (dokunmatikte de).
 
 ## Sonuçlar
 
