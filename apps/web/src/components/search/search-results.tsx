@@ -7,6 +7,7 @@ import type { ApiResult } from '../../server/api';
 import type { ListingCard as Card, SearchResult } from '../../lib/listing-api';
 import { defaultView, PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
 import { CardGrid, ListingCard } from '../listing/listing-card';
+import { DenseGrid } from './dense-grid';
 import { ListingTable } from './listing-table';
 
 /** Sayfa numaralarında geçerli sayfanın iki yanında bu kadar numara. */
@@ -116,6 +117,8 @@ export async function SearchResults({
           timeZone={timeZone}
           action={action}
         />
+      ) : columns.length > 0 && view === 'gallery' ? (
+        <DenseGrid items={items} locale={locale} action={action} />
       ) : view === 'list' ? (
         <ul className="flex flex-col gap-3" data-testid="search-results">
           {items.map((card) => (
