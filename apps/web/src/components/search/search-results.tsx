@@ -7,6 +7,8 @@ import type { ApiResult } from '../../server/api';
 import type { ListingCard as Card, SearchResult } from '../../lib/listing-api';
 import { defaultView, PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
 import { CardGrid, ListingCard } from '../listing/listing-card';
+import { CompareToggle } from '../compare/compare-toggle';
+import { CompareTray } from '../compare/compare-tray';
 import { DenseGrid } from './dense-grid';
 import { ListingTable } from './listing-table';
 
@@ -22,6 +24,7 @@ export async function SearchResults({
   state,
   hrefFor,
   locale,
+  market,
   timeZone,
   action,
 }: {
@@ -29,6 +32,8 @@ export async function SearchResults({
   readonly state: SearchState;
   readonly hrefFor: (state: SearchState) => string;
   readonly locale: Locale;
+  /** Karşılaştırma listesi market başına ayrı (giydirme b1). */
+  readonly market: string;
   /** Tablo görünümündeki ilan tarihi için market saat dilimi. */
   readonly timeZone: string;
   /** Kartın köşesindeki düğme (favori). */
@@ -42,6 +47,24 @@ export async function SearchResults({
   // Tablo yalnızca sütunu olan kategoride; başka yerde seçilmişse galeriye düşer.
   const views = VIEWS.filter((option) => option !== 'table' || columns.length > 0);
   const view = state.view && views.includes(state.view) ? state.view : defaultView(columns);
+  const compare =
+    columns.length > 0
+      ? (card: Card) => (
+          <CompareToggle
+            market={market}
+            item={{
+              id: card.id,
+              slug: card.slug,
+              title: card.title,
+              price: card.price,
+              cover: card.cover,
+              place: card.place,
+              summary: card.summary ?? {},
+              columns,
+            }}
+          />
+        )
+      : undefined;
   const { page: _page, ...firstPage } = state;
   const page = state.page ?? 1;
   const lastPage = Math.min(PAGE_MAX, Math.max(1, Math.ceil(total.value / result.data.size)));
@@ -116,9 +139,10 @@ export async function SearchResults({
           locale={locale}
           timeZone={timeZone}
           action={action}
+          compare={compare}
         />
       ) : columns.length > 0 && view === 'gallery' ? (
-        <DenseGrid items={items} locale={locale} action={action} />
+        <DenseGrid items={items} locale={locale} action={action} compare={compare} />
       ) : view === 'list' ? (
         <ul className="flex flex-col gap-3" data-testid="search-results">
           {items.map((card) => (
@@ -177,6 +201,7 @@ export async function SearchResults({
           ) : null}
         </nav>
       ) : null}
+      {columns.length > 0 ? <CompareTray market={market} locale={locale} /> : null}
     </div>
   );
 }

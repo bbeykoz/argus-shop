@@ -19,12 +19,15 @@ export async function ListingTable({
   locale,
   timeZone,
   action,
+  compare,
 }: {
   readonly items: readonly ListingCard[];
   readonly columns: readonly TableColumn[];
   readonly locale: Locale;
   readonly timeZone: string;
   readonly action?: (card: ListingCard) => ReactNode;
+  /** Karşılaştır onay kutusu (istemci adası). */
+  readonly compare?: (card: ListingCard) => ReactNode;
 }) {
   const t = await getTranslations('web');
   const missing = (
@@ -61,7 +64,7 @@ export async function ListingTable({
             <th scope="col" className="p-2 font-medium">
               {t('search.table.place')}
             </th>
-            {action ? <th aria-hidden className="w-10 p-2" /> : null}
+            {action || compare ? <th aria-hidden className="w-10 p-2" /> : null}
           </tr>
         </thead>
         <tbody className="max-md:block">
@@ -172,9 +175,12 @@ export async function ListingTable({
                 <td className="p-2 align-middle text-xs text-muted-foreground max-md:hidden">
                   {card.place.length > 0 ? card.place.join(', ') : missing}
                 </td>
-                {action ? (
+                {action || compare ? (
                   <td className="relative z-10 p-2 align-middle max-md:absolute max-md:right-2 max-md:top-2 max-md:p-0">
-                    {action(card)}
+                    <div className="flex flex-col items-end gap-1.5">
+                      {action?.(card)}
+                      {compare?.(card)}
+                    </div>
                   </td>
                 ) : null}
               </tr>

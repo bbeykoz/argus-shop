@@ -1,4 +1,4 @@
-import { formatNumber } from '@argus/i18n';
+import { formatNumber } from '@argus/i18n/client';
 import type { Locale } from '@argus/types';
 import type { TableColumn } from './listing-api';
 

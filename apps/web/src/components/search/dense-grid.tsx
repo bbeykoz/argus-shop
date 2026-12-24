@@ -15,10 +15,13 @@ export async function DenseGrid({
   items,
   locale,
   action,
+  compare,
 }: {
   readonly items: readonly ListingCard[];
   readonly locale: Locale;
   readonly action?: (card: ListingCard) => ReactNode;
+  /** Karşılaştır onay kutusu (istemci adası). */
+  readonly compare?: (card: ListingCard) => ReactNode;
 }) {
   const t = await getTranslations('web.listing');
   return (
@@ -89,6 +92,7 @@ export async function DenseGrid({
             </p>
           </Link>
           {action ? <div className="absolute right-1.5 top-1.5">{action(card)}</div> : null}
+          {compare ? <div className="px-2 pb-2">{compare(card)}</div> : null}
         </li>
       ))}
     </ul>
