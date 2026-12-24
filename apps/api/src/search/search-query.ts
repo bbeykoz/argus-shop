@@ -218,6 +218,10 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
   // Mağaza aboneliği süresi sorgu anında karşılaştırılır (ADR-0057).
   if (params.store) filters.push({ range: { storeUntil: { gt: 'now' } } });
   if (params.photos) filters.push({ range: { photoCount: { gte: 1 } } });
+  // Çipler yalnızca parça bilgisi verilmiş ilanları getirir (boş şema "değişensiz" sayılmaz).
+  if (params.noReplaced || params.noPaint) filters.push({ term: { bodyKnown: true } });
+  if (params.noReplaced) filters.push({ term: { bodyReplaced: false } });
+  if (params.noPaint) filters.push({ term: { bodyPainted: false } });
   if (params.since) filters.push({ range: { publishedAt: { gte: `now-${params.since}/m` } } });
   if (plan.publishedAfter) {
     filters.push({ range: { publishedAt: { gt: plan.publishedAfter.toISOString() } } });

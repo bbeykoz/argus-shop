@@ -49,3 +49,10 @@ const KEYS = new Set(BODY_PARTS.map((p) => p.key));
 export function isBodyPartKey(key: string): boolean {
   return KEYS.has(key);
 }
+
+/** Parça alanlarının tanımlı olduğu kategori (altındakiler de alır). */
+export const BODY_PART_CATEGORY = 'vehicles.cars';
+
+export function hasBodyParts(categoryKey: string): boolean {
+  return categoryKey === BODY_PART_CATEGORY || categoryKey.startsWith(`${BODY_PART_CATEGORY}.`);
+}

@@ -59,6 +59,9 @@ export const searchQuerySchema = z
     /** Yalnızca etkin mağaza aboneliği olan satıcıların ilanları (Faz 8f). */
     store: flag.optional(),
     photos: flag.optional(),
+    /** Boya/değişen çipleri (giydirme b2): "Değişensiz", "Boyasız". */
+    noReplaced: flag.optional(),
+    noPaint: flag.optional(),
     since: z.enum(Object.keys(SINCE_WINDOWS) as [keyof typeof SINCE_WINDOWS]).optional(),
     sort: z
       .union([z.enum(SEARCH_SORTS), z.string().regex(ATTR_SORT)])
@@ -139,6 +142,8 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'business',
     'store',
     'photos',
+    'noReplaced',
+    'noPaint',
     'since',
     'sort',
     'page',
@@ -160,6 +165,8 @@ interface SearchParamsBase {
   readonly business?: boolean;
   readonly store?: boolean;
   readonly photos?: boolean;
+  readonly noReplaced?: boolean;
+  readonly noPaint?: boolean;
   readonly since?: keyof typeof SINCE_WINDOWS;
   readonly sort?: SearchSort;
   readonly page?: number;

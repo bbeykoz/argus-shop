@@ -111,6 +111,29 @@ describe('arama belgesi', () => {
     );
   });
 
+  it('boya/değişen özeti: belirtilmiş parça, değişen ve boyalı', () => {
+    const doc = (attributes: Record<string, unknown>) =>
+      buildDocument(source({ listing: { ...source().listing, attributes } }));
+    expect(doc({})).toMatchObject({ bodyKnown: false, bodyReplaced: false, bodyPainted: false });
+    expect(doc({ bodyHood: 'original', bodyRoof: 'original' })).toMatchObject({
+      bodyKnown: true,
+      bodyReplaced: false,
+      bodyPainted: false,
+    });
+    expect(doc({ bodyHood: 'localPaint' })).toMatchObject({
+      bodyKnown: true,
+      bodyReplaced: false,
+      bodyPainted: true,
+    });
+    expect(doc({ bodyTrunk: 'replaced', bodyHood: 'bozuk' })).toMatchObject({
+      bodyKnown: true,
+      bodyReplaced: true,
+      bodyPainted: true,
+    });
+    // Tanınmayan değer parça bilgisi sayılmaz.
+    expect(doc({ bodyHood: 'bozuk' })).toMatchObject({ bodyKnown: false });
+  });
+
   it('favori sayısı: verilmezse 0, negatif değer 0', () => {
     expect(buildDocument(source()).favoriteCount).toBe(0);
     expect(buildDocument({ ...source(), favoriteCount: 3 }).favoriteCount).toBe(3);

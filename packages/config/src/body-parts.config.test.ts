@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BODY_PARTS, BODY_STATES, isBodyPartKey } from './body-parts.config.js';
+import { BODY_PARTS, BODY_STATES, hasBodyParts, isBodyPartKey } from './body-parts.config.js';
 
 describe('boya/değişen parçaları', () => {
   it('13 parça, tekil anahtar ve şema yeri', () => {
@@ -12,5 +12,12 @@ describe('boya/değişen parçaları', () => {
   it('parça alanı tanınır', () => {
     expect(isBodyPartKey('bodyHood')).toBe(true);
     expect(isBodyPartKey('brand')).toBe(false);
+  });
+
+  it('parça şeması yalnızca otomobil kategorisinde ve altında', () => {
+    expect(hasBodyParts('vehicles.cars')).toBe(true);
+    expect(hasBodyParts('vehicles.cars.classic')).toBe(true);
+    expect(hasBodyParts('vehicles')).toBe(false);
+    expect(hasBodyParts('vehicles.carsx')).toBe(false);
   });
 });

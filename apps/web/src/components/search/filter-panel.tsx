@@ -21,6 +21,12 @@ export interface PlaceFilter {
   readonly districts: readonly PlaceView[];
 }
 
+/** Boya/değişen çipleri: adres adı, durum alanı, çeviri anahtarı. */
+const BODY_CHIPS = [
+  { name: 'norep', state: 'noReplaced', label: 'noReplaced' },
+  { name: 'nopaint', state: 'noPaint', label: 'noPaint' },
+] as const;
+
 /**
  * Süzgeç paneli: JavaScript'siz çalışan GET formu. Alan adları adresteki adlardır
  * (`lib/search-url`); sayfa gelen sorguyu düzgün adrese yönlendirir (boş alanlar atılır, tek
@@ -35,6 +41,7 @@ export async function FilterPanel({
   places,
   currency,
   locale,
+  bodyChips = false,
 }: {
   readonly action: string;
   readonly clearHref: string;
@@ -44,6 +51,8 @@ export async function FilterPanel({
   readonly places: PlaceFilter;
   readonly currency: Currency;
   readonly locale: Locale;
+  /** Boya/değişen çipleri: parça şeması olan kategoride (giydirme b2). */
+  readonly bodyChips?: boolean;
 }) {
   const t = await getTranslations('web.search');
   const names = paramNames(attributes);
@@ -169,6 +178,39 @@ export async function FilterPanel({
             />
           );
         })}
+
+        {bodyChips ? (
+          <fieldset className="flex flex-wrap gap-2" data-testid="body-chips">
+            <legend className="mb-1 text-sm font-medium">{t('body.legend')}</legend>
+            {BODY_CHIPS.map(({ name, state: key, label }) => (
+              <label
+                key={name}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium transition-colors hover:border-trust has-[:checked]:border-trust has-[:checked]:bg-trust-muted has-[:checked]:text-trust has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+              >
+                <input
+                  type="checkbox"
+                  name={name}
+                  value="1"
+                  defaultChecked={state[key] === true}
+                  className="sr-only"
+                  data-testid={`chip-${name}`}
+                />
+                <svg
+                  aria-hidden
+                  viewBox="0 0 16 16"
+                  width={12}
+                  height={12}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.5}
+                >
+                  <path d="M3 8.5l3.2 3L13 4.5" />
+                </svg>
+                {t(`body.${label}`)}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
 
         <fieldset className="flex flex-col gap-2">
           <label className="flex items-center gap-2 text-sm">

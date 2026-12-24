@@ -764,7 +764,12 @@
       "title": "Öne çıkan ilanlar",
       "note": "Bu ilanlar satıcıları tarafından ücretli olarak öne çıkarılmıştır."
     },
-    "storeOnly": "Yalnızca mağazalar"
+    "storeOnly": "Yalnızca mağazalar",
+    "body": {
+      "legend": "Boya ve değişen",
+      "noReplaced": "Değişensiz",
+      "noPaint": "Boyasız"
+    }
   },
   "messages": {
     "title": "Mesajlar",

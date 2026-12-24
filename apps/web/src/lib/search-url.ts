@@ -16,7 +16,7 @@ import { isUuid, type AttributeType } from './listing-api';
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
- *   `store`, `photos`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ *   `store`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
 
@@ -53,6 +53,9 @@ export interface SearchState {
   /** `true` yalnızca kurumsal, `false` yalnızca bireysel satıcı. */
   readonly business?: boolean;
   readonly photos?: true;
+  /** Boya/değişen çipleri (giydirme b2): "Değişensiz", "Boyasız". */
+  readonly noReplaced?: true;
+  readonly noPaint?: true;
   readonly since?: Since;
   readonly sort?: Sort;
   readonly page?: number;
@@ -82,6 +85,8 @@ const GENERIC = [
   'safe',
   'store',
   'photos',
+  'norep',
+  'nopaint',
   'seller',
   'since',
   'sort',
@@ -207,6 +212,8 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
     ...(one(query.store) === '1' ? { store: true as const } : {}),
     ...(one(query.photos) === '1' ? { photos: true as const } : {}),
+    ...(one(query.norep) === '1' ? { noReplaced: true as const } : {}),
+    ...(one(query.nopaint) === '1' ? { noPaint: true as const } : {}),
     ...(seller === 'business' || seller === 'individual'
       ? { business: seller === 'business' }
       : {}),
@@ -257,6 +264,8 @@ export function encodeSearch(
   if (state.safePay) query.safe = '1';
   if (state.store) query.store = '1';
   if (state.photos) query.photos = '1';
+  if (state.noReplaced) query.norep = '1';
+  if (state.noPaint) query.nopaint = '1';
   if (state.business !== undefined) query.seller = state.business ? 'business' : 'individual';
   if (state.since) query.since = state.since;
   for (const attribute of attributes) {
@@ -294,6 +303,8 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   if (state.safePay) set('safePay', 'true');
   if (state.store) set('store', 'true');
   if (state.photos) set('photos', 'true');
+  if (state.noReplaced) set('noReplaced', 'true');
+  if (state.noPaint) set('noPaint', 'true');
   if (state.business !== undefined) set('business', String(state.business));
   set('since', state.since);
   // Yakınlık konum ister; yer seçili değilse yok sayılır.

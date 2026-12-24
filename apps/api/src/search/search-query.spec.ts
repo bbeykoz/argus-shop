@@ -115,6 +115,13 @@ describe('buildSearchQuery', () => {
     expect((after.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([
       { range: { publishedAt: { gt: '2026-12-01T09:00:00.000Z' } } },
     ]);
+    // Boya/değişen çipleri (giydirme b2): parça bilgisi olan ilanlarda.
+    const body = buildSearchQuery(plan({ noReplaced: 'true', noPaint: 'true' }));
+    expect((body.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([
+      { term: { bodyKnown: true } },
+      { term: { bodyReplaced: false } },
+      { term: { bodyPainted: false } },
+    ]);
     // `safePay=false` ve `photos=false` süzgeç değildir.
     const off = buildSearchQuery(plan({ safePay: 'false', photos: 'false' }));
     expect((off.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([]);

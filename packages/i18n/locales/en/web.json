@@ -764,7 +764,12 @@
       "title": "Featured listings",
       "note": "These listings are featured by their sellers for a fee."
     },
-    "storeOnly": "Stores only"
+    "storeOnly": "Stores only",
+    "body": {
+      "legend": "Paint and replaced parts",
+      "noReplaced": "No replaced parts",
+      "noPaint": "No paintwork"
+    }
   },
   "messages": {
     "title": "Messages",
