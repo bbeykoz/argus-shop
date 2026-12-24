@@ -50,6 +50,52 @@ const same = (label: string): Text => ({ tr: label, bg: label, en: label });
 const option = (value: string, label: Text, parent?: string): SeedOption =>
   parent ? { value, label, parent } : { value, label };
 
+/** Boya/değişen parça durumları (giydirme b2; sıra `BODY_STATES` ile aynı). */
+const BODY_STATE_OPTIONS: SeedOption[] = [
+  option('original', t('Orijinal', 'Оригинал', 'Original')),
+  option('localPaint', t('Lokal boyalı', 'Частично боядисан', 'Partly painted')),
+  option('painted', t('Boyalı', 'Боядисан', 'Painted')),
+  option('replaced', t('Değişen', 'Сменен', 'Replaced')),
+];
+
+/** Otomobil parça alanları: anahtarlar `@argus/config` `BODY_PARTS` ile aynı. */
+const BODY_PART_ATTRIBUTES: SeedAttribute[] = (
+  [
+    ['bodyFrontBumper', t('Ön tampon', 'Предна броня', 'Front bumper')],
+    ['bodyHood', t('Motor kaputu', 'Преден капак', 'Bonnet')],
+    ['bodyRoof', t('Tavan', 'Покрив', 'Roof')],
+    ['bodyTrunk', t('Bagaj kapağı', 'Заден капак', 'Boot lid')],
+    ['bodyRearBumper', t('Arka tampon', 'Задна броня', 'Rear bumper')],
+    ['bodyFrontLeftFender', t('Sol ön çamurluk', 'Ляв преден калник', 'Front left wing')],
+    ['bodyFrontLeftDoor', t('Sol ön kapı', 'Лява предна врата', 'Front left door')],
+    ['bodyRearLeftDoor', t('Sol arka kapı', 'Лява задна врата', 'Rear left door')],
+    ['bodyRearLeftFender', t('Sol arka çamurluk', 'Ляв заден калник', 'Rear left wing')],
+    ['bodyFrontRightFender', t('Sağ ön çamurluk', 'Десен преден калник', 'Front right wing')],
+    ['bodyFrontRightDoor', t('Sağ ön kapı', 'Дясна предна врата', 'Front right door')],
+    ['bodyRearRightDoor', t('Sağ arka kapı', 'Дясна задна врата', 'Rear right door')],
+    ['bodyRearRightFender', t('Sağ arka çamurluk', 'Десен заден калник', 'Rear right wing')],
+  ] as const
+).map(([key, name]) => ({ key, type: 'SELECT', name, options: BODY_STATE_OPTIONS }));
+
+const EQUIPMENT: SeedOption[] = [
+  option('abs', same('ABS')),
+  option('esp', same('ESP')),
+  option('airbags', t('Hava yastıkları', 'Въздушни възглавници', 'Airbags')),
+  option('cruiseControl', t('Hız sabitleyici', 'Автопилот', 'Cruise control')),
+  option('climate', t('Klima', 'Климатик', 'Air conditioning')),
+  option('navigation', t('Navigasyon', 'Навигация', 'Navigation')),
+  option('parkingSensors', t('Park sensörü', 'Парктроник', 'Parking sensors')),
+  option('rearCamera', t('Geri görüş kamerası', 'Камера за задно виждане', 'Rear camera')),
+  option('sunroof', t('Sunroof', 'Шибидах', 'Sunroof')),
+  option('leather', t('Deri koltuk', 'Кожен салон', 'Leather seats')),
+  option('heatedSeats', t('Isıtmalı koltuk', 'Подгрев на седалките', 'Heated seats')),
+  option('keyless', t('Anahtarsız giriş', 'Безключов достъп', 'Keyless entry')),
+  option('ledHeadlights', t('LED far', 'LED фарове', 'LED headlights')),
+  option('bluetooth', same('Bluetooth')),
+  option('carplay', same('Apple CarPlay / Android Auto')),
+  option('alloyWheels', t('Alaşım jant', 'Алуминиеви джанти', 'Alloy wheels')),
+];
+
 const COLORS: SeedOption[] = [
   option('black', t('Siyah', 'Черен', 'Black')),
   option('white', t('Beyaz', 'Бял', 'White')),
@@ -306,6 +352,13 @@ export const CATALOG: readonly SeedCategory[] = [
               option('mpv', t('MPV', 'Ван', 'MPV')),
             ],
           },
+          {
+            key: 'equipment',
+            type: 'MULTISELECT',
+            name: t('Donanım', 'Оборудване', 'Equipment'),
+            options: EQUIPMENT,
+          },
+          ...BODY_PART_ATTRIBUTES,
         ],
       },
       {

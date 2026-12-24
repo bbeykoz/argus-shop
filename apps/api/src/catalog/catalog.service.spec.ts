@@ -1,3 +1,4 @@
+import { BODY_PARTS } from '@argus/config';
 import { seededCatalog } from '../../test/catalog-helpers.js';
 import { rejection } from '../../test/kyc-helpers.js';
 import { stableId } from './seed/stable-id.js';
@@ -171,6 +172,8 @@ describe('CatalogService', () => {
       'model',
       'gear',
       'body',
+      'equipment',
+      ...BODY_PARTS.map((p) => p.key),
     ]);
     expect(schema.attributes.find((a) => a.key === 'km')).toMatchObject({
       name: 'Пробег',
