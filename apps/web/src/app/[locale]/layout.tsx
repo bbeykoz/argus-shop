@@ -1,4 +1,5 @@
 import { marketOverrides, type MarketOverrides } from '@argus/config';
+import { Bubbles } from '@argus/ui';
 import { LOCALE_TAGS, MARKETS, type Market } from '@argus/types';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
@@ -75,33 +76,37 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
 
   return (
     <html lang={LOCALE_TAGS[locale]} className={inter.variable} data-theme={theme}>
-      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+      <body className="font-sans text-foreground antialiased">
+        {/* Arka plan baloncukları; içerik üstündeki katmanda (ADR-0094). */}
+        <Bubbles />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-card focus:px-4 focus:py-2"
         >
           {t('skipToContent')}
         </a>
-        <NextIntlClientProvider messages={clientMessages}>
-          <MarketSettings
-            overrides={
-              Object.fromEntries(MARKETS.map((m) => [m, marketOverrides(m)])) as Record<
-                Market,
-                MarketOverrides
-              >
-            }
-          />
-          <SiteHeader theme={theme} />
-          <ActingBanner />
-          <StandingBanner />
-          <LegalConsentBanner />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <SiteFooter />
-          <LiveChatEntry />
-          <ConsentBanner consent={consent} />
-        </NextIntlClientProvider>
+        <div className="relative z-10 flex min-h-screen flex-col">
+          <NextIntlClientProvider messages={clientMessages}>
+            <MarketSettings
+              overrides={
+                Object.fromEntries(MARKETS.map((m) => [m, marketOverrides(m)])) as Record<
+                  Market,
+                  MarketOverrides
+                >
+              }
+            />
+            <SiteHeader theme={theme} />
+            <ActingBanner />
+            <StandingBanner />
+            <LegalConsentBanner />
+            <main id="main" className="flex-1">
+              {children}
+            </main>
+            <SiteFooter />
+            <LiveChatEntry />
+            <ConsentBanner consent={consent} />
+          </NextIntlClientProvider>
+        </div>
       </body>
     </html>
   );

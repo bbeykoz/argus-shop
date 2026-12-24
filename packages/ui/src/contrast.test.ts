@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, readThemeTokens } from './contrast';
+import { contrastRatio, readThemeTokens } from './contrast.js';
 
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 

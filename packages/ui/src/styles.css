@@ -144,3 +144,51 @@
   background-color: var(--argus-background);
   color: var(--argus-foreground);
 }
+
+/*
+ * Baloncuk katmanı (giydirme a, ADR-0094): sabit, tıklanamaz, içeriğin arkasında. Yalnızca
+ * `transform` canlandırılır (GPU); hareket azaltma tercihinde durur.
+ */
+.argus-bubbles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.argus-bubbles span {
+  position: absolute;
+  left: var(--b-left);
+  bottom: calc(-1 * var(--b-size));
+  width: var(--b-size);
+  height: var(--b-size);
+  border-radius: 50%;
+  background: var(--world-tint, var(--argus-bubble));
+  opacity: calc(var(--argus-bubble-opacity) * var(--b-op));
+  filter: blur(40px);
+  will-change: transform;
+  transition: background-color 600ms ease;
+  animation: argus-rise var(--b-dur) linear var(--b-delay) infinite;
+}
+
+@keyframes argus-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--b-drift), calc(-100vh - 2 * var(--b-size)), 0);
+  }
+}
+
+/* Oyun dünyası koyu: baloncuklar koyu temanın tonunu alır. */
+html:has([data-world='games']) .argus-bubbles {
+  --argus-bubble: #0b0d10;
+  --argus-bubble-opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .argus-bubbles span {
+    animation: none;
+  }
+}
