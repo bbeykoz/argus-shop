@@ -9,15 +9,21 @@
     "main": "Ana menü",
     "theme": {
       "label": "Tema",
-      "light": "Açık",
-      "dark": "Koyu",
+      "light": "Uzay grisi",
+      "dark": "Gece",
       "system": "Sistem"
     },
     "postListing": "İlan ver",
     "search": "Ara",
     "searchPlaceholder": "Ürün, marka veya yer ara",
     "messages": "Mesajlar",
-    "unread": "{count, plural, one {# okunmamış sohbet} other {# okunmamış sohbet}}"
+    "unread": "{count, plural, one {# okunmamış sohbet} other {# okunmamış sohbet}}",
+    "shortcut": "⌘K",
+    "suggest": {
+      "label": "Arama önerileri",
+      "query": "Aramalar",
+      "category": "Kategoriler"
+    }
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -57,7 +63,15 @@
     "recentClear": "Listeyi temizle",
     "recentNote": "Bu liste yalnızca bu tarayıcıda tutulur.",
     "showcaseTitle": "Vitrin",
-    "showcaseNote": "Vitrindeki ilanlar ücretli olarak öne çıkarılmıştır."
+    "showcaseNote": "Vitrindeki ilanlar ücretli olarak öne çıkarılmıştır.",
+    "choose": {
+      "title": "Bugün neye bakıyorsun?",
+      "body": "Bir dünya seç; seçimini hatırlarız. Logoya tıklayınca buraya dönersin.",
+      "label": "Dünyalar"
+    },
+    "popularTitle": "Popüler ilanlar",
+    "popularNote": "En çok favoriye eklenenler",
+    "categoriesNote": "Tüm kategoriler ve ilan sayıları"
   },
   "auth": {
     "register": {
@@ -1989,6 +2003,29 @@
       "body": "Devam etmek için yeni sürümü okuyup kabul et. Kabul edene kadar ilan yayımlayamaz ve Güvenli Öde ile sipariş veremezsin.",
       "read": "Metni oku",
       "accept": "Kabul ediyorum"
+    }
+  },
+  "worlds": {
+    "strip": "Dünya menüsü",
+    "empty": "Bu bölümde henüz ilan yok. İlk ilanı sen ver!",
+    "all": "Tümünü gör",
+    "count": "{count, plural, one {# ilan} other {# ilan}}",
+    "classifieds": {
+      "name": "Vasıta & Emlak",
+      "tagline": "Otomobil, motosiklet, satılık ve kiralık ev, iş makinesi, hizmet ve iş ilanları."
+    },
+    "secondhand": {
+      "name": "İkinci El",
+      "tagline": "Giymediklerin, kullanmadıkların: uygun fiyata, Güvenli Öde ile."
+    },
+    "stores": {
+      "name": "Mağazalar",
+      "tagline": "Kurumsal satıcıların vitrinleri, onaylı mağazalardan ürünler.",
+      "latest": "Mağazalardan son ürünler"
+    },
+    "games": {
+      "name": "Oyun & E-pin",
+      "tagline": "E-pin, oyun parası, hesap, item ve skin: anında teslim, güvenli ödeme."
     }
   }
 }

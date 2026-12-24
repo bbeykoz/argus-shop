@@ -187,6 +187,13 @@ describe('buildSearchQuery', () => {
       { priceMinor: { order: 'desc', missing: '_last' } },
       { id: 'asc' },
     ]);
+    // Popüler: favori sayısı, eşitlikte en yeni (giydirme a). Eşlemesi henüz olmayan eski dizinde
+    // (yeniden kurulum sürerken) sorgu hata vermesin diye alan türü bildirilir.
+    expect(sort({ sort: 'popular' })).toEqual([
+      { favoriteCount: { order: 'desc', missing: '_last', unmapped_type: 'integer' } },
+      { publishedAt: 'desc' },
+      { id: 'asc' },
+    ]);
     expect(sort({ sort: 'nearest', near: '42.5,27.4' })).toEqual([
       { _geo_distance: { location: { lat: 42.5, lon: 27.4 }, order: 'asc', unit: 'km' } },
       { id: 'asc' },

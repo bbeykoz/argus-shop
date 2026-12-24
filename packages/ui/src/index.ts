@@ -14,3 +14,4 @@ export {
   type BadgeProps,
 } from './feedback.js';
 export { Markdown, parseMarkdown, safeHref, type MarkdownProps } from './markdown.js';
+export { Bubbles, bubbleSpecs, type BubbleSpec } from './bubbles.js';

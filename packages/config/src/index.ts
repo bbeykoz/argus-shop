@@ -76,3 +76,4 @@ export {
   type TrustWeights,
 } from './schema.js';
 export * from './sync.js';
+export * from './worlds.config.js';

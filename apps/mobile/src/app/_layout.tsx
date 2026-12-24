@@ -2,7 +2,6 @@ import '../i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLock } from '../components/app-lock';
 import { NotificationTaps } from '../components/notification-taps';
@@ -45,7 +44,6 @@ function RootStack() {
   const prefs = usePreferences();
   const session = useSession();
   const palette = usePalette();
-  const scheme = useColorScheme();
 
   if (session.status === 'loading') return <Loading />;
   const hasMarket = prefs.market !== null;
@@ -53,7 +51,8 @@ function RootStack() {
 
   return (
     <AppLock>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {/* İki palet de uzay grisi tonunda (ADR-0094): durum çubuğu her zaman açık yazılı. */}
+      <StatusBar style="light" />
       {hasMarket ? <NotificationTaps /> : null}
       <Stack
         screenOptions={{

@@ -108,6 +108,19 @@ describe('arama kaynağı', () => {
     });
   });
 
+  it('favori sayısı: ilan başına, favorisi olmayan 0', async () => {
+    const { db, loader, user, listing } = await setup();
+    const sellerId = await user();
+    const liked = await listing({ sellerId, categoryId: CARS });
+    const plain = await listing({ sellerId, categoryId: CARS });
+    for (const fan of [await user(), await user(), await user()]) {
+      await db.favorite.create({ data: { userId: fan, listingId: liked } });
+    }
+    const sources = await loader.load('TR', [liked, plain]);
+    expect(sources.get(liked)!.favoriteCount).toBe(3);
+    expect(sources.get(plain)!.favoriteCount).toBe(0);
+  });
+
   it('herkese açık olmayan ilan null: yayında değil, satıcı askıda, kategori kapalı', async () => {
     const { db, loader, user, listing } = await setup();
     const active = await user();

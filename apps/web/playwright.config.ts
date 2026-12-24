@@ -17,6 +17,9 @@ export default defineConfig({
     // Çerez tercihi verilmiş sayılır (reklam çerezleri reddedildi): alttaki onay bandı diğer
     // testlerin düğmelerini örtmesin. Bandın kendi testi boş durumla başlar (`ads.spec`).
     storageState: './e2e/consent-rejected.json',
+    // Arka plan baloncukları duruk (ADR-0094): GPU'suz CI tarayıcısında sürekli canlandırma
+    // işlemciyi API ve veritabanıyla paylaşıp testleri ~5 kat yavaşlatıyordu.
+    contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

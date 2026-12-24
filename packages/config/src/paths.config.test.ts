@@ -17,7 +17,7 @@ describe('LOCALIZED_PATHS', () => {
       const paths = Object.values(LOCALIZED_PATHS).map((p) => p[locale]);
       expect(new Set(paths).size).toBe(paths.length);
       for (const path of paths)
-        expect(path).toMatch(/^(\/([a-z0-9-]+|\[(id|slug|offerId|listingId|session)\]))+$/);
+        expect(path).toMatch(/^(\/([a-z0-9-]+|\[(id|slug|offerId|listingId|session|world)\]))+$/);
     }
   });
 });

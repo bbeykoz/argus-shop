@@ -95,6 +95,8 @@ export const LOCALIZED_PATHS = {
   listing: { tr: '/ilan/[slug]', bg: '/obyava/[slug]', en: '/listing/[slug]' },
   /** Faz 2 kategori adresi; Faz 3c'den beri kök adrese (`/tr/vasita/otomobil`) 308 ile yönlenir. */
   category: { tr: '/kategori/[slug]', bg: '/kategoria/[slug]', en: '/category/[slug]' },
+  /** Dünya sayfası: vasıta-emlak, ikinci el, mağazalar, oyun (giydirme a, ADR-0094). */
+  world: { tr: '/kesfet/[world]', bg: '/razgledai/[world]', en: '/explore/[world]' },
   search: { tr: '/arama', bg: '/tarsene', en: '/search' },
   userProfile: { tr: '/kullanici/[id]', bg: '/potrebitel/[id]', en: '/user/[id]' },
   postListing: { tr: '/ilan-ver', bg: '/publikuvay-obyava', en: '/post-listing' },

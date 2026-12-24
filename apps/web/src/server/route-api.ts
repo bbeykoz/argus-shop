@@ -8,11 +8,7 @@ import { resolveRequestMarket } from '../lib/market';
  * Rota işleyicilerinden (sayfa dışı, dil öneki yok) API'ye oturumsuz çağrı: market, istemci IP'si,
  * tarayıcı ve cihaz kimliği iletilir. Yanıt gövdesi JSON ise döner.
  */
-export async function routeApi<T>(
-  request: NextRequest,
-  path: string,
-  body: unknown,
-): Promise<{ readonly status: number; readonly data: T | null }> {
+function forwardHeaders(request: NextRequest): Record<string, string> {
   const env = serverEnv();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -23,13 +19,41 @@ export async function routeApi<T>(
   if (userAgent) headers['User-Agent'] = userAgent.slice(0, 400);
   const device = validDeviceId(request.cookies.get(deviceCookieName(env.cookieSecure))?.value);
   if (device) headers['X-Argus-Device'] = device;
+  return headers;
+}
+
+export async function routeApi<T>(
+  request: NextRequest,
+  path: string,
+  body: unknown,
+): Promise<{ readonly status: number; readonly data: T | null }> {
+  return send<T>(`${serverEnv().apiUrl}${path}`, {
+    method: 'POST',
+    headers: forwardHeaders(request),
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+}
+
+/** Oturumsuz okuma (ör. arama önerileri): market ve istenen dil iletilir. */
+export async function routeApiGet<T>(
+  request: NextRequest,
+  path: string,
+  locale: string,
+): Promise<{ readonly status: number; readonly data: T | null }> {
+  return send<T>(`${serverEnv().apiUrl}${path}`, {
+    method: 'GET',
+    headers: { ...forwardHeaders(request), 'X-Argus-Locale': locale },
+    cache: 'no-store',
+  });
+}
+
+async function send<T>(
+  url: string,
+  init: RequestInit,
+): Promise<{ readonly status: number; readonly data: T | null }> {
   try {
-    const response = await fetch(`${env.apiUrl}${path}`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    });
+    const response = await fetch(url, init);
     const data = response.headers.get('content-type')?.includes('application/json')
       ? ((await response.json()) as T)
       : null;

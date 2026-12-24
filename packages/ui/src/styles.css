@@ -7,13 +7,17 @@
  * şey o temayı kullanır. Genel pazar açık, dijital ürün / oyun bölümü koyu açılır (Faz 1e
  * kararı). Renk değişikliği yalnızca bu dosyada yapılır.
  *
- * Palet: lacivert (ana), turkuaz (güven: Güvenli Öde, doğrulama rozetleri), turuncu (fiyat,
- * fırsat). Kontrast oranları WCAG AA (metin 4.5:1) hedeflenerek seçildi.
+ * Palet (giydirme a, ADR-0094; itemci düzeni): uzay grisi. Üst ve alt şerit açık uzay grisi,
+ * orta alan koyu uzay grisi (üstte daha açık bir parlama), hafif saydam koyu kartlar, açık metin.
+ * Düğmeler turuncu (ana), yeşil (güven, Güvenli Öde) ve lacivert-mavi (bilgi). "Koyu" tema
+ * aynı paletin gece tonudur. Kontrast eşikleri `contrast.test.ts` ile denetlenir (metin 4.5:1,
+ * arayüz öğesi 3:1).
  */
 @theme {
   --color-background: var(--argus-background);
   --color-foreground: var(--argus-foreground);
-  --color-card: var(--argus-card);
+  --color-card: color-mix(in srgb, var(--argus-card) var(--argus-card-opacity, 100%), transparent);
+  --color-card-solid: var(--argus-card);
   --color-muted: var(--argus-muted);
   --color-muted-foreground: var(--argus-muted-foreground);
   --color-border: var(--argus-border);
@@ -23,94 +27,140 @@
   --color-trust: var(--argus-trust);
   --color-trust-foreground: var(--argus-trust-foreground);
   --color-trust-muted: var(--argus-trust-muted);
+  --color-info: var(--argus-info);
+  --color-info-foreground: var(--argus-info-foreground);
   --color-accent: var(--argus-accent);
   --color-accent-foreground: var(--argus-accent-foreground);
   --color-accent-muted: var(--argus-accent-muted);
   --color-danger: var(--argus-danger);
   --color-danger-muted: var(--argus-danger-muted);
+  --color-danger-foreground: var(--argus-danger-foreground);
   --color-warning: var(--argus-warning);
   --color-warning-foreground: var(--argus-warning-foreground);
   --color-ring: var(--argus-ring);
   --color-chart: var(--argus-chart);
+  --color-band: var(--argus-band);
+  --color-band-foreground: var(--argus-band-foreground);
+  --color-bubble: var(--argus-bubble);
+  --color-price: var(--argus-price);
   --font-sans: var(--font-inter), 'Noto Sans', system-ui, sans-serif;
 }
 
 :root,
 [data-theme='light'] {
-  color-scheme: light;
-  --argus-background: #f5f7fb;
-  --argus-foreground: #0b1b33;
-  --argus-card: #ffffff;
-  --argus-muted: #eef2f8;
-  --argus-muted-foreground: #556479;
-  --argus-border: #dfe5ee;
-  --argus-input: #c9d2df;
-  --argus-primary: #14284b;
-  --argus-primary-foreground: #ffffff;
-  --argus-trust: #0f766e;
-  --argus-trust-foreground: #ffffff;
-  --argus-trust-muted: #d5f5ef;
-  --argus-accent: #c2410c;
-  --argus-accent-foreground: #ffffff;
-  --argus-accent-muted: #ffedd5;
-  --argus-danger: #b91c1c;
-  --argus-danger-muted: #fee2e2;
-  --argus-warning: #fef3c7;
-  --argus-warning-foreground: #92400e;
-  --argus-ring: #0d9488;
-  /* Grafik veri rengi (tek seri): açık yüzeyde ayırt edilir, 3:1 kontrast (ADR-0063). */
-  --argus-chart: #257de0;
+  color-scheme: dark;
+  --argus-background: #1f2127;
+  --argus-background-glow: #2c2e36;
+  --argus-foreground: #eef0f3;
+  --argus-card: #2a2c33;
+  --argus-muted: #33353d;
+  --argus-muted-foreground: #a3a8b2;
+  --argus-border: #3a3d46;
+  --argus-input: #4a4d57;
+  --argus-primary: #f97316;
+  --argus-primary-foreground: #111318;
+  --argus-trust: #34d399;
+  --argus-trust-foreground: #052e22;
+  --argus-trust-muted: #123a2e;
+  --argus-info: #1e3a5f;
+  --argus-info-foreground: #93c5fd;
+  --argus-accent: #fb923c;
+  --argus-accent-foreground: #1f1305;
+  --argus-accent-muted: #3a2716;
+  --argus-danger: #f87171;
+  --argus-danger-muted: #3f1d20;
+  --argus-danger-foreground: #2a0b0d;
+  --argus-warning: #3a2f12;
+  --argus-warning-foreground: #fcd34d;
+  --argus-ring: #fb923c;
+  /* Grafik veri rengi (tek seri): koyu yüzeyde ayırt edilir, 3:1 kontrast (ADR-0063). */
+  --argus-chart: #5b8cff;
+  /* Üst ve alt şerit: uzay grisinin açık tonu, üstünde açık yazı (itemci düzeni). */
+  --argus-band: #2e3038;
+  --argus-band-foreground: #eef0f3;
+  --argus-band-gradient: linear-gradient(180deg, #33353e, #2b2d34);
+  /* Arka planda süzülen saydam koyu baloncuklar ve fiyat rengi. */
+  --argus-bubble: #0c0d10;
+  --argus-bubble-opacity: 0.35;
+  --argus-price: #fdba74;
+  /* Kartlar hafif saydam: baloncuklar ve zemin belli belirsiz görünür. */
+  --argus-card-opacity: 90%;
 }
 
-[data-theme='dark'] {
+/* Gece tonu; oyun dünyası sayfası bütün sayfayı (şeritler dahil) bu tona çeker. */
+[data-theme='dark'],
+html:has([data-world='games']) {
   color-scheme: dark;
-  --argus-background: #0a1020;
-  --argus-foreground: #e6edf7;
-  --argus-card: #121b30;
-  --argus-muted: #18233c;
-  --argus-muted-foreground: #9aa8bf;
-  --argus-border: #24314f;
-  --argus-input: #33426a;
-  --argus-primary: #5b8cff;
-  --argus-primary-foreground: #06101f;
+  --argus-background: #121317;
+  --argus-background-glow: #1b1c22;
+  --argus-foreground: #eceef1;
+  --argus-card: #1b1c21;
+  --argus-muted: #24262c;
+  --argus-muted-foreground: #a3a8b2;
+  --argus-border: #2c2e35;
+  --argus-input: #3d4048;
+  --argus-primary: #fb923c;
+  --argus-primary-foreground: #111318;
   --argus-trust: #2dd4bf;
   --argus-trust-foreground: #042f2b;
   --argus-trust-muted: #0d3b37;
+  --argus-info: #1e3a5f;
+  --argus-info-foreground: #93c5fd;
   --argus-accent: #fb923c;
   --argus-accent-foreground: #2a1203;
   --argus-accent-muted: #3d2210;
   --argus-danger: #f87171;
   --argus-danger-muted: #3f1518;
+  --argus-danger-foreground: #2a0b0d;
   --argus-warning: #3a2c0b;
   --argus-warning-foreground: #fcd34d;
-  --argus-ring: #2dd4bf;
+  --argus-ring: #fb923c;
   --argus-chart: #5b8cff;
+  --argus-band: #1f2026;
+  --argus-band-foreground: #eceef1;
+  --argus-band-gradient: linear-gradient(180deg, #232429, #1c1d22);
+  --argus-bubble: #000000;
+  --argus-bubble-opacity: 0.5;
+  --argus-price: #fdba74;
+  --argus-card-opacity: 92%;
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] {
     color-scheme: dark;
-    --argus-background: #0a1020;
-    --argus-foreground: #e6edf7;
-    --argus-card: #121b30;
-    --argus-muted: #18233c;
-    --argus-muted-foreground: #9aa8bf;
-    --argus-border: #24314f;
-    --argus-input: #33426a;
-    --argus-primary: #5b8cff;
-    --argus-primary-foreground: #06101f;
+    --argus-background: #121317;
+    --argus-background-glow: #1b1c22;
+    --argus-foreground: #eceef1;
+    --argus-card: #1b1c21;
+    --argus-muted: #24262c;
+    --argus-muted-foreground: #a3a8b2;
+    --argus-border: #2c2e35;
+    --argus-input: #3d4048;
+    --argus-primary: #fb923c;
+    --argus-primary-foreground: #111318;
     --argus-trust: #2dd4bf;
     --argus-trust-foreground: #042f2b;
     --argus-trust-muted: #0d3b37;
+    --argus-info: #1e3a5f;
+    --argus-info-foreground: #93c5fd;
     --argus-accent: #fb923c;
     --argus-accent-foreground: #2a1203;
     --argus-accent-muted: #3d2210;
     --argus-danger: #f87171;
     --argus-danger-muted: #3f1518;
+    --argus-danger-foreground: #2a0b0d;
+    --argus-danger-foreground: #2a0b0d;
     --argus-warning: #3a2c0b;
     --argus-warning-foreground: #fcd34d;
-    --argus-ring: #2dd4bf;
+    --argus-ring: #fb923c;
     --argus-chart: #5b8cff;
+    --argus-band: #1f2026;
+    --argus-band-foreground: #eceef1;
+    --argus-band-gradient: linear-gradient(180deg, #232429, #1c1d22);
+    --argus-bubble: #000000;
+    --argus-bubble-opacity: 0.5;
+    --argus-price: #fdba74;
+    --argus-card-opacity: 92%;
   }
 }
 
@@ -118,4 +168,68 @@
 [data-theme] {
   background-color: var(--argus-background);
   color: var(--argus-foreground);
+}
+
+/* Dünya sayfası kendi zeminini çizmez: sayfa zemini ve baloncuklar görünür kalır. */
+[data-world][data-theme] {
+  background-color: transparent;
+}
+
+/* Sayfa zemini: üst kısım daha açık uzay grisi, aşağı doğru koyulaşır. */
+html[data-theme] {
+  background-image: radial-gradient(
+    140% 70% at 50% 0%,
+    var(--argus-background-glow),
+    var(--argus-background) 70%
+  );
+  background-attachment: fixed;
+}
+
+/*
+ * Baloncuk katmanı (giydirme a, ADR-0094): sabit, tıklanamaz, içeriğin arkasında. Yalnızca
+ * `transform` canlandırılır (GPU); hareket azaltma tercihinde durur.
+ */
+.argus-bubbles {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.argus-bubbles span {
+  position: absolute;
+  left: var(--b-left);
+  bottom: calc(-1 * var(--b-size));
+  width: var(--b-size);
+  height: var(--b-size);
+  border-radius: 50%;
+  background: var(--world-tint, var(--argus-bubble));
+  opacity: calc(var(--argus-bubble-opacity) * var(--b-op));
+  filter: blur(40px);
+  will-change: transform;
+  transition: background-color 600ms ease;
+  animation: argus-rise var(--b-dur) linear var(--b-delay) infinite;
+}
+
+@keyframes argus-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--b-drift), calc(-100vh - 2 * var(--b-size)), 0);
+  }
+}
+
+/* Dar ekranda yarısı: zayıf telefonlarda canlandırma yükü azalır. */
+@media (max-width: 767px) {
+  .argus-bubbles span:nth-child(n + 7) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .argus-bubbles span {
+    animation: none;
+  }
 }

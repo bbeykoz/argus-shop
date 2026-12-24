@@ -95,13 +95,14 @@ export function Avatar({ name, src, size = 40, className, decorative }: AvatarPr
 export function LogoMark({ size = 32, title }: { size?: number; title: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={title}>
+      {/* Geçici logo (giydirme a): turuncu kare, açık göz, uzay grisi bebek. */}
       <rect width="32" height="32" rx="8" fill="var(--argus-primary)" />
       <path
         d="M4 16c3.2-5.4 7.3-8 12-8s8.8 2.6 12 8c-3.2 5.4-7.3 8-12 8s-8.8-2.6-12-8Z"
-        fill="var(--argus-primary-foreground)"
+        fill="var(--argus-foreground)"
       />
-      <circle cx="16" cy="16" r="5" fill="var(--argus-trust)" />
-      <circle cx="16" cy="16" r="2" fill="var(--argus-primary)" />
+      <circle cx="16" cy="16" r="5" fill="var(--argus-band)" />
+      <circle cx="16" cy="16" r="2" fill="var(--argus-foreground)" />
     </svg>
   );
 }

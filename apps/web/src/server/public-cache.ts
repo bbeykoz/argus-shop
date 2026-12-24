@@ -38,5 +38,9 @@ export function clearPublicCache(): void {
   store.clear();
 }
 
-/** Süreler (saniye): API'nin `Cache-Control` profilleriyle aynı. */
-export const PUBLIC_TTL = { places: 3600 } as const;
+/**
+ * Süreler (saniye). `places`: API'nin `Cache-Control` profiliyle aynı. `discovery`: ana sayfa ve
+ * dünya sayfasının sayım, kapak, popüler ve son eklenen okumaları (giydirme a). Her görüntülemede
+ * ~10 arama isteği API hız sınırına takılmasın; yeni ilan en geç bu süre sonra görünür.
+ */
+export const PUBLIC_TTL = { places: 3600, discovery: 30 } as const;

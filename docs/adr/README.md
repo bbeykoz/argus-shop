@@ -100,3 +100,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0091](0091-mobil-satici-profili-son-gezilenler-ve-kayitli-aramalar.md)       | Mobil satıcı profili, son gezilenler ve kayıtlı aramalar                | Kabul edildi |
 | [0092](0092-mobil-ilanlarim-ve-taslaga-devam.md)                              | Mobil İlanlarım ve taslağa devam                                        | Kabul edildi |
 | [0093](0093-mobil-baglantilar-tam-ekran-gorsel-ve-pazarlar-arasi-baglanti.md) | Mobil bağlantılar, tam ekran görsel ve pazarlar arası bağlantı          | Kabul edildi |
+| [0094](0094-arayuz-giydirme-kabuk-ve-dunyalar.md)                             | Arayüz giydirme: tek kabuk, dört dünya ve dünya seçimi                  | Kabul edildi |

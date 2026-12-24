@@ -61,6 +61,7 @@ describe('searchQuerySchema', () => {
   it('bilinmeyen parametre, konumsuz yakınlık ve ters aralık reddedilir', () => {
     expect(codes({ foo: '1' })).toEqual(['foo:argus.unknownParameter']);
     expect(codes({ 'a.brand.avg': '1' })).toEqual(['a.brand.avg:argus.unknownParameter']);
+    expect(codes({ sort: 'popular' })).toEqual([]);
     expect(codes({ sort: 'nearest' })).toEqual(['sort:argus.locationRequired']);
     expect(codes({ sort: 'nearest', place: ID })).toEqual([]);
     expect(codes({ radiusKm: '10', place: ID })).toEqual(['radiusKm:argus.locationRequired']);

@@ -1,0 +1,173 @@
+import { worldFromAnySlug, worldFromSlug, type WorldConfig } from '@argus/config';
+import { Card } from '@argus/ui';
+import type { Metadata } from 'next';
+import { hasLocale } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
+import { RememberWorld } from '../../../../components/world/remember-world';
+import { WorldStrip } from '../../../../components/world/world-strip';
+import { serverEnv } from '../../../../env';
+import { getPathname, Link } from '../../../../i18n/navigation';
+import { routing } from '../../../../i18n/routing';
+import type { CategoryNode, SearchResult } from '../../../../lib/listing-api';
+import { alternateLanguages } from '../../../../lib/listing-seo';
+import { worldRoots } from '../../../../lib/worlds';
+import { pageContext } from '../../../../server/context';
+import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
+import { loadCategoryTree } from '../../../../server/listings';
+
+type Props = PageProps<'/[locale]/explore/[world]'>;
+
+/** Kök başına gösterilen en yeni ilan sayısı. */
+const PER_ROOT = 8;
+const STORES_COUNT = 12;
+
+async function resolve(props: Props): Promise<WorldConfig> {
+  const { locale, world } = await props.params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  const found = worldFromSlug(world, locale);
+  if (found) return found;
+  // Dil seçici adresi eski dilin slug'ıyla açar: aynı dünyanın bu dildeki adresine yönlendirilir.
+  const other = worldFromAnySlug(world);
+  if (!other) notFound();
+  permanentRedirect(
+    getPathname({
+      href: { pathname: '/explore/[world]', params: { world: other.slugs[locale] } },
+      locale,
+    }),
+  );
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const world = await resolve(props);
+  const { market, locale, config } = await pageContext();
+  const t = await getTranslations(`web.worlds.${world.id}`);
+  const base = serverEnv().siteUrls[market];
+  const path = (l: typeof locale) =>
+    getPathname({
+      href: { pathname: '/explore/[world]', params: { world: world.slugs[l] } },
+      locale: l,
+    });
+  return {
+    title: t('name'),
+    description: t('tagline'),
+    alternates: {
+      canonical: `${base}${path(locale)}`,
+      languages: alternateLanguages(base, config.defaultLocale, path),
+    },
+  };
+}
+
+/**
+ * Dünya sayfası (giydirme a, ADR-0094): menü şeridi, kök kategori karoları ve sayıları, her kök
+ * için en yeni ilanlar. Mağaza dünyası etkin mağazaların ilanlarını, oyun dünyası koyu temayla açılır.
+ */
+export default async function WorldPage(props: Props) {
+  const world = await resolve(props);
+  setRequestLocale((await props.params).locale);
+  const { locale } = await pageContext();
+  const t = await getTranslations('web.worlds');
+  const tree = await loadCategoryTree();
+  const roots = worldRoots(world, tree);
+  const [counts, ...rows] = await Promise.all([
+    cachedPublic<SearchResult>('/v1/search?size=1', PUBLIC_TTL.discovery),
+    ...(world.storesOnly
+      ? [
+          cachedPublic<SearchResult>(
+            `/v1/search?store=true&sort=newest&size=${STORES_COUNT}`,
+            PUBLIC_TTL.discovery,
+          ),
+        ]
+      : roots.map((root) =>
+          cachedPublic<SearchResult>(
+            `/v1/search?category=${root.id}&sort=newest&size=${PER_ROOT}`,
+            PUBLIC_TTL.discovery,
+          ),
+        )),
+  ]);
+  const countOf = new Map(
+    counts.ok ? counts.data.facets.categories.map((c) => [c.id, c.count]) : [],
+  );
+  const sections: { readonly root: CategoryNode | null; readonly result: SearchResult | null }[] =
+    world.storesOnly
+      ? [{ root: null, result: rows[0]?.ok ? rows[0].data : null }]
+      : roots.map((root, i) => ({ root, result: rows[i]?.ok ? rows[i].data : null }));
+  const empty = sections.every((s) => !s.result || s.result.items.length === 0);
+
+  return (
+    <div
+      data-world={world.id}
+      data-theme={world.theme === 'dark' ? 'dark' : undefined}
+      className="min-h-full bg-transparent"
+    >
+      <WorldStrip roots={roots} label={t('strip')} />
+      <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-8">
+        <header className="flex flex-col gap-1">
+          <h1 className="text-3xl font-extrabold tracking-tight" data-testid="world-title">
+            {t(`${world.id}.name`)}
+          </h1>
+          <p className="text-muted-foreground">{t(`${world.id}.tagline`)}</p>
+        </header>
+
+        {roots.length > 0 ? (
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="world-categories">
+            {roots.map((root) => (
+              <li key={root.id}>
+                <Link
+                  href={{ pathname: '/[...path]', params: { path: [root.slug] } }}
+                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <Card className="flex h-24 flex-col justify-end p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
+                    <span className="font-semibold">{root.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t('count', { count: countOf.get(root.id) ?? 0 })}
+                    </span>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {empty ? (
+          <p className="text-muted-foreground" data-testid="world-empty">
+            {t('empty')}
+          </p>
+        ) : (
+          sections.map(({ root, result }) =>
+            result && result.items.length > 0 ? (
+              <section
+                key={root?.id ?? 'stores'}
+                aria-labelledby={`world-${root?.id ?? 'stores'}`}
+                className="flex flex-col gap-4"
+              >
+                <div className="flex items-end justify-between gap-2">
+                  <h2 id={`world-${root?.id ?? 'stores'}`} className="text-xl font-bold">
+                    {root ? root.name : t('stores.latest')}
+                  </h2>
+                  {root ? (
+                    <Link
+                      href={{ pathname: '/[...path]', params: { path: [root.slug] } }}
+                      className="text-sm font-semibold text-primary hover:underline"
+                    >
+                      {t('all')}
+                    </Link>
+                  ) : null}
+                </div>
+                <CardGrid>
+                  {result.items.map((card) => (
+                    <li key={card.id}>
+                      <ListingCard card={card} locale={locale} />
+                    </li>
+                  ))}
+                </CardGrid>
+              </section>
+            ) : null,
+          )
+        )}
+      </div>
+      <RememberWorld id={world.id} />
+    </div>
+  );
+}

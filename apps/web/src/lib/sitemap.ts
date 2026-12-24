@@ -1,4 +1,4 @@
-import { localizedUrl } from '@argus/config';
+import { localizedUrl, WORLDS } from '@argus/config';
 import { LEGAL_SLUGS, listingSlugParam, type LegalDocumentType, type Locale } from '@argus/types';
 
 /** API `GET /v1/sitemap/categories` öğesi. */
@@ -161,7 +161,8 @@ export function robotsTxt(baseUrl: string, disallow: readonly string[]): string 
 }
 
 /**
- * Sabit sayfalar: güvenli alışveriş, yasal metin dizini ve yayımlanmış yasal metinler (Faz 9a).
+ * Sabit sayfalar: güvenli alışveriş, yasal metin dizini, yayımlanmış yasal metinler (Faz 9a) ve
+ * dünya sayfaları (giydirme a).
  * Metin listesi API'den; metni olmayan tür site haritasına girmez.
  */
 export function pageEntries(
@@ -179,6 +180,12 @@ export function pageEntries(
         localizedUrl(baseUrl, locale, 'legalDocument', undefined, { slug: LEGAL_SLUGS[item.type] }),
       ),
       lastModified: item.publishedAt,
+    })),
+    // Dünya sayfaları (giydirme a, ADR-0094).
+    ...WORLDS.map((world) => ({
+      urls: each((locale) =>
+        localizedUrl(baseUrl, locale, 'world', undefined, { world: world.slugs[locale] }),
+      ),
     })),
   ];
 }
