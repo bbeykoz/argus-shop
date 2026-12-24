@@ -7,8 +7,9 @@
  * şey o temayı kullanır. Genel pazar açık, dijital ürün / oyun bölümü koyu açılır (Faz 1e
  * kararı). Renk değişikliği yalnızca bu dosyada yapılır.
  *
- * Palet: lacivert (ana), turkuaz (güven: Güvenli Öde, doğrulama rozetleri), turuncu (fiyat,
- * fırsat). Kontrast oranları WCAG AA (metin 4.5:1) hedeflenerek seçildi.
+ * Palet (giydirme a, ADR-0094): turuncu üst/alt şerit, gri orta alan, koyu antrasit metin, koyu
+ * turuncu ana düğme, turkuaz güven rengi (Güvenli Öde, doğrulama rozetleri). Kontrast eşikleri
+ * `contrast.test.ts` ile denetlenir (metin 4.5:1, arayüz öğesi 3:1).
  */
 @theme {
   --color-background: var(--argus-background);
@@ -32,20 +33,24 @@
   --color-warning-foreground: var(--argus-warning-foreground);
   --color-ring: var(--argus-ring);
   --color-chart: var(--argus-chart);
+  --color-band: var(--argus-band);
+  --color-band-foreground: var(--argus-band-foreground);
+  --color-bubble: var(--argus-bubble);
+  --color-price: var(--argus-price);
   --font-sans: var(--font-inter), 'Noto Sans', system-ui, sans-serif;
 }
 
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --argus-background: #f5f7fb;
-  --argus-foreground: #0b1b33;
+  --argus-background: #e4e6ea;
+  --argus-foreground: #1f2329;
   --argus-card: #ffffff;
-  --argus-muted: #eef2f8;
-  --argus-muted-foreground: #556479;
-  --argus-border: #dfe5ee;
-  --argus-input: #c9d2df;
-  --argus-primary: #14284b;
+  --argus-muted: #f1f2f4;
+  --argus-muted-foreground: #575d66;
+  --argus-border: #d5d8dd;
+  --argus-input: #bfc4cb;
+  --argus-primary: #c2410c;
   --argus-primary-foreground: #ffffff;
   --argus-trust: #0f766e;
   --argus-trust-foreground: #ffffff;
@@ -57,22 +62,30 @@
   --argus-danger-muted: #fee2e2;
   --argus-warning: #fef3c7;
   --argus-warning-foreground: #92400e;
-  --argus-ring: #0d9488;
+  --argus-ring: #ea580c;
   /* Grafik veri rengi (tek seri): açık yüzeyde ayırt edilir, 3:1 kontrast (ADR-0063). */
   --argus-chart: #257de0;
+  /* Üst ve alt şerit (giydirme a): turuncu zemin, üstünde koyu antrasit yazı. */
+  --argus-band: #f97316;
+  --argus-band-foreground: #1f2329;
+  --argus-band-gradient: linear-gradient(90deg, #f97316, #ea580c);
+  /* Arka planda süzülen baloncuklar ve ikinci el / mağaza fiyatı. */
+  --argus-bubble: #3a3f47;
+  --argus-bubble-opacity: 0.13;
+  --argus-price: #b91c1c;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --argus-background: #0a1020;
-  --argus-foreground: #e6edf7;
-  --argus-card: #121b30;
-  --argus-muted: #18233c;
-  --argus-muted-foreground: #9aa8bf;
-  --argus-border: #24314f;
-  --argus-input: #33426a;
-  --argus-primary: #5b8cff;
-  --argus-primary-foreground: #06101f;
+  --argus-background: #1e2126;
+  --argus-foreground: #eceef1;
+  --argus-card: #2a2e35;
+  --argus-muted: #33373f;
+  --argus-muted-foreground: #a9afb8;
+  --argus-border: #3a3f47;
+  --argus-input: #4a5059;
+  --argus-primary: #fb923c;
+  --argus-primary-foreground: #1f2329;
   --argus-trust: #2dd4bf;
   --argus-trust-foreground: #042f2b;
   --argus-trust-muted: #0d3b37;
@@ -83,22 +96,28 @@
   --argus-danger-muted: #3f1518;
   --argus-warning: #3a2c0b;
   --argus-warning-foreground: #fcd34d;
-  --argus-ring: #2dd4bf;
+  --argus-ring: #fb923c;
   --argus-chart: #5b8cff;
+  --argus-band: #f97316;
+  --argus-band-foreground: #1f2329;
+  --argus-band-gradient: linear-gradient(90deg, #f97316, #ea580c);
+  --argus-bubble: #0b0d10;
+  --argus-bubble-opacity: 0.4;
+  --argus-price: #fdba74;
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] {
     color-scheme: dark;
-    --argus-background: #0a1020;
-    --argus-foreground: #e6edf7;
-    --argus-card: #121b30;
-    --argus-muted: #18233c;
-    --argus-muted-foreground: #9aa8bf;
-    --argus-border: #24314f;
-    --argus-input: #33426a;
-    --argus-primary: #5b8cff;
-    --argus-primary-foreground: #06101f;
+    --argus-background: #1e2126;
+    --argus-foreground: #eceef1;
+    --argus-card: #2a2e35;
+    --argus-muted: #33373f;
+    --argus-muted-foreground: #a9afb8;
+    --argus-border: #3a3f47;
+    --argus-input: #4a5059;
+    --argus-primary: #fb923c;
+    --argus-primary-foreground: #1f2329;
     --argus-trust: #2dd4bf;
     --argus-trust-foreground: #042f2b;
     --argus-trust-muted: #0d3b37;
@@ -109,8 +128,14 @@
     --argus-danger-muted: #3f1518;
     --argus-warning: #3a2c0b;
     --argus-warning-foreground: #fcd34d;
-    --argus-ring: #2dd4bf;
+    --argus-ring: #fb923c;
     --argus-chart: #5b8cff;
+    --argus-band: #f97316;
+    --argus-band-foreground: #1f2329;
+    --argus-band-gradient: linear-gradient(90deg, #f97316, #ea580c);
+    --argus-bubble: #0b0d10;
+    --argus-bubble-opacity: 0.4;
+    --argus-price: #fdba74;
   }
 }
 
