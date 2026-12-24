@@ -32,7 +32,8 @@
   - 3:4 görsel, büyük harf marka, iki satır başlık, fiyat (`text-price`).
   - Çipler: beden, durum, "Kargo bedava", "Güvenli Öde". Değeri olmayan çip çizilmez.
   - Sağ üstte kalp ve favori sayısı.
-  - Fare üstünde kart 4 px kalkar ve ikinci fotoğrafa geçer. Tek fotoğrafta görsel hafifçe yakınlaşır. Tailwind 4'te `hover:` yalnızca `(hover: hover)` ortamında çalışır; dokunmatikte efekt yoktur. `motion-reduce` hareketi kapatır.
+  - Fare üstünde kart 4 px kalkar ve ikinci fotoğrafa geçer. Tek fotoğrafta görsel hafifçe yakınlaşır. Tailwind 4'te `hover:` yalnızca `(hover: hover)` ortamında çalışır; dokunmatikte efekt yoktur.
+  - Kalkış ve yakınlaşma `motion-safe:` ile yazılır. Tailwind 4'te `translate` ve `scale` ayrı CSS özellikleridir; `motion-reduce:transform-none` onları durdurmaz.
 - **Hızlı bak** (`quick-look.tsx`):
   - Düğme görselin altında belirir. Klavyeyle odaklanınca da görünür, dokunmatikte hiç görünmez.
   - Pencere yerel `<dialog>` öğesidir. İlk açılışta gövdeye taşınır, böylece kartın saydamlık ve fare durumu pencereye geçmez.
@@ -41,12 +42,14 @@
 - **Mega menü** (`components/world/mega-menu.tsx`):
   - Dünya şeridinde her kök (İkinci El ve Sıfır, Moda) açılır bir düğmedir (`aria-expanded`). Yanında ilk seviye bağlantılar durur; dar ekranda şerit yatay kayar.
   - Panel, alt kategorileri ve onların altlarını iki sütunda gösterir. Yanında "Tüm … ilanları" kutusu vardır.
-  - Fareyle üzerine gelince, tıklayınca ya da dokununca açılır. Esc ve dışarı tıklama kapatır; Esc odağı düğmeye döndürür.
+  - Fareyle üzerine gelince, tıklayınca ya da dokununca açılır. Fareyle açılmış paneli fare tıklaması kapatmaz.
+  - Klavyeyle açılınca odak panelin ilk bağlantısına geçer. Esc, dışarı tıklama ve odağın menüden çıkması kapatır; Esc odağı düğmeye döndürür.
 - **Ürün sayfası** (`product-detail.tsx`):
   - Galeride "3 / 12" sayacı var.
   - Marka ve favori sayısı, başlık, fiyat kartı ve çipler (durum, beden, "Teklif verilebilir", "Kargo bedava", "Güvenli Öde").
-  - Mevcut eylem kartı korunur. Güvenli Öde düğmesi "Satın Al" olur. Yanına "Teklif ver" eklenir: kısa bir ilk iletiyle sohbet başlar ve sohbet ekranı teklif formu açık gelir (`?offer=1`).
-  - "Alıcı Koruması" kutusu, açılır "Açıklama" ve "Ürün detayları" bölümleri, satıcı kartı.
+  - Mevcut eylem kartı korunur. Güvenli Öde düğmesi "Satın Al" olur. Yanına "Teklif ver" eklenir: düğme sayfada bir tutar alanı açar. Tutar gönderilince sohbet kısa bir ilk iletiyle başlar ve teklif iletilir (`startOfferAction`). Yalnızca bakıp vazgeçen alıcı satıcıya ileti göndermiş olmaz. Teklif reddedilirse sohbet teklif formu açık gelir (`?offer=1`).
+  - "Alıcı Koruması" kutusu, açılır "Açıklama" ve "Ürün detayları" bölümleri.
+  - Teslimat şekilleri, takas, yer ve yaklaşık konum haritası; satıcı kartı ve yan reklam alanı.
   - Altta benzer ürünler ve "Satıcının diğer ürünleri". İkincisi en fazla 8 karttır, bulunulan ilan hariçtir, satıcının başka ilanı yoksa bölüm çizilmez.
 
 ## Sonuçlar

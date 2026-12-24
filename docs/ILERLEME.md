@@ -106,11 +106,13 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - E2E: yeni `secondhand` (kart, fare üstünde ikinci fotoğraf, Hızlı bak ve Esc, mega menü klavye ve fare, ürün sayfası, Teklif ver) ve `listing-page`, `home-worlds`, `messaging`, `orders`, `stores`, `promotions`, `listing-wizard`, `classified-detail`, `security-headers` geçti (20/20).
 - E2E bir hata yakaladı: satıcının diğer ürünleri UUID denetimi yüzünden hiç gelmiyordu; satıcı kimliği genel kimliktir (`tr_…`). Düzeltildi.
 - Ekran kontrolü: TR ikinci el dünyası ve mega menü, kadın moda listesi (fare üstü), Hızlı bak, ürün sayfası; 1440 ve 390 px; BG ikinci el dünyası.
+- Son inceleme (bağımsız): "Teklif ver" her tıklamada satıcıya ileti gönderiyordu (artık tutar sayfada girilir); ürün sayfasında teslimat, yer, harita ve yan reklam eksikti; mega menü fareyle açılıp tıklanınca kapanıyordu ve klavyede odak panele en son geliyordu; azaltılmış harekette kart yine kalkıyordu. Hepsi E2E ile düzeltildi.
 
 ### c — açık kalanlar
 
 - Benzer ürünler ve satıcının diğer ürünleri kartlarında marka, durum ve beden yok (ilan hizmeti kartı).
 - Hızlı bak 320 px küçük görselleri kullanır.
+- Küçük işler (son inceleme): kartta favori sayısı ekran okuyucuda yalnızca sayı okunur; Hızlı bak sayacı en fazla 5 fotoğraf sayar; API hatasında Hızlı bak "yayında değil" der; pencere arka plana tıklayınca kapanmaz; satıcının diğer ürünlerinde başka kategoriler ve benzer ürünlerle tekrar olabilir; Alıcı Koruması kutusu satın alamayan ziyaretçiye de görünür; aramada seçenek etiketleri önbelleksiz ve hatası aramayı düşürür; girişten sonra `?offer=1` kaybolur.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

@@ -50,10 +50,12 @@ export async function ProductCard({
   const border = highlights?.frame
     ? 'border-2 border-accent'
     : 'border border-border hover:border-primary hover:ring-1 hover:ring-primary focus-within:border-primary focus-within:ring-1 focus-within:ring-primary';
-  const motion = 'motion-reduce:transform-none motion-reduce:transition-none';
+  // Kalkış ve yakınlaşma yalnızca `motion-safe`: Tailwind 4'te `translate`/`scale` ayrı CSS
+  // özellikleridir, `transform-none` onları durdurmaz.
+  const motion = 'motion-reduce:transition-none';
   return (
     <article
-      className={`group relative flex h-full flex-col overflow-hidden rounded-xl bg-card ${border} transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30 ${motion}`}
+      className={`group relative flex h-full flex-col overflow-hidden rounded-xl bg-card ${border} transition duration-200 motion-safe:hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30 ${motion}`}
       data-frame={highlights?.frame ? 'true' : undefined}
       data-product-card
     >
@@ -76,7 +78,7 @@ export async function ProductCard({
               height={427}
               loading="lazy"
               className={`h-full w-full object-cover transition duration-500 ${
-                second ? 'group-hover:opacity-0' : 'group-hover:scale-105'
+                second ? 'group-hover:opacity-0' : 'motion-safe:group-hover:scale-105'
               } ${motion}`}
             />
           ) : null}
@@ -181,7 +183,7 @@ export async function ProductCard({
       {/* Hızlı bak: görselin altında, yalnızca fare olan cihazda; klavyeyle odaklanınca görünür. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[3/4] items-end justify-center pb-3 [@media(hover:none)]:hidden">
         <div
-          className={`translate-y-2 opacity-0 transition duration-200 focus-within:translate-y-0 focus-within:opacity-100 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 ${motion}`}
+          className={`opacity-0 transition duration-200 focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 motion-safe:translate-y-2 motion-safe:focus-within:translate-y-0 motion-safe:group-hover:translate-y-0 ${motion}`}
         >
           <QuickLook card={card} chips={chips} locale={locale} />
         </div>

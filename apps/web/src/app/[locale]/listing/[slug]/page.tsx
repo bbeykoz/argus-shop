@@ -176,7 +176,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       listing.status === 'ACTIVE' &&
       listing.price &&
       !closed.contact ? (
-        <MakeOffer listingId={listing.id} loginHref={login} />
+        <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />
       ) : null}
       {safePay && deposit ? (
         <p className="text-xs text-muted-foreground" data-testid="deposit-note">
@@ -337,6 +337,15 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           gallery={<ListingGallery photos={listing.photos} title={listing.title} counter />}
           actions={actions}
           seller={<SellerCard seller={listing.seller} date={date} />}
+          map={
+            mapNode ? (
+              <div className="flex flex-col gap-2">
+                {mapNode}
+                <p className="text-xs text-muted-foreground">{t('approximate')}</p>
+              </div>
+            ) : null
+          }
+          aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
         />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">

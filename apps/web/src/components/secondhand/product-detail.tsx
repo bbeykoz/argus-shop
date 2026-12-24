@@ -57,6 +57,8 @@ export async function ProductDetail({
   gallery,
   actions,
   seller,
+  map,
+  aside,
 }: {
   readonly listing: PublicListing;
   readonly locale: Locale;
@@ -64,9 +66,19 @@ export async function ProductDetail({
   readonly gallery: ReactNode;
   readonly actions: ReactNode;
   readonly seller: ReactNode;
+  /** Yaklaşık konum haritası (varsa). */
+  readonly map?: ReactNode;
+  /** Yan reklam alanı. */
+  readonly aside?: ReactNode;
 }) {
   const t = await getTranslations('web.product');
   const tListing = await getTranslations('web.listing');
+  const tDelivery = await getTranslations('listing.delivery');
+  const place = listing.location
+    ? [...listing.location.path.map((p) => p.name), listing.location.neighborhood]
+        .filter(Boolean)
+        .join(', ')
+    : null;
   const yesNo = (value: boolean) => tListing(value ? 'yes' : 'no');
   const fields = cardFieldsForCategoryKey(listing.category.path[0]?.key ?? '');
   const text = (key: string) => {
@@ -216,7 +228,28 @@ export async function ProductDetail({
           ) : null}
         </div>
 
+        {listing.delivery.length > 0 || place || listing.swap ? (
+          <section
+            className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-sm"
+            data-testid="product-delivery"
+          >
+            <ul className="flex flex-wrap gap-1.5">
+              {listing.delivery.map((option) => (
+                <li key={option} className={`${CHIP} border border-border`}>
+                  {tDelivery(option)}
+                </li>
+              ))}
+              {listing.swap ? (
+                <li className={`${CHIP} border border-border`}>{tListing('swap')}</li>
+              ) : null}
+            </ul>
+            {place ? <p>{tListing('location', { place })}</p> : null}
+            {map}
+          </section>
+        ) : null}
+
         {seller}
+        {aside}
       </div>
     </div>
   );

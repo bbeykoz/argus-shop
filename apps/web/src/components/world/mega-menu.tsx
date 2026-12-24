@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Link } from '../../i18n/navigation';
 import type { CategoryNode } from '../../lib/listing-api';
 
@@ -26,6 +26,16 @@ export function MegaMenu({
   const nav = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  // Düğmeye son basan işaretçi: fare tıklaması paneli kapatmaz (fare üstünde zaten açıktır).
+  const pointer = useRef<string | null>(null);
+  // Klavyeyle açılınca odak panelin ilk bağlantısına geçer.
+  const focusPanel = useRef(false);
+
+  useEffect(() => {
+    if (!open || !focusPanel.current) return;
+    focusPanel.current = false;
+    document.getElementById(`mega-${open}`)?.querySelector<HTMLElement>('a')?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -65,6 +75,18 @@ export function MegaMenu({
     timer.current = setTimeout(() => setOpen(null), CLOSE_DELAY_MS);
   }
 
+  function press(id: string, event: MouseEvent<HTMLButtonElement>) {
+    const by = pointer.current;
+    pointer.current = null;
+    if (by === 'mouse') {
+      setOpen(id);
+      return;
+    }
+    // `detail === 0`: klavyeyle (Enter, Boşluk) basıldı.
+    if (event.detail === 0 && open !== id) focusPanel.current = true;
+    setOpen((value) => (value === id ? null : id));
+  }
+
   if (roots.length === 0) return null;
   const current = roots.find((root) => root.id === open) ?? null;
 
@@ -76,6 +98,11 @@ export function MegaMenu({
       data-testid="world-strip"
       onPointerLeave={hoverClose}
       onPointerEnter={clearTimer}
+      onBlur={(event) => {
+        // Odak menünün dışına çıkınca panel kapanır.
+        const next = event.relatedTarget as Node | null;
+        if (next && !nav.current?.contains(next)) setOpen(null);
+      }}
     >
       <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm">
         {roots.flatMap((root) => [
@@ -88,7 +115,10 @@ export function MegaMenu({
               type="button"
               aria-expanded={open === root.id}
               aria-controls={`mega-${root.id}`}
-              onClick={() => setOpen((value) => (value === root.id ? null : root.id))}
+              onPointerDown={(event) => {
+                pointer.current = event.pointerType;
+              }}
+              onClick={(event) => press(root.id, event)}
               className="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 font-semibold hover:bg-muted aria-expanded:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid={`mega-${root.key}`}
             >
@@ -165,7 +195,7 @@ export function MegaMenu({
             <Link
               href={{ pathname: '/[...path]', params: { path: [root.slug] } }}
               onClick={() => setOpen(null)}
-              className="flex flex-col justify-end rounded-xl bg-gradient-to-br from-trust/25 to-info/25 p-4 font-semibold ring-1 ring-border transition hover:-translate-y-0.5 hover:ring-trust motion-reduce:transform-none"
+              className="flex flex-col justify-end rounded-xl bg-gradient-to-br from-trust/25 to-info/25 p-4 font-semibold ring-1 ring-border transition hover:ring-trust motion-safe:hover:-translate-y-0.5"
               data-testid="mega-all"
             >
               <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">

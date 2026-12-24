@@ -133,12 +133,52 @@ test('TR: ikinci el kartı, Hızlı bak, mega menü ve ürün sayfası', async (
   );
   await expect(buyer.getByTestId('buyer-protection')).toContainText(t('product.protection.title'));
   await expect(buyer.getByTestId('safe-pay')).toHaveText(t('product.buy'));
+  // Teslimat şekli ve yer de ürün sayfasında yazılı (son inceleme).
+  const delivery = buyer.getByTestId('product-delivery');
+  await expect(delivery).toContainText(tListing('delivery.SHIPPING'));
+  await expect(delivery).toContainText('Kadıköy');
   const others = buyer.getByTestId('seller-others');
   await expect(others.getByText(other)).toBeVisible();
   await expect(others.getByText(title)).toHaveCount(0);
 
-  // Teklif ver: sohbet teklif formu açık başlar.
+  // Teklif ver: tutar ilan sayfasında girilir; gönderilmeden satıcıya ileti gitmez.
   await buyer.getByTestId('make-offer').click();
-  await expect(buyer).toHaveURL(/\/mesajlar\/[^/?]+\?offer=1$/);
-  await expect(buyer.getByTestId('offer-form')).toBeVisible();
+  await expect(buyer.getByTestId('make-offer-amount')).toBeVisible();
+  await buyer.getByTestId('make-offer-amount').fill('1.300');
+  await buyer.getByTestId('make-offer-submit').click();
+  await expect(buyer).toHaveURL(/\/mesajlar\/[^/?]+$/);
+  await expect(buyer.getByTestId('offer-card').first()).toContainText('1.300');
+});
+
+test('ikinci el: fareyle açılan mega menü tıklanınca açık kalır; klavyede odak panele geçer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${WEB.TR}/tr/kesfet/ikinci-el`);
+  const mega = page.getByTestId('mega-fashion');
+  await mega.hover();
+  await expect(mega).toHaveAttribute('aria-expanded', 'true');
+  await mega.click();
+  await expect(mega).toHaveAttribute('aria-expanded', 'true');
+  await page.mouse.move(5, 800);
+  await expect(mega).toHaveAttribute('aria-expanded', 'false');
+
+  // Klavye: Enter paneli açar ve odak panelin ilk bağlantısına geçer.
+  await mega.focus();
+  await page.keyboard.press('Enter');
+  await expect(mega).toHaveAttribute('aria-expanded', 'true');
+  const panel = page.getByTestId('mega-panel').filter({ visible: true });
+  await expect(panel.getByRole('link').first()).toBeFocused();
+  // Odak menüden çıkınca panel kapanır.
+  await page.getByTestId('world-categories').getByRole('link').first().focus();
+  await expect(mega).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('ikinci el: azaltılmış harekette kart kalkmaz ve görsel büyümez', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${WEB.TR}/tr/kesfet/ikinci-el`);
+  const card = page.locator('[data-product-card]').first();
+  await card.hover();
+  await expect(card).toHaveCSS('translate', 'none');
+  await expect(card.locator('img').first()).toHaveCSS('scale', 'none');
 });
