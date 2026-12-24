@@ -1,13 +1,15 @@
-import type { MessageWarning } from '@argus/config';
+import { messageParts, type MessageWarning } from '@argus/config';
 import { formatDateTime, formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Image } from 'expo-image';
-import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MessageView, OfferView } from '../../lib/api/messaging-types';
 import type { OfferResponse } from '../../lib/use-conversation';
+import { useOpenLink } from '../../lib/use-open-link';
 import { RADIUS, SPACE, TYPE, usePalette } from '../../theme';
+import { ImageViewer } from '../image-viewer';
 import { Button } from '../ui';
 
 export interface BubbleContext {
@@ -43,6 +45,42 @@ export function WarningBand({ warnings }: { readonly warnings: readonly MessageW
         </Text>
       ))}
     </View>
+  );
+}
+
+/**
+ * İleti metni: bağlantılar dokunulabilir (ADR-0093). Platform bağlantısı uygulamada açılır,
+ * platform dışı bağlantı uyarıdan geçer (oltalama). Metin seçilip kopyalanabilir.
+ */
+function MessageText({
+  text,
+  color,
+  messageId,
+}: {
+  readonly text: string;
+  readonly color: string;
+  readonly messageId: string;
+}) {
+  const open = useOpenLink();
+  const parts = messageParts(text);
+  return (
+    <Text selectable style={[TYPE.body, { color }]}>
+      {parts.map((part, index) =>
+        part.type === 'text' ? (
+          part.text
+        ) : (
+          <Text
+            key={index}
+            accessibilityRole="link"
+            onPress={() => void open(part.url)}
+            style={styles.link}
+            testID={`message-link-${messageId}-${index}`}
+          >
+            {part.text}
+          </Text>
+        ),
+      )}
+    </Text>
   );
 }
 
@@ -128,6 +166,7 @@ export function MessageBubble({
 }) {
   const { t } = useTranslation();
   const palette = usePalette();
+  const [viewing, setViewing] = useState<number | null>(null);
   const time = formatDateTime(new Date(message.createdAt), context.locale, context.timeZone);
   if (message.kind === 'SYSTEM') {
     const label = message.systemCode ? t(`messages.system.${message.systemCode}`) : '';
@@ -149,16 +188,13 @@ export function MessageBubble({
           <Text style={[TYPE.small, styles.redacted, { color: fg }]}>{t('messages.redacted')}</Text>
         ) : null}
         {message.kind === 'TEXT' && message.body ? (
-          // Bağlantılar dokunulabilir değil (oltalama); metin seçilip kopyalanabilir.
-          <Text selectable style={[TYPE.body, { color: fg }]}>
-            {message.body}
-          </Text>
+          <MessageText text={message.body} color={fg} messageId={message.id} />
         ) : null}
         {message.kind === 'PHOTO' && message.photo ? (
           <Pressable
             accessibilityRole="imagebutton"
             accessibilityLabel={t('messages.photo')}
-            onPress={() => void openBrowserAsync(message.photo!.full)}
+            onPress={() => setViewing(0)}
             testID={`message-photo-${message.id}`}
           >
             <Image
@@ -168,6 +204,14 @@ export function MessageBubble({
               accessibilityIgnoresInvertColors
             />
           </Pressable>
+        ) : null}
+        {message.kind === 'PHOTO' && message.photo ? (
+          <ImageViewer
+            images={[{ uri: message.photo.full }]}
+            index={viewing}
+            onClose={() => setViewing(null)}
+            testID={`message-viewer-${message.id}`}
+          />
         ) : null}
         {message.kind === 'OFFER' && message.offer ? (
           <OfferCard offer={message.offer} context={context} onPrimary={mine} />
@@ -184,6 +228,7 @@ export function MessageBubble({
 }
 
 const styles = StyleSheet.create({
+  link: { textDecorationLine: 'underline' },
   row: { gap: SPACE.xs, maxWidth: '85%' },
   mine: { alignSelf: 'flex-end', alignItems: 'flex-end' },
   theirs: { alignSelf: 'flex-start', alignItems: 'flex-start' },

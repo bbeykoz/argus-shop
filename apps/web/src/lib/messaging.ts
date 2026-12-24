@@ -1,4 +1,4 @@
-import type { MessageWarning } from '@argus/config';
+import { messageParts, type MessageWarning } from '@argus/config';
 import type { Locale, Market, OfferStatus, Side } from '@argus/types';
 import type { ListingCard, MoneyView } from './listing-api';
 import { outboundHref } from './links';
@@ -90,30 +90,18 @@ export type TextSegment =
       readonly external: boolean;
     };
 
-const LINK =
-  /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|info|io|me|co|bg|tr|eu|xyz|shop|online|site|app|link|ly)(?:\.(?:tr|bg))?(?:\/[^\s<>"]*)?/gi;
-
 /**
  * İleti metnindeki bağlantılar (Faz 4, ADR-0025): platform bağlantısı doğrudan açılır, diğerleri
- * uyarı sayfasından geçer. Geçersiz bağlantı düz metin kalır. Sondaki noktalama bağlantıya
- * dahil edilmez.
+ * uyarı sayfasından geçer. Bölme kuralı ortak pakette (`messageParts`, ADR-0093).
  */
 export function linkSegments(
   text: string,
   locale: Locale,
   platformHosts: readonly string[],
 ): TextSegment[] {
-  const segments: TextSegment[] = [];
-  let last = 0;
-  for (const match of text.matchAll(LINK)) {
-    const raw = match[0].replace(/[.,;:!?)\]]+$/, '');
-    const start = match.index;
-    const href = outboundHref(raw, locale, platformHosts);
-    if (!href) continue;
-    if (start > last) segments.push({ type: 'text', text: text.slice(last, start) });
-    segments.push({ type: 'link', text: raw, href, external: href.startsWith('/') });
-    last = start + raw.length;
-  }
-  if (last < text.length) segments.push({ type: 'text', text: text.slice(last) });
-  return segments;
+  return messageParts(text).map((part) => {
+    if (part.type === 'text') return part;
+    const href = outboundHref(part.url.toString(), locale, platformHosts)!;
+    return { type: 'link', text: part.text, href, external: href.startsWith('/') };
+  });
 }

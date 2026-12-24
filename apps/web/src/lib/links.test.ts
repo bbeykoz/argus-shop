@@ -1,26 +1,8 @@
 import { parseMarketHosts } from '@argus/config';
 import { describe, expect, it } from 'vitest';
-import { isPlatformUrl, outboundHref, parseOutbound } from './links';
+import { isPlatformUrl, outboundHref } from './links';
 
 const hosts = [...parseMarketHosts('argus.com.tr=TR,argus.bg=BG').keys()];
-
-describe('parseOutbound', () => {
-  it('http/https kabul eder; şemasız yazımı https sayar', () => {
-    expect(parseOutbound('https://ornek.com/a')?.toString()).toBe('https://ornek.com/a');
-    expect(parseOutbound('ornek.com/a')?.toString()).toBe('https://ornek.com/a');
-  });
-
-  it.each([
-    'javascript:alert(1)',
-    'data:text/html,x',
-    'https://user:pass@ornek.com',
-    'https://localhost',
-    '',
-    `https://ornek.com/${'a'.repeat(2100)}`,
-  ])('reddeder: %s', (raw) => {
-    expect(parseOutbound(raw)).toBeNull();
-  });
-});
 
 describe('outboundHref', () => {
   it('platform bağlantısı doğrudan, diğerleri ara sayfadan', () => {

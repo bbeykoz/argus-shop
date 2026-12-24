@@ -12,33 +12,33 @@ Claude her fazın sonunda bu dosyayı günceller.
 - [x] Faz 7 — İade, uyuşmazlık ve dolandırıcılık önleme
 - [x] Faz 8 — Yönetim paneli, gelir modelleri ve raporlama
 - [x] Faz 9 — Mobil uygulama, performans ve yayına alma (mağaza test kanalı ve VPS yük testi proje sonu bağlamada)
-- [ ] Teknik borç temizliği (T1–T5)
+- [x] Teknik borç temizliği (T1–T5)
 - [ ] Proje sonu bağlama oturumu (Faz 9'daki liste)
 
-## Teknik borç temizliği — devam ediyor
+## Teknik borç temizliği — tamamlandı (24.12.2026)
 
 Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından önce fazlarda biriken kod borcu kapatılır. Her adım ayrı PR. Hesap ve sağlayıcıya bağlı maddeler bağlama listesinde kalır.
 
-| Adım | Kapsam                                                                                                                           | Durum   |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam   |
-| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam   |
-| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Tamam   |
-| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Tamam   |
-| T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Sürüyor |
+| Adım | Kapsam                                                                                                                           | Durum |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| T1   | Ortak iş kuralları: web, mobil ve API'deki kopyalar tek pakette                                                                  | Tamam |
+| T2   | Arka plan temizlik işleri: ödenmemiş alımlar, webhook ve kargo kayıtları, yetim yüklemeler, anahtar döndürme, resmî tatiller     | Tamam |
+| T3   | Güvenlik ve KVKK: IBAN yarışı, video meta verisi, uyuşmazlık verisi dışa aktarımı, 429/503'te oturum, yedek kodlar               | Tamam |
+| T4   | Kararsız testler ve CI: E2E kararsızlıkları, Redis kapanış hataları, shellcheck                                                  | Tamam |
+| T5   | Mobil eksik ekranlar: satıcı profili ve mağaza, İlanlarım ve taslak, son gezilenler, mesaj bağlantıları, pazarlar arası bağlantı | Tamam |
 
-| Alt adım | Kapsam                                                                                  | Durum  |
-| -------- | --------------------------------------------------------------------------------------- | ------ |
-| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam  |
-| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam  |
-| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam  |
-| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam  |
-| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam  |
-| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam  |
-| T4       | Canlı sohbette ilk bağlanışta kaçan ileti, hidrasyon öncesi gönderim, CI shellcheck     | Tamam  |
-| T5-1     | Mobil satıcı profili ve mağaza, son gezilenler, kayıtlı aramalar                        | Tamam  |
-| T5-2     | Mobil İlanlarım ve taslağa devam                                                        | Tamam  |
-| T5-3     | Mesajdaki bağlantılar, tam ekran görsel, diğer marketin bağlantısı                      | Sırada |
+| Alt adım | Kapsam                                                                                  | Durum |
+| -------- | --------------------------------------------------------------------------------------- | ----- |
+| T1-1     | Sipariş, Güvenli Öde, yaptırım ve sohbet kuralları `@argus/types` ve `@argus/config`'te | Tamam |
+| T1-2     | Uyuşmazlık sebepleri, İlanlarım işlemleri, ilan özellik formu; API ortak kuralları okur | Tamam |
+| T2-1     | Bakım işi: ödenmemiş alımlar, eski ödeme ve kargo bildirimleri, yetim yüklemeler        | Tamam |
+| T2-2     | Dijital kod anahtar döndürmesinde yeniden şifreleme; iş günü hesabında resmî tatiller   | Tamam |
+| T3-1     | IBAN tekil dizini, video meta verisi, uyuşmazlık verisinin dışa aktarımı                | Tamam |
+| T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam |
+| T4       | Canlı sohbette ilk bağlanışta kaçan ileti, hidrasyon öncesi gönderim, CI shellcheck     | Tamam |
+| T5-1     | Mobil satıcı profili ve mağaza, son gezilenler, kayıtlı aramalar                        | Tamam |
+| T5-2     | Mobil İlanlarım ve taslağa devam                                                        | Tamam |
+| T5-3     | Mesajdaki bağlantılar, tam ekran görsel, diğer marketin bağlantısı                      | Tamam |
 
 ### T1-1 — yapılanlar (ADR-0085)
 
@@ -181,6 +181,34 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 
 - Bütün paketlerin testleri birlikte koşarken mobil `push.test.tsx` "öneri bir kez gösterilir" bir kez kırmızı oldu; tek başına 6 kez yeşil. Yük altında zamanlama hassas; izlenmeli.
 - Bir testte aynı ekran kapatılıp yeniden çizilince geri yüklenen taslak ekrana yansımadı (yalnızca test ortamında; ayrı testlerle doğrulandı). Kök neden araştırılmadı.
+
+### T5-3 — yapılanlar (ADR-0093)
+
+- Proje sahibinin kararları (24.12.2026): diğer marketin bağlantısında market sorulmadan değişir; yakınlaştırma için gesture kütüphanesi eklenir.
+- Bağlantı kuralı web'den `@argus/config` `links.ts`'e taşındı (`parseOutbound`, `isPlatformUrl`, `externalLinkPath`, `messageParts`); web ve mobil aynı kodu kullanır.
+- İletideki bağlantılar dokunulabilir:
+  - platform bağlantısı uygulama ekranında açılır; ekranı yoksa uygulama içi tarayıcıda;
+  - platform dışı bağlantıda uyarı (alan adı, Güvenli Öde hatırlatması); onaylanırsa açılır.
+- Siteden gelen bağlantı `open` ara durağından geçer:
+  - ilan ve mağaza başka marketteyse misafirde market sorulmadan değişir;
+  - oturum açıksa (hesabın marketi kilitli) sitede açılır;
+  - profil, sohbet ve sipariş kimliği marketi taşıdığı için market değişmeden açılır.
+- Tam ekran görüntüleyici (`ImageViewer`): yana kaydırma, sayaç, iki parmakla (en çok 4 kat) ve çift dokunuşla (2,5 kat) yakınlaştırma, yakınken sürükleme. İlan galerisi ve ileti fotoğrafı kullanır.
+- Yeni paketler: `react-native-gesture-handler`, `react-native-reanimated`, `react-native-worklets` (`expo install` sürümleri).
+- Çeviriler üç dilde (`mobile.links`, `mobile.viewer`).
+
+### T5-3 — doğrulama (24.12.2026)
+
+- Yeni testler: `@argus/config` `links.test.ts` (taşınan kurallar), mobil `links.test.ts` (5), `links.test.tsx` (5 ekran testi: ara durak, görüntüleyici), sohbette bağlantılar; ileti fotoğrafı testi görüntüleyiciye göre güncellendi.
+- Jest: reanimated ve worklets JS uygulamalarıyla (`resolver`); worklets'te `getUIRuntimeHolder` sahtesi.
+- Mobil 286 test. `expo export --platform android` başarılı (worklets Babel eklentisiyle).
+- `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T5-3 — açık kalanlar
+
+- Yakınlaştırma jest'te yalnızca çizimle doğrulandı; hareketler cihazda (Maestro veya elle) denenmeli.
+- `expo install --check` önceden kalan küçük sürüm farkları gösteriyor (`react-native` 0.88.2, `expo-status-bar`, `jest-expo`); proje sonu bağlamada güncellenmeli.
+- Oturum açık kullanıcı diğer marketin ilanını uygulamada göremiyor (çok marketli oturum gerekir); sınır ötesi satış fazına bırakıldı.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -660,7 +688,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 ### 9e-3 — teknik borç
 
 - Gerçek push için EAS projesi, FCM ve APNs anahtarları (9j). O zamana kadar ayarlarda "kullanılamıyor" notu.
-- Diğer marketin alan adından gelen ilan bağlantısı seçili markette aranıyor ("bulunamadı"); bağlantıdan market seçimi yok.
+- ~~Diğer marketin alan adından gelen ilan bağlantısı seçili markette aranıyor ("bulunamadı"); bağlantıdan market seçimi yok.~~ T5-3'te çözüldü (misafirde market değişir, oturumluda sitede açılır).
 - Sipariş ve destek bildirimleri sitede açılıyor (sipariş ekranları 9f).
 - Maestro akışları cihazda elle çalıştırılmalı (CI'da emülatör yok).
 - Aydınlatma metnine Expo, Apple ve Google push altyapısı eklenmeli.
@@ -687,9 +715,9 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 ### 9e-2 — teknik borç
 
 - ~~Sohbet mantığı (birleştirme, son teklif, okundu) web'deki `lib/messaging.ts` ile yinelenmiş; paylaşılan pakete taşınmalı.~~ T1-1'de ortak pakete taşındı (ADR-0085).
-- İletilerdeki bağlantılar tıklanamıyor; güvenli bağlantı önizlemesi yok.
+- ~~İletilerdeki bağlantılar tıklanamıyor~~ T5-3'te dokunulabilir (platform dışı uyarıyla). Güvenli bağlantı önizlemesi yok.
 - Ödeme 9f'ye kadar sitede (uygulama içi tarayıcı); 9f-2'de uygulamaya taşındı.
-- İleti bazında şikâyet ve tam ekran görsel görüntüleyici yok.
+- İleti bazında şikâyet yok. ~~Tam ekran görsel görüntüleyici yok.~~ T5-3'te eklendi.
 - Arka planda ileti yalnızca push ile ulaşır (9e-3).
 
 ### 9e-1 — yapılanlar (ADR-0072)

@@ -934,5 +934,17 @@
       "sold": "İlan satıldı olarak işaretlendi.",
       "delete": "Taslak silindi."
     }
+  },
+  "links": {
+    "externalTitle": "Platform dışı bağlantı",
+    "externalBody": "{host} adresine gidiyorsun. Argus dışındaki sitelerde ödeme yapma, kart veya kimlik bilgisi girme. Güvenli alışveriş için Güvenli Öde'yi kullan.",
+    "open": "Yine de aç",
+    "cancel": "Vazgeç"
+  },
+  "viewer": {
+    "close": "Kapat",
+    "counter": "{index} / {count}",
+    "photo": "Fotoğraf {index} / {count}",
+    "open": "Tam ekran açar"
   }
 }

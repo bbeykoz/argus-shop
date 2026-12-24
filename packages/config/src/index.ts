@@ -3,6 +3,7 @@ export * from './settings.js';
 export * from './paths.config.js';
 export * from './fees.js';
 export * from './deposit.js';
+export * from './links.js';
 export {
   MESSAGE_WARNINGS,
   PAYMENT_PROVIDERS,
