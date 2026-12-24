@@ -5,6 +5,7 @@ import {
   depositRange,
   detailsIssues,
   detailsPayload,
+  draftFromOwn,
   EMPTY_DRAFT,
   firstStepWithIssues,
   isMobileType,
@@ -14,10 +15,13 @@ import {
   photoLimits,
   priceIssues,
   pricePayload,
+  remotePhotoId,
+  resumeStep,
   stepForField,
   stepsFor,
   type QuickDraft,
 } from './quick-listing';
+import type { OwnListing } from './api/sell-types';
 
 const photo = (n: number) => ({ id: `p${n}`, uri: `file:///p${n}.jpg`, width: 10, height: 10 });
 const shoes = {
@@ -206,5 +210,113 @@ describe('konum', () => {
       neighborhood: 'Moda',
     });
     expect(locationPayload(draft())).toEqual({ placeId: null, neighborhood: null });
+  });
+});
+
+describe('taslağa devam', () => {
+  const NUMBER = { ...SIZE, key: 'km', type: 'NUMBER', required: false } as AttributeDef;
+  const own: OwnListing = {
+    id: 'L1',
+    status: 'DRAFT',
+    title: 'Spor ayakkabı',
+    description: 'Bir kez giyildi, kutusuyla birlikte.',
+    category: {
+      id: shoes.id,
+      listingType: 'PHYSICAL',
+      path: [
+        { id: 'c0', key: 'fashion', name: 'Moda' },
+        { id: shoes.id, key: 'shoes', name: 'Ayakkabı' },
+      ],
+    },
+    values: { size: '42', km: 1250.5, gone: 'x' },
+    priceMinor: 125_000,
+    depositMinor: null,
+    negotiable: true,
+    swap: false,
+    delivery: ['SHIPPING'],
+    safePayment: true,
+    parcelSize: 'S',
+    shippingPayer: 'SELLER',
+    placeId: 'p3401',
+    location: {
+      path: [
+        { id: 'p34', name: 'İstanbul' },
+        { id: 'p3401', name: 'Kadıköy' },
+      ],
+      neighborhood: 'Moda',
+    },
+    photos: [
+      {
+        id: 'A',
+        status: 'READY',
+        failReason: null,
+        thumb: 'https://cdn.test/a-t',
+        medium: 'https://cdn.test/a-m',
+        width: 800,
+        height: 600,
+      },
+      { id: 'B', status: 'PROCESSING', failReason: null },
+      { id: 'C', status: 'FAILED', failReason: 'unreadable' },
+    ],
+  };
+
+  it('sunucudaki taslak forma döner: tutar ve sayı dilin biçiminde, yol ve yer adları', () => {
+    const resumed = draftFromOwn(own, [SIZE, NUMBER], { market: 'TR', locale: 'tr' });
+    expect(resumed.draft).toMatchObject({
+      listingId: 'L1',
+      title: 'Spor ayakkabı',
+      category: shoes,
+      attributes: { size: '42', km: '1250,5' },
+      priceText: '1.250',
+      depositText: '',
+      negotiable: true,
+      delivery: ['SHIPPING'],
+      parcelSize: 'S',
+      shippingPayer: 'SELLER',
+      place: { id: 'p3401', name: 'Kadıköy, İstanbul' },
+      neighborhood: 'Moda',
+    });
+    expect(resumed.draft.photos).toEqual([
+      { id: remotePhotoId('A'), uri: 'https://cdn.test/a-m', width: 800, height: 600 },
+      { id: remotePhotoId('B'), uri: '', width: 0, height: 0 },
+    ]);
+    expect(resumed.uploaded).toEqual({ [remotePhotoId('A')]: 'A', [remotePhotoId('B')]: 'B' });
+    expect(resumed.failed).toEqual(['C']);
+  });
+
+  it('eksiksiz taslak ön izlemede, eksikli taslak ilk eksik adımda açılır', () => {
+    const at = (patch: Partial<OwnListing>) =>
+      resumeStep(
+        draftFromOwn({ ...own, ...patch }, [SIZE], { market: 'TR', locale: 'tr' }).draft,
+        [SIZE],
+        {
+          market: 'TR',
+          locale: 'tr',
+        },
+      );
+    expect(at({})).toBe('preview');
+    expect(at({ photos: [] })).toBe('photos');
+    expect(at({ values: {} })).toBe('details');
+    expect(at({ priceMinor: null })).toBe('price');
+    expect(at({ placeId: null, location: null })).toBe('location');
+    // Dijital ürün sitede tamamlanır: ayrıntılar adımı "sitede devam et" der.
+    expect(
+      resumeStep(
+        draftFromOwn({ ...own, category: { ...own.category!, listingType: 'DIGITAL' } }, [], {
+          market: 'TR',
+          locale: 'tr',
+        }).draft,
+        [],
+        { market: 'TR', locale: 'tr' },
+      ),
+    ).toBe('details');
+  });
+
+  it('kategorisi ve konumu olmayan taslak boş alanlarla döner', () => {
+    const resumed = draftFromOwn({ id: 'L2', status: 'DRAFT', photos: [] }, [], {
+      market: 'BG',
+      locale: 'bg',
+    });
+    expect(resumed.draft).toEqual({ ...EMPTY_DRAFT, listingId: 'L2' });
   });
 });

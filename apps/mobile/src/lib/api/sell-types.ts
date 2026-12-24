@@ -1,4 +1,5 @@
-import type { ListingType } from '@argus/types';
+import type { ParcelSize, ShippingPayer } from '@argus/config';
+import type { DeliveryOption, ListingType } from '@argus/types';
 import type { AttributeType } from './listing-types';
 
 /** `GET /v1/categories/:id/attributes`: ilan formunun alanları. */
@@ -51,23 +52,46 @@ export interface UploadTicket {
 
 export type PhotoStatus = 'PROCESSING' | 'READY' | 'FAILED';
 
-/** Sahibinin gördüğü fotoğraf: işlenmekte olan ve işlenemeyen de. */
+/** Sahibinin gördüğü fotoğraf: işlenmekte olan ve işlenemeyen de (adresler yalnızca işlenince). */
 export interface OwnPhoto {
   readonly id: string;
   readonly status: PhotoStatus;
   readonly failReason: string | null;
   readonly thumb?: string;
+  readonly medium?: string;
+  readonly width?: number;
+  readonly height?: number;
 }
 
-/** `GET /v1/me/listings/:id` (yayın öncesi fotoğraf durumu ve kategori yolu için). */
+/**
+ * `GET /v1/me/listings/:id`: sahibinin görünümü (yayın öncesi fotoğraf durumu, taslağa devam).
+ * Yalnızca işlenen fotoğraf denetiminde gelen alanlar isteğe bağlı.
+ */
 export interface OwnListing {
   readonly id: string;
-  readonly slug: string;
+  readonly slug?: string;
   readonly status: string;
   readonly photos: readonly OwnPhoto[];
-  readonly category: {
+  readonly title?: string;
+  readonly description?: string;
+  readonly category?: {
     readonly id: string;
     readonly listingType: ListingType;
     readonly path: readonly { readonly id: string; readonly key: string; readonly name: string }[];
   };
+  /** Ham özellik değerleri (sayı sayı olarak). */
+  readonly values?: Readonly<Record<string, unknown>> | null;
+  readonly priceMinor?: number | null;
+  readonly depositMinor?: number | null;
+  readonly negotiable?: boolean;
+  readonly swap?: boolean;
+  readonly delivery?: readonly DeliveryOption[];
+  readonly safePayment?: boolean;
+  readonly parcelSize?: ParcelSize;
+  readonly shippingPayer?: ShippingPayer;
+  readonly placeId?: string | null;
+  readonly location?: {
+    readonly path: readonly { readonly id: string; readonly name: string }[];
+    readonly neighborhood: string | null;
+  } | null;
 }

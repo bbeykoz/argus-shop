@@ -171,3 +171,21 @@ export interface PlaceView {
   readonly lat: number | null;
   readonly lng: number | null;
 }
+
+/** `GET /v1/me/listings`: İlanlarım satırı (her durumda). */
+export interface MyListing {
+  readonly id: string;
+  readonly title: string;
+  readonly status: ListingStatus;
+  readonly price: MoneyView | null;
+  readonly category: { readonly id: string; readonly name: string };
+  readonly cover: string | null;
+  readonly publishedAt: string | null;
+  readonly expiresAt: string | null;
+  readonly updatedAt: string;
+  readonly rejectCode: string | null;
+  readonly rejectReason: string | null;
+}
+
+/** `GET /v1/me/listings/counts`: durum başına ilan sayısı (olmayan durum gelmez). */
+export type MyListingCounts = Partial<Record<ListingStatus, number>>;

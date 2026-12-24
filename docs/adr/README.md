@@ -98,3 +98,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0089](0089-gecici-oturum-hatasi-ve-yedek-kod-yenileme.md)                   | Geçici oturum hatası ve yedek kod yenileme                              | Kabul edildi |
 | [0090](0090-ilk-baglanista-esitleme-ve-hidrasyon-oncesi-gonderim.md)         | Canlı sohbette ilk bağlanışta eşitleme ve hidrasyon öncesi gönderim     | Kabul edildi |
 | [0091](0091-mobil-satici-profili-son-gezilenler-ve-kayitli-aramalar.md)      | Mobil satıcı profili, son gezilenler ve kayıtlı aramalar                | Kabul edildi |
+| [0092](0092-mobil-ilanlarim-ve-taslaga-devam.md)                             | Mobil İlanlarım ve taslağa devam                                        | Kabul edildi |

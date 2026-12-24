@@ -18,17 +18,22 @@ import { LocationStep } from '../components/sell/location-step';
 import { PhotosStep } from '../components/sell/photos-step';
 import { PreviewStep } from '../components/sell/preview-step';
 import { PriceStep } from '../components/sell/price-step';
-import { Body, Button, Notice, Title } from '../components/ui';
+import { Body, Button, Loading, Notice, Title } from '../components/ui';
 import { pickPhotos } from '../lib/photos';
 import { usePush } from '../lib/push';
 import { photoLimits } from '../lib/quick-listing';
 import { useQuickListing, type QuickListing } from '../lib/use-quick-listing';
 import { SPACE, TYPE, usePalette } from '../theme';
 
+const LISTING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Hızlı ilan (ADR-0071): fotoğraf → ayrıntılar (öneriyle) → fiyat → konum → ön izleme ve
  * yayın. Ekle sekmesinden kamera veya galeri seçilerek açılır; seçilen kaynak açılışta bir kez
  * çalışır (izin o dokunuşla istenir).
+ *
+ * Taslağa devam (ADR-0092): `?draft=<id>` sunucudaki taslağı açar (İlanlarım). Parametresiz
+ * açılışta cihazda yarım taslak varsa devam edilsin mi diye sorulur.
  */
 export default function SellScreen() {
   const { t } = useTranslation();
@@ -40,12 +45,39 @@ export default function SellScreen() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    const draftId =
+      typeof params.draft === 'string' && LISTING_ID.test(params.draft) ? params.draft : null;
+    if (draftId) {
+      void flow.resume(draftId);
+      return;
+    }
     const source = params.source === 'camera' || params.source === 'library' ? params.source : null;
-    if (!source) return;
-    void pickPhotos(source, photoLimits(flow.market, null).max).then((result) => {
-      if (result.status === 'ok') flow.addPhotos(result.photos);
+    const pick = () => {
+      if (!source) return;
+      void pickPhotos(source, photoLimits(flow.market, null).max).then((result) => {
+        if (result.status === 'ok') flow.addPhotos(result.photos);
+      });
+    };
+    const fresh = () => {
+      void flow.startFresh();
+      pick();
+    };
+    void flow.readSaved().then((saved) => {
+      if (!saved) {
+        fresh();
+        return;
+      }
+      Alert.alert(
+        t('sell.resume.title'),
+        t('sell.resume.body', { title: saved.draft.title.trim() || t('sell.resume.untitled') }),
+        [
+          { text: t('sell.resume.discard'), style: 'destructive', onPress: fresh },
+          { text: t('sell.resume.continue'), onPress: () => void flow.restore(saved) },
+        ],
+        { cancelable: false },
+      );
     });
-  }, [flow, params.source]);
+  }, [flow, params.draft, params.source, t]);
 
   const close = () => {
     const touched = flow.draft.photos.length > 0 || flow.draft.title.trim() !== '';
@@ -53,12 +85,19 @@ export default function SellScreen() {
       router.back();
       return;
     }
+    // Yarım taslak cihazda kalır; "sil" yalnızca cihazdaki kopyayı siler (sunucudaki taslak
+    // İlanlarım'da durur).
     Alert.alert(
       t('sell.close.title'),
-      t(flow.draft.listingId ? 'sell.close.kept' : 'sell.close.lost'),
+      t(flow.draft.listingId ? 'sell.close.kept' : 'sell.close.device'),
       [
         { text: t('sell.close.stay'), style: 'cancel' },
-        { text: t('sell.close.leave'), style: 'destructive', onPress: () => router.back() },
+        {
+          text: t('sell.close.discard'),
+          style: 'destructive',
+          onPress: () => void flow.discard().then(() => router.back()),
+        },
+        { text: t('sell.close.leave'), onPress: () => router.back() },
       ],
     );
   };
@@ -92,7 +131,10 @@ export default function SellScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {flow.step === 'photos' ? <PhotosStep flow={flow} /> : null}
+          {flow.busy === 'loading' ? <Loading /> : null}
+          {flow.busy === 'loading' ? null : flow.step === 'photos' ? (
+            <PhotosStep flow={flow} />
+          ) : null}
           {flow.step === 'details' ? <DetailsStep flow={flow} /> : null}
           {flow.step === 'price' ? <PriceStep flow={flow} /> : null}
           {flow.step === 'location' ? <LocationStep flow={flow} /> : null}

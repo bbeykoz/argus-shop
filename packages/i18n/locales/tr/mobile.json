@@ -254,10 +254,11 @@
     "close": {
       "button": "Kapat",
       "title": "İlan vermekten vazgeçiyor musun?",
-      "kept": "Taslağın kaydedildi; sitede İlanlarım sayfasından devam edebilirsin.",
-      "lost": "Seçtiğin fotoğraflar ve yazdıkların silinecek.",
+      "kept": "Taslağın kaydedildi; Hesabım › İlanlarım ekranından veya sitede devam edebilirsin.",
       "stay": "Devam et",
-      "leave": "Vazgeç"
+      "leave": "Vazgeç",
+      "device": "Yazdıkların ve seçtiğin fotoğraflar bu cihazda saklanır; İlan ver sekmesinden devam edebilirsin.",
+      "discard": "Taslağı sil"
     },
     "photos": {
       "title": "Fotoğraflar",
@@ -378,6 +379,13 @@
         "date": "Tarihi YYYY-AA-GG biçiminde yaz.",
         "length": "Bu alan çok uzun."
       }
+    },
+    "resume": {
+      "title": "Yarım kalan ilanın var",
+      "body": "\"{title}\" ilanına kaldığın yerden devam etmek ister misin?",
+      "untitled": "Başlıksız ilan",
+      "continue": "Devam et",
+      "discard": "Yeni ilan başlat"
     }
   },
   "messages": {
@@ -897,5 +905,34 @@
     "empty": "Kayıtlı araman yok. Arama ekranında \"Aramayı kaydet\" ile ekleyebilirsin.",
     "categoryGone": "Bu kategori artık kullanılmıyor.",
     "loginRequired": "Aramayı kaydetmek için giriş yap."
+  },
+  "myListings": {
+    "title": "İlanlarım",
+    "tabs": "İlan durumu",
+    "tab": "{label} ({count})",
+    "all": "Tümü",
+    "empty": "Bu bölümde ilan yok.",
+    "expires": "Bitiş: {date}",
+    "updated": "Son değişiklik: {date}",
+    "rejected": "Ret nedeni: {reason}.",
+    "cancel": "Vazgeç",
+    "confirmDelete": "Taslak kalıcı olarak silinsin mi?",
+    "actions": {
+      "edit": "Düzenle",
+      "publish": "Yayınla",
+      "renew": "Yenile",
+      "deactivate": "Yayından kaldır",
+      "activate": "Yeniden yayına al",
+      "sold": "Satıldı",
+      "delete": "Taslağı sil"
+    },
+    "done": {
+      "publish": "İlan yeniden yayınlandı.",
+      "renew": "İlan yenilendi.",
+      "deactivate": "İlan yayından kaldırıldı.",
+      "activate": "İlan yeniden yayında.",
+      "sold": "İlan satıldı olarak işaretlendi.",
+      "delete": "Taslak silindi."
+    }
   }
 }

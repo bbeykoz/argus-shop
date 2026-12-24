@@ -1,5 +1,6 @@
-import { parseNumberInput } from '@argus/i18n';
+import { formatNumberInput, parseNumberInput } from '@argus/i18n';
 import {
+  attributeFormValues as sharedFormValues,
   attributePayload as sharedPayload,
   clearDependents,
   type AttributeForm,
@@ -12,6 +13,15 @@ import type { AttributeDef } from './api/sell-types';
 export { visibleDefs, type AttributeForm, type FormValue } from '@argus/types';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** İlandaki ham değerler → form alanları (taslağa devam); sayı dilin ayırıcılarıyla yazılır. */
+export function attributeFormValues(
+  defs: readonly AttributeDef[],
+  values: Readonly<Record<string, unknown>>,
+  locale: Locale,
+): AttributeForm {
+  return sharedFormValues(defs, values, (value) => formatNumberInput(value, locale));
+}
 
 /** Form → API'ye gidecek alan değerleri; sayı dilin ayırıcılarıyla okunur. */
 export function attributePayload(

@@ -1,5 +1,6 @@
 import { formatNumberInput, parseNumberInput } from '@argus/i18n';
 import {
+  attributeFormValues as sharedFormValues,
   attributePayload as sharedPayload,
   placeRequired,
   type AttributeShape,
@@ -61,17 +62,7 @@ export function attributeFormValues(
   values: Readonly<Record<string, unknown>>,
   locale: Locale,
 ): Record<string, FormValue> {
-  const form: Record<string, FormValue> = {};
-  for (const def of defs) {
-    const value = values[def.key];
-    if (value === undefined || value === null) continue;
-    form[def.key] = Array.isArray(value)
-      ? value.map(String)
-      : typeof value === 'number'
-        ? formatNumberInput(value, locale)
-        : String(value);
-  }
-  return form;
+  return sharedFormValues(defs, values, (value) => formatNumberInput(value, locale));
 }
 
 /** Form alanları → API'ye gidecek değerler; sayı arayüz dilinin ayırıcılarıyla okunur. */

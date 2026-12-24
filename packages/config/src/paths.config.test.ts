@@ -112,6 +112,7 @@ describe('appLinkPatterns', () => {
       '/bg/profil/porachki/*',
       '/bg/potrebitel/*',
       '/bg/magazin/*',
+      '/bg/profil/obyavi',
     ]);
   });
 });

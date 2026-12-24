@@ -71,11 +71,12 @@ jest.mock('expo-image-manipulator', () => ({
   },
 }));
 
-jest.mock('expo-file-system', () => ({
-  File: class {
-    size = 123_456;
-  },
-}));
+// Dosya sistemi: belgeler klasörü bellek içi (`./files`); seçilen fotoğraflar var sayılır.
+jest.mock('expo-file-system', () => jest.requireActual('./files').fileSystem);
+
+beforeEach(() => {
+  jest.requireActual('./files').testFiles.reset();
+});
 
 jest.mock('expo-file-system/legacy', () => ({
   FileSystemUploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },

@@ -39,6 +39,8 @@ export function appRouteFor(target: NotificationTarget): string | null {
       return params.id && decodeId(params.id) ? `/user/${params.id}` : null;
     case 'store':
       return isStoreSlug(params.slug) ? `/store/${params.slug}` : null;
+    case 'accountListings':
+      return '/my-listings';
     default:
       return null;
   }

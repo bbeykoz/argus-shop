@@ -5,7 +5,7 @@ import {
   type ParcelSize,
   type ShippingPayer,
 } from '@argus/config';
-import { parseAmountInput } from '@argus/i18n';
+import { formatAmountInput, parseAmountInput } from '@argus/i18n';
 import {
   allowedDelivery,
   deliveryRequired,
@@ -24,8 +24,13 @@ import {
   type Locale,
   type Market,
 } from '@argus/types';
-import type { AttributeDef } from './api/sell-types';
-import { attributeIssues, attributePayload, type AttributeForm } from './attribute-form';
+import type { AttributeDef, OwnListing, OwnPhoto } from './api/sell-types';
+import {
+  attributeFormValues,
+  attributeIssues,
+  attributePayload,
+  type AttributeForm,
+} from './attribute-form';
 
 /** Mobilde hızlı ilanla verilen türler (9d kararı); dijital ve iş ilanı sitede tamamlanır. */
 export const MOBILE_TYPES: readonly ListingType[] = [
@@ -245,4 +250,109 @@ export function stepForField(field: string): Step {
 /** Taslakta sorunlu ilk adım (ön izlemeden yayına geçerken). */
 export function firstStepWithIssues(issues: Readonly<Record<Step, Issues>>): Step | null {
   return STEPS.find((step) => Object.keys(issues[step]).length > 0) ?? null;
+}
+
+/** Bütün adımların istemci denetimi (yayın öncesi ve taslağa devamda ilk eksik adım). */
+export function allIssues(
+  draft: QuickDraft,
+  defs: readonly AttributeDef[],
+  ctx: Pick<PriceContext, 'market' | 'locale'>,
+): Record<Step, Issues> {
+  const type = draft.category?.listingType ?? 'PHYSICAL';
+  return {
+    photos: photoIssues(draft, ctx.market),
+    details: detailsIssues(draft, defs, ctx.locale),
+    price: priceIssues(draft, { ...ctx, type, categoryKeys: draft.category?.keys ?? [] }),
+    location: locationIssues(draft, type),
+    preview: {},
+  };
+}
+
+/** Sunucudaki taslaktan devam: ilk eksik adım; eksik yoksa ön izleme. */
+export function resumeStep(
+  draft: QuickDraft,
+  defs: readonly AttributeDef[],
+  ctx: Pick<PriceContext, 'market' | 'locale'>,
+): Step {
+  if (draft.category && !isMobileType(draft.category.listingType)) return 'details';
+  return firstStepWithIssues(allIssues(draft, defs, ctx)) ?? 'preview';
+}
+
+/** Sunucudaki fotoğrafın cihazdaki karşılığı; yerel kimlik sunucu kimliğinden türetilir. */
+export const remotePhotoId = (photoId: string) => `remote-${photoId}`;
+
+export interface ResumedDraft {
+  readonly draft: QuickDraft;
+  /** Yerel fotoğraf kimliği → sunucudaki fotoğraf kimliği. */
+  readonly uploaded: Readonly<Record<string, string>>;
+  /** İşlenemeyen fotoğraflar: yayına engel olmasın diye silinir. */
+  readonly failed: readonly string[];
+}
+
+/**
+ * Sunucudaki taslak (`GET /v1/me/listings/:id`) → hızlı ilan formu. Tutarlar ve sayılar dilin
+ * ayırıcılarıyla yazılır (kullanıcı yazmış gibi); işlenmekte olan fotoğraf da yüklenmiş sayılır.
+ */
+export function draftFromOwn(
+  own: OwnListing,
+  defs: readonly AttributeDef[],
+  ctx: Pick<PriceContext, 'market' | 'locale'>,
+): ResumedDraft {
+  const currency = getMarketConfig(ctx.market).currency;
+  const amountText = (minor: number | null | undefined) =>
+    minor === null || minor === undefined ? '' : formatAmountInput(minor, currency, ctx.locale);
+  const path = own.category?.path ?? [];
+  const leaf = path.at(-1);
+  const category: DraftCategory | null =
+    own.category && leaf
+      ? {
+          id: own.category.id,
+          name: leaf.name,
+          parents: path.slice(0, -1).map((c) => c.name),
+          listingType: own.category.listingType,
+          keys: path.map((c) => c.key),
+        }
+      : null;
+  const kept = own.photos.filter((p: OwnPhoto) => p.status !== 'FAILED');
+  const photos: LocalPhoto[] = kept.map((p) => ({
+    id: remotePhotoId(p.id),
+    uri: p.medium ?? p.thumb ?? '',
+    width: p.width ?? 0,
+    height: p.height ?? 0,
+  }));
+  const places = own.location?.path ?? [];
+  const place =
+    own.placeId && places.length > 0
+      ? {
+          id: own.placeId,
+          name: places
+            .slice(-2)
+            .reverse()
+            .map((p) => p.name)
+            .join(', '),
+        }
+      : null;
+  return {
+    draft: {
+      ...EMPTY_DRAFT,
+      listingId: own.id,
+      photos,
+      title: own.title ?? '',
+      description: own.description ?? '',
+      category,
+      attributes: attributeFormValues(defs, own.values ?? {}, ctx.locale),
+      priceText: amountText(own.priceMinor),
+      negotiable: own.negotiable ?? false,
+      swap: own.swap ?? false,
+      delivery: own.delivery ?? [],
+      safePayment: own.safePayment ?? false,
+      parcelSize: own.parcelSize ?? EMPTY_DRAFT.parcelSize,
+      shippingPayer: own.shippingPayer ?? EMPTY_DRAFT.shippingPayer,
+      depositText: amountText(own.depositMinor),
+      place,
+      neighborhood: own.location?.neighborhood ?? '',
+    },
+    uploaded: Object.fromEntries(kept.map((p) => [remotePhotoId(p.id), p.id])),
+    failed: own.photos.filter((p) => p.status === 'FAILED').map((p) => p.id),
+  };
 }
