@@ -41,6 +41,9 @@
 - `Bubbles` bileşeni sabit konumlu bir katmandır (z-0). İçerik z-10'dadır, bu yüzden ilanlar her zaman önde kalır. Web ve yönetim paneli aynı katmanı kullanır.
 - Baloncukların konumu tohumlu üreteçle belirlenir; sunucu ve tarayıcı aynı çıktıyı verir.
 - Hareket CSS animasyonudur. "Hareketi azalt" tercihinde durur.
+- Maliyet ölçüldü: GPU'suz tarayıcıda baloncuklar sekme başına işlemci kullanımını yaklaşık 7 kat artırıyor. Duraklatılınca fark kalmıyor. Bu yüzden:
+  - Dar ekranda 12 yerine 6 baloncuk gösterilir.
+  - Playwright testleri "hareketi azalt" tercihiyle çalışır. CI'da uçtan uca testler 4 dakikadan 17 dakikaya çıkmıştı.
 - Ana sayfada üzerine gelinen dünya panelinin rengi baloncuklara geçer.
 - İlan ve kategori kartları üzerine gelince hafifçe kalkar ve çerçeveleri turuncu olur ("hareketi azalt" tercihinde kalkmaz).
 - Oyun dünyası sayfası bütün sayfayı (şeritler dahil) gece tonuna çeker. Dünya sayfası kendi zeminini çizmez, bu yüzden baloncuklar görünür kalır.

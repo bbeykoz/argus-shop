@@ -221,6 +221,13 @@ html[data-theme] {
   }
 }
 
+/* Dar ekranda yarısı: zayıf telefonlarda canlandırma yükü azalır. */
+@media (max-width: 767px) {
+  .argus-bubbles span:nth-child(n + 7) {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .argus-bubbles span {
     animation: none;
