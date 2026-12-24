@@ -87,6 +87,8 @@ export interface DisplayAttribute {
   readonly unit: string | null;
   readonly value: string | number | boolean | readonly string[];
   readonly label: string | null;
+  /** Çoklu seçimde bütün seçenekler (donanım ızgarası; giydirme b2). */
+  readonly options?: readonly { readonly value: string; readonly label: string }[];
 }
 
 export interface SellerView {
@@ -124,6 +126,8 @@ export interface ListingView {
   readonly attributes: readonly DisplayAttribute[];
   readonly price: MoneyView | null;
   readonly previousPrice: MoneyView | null;
+  /** İlk fiyat ve her değişiklik (giydirme b2); değişiklik yoksa boş. Tutarlar ilanın para biriminde. */
+  readonly priceHistory?: readonly { readonly at: string; readonly amountMinor: number }[];
   readonly negotiable: boolean;
   readonly swap: boolean;
   readonly delivery: readonly DeliveryOption[];

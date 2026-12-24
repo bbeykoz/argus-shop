@@ -458,6 +458,11 @@ describe('ListingsService: yayındaki ilan', () => {
       seller: { displayName: 'Ali' },
     });
     expect(users.publicProfile).toHaveBeenCalledWith(`tr_${USER_ID}`);
+    // Fiyat geçmişi (giydirme b2): ilk fiyat ve her değişiklik, sırayla.
+    expect(view.priceHistory).toEqual([
+      { at: expect.any(String), amountMinor: 1_250_000 },
+      { at: expect.any(String), amountMinor: 1_000_000 },
+    ]);
 
     const invalid = await rejection(service.update(ME, id, { attributes: { size: 18 } }));
     expect(invalid.details.fields).toEqual([
