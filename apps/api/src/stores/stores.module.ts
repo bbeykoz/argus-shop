@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common';
 import { PaymentsModule } from '../payments/payments.module.js';
+import { StoreFollowDigestService } from './store-follow-digest.service.js';
+import { StoreFollowsService } from './store-follows.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 import { StoreMembersService } from './store-members.service.js';
 import {
   AdminStoresController,
   MyStoreController,
+  FollowedStoresController,
   PublicStoresController,
+  StoreFollowController,
   StoreMembershipsController,
   StoreTeamController,
 } from './stores.controller.js';
@@ -20,9 +24,18 @@ import { StoresService } from './stores.service.js';
     StoreTeamController,
     StoreMembershipsController,
     PublicStoresController,
+    StoreFollowController,
+    FollowedStoresController,
     AdminStoresController,
   ],
-  providers: [StoresService, StoreSubscriptionsService, StoreMembersService, StoresQueue],
-  exports: [StoresService],
+  providers: [
+    StoresService,
+    StoreSubscriptionsService,
+    StoreMembersService,
+    StoreFollowsService,
+    StoreFollowDigestService,
+    StoresQueue,
+  ],
+  exports: [StoresService, StoreFollowDigestService],
 })
 export class StoresModule {}

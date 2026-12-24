@@ -23,6 +23,7 @@ import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { Restrictable } from '../penalties/account-standing.guard.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { AVATAR_TYPES } from '../users/users.service.js';
+import { StoreFollowsService } from './store-follows.service.js';
 import { StoreMembersService } from './store-members.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 import { StoresService, type StoreImage } from './stores.service.js';
@@ -243,6 +244,40 @@ export class PublicStoresController {
   @Get(':slug')
   store(@Ctx() ctx: RequestContext, @Param('slug') slug: string) {
     return this.stores.publicStore(ctx.market, slug);
+  }
+}
+
+/** Mağaza takibi (giydirme d1, ADR-0099): takip, bırakma ve durum; kimlikli, önbelleksiz. */
+@Controller('v1/stores/:slug/follow')
+export class StoreFollowController {
+  constructor(private readonly follows: StoreFollowsService) {}
+
+  @Get()
+  status(@CurrentUser() user: AuthUser, @Param('slug') slug: string) {
+    return this.follows.status(user, slug);
+  }
+
+  @Put()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async follow(@CurrentUser() user: AuthUser, @Param('slug') slug: string) {
+    await this.follows.follow(user, slug);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async unfollow(@CurrentUser() user: AuthUser, @Param('slug') slug: string) {
+    await this.follows.unfollow(user, slug);
+  }
+}
+
+/** Takip ettiğim mağazalar. */
+@Controller('v1/me/followed-stores')
+export class FollowedStoresController {
+  constructor(private readonly follows: StoreFollowsService) {}
+
+  @Get()
+  mine(@CurrentUser() user: AuthUser) {
+    return this.follows.mine(user);
   }
 }
 

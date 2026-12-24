@@ -28,6 +28,10 @@
       "title": "Kayıtlı aramalarınızda yeni ilanlar",
       "body": "{count, plural, one {Kayıtlı bir aramanızda} other {Kayıtlı # aramanızda}} yeni ilan var."
     },
+    "storeNewListings": {
+      "title": "Takip ettiğiniz mağazalarda yeni ürünler",
+      "body": "{count, plural, one {Takip ettiğiniz bir mağazada} other {Takip ettiğiniz # mağazada}} yeni ürün var."
+    },
     "newSignIn": {
       "title": "Yeni cihazdan giriş",
       "body": "Hesabınıza yeni bir cihazdan giriş yapıldı ({device}). Siz değilseniz şifrenizi hemen değiştirin."
@@ -248,6 +252,10 @@
     "savedSearches": {
       "label": "Kayıtlı aramalar",
       "hint": "Kayıtlı aramalarınızdaki yeni ilanlar için günlük özet."
+    },
+    "storeFollows": {
+      "label": "Takip edilen mağazalar",
+      "hint": "Takip ettiğiniz mağazaların yeni ürünleri için günlük özet."
     },
     "security": {
       "label": "Güvenlik",

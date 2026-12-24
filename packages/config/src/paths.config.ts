@@ -43,6 +43,11 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/izvestiya',
     en: '/account/notifications',
   },
+  accountFollowedStores: {
+    tr: '/hesabim/takip-edilen-magazalar',
+    bg: '/profil/sledvani-magazini',
+    en: '/account/followed-stores',
+  },
   accountSavedSearches: {
     tr: '/hesabim/aramalar',
     bg: '/profil/tarseniya',

@@ -1,3 +1,4 @@
+import { getMarketConfig } from '@argus/config';
 import { MARKETS, type Market } from '@argus/types';
 import {
   Inject,
@@ -9,6 +10,7 @@ import {
 import { type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
+import { StoreFollowDigestService } from './store-follow-digest.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 
 export const STORES_QUEUE = 'stores';
@@ -33,6 +35,7 @@ export class StoresQueue implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(ENV) private readonly env: Env,
     private readonly subscriptions: StoreSubscriptionsService,
+    private readonly follows: StoreFollowDigestService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -55,6 +58,12 @@ export class StoresQueue implements OnApplicationBootstrap, OnModuleDestroy {
         { pattern: HOURLY_PATTERN },
         { name: 'renewals', data: { market } satisfies RenewJob },
       );
+      // Takip özeti (giydirme d1): kayıtlı arama özetiyle aynı saatte, marketin saat diliminde.
+      await this.queue.upsertJobScheduler(
+        `stores-follow-digest-${market}`,
+        { pattern: this.env.SAVED_SEARCH_DIGEST_CRON, tz: getMarketConfig(market).timeZone },
+        { name: 'follow-digest', data: { market } satisfies RenewJob },
+      );
     }
   }
 
@@ -65,8 +74,11 @@ export class StoresQueue implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   async handle(job: Pick<Job, 'name' | 'data'>, now = new Date()): Promise<unknown> {
-    if (job.name !== 'renewals') throw new Error(`Bilinmeyen iş: ${job.name}`);
-    return this.subscriptions.runRenewals((job.data as RenewJob).market, now);
+    const market = (job.data as RenewJob).market;
+    if (!MARKETS.includes(market)) throw new Error(`Bilinmeyen market: ${String(market)}`);
+    if (job.name === 'renewals') return this.subscriptions.runRenewals(market, now);
+    if (job.name === 'follow-digest') return this.follows.digest(market, now);
+    throw new Error(`Bilinmeyen iş: ${job.name}`);
   }
 
   /** BullMQ engelleyici komutlar kullanır; her bileşen kendi bağlantısını alır. */

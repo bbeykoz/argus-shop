@@ -27,6 +27,7 @@
     "storeMemberInvalid": "Bu mağaza adına işlem yapma yetkiniz yok. Mağaza sahibiyle görüşün.",
     "storeInviteInvalid": "Davet kodu geçersiz veya süresi dolmuş.",
     "storeMemberExists": "Bu mağazanın zaten çalışanısınız.",
-    "storeSeatsFull": "Mağazanın çalışan kontenjanı dolu."
+    "storeSeatsFull": "Mağazanın çalışan kontenjanı dolu.",
+    "storeOwnFollow": "Kendi mağazanızı takip edemezsiniz."
   }
 }

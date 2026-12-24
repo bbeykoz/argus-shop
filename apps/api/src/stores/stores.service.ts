@@ -152,6 +152,26 @@ export class StoresService {
    * satıcının mağazası "bulunamadı".
    */
   async publicStore(market: Market, slug: string, now = new Date()) {
+    const db = this.databases.db(market);
+    const { store, subscriptions } = await this.visible(market, slug, now);
+    const config = getMarketConfig(market).stores;
+    const plans = subscriptions.map((s) => s.plan).sort();
+    const categories = [
+      ...new Set(plans.flatMap((code) => findPlan(config, code)?.categories ?? [])),
+    ];
+    return {
+      ...(await this.view(store)),
+      sellerId: encodeId(market, store.userId),
+      plans,
+      categories,
+      since: store.createdAt.toISOString(),
+      // Takipçi sayısı (giydirme d1); "takip ediyor muyum" kimlikli uçta (önbellekli yanıta girmez).
+      followers: await db.storeFollow.count({ where: { storeUserId: store.userId } }),
+    };
+  }
+
+  /** Etkin abonelikli, görünür mağaza; değilse "bulunamadı". */
+  async visible(market: Market, slug: string, now = new Date()) {
     if (!isValidSlug(slug)) throw notFound();
     const db = this.databases.db(market);
     const store = await db.store.findUnique({
@@ -164,18 +184,12 @@ export class StoresService {
       select: { plan: true },
     });
     if (subscriptions.length === 0) throw notFound();
-    const config = getMarketConfig(market).stores;
-    const plans = subscriptions.map((s) => s.plan).sort();
-    const categories = [
-      ...new Set(plans.flatMap((code) => findPlan(config, code)?.categories ?? [])),
-    ];
-    return {
-      ...(await this.view(store)),
-      sellerId: encodeId(market, store.userId),
-      plans,
-      categories,
-      since: store.createdAt.toISOString(),
-    };
+    return { store, subscriptions };
+  }
+
+  /** Mağazanın logosu (süreli adres); yoksa null. */
+  logoUrl(store: Pick<Store, 'logoKey'>): Promise<string | null> {
+    return this.imageUrl(store.logoKey);
   }
 
   private async view(store: Store) {

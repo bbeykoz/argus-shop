@@ -201,6 +201,12 @@ export const MARKETS_CONFIG = {
           defaults: ['inApp', 'email'],
           locked: [],
         },
+        // Takip edilen mağazaların yeni ilanları (giydirme d1): günlük özet.
+        storeFollows: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'push'],
+          locked: [],
+        },
         // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.
         security: {
           available: ['inApp', 'email'],
@@ -628,6 +634,12 @@ export const MARKETS_CONFIG = {
         savedSearches: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email'],
+          locked: [],
+        },
+        // Takip edilen mağazaların yeni ilanları (giydirme d1): günlük özet.
+        storeFollows: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'push'],
           locked: [],
         },
         // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.

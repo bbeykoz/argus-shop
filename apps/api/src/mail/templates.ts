@@ -13,6 +13,7 @@ export type EmailTemplate =
   | 'accountDeleted'
   | 'priceDrops'
   | 'savedSearches'
+  | 'storeFollows'
   | 'messageNew'
   | 'offerReceived'
   | 'offerCountered'
@@ -90,6 +91,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   accountDeleted: { warning: false, ignore: false },
   priceDrops: { warning: false, ignore: false, note: true },
   savedSearches: { warning: false, ignore: false, note: true },
+  storeFollows: { warning: false, ignore: false, note: true },
   messageNew: { warning: false, ignore: false, note: true },
   offerReceived: { warning: false, ignore: false, note: true },
   offerCountered: { warning: false, ignore: false, note: true },

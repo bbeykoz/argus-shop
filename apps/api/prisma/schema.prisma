@@ -103,6 +103,7 @@ model User {
   business              BusinessProfile?
   store                 Store?
   storeSubscriptions    StoreSubscription[]
+  storeFollows          StoreFollow[]
   taxInfo               SellerTaxInfo?
   dataRequests          DataRequest[]
   favorites             Favorite[]
@@ -2424,6 +2425,21 @@ model Store {
   coverKey  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  followers StoreFollow[]
+}
+
+/// Mağaza takibi (giydirme d1, ADR-0099). Takip edilen mağazanın yeni ilanları günlük özetle bildirilir.
+model StoreFollow {
+  userId         String    @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeUserId    String    @db.Uuid
+  store          Store     @relation(fields: [storeUserId], references: [userId], onDelete: Cascade)
+  /// Son özetin zamanı; yoksa takip anından sonraki ilanlar sayılır
+  lastNotifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@id([userId, storeUserId])
+  @@index([storeUserId])
 }
 
 /// Plan başına abonelik durumu. Süre peşin alımlarla uzar; geçmiş `StorePurchase` kayıtlarında.
