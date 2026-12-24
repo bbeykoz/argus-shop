@@ -1,3 +1,4 @@
+import { decodeId } from '@argus/types';
 import { cache } from 'react';
 import {
   isUuid,
@@ -59,7 +60,8 @@ const SELLER_OTHERS = 8;
 /** Satıcının yayındaki diğer ilanları (ilk sayfa); bulunulan ilan hariç. */
 export const loadSellerListings = cache(
   async (sellerId: string, exceptId: string): Promise<readonly ListingCard[]> => {
-    if (!isUuid(sellerId)) return [];
+    // Satıcı kimliği genel kimliktir (`tr_…`), UUID değil.
+    if (!decodeId(sellerId)) return [];
     const result = await api<{ items: ListingCard[] }>(`/v1/users/${sellerId}/listings`, {
       auth: false,
     });
