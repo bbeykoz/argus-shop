@@ -139,6 +139,14 @@ test('TR: otomobil ilanı şema, donanım, sekmeler, çipler ve fiyat geçmişi'
   await expect(sticky).toContainText('899.000');
   await expect(sticky).toContainText('Selin');
 
+  // Yazdırma: bütün sekme panelleri basılır; sabit çubuk ve eylem kartı basılmaz.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('detail-description')).toBeVisible();
+  await expect(page.getByTestId('panel-specs')).toBeVisible();
+  await expect(sticky).toBeHidden();
+  await expect(page.getByTestId('listing-actions')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+
   // Liste çipleri: "Değişensiz" ilanı gösterir, "Boyasız" göstermez (kaput lokal boyalı).
   await page.goto(`${WEB.TR}/tr/vasita/otomobil?q=${digits}&norep=1`);
   await untilIndexed(page, () => page.getByTestId('search-results').getByText(title));

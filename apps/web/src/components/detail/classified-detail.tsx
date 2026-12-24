@@ -229,9 +229,9 @@ export async function ClassifiedDetail({
         </Card>
 
         <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
-          {actions}
+          <div className="print:hidden">{actions}</div>
           {seller}
-          {aside}
+          <div className="print:hidden">{aside}</div>
         </aside>
       </div>
 

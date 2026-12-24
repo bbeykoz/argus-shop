@@ -39,7 +39,7 @@ export function StickySummary({
       data-testid="sticky-summary"
       data-shown={shown ? 'true' : 'false'}
       className={cn(
-        'fixed inset-x-0 top-0 z-30 border-b border-border bg-card-solid/95 shadow-lg shadow-black/30 backdrop-blur transition-transform duration-200 motion-reduce:transition-none',
+        'fixed inset-x-0 top-0 z-30 print:hidden border-b border-border bg-card-solid/95 shadow-lg shadow-black/30 backdrop-blur transition-transform duration-200 motion-reduce:transition-none',
         shown ? 'translate-y-0' : '-translate-y-full',
       )}
     >

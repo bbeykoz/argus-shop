@@ -45,7 +45,7 @@ export function DetailTabs({
       <div
         role="tablist"
         aria-label={label}
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        className="flex gap-1 overflow-x-auto border-b border-border print:hidden"
         onKeyDown={keyDown}
       >
         {tabs.map((tab, index) => (
@@ -79,11 +79,15 @@ export function DetailTabs({
           role="tabpanel"
           id={`${base}-panel-${tab.id}`}
           aria-labelledby={`${base}-tab-${tab.id}`}
-          hidden={index !== active}
           tabIndex={0}
-          className="pt-4 focus-visible:outline-none"
+          className={cn(
+            'pt-4 focus-visible:outline-none',
+            index !== active && 'hidden print:block',
+          )}
           data-testid={`panel-${tab.id}`}
         >
+          {/* Yazdırmada sekme çubuğu yok: her panel kendi başlığıyla basılır. */}
+          <h2 className="hidden pb-2 text-lg font-semibold print:block">{tab.label}</h2>
           {tab.content}
         </div>
       ))}
