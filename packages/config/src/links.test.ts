@@ -47,6 +47,15 @@ describe('messageParts', () => {
     ]);
   });
 
+  it('sondaki uzun noktalama dizisi doğrusal sürede atılır', () => {
+    const tail = '!'.repeat(50_000);
+    const started = Date.now();
+    const parts = messageParts(`ornek.com/a${tail}`);
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(parts[0]).toMatchObject({ type: 'link', text: 'ornek.com/a' });
+    expect(parts[1]).toEqual({ type: 'text', text: tail });
+  });
+
   it('bağlantısız metin tek parça; bozuk bağlantı düz metin', () => {
     expect(messageParts('1.250 TL son fiyat')).toEqual([
       { type: 'text', text: '1.250 TL son fiyat' },

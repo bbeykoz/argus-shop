@@ -43,6 +43,15 @@ export function externalLinkPath(url: URL, locale: Locale): string {
 const LINK =
   /\bhttps?:\/\/[^\s<>"]+|\bwww\.[^\s<>"]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|info|io|me|co|bg|tr|eu|xyz|shop|online|site|app|link|ly)(?:\.(?:tr|bg))?(?:\/[^\s<>"]*)?/gi;
 
+const TRAILING = new Set(['.', ',', ';', ':', '!', '?', ')', ']']);
+
+/** Sondaki noktalamayı atar; düzenli ifade yerine döngü (uzun dizide doğrusal süre). */
+function trimTrailingPunctuation(text: string): string {
+  let end = text.length;
+  while (end > 0 && TRAILING.has(text[end - 1]!)) end -= 1;
+  return text.slice(0, end);
+}
+
 export type MessagePart =
   | { readonly type: 'text'; readonly text: string }
   | { readonly type: 'link'; readonly text: string; readonly url: URL };
@@ -55,7 +64,7 @@ export function messageParts(text: string): MessagePart[] {
   const parts: MessagePart[] = [];
   let last = 0;
   for (const match of text.matchAll(LINK)) {
-    const raw = match[0].replace(/[.,;:!?)\]]+$/, '');
+    const raw = trimTrailingPunctuation(match[0]);
     const start = match.index;
     const url = parseOutbound(raw);
     if (!url) continue;
