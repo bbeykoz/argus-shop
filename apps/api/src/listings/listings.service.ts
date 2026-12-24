@@ -877,6 +877,8 @@ export class ListingsService {
       attributes,
       photos: photos.map((p) => photoView(this.storage, p)),
       price: this.price(listing.priceMinor, listing.currency),
+      /** Fiyat geçmişi (giydirme b2): ilk fiyat ve her değişiklik; değişiklik yoksa boş. */
+      priceHistory: priceHistory(changes, listing.publishedAt ?? listing.createdAt),
       previousPrice:
         previous === null ? null : { amountMinor: previous, currency: listing.currency },
       negotiable: listing.negotiable,
@@ -991,4 +993,20 @@ export class ListingsService {
       ...(Object.keys(details).length > 0 ? { metadata: details } : {}),
     });
   }
+}
+
+/** İlk fiyat (yayın anında) ve her değişiklikten sonraki fiyat, zaman sırasıyla. */
+function priceHistory(
+  changes: readonly { oldPriceMinor: bigint; newPriceMinor: bigint; createdAt: Date }[],
+  start: Date,
+): { at: string; amountMinor: number }[] {
+  const [first] = changes;
+  if (!first) return [];
+  return [
+    { at: start.toISOString(), amountMinor: Number(first.oldPriceMinor) },
+    ...changes.map((c) => ({
+      at: c.createdAt.toISOString(),
+      amountMinor: Number(c.newPriceMinor),
+    })),
+  ];
 }

@@ -1,3 +1,4 @@
+import { hasBodyParts } from '@argus/config';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
@@ -107,6 +108,7 @@ export default async function CategorySearchPage(props: Props) {
 
   const shell = (
     <SearchShell
+      bodyChips={hasBodyParts(category.key)}
       top={
         digital ? <AdArea ads={ads} slot="DIGITAL_TOP" /> : <AdArea ads={ads} slot="CATEGORY_TOP" />
       }

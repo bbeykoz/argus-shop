@@ -349,6 +349,33 @@ describe('satıcı ve katalog değişiklikleri', () => {
   });
 });
 
+describe('katalog değişikliği yayılması', () => {
+  const pending = async (id: string) =>
+    db().searchOutbox.count({ where: { kind: 'LISTING', entityId: id, processedAt: null } });
+
+  it('aynı kategorinin birçok kaydı ilan başına tek bekleyen kayıt açar', async () => {
+    // Katalog tohumu bir kategoriye onlarca seçenek çevirisi ekler: her biri bir CATEGORY kaydı.
+    const id = await activeListing({ sellerId: await seller(), categoryId: CARS, title: 'Clio' });
+    await sync();
+    await db().searchOutbox.createMany({
+      data: Array.from({ length: 5 }, () => ({ kind: 'CATEGORY' as const, entityId: CARS })),
+    });
+    await indexer.syncOnce('TR');
+    expect(await pending(id)).toBe(1);
+  });
+
+  it('kategori kaydından eski bekleyen kayıt ilanı yeniden kuyruğa eklemeyi engellemez', async () => {
+    // Eski kayıt yeniden dizinleme işaretinin altında kalabilir ya da başka bir işçide yüklenmiş
+    // olabilir: kategori değişikliği yeni bir kayıtla taşınmalı.
+    const id = await activeListing({ sellerId: await seller(), categoryId: CARS, title: 'Megane' });
+    await sync();
+    await db().searchOutbox.create({ data: { kind: 'LISTING', entityId: id } });
+    await db().searchOutbox.create({ data: { kind: 'CATEGORY', entityId: CARS } });
+    await indexer.syncOnce('TR');
+    expect(await pending(id)).toBe(1);
+  });
+});
+
 describe('yeniden dizinleme ve bakım', () => {
   it('dizini veritabanından kurar, takma adı taşır, eski dizini siler', async () => {
     const id = await activeListing({

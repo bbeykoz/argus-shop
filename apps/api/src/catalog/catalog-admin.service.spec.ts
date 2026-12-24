@@ -38,7 +38,8 @@ describe('CatalogAdminService kategoriler', () => {
       parentId: VEHICLES,
       names: { tr: 'Otomobil', bg: 'Автомобили', en: 'Cars' },
       slugs: { tr: 'otomobil' },
-      attributeCount: 4,
+      // Marka, model, vites, kasa, donanım ve 13 boya/değişen parçası (giydirme b2).
+      attributeCount: 18,
       enabled: true,
     });
     // Kapalı kategoriler yönetimde görünür.

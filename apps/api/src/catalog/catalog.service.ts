@@ -391,7 +391,10 @@ export class CatalogService {
     for (const a of present) {
       const picked = ([] as unknown[]).concat(values[a.key]);
       for (const option of schema.options.get(a.id) ?? []) {
-        if (picked.includes(option.value)) chosen.set(option.id, option);
+        // Çoklu seçimde seçilmeyenler de gösterilir (donanım ızgarası, giydirme b2).
+        if (a.type === 'MULTISELECT' || picked.includes(option.value)) {
+          chosen.set(option.id, option);
+        }
       }
     }
     const db = this.databases.db(market);
@@ -423,6 +426,14 @@ export class CatalogService {
         unit: pick(attributeText, a.id, 'unit', locales),
         value,
         label: text,
+        ...(a.type === 'MULTISELECT'
+          ? {
+              options: (schema.options.get(a.id) ?? []).map((o) => ({
+                value: o.value,
+                label: label(a.id, o.value),
+              })),
+            }
+          : {}),
       };
     });
   }

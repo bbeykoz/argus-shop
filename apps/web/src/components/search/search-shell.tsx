@@ -41,6 +41,7 @@ export async function SearchShell({
   saveName,
   top,
   beforeResults,
+  bodyChips,
 }: {
   readonly heading: ReactNode;
   readonly categories: readonly CategoryLink[];
@@ -58,6 +59,8 @@ export async function SearchShell({
   readonly top?: ReactNode;
   /** Sonuçların üstünde (ör. dijital bölüm vitrini ve kare reklamlar). */
   readonly beforeResults?: ReactNode;
+  /** Süzgeçte boya/değişen çipleri (otomobil; giydirme b2). */
+  readonly bodyChips?: boolean;
 }) {
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
@@ -111,6 +114,7 @@ export async function SearchShell({
             places={places}
             currency={config.currency}
             locale={locale}
+            bodyChips={bodyChips}
           />
           {saveClosed ? null : (
             <SaveSearchForm

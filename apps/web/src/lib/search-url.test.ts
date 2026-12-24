@@ -235,6 +235,18 @@ describe('görünüm', () => {
   });
 });
 
+describe('boya/değişen çipleri', () => {
+  it("adreste norep/nopaint, API'de noReplaced/noPaint", () => {
+    const state = decodeSearch({ query: { norep: '1', nopaint: '1' }, ...tr })!;
+    expect(state).toMatchObject({ noReplaced: true, noPaint: true });
+    expect(encodeSearch(state, tr).query).toMatchObject({ norep: '1', nopaint: '1' });
+    const api = apiQuery(state, 24);
+    expect(api.get('noReplaced')).toBe('true');
+    expect(api.get('noPaint')).toBe('true');
+    expect(decodeSearch({ query: { norep: 'evet' }, ...tr })).toEqual({ attributes: {} });
+  });
+});
+
 describe('apiQuery', () => {
   it('API adlarıyla; alan süzgeci yalnızca kategoriyle; konumsuz yakınlık yok sayılır', () => {
     const state: SearchState = {

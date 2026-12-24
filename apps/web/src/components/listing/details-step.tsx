@@ -1,5 +1,6 @@
 'use client';
 
+import { isBodyPartKey } from '@argus/config';
 import {
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
@@ -28,6 +29,7 @@ import {
   type ListingResult,
 } from '../../server/actions/listings';
 import { AttributeField } from './attribute-field';
+import { BodyDiagramInput } from './body-diagram-input';
 import { StepFooter, useStepSave, type StepContext } from './step-nav';
 
 /** Başlık, açıklama, ilan dili ve kategorinin alanları. Yeni ilanda taslağı bu adım açar. */
@@ -181,24 +183,32 @@ export function DetailsStep({
       {schema.attributes.length > 0 ? (
         <Card className="grid gap-4 sm:grid-cols-2">
           <h2 className="text-lg font-semibold sm:col-span-2">{t('attributesTitle')}</h2>
-          {schema.attributes.map((attribute) => (
-            <div
-              key={attribute.key}
-              className={attribute.type === 'MULTISELECT' ? 'sm:col-span-2' : undefined}
-            >
-              <AttributeField
-                attribute={attribute}
-                value={values[attribute.key]}
-                options={
-                  attribute.dependsOn === null
-                    ? attribute.options
-                    : (dependent[attribute.key] ?? [])
-                }
-                error={errors[`attributes.${attribute.key}`]}
-                onChange={(value) => change(attribute.key, value)}
-              />
+          {schema.attributes
+            .filter((a) => !isBodyPartKey(a.key))
+            .map((attribute) => (
+              <div
+                key={attribute.key}
+                className={attribute.type === 'MULTISELECT' ? 'sm:col-span-2' : undefined}
+              >
+                <AttributeField
+                  attribute={attribute}
+                  value={values[attribute.key]}
+                  options={
+                    attribute.dependsOn === null
+                      ? attribute.options
+                      : (dependent[attribute.key] ?? [])
+                  }
+                  error={errors[`attributes.${attribute.key}`]}
+                  onChange={(value) => change(attribute.key, value)}
+                />
+              </div>
+            ))}
+          {/* Boya/değişen parçaları tek tek seçim yerine araç şemasında (giydirme b2). */}
+          {schema.attributes.some((a) => isBodyPartKey(a.key)) ? (
+            <div className="sm:col-span-2">
+              <BodyDiagramInput values={values} onChange={change} />
             </div>
-          ))}
+          ) : null}
         </Card>
       ) : null}
       <StepFooter context={context} pending={step.pending || createPending} state={state} />

@@ -764,7 +764,12 @@
       "title": "Öne çıkan ilanlar",
       "note": "Bu ilanlar satıcıları tarafından ücretli olarak öne çıkarılmıştır."
     },
-    "storeOnly": "Yalnızca mağazalar"
+    "storeOnly": "Yalnızca mağazalar",
+    "body": {
+      "legend": "Boya ve değişen",
+      "noReplaced": "Değişensiz",
+      "noPaint": "Boyasız"
+    }
   },
   "messages": {
     "title": "Mesajlar",
@@ -2052,5 +2057,57 @@
     "tray": "Karşılaştırılacak ilanlar",
     "hint": "Karşılaştırmak için bir ilan daha seç.",
     "missing": "Belirtilmemiş"
+  },
+  "body": {
+    "title": "Boya ve değişen parçalar",
+    "hint": "Parçaya tıkladıkça durum değişir: orijinal, lokal boyalı, boyalı, değişen. Boş bırakılan parça belirtilmemiş görünür.",
+    "unknown": "Belirtilmemiş",
+    "states": {
+      "original": "Orijinal",
+      "localPaint": "Lokal boyalı",
+      "painted": "Boyalı",
+      "replaced": "Değişen"
+    },
+    "parts": {
+      "frontBumper": "Ön tampon",
+      "hood": "Motor kaputu",
+      "roof": "Tavan",
+      "trunk": "Bagaj kapağı",
+      "rearBumper": "Arka tampon",
+      "frontLeftFender": "Sol ön çamurluk",
+      "frontLeftDoor": "Sol ön kapı",
+      "rearLeftDoor": "Sol arka kapı",
+      "rearLeftFender": "Sol arka çamurluk",
+      "frontRightFender": "Sağ ön çamurluk",
+      "frontRightDoor": "Sağ ön kapı",
+      "rearRightDoor": "Sağ arka kapı",
+      "rearRightFender": "Sağ arka çamurluk"
+    }
+  },
+  "detail": {
+    "info": "İlan Bilgileri",
+    "listingNo": "İlan no",
+    "date": "İlan tarihi",
+    "print": "Yazdır",
+    "has": "var",
+    "hasNot": "yok",
+    "tabs": {
+      "label": "İlan ayrıntıları",
+      "description": "Açıklama",
+      "location": "Konum",
+      "specs": "Teknik Özellikler"
+    },
+    "priceHistory": {
+      "open": "Fiyat geçmişi",
+      "title": "Fiyat geçmişi",
+      "chart": "Fiyatın zaman içindeki değişimi",
+      "date": "Tarih",
+      "price": "Fiyat",
+      "change": "Değişim",
+      "first": "İlk fiyat",
+      "up": "▲ {value, number, ::percent .#}",
+      "down": "▼ {value, number, ::percent .#}",
+      "close": "Kapat"
+    }
   }
 }

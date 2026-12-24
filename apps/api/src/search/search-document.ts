@@ -1,4 +1,4 @@
-import type { PromotionKind } from '@argus/config';
+import { BODY_PARTS, BODY_STATES, type BodyState, type PromotionKind } from '@argus/config';
 import type { AttributeType } from '../catalog/attribute-schema.js';
 
 /**
@@ -38,6 +38,10 @@ export interface ListingDocument {
   readonly coverKey: string | null;
   /** Liste satırındaki önizleme fotoğrafları (en fazla `PREVIEW_PHOTOS`). */
   readonly photoKeys: readonly string[];
+  /** Boya/değişen özeti (giydirme b2): en az bir parça belirtilmiş mi, değişen/boyalı var mı. */
+  readonly bodyKnown: boolean;
+  readonly bodyReplaced: boolean;
+  readonly bodyPainted: boolean;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
   /**
@@ -192,6 +196,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     photoKeys: (
       source.photos.keys ?? (source.photos.coverKey ? [source.photos.coverKey] : [])
     ).slice(0, PREVIEW_PHOTOS),
+    ...bodySummary(values),
     publishedAt: listing.publishedAt?.toISOString() ?? null,
     updatedAt: listing.updatedAt.toISOString(),
     showcaseUntil: until(source, 'SHOWCASE'),
@@ -207,3 +212,17 @@ export function buildDocument(source: DocumentSource): ListingDocument {
 
 const until = (source: DocumentSource, kind: PromotionKind) =>
   source.promotions?.get(kind)?.toISOString() ?? null;
+
+const PAINTED: readonly BodyState[] = ['localPaint', 'painted', 'replaced'];
+
+/** Parça alanlarından "Değişensiz" ve "Boyasız" çiplerinin dayandığı özet. */
+function bodySummary(values: Readonly<Record<string, unknown>>) {
+  const states = BODY_PARTS.map((p) => values[p.key]).filter((v): v is BodyState =>
+    (BODY_STATES as readonly unknown[]).includes(v),
+  );
+  return {
+    bodyKnown: states.length > 0,
+    bodyReplaced: states.includes('replaced'),
+    bodyPainted: states.some((state) => PAINTED.includes(state)),
+  };
+}

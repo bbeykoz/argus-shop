@@ -1,3 +1,4 @@
+import { columnsForCategoryKey } from '@argus/config';
 import { formatMoney } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
 import { Alert, buttonVariants, Card } from '@argus/ui';
@@ -16,6 +17,7 @@ import { SellerCard } from '../../../../components/listing/seller-card';
 import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
 import { ShareButton } from '../../../../components/listing/share-button';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
+import { ClassifiedDetail } from '../../../../components/detail/classified-detail';
 import { isDigitalKey } from '../../../../lib/ads';
 import { loadPageAds } from '../../../../server/ads';
 import { serverEnv } from '../../../../env';
@@ -140,8 +142,91 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     report: isBlocked(me?.status, 'report'),
   };
 
+  const actions = (
+    <Card className="flex flex-col gap-3" data-testid="listing-actions">
+      {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
+      {safePay && !closed.buy ? (
+        <Link
+          href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
+          className={buttonVariants({ variant: 'trust', size: 'lg' })}
+          data-testid="safe-pay"
+        >
+          {deposit ? t('depositPay', { amount: formatMoney(deposit, locale) }) : t('safePay')}
+        </Link>
+      ) : null}
+      {safePay && deposit ? (
+        <p className="text-xs text-muted-foreground" data-testid="deposit-note">
+          {t('depositNote')}
+        </p>
+      ) : null}
+      {listing.safePayment && !safePay && !isOwner ? (
+        <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
+          {config.payments.enabled && purchasable ? t('safePayOtherMarket') : t('safePaySoon')}
+        </p>
+      ) : null}
+      {!isOwner && listing.status === 'ACTIVE' ? (
+        closed.contact ? (
+          safePay && closed.buy ? null : (
+            <StandingNote testId="contact-closed" />
+          )
+        ) : (
+          <ContactSeller listingId={listing.id} loginHref={login} />
+        )
+      ) : null}
+      {!isOwner ? <PhishingNotice /> : null}
+      {isOwner ? (
+        <Link
+          href={{ pathname: '/post-listing/[id]', params: { id: listing.id } }}
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="owner-edit"
+        >
+          {t('edit')}
+        </Link>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {!isOwner && sameMarket && !closed.favorite ? (
+          <FavoriteButton
+            listingId={listing.id}
+            initial={favorites.has(listing.id)}
+            loginHref={login}
+          />
+        ) : null}
+        <ShareButton url={url} title={listing.title} />
+      </div>
+      {listing.publishedAt ? (
+        <p className="text-xs text-muted-foreground">
+          {t('published', { date: date(listing.publishedAt) })}
+        </p>
+      ) : null}
+      <p className="text-xs text-muted-foreground">{t('safetyTip')}</p>
+      {!isOwner && sameMarket && !closed.report ? (
+        <div className="self-start">
+          <ReportDialog listingId={listing.id} loginHref={login} />
+        </div>
+      ) : null}
+      {!isOwner ? (
+        // DSA md. 16: giriş gerektirmeyen yasa dışı içerik bildirimi (Faz 7h).
+        <Link
+          href={{ pathname: '/report-illegal-content', query: { listing: listing.id } }}
+          className="self-start text-xs text-muted-foreground underline-offset-4 hover:underline"
+          data-testid="dsa-link"
+        >
+          {t('reportIllegal')}
+        </Link>
+      ) : null}
+    </Card>
+  );
+  const mapNode =
+    point && mapStyle ? (
+      <ListingMap lat={point.lat} lng={point.lng} styleUrl={mapStyle} label={t('mapLabel')} />
+    ) : null;
+  // Tablo sütunu olan kökte (vasıta, emlak, yedek parça, iş makinesi) üç sütunlu düzen (b2).
+  const classified = columnsForCategoryKey(listing.category.path[0]?.key ?? '').length > 0;
+
   const page = (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8">
+    <div
+      className={`mx-auto flex ${classified ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
+    >
       <script
         type="application/ld+json"
         // Kaçışlı JSON: ilan metni betik bloğunu kapatamaz.
@@ -193,104 +278,47 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
-        <ListingPreview
+      {classified ? (
+        <ClassifiedDetail
           listing={listing}
-          photos={listing.photos}
+          locale={locale}
+          timeZone={config.timeZone}
           date={date}
-          page
-          media={<ListingGallery photos={listing.photos} title={listing.title} />}
-        />
-        <aside className="flex flex-col gap-4">
-          <Card className="flex flex-col gap-3" data-testid="listing-actions">
-            {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
-            {safePay && !closed.buy ? (
-              <Link
-                href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
-                className={buttonVariants({ variant: 'trust', size: 'lg' })}
-                data-testid="safe-pay"
-              >
-                {deposit ? t('depositPay', { amount: formatMoney(deposit, locale) }) : t('safePay')}
-              </Link>
-            ) : null}
-            {safePay && deposit ? (
-              <p className="text-xs text-muted-foreground" data-testid="deposit-note">
-                {t('depositNote')}
-              </p>
-            ) : null}
-            {listing.safePayment && !safePay && !isOwner ? (
-              <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
-                {config.payments.enabled && purchasable
-                  ? t('safePayOtherMarket')
-                  : t('safePaySoon')}
-              </p>
-            ) : null}
-            {!isOwner && listing.status === 'ACTIVE' ? (
-              closed.contact ? (
-                safePay && closed.buy ? null : (
-                  <StandingNote testId="contact-closed" />
-                )
-              ) : (
-                <ContactSeller listingId={listing.id} loginHref={login} />
-              )
-            ) : null}
-            {!isOwner ? <PhishingNotice /> : null}
-            {isOwner ? (
-              <Link
-                href={{ pathname: '/post-listing/[id]', params: { id: listing.id } }}
-                className={buttonVariants({ variant: 'outline' })}
-                data-testid="owner-edit"
-              >
-                {t('edit')}
-              </Link>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-2">
-              {!isOwner && sameMarket && !closed.favorite ? (
-                <FavoriteButton
-                  listingId={listing.id}
-                  initial={favorites.has(listing.id)}
-                  loginHref={login}
-                />
-              ) : null}
-              <ShareButton url={url} title={listing.title} />
-            </div>
-            {listing.publishedAt ? (
-              <p className="text-xs text-muted-foreground">
-                {t('published', { date: date(listing.publishedAt) })}
-              </p>
-            ) : null}
-            <p className="text-xs text-muted-foreground">{t('safetyTip')}</p>
-            {!isOwner && sameMarket && !closed.report ? (
-              <div className="self-start">
-                <ReportDialog listingId={listing.id} loginHref={login} />
+          gallery={<ListingGallery photos={listing.photos} title={listing.title} />}
+          actions={actions}
+          seller={<SellerCard seller={listing.seller} date={date} />}
+          map={
+            mapNode ? (
+              <div className="flex flex-col gap-2">
+                {mapNode}
+                <p className="text-xs text-muted-foreground">{t('approximate')}</p>
               </div>
+            ) : null
+          }
+          aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
+        />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          <ListingPreview
+            listing={listing}
+            photos={listing.photos}
+            date={date}
+            page
+            media={<ListingGallery photos={listing.photos} title={listing.title} />}
+          />
+          <aside className="flex flex-col gap-4">
+            {actions}
+            <SellerCard seller={listing.seller} date={date} />
+            {mapNode ? (
+              <Card className="flex flex-col gap-2 p-3">
+                {mapNode}
+                <p className="text-xs text-muted-foreground">{t('approximate')}</p>
+              </Card>
             ) : null}
-            {!isOwner ? (
-              // DSA md. 16: giriş gerektirmeyen yasa dışı içerik bildirimi (Faz 7h).
-              <Link
-                href={{ pathname: '/report-illegal-content', query: { listing: listing.id } }}
-                className="self-start text-xs text-muted-foreground underline-offset-4 hover:underline"
-                data-testid="dsa-link"
-              >
-                {t('reportIllegal')}
-              </Link>
-            ) : null}
-          </Card>
-          <SellerCard seller={listing.seller} date={date} />
-          {point && mapStyle ? (
-            <Card className="flex flex-col gap-2 p-3">
-              <ListingMap
-                lat={point.lat}
-                lng={point.lng}
-                styleUrl={mapStyle}
-                label={t('mapLabel')}
-              />
-              <p className="text-xs text-muted-foreground">{t('approximate')}</p>
-            </Card>
-          ) : null}
-          <AdArea ads={ads} slot="LISTING_SIDE" />
-        </aside>
-      </div>
+            <AdArea ads={ads} slot="LISTING_SIDE" />
+          </aside>
+        </div>
+      )}
 
       {similar.length > 0 ? (
         <section aria-labelledby="similar" className="flex flex-col gap-3">

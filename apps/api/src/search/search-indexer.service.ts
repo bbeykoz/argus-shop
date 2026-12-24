@@ -7,6 +7,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { RedisService } from '../infra/redis.service.js';
 import { buildDocument } from './search-document.js';
@@ -128,19 +129,38 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
           FOR UPDATE SKIP LOCKED`;
         if (rows.length === 0) return { claimed: 0, indexed: 0, deleted: 0, failed: 0 };
 
+        // Satıcı ve kategori kayıtları yayındaki ilanlarına açılır. Aynı varlığın birçok kaydı
+        // (ör. katalog tohumunun her seçenek çevirisi) bir kez açılır. İlanın bu kayıttan daha
+        // yeni bir bekleyen kaydı varsa yeni kayıt eklenmez: o kayıt değişiklikten sonra işlenir ve
+        // yeniden dizinleme işaretinin üstündedir. Daha eski bekleyen kayıt yetmez (işaretin altında
+        // kalmış ya da başka bir süreçte yüklenmiş olabilir). Kalan pencere: birden çok süreçte,
+        // daha yeni kaydın kategori işleminden önce kaydedilip yüklenmesi (ADR-0096).
+        const newest = new Map<string, bigint>();
         for (const row of rows) {
-          if (row.kind === 'SELLER') {
+          if (row.kind === 'LISTING') continue;
+          const key = `${row.kind}:${row.entityId}`;
+          if ((newest.get(key) ?? 0n) < row.id) newest.set(key, row.id);
+        }
+        const notPending = (after: bigint) => Prisma.sql`NOT EXISTS (
+          SELECT 1 FROM "SearchOutbox" p
+          WHERE p."kind" = 'LISTING' AND p."entityId" = l."id" AND p."processedAt" IS NULL
+            AND p."id" > ${after})`;
+        for (const [key, after] of newest) {
+          const [kind, entityId] = key.split(':') as ['SELLER' | 'CATEGORY', string];
+          if (kind === 'SELLER') {
             await tx.$executeRaw`
               INSERT INTO "SearchOutbox" ("kind", "entityId")
-              SELECT 'LISTING', "id" FROM "Listing"
-              WHERE "sellerId" = ${row.entityId}::uuid AND "status" = 'ACTIVE'`;
-          } else if (row.kind === 'CATEGORY') {
+              SELECT 'LISTING', l."id" FROM "Listing" l
+              WHERE l."sellerId" = ${entityId}::uuid AND l."status" = 'ACTIVE'
+                AND ${notPending(after)}`;
+          } else {
             await tx.$executeRaw`
               INSERT INTO "SearchOutbox" ("kind", "entityId")
               SELECT 'LISTING', l."id" FROM "Listing" l
               JOIN "Category" c ON c."id" = l."categoryId"
               WHERE l."status" = 'ACTIVE'
-                AND c."path" LIKE (SELECT "path" FROM "Category" WHERE "id" = ${row.entityId}::uuid) || '%'`;
+                AND c."path" LIKE (SELECT "path" FROM "Category" WHERE "id" = ${entityId}::uuid) || '%'
+                AND ${notPending(after)}`;
           }
         }
 

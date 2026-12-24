@@ -1,3 +1,4 @@
+import { BODY_PARTS } from '@argus/config';
 import { seededCatalog } from '../../test/catalog-helpers.js';
 import { rejection } from '../../test/kyc-helpers.js';
 import { stableId } from './seed/stable-id.js';
@@ -156,6 +157,19 @@ describe('CatalogService', () => {
     expect(entries.length).toBeGreaterThan(10);
   });
 
+  it('ilan alanları: çoklu seçimde bütün seçenekler etiketiyle (donanım ızgarası)', async () => {
+    const { catalog } = await seededCatalog();
+    const shown = await catalog.displayAttributes('TR', 'tr', CARS, {
+      brand: 'bmw',
+      equipment: ['abs', 'sunroof'],
+    });
+    const equipment = shown.find((a) => a.key === 'equipment')!;
+    expect(equipment.label).toBe('ABS, Sunroof');
+    expect(equipment.options).toHaveLength(16);
+    expect(equipment.options![2]).toEqual({ value: 'airbags', label: 'Hava yastıkları' });
+    expect(shown.find((a) => a.key === 'brand')).not.toHaveProperty('options');
+  });
+
   it('form şeması ve bağımlı seçenekler', async () => {
     const { dbs, catalog } = await seededCatalog();
     const schema = await catalog.publicSchema('BG', 'bg', CARS);
@@ -171,6 +185,8 @@ describe('CatalogService', () => {
       'model',
       'gear',
       'body',
+      'equipment',
+      ...BODY_PARTS.map((p) => p.key),
     ]);
     expect(schema.attributes.find((a) => a.key === 'km')).toMatchObject({
       name: 'Пробег',
