@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attributeFormValues,
   attributePayload,
   clearDependents,
   missingAttributes,
@@ -18,6 +19,16 @@ const defs = [
 const parse = (text: string) => (/^\d+$/.test(text) ? Number(text) : null);
 
 describe('özellik formu', () => {
+  it('ilandaki değerlerden forma: sayı biçimlenir, liste metne, boş değer atlanır', () => {
+    expect(
+      attributeFormValues(
+        defs,
+        { brand: 'renault', model: null, km: 120000, damaged: false, colors: ['red', 'blue'] },
+        (value) => `#${value}`,
+      ),
+    ).toEqual({ brand: 'renault', km: '#120000', damaged: 'false', colors: ['red', 'blue'] });
+  });
+
   it('formdan API değerlerine: boşlar gitmez, sayı ve evet/hayır dönüşür', () => {
     expect(
       attributePayload(

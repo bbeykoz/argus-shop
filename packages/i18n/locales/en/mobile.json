@@ -254,10 +254,11 @@
     "close": {
       "button": "Close",
       "title": "Stop posting this listing?",
-      "kept": "Your draft is saved; you can continue from My listings on the website.",
-      "lost": "The photos you picked and what you typed will be discarded.",
+      "kept": "Your draft is saved; you can continue from Account › My listings or on the website.",
       "stay": "Keep going",
-      "leave": "Stop"
+      "leave": "Stop",
+      "device": "What you typed and the photos you picked are kept on this device; you can continue from the Sell tab.",
+      "discard": "Delete draft"
     },
     "photos": {
       "title": "Photos",
@@ -378,6 +379,13 @@
         "date": "Enter the date as YYYY-MM-DD.",
         "length": "This field is too long."
       }
+    },
+    "resume": {
+      "title": "You have an unfinished listing",
+      "body": "Do you want to continue \"{title}\" where you left off?",
+      "untitled": "Untitled listing",
+      "continue": "Continue",
+      "discard": "Start a new listing"
     }
   },
   "messages": {
@@ -897,5 +905,34 @@
     "empty": "You have no saved searches. Add one from the search screen with \"Save search\".",
     "categoryGone": "This category is no longer used.",
     "loginRequired": "Sign in to save this search."
+  },
+  "myListings": {
+    "title": "My listings",
+    "tabs": "Listing status",
+    "tab": "{label} ({count})",
+    "all": "All",
+    "empty": "No listings in this section.",
+    "expires": "Ends: {date}",
+    "updated": "Last changed: {date}",
+    "rejected": "Rejection reason: {reason}.",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete this draft permanently?",
+    "actions": {
+      "edit": "Edit",
+      "publish": "Publish",
+      "renew": "Renew",
+      "deactivate": "Unpublish",
+      "activate": "Publish again",
+      "sold": "Sold",
+      "delete": "Delete draft"
+    },
+    "done": {
+      "publish": "Listing published again.",
+      "renew": "Listing renewed.",
+      "deactivate": "Listing unpublished.",
+      "activate": "Listing is live again.",
+      "sold": "Listing marked as sold.",
+      "delete": "Draft deleted."
+    }
   }
 }

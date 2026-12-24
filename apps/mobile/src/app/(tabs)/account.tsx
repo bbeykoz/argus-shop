@@ -95,6 +95,12 @@ function SignedIn() {
         />
       </Card>
       <Button
+        label={t('myListings.title')}
+        variant="secondary"
+        onPress={() => router.push('/my-listings')}
+        testID="account-my-listings"
+      />
+      <Button
         label={t('favorites.title')}
         variant="secondary"
         onPress={() => router.push('/favorites')}

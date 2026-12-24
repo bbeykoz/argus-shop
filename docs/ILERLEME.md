@@ -37,7 +37,7 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 | T3-2     | `/v1/me` 429/503'te oturum korunur; 2FA yedek kodlarını yenileme                        | Tamam  |
 | T4       | Canlı sohbette ilk bağlanışta kaçan ileti, hidrasyon öncesi gönderim, CI shellcheck     | Tamam  |
 | T5-1     | Mobil satıcı profili ve mağaza, son gezilenler, kayıtlı aramalar                        | Tamam  |
-| T5-2     | Mobil İlanlarım ve taslağa devam                                                        | Sırada |
+| T5-2     | Mobil İlanlarım ve taslağa devam                                                        | Tamam  |
 | T5-3     | Mesajdaki bağlantılar, tam ekran görsel, diğer marketin bağlantısı                      | Sırada |
 
 ### T1-1 — yapılanlar (ADR-0085)
@@ -158,6 +158,29 @@ Proje sahibinin kararı (23.12.2026): fazlar bitti; proje sonu bağlamasından �
 
 - Yeni testler: mobil `saved-searches.test.ts` (5), `recently-viewed.test.tsx` (4), `sellers.test.tsx` (10 ekran testi), bağlantı eşlemesi; `@argus/types` `store.test.ts`; API profil mağazası (birim ve entegrasyon).
 - Mobil 252 test. `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T5-2 — yapılanlar (ADR-0092)
+
+- Proje sahibinin kararı (24.12.2026): yayındaki ilanın düzenlenmesi mobile alınmaz; "Düzenle" sitenin düzenleme sayfasını açar.
+- Mobil `my-listings` ekranı:
+  - "Tümü" ve durum sekmeleri sayılarla; imleçli liste; kapak, durum, kategori, fiyat, bitiş veya son değişiklik tarihi, ret nedeni;
+  - işlemler ortak kuraldan (`listingActions`, `allowedListingActions`): taslak ve reddedilen ilan formda açılır; yayındaki ilan sitede düzenlenir; yenile, yayından kaldır, yeniden yayına al, satıldı ve yeniden yayın tek istek; taslak silme onaylı;
+  - Hesabım'da "İlanlarım" düğmesi; sitenin İlanlarım adresi (`/hesabim/ilanlar` ve diğer diller) uygulama bağlantısı.
+- Sunucudaki taslağa devam (`/sell?draft=<id>`): form doldurulur, ilk eksik adım açılır (eksik yoksa ön izleme). İşlenemeyen fotoğraflar silinir.
+- Cihazdaki yarım taslak: her değişiklikte belgeler klasörüne yazılır (market başına). Açılışta "Devam et / Yeni ilan başlat" sorulur. Yayınlanınca veya silinince kaldırılır. Kapatırken "Taslağı sil" seçeneği.
+- `attributeFormValues` web'den `@argus/types`'a taşındı (sayı biçimleyici dışarıdan).
+- Çeviriler üç dilde (`mobile.myListings`, `mobile.sell.resume`, `mobile.sell.close.device`, `mobile.sell.close.discard`); mobil `listing` ad alanını da yükler (durum ve ret nedeni adları).
+
+### T5-2 — doğrulama (24.12.2026)
+
+- Yeni testler: mobil `my-listings.test.ts` (4), `sell-draft.test.ts` (5), `quick-listing.test.ts` taslağa devam (3), `my-listings.test.tsx` (5 ekran testi), `sell.test.tsx` taslağa devam (6 ekran testi); `@argus/types` `attributeFormValues`; uygulama bağlantısı eşlemesi.
+- Test altyapısı: `expo-file-system` sahtesi bellek içi belgeler klasörüyle (`src/test/files.ts`).
+- Mobil 275 test. `pnpm lint typecheck test build i18n:check` yeşil (39/39); `pnpm format:check` temiz.
+
+### T5-2 — açık kalanlar
+
+- Bütün paketlerin testleri birlikte koşarken mobil `push.test.tsx` "öneri bir kez gösterilir" bir kez kırmızı oldu; tek başına 6 kez yeşil. Yük altında zamanlama hassas; izlenmeli.
+- Bir testte aynı ekran kapatılıp yeniden çizilince geri yüklenen taslak ekrana yansımadı (yalnızca test ortamında; ayrı testlerle doğrulandı). Kök neden araştırılmadı.
 
 ## Faz 9 — Mobil uygulama, performans ve yayına alma — tamamlandı (23.12.2026)
 
@@ -718,7 +741,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 ### 9d-2 — teknik borç
 
 - ~~Alan formu mantığı web'deki `listing-wizard.ts` ile yinelenmiş; ortak pakete taşınmalı.~~ T1-2'de ortak pakete taşındı (ADR-0085).
-- Taslak cihazda saklanmıyor; mobilde "İlanlarım" (taslağa devam, düzenleme) yok.
+- ~~Taslak cihazda saklanmıyor; mobilde "İlanlarım" (taslağa devam, düzenleme) yok.~~ T5-2'de eklendi (yayındaki ilanın düzenlenmesi sitede).
 - Fotoğraf sırası yalnızca kapak seçimiyle; sürükleyerek sıralama yok.
 - Tarih alanı serbest metin (YYYY-AA-GG); tarih seçici yok.
 - Maestro akışı cihazda koşulmadı (emülatör yok); galeri seçicisine dokunuş cihaza göre ayar isteyebilir.

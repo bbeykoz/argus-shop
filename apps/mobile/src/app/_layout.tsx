@@ -84,6 +84,7 @@ function RootStack() {
             <Stack.Screen name="phone" options={{ title: t('phone.title') }} />
             <Stack.Screen name="delete-account" options={{ title: t('deleteAccount.title') }} />
             <Stack.Screen name="favorites" options={{ title: t('favorites.title') }} />
+            <Stack.Screen name="my-listings" options={{ title: t('myListings.title') }} />
             <Stack.Screen name="saved-searches" options={{ title: t('savedSearches.title') }} />
             <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
             <Stack.Screen name="order/[id]" options={{ title: t('orders.detail.title') }} />

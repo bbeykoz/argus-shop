@@ -7,15 +7,14 @@ import { findCategory, loadCategories } from './catalog';
 import { requestSuggestion, uploadListingPhoto } from './photos';
 import { usePreferences } from './preferences';
 import {
-  detailsIssues,
+  allIssues,
   detailsPayload,
+  draftFromOwn,
   EMPTY_DRAFT,
   isMobileType,
-  locationIssues,
   locationPayload,
-  photoIssues,
-  priceIssues,
   pricePayload,
+  resumeStep,
   stepForField,
   stepsFor,
   type DraftCategory,
@@ -24,6 +23,15 @@ import {
   type QuickDraft,
   type Step,
 } from './quick-listing';
+import {
+  fileExists,
+  fileSellDraftStore,
+  parseSell,
+  serializeSell,
+  touched,
+  type SavedSell,
+  type SellDraftStore,
+} from './sell-draft';
 import { useSession } from './session';
 
 /** Yayından önce fotoğrafların işlenmesi en çok bu kadar beklenir. */
@@ -46,13 +54,38 @@ export interface Published {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Saklanan yükleme kimliklerinden yükleme durumları (yüklenmeyenler yeniden yüklenir). */
+function uploadsOf(
+  photos: readonly LocalPhoto[],
+  uploaded: Readonly<Record<string, string>>,
+): Record<string, UploadState> {
+  return Object.fromEntries(
+    photos.map((p) => {
+      const photoId = uploaded[p.id];
+      return [p.id, photoId ? { status: 'uploaded', photoId } : { status: 'pending' }];
+    }),
+  );
+}
+
+function uploadedOf(uploads: Readonly<Record<string, UploadState>>): Record<string, string> {
+  const result: Record<string, string> = {};
+  for (const [id, state] of Object.entries(uploads)) {
+    if (state.status === 'uploaded') result[id] = state.photoId;
+  }
+  return result;
+}
+
 /**
  * Hızlı ilan akışı (ADR-0071). Taslak cihazda tutulur; ayrıntılar adımından sonra sunucuda
  * taslak açılır ve her adımda güncellenir. Fotoğraflar taslak açılınca arka planda sırayla
  * yüklenir. Yayında önce yüklemeler ve sıralama tamamlanır, sunucunun fotoğrafları işlemesi
  * beklenir, sonra yayınlanır; API'nin alan hataları ilgili adıma döner.
+ *
+ * Taslağa devam (ADR-0092): yarım form cihazda saklanır (`SellDraftStore`), sunucudaki taslak
+ * `resume` ile forma geri yüklenir. Saklama, ekran açılışta ne yapılacağına karar verince başlar
+ * (`restore`, `startFresh` veya `resume`); yoksa saklanan taslak sorulmadan ezilirdi.
  */
-export function useQuickListing() {
+export function useQuickListing(store: SellDraftStore = fileSellDraftStore) {
   const { t } = useTranslation();
   const { api } = useSession();
   const { market, suggestedMarket, locale } = usePreferences();
@@ -63,7 +96,7 @@ export function useQuickListing() {
   const [issues, setIssues] = useState<Partial<Record<Step, Issues>>>({});
   const [uploads, setUploads] = useState<Readonly<Record<string, UploadState>>>({});
   const [suggestion, setSuggestion] = useState<SuggestionState>({ status: 'idle' });
-  const [busy, setBusy] = useState<'saving' | 'publishing' | null>(null);
+  const [busy, setBusy] = useState<'loading' | 'saving' | 'publishing' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [published, setPublished] = useState<Published | null>(null);
 
@@ -74,6 +107,7 @@ export function useQuickListing() {
   const syncing = useRef<Promise<void> | null>(null);
   const resync = useRef(false);
   const alive = useRef(true);
+  const [persisting, setPersisting] = useState(false);
   useEffect(
     () => () => {
       alive.current = false;
@@ -173,6 +207,16 @@ export function useQuickListing() {
     [update],
   );
 
+  const fetchSchema = useCallback(
+    async (categoryId: string) => {
+      const result = await api.request<CategorySchema>(`/v1/categories/${categoryId}/attributes`, {
+        auth: false,
+      });
+      return result.ok ? result.data : null;
+    },
+    [api],
+  );
+
   /** Kategori seçilince alan şeması gelir; önceki kategorinin alan değerleri bırakılır. */
   const chooseCategory = useCallback(
     async (category: Omit<DraftCategory, 'keys'>) => {
@@ -180,15 +224,106 @@ export function useQuickListing() {
       const keys = (tree && findCategory(tree, category.id)?.path.map((c) => c.key)) ?? [];
       update({ category: { ...category, keys }, attributes: {} });
       setSchema(null);
-      const result = await api.request<CategorySchema>(`/v1/categories/${category.id}/attributes`, {
-        auth: false,
-      });
-      if (alive.current && result.ok && draftRef.current.category?.id === category.id) {
-        setSchema(result.data);
+      const loaded = await fetchSchema(category.id);
+      if (alive.current && loaded && draftRef.current.category?.id === category.id) {
+        setSchema(loaded);
       }
     },
-    [api, currentMarket, locale, update],
+    [api, currentMarket, fetchSchema, locale, update],
   );
+
+  /** Taslağı, adımı ve yükleme durumlarını birlikte yerleştirir. */
+  const load = useCallback((next: QuickDraft, at: Step, states: Record<string, UploadState>) => {
+    draftRef.current = next;
+    uploadsRef.current = states;
+    setDraft(next);
+    setUploads(states);
+    setStep(at);
+    setIssues({});
+    setMessage(null);
+  }, []);
+
+  /** Cihazda saklanan yarım taslak (boşsa veya okunamazsa null). */
+  const readSaved = useCallback(async (): Promise<SavedSell | null> => {
+    const saved = parseSell(await store.read(currentMarket).catch(() => null), fileExists);
+    return saved && touched(saved.draft) ? saved : null;
+  }, [currentMarket, store]);
+
+  /** Saklanan taslakla devam: alan şeması yeniden gelir, yüklenmemiş fotoğraflar yüklenir. */
+  const restore = useCallback(
+    async (saved: SavedSell) => {
+      load(saved.draft, saved.step, uploadsOf(saved.draft.photos, saved.uploaded));
+      setPersisting(true);
+      if (saved.draft.listingId) void syncPhotos();
+      if (saved.draft.category) {
+        const loaded = await fetchSchema(saved.draft.category.id);
+        if (alive.current && loaded) setSchema(loaded);
+      }
+    },
+    [fetchSchema, load, syncPhotos],
+  );
+
+  /** Saklanan taslak bırakılır, boş formla başlanır. */
+  const startFresh = useCallback(async () => {
+    await store.clear(currentMarket).catch(() => undefined);
+    setPersisting(true);
+  }, [currentMarket, store]);
+
+  /** Kapatırken "sil": cihazdaki kopya silinir, bu ekranda artık saklanmaz. */
+  const discard = useCallback(async () => {
+    setPersisting(false);
+    await store.clear(currentMarket).catch(() => undefined);
+  }, [currentMarket, store]);
+
+  /**
+   * Sunucudaki taslağa (veya reddedilen ilana) devam: form doldurulur, ilk eksik adım açılır.
+   * İşlenemeyen fotoğraflar silinir (sıralama bütün fotoğrafları ister, yayına engel olurlar).
+   * Cihazdaki yarım taslağın yerini alır.
+   */
+  const resume = useCallback(
+    async (listingId: string): Promise<boolean> => {
+      setBusy('loading');
+      setMessage(null);
+      const own = await api.request<OwnListing>(`/v1/me/listings/${encodeURIComponent(listingId)}`);
+      if (!alive.current) return false;
+      if (!own.ok) {
+        setBusy(null);
+        setMessage(own.error.message);
+        return false;
+      }
+      const loaded = own.data.category ? await fetchSchema(own.data.category.id) : null;
+      if (!alive.current) return false;
+      const defs = loaded?.attributes ?? [];
+      const ctx = { market: currentMarket, locale };
+      const resumed = draftFromOwn(own.data, defs, ctx);
+      for (const photoId of resumed.failed) {
+        void api.request(`/v1/me/listings/${own.data.id}/photos/${photoId}`, { method: 'DELETE' });
+      }
+      setSchema(loaded);
+      load(
+        resumed.draft,
+        resumeStep(resumed.draft, defs, ctx),
+        uploadsOf(resumed.draft.photos, resumed.uploaded),
+      );
+      setBusy(null);
+      await store.clear(currentMarket).catch(() => undefined);
+      setPersisting(true);
+      return true;
+    },
+    [api, currentMarket, fetchSchema, load, locale, store],
+  );
+
+  // Yarım taslak her değişiklikte cihaza yazılır; yayınlanınca veya boşalınca silinir.
+  useEffect(() => {
+    if (!persisting) return;
+    if (published || !touched(draft)) {
+      void store.clear(currentMarket).catch(() => undefined);
+      return;
+    }
+    void store
+      .write(currentMarket, serializeSell({ draft, step, uploaded: uploadedOf(uploads) }))
+      .catch(() => undefined);
+  }, [currentMarket, draft, persisting, published, step, store, uploads]);
 
   /** API hatası: alan hataları adımlarına, gerisi genel mesaj. Sorunlu ilk adım döner. */
   const applyError = useCallback(
@@ -218,20 +353,7 @@ export function useQuickListing() {
   });
 
   /** Adımın istemci denetimi. */
-  const check = (at: Step): Issues => {
-    switch (at) {
-      case 'photos':
-        return photoIssues(draft, currentMarket);
-      case 'details':
-        return detailsIssues(draft, defs, locale);
-      case 'price':
-        return priceIssues(draft, priceContext());
-      case 'location':
-        return locationIssues(draft, type ?? 'PHYSICAL');
-      case 'preview':
-        return {};
-    }
-  };
+  const check = (at: Step): Issues => allIssues(draft, defs, { market: currentMarket, locale })[at];
 
   /** Sunucudaki taslağı adımın alanlarıyla açar veya günceller. */
   const save = async (at: Step): Promise<boolean> => {
@@ -323,7 +445,7 @@ export function useQuickListing() {
     const listingId = draft.listingId;
     if (!listingId) return;
     // Bütün adımlar yeniden denetlenir (geri dönüp değiştirilen alan olabilir).
-    const all = Object.fromEntries(steps.map((s) => [s, check(s)])) as Record<Step, Issues>;
+    const all = allIssues(draft, defs, { market: currentMarket, locale });
     const broken = steps.find((s) => Object.keys(all[s]).length > 0);
     if (broken) {
       setIssues(all);
@@ -396,6 +518,11 @@ export function useQuickListing() {
     market: currentMarket,
     locale,
     mobileType: type ? isMobileType(type) : true,
+    readSaved,
+    restore,
+    startFresh,
+    discard,
+    resume,
     update,
     addPhotos,
     removePhoto,

@@ -1,4 +1,4 @@
-import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
 import { Alert } from 'react-native';
@@ -8,6 +8,7 @@ import type { CategoryNode, PlaceView } from '../../lib/api/listing-types';
 import type { AttributeDef } from '../../lib/api/sell-types';
 import { clearCategoryCache } from '../../lib/catalog';
 import { clearPlaceCache } from '../../lib/places';
+import { testFiles } from '../files';
 import { fakeFetch, memoryTokens, SESSION, type FakeRoute } from '../fakes';
 import { ME, renderApp } from '../render';
 
@@ -367,5 +368,174 @@ describe('Hızlı ilan', () => {
     await user.press(screen.getByTestId('sell-close'));
     expect(alert).toHaveBeenCalledTimes(1);
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** Sunucudaki eksiksiz taslak (İlanlarım → Düzenle). */
+const OWN = {
+  id: LISTING,
+  status: 'DRAFT',
+  title: 'Spor ayakkabı 42 numara',
+  description: 'Bir kez giyildi, kutusuyla birlikte.',
+  category: {
+    id: SHOES,
+    listingType: 'PHYSICAL',
+    path: [
+      { id: TREE[0]!.id, key: 'fashion', name: 'Moda' },
+      { id: SHOES, key: 'shoes', name: 'Ayakkabı' },
+    ],
+  },
+  values: { size: '42' },
+  priceMinor: 125_000,
+  depositMinor: null,
+  negotiable: false,
+  swap: false,
+  delivery: ['SHIPPING'],
+  safePayment: false,
+  parcelSize: 'M',
+  shippingPayer: 'BUYER',
+  placeId: DISTRICT.id,
+  location: { path: [PROVINCE, DISTRICT], neighborhood: null },
+  photos: [
+    {
+      id: 'P1',
+      status: 'READY',
+      failReason: null,
+      thumb: 'https://cdn.test/p1-t',
+      medium: 'https://cdn.test/p1-m',
+      width: 800,
+      height: 600,
+    },
+    { id: 'P9', status: 'FAILED', failReason: 'unreadable' },
+  ],
+};
+
+describe('Taslağa devam', () => {
+  it('sunucudaki taslak ön izlemede açılır; işlenemeyen fotoğraf silinir; yayınlanır', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ draft: LISTING });
+    testFiles.write('argus-sell-TR.json', JSON.stringify({ version: 1, draft: { title: 'Eski' } }));
+    const { fetch, calls } = sellRoutes({
+      [`GET /v1/me/listings/${LISTING}`]: () => ({ status: 200, body: OWN }),
+      [`DELETE /v1/me/listings/${LISTING}/photos/P9`]: () => ({ status: 204 }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+
+    expect(await screen.findByTestId('sell-preview-price')).toHaveTextContent(/1\.250/);
+    expect(
+      calls.some((c) => c.method === 'DELETE' && c.url === `/v1/me/listings/${LISTING}/photos/P9`),
+    ).toBe(true);
+    // Sunucudaki taslak cihazdaki eski kopyanın yerini alır.
+    await waitFor(() =>
+      expect(JSON.parse(testFiles.read('argus-sell-TR.json')!).draft.listingId).toBe(LISTING),
+    );
+
+    await user.press(screen.getByTestId('sell-publish'));
+    expect(await screen.findByTestId('sell-success', {}, { timeout: 5000 })).toBeOnTheScreen();
+    expect(calls.find((c) => c.url.endsWith('/photos/order'))?.body).toEqual({ ids: ['P1'] });
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/photos'))).toBe(false);
+    // Yayınlanan ilanın cihaz kopyası silinir.
+    await waitFor(() => expect(testFiles.read('argus-sell-TR.json')).toBeNull());
+  }, 15_000);
+
+  it('taslak açılamazsa hata gösterilir', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ draft: LISTING });
+    const { fetch } = sellRoutes({
+      [`GET /v1/me/listings/${LISTING}`]: () => ({
+        status: 404,
+        body: { code: 'common.errors.notFound', message: 'İlan bulunamadı.' },
+      }),
+    });
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+    expect(await screen.findByTestId('sell-message')).toHaveTextContent('İlan bulunamadı.');
+  });
+
+  it('yarım taslak her değişiklikte cihaza yazılır', async () => {
+    const { fetch } = sellRoutes();
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+    await toDetails();
+    await waitFor(() =>
+      expect(screen.getByTestId('sell-title').props.value).toBe('Spor ayakkabı 42 numara'),
+    );
+    await waitFor(() =>
+      expect(JSON.parse(testFiles.read('argus-sell-TR.json')!)).toMatchObject({
+        version: 1,
+        step: 'details',
+        draft: {
+          title: 'Spor ayakkabı 42 numara',
+          photos: [{ uri: 'file:///library/1.heic.jpg' }],
+        },
+      }),
+    );
+  });
+
+  it('cihazdaki yarım taslak sorulur: devam edilince geri gelir', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.mocked(useLocalSearchParams).mockReturnValue({});
+    testFiles.write(
+      'argus-sell-TR.json',
+      JSON.stringify({
+        version: 1,
+        step: 'details',
+        uploaded: {},
+        draft: {
+          title: 'Spor ayakkabı 42 numara',
+          photos: [
+            { id: 'a', uri: 'file:///library/1.heic.jpg', width: 10, height: 10 },
+            { id: 'b', uri: 'file:///cache/gone.jpg', width: 10, height: 10 },
+          ],
+        },
+      }),
+    );
+    testFiles.missing('file:///cache/gone.jpg');
+    const { fetch } = sellRoutes();
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(alert.mock.calls[0]![1]).toContain('Spor ayakkabı 42 numara');
+    const buttons = alert.mock.calls[0]![2]!;
+    await act(async () => buttons.find((b) => b.style !== 'destructive')!.onPress!());
+    expect(await screen.findByTestId('sell-step-details')).toBeOnTheScreen();
+    expect(screen.getByTestId('sell-title').props.value).toBe('Spor ayakkabı 42 numara');
+    await userEvent.setup().press(screen.getByTestId('sell-back'));
+    expect(await screen.findByTestId('sell-photo-0')).toBeOnTheScreen();
+    // Dosyası silinen fotoğraf bırakılır.
+    expect(screen.queryByTestId('sell-photo-1')).not.toBeOnTheScreen();
+  });
+
+  it('yeni ilan seçilirse cihazdaki taslak silinir ve kaynak açılır', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    testFiles.write(
+      'argus-sell-TR.json',
+      JSON.stringify({ version: 1, draft: { title: 'Eski bisiklet' }, step: 'details' }),
+    );
+    const { fetch } = sellRoutes();
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('sell-photo-0')).not.toBeOnTheScreen();
+    const buttons = alert.mock.calls[0]![2]!;
+    await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
+    expect(await screen.findByTestId('sell-photo-0')).toBeOnTheScreen();
+    expect(screen.getByTestId('sell-step-photos')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(JSON.parse(testFiles.read('argus-sell-TR.json')!).draft.title).not.toBe(
+        'Eski bisiklet',
+      ),
+    );
+  });
+
+  it('kapatırken "taslağı sil" cihazdaki kopyayı siler', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { fetch } = sellRoutes();
+    const user = userEvent.setup();
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+    expect(await screen.findByTestId('sell-photo-0')).toBeOnTheScreen();
+    await waitFor(() => expect(testFiles.read('argus-sell-TR.json')).not.toBeNull());
+
+    await user.press(screen.getByTestId('sell-close'));
+    expect(alert.mock.calls[0]![1]).toMatch(/bu cihazda saklanır/);
+    const buttons = alert.mock.calls[0]![2]!;
+    await act(async () => buttons.find((b) => b.style === 'destructive')!.onPress!());
+    expect(router.back).toHaveBeenCalled();
+    expect(testFiles.read('argus-sell-TR.json')).toBeNull();
   });
 });

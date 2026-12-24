@@ -31,6 +31,7 @@ describe('appRouteFor', () => {
     );
     expect(appRouteFor({ page: 'userProfile', params: { id: 'x' } })).toBeNull();
     expect(appRouteFor({ page: 'store', params: { slug: '../x' } })).toBeNull();
+    expect(appRouteFor({ page: 'accountListings' })).toBe('/my-listings');
   });
 
   it('ekranı olmayan ya da bozuk hedef null', () => {

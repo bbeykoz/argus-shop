@@ -56,6 +56,28 @@ export function attributePayload(
   return payload;
 }
 
+/** Sayıyı dilin ayırıcılarıyla yazar (`@argus/i18n` `formatNumberInput`). */
+export type NumberFormatter = (value: number) => string;
+
+/** İlandaki değerler → form alanları (taslağa devam ve düzenleme). */
+export function attributeFormValues(
+  defs: readonly AttributeShape[],
+  values: Readonly<Record<string, unknown>>,
+  formatNumber: NumberFormatter,
+): Record<string, FormValue> {
+  const form: Record<string, FormValue> = {};
+  for (const def of defs) {
+    const value = values[def.key];
+    if (value === undefined || value === null) continue;
+    form[def.key] = Array.isArray(value)
+      ? value.map(String)
+      : typeof value === 'number'
+        ? formatNumber(value)
+        : String(value);
+  }
+  return form;
+}
+
 /** Doldurulmamış zorunlu alanlar (istemcide denetlenir; API ayrıca doğrular). */
 export function missingAttributes(defs: readonly AttributeShape[], form: AttributeForm): string[] {
   return defs.filter((def) => def.required && isEmpty(form[def.key])).map((def) => def.key);
