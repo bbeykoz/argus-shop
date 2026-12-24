@@ -2083,5 +2083,31 @@
       "rearRightDoor": "Sağ arka kapı",
       "rearRightFender": "Sağ arka çamurluk"
     }
+  },
+  "detail": {
+    "info": "İlan Bilgileri",
+    "listingNo": "İlan no",
+    "date": "İlan tarihi",
+    "print": "Yazdır",
+    "has": "var",
+    "hasNot": "yok",
+    "tabs": {
+      "label": "İlan ayrıntıları",
+      "description": "Açıklama",
+      "location": "Konum",
+      "specs": "Teknik Özellikler"
+    },
+    "priceHistory": {
+      "open": "Fiyat geçmişi",
+      "title": "Fiyat geçmişi",
+      "chart": "Fiyatın zaman içindeki değişimi",
+      "date": "Tarih",
+      "price": "Fiyat",
+      "change": "Değişim",
+      "first": "İlk fiyat",
+      "up": "▲ {value, number, ::percent .#}",
+      "down": "▼ {value, number, ::percent .#}",
+      "close": "Kapat"
+    }
   }
 }

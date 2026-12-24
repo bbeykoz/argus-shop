@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import type { DisplayAttribute, ListingView, PhotoView } from '../../lib/listing-api';
 
 /** Alan değerinin metni: seçenek etiketi, sayı (birimle), evet/hayır, tarih. */
-function attributeText(
+export function attributeText(
   attribute: DisplayAttribute,
   locale: Locale,
   yesNo: (value: boolean) => string,

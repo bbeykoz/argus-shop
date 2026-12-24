@@ -2083,5 +2083,31 @@
       "rearRightDoor": "Rear right door",
       "rearRightFender": "Rear right wing"
     }
+  },
+  "detail": {
+    "info": "Listing details",
+    "listingNo": "Listing no.",
+    "date": "Listed on",
+    "print": "Print",
+    "has": "included",
+    "hasNot": "not included",
+    "tabs": {
+      "label": "Listing details",
+      "description": "Description",
+      "location": "Location",
+      "specs": "Specifications"
+    },
+    "priceHistory": {
+      "open": "Price history",
+      "title": "Price history",
+      "chart": "Price change over time",
+      "date": "Date",
+      "price": "Price",
+      "change": "Change",
+      "first": "First price",
+      "up": "▲ {value, number, ::percent .#}",
+      "down": "▼ {value, number, ::percent .#}",
+      "close": "Close"
+    }
   }
 }
