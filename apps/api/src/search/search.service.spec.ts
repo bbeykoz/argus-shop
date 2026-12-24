@@ -68,7 +68,13 @@ function setup(options: { promotedFails?: boolean } = {}) {
       hits: {
         total: { value: 2, relation: 'eq' },
         hits: [
-          { _source: source('a'), sort: [1, 'a'] },
+          {
+            _source: source('a', {
+              photoKeys: ['public/listings/x/p1', 'public/listings/x/p2'],
+              attrs: { k_brand: 'renault', n_km: 12_000, k_color: 'mavi', b_damage: false },
+            }),
+            sort: [1, 'a'],
+          },
           {
             _source: source('b', { priceMinor: null, coverKey: null, placeId: null }),
             sort: [1, 'b'],
@@ -111,6 +117,7 @@ function setup(options: { promotedFails?: boolean } = {}) {
   };
   const catalog = {
     facetSchema: vi.fn(async () => facets),
+    categoryKeys: vi.fn(async () => ['vehicles', 'vehicles.cars']),
     children: vi.fn(async () => [
       { id: 'c1', name: 'Otomobil', slug: 'otomobil' },
       { id: 'c2', name: 'Motosiklet', slug: 'motosiklet' },
@@ -180,9 +187,28 @@ describe('SearchService.search', () => {
         publishedAt: '2026-12-01T00:00:00.000Z',
         highlights: { urgent: false, bold: false, frame: false },
         store: null,
+        photos: [
+          'https://cdn/public/listings/x/p1-320.webp',
+          'https://cdn/public/listings/x/p2-320.webp',
+        ],
+        // Seçim değeri etikete çevrilir; etiketi yoksa ham değer; sütun dışı alan yok.
+        summary: { brand: 'Renault', km: 12_000, color: 'mavi' },
       },
-      expect.objectContaining({ id: 'b', price: null, cover: null, place: [] }),
+      expect.objectContaining({ id: 'b', cover: null, photos: [], summary: {} }),
     ]);
+    // Tablo sütunları: yapılandırma sırası, ad ve birim kategori şemasından; şemada olmayan
+    // (model, yıl) düşer.
+    expect(result.columns).toEqual([
+      { key: 'brand', name: 'Marka', unit: null, better: null },
+      { key: 'km', name: 'KM', unit: 'km', better: 'lower' },
+      { key: 'color', name: 'Renk', unit: null, better: null },
+    ]);
+    expect(facets.labels).toHaveBeenCalledWith(
+      new Map([
+        ['brand', ['renault']],
+        ['color', ['mavi']],
+      ]),
+    );
     expect(result.promoted).toEqual([
       expect.objectContaining({ id: 'p', highlights: { urgent: true, bold: false, frame: false } }),
     ]);
@@ -338,5 +364,23 @@ describe('SearchService.suggest', () => {
       categories: [{ id: 'e', name: 'Emlak', slug: 'emlak', parents: [] }],
       queries: [],
     });
+  });
+});
+
+describe('SearchService tablo görünümü', () => {
+  it('kategorisiz aramada sütun ve özet yok; fotoğraf eski belgede kapaktan', async () => {
+    const { service } = setup();
+    const result = await service.search('TR', 'tr', params({ q: 'clio' }));
+    expect(result).not.toHaveProperty('columns');
+    expect(result.items[0]).not.toHaveProperty('summary');
+    expect(result.promoted[0]!.photos).toEqual(['https://cdn/public/listings/x/p1-320.webp']);
+  });
+
+  it('sütunsuz kök kategoride (ör. ikinci el) sütun yok', async () => {
+    const { service, catalog } = setup();
+    vi.mocked(catalog.categoryKeys).mockResolvedValueOnce(['secondHand', 'secondHand.home']);
+    const result = await service.search('TR', 'tr', params({ category: CAT }));
+    expect(result).not.toHaveProperty('columns');
+    expect(result.items[0]).not.toHaveProperty('summary');
   });
 });

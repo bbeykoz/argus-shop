@@ -219,6 +219,13 @@ describe('süzgeçler ve sayımlar', () => {
       { value: 'true', label: null, count: 1 },
     ]);
     expect(body.facets.price).toEqual({ min: 40_000_000, max: 90_000_000 });
+    // Tablo görünümü (giydirme b1): sütunlar şemadan, kart özeti etiketli.
+    expect(body.columns[0]).toEqual({ key: 'brand', name: 'Marka', unit: null, better: null });
+    expect(body.columns.find((c: { key: string }) => c.key === 'km')).toMatchObject({
+      unit: 'km',
+      better: 'lower',
+    });
+    expect(body.items[0].summary).toEqual({ brand: 'Renault', km: 180_000 });
 
     expect(await ids({ category: CARS, 'a.km.max': 100_000, sort: 'priceAsc' })).toEqual([
       c.clioNew,

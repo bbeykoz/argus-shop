@@ -78,6 +78,8 @@ export const CARD_SOURCE = [
   'priceMinor',
   'currency',
   'coverKey',
+  'photoKeys',
+  'attrs',
   'placeId',
   'safePayment',
   'publishedAt',
@@ -97,6 +99,9 @@ export type CardSource = Pick<
     priceMinor: number | null;
     currency: string;
     coverKey: string | null;
+    /** Eşleme 5 öncesi belgelerde yok. */
+    photoKeys?: readonly string[];
+    attrs?: Readonly<Record<string, number | string | boolean | readonly string[]>>;
     placeId: string | null;
     safePayment: boolean;
     publishedAt: string | null;

@@ -6,6 +6,9 @@ import type { AttributeType } from '../catalog/attribute-schema.js';
  * gerekenler: dile göre adlar (kategori, yer) sorgu anında önbellekten çözülür, aranabilmeleri
  * için üç dildeki metinleri ayrıca `categoryText` ve `placeText` alanlarına yazılır.
  */
+/** Satır önizlemesinde fare ile gezilen fotoğraf sayısı (giydirme b1). */
+export const PREVIEW_PHOTOS = 5;
+
 export interface ListingDocument {
   readonly id: string;
   readonly title: string;
@@ -33,6 +36,8 @@ export interface ListingDocument {
   /** Favoriye ekleyen kullanıcı sayısı (popüler sıralaması, giydirme a). */
   readonly favoriteCount: number;
   readonly coverKey: string | null;
+  /** Liste satırındaki önizleme fotoğrafları (en fazla `PREVIEW_PHOTOS`). */
+  readonly photoKeys: readonly string[];
   readonly publishedAt: string | null;
   readonly updatedAt: string;
   /**
@@ -91,7 +96,12 @@ export interface DocumentSource {
     readonly location: { readonly lat: number; readonly lng: number } | null;
   } | null;
   readonly sellerBusiness: boolean;
-  readonly photos: { readonly count: number; readonly coverKey: string | null };
+  readonly photos: {
+    readonly count: number;
+    readonly coverKey: string | null;
+    /** Sıralı fotoğraf anahtarları (satır önizlemesi); verilmezse yalnızca kapak. */
+    readonly keys?: readonly string[];
+  };
   /** Favori sayısı; verilmezse 0. */
   readonly favoriteCount?: number;
   /** Bitmemiş dopinglerin ürün başına en geç bitişi. */
@@ -179,6 +189,9 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     photoCount: source.photos.count,
     favoriteCount: Math.max(0, source.favoriteCount ?? 0),
     coverKey: source.photos.coverKey,
+    photoKeys: (
+      source.photos.keys ?? (source.photos.coverKey ? [source.photos.coverKey] : [])
+    ).slice(0, PREVIEW_PHOTOS),
     publishedAt: listing.publishedAt?.toISOString() ?? null,
     updatedAt: listing.updatedAt.toISOString(),
     showcaseUntil: until(source, 'SHOWCASE'),

@@ -100,6 +100,17 @@ describe('arama belgesi', () => {
     });
   });
 
+  it('satır önizlemesi için en fazla 5 fotoğraf anahtarı, sıra korunur', () => {
+    const keys = ['p/1', 'p/2', 'p/3', 'p/4', 'p/5', 'p/6', 'p/7'];
+    const doc = buildDocument({ ...source(), photos: { count: 7, coverKey: 'p/1', keys } });
+    expect(doc.photoKeys).toEqual(['p/1', 'p/2', 'p/3', 'p/4', 'p/5']);
+    // Eski kaynak (anahtarsız): kapak tek başına.
+    expect(buildDocument(source()).photoKeys).toEqual(['public/a']);
+    expect(buildDocument({ ...source(), photos: { count: 0, coverKey: null } }).photoKeys).toEqual(
+      [],
+    );
+  });
+
   it('favori sayısı: verilmezse 0, negatif değer 0', () => {
     expect(buildDocument(source()).favoriteCount).toBe(0);
     expect(buildDocument({ ...source(), favoriteCount: 3 }).favoriteCount).toBe(3);
