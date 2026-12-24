@@ -363,6 +363,17 @@ describe('katalog değişikliği yayılması', () => {
     await indexer.syncOnce('TR');
     expect(await pending(id)).toBe(1);
   });
+
+  it('kategori kaydından eski bekleyen kayıt ilanı yeniden kuyruğa eklemeyi engellemez', async () => {
+    // Eski kayıt yeniden dizinleme işaretinin altında kalabilir ya da başka bir işçide yüklenmiş
+    // olabilir: kategori değişikliği yeni bir kayıtla taşınmalı.
+    const id = await activeListing({ sellerId: await seller(), categoryId: CARS, title: 'Megane' });
+    await sync();
+    await db().searchOutbox.create({ data: { kind: 'LISTING', entityId: id } });
+    await db().searchOutbox.create({ data: { kind: 'CATEGORY', entityId: CARS } });
+    await indexer.syncOnce('TR');
+    expect(await pending(id)).toBe(1);
+  });
 });
 
 describe('yeniden dizinleme ve bakım', () => {
