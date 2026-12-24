@@ -1,3 +1,4 @@
+import { BODY_PARTS } from '@argus/config';
 import { generate } from 'otplib';
 import request from 'supertest';
 import { CatalogService } from '../src/catalog/catalog.service.js';
@@ -146,6 +147,8 @@ describe('herkese açık katalog', () => {
       'model',
       'gear',
       'body',
+      'equipment',
+      ...BODY_PARTS.map((p) => p.key),
     ]);
     const attrs = new Map(tr.body.attributes.map((a: { key: string }) => [a.key, a]));
     expect(attrs.get('km')).toMatchObject({
@@ -268,7 +271,7 @@ describe('personel yetkisi', () => {
       key: 'vehicles.cars',
       names: { tr: 'Otomobil', bg: 'Автомобили', en: 'Cars' },
       slugs: { tr: 'otomobil', bg: 'avtomobili', en: 'cars' },
-      attributeCount: 4,
+      attributeCount: 18,
     });
     const otherMarket = await http()
       .get('/v1/admin/bg/catalog/categories')
