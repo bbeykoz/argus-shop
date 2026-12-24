@@ -30,6 +30,8 @@ export interface ListingDocument {
   readonly sellerId: string;
   readonly sellerBusiness: boolean;
   readonly photoCount: number;
+  /** Favoriye ekleyen kullanıcı sayısı (popüler sıralaması, giydirme a). */
+  readonly favoriteCount: number;
   readonly coverKey: string | null;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
@@ -90,6 +92,8 @@ export interface DocumentSource {
   } | null;
   readonly sellerBusiness: boolean;
   readonly photos: { readonly count: number; readonly coverKey: string | null };
+  /** Favori sayısı; verilmezse 0. */
+  readonly favoriteCount?: number;
   /** Bitmemiş dopinglerin ürün başına en geç bitişi. */
   readonly promotions?: ReadonlyMap<PromotionKind, Date>;
   /** Satıcının mağazası ve etkin aboneliklerinin en geç bitişi. */
@@ -173,6 +177,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     sellerId: listing.sellerId,
     sellerBusiness: source.sellerBusiness,
     photoCount: source.photos.count,
+    favoriteCount: Math.max(0, source.favoriteCount ?? 0),
     coverKey: source.photos.coverKey,
     publishedAt: listing.publishedAt?.toISOString() ?? null,
     updatedAt: listing.updatedAt.toISOString(),

@@ -79,7 +79,7 @@ export class SearchSourceLoader {
     const listingIds = publicListings.map((l) => l.id);
     const now = new Date();
     const sellerIds = [...new Set(publicListings.map((l) => l.sellerId))];
-    const [categoryNames, definitions, photos, promotions, stores, subscriptions] =
+    const [categoryNames, definitions, photos, promotions, stores, subscriptions, favorites] =
       await Promise.all([
         loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
         db.attributeDefinition.findMany({
@@ -102,7 +102,13 @@ export class SearchSourceLoader {
           where: { userId: { in: sellerIds }, cancelledAt: null, endsAt: { gt: now } },
           select: { userId: true, endsAt: true },
         }),
+        db.favorite.groupBy({
+          by: ['listingId'],
+          where: { listingId: { in: listingIds } },
+          _count: { _all: true },
+        }),
       ]);
+    const favoriteCount = new Map(favorites.map((f) => [f.listingId, f._count._all]));
     // Mağaza yalnızca etkin abonelikte; bitiş sorguda karşılaştırılır (ADR-0057).
     const storeOf = new Map(
       stores.flatMap((store) => {
@@ -194,6 +200,7 @@ export class SearchSourceLoader {
             : null,
         sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
         photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
+        favoriteCount: favoriteCount.get(listing.id) ?? 0,
         promotions: latestEnds(
           promotions.filter((p) => p.listingId === listing.id),
           now,

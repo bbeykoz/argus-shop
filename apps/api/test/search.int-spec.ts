@@ -227,6 +227,27 @@ describe('ilan yaşam döngüsü', () => {
   });
 });
 
+describe('popüler sıralaması', () => {
+  it('favori eklenip çıkarılınca sayı güncellenir; çok favorili ilan önce gelir', async () => {
+    const sellerId = await seller();
+    const loved = await activeListing({ sellerId, categoryId: EPIN, title: 'Sevilen kod' });
+    const plain = await activeListing({ sellerId, categoryId: EPIN, title: 'Sıradan kod' });
+    await sync();
+    const fans = [await seller(), await seller()];
+    for (const userId of fans) await db().favorite.create({ data: { userId, listingId: loved } });
+    await sync();
+    expect((await document(loved))?.favoriteCount).toBe(2);
+    expect((await document(plain))?.favoriteCount).toBe(0);
+
+    const res = await http().get('/v1/search?sort=popular').set('Host', TR).expect(200);
+    expect(res.body.items.map((i: { id: string }) => i.id)).toEqual([loved, plain]);
+
+    await db().favorite.deleteMany({ where: { listingId: loved, userId: fans[0] } });
+    await sync();
+    expect((await document(loved))?.favoriteCount).toBe(1);
+  });
+});
+
 describe('arama metni', () => {
   it('Kiril ↔ Latin, Türkçe karakter ve eş anlamlı aynı ilanı bulur', async () => {
     const sellerId = await seller();

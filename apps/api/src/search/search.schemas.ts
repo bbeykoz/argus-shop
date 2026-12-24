@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 /** Sıralamalar. `nearest` konum ister; `attr:<anahtar>:asc|desc` kategorinin sayı alanına göre. */
-export const SEARCH_SORTS = ['recommended', 'newest', 'priceAsc', 'priceDesc', 'nearest'] as const;
+export const SEARCH_SORTS = [
+  'recommended',
+  'newest',
+  'popular',
+  'priceAsc',
+  'priceDesc',
+  'nearest',
+] as const;
 export type SearchSort =
   | (typeof SEARCH_SORTS)[number]
   | { readonly attribute: string; readonly direction: 'asc' | 'desc' };

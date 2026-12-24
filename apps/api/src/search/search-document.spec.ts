@@ -100,6 +100,12 @@ describe('arama belgesi', () => {
     });
   });
 
+  it('favori sayısı: verilmezse 0, negatif değer 0', () => {
+    expect(buildDocument(source()).favoriteCount).toBe(0);
+    expect(buildDocument({ ...source(), favoriteCount: 3 }).favoriteCount).toBe(3);
+    expect(buildDocument({ ...source(), favoriteCount: -2 }).favoriteCount).toBe(0);
+  });
+
   it('tipi uymayan değerler yazılmaz; yer ve fiyat olmayabilir', () => {
     const base = source();
     const doc = buildDocument({

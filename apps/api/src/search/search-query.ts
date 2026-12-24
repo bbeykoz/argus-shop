@@ -137,6 +137,8 @@ function sortClause(plan: QueryPlan, sort: SearchSort): estypes.SortCombinations
       return [{ _score: { order: 'desc' } }, { publishedAt: 'desc' }, tie];
     case 'newest':
       return [{ publishedAt: 'desc' }, tie];
+    case 'popular':
+      return [{ favoriteCount: { order: 'desc', missing: '_last' } }, { publishedAt: 'desc' }, tie];
     case 'priceAsc':
       return [{ priceMinor: { order: 'asc', missing: '_last' } }, tie];
     case 'priceDesc':
