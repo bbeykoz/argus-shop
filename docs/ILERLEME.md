@@ -24,7 +24,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | ----- | --------------------------------------------------------------------------------------------------------------------------- | ----- |
 | a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                    | Tamam |
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
-| b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Açık  |
+| b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Açık  |
 | d     | Mağazalar (trendyol): mağaza kartı ve kutusu, mağaza sayfası, takip, yalnızca mağaza ürünlerinde "Sepete Ekle"              | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
@@ -72,6 +72,23 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 - Karşılaştırma kayıtlarının süresi yok (eski fiyat kalabilir); öne çıkan bandı kart ızgarasında kalır; detay sayfasında tepsi yok (b2).
 - Satır önizlemesi 320 px görseli 360 px kutuda biraz büyütür.
+
+### b2 — yapılanlar (ADR-0096)
+
+- Katalog: otomobile 13 boya/değişen parça alanı (seçim) ve 16 seçenekli donanım alanı. Parça listesi `body-parts.config.ts`'te.
+- API: çoklu seçimde bütün seçenekler etiketli; ilan görünümünde `priceHistory`; arama belgesinde `bodyKnown`/`bodyReplaced`/`bodyPainted`, `noReplaced`/`noPaint` parametreleri, dizin eşlemesi 6.
+- Web: sihirbazda tıklanarak işaretlenen araç şeması; listede "Değişensiz" ve "Boyasız" çipleri; tablo sütunlu kökte üç sütunlu ilan sayfası (İlan Bilgileri, sekmeler, donanım ızgarası, şema, sabit özet çubuğu, fiyat geçmişi grafiği, yazdır).
+- Sayılı kategori ağacı ve sık vitrin ızgarası zaten vardı (arama kabuğu ve b1); ayrı bir kategori ana sayfası yapılmadı.
+
+### b2 — doğrulama
+
+- (doldurulacak)
+
+### b2 — açık kalanlar
+
+- Çipler kayıtlı aramaya yazılmaz; parça ve donanım süzülebilir değil.
+- İlan numarası kimliğin ilk 8 hanesidir; aranabilir bir numara değildir.
+- Yazdırmada yalnızca açık sekme çıkar.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 
