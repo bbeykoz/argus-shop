@@ -2057,5 +2057,31 @@
     "tray": "Karşılaştırılacak ilanlar",
     "hint": "Karşılaştırmak için bir ilan daha seç.",
     "missing": "Belirtilmemiş"
+  },
+  "body": {
+    "title": "Boya ve değişen parçalar",
+    "hint": "Parçaya tıkladıkça durum değişir: orijinal, lokal boyalı, boyalı, değişen. Boş bırakılan parça belirtilmemiş görünür.",
+    "unknown": "Belirtilmemiş",
+    "states": {
+      "original": "Orijinal",
+      "localPaint": "Lokal boyalı",
+      "painted": "Boyalı",
+      "replaced": "Değişen"
+    },
+    "parts": {
+      "frontBumper": "Ön tampon",
+      "hood": "Motor kaputu",
+      "roof": "Tavan",
+      "trunk": "Bagaj kapağı",
+      "rearBumper": "Arka tampon",
+      "frontLeftFender": "Sol ön çamurluk",
+      "frontLeftDoor": "Sol ön kapı",
+      "rearLeftDoor": "Sol arka kapı",
+      "rearLeftFender": "Sol arka çamurluk",
+      "frontRightFender": "Sağ ön çamurluk",
+      "frontRightDoor": "Sağ ön kapı",
+      "rearRightDoor": "Sağ arka kapı",
+      "rearRightFender": "Sağ arka çamurluk"
+    }
   }
 }

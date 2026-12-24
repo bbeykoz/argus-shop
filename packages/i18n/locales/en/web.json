@@ -2057,5 +2057,31 @@
     "tray": "Listings to compare",
     "hint": "Pick one more listing to compare.",
     "missing": "Not specified"
+  },
+  "body": {
+    "title": "Paintwork and replaced parts",
+    "hint": "Each click changes the state: original, partly painted, painted, replaced. Parts left empty show as not specified.",
+    "unknown": "Not specified",
+    "states": {
+      "original": "Original",
+      "localPaint": "Partly painted",
+      "painted": "Painted",
+      "replaced": "Replaced"
+    },
+    "parts": {
+      "frontBumper": "Front bumper",
+      "hood": "Bonnet",
+      "roof": "Roof",
+      "trunk": "Boot lid",
+      "rearBumper": "Rear bumper",
+      "frontLeftFender": "Front left wing",
+      "frontLeftDoor": "Front left door",
+      "rearLeftDoor": "Rear left door",
+      "rearLeftFender": "Rear left wing",
+      "frontRightFender": "Front right wing",
+      "frontRightDoor": "Front right door",
+      "rearRightDoor": "Rear right door",
+      "rearRightFender": "Rear right wing"
+    }
   }
 }
