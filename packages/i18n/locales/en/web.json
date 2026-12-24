@@ -17,7 +17,13 @@
     "search": "Search",
     "searchPlaceholder": "Search items, makes or places",
     "messages": "Messages",
-    "unread": "{count, plural, one {# unread conversation} other {# unread conversations}}"
+    "unread": "{count, plural, one {# unread conversation} other {# unread conversations}}",
+    "shortcut": "⌘K",
+    "suggest": {
+      "label": "Search suggestions",
+      "query": "Searches",
+      "category": "Categories"
+    }
   },
   "footer": {
     "rights": "© {year} Argus",

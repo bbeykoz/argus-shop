@@ -17,7 +17,13 @@
     "search": "Ara",
     "searchPlaceholder": "Ürün, marka veya yer ara",
     "messages": "Mesajlar",
-    "unread": "{count, plural, one {# okunmamış sohbet} other {# okunmamış sohbet}}"
+    "unread": "{count, plural, one {# okunmamış sohbet} other {# okunmamış sohbet}}",
+    "shortcut": "⌘K",
+    "suggest": {
+      "label": "Arama önerileri",
+      "query": "Aramalar",
+      "category": "Kategoriler"
+    }
   },
   "footer": {
     "rights": "© {year} Argus",

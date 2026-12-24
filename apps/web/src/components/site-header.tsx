@@ -1,4 +1,4 @@
-import { Avatar, Button, buttonVariants, Input, LogoMark } from '@argus/ui';
+import { Avatar, Button, buttonVariants, LogoMark } from '@argus/ui';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname, Link } from '../i18n/navigation';
 import { isBlocked } from '../lib/standing';
@@ -9,6 +9,7 @@ import { loadNotificationUnread } from '../server/notifications';
 import { currentUser } from '../server/session';
 import { LocaleSelect } from './locale-select';
 import { NotificationBell } from './notifications/notification-bell';
+import { SearchBox } from './search-box';
 import { ThemeSelect } from './theme-select';
 
 export async function SiteHeader({ theme }: { readonly theme: Theme }) {
@@ -22,33 +23,20 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const publishClosed = isBlocked(me?.status, 'publish');
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
-    <header className="border-b border-border bg-card">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-bold text-primary">
-          <LogoMark size={28} title={tCommon('appName')} />
-          <span aria-hidden className="text-lg">
+    <header className="bg-[image:var(--argus-band-gradient)] text-band-foreground shadow-md">
+      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+        {/* Logo seçim ekranına döner: kayıtlı dünya yönlendirmesi atlanır (ADR-0094). */}
+        <Link
+          href={{ pathname: '/', query: { sec: '1' } }}
+          className="flex items-center gap-2 font-extrabold tracking-tight"
+          data-testid="nav-logo"
+        >
+          <LogoMark size={30} title={tCommon('appName')} />
+          <span aria-hidden className="text-xl">
             {tCommon('appName')}
           </span>
         </Link>
-        <form
-          method="get"
-          action={searchAction}
-          role="search"
-          className="ml-2 hidden max-w-md flex-1 gap-2 md:flex"
-          data-testid="header-search"
-        >
-          <Input
-            name="q"
-            type="search"
-            aria-label={t('search')}
-            placeholder={t('searchPlaceholder')}
-            maxLength={200}
-            className="h-9"
-          />
-          <Button type="submit" size="sm" variant="outline">
-            {t('search')}
-          </Button>
-        </form>
+        <SearchBox action={searchAction} />
         <nav aria-label={t('main')} className="ml-auto flex items-center gap-2">
           {publishClosed ? (
             // Yaptırım altındaki hesap: düğme kapalı, nedeni sayfa üstündeki bantta (Faz 7h).
@@ -65,7 +53,10 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           ) : (
             <Link
               href="/post-listing"
-              className={buttonVariants({ variant: 'trust', size: 'sm' })}
+              className={buttonVariants({
+                size: 'sm',
+                className: 'bg-band-foreground text-white shadow hover:bg-band-foreground/90',
+              })}
               data-testid="nav-post-listing"
             >
               {t('postListing')}

@@ -17,7 +17,13 @@
     "search": "Търси",
     "searchPlaceholder": "Търсете продукт, марка или място",
     "messages": "Съобщения",
-    "unread": "{count, plural, one {# непрочетен разговор} other {# непрочетени разговора}}"
+    "unread": "{count, plural, one {# непрочетен разговор} other {# непрочетени разговора}}",
+    "shortcut": "⌘K",
+    "suggest": {
+      "label": "Предложения за търсене",
+      "query": "Търсения",
+      "category": "Категории"
+    }
   },
   "footer": {
     "rights": "© {year} Argus",
