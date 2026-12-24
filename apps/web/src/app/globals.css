@@ -15,7 +15,11 @@
       color-mix(in oklab, var(--world-tint) 70%, transparent),
       transparent 60%
     ),
-    linear-gradient(165deg, color-mix(in oklab, var(--world-tint) 55%, #111318) 0%, #16181d 85%);
+    linear-gradient(
+      165deg,
+      color-mix(in oklab, var(--world-tint) 55%, var(--argus-background)) 0%,
+      var(--argus-background) 85%
+    );
 }
 
 .world-panel-glyph {

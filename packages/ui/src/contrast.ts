@@ -26,7 +26,7 @@ export function contrastRatio(a: string, b: string): number {
 
 const BLOCK_START = {
   light: "[data-theme='light'] {",
-  dark: "\n[data-theme='dark'] {",
+  dark: "\n[data-theme='dark'],",
   'system-dark': "  [data-theme='system'] {",
 } as const;
 

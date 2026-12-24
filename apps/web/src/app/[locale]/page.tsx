@@ -20,6 +20,7 @@ import { worldCounts } from '../../lib/worlds';
 import { loadPageAds } from '../../server/ads';
 import { api } from '../../server/api';
 import { pageContext } from '../../server/context';
+import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
 import { loadCategoryTree } from '../../server/listings';
 import { currentUser } from '../../server/session';
 
@@ -32,7 +33,9 @@ const POPULAR_COUNT = 12;
 /** Dünya panelinin kayan şeridindeki kapak sayısı. */
 const COVER_COUNT = 6;
 
-const search = (query: string) => api<SearchResult>(`/v1/search?${query}`, { auth: false });
+/** Keşif okumaları kısa süre önbellekte (herkese açık, oturumdan bağımsız). */
+const search = (query: string) =>
+  cachedPublic<SearchResult>(`/v1/search?${query}`, PUBLIC_TTL.discovery);
 
 /** Dünyanın kapak ilanları: mağaza dünyası mağaza ilanlarından, diğerleri şerit kökünden. */
 function coverQuery(world: WorldConfig, tree: readonly CategoryNode[]): string | null {
@@ -113,7 +116,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             method="get"
             action={searchPath}
             role="search"
-            className="flex w-full max-w-xl gap-2 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-border"
+            className="flex w-full max-w-xl gap-2 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-border focus-within:ring-2 focus-within:ring-ring"
             data-testid="home-search"
           >
             <label htmlFor="home-q" className="sr-only">
@@ -164,7 +167,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                     <Glyph name={category.icon} className="h-5 w-5" />
                   </span>
                   <span className="flex flex-col">
-                    <span className="hyphens-auto text-balance font-semibold leading-snug">
+                    <span className="hyphens-auto text-balance break-words font-semibold leading-snug">
                       {category.name}
                     </span>
                     <span className="text-xs tabular-nums text-muted-foreground">
@@ -187,7 +190,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             <p className="text-xs text-muted-foreground">{t('popularNote')}</p>
           </div>
           <ul
-            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-3"
+            className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"
             data-testid="home-popular"
           >
             {popular.data.items.map((card) => (
@@ -243,27 +246,19 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
 
       <section
         aria-labelledby="how"
-        className="grid gap-6 rounded-3xl bg-[#1f2329] px-6 py-10 text-white sm:px-10 lg:grid-cols-[2fr_3fr]"
-        data-theme="dark"
+        className="grid gap-6 rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 lg:grid-cols-[2fr_3fr]"
       >
         <div className="flex flex-col gap-4">
           <h2 id="how" className="text-2xl font-extrabold">
             {t('howTitle')}
           </h2>
-          <p className="text-sm text-white/80">{t('heroBody')}</p>
+          <p className="text-sm text-muted-foreground">{t('heroBody')}</p>
           {me ? null : (
             <div className="flex flex-wrap gap-3">
               <Link href="/register" className={buttonVariants({ size: 'lg' })}>
                 {t('ctaRegister')}
               </Link>
-              <Link
-                href="/login"
-                className={buttonVariants({
-                  variant: 'outline',
-                  size: 'lg',
-                  className: 'border-white/30 bg-transparent text-white hover:bg-white/10',
-                })}
-              >
+              <Link href="/login" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
                 {t('ctaLogin')}
               </Link>
             </div>
@@ -273,16 +268,16 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
           {STEPS.map((step, index) => (
             <li
               key={step}
-              className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4 ring-1 ring-white/10"
+              className="flex flex-col gap-2 rounded-2xl bg-muted/60 p-4 ring-1 ring-border"
             >
               <span
                 aria-hidden
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-band font-bold text-band-foreground"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground"
               >
                 {index + 1}
               </span>
               <p className="font-semibold">{t(`steps.${step}.title`)}</p>
-              <p className="text-sm text-white/75">{t(`steps.${step}.body`)}</p>
+              <p className="text-sm text-muted-foreground">{t(`steps.${step}.body`)}</p>
             </li>
           ))}
         </ol>

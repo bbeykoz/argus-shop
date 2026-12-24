@@ -78,6 +78,10 @@ export function latestOnly<T>() {
   let latest = 0;
   return {
     next: (): number => ++latest,
+    /** Bekleyen tüm yanıtları geçersiz kılar (ör. kutu boşaltıldı). */
+    cancel: (): void => {
+      latest += 1;
+    },
     accept: (seq: number, value: T): T | undefined => (seq === latest ? value : undefined),
   };
 }

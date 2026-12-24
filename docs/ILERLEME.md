@@ -18,7 +18,7 @@ Claude her fazın sonunda bu dosyayı günceller.
 
 ## Arayüz giydirme — sürüyor (24.12.2026)
 
-Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web arayüzü giydirilir. Tek Argus kabuğu kullanılır: turuncu üst ve alt bant, gri orta alan ve süzülen baloncuklar. Dört dünyanın her biri kendi referansını izler. Tasarım belgesi: `docs/superpowers/specs/2026-12-24-arayuz-giydirme-design.md`. Referans görüntüler depo dışında (`~/Desktop/argus-referans`). Her parça ayrı PR'dır ve localhost'ta gösterilir.
+Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web arayüzü giydirilir. Tek Argus kabuğu kullanılır: uzay grisi (itemci düzeni), açık gri üst ve alt şerit, koyu gri orta alan, hafif saydam kartlar ve süzülen baloncuklar. Ana düğmeler turuncu. Dört dünyanın her biri kendi referansını izler. Tasarım belgesi: `docs/superpowers/specs/2026-12-24-arayuz-giydirme-design.md`. Referans görüntüler depo dışında (`~/Desktop/argus-referans`). Her parça ayrı PR'dır ve localhost'ta gösterilir.
 
 | Parça | Kapsam                                                                                                                                | Durum |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------- | ----- |
@@ -31,9 +31,9 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 ### a — yapılanlar (ADR-0094)
 
-- Renkler: turuncu bant, gri zemin, koyu tema. Kontrast testi WCAG 4.5:1 oranını denetler.
+- Renkler: uzay grisi palet (proje sahibinin önizleme sonrası seçimi), "Gece" tonu, mobil belirteçler aynı. Kontrast testi WCAG 4.5:1 oranını denetler.
 - `Bubbles`: web ve yönetim panelinde arka planda süzülen baloncuklar. "Hareketi azalt" tercihinde durur.
-- Turuncu başlık ve alt bilgi. Öneren arama kutusu: combobox, ⌘K, aramalar ve kategoriler.
+- Uzay grisi başlık ve alt bilgi; İlan ver, Giriş yap, Üye ol turuncu. Öneren arama kutusu: combobox, ⌘K, aramalar ve kategoriler.
 - `worlds.config.ts`: dört dünya. Dünya sayfası `/tr/kesfet/[dünya]` ve `/bg/razgledai/[dünya]`; menü şeridi, kök karoları ve en yeni ilanlar. Dünya sayfaları site haritasında.
 - `argus_world` çerezi: ana sayfa seçilen dünyaya gider. Logo `?sec=1` ile seçim ekranına döner.
 - Arama: `favoriteCount` alanı, `sort=popular`, `Favorite` tablosunda arama kuyruğu tetikleyicisi. Dizin eşlemesi 4.
@@ -42,7 +42,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 ### a — doğrulama (24.12.2026)
 
 - `pnpm lint typecheck test build i18n:check` yeşil, `pnpm format:check` temiz.
-- E2E: `home-worlds` (yeni), `listing-page`, `listing-wizard` geçti.
+- E2E: `home-worlds` (yeni: seçim, çerez, logo, bozuk çerez, dil değişiminde yönlendirme, 360/768 px ad taşması), `listing-page`, `listing-wizard` geçti.
+- Son inceleme (bağımsız): dil değişiminde 404, uzun adların kesilmesi, boşaltılan kutuda eski öneriler, sayfa başına çok arama isteği, yeniden kurulumda popüler sıralama hatası, oyun dünyasında görünmeyen baloncuklar ve zayıf odak halkası düzeltildi.
 - Ekran kontrolü yapıldı: TR ve BG, açık ve koyu tema, 390 px dar ekran. Yatay taşma yok.
 - Yerel yığın yeniden kuruldu ve arama dizinleri yeniden oluşturuldu (TR, BG).
 
@@ -51,6 +52,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Arama sayfasında ve kayıtlı aramalarda "popüler" sıralaması yok. Bu yüzden ana sayfanın popüler şeridinde "tümünü gör" bağlantısı yok.
 - Mobil başlık dar ekranda iki satıra sarılıyor. Dil ve tema seçicileri bir menüye taşınacak ("son" parçası).
 - Logo proje sahibinden gelecek; şimdilik `LogoMark`.
+- Küçük işler: Windows/Linux'ta ⌘K yerine Ctrl+K ipucu; favori tetikleyicisinde yalnızca yayındaki ilan; kategori önerisinin eski `/category/` adresi; ana sayfaya canonical; kullanılmayan `home.heroTitle`; API'de `size=1` sayım sorgusunun vitrin sorgusunu atlaması.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

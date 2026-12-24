@@ -23,7 +23,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const publishClosed = isBlocked(me?.status, 'publish');
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
-    <header className="bg-[image:var(--argus-band-gradient)] text-band-foreground shadow-md">
+    <header className="border-b border-border bg-[image:var(--argus-band-gradient)] text-band-foreground shadow-lg shadow-black/20">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
         {/* Logo seçim ekranına döner: kayıtlı dünya yönlendirmesi atlanır (ADR-0094). */}
         <Link
@@ -56,10 +56,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           ) : (
             <Link
               href="/post-listing"
-              className={buttonVariants({
-                size: 'sm',
-                className: 'bg-band-foreground text-white shadow hover:bg-band-foreground/90',
-              })}
+              className={buttonVariants({ size: 'sm', className: 'shadow-md shadow-primary/20' })}
               data-testid="nav-post-listing"
             >
               {t('postListing')}
@@ -78,7 +75,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
                 <span>{t('messages')}</span>
                 {unread > 0 ? (
                   <span
-                    className="rounded-full bg-danger px-1.5 text-xs font-bold text-white"
+                    className="rounded-full bg-danger px-1.5 text-xs font-bold text-danger-foreground"
                     data-testid="nav-unread"
                   >
                     <span aria-hidden>{unread}</span>
@@ -102,7 +99,14 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
             </>
           ) : (
             <>
-              <Link href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+              <Link
+                href="/login"
+                className={buttonVariants({
+                  variant: 'outline',
+                  size: 'sm',
+                  className: 'border-primary/60 bg-transparent text-primary hover:bg-primary/10',
+                })}
+              >
                 {t('login')}
               </Link>
               <Link href="/register" className={buttonVariants({ size: 'sm' })}>

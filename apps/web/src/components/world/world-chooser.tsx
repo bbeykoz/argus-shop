@@ -99,7 +99,7 @@ export function WorldChooser({
               ) : null}
 
               <span className="relative flex flex-col gap-1.5">
-                <span className="hyphens-auto text-balance text-xl font-extrabold leading-tight tracking-tight md:text-3xl">
+                <span className="hyphens-auto text-balance break-words text-lg font-extrabold leading-tight tracking-tight sm:text-xl md:text-2xl xl:text-3xl">
                   {world.name}
                 </span>
                 <span className="world-panel-tagline hidden text-sm text-white/80 md:block">
@@ -107,7 +107,7 @@ export function WorldChooser({
                 </span>
                 <span
                   aria-hidden="true"
-                  className="mt-2 hidden h-10 w-10 items-center justify-center rounded-full bg-white text-[#1f2329] transition-transform duration-300 group-hover:translate-x-2 md:flex"
+                  className="mt-2 hidden h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-300 group-hover:translate-x-2 md:flex"
                 >
                   <Glyph name="arrow" strokeWidth={2.25} className="h-5 w-5" />
                 </span>

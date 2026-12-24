@@ -47,3 +47,28 @@ test('BG: dünya adları Bulgarca, mağaza paneli mağazalar sayfasına gider', 
   await panel.click();
   await expect(page).toHaveURL(/\/bg\/razgledai\/magazini$/);
 });
+
+test('dil değiştirilince dünya sayfası o dilin adresine yönlendirir', async ({ page }) => {
+  await page.goto(`${WEB.TR}/en/explore/oyun`);
+  await expect(page).toHaveURL(/\/en\/explore\/games$/);
+  await expect(page.locator('[data-world="games"]')).toBeVisible();
+});
+
+for (const [market, locale, width] of [
+  ['BG', 'bg', 360],
+  ['TR', 'tr', 768],
+  ['BG', 'bg', 768],
+] as const) {
+  test(`${market} ${width}px: dünya adları panelden taşmaz`, async ({ page }) => {
+    const t = messages(locale);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${WEB[market]}/${locale}`);
+    for (const id of WORLDS) {
+      const name = page
+        .getByTestId(`world-panel-${id}`)
+        .getByText(t(`worlds.${id}.name`), { exact: true });
+      const overflow = await name.evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow, `${id} adı ${overflow}px taşıyor`).toBeLessThanOrEqual(0);
+    }
+  });
+}

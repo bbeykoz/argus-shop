@@ -29,15 +29,21 @@
 
 ### Renk ve baloncuklar
 
-- Renkler `packages/ui/src/styles.css` belirteçlerindedir:
-  - bant turuncusu (`--color-band`) ve bant yazısı;
-  - gri zemin ve beyaz kartlar;
-  - koyu tema.
-- `contrast.test.ts`, metin çiftlerinin WCAG 4.5:1 oranını sağladığını denetler (Güvenli Öde rozeti için 3:1).
+- İlk palet turuncu bant ve açık gri zemindi. Proje sahibi önizlemeden sonra uzay grisini seçti (24.12.2026, itemci örneği):
+  - üst ve alt şerit açık uzay grisi (`#2e3038`), orta alan koyu uzay grisi (`#1f2127`);
+  - zeminin üst kısmı daha açık bir parlamayla başlar, aşağı doğru koyulaşır;
+  - kartlar koyu gri ve hafif saydam (`--argus-card-opacity: 90%`), yazılar açık renk;
+  - İlan ver, Giriş yap ve Üye ol düğmeleri turuncu; diğer yerlerde uygun renkler serbestçe kullanılır (yeşil güven, lacivert-mavi bilgi, ikincil gri düğmeler).
+- "Koyu" tema aynı paletin gece tonudur. Tema seçicide adları "Uzay grisi" ve "Gece".
+- Açılır listeler gibi içerik üstünde duran yüzeyler saydam değildir (`bg-card-solid`).
+- Renkler yalnızca `packages/ui/src/styles.css` belirteçlerindedir. Mobil palet aynı değerleri taşır (`tokens.test.ts`).
+- `contrast.test.ts`, metin çiftlerinin WCAG 4.5:1 oranını sağladığını denetler (Güvenli Öde rozeti için 3:1). Turuncu düğmede yazı koyudur: beyaz yazı turuncuda 2.8:1 kalır.
 - `Bubbles` bileşeni sabit konumlu bir katmandır (z-0). İçerik z-10'dadır, bu yüzden ilanlar her zaman önde kalır. Web ve yönetim paneli aynı katmanı kullanır.
 - Baloncukların konumu tohumlu üreteçle belirlenir; sunucu ve tarayıcı aynı çıktıyı verir.
 - Hareket CSS animasyonudur. "Hareketi azalt" tercihinde durur.
 - Ana sayfada üzerine gelinen dünya panelinin rengi baloncuklara geçer.
+- İlan ve kategori kartları üzerine gelince hafifçe kalkar ve çerçeveleri turuncu olur ("hareketi azalt" tercihinde kalkmaz).
+- Oyun dünyası sayfası bütün sayfayı (şeritler dahil) gece tonuna çeker. Dünya sayfası kendi zeminini çizmez, bu yüzden baloncuklar görünür kalır.
 
 ### Dünyalar yapılandırmada
 
@@ -48,7 +54,7 @@
   - üç dildeki adres parçası;
   - renk tonu.
 - Kodda dünya adına dallanma yoktur.
-- Dünya sayfası `/[locale]/explore/[world]` yolundadır. TR'de `/tr/kesfet/oyun`, BG'de `/bg/razgledai/igri`. Ön ek, kategori yakalayıcı yoluyla çakışmayı önler. Dünya sayfaları site haritasındadır.
+- Dünya sayfası `/[locale]/explore/[world]` yolundadır. Başka dilin slug'ıyla gelen adres (dil seçici) o dilin adresine kalıcı olarak yönlendirilir. TR'de `/tr/kesfet/oyun`, BG'de `/bg/razgledai/igri`. Ön ek, kategori yakalayıcı yoluyla çakışmayı önler. Dünya sayfaları site haritasındadır.
 - Mağaza dünyası kategoriye bağlı değildir. Etkin mağazaların ilanlarını (`store=true`) listeler.
 
 ### Seçim hatırlanır
@@ -61,7 +67,8 @@
 
 - Başlıktaki arama kutusu bir ARIA combobox'tır. 150 ms beklemeden sonra `/api/suggest` üzerinden `/v1/search/suggest`'i çağırır.
 - Önce aramalar, sonra kategoriler listelenir. Ok tuşları, Enter ve Esc çalışır; ⌘K / Ctrl+K kutuya odaklanır.
-- Yalnızca son isteğin yanıtı gösterilir (`latestOnly`).
+- Yalnızca son isteğin yanıtı gösterilir (`latestOnly`). Kutu boşaltılınca bekleyen yanıt da iptal edilir.
+- Alan denetimsizdir: sayfa etkileşime hazır olmadan yazılan metin hidrasyonda silinmez.
 
 ### Popüler = favori sayısı
 
@@ -85,6 +92,7 @@
   - Masaüstünde yan yana dört paneldir. Üzerine gelinen panel genişler ve o dünyanın son ilan kapakları kayan bir şeritte geçer.
   - Mobilde 2×2 ızgaradır, animasyon yoktur.
   - JavaScript gerektirmez; yalnızca CSS kullanır.
+- Sayım, kapak, popüler ve son eklenen okumaları 30 saniye süreç içi önbellekte tutulur (`PUBLIC_TTL.discovery`). Bir görüntüleme yaklaşık 10 arama isteği yapıyordu; önbellek olmadan aynı IP'yi paylaşan mobil kullanıcılar API hız sınırına takılabilirdi.
 
 ## Sonuçlar
 

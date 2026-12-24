@@ -31,6 +31,11 @@ export function SearchBox({ action }: { readonly action: string }) {
   const [active, setActive] = useState(-1);
   const items = groups.flatMap((g) => g.items);
 
+  // Hidrasyondan önce yazılmış metin varsa öneriler onunla başlar.
+  useEffect(() => {
+    if (input.current?.value) setQ(input.current.value);
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -45,6 +50,7 @@ export function SearchBox({ action }: { readonly action: string }) {
   useEffect(() => {
     const text = q.trim();
     if (!text) {
+      gate.cancel();
       setGroups([]);
       return;
     }
@@ -100,7 +106,8 @@ export function SearchBox({ action }: { readonly action: string }) {
           autoComplete="off"
           placeholder={t('searchPlaceholder')}
           maxLength={200}
-          value={q}
+          // Denetimsiz alan: sayfa etkileşime hazır olmadan yazılan metin hidrasyonda silinmez.
+          defaultValue=""
           className="h-10 border-transparent bg-card pr-14 shadow-sm"
           onChange={(event) => {
             setQ(event.target.value);
@@ -136,7 +143,7 @@ export function SearchBox({ action }: { readonly action: string }) {
           id={listId}
           role="listbox"
           aria-label={t('suggest.label')}
-          className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-auto rounded-xl border border-border bg-card p-2 text-foreground shadow-xl"
+          className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-auto rounded-xl border border-border bg-card-solid p-2 text-foreground shadow-xl"
           data-testid="search-suggestions"
         >
           {groups.map((group) => (

@@ -84,6 +84,15 @@ export function worldFromSlug(slug: string, locale: Locale): WorldConfig | null 
   return WORLDS.find((w) => w.slugs[locale] === slug) ?? null;
 }
 
+/**
+ * Herhangi bir dildeki slug'ın dünyası. Dil değiştirilince adres eski dilin slug'ıyla gelir;
+ * sayfa bununla doğru dile yönlendirir.
+ */
+export function worldFromAnySlug(slug: string): WorldConfig | null {
+  if (!slug) return null;
+  return WORLDS.find((w) => Object.values(w.slugs).includes(slug)) ?? null;
+}
+
 /** Kategori anahtarının (ör. `vehicles.cars`) dünyası; mağaza dünyası kategoriye bağlı değildir. */
 export function worldOfCategoryKey(key: string): WorldId | null {
   const root = key.split('.')[0]!;

@@ -8,6 +8,7 @@ import {
   worldById,
   worldCookie,
   worldFromCookie,
+  worldFromAnySlug,
   worldFromSlug,
   worldOfCategoryKey,
 } from './worlds.config.js';
@@ -105,6 +106,14 @@ describe('çözümleme', () => {
     expect(worldFromSlug('oyun', 'tr')?.id).toBe('games');
     expect(worldFromSlug('igri', 'tr')).toBeNull();
     expect(worldFromSlug('', 'en')).toBeNull();
+  });
+
+  it('başka dilin slug değeri de bulunur (dil değiştirince yönlendirme için)', () => {
+    expect(worldFromAnySlug('oyun')?.id).toBe('games');
+    expect(worldFromAnySlug('igri')?.id).toBe('games');
+    expect(worldFromAnySlug('second-hand')?.id).toBe('secondhand');
+    expect(worldFromAnySlug('yok')).toBeNull();
+    expect(worldFromAnySlug('')).toBeNull();
   });
 
   it('kategori anahtarından dünya', () => {

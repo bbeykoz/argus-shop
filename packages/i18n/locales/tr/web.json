@@ -9,8 +9,8 @@
     "main": "Ana menü",
     "theme": {
       "label": "Tema",
-      "light": "Açık",
-      "dark": "Koyu",
+      "light": "Uzay grisi",
+      "dark": "Gece",
       "system": "Sistem"
     },
     "postListing": "İlan ver",

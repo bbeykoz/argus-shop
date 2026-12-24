@@ -38,7 +38,7 @@ export function NotificationBell({ initialUnread }: { readonly initialUnread: nu
       {unread > 0 ? (
         <span
           aria-hidden
-          className="rounded-full bg-danger px-1.5 text-xs font-bold text-white"
+          className="rounded-full bg-danger px-1.5 text-xs font-bold text-danger-foreground"
           data-testid="nav-notification-unread"
         >
           {unread > 99 ? '99+' : unread}

@@ -55,6 +55,13 @@ describe('highlight', () => {
 });
 
 describe('latestOnly', () => {
+  it('kutu boşaltılınca (cancel) uçuştaki yanıt reddedilir', () => {
+    const gate = latestOnly<string>();
+    const pending = gate.next();
+    gate.cancel();
+    expect(gate.accept(pending, 'eski')).toBeUndefined();
+  });
+
   it('yalnızca en son isteğin yanıtını geçirir (eski yanıt yenisini ezmez)', () => {
     const gate = latestOnly<string>();
     const first = gate.next();

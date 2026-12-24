@@ -10,7 +10,11 @@ export const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
         /** Güvenli Öde ve onay eylemleri. */
         trust: 'bg-trust text-trust-foreground hover:bg-trust/90',
-        danger: 'bg-danger text-white hover:bg-danger/90',
+        /** Bilgi ve ikincil eylemler (lacivert-mavi). */
+        info: 'bg-info text-info-foreground hover:bg-info/80',
+        /** Sakin ikincil düğme: uzay grisi yüzey. */
+        secondary: 'bg-muted text-foreground hover:bg-muted/70',
+        danger: 'bg-danger text-danger-foreground hover:bg-danger/90',
         outline: 'border border-input bg-card hover:bg-muted',
         ghost: 'hover:bg-muted',
         link: 'text-primary underline-offset-4 hover:underline',

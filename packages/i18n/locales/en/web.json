@@ -9,8 +9,8 @@
     "main": "Main menu",
     "theme": {
       "label": "Theme",
-      "light": "Light",
-      "dark": "Dark",
+      "light": "Space gray",
+      "dark": "Night",
       "system": "System"
     },
     "postListing": "Post a listing",

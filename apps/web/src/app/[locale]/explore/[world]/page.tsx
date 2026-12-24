@@ -1,9 +1,9 @@
-import { worldFromSlug, type WorldConfig } from '@argus/config';
+import { worldFromAnySlug, worldFromSlug, type WorldConfig } from '@argus/config';
 import { Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { RememberWorld } from '../../../../components/world/remember-world';
 import { WorldStrip } from '../../../../components/world/world-strip';
@@ -13,8 +13,8 @@ import { routing } from '../../../../i18n/routing';
 import type { CategoryNode, SearchResult } from '../../../../lib/listing-api';
 import { alternateLanguages } from '../../../../lib/listing-seo';
 import { worldRoots } from '../../../../lib/worlds';
-import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
+import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
 import { loadCategoryTree } from '../../../../server/listings';
 
 type Props = PageProps<'/[locale]/explore/[world]'>;
@@ -26,7 +26,17 @@ const STORES_COUNT = 12;
 async function resolve(props: Props): Promise<WorldConfig> {
   const { locale, world } = await props.params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  return worldFromSlug(world, locale) ?? notFound();
+  const found = worldFromSlug(world, locale);
+  if (found) return found;
+  // Dil seçici adresi eski dilin slug'ıyla açar: aynı dünyanın bu dildeki adresine yönlendirilir.
+  const other = worldFromAnySlug(world);
+  if (!other) notFound();
+  permanentRedirect(
+    getPathname({
+      href: { pathname: '/explore/[world]', params: { world: other.slugs[locale] } },
+      locale,
+    }),
+  );
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -61,17 +71,19 @@ export default async function WorldPage(props: Props) {
   const tree = await loadCategoryTree();
   const roots = worldRoots(world, tree);
   const [counts, ...rows] = await Promise.all([
-    api<SearchResult>('/v1/search?size=1', { auth: false }),
+    cachedPublic<SearchResult>('/v1/search?size=1', PUBLIC_TTL.discovery),
     ...(world.storesOnly
       ? [
-          api<SearchResult>(`/v1/search?store=true&sort=newest&size=${STORES_COUNT}`, {
-            auth: false,
-          }),
+          cachedPublic<SearchResult>(
+            `/v1/search?store=true&sort=newest&size=${STORES_COUNT}`,
+            PUBLIC_TTL.discovery,
+          ),
         ]
       : roots.map((root) =>
-          api<SearchResult>(`/v1/search?category=${root.id}&sort=newest&size=${PER_ROOT}`, {
-            auth: false,
-          }),
+          cachedPublic<SearchResult>(
+            `/v1/search?category=${root.id}&sort=newest&size=${PER_ROOT}`,
+            PUBLIC_TTL.discovery,
+          ),
         )),
   ]);
   const countOf = new Map(

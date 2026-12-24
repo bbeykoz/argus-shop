@@ -38,13 +38,18 @@ export function ListingCardView({
   const row = layout === 'row';
   const highlights = card.highlights;
   // Renkli çerçeve dopingi (Faz 8e): kalın vurgu rengi kenarlık.
-  const border = highlights?.frame ? 'border-2 border-accent' : 'border border-border';
+  const border = highlights?.frame
+    ? 'border-2 border-accent'
+    : 'border border-border hover:border-primary hover:ring-1 hover:ring-primary focus-within:border-primary focus-within:ring-1 focus-within:ring-primary';
+  // Üzerine gelince kart hafifçe kalkar ve çerçevesi belirginleşir (giydirme a).
+  const hover =
+    'transition duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/30 focus-within:-translate-y-1 motion-reduce:transform-none motion-reduce:transition-none';
   return (
     <article
       className={
         row
-          ? `relative flex h-full overflow-hidden rounded-xl ${border} bg-card`
-          : `relative flex h-full flex-col overflow-hidden rounded-xl ${border} bg-card`
+          ? `relative flex h-full overflow-hidden rounded-xl ${border} ${hover} bg-card`
+          : `relative flex h-full flex-col overflow-hidden rounded-xl ${border} ${hover} bg-card`
       }
       data-frame={highlights?.frame ? 'true' : undefined}
     >

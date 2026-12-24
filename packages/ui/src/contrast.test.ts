@@ -30,6 +30,12 @@ const TEXT_PAIRS = [
   ['band-foreground', 'band'],
   ['price', 'card'],
   ['muted-foreground', 'card'],
+  ['muted-foreground', 'background'],
+  ['trust-foreground', 'trust'],
+  ['info-foreground', 'info'],
+  ['danger-foreground', 'danger'],
+  ['danger', 'card'],
+  ['primary', 'card'],
 ] as const;
 const UI_PAIRS = [['trust', 'card']] as const;
 
@@ -50,9 +56,9 @@ describe('readThemeTokens', () => {
     expect(readThemeTokens(css, 'system-dark')).toEqual(readThemeTokens(css, 'dark'));
   });
 
-  it('yeni şerit, baloncuk ve fiyat belirteçleri var', () => {
+  it('uzay grisi: şerit zeminden açık, baloncuk ve fiyat belirteçleri var', () => {
     const light = readThemeTokens(css, 'light');
-    expect(light).toMatchObject({ band: '#f97316', 'band-foreground': '#1f2329' });
+    expect(light).toMatchObject({ band: '#2e3038', background: '#1f2127', primary: '#f97316' });
     expect(light.bubble).toBeDefined();
     expect(light.price).toBeDefined();
   });
