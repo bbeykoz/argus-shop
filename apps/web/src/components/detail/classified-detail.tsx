@@ -161,10 +161,10 @@ export async function ClassifiedDetail({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_20rem]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_22rem]">
         <div className="min-w-0 lg:col-start-1">{gallery}</div>
 
-        <Card className="flex min-w-0 flex-col gap-5 lg:col-start-1 xl:col-start-2 xl:row-start-1">
+        <Card className="flex min-w-0 flex-col gap-5 self-start lg:col-start-1 xl:col-start-2 xl:row-start-1">
           <div id={PRICE_ID} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <p
