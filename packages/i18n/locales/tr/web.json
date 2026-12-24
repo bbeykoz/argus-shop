@@ -2041,6 +2041,10 @@
     "games": {
       "name": "Oyun & E-pin",
       "tagline": "E-pin, oyun parası, hesap, item ve skin: anında teslim, güvenli ödeme."
+    },
+    "mega": {
+      "explore": "Keşfet",
+      "all": "Tüm {name} ilanları"
     }
   },
   "compare": {

@@ -2041,6 +2041,10 @@
     "games": {
       "name": "Games & E-pins",
       "tagline": "E-pins, game currency, accounts, items and skins: instant delivery, safe payment."
+    },
+    "mega": {
+      "explore": "Explore",
+      "all": "All {name} listings"
     }
   },
   "compare": {

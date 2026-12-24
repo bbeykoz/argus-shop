@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ProductCard } from '../../../../components/secondhand/product-card';
+import { MegaMenu } from '../../../../components/world/mega-menu';
 import { RememberWorld } from '../../../../components/world/remember-world';
 import { WorldStrip } from '../../../../components/world/world-strip';
 import { serverEnv } from '../../../../env';
@@ -102,7 +103,11 @@ export default async function WorldPage(props: Props) {
       data-theme={world.theme === 'dark' ? 'dark' : undefined}
       className="min-h-full bg-transparent"
     >
-      <WorldStrip roots={roots} label={t('strip')} />
+      {world.template === 'grid' ? (
+        <MegaMenu roots={roots} label={t('strip')} />
+      ) : (
+        <WorldStrip roots={roots} label={t('strip')} />
+      )}
       <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-8">
         <header className="flex flex-col gap-1">
           <h1 className="text-3xl font-extrabold tracking-tight" data-testid="world-title">
