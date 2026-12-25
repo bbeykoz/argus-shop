@@ -1201,6 +1201,14 @@ export class MemoryDb {
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
 
+  /** Başka bir veritabanının bütün satırları, kopya olarak (tohumlanmış kataloğu paylaşmak için). */
+  copyFrom(source: MemoryDb): void {
+    const own = this as unknown as Record<string, unknown>;
+    for (const [name, table] of Object.entries(source)) {
+      if (table instanceof Table) (own[name] as Table).rows = structuredClone(table.rows);
+    }
+  }
+
   constructor() {
     const table = (name: string) => new Table(name, SPECS[name]!, this);
     this.category = table('category');

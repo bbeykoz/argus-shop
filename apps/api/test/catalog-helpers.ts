@@ -55,13 +55,28 @@ export function testCatalog(): readonly SeedCategory[] {
   );
 }
 
-/** Bellek içi iki market veritabanı, tohumlanmış katalog ve servisler (birim testleri). */
-export async function seededCatalog(tree: readonly SeedCategory[] = testCatalog()) {
+async function seedInto(tree: readonly SeedCategory[]) {
   const { dbs, router } = memoryRouter();
+  const databases = router as unknown as DatabaseRouter;
+  const audit = new AuditService(new PiiCrypto(testEnv()));
+  const seeder = new CatalogSeeder(databases, new CatalogService(databases), audit);
+  return {
+    dbs,
+    seeded: { TR: await seeder.seed('TR', tree), BG: await seeder.seed('BG', tree) },
+  };
+}
+
+/** Varsayılan kataloğun tohumlanmış hâli: dosya başına bir kez kurulur, her test kopyasını alır. */
+let snapshot: ReturnType<typeof seedInto> | undefined;
+
+/** Bellek içi iki market veritabanı, tohumlanmış katalog ve servisler (birim testleri). */
+export async function seededCatalog(tree?: readonly SeedCategory[]) {
+  const source = await (tree ? seedInto(tree) : (snapshot ??= seedInto(testCatalog())));
+  const { dbs, router } = memoryRouter();
+  for (const market of ['TR', 'BG'] as const) dbs[market].copyFrom(source.dbs[market]);
   const databases = router as unknown as DatabaseRouter;
   const catalog = new CatalogService(databases);
   const audit = new AuditService(new PiiCrypto(testEnv()));
   const seeder = new CatalogSeeder(databases, catalog, audit);
-  const seeded = { TR: await seeder.seed('TR', tree), BG: await seeder.seed('BG', tree) };
-  return { dbs, databases, catalog, audit, seeder, seeded };
+  return { dbs, databases, catalog, audit, seeder, seeded: source.seeded };
 }
