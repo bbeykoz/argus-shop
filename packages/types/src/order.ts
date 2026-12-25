@@ -36,6 +36,7 @@ export type DigitalDelivery = 'INSTANT' | 'MANUAL' | 'ACCOUNT';
 /** Kullanıcının yapabileceği işlemler (API `orderActions`). */
 export type OrderAction =
   | 'pay'
+  | 'abandon'
   | 'ship'
   | 'handoverCode'
   | 'handover'

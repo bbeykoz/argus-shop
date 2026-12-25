@@ -962,6 +962,7 @@
     },
     "actions": {
       "pay": "Ödemeye devam et",
+      "abandon": "Siparişten vazgeç",
       "approve": "Ürünü aldım, onayla",
       "cancel": "Siparişi iptal et",
       "report": "Sorun bildir",
@@ -972,6 +973,8 @@
     "confirm": {
       "approve": "Onaylayınca ödeme satıcıya aktarılır. Bu işlem geri alınamaz.",
       "cancel": "Sipariş iptal edilecek. Ödeme yapıldıysa tamamı iade edilir.",
+      "abandon": "Sipariş iptal edilecek ve ürün yeniden satışa açılacak. Kartınızdan para çekilmedi.",
+      "abandonOffer": "Sipariş iptal edilecek ve ürün yeniden satışa açılacak. Kartınızdan para çekilmedi. Kabul edilen teklifiniz bu siparişte kullanıldı; aynı teklifle yeniden satın alamazsınız.",
       "report": "Onay süresi durur ve destek ekibi inceler. Kanıtları saklayın.",
       "yes": "Evet, devam et",
       "no": "Vazgeç",
@@ -1120,6 +1123,7 @@
       "paid": "Ödeme alındı",
       "paymentExpired": "Ödeme süresi doldu",
       "paymentAbandoned": "Ödemeden vazgeçildi",
+      "sellerUnavailable": "Satıcı ödeme alamadı, ürün ayrıldı",
       "shipped": "Kargoya verildi",
       "delivered": "Teslim edildi",
       "approved": "Alıcı onayladı",
@@ -2338,7 +2342,11 @@
       "refund": "{amount} kartınıza iade ediliyor. Bankanıza göre birkaç gün sürebilir.",
       "declined": "Kartınız reddedildi, para çekilmedi. Yeniden deneyebilir ya da başka bir kart kullanabilirsiniz.",
       "orders": "Siparişleriniz",
-      "backToCart": "Sepete dön"
+      "backToCart": "Sepete dön",
+      "removed": {
+        "PENDING": "{count, plural, one {# ürünün satıcısı} other {# ürünün satıcısı}} şu anda ödeme alamadığı için ürün siparişten ayrıldı. Para çekilmedi; yukarıdaki tutar kalan ürünlerindir.",
+        "PAID": "{count, plural, one {# ürün} other {# ürün}} ödemeden önce siparişten ayrıldı, parası çekilmedi. Sepetinizde sizi bekliyor."
+      }
     }
   }
 }

@@ -962,6 +962,7 @@
     },
     "actions": {
       "pay": "Continue to payment",
+      "abandon": "Give up this order",
       "approve": "I received it, approve",
       "cancel": "Cancel order",
       "report": "Report a problem",
@@ -972,6 +973,8 @@
     "confirm": {
       "approve": "Approving releases the payment to the seller. This cannot be undone.",
       "cancel": "The order will be cancelled. Any payment is refunded in full.",
+      "abandon": "The order will be cancelled and the item will go back on sale. No money was taken from your card.",
+      "abandonOffer": "The order will be cancelled and the item will go back on sale. No money was taken from your card. Your accepted offer was used for this order and cannot be used again.",
       "report": "The approval timer stops and our support team reviews the case. Keep your evidence.",
       "yes": "Yes, continue",
       "no": "Go back",
@@ -1120,6 +1123,7 @@
       "paid": "Payment received",
       "paymentExpired": "Payment time expired",
       "paymentAbandoned": "Payment abandoned",
+      "sellerUnavailable": "Seller could not accept payment, item removed",
       "shipped": "Shipped",
       "delivered": "Delivered",
       "approved": "Buyer approved",
@@ -2338,7 +2342,11 @@
       "refund": "{amount} is being refunded to your card. Depending on your bank this can take a few days.",
       "declined": "Your card was declined and no money was taken. Try again or use another card.",
       "orders": "Your orders",
-      "backToCart": "Back to cart"
+      "backToCart": "Back to cart",
+      "removed": {
+        "PENDING": "{count, plural, one {# item was} other {# items were}} removed from the order because the seller cannot accept payments right now. No money was taken; the amount above covers the remaining items.",
+        "PAID": "{count, plural, one {# item was} other {# items were}} removed before payment and not charged. You can find it in your cart."
+      }
     }
   }
 }

@@ -74,6 +74,11 @@ export default async function CheckoutGroupPage({
           {t('group.refund', { amount: formatMoney(group.refund, locale) })}
         </Alert>
       ) : null}
+      {group.removed > 0 && (group.status === 'PENDING' || group.status === 'PAID') ? (
+        <Alert tone="warning" role="status" data-testid="group-removed">
+          {t(`group.removed.${group.status}`, { count: group.removed })}
+        </Alert>
+      ) : null}
       {group.declined ? (
         <Alert tone="danger" role="alert" data-testid="group-declined">
           {t('group.declined')}
@@ -105,7 +110,7 @@ export default async function CheckoutGroupPage({
           ))}
         </ul>
       </Card>
-      {BACK_TO_CART.includes(group.status) ? (
+      {BACK_TO_CART.includes(group.status) || group.removed > 0 ? (
         <Link href="/cart" className={buttonVariants({ variant: 'outline' })}>
           {t('group.backToCart')}
         </Link>

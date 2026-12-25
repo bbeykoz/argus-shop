@@ -744,6 +744,7 @@
       "paid": "Ödeme alındı",
       "paymentExpired": "Ödeme süresi doldu",
       "paymentAbandoned": "Ödemeden vazgeçildi",
+      "sellerUnavailable": "Satıcı ödeme alamadı, ürün ayrıldı",
       "shipped": "Kargoya verildi",
       "delivered": "Teslim edildi",
       "approved": "Alıcı onayladı",

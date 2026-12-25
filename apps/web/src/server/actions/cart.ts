@@ -89,7 +89,11 @@ export async function cartCheckoutAction(_: FormState, form: FormData): Promise<
 export async function payCheckoutAction(id: string): Promise<FormState> {
   if (!PUBLIC_ID.test(id)) return invalid();
   const result = await api<{ redirectUrl: string }>(`/v1/checkouts/${id}/pay`, { method: 'POST' });
-  if (!result.ok) return failure(result.error);
+  if (!result.ok) {
+    // Satıcı ayrıldıysa toplam değişti: sayfa yeni tutarla çizilir, alıcı yeniden onaylar.
+    if (result.error.status === 409) refreshPages();
+    return failure(result.error);
+  }
   const target = safeRedirectUrl(result.data.redirectUrl);
   if (!target) return invalid();
   redirect(target);

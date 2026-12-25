@@ -56,6 +56,8 @@ export interface CheckoutGroupView {
     'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'CANCELLED' | 'EXPIRED';
   /** Son kart denemesi reddedildi. */
   readonly declined: boolean;
+  /** Satıcısı ödeme alamadığı için ödenmeden ayrılan ürün sayısı. */
+  readonly removed: number;
   readonly total: Money;
   /** Geç veya ikinci kez alınıp karta geri gönderilen tutar. */
   readonly refund: Money | null;

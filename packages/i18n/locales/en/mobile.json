@@ -744,6 +744,7 @@
       "paid": "Payment received",
       "paymentExpired": "Payment time expired",
       "paymentAbandoned": "Payment abandoned",
+      "sellerUnavailable": "Seller could not accept payment, item removed",
       "shipped": "Shipped",
       "delivered": "Delivered",
       "approved": "Buyer approved",

@@ -10,6 +10,8 @@
     "idempotencyMismatch": "This idempotency key was used for a different request.",
     "notPayable": "This order can no longer be paid.",
     "paymentProcessing": "Your payment was received and is being processed. Do not pay again; refresh the page in a few minutes.",
+    "cartSellerRemoved": "One seller cannot accept payments right now. We removed that item from the order and updated the total. Check the new amount and pay.",
+    "cartOrder": "This order was created with your cart. To give it up, use the cart payment page.",
     "sellerNotReady": "The seller cannot accept Safe Pay yet.",
     "sellerAccountIncomplete": "To sell with Safe Pay, complete your identity, phone and a verified IBAN.",
     "webhookRejected": "The notification could not be verified.",

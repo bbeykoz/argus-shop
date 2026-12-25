@@ -46,6 +46,7 @@ export class PaymentsService {
     if (order.status !== 'PENDING_PAYMENT' || order.paymentDeadline <= now) {
       throw new AppException('payment.errors.notPayable', HttpStatus.CONFLICT);
     }
+    await this.assertOrderNotCollected(market, order.id);
     const db = this.databases.db(market);
     const seller = await db.subMerchant.findUnique({ where: { userId: order.sellerId } });
     if (seller?.status !== 'ACTIVE' || !seller.providerRef) {
@@ -109,10 +110,10 @@ export class PaymentsService {
       group.id,
       orders.map((o) => o.id),
     );
-    const sellers = await db.subMerchant.findMany({
-      where: { userId: { in: orders.map((o) => o.sellerId) }, status: 'ACTIVE' },
-    });
-    const refs = new Map(sellers.map((s) => [s.userId, s.providerRef]));
+    const refs = await this.sellerRefs(
+      market,
+      orders.map((o) => o.sellerId),
+    );
     if (orders.some((o) => !refs.get(o.sellerId))) {
       throw new AppException('payment.errors.sellerNotReady', HttpStatus.CONFLICT);
     }
@@ -165,6 +166,31 @@ export class PaymentsService {
       data: { sessionRef: session.sessionRef },
     });
     return { paymentId: payment.id, redirectUrl: session.redirectUrl };
+  }
+
+  /** Kuruluşta etkin satıcıların referansı; kaydı kapalı olan satıcı haritada yoktur. */
+  async sellerRefs(
+    market: Market,
+    sellerIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const rows = await this.databases.db(market).subMerchant.findMany({
+      where: { userId: { in: [...new Set(sellerIds)] }, status: 'ACTIVE' },
+      select: { userId: true, providerRef: true },
+    });
+    return new Map(rows.flatMap((s) => (s.providerRef ? [[s.userId, s.providerRef]] : [])));
+  }
+
+  /**
+   * Tek siparişin ödemesi tahsil edildi ama henüz işlenmedi: ikinci kez ödetilmez ve
+   * bırakılmaz (giydirme d5).
+   */
+  async assertOrderNotCollected(market: Market, orderId: string): Promise<void> {
+    const collected = await this.databases
+      .db(market)
+      .payment.count({ where: { orderId, status: 'SUCCEEDED' } });
+    if (collected > 0) {
+      throw new AppException('payment.errors.paymentProcessing', HttpStatus.CONFLICT);
+    }
   }
 
   /**

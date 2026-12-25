@@ -32,6 +32,8 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
   const actions: string[] = [];
   if (role === 'buyer' && order.status === 'PENDING_PAYMENT' && order.paymentDeadline > now) {
     actions.push('pay');
+    // Sepetin siparişinden tek tek değil, sepetin tamamından vazgeçilir (ADR-0100).
+    if (!order.checkoutGroupId) actions.push('abandon');
   }
   const shippable =
     (order.status === 'PAID' && order.fulfillment === 'SHIPPING') ||
@@ -136,6 +138,8 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
     // Sepetten birlikte ödenen sipariş (ADR-0100): ödeme grubun sayfasında yapılır.
     checkoutGroupId:
       role === 'buyer' && order.checkoutGroupId ? encodeId(market, order.checkoutGroupId) : null,
+    // Kabul edilen teklifle açıldı (alıcıya): vazgeçilirse teklif yeniden kullanılamaz.
+    fromOffer: role === 'buyer' && order.offerId !== null,
     status: order.status,
     fulfillment: order.fulfillment,
     quantity: order.quantity,

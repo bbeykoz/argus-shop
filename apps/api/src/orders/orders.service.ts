@@ -912,6 +912,57 @@ export class OrdersService {
     }
   }
 
+  /**
+   * Alıcı ödemediği tek siparişten vazgeçer (giydirme d5): ilan, adet ve kod hemen serbest kalır.
+   * Sepetin siparişi birlikte bırakılır (`/v1/checkouts/:id/cancel`).
+   */
+  async abandon(auth: AuthUser, publicId: string, meta: RequestMeta, now = new Date()) {
+    const { order, role } = await this.locate(auth, publicId);
+    if (role !== 'buyer') throw notFound();
+    if (order.checkoutGroupId) throw conflict('payment.errors.cartOrder');
+    if (order.status === 'PENDING_PAYMENT') {
+      await this.payments.assertOrderNotCollected(auth.market, order.id);
+    }
+    const { order: updated } = await this.transitions.apply(
+      auth.market,
+      order.id,
+      'paymentAbandoned',
+      { actor: 'BUYER', actorId: auth.userId, meta, now },
+    );
+    return orderSummary(auth.market, updated, role, now);
+  }
+
+  /**
+   * Kuruluş kaydı kapanan satıcının ödenmemiş siparişini gruptan ayırır (giydirme d5). Ayrılan
+   * varsa ödeme sayfası açılmaz: tutar değişti, alıcı yeni toplamı görüp yeniden "öde" der.
+   */
+  private async separateUnavailableSellers(
+    market: Market,
+    group: CheckoutGroup,
+    now: Date,
+  ): Promise<void> {
+    if (group.paymentDeadline <= now) return;
+    const orders = await this.databases.db(market).order.findMany({
+      where: { checkoutGroupId: group.id, status: 'PENDING_PAYMENT' },
+      select: { id: true, sellerId: true },
+    });
+    const refs = await this.payments.sellerRefs(
+      market,
+      orders.map((order) => order.sellerId),
+    );
+    const closed = orders.filter((order) => !refs.has(order.sellerId));
+    if (closed.length === 0) return;
+    await this.payments.assertNotCollected(
+      market,
+      group.id,
+      orders.map((order) => order.id),
+    );
+    for (const order of closed) {
+      await this.transitions.apply(market, order.id, 'sellerUnavailable', { actor: 'SYSTEM', now });
+    }
+    throw conflict('payment.errors.cartSellerRemoved');
+  }
+
   /** Sepetin ortak ödeme sayfasını açar. */
   async groupCheckout(
     market: Market,
@@ -920,6 +971,7 @@ export class OrdersService {
     meta: RequestMeta,
     now: Date,
   ) {
+    await this.separateUnavailableSellers(market, group, now);
     return this.payments.startGroupCheckout({
       market,
       group,

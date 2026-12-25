@@ -406,6 +406,131 @@ describe('sepetten tek ödeme', () => {
     expect(await statusOf(boot)).toBe('RESERVED');
   });
 
+  it('satıcının kuruluş kaydı kapanırsa yalnızca onun ürünü ayrılır, kalan ödenir', async () => {
+    const { b, boot, shoe, alice } = await filledCart();
+    const { totals } = await cart(alice);
+    const placed = (
+      await checkout(alice, 'cart-key-0031', {
+        address: await address(),
+        expectedTotalMinor: totals.total.amountMinor,
+      }).expect(201)
+    ).body as { group: { id: string }; checkout: { redirectUrl: string } };
+    const id = placed.group.id;
+    const pay = () => http().post(`/v1/checkouts/${id}/pay`).set('Host', TR).set(bearer(alice));
+    const view = async () =>
+      (await http().get(`/v1/checkouts/${id}`).set('Host', TR).set(bearer(alice)).expect(200)).body;
+    await db().subMerchant.update({ where: { userId: b }, data: { status: 'REJECTED' } });
+
+    // İlk "öde": tutar değişti, önce alıcı görür.
+    expect((await pay().expect(409)).body.code).toBe('payment.errors.cartSellerRemoved');
+    const pending = await view();
+    expect(pending).toMatchObject({ status: 'PENDING', removed: 1 });
+    expect(pending.total.amountMinor).toBeLessThan(totals.total.amountMinor);
+    expect([await statusOf(boot), await statusOf(shoe)]).toEqual(['RESERVED', 'ACTIVE']);
+    expect((await cart(alice)).unavailable).toEqual([
+      expect.objectContaining({ listingId: shoe, reason: 'payment.errors.sellerNotReady' }),
+    ]);
+
+    const { redirectUrl } = (await pay().expect(200)).body;
+    await complete(redirectUrl);
+    expect(await view()).toMatchObject({
+      status: 'PAID',
+      removed: 1,
+      refund: null,
+      total: pending.total,
+    });
+  });
+
+  it('ayrılan ürünün parası eski sayfadan ödenirse iade edilir; hepsi kapanırsa grup biter', async () => {
+    const { a, b, alice } = await filledCart();
+    const { totals } = await cart(alice);
+    const place = async (key: string) =>
+      (
+        await checkout(alice, key, {
+          address: await address(),
+          expectedTotalMinor: totals.total.amountMinor,
+        }).expect(201)
+      ).body as { group: { id: string }; checkout: { redirectUrl: string } };
+    const pay = (id: string) =>
+      http().post(`/v1/checkouts/${id}/pay`).set('Host', TR).set(bearer(alice));
+    const view = async (id: string) =>
+      (await http().get(`/v1/checkouts/${id}`).set('Host', TR).set(bearer(alice)).expect(200)).body;
+    const all = await place('cart-key-0041');
+    await db().subMerchant.updateMany({ data: { status: 'REJECTED' } });
+    expect((await pay(all.group.id).expect(409)).body.code).toBe(
+      'payment.errors.cartSellerRemoved',
+    );
+    expect(await view(all.group.id)).toMatchObject({ status: 'CANCELLED', refund: null });
+    await pay(all.group.id).expect(409);
+
+    await db().subMerchant.updateMany({ data: { status: 'ACTIVE' } });
+    const stale = await place('cart-key-0042');
+    await db().subMerchant.update({ where: { userId: b }, data: { status: 'REJECTED' } });
+    await pay(stale.group.id).expect(409);
+    await complete(stale.checkout.redirectUrl);
+    const body = await view(stale.group.id);
+    expect(body.status).toBe('PARTIAL');
+    expect(body.refund.amountMinor + body.total.amountMinor).toBe(totals.total.amountMinor);
+    const orders = await db().order.findMany({ where: { sellerId: a, status: 'PAID' } });
+    expect(orders).toHaveLength(1);
+  });
+
+  it('tek sipariş: vazgeçilir, stok döner, tekrarı zararsızdır; satıcı ve grup siparişi bırakamaz', async () => {
+    const { a, boot, alice } = await filledCart();
+    const stocked = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 5 });
+    const order = async (key: string, listingId: string, quantity = 1) =>
+      (
+        await http()
+          .post('/v1/orders')
+          .set('Host', TR)
+          .set(bearer(alice))
+          .set('Idempotency-Key', key)
+          .send({ listingId, fulfillment: 'SHIPPING', quantity, address: await address() })
+          .expect(201)
+      ).body.order as { id: string; actions: string[] };
+    const abandon = (id: string, session = alice) =>
+      http().post(`/v1/orders/${id}/abandon`).set('Host', TR).set(bearer(session));
+
+    const single = await order('order-key-0001', stocked, 2);
+    expect(single.actions).toEqual(['pay', 'abandon']);
+    const stockOf = async () =>
+      (await db().listing.findUniqueOrThrow({ where: { id: stocked } })).stock;
+    expect(await stockOf()).toBe(3);
+    await abandon(single.id, await signedUp(h, TR, 'yabanci@example.com')).expect(404);
+    for (let i = 0; i < 2; i += 1) {
+      expect((await abandon(single.id).expect(200)).body).toMatchObject({
+        status: 'CANCELLED',
+        actions: [],
+      });
+    }
+    expect(await stockOf()).toBe(5);
+
+    const direct = await order('order-key-0002', boot);
+    expect(await statusOf(boot)).toBe('RESERVED');
+    await db().payment.updateMany({
+      where: { orderId: uuid(direct.id) },
+      data: { status: 'SUCCEEDED' },
+    });
+    for (const call of [
+      abandon(direct.id),
+      http().post(`/v1/orders/${direct.id}/pay`).set('Host', TR).set(bearer(alice)),
+    ]) {
+      expect((await call.expect(409)).body.code).toBe('payment.errors.paymentProcessing');
+    }
+
+    const { totals } = await cart(alice);
+    await checkout(alice, 'cart-key-0051', {
+      address: await address(),
+      expectedTotalMinor: totals.total.amountMinor,
+    }).expect(201);
+    const grouped = await db().order.findFirstOrThrow({
+      where: { checkoutGroupId: { not: null } },
+    });
+    expect((await abandon(`tr_${grouped.id}`).expect(409)).body.code).toBe(
+      'payment.errors.cartOrder',
+    );
+  });
+
   it('dolandırıcılık skoru sepetin bütününü görür: ürün sayısı ve toplam tutar', async () => {
     const a = await store('ayse-butik', 'Ayşe Butik');
     const alice = await buyer();
