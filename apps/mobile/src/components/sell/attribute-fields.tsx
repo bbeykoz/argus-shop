@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { AttributeDef, AttributeOption } from '../../lib/api/sell-types';
 import { setFormValue, visibleDefs, type AttributeForm } from '../../lib/attribute-form';
+import { matchesOption } from '../../lib/option-search';
 import { usePreferences } from '../../lib/preferences';
 import { useSession } from '../../lib/session';
 import { MIN_TOUCH, RADIUS, SPACE, TYPE, usePalette } from '../../theme';
@@ -227,10 +228,10 @@ function SelectField({
   const options = loaded === 'failed' ? null : loaded;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const shown = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    return (options ?? []).filter((o) => !needle || o.label.toLocaleLowerCase().includes(needle));
-  }, [options, query]);
+  const shown = useMemo(
+    () => (options ?? []).filter((option) => matchesOption(option, query)),
+    [options, query],
+  );
 
   if (loaded === 'failed') {
     return (

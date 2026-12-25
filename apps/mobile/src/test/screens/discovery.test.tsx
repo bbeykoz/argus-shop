@@ -490,6 +490,9 @@ describe('Süzgeç: kategori alanları', () => {
 
     expect(screen.queryByTestId('filter-attr-fuel-yakit10')).toBeNull();
     await user.press(screen.getByText('Tümünü göster (10)'));
+    // Uzun listede arama: harf ve alfabe farkı önemsiz.
+    await user.type(screen.getByTestId('filter-attr-fuel-search'), 'YAKIT10');
+    expect(screen.queryByTestId('filter-attr-fuel-yakit3')).toBeNull();
     await user.press(screen.getByTestId('filter-attr-fuel-yakit10'));
 
     await user.type(screen.getByTestId('filter-attr-km-min'), '10.000');

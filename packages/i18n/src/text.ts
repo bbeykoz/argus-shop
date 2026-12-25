@@ -76,6 +76,15 @@ export function foldForComparison(text: string): string {
     .trim();
 }
 
+/**
+ * Adlardan biri yazılan metne uyuyor mu: kelime başından, büyük harf, aksan ve alfabe farkı
+ * olmadan. Uzun seçenek listelerindeki arama (marka, seri) bunu kullanır.
+ */
+export function matchesName(names: readonly string[], query: string): boolean {
+  const wanted = foldForComparison(query);
+  return !wanted || names.some((name) => ` ${foldForComparison(name)}`.includes(` ${wanted}`));
+}
+
 /** İki kişi adı aynı kelimelerden mi oluşuyor (sıra ve yazım farkı önemsiz)? */
 export function sameName(a: string, b: string): boolean {
   const tokens = (s: string) => foldForComparison(s).split(' ').filter(Boolean).sort().join(' ');

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import type { FacetView } from '../lib/api/listing-types';
+import { matchesOption } from '../lib/option-search';
 import { usePreferences } from '../lib/preferences';
 import {
   setAttribute,
@@ -90,6 +91,7 @@ export function AttributeFiltersView({
   const { locale } = usePreferences();
   const palette = usePalette();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [queries, setQueries] = useState<Readonly<Record<string, string>>>({});
 
   return (
     <>
@@ -180,10 +182,24 @@ export function AttributeFiltersView({
           })),
         ];
         const open = expanded.has(facet.key);
-        const shown = open ? options : options.slice(0, OPTION_LIMIT);
+        const query = open ? (queries[facet.key] ?? '') : '';
+        const shown = open
+          ? options.filter((option) => matchesOption(option, query))
+          : options.slice(0, OPTION_LIMIT);
         return (
           <View key={facet.key} style={styles.group} testID={`filter-attr-${facet.key}`}>
             {heading}
+            {open ? (
+              <TextField
+                label={t('sell.details.searchOption')}
+                value={query}
+                onChangeText={(value) =>
+                  setQueries((current) => ({ ...current, [facet.key]: value }))
+                }
+                autoCorrect={false}
+                testID={`filter-attr-${facet.key}-search`}
+              />
+            ) : null}
             <View style={styles.chips}>
               {shown.map((option) => (
                 <Chip

@@ -100,3 +100,30 @@ it('liste alınamazsa söylenir ve yeniden denenir', async () => {
   await user.press(await screen.findByTestId('sell-attr-series-retry'));
   expect(await screen.findByTestId('sell-attr-series-bmw-x3')).toBeOnTheScreen();
 });
+
+it('uzun listede arama kısaltmayı ve Kiril yazımı da bulur', async () => {
+  const names = ['Audi', 'BMW', 'Citroën', 'Dacia', 'Fiat', 'Ford', 'Lada', 'Opel', 'Volkswagen'];
+  const brand = {
+    ...select('brand', 'Marka', null, true),
+    options: names.map((label) => ({ value: label.toLowerCase(), label })),
+  };
+  const { fetch } = fakeFetch({});
+  await renderApp(
+    <AttributeFields
+      categoryId={CARS}
+      defs={[brand]}
+      form={{}}
+      errors={() => undefined}
+      onChange={() => undefined}
+    />,
+    { tokens: memoryTokens(), fetch },
+  );
+  const user = userEvent.setup();
+  await user.press(await screen.findByTestId('sell-attr-brand'));
+  await user.type(screen.getByTestId('sell-attr-brand-search'), 'vw');
+  expect(screen.getByTestId('sell-attr-brand-volkswagen')).toBeOnTheScreen();
+  expect(screen.queryByTestId('sell-attr-brand-audi')).toBeNull();
+  await user.clear(screen.getByTestId('sell-attr-brand-search'));
+  await user.type(screen.getByTestId('sell-attr-brand-search'), 'лада');
+  expect(screen.getByTestId('sell-attr-brand-lada')).toBeOnTheScreen();
+});
