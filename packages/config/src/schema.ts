@@ -886,6 +886,8 @@ export type PromotionsConfig = z.infer<typeof promotionsSchema>;
 const storePlanSchema = z
   .object({
     code: z.string().regex(/^[a-z][a-zA-Z]{1,39}$/),
+    /** Satışta mı: kapalı paket listede görünmez; abonesi kullanmaya ve yenilemeye devam eder. */
+    onSale: z.boolean().default(true),
     /** Planın hitap ettiği kök kategoriler (gösterim ve kota kapsamı). */
     categories: z.array(z.string().min(1)).nonempty(),
     /** Kök kategori → aktif ilan sınırı; yalnızca ücretsiz kotası olan kategorilerde anlamlı. */
@@ -902,7 +904,8 @@ const storePlanSchema = z
       .max(6)
       .refine((periods) => new Set(periods.map((p) => p.months)).size === periods.length, {
         message: 'Aynı dönem bir planda iki kez olamaz',
-      }),
+      })
+      .meta({ mergeBy: 'months' }),
     /**
      * Abonelik ayı başına dahil doping kredisi (para birimi alt birimi, KDV dahil). Planın
      * kategorilerindeki ilanlarda harcanır; ay sonunda devretmez.
@@ -926,7 +929,9 @@ export const storesSchema = z.object({
     .max(12)
     .refine((plans) => new Set(plans.map((p) => p.code)).size === plans.length, {
       message: 'Plan kodu tekil olmalı',
-    }),
+    })
+    // Paket adı ve açıklaması çeviri dosyasındadır: panelden yeni paket eklenemez.
+    .meta({ mergeBy: 'code', closed: true }),
   /** Bitişten kaç gün önce hatırlatma gönderilir. */
   reminderDays: z.number().int().min(1).max(30),
   /** Otomatik yenileme bitişten en çok kaç gün önce denenir. */

@@ -109,3 +109,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0100](0100-giydirme-d2-sepet-ve-tek-odeme.md)                                | Arayüz giydirme d2: sepet ve tek ödemeyle çok sipariş                                  | Kabul edildi |
 | [0101](0101-giydirme-d3-magaza-stok-ve-raflar.md)                             | Arayüz giydirme d3: mağaza stoğu, Çok Satanlar ve Fiyatı Düşenler                      | Kabul edildi |
 | [0102](0102-giydirme-d4-magaza-arac-cubugu-ve-bolumler.md)                    | Arayüz giydirme d4: mağaza araç çubuğu, bölümler ve mağazaya özel kategoriler          | Kabul edildi |
+| [0103](0103-giydirme-d5-ziyaretci-sepeti-ve-perakende.md)                     | Arayüz giydirme d5: ziyaretçi sepeti, mobil sepet ve perakende mağaza paketi           | Kabul edildi |

@@ -9,7 +9,7 @@ import { Link } from '../../i18n/navigation';
 import { priceChange, type CartLine as Line } from '../../lib/cart';
 import { removeFromCartAction, setCartQuantityAction } from '../../server/actions/cart';
 import { useHydrated } from '../form-parts';
-import { announceCart } from './cart-events';
+import { announceCart, focusAfterRemove } from './cart-events';
 import { CartIcon } from './cart-icon';
 
 /** Sepet satırı: fotoğraf, başlık, fiyat değişimi, kargo, adet ve çıkarma. */
@@ -28,12 +28,23 @@ export function CartLine({
   const [pending, startTransition] = useTransition();
   const hydrated = useHydrated();
   const change = reason ? null : priceChange(line);
-  const run = (action: () => ReturnType<typeof removeFromCartAction>, removed?: string) => {
+  const run = (action: () => ReturnType<typeof removeFromCartAction>, removing = false) => {
     setError(null);
+    const refocus = removing ? focusAfterRemove(line.listingId) : null;
     startTransition(async () => {
       const result = await action();
       if (result.status === 'success' && result.data !== undefined) {
-        announceCart({ count: result.data, ...(removed ? { removed } : {}) });
+        const { listingId, title, quantity } = line;
+        announceCart({
+          count: result.data,
+          ...(removing
+            ? {
+                removed: listingId,
+                ...(reason ? {} : { removedLine: { listingId, title, quantity } }),
+              }
+            : {}),
+        });
+        refocus?.();
       } else {
         setError(result.message ?? null);
       }
@@ -148,7 +159,8 @@ export function CartLine({
             className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-danger hover:underline"
             aria-label={t('removeOf', { title: line.title })}
             disabled={pending || !hydrated}
-            onClick={() => run(() => removeFromCartAction(line.listingId), line.listingId)}
+            onClick={() => run(() => removeFromCartAction(line.listingId), true)}
+            data-cart-remove={line.listingId}
             data-testid="cart-remove"
           >
             {t('remove')}

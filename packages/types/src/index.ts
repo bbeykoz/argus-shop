@@ -13,3 +13,4 @@ export * from './attribute-form.js';
 export * from './session.js';
 export * from './recently-viewed.js';
 export * from './store.js';
+export * from './cart.js';

@@ -114,6 +114,13 @@ export class OrdersController {
     return this.orders.act(user, id, 'cancel', meta);
   }
 
+  /** Ödenmemiş siparişten vazgeçme; askıdaki hesap da yapabilir (yalnızca ürünü bırakır). */
+  @Post(':id/abandon')
+  @HttpCode(HttpStatus.OK)
+  abandon(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    return this.orders.abandon(user, id, meta);
+  }
+
   /** Kapora (Faz 8h): alıcı satıştan vazgeçer, kapora satıcıya geçer. */
   @Post(':id/deposit/forfeit')
   @HttpCode(HttpStatus.OK)

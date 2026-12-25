@@ -4,8 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLock } from '../components/app-lock';
+import { CartButton } from '../components/cart/cart-button';
 import { NotificationTaps } from '../components/notification-taps';
 import { Loading } from '../components/ui';
+import { CartProvider } from '../lib/cart';
 import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesProvider, usePreferences } from '../lib/preferences';
 import { PushProvider } from '../lib/push';
@@ -23,7 +25,9 @@ export default function RootLayout() {
             <PushProvider>
               <FavoritesProvider>
                 <RecentlyViewedProvider>
-                  <RootStack />
+                  <CartProvider>
+                    <RootStack />
+                  </CartProvider>
                 </RecentlyViewedProvider>
               </FavoritesProvider>
             </PushProvider>
@@ -69,9 +73,16 @@ function RootStack() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ headerShown: false }} />
           <Stack.Screen name="category/[id]" options={{ title: '' }} />
-          <Stack.Screen name="listing/[id]" options={{ title: '' }} />
+          <Stack.Screen
+            name="listing/[id]"
+            options={{ title: '', headerRight: () => <CartButton /> }}
+          />
           <Stack.Screen name="user/[id]" options={{ title: '' }} />
-          <Stack.Screen name="store/[slug]" options={{ title: '' }} />
+          <Stack.Screen
+            name="store/[slug]"
+            options={{ title: '', headerRight: () => <CartButton /> }}
+          />
+          <Stack.Screen name="cart" options={{ title: t('cart.title') }} />
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="login" options={{ title: t('auth.login.title') }} />
             <Stack.Screen name="mfa" options={{ title: t('auth.mfa.title') }} />
@@ -88,6 +99,8 @@ function RootStack() {
             <Stack.Screen name="saved-searches" options={{ title: t('savedSearches.title') }} />
             <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
             <Stack.Screen name="order/[id]" options={{ title: t('orders.detail.title') }} />
+            <Stack.Screen name="cart-checkout" options={{ title: t('cart.checkout.title') }} />
+            <Stack.Screen name="cart-order/[id]" options={{ title: t('cart.group.orders') }} />
             <Stack.Screen name="checkout" options={{ title: t('orders.checkout.title') }} />
             <Stack.Screen name="notifications" options={{ title: t('notifications:page.title') }} />
             <Stack.Screen

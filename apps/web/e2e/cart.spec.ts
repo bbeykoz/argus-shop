@@ -16,6 +16,8 @@ import {
  * Giydirme d2 (ADR-0100): iki mağazadan iki ürün sepete eklenir ve tek ödemeyle alınır; her ürün
  * ayrı sipariştir. Kart reddinden sonra aynı sepet yeniden ödenir ya da vazgeçilir. Mağaza olmayan satıcının
  * ilanında "Sepete Ekle" yoktur.
+ * Giydirme d5: ziyaretçinin sepeti çerezdedir, girişte hesabına geçer; klavye odağı kaybolmaz;
+ * çıkarılan ürün geri alınır; Bulgaristan'da sepet avroyladır.
  */
 
 const t = messages('tr');
@@ -152,5 +154,143 @@ test('TR: mağaza olmayan satıcının ilanında sepete ekle yok', async ({ brow
   await expect(visitor.getByTestId('safe-pay')).toBeVisible();
   await expect(visitor.getByTestId('add-to-cart')).toHaveCount(0);
   await visitor.getByTestId('nav-cart').click();
+  await expect(visitor).toHaveURL(`${WEB.TR}/tr/sepet`);
+  await expect(visitor.getByTestId('cart-empty')).toBeVisible();
+});
+
+test('TR: ziyaretçi sepeti; klavye odağı, geri alma ve girişte hesaba geçiş', async ({
+  browser,
+}) => {
+  test.setTimeout(420_000);
+  const suffix = randomDigits(6);
+  const titles = [`İpek şal ${suffix}`, `Yün kazak ${suffix}`] as const;
+  const account = {
+    email: uniqueEmail('e2e-ziyaretci-tr'),
+    password: PASSWORD,
+    displayName: 'Deniz',
+  };
+  const member = await (await browser.newContext()).newPage();
+  const [{ owner, url: first }] = await Promise.all([
+    storeWithProduct(browser, `Selin Moda ${suffix}`, titles[0]),
+    registerAndLogin(member, WEB.TR, 'tr', account),
+  ]);
+  await member.context().close();
+  await owner.goto(`${WEB.TR}/tr`);
+  const second = await publishFashion(owner, titles[1], ['SHIPPING']);
+  await owner.context().close();
+
+  const visitor = await (await browser.newContext()).newPage();
+  const guestCookie = async () =>
+    (await visitor.context().cookies()).find((cookie) => cookie.name.endsWith('argus_cart'));
+
+  // Klavyeyle ekleme: düğme bağlantıya dönüşür, odak onda kalır.
+  await visitor.goto(first);
+  // Giriş bağlantılarının adresinde dil bir kez geçer (teklif, mesaj, favori, takip, şikâyet).
+  await expect(visitor.locator('a[href^="/tr/giris?next="]').first()).toBeVisible();
+  await expect(visitor.locator('a[href^="/tr/tr/"]')).toHaveCount(0);
+  // `press` düğmenin etkinleşmesini beklemez: sayfa hazır olmadan basılan tuş boşa gider.
+  await expect(visitor.getByTestId('add-to-cart')).toBeEnabled();
+  await visitor.getByTestId('add-to-cart').press('Enter');
+  await expect(visitor.getByTestId('add-to-cart-go')).toBeFocused();
+  await expect(visitor.getByTestId('nav-cart-count')).toHaveText('1');
+  expect((await guestCookie())?.httpOnly).toBe(true);
+  await addToCart(visitor, second, 2);
+
+  await visitor.getByTestId('add-to-cart-go').click();
+  await expect(visitor.getByTestId('cart-line')).toHaveCount(2);
+  await expect(visitor.getByTestId('cart-guest')).toBeVisible();
+  const total = (await visitor.getByTestId('cart-total').textContent())?.trim() ?? '';
+
+  // Klavyeyle çıkarma: odak sıradaki "Çıkar"a, son üründen sonra başlığa gider.
+  await visitor.getByTestId('cart-remove').first().press('Enter');
+  await expect(visitor.getByTestId('cart-line')).toHaveCount(1);
+  await expect(visitor.getByTestId('cart-remove')).toBeFocused();
+  await visitor.getByTestId('cart-remove').press('Enter');
+  await expect(visitor.getByTestId('cart-empty')).toBeVisible();
+  await expect(visitor.locator('#cart-title')).toBeFocused();
+  await expect(visitor.getByTestId('nav-cart-count')).toBeHidden();
+  expect(await guestCookie()).toBeUndefined();
+
+  // Geri al: ürün aynı adetle döner, bildirim kapanır.
+  await visitor.getByTestId('cart-undo-button').click();
+  await expect(visitor.getByTestId('cart-line')).toHaveCount(1);
+  await expect(visitor.getByTestId('cart-undo')).toHaveCount(0);
+  await expect(visitor.getByTestId('nav-cart-count')).toHaveText('1');
+  // Sepette kalan ürün en son çıkarılandır; diğeri yeniden eklenir.
+  const back = (await visitor.getByTestId('cart-line').textContent()) ?? '';
+  await addToCart(visitor, back.includes(titles[0]) ? second : first, 2);
+  await visitor.goto(`${WEB.TR}/tr/sepet`);
+  await expect(visitor.getByTestId('cart-total')).toHaveText(total);
+
+  // Satıştan kalkan ürün söylenir ve çerezden silinir: sayaçta kalmaz, bir daha söylenmez.
+  const cookie = (await guestCookie())!;
+  await visitor
+    .context()
+    .addCookies([{ ...cookie, value: `${cookie.value}~${crypto.randomUUID()}.1` }]);
+  await visitor.reload();
+  await expect(visitor.getByTestId('cart-dropped')).toBeVisible();
+  await expect(visitor.getByTestId('nav-cart-count')).toHaveText('2');
+  await expect.poll(async () => (await guestCookie())?.value).toBe(cookie.value);
+  await visitor.reload();
+  await expect(visitor.getByTestId('cart-line')).toHaveCount(2);
+  await expect(visitor.getByTestId('cart-dropped')).toHaveCount(0);
+
+  // Ödeme giriş ister; dönüşte ürünler hesabın sepetindedir ve çerez silinmiştir.
+  await expect(visitor.getByTestId('cart-approve')).toHaveText(t('cart.approveGuest'));
+  await visitor.getByTestId('cart-approve').click();
   await expect(visitor).toHaveURL(/\/tr\/giris\?next=/);
+  await visitor.getByLabel(t('auth.login.email'), { exact: true }).fill(account.email);
+  await visitor.getByLabel(t('auth.login.password'), { exact: true }).fill(account.password);
+  await visitor.getByRole('button', { name: t('auth.login.submit') }).click();
+  await expect(visitor).toHaveURL(`${WEB.TR}/tr/sepet/odeme`);
+  await expect(visitor.getByTestId('cart-welcome')).toContainText(t('cart.welcome.title'));
+  await expect(visitor.getByTestId('cart-welcome').locator('img')).toHaveCount(2);
+  await expect(visitor.getByTestId('nav-cart-count')).toHaveText('2');
+  expect(await guestCookie()).toBeUndefined();
+
+  // Bant bir kez görünür; sepet artık hesaptadır.
+  await visitor.goto(`${WEB.TR}/tr/sepet`);
+  await expect(visitor.getByTestId('cart-line')).toHaveCount(2);
+  await expect(visitor.getByTestId('cart-guest')).toHaveCount(0);
+  await expect(visitor.getByTestId('cart-welcome')).toHaveCount(0);
+  await expect(visitor.getByTestId('cart-total')).toHaveText(total);
+});
+
+test('BG: iki mağazadan avroyla sepet, tek ödeme, iki sipariş', async ({ browser }) => {
+  test.setTimeout(420_000);
+  const tb = messages('bg');
+  const suffix = randomDigits(6);
+  const titles = [`Копринена рокля ${suffix}`, `Вълнено палто ${suffix}`] as const;
+  const [first, second, buyer] = await Promise.all([
+    storeWithProduct(browser, `Роза Мода ${suffix}`, titles[0], 'BG').then(closeOwner),
+    storeWithProduct(browser, `Витоша Стил ${suffix}`, titles[1], 'BG').then(closeOwner),
+    orderBuyer(browser, 'BG'),
+  ]);
+  await addToCart(buyer, first!, 1);
+  await addToCart(buyer, second!, 2);
+  await buyer.getByTestId('add-to-cart-go').click();
+  await expect(buyer.getByTestId('cart-store')).toHaveCount(2);
+  const total = (await buyer.getByTestId('cart-total').textContent())?.trim() ?? '';
+  // İki ürün 1250,50 € ve kargoları: ondalık virgül, sonda €. Bulgarcada dört basamaklı tutar
+  // gruplanmaz (ADR-0002).
+  expect(total).toMatch(/^25\d\d,\d\d\s€$/);
+
+  await buyer.getByTestId('cart-approve').click();
+  await buyer.getByTestId('address-kind-POINT').check();
+  await buyer.getByLabel(tb('orders.checkout.fullName'), { exact: true }).fill('Иван Петров');
+  await buyer.getByLabel(tb('orders.checkout.phone'), { exact: true }).fill('0888 123 456');
+  await buyer
+    .getByLabel(tb('orders.checkout.carrier'), { exact: true })
+    .selectOption({ label: tb('orders.carriers.econt') });
+  await buyer.getByLabel(tb('orders.checkout.pointCode'), { exact: true }).fill('SOF-1234');
+  await buyer.getByTestId('cart-pay').click();
+  await expect(buyer.getByTestId('dev-payment-amount')).toHaveText(total);
+  await buyer.getByTestId('dev-pay-success').click();
+  await expect(buyer.getByTestId('group-status')).toHaveAttribute('data-status', 'PAID');
+  await expect(buyer.getByTestId('group-order')).toHaveCount(2);
+  for (const title of titles) {
+    await expect(buyer.getByTestId('group-order').filter({ hasText: title })).toContainText(
+      tb('orders.status.PAID'),
+    );
+  }
 });

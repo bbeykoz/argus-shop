@@ -5,12 +5,15 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CartIcon } from '../../../components/cart/cart-icon';
 import { CancelGroupButton } from '../../../components/cart/pay-group-button';
+import { CART_TITLE_ID } from '../../../components/cart/cart-events';
+import { CartDropped } from '../../../components/cart/cart-dropped';
 import { CartLine } from '../../../components/cart/cart-line';
 import { CartTotals } from '../../../components/cart/cart-totals';
+import { CartUndo } from '../../../components/cart/cart-undo';
 import { Link } from '../../../i18n/navigation';
-import { loadCart } from '../../../server/cart';
+import { loadCart, loadGuestCart } from '../../../server/cart';
 import { pageContext } from '../../../server/context';
-import { requireUser } from '../../../server/require-user';
+import { signedInUser } from '../../../server/session';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.cart');
@@ -19,11 +22,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const storesWorld = WORLDS.find((world) => world.id === 'stores')!;
 
-async function ApproveLink({ testId }: { readonly testId: string }) {
+/** Ziyaretçide giriş sayfası araya girer ve ödeme sayfasına döner (`requireUser`). */
+async function ApproveLink({
+  testId,
+  guest,
+}: {
+  readonly testId: string;
+  readonly guest: boolean;
+}) {
   const t = await getTranslations('web.cart');
   return (
     <Link href="/cart/checkout" className={buttonVariants({ size: 'lg' })} data-testid={testId}>
-      {t('approve')}
+      {t(guest ? 'approveGuest' : 'approve')}
     </Link>
   );
 }
@@ -31,13 +41,15 @@ async function ApproveLink({ testId }: { readonly testId: string }) {
 /**
  * Sepet (giydirme d2, trendyol deseni): mağazaya göre gruplu ürünler, eklendiğinden beri fiyat
  * değişimi, alınamayanlar nedeniyle, ödeme bekleyen sepetler ve tek özet. Mobilde özet altta sabit.
+ * Ziyaretçinin sepeti çerezdedir ve aynı görünür; ödeme giriş ister (giydirme d5).
  */
 export default async function CartPage() {
-  const me = await requireUser('/cart');
+  const me = await signedInUser();
   const t = await getTranslations('web.cart');
   const { market, locale, dateTime } = await pageContext();
-  const sameMarket = me.market === market;
-  const cart = sameMarket ? await loadCart() : null;
+  const guest = me === null;
+  const sameMarket = guest || me.market === market;
+  const cart = guest ? await loadGuestCart() : sameMarket ? await loadCart() : null;
   if (!cart) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10" data-testid="cart-page">
@@ -57,7 +69,12 @@ export default async function CartPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8" data-testid="cart-page">
-      <h1 className="flex items-baseline gap-3 text-2xl font-bold">
+      <CartUndo />
+      <h1
+        id={CART_TITLE_ID}
+        tabIndex={-1}
+        className="flex items-baseline gap-3 text-2xl font-bold outline-none"
+      >
         {t('title')}
         {cart.count > 0 ? (
           <span className="text-sm font-medium text-muted-foreground" data-testid="cart-count">
@@ -65,6 +82,8 @@ export default async function CartPage() {
           </span>
         ) : null}
       </h1>
+
+      <CartDropped ids={cart.dropped ?? []} />
 
       {cart.pending.map((group) => (
         <section
@@ -154,9 +173,14 @@ export default async function CartPage() {
               <h2 className="font-semibold">{t('summary')}</h2>
               <CartTotals totals={cart.totals} locale={locale} />
               <p className="rounded-lg bg-trust/10 p-3 text-xs text-trust">{t('escrow')}</p>
-              <div className="hidden flex-col lg:flex">
-                <ApproveLink testId="cart-approve" />
+              <div className="hidden flex-col gap-2 lg:flex">
+                <ApproveLink testId="cart-approve" guest={guest} />
               </div>
+              {guest ? (
+                <p className="text-center text-xs text-muted-foreground" data-testid="cart-guest">
+                  {t('guestHint')}
+                </p>
+              ) : null}
             </Card>
           ) : null}
         </div>
@@ -169,7 +193,7 @@ export default async function CartPage() {
           data-testid="cart-bar"
         >
           <p className="flex-1 text-xl font-extrabold tabular-nums text-price">{total}</p>
-          <ApproveLink testId="cart-approve-mobile" />
+          <ApproveLink testId="cart-approve-mobile" guest={guest} />
         </div>
       ) : null}
     </div>

@@ -27,6 +27,8 @@ export interface CartView {
     readonly items: readonly CartLine[];
   }[];
   readonly unavailable: readonly CartLine[];
+  /** Girişsiz sepette artık yayında olmayan ürünlerin kimlikleri. */
+  readonly dropped?: readonly string[];
   /** Ödemesi bekleyen sepetler. */
   readonly pending: readonly {
     readonly id: string;
@@ -56,6 +58,8 @@ export interface CheckoutGroupView {
     'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'CANCELLED' | 'EXPIRED';
   /** Son kart denemesi reddedildi. */
   readonly declined: boolean;
+  /** Satıcısı ödeme alamadığı için ödenmeden ayrılan ürün sayısı. */
+  readonly removed: number;
   readonly total: Money;
   /** Geç veya ikinci kez alınıp karta geri gönderilen tutar. */
   readonly refund: Money | null;
@@ -63,27 +67,23 @@ export interface CheckoutGroupView {
   readonly orders: readonly OrderSummary[];
 }
 
-/** Ürün sepete eklendiğinden beri fiyatı değiştiyse yönü ve farkı. */
-export function priceChange(
-  line: Pick<CartLine, 'price' | 'addedPrice'>,
-): { readonly direction: 'cheaper' | 'pricier'; readonly amount: Money } | null {
-  const { price, addedPrice } = line;
-  if (!price || price.currency !== addedPrice.currency) return null;
-  const difference = price.amountMinor - addedPrice.amountMinor;
-  if (difference === 0) return null;
-  return {
-    direction: difference < 0 ? 'cheaper' : 'pricier',
-    amount: { amountMinor: Math.abs(difference), currency: price.currency },
-  };
-}
+export { priceChange } from '@argus/types';
 
 /** Sepet değişince sayfadaki parçalara (sayaç, düğmeler) duyurulan olay. */
 export const CART_EVENT = 'argus:cart';
+
+/** Çıkarılan satır: "Geri al" aynı adetle geri ekler. */
+export interface RemovedLine {
+  readonly listingId: string;
+  readonly title: string;
+  readonly quantity: number;
+}
 
 export interface CartChange {
   readonly count: number;
   readonly added?: string;
   readonly removed?: string;
+  readonly removedLine?: RemovedLine;
 }
 
 /** İlanın sepette olma durumu: yalnızca kendi ilanının olayıyla değişir. */

@@ -9,7 +9,7 @@ type Load =
   | { readonly status: 'error'; readonly message: string; readonly notFound: boolean }
   | { readonly status: 'ready'; readonly order: OrderDetail };
 
-export type OrderBusy = 'approve' | 'cancel' | 'pay' | 'ship' | 'handover' | 'rotate' | null;
+export type OrderBusy = ActKind | 'pay' | 'ship' | 'handover' | 'rotate' | null;
 
 const path = (id: string) => `/v1/orders/${encodeURIComponent(id)}`;
 

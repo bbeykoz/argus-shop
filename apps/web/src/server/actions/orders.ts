@@ -127,7 +127,7 @@ export async function payOrderAction(id: string): Promise<FormState> {
 /** Onay, iptal veya kaporada alıcının vazgeçmesi (kapora satıcıya geçer). */
 export async function orderActAction(
   id: string,
-  action: 'approve' | 'cancel' | 'forfeit',
+  action: 'approve' | 'cancel' | 'forfeit' | 'abandon',
 ): Promise<FormState> {
   if (!PUBLIC_ID.test(id)) return invalid();
   const path = action === 'forfeit' ? 'deposit/forfeit' : action;

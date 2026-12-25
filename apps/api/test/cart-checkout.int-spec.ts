@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
@@ -15,6 +16,10 @@ const TR = 'tr.localhost';
 const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const EPIN = stableId('category:digital.epin');
 const DAY = 86_400_000;
+/** Sorgu sayımı için sürücü (tip paketi kurulu değil; yalnızca `query` izlenir). */
+const { Client: PgClient } = createRequire(import.meta.url)('pg') as {
+  Client: { prototype: { query: (...args: unknown[]) => unknown } };
+};
 
 let h: Harness;
 const db = () => h.databases.db('TR');
@@ -191,6 +196,167 @@ describe('sepet', () => {
     const full = await put(alice, boot).set('Accept-Language', 'tr').expect(409);
     expect(full.body.code).toBe('payment.errors.cartFull');
     expect(full.body.message).toContain('20');
+  });
+
+  it('sepet sayfasının sorgu sayısı ürün sayısıyla artmaz', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const b = await store('can-spor', 'Can Spor');
+    const alice = await buyer();
+    const fill = async (count: number) => {
+      for (let i = 0; i < count; i += 1) {
+        const listingId = await listing(i % 2 ? a : b, `Ürün ${i}`, 50_000n, { stock: 3 });
+        await db().cartItem.create({
+          data: { userId: uuid(alice.user.id), listingId, addedPriceMinor: 50_000n, quantity: 2 },
+        });
+      }
+    };
+    const query = vi.spyOn(PgClient.prototype, 'query');
+    const queries = async () => {
+      query.mockClear();
+      const body = await cart(alice);
+      expect(body.unavailable).toEqual([]);
+      return query.mock.calls.length;
+    };
+    try {
+      await fill(2);
+      await queries(); // Kategori ve ücret önbelleği dolar.
+      const two = await queries();
+      await fill(18);
+      expect((await cart(alice)).count).toBe(20);
+      const twenty = await queries();
+      expect(two).toBeGreaterThan(0);
+      expect(twenty).toBe(two);
+    } finally {
+      query.mockRestore();
+    }
+  });
+
+  it('eski sekmeden ekleme adedi düşürmez, üstüne ekler ve sınırda durur', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const shirt = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 5 });
+    const boot = await listing(a, 'Siyah deri bot', 250_000n);
+    const alice = await buyer();
+    const add = (listingId: string, quantity = 1) =>
+      http()
+        .post(`/v1/cart/items/${listingId}`)
+        .set('Host', TR)
+        .set(bearer(alice))
+        .send({ quantity });
+    await put(alice, shirt, 3).expect(204);
+    expect((await add(shirt).expect(200)).body).toEqual({ count: 1, quantity: 4 });
+    expect((await add(shirt, 3).expect(200)).body).toEqual({ count: 1, quantity: 5 });
+    expect((await add(boot).expect(200)).body).toEqual({ count: 2, quantity: 1 });
+    expect((await add(boot).expect(200)).body).toEqual({ count: 2, quantity: 1 });
+    expect((await add(shirt, 6).expect(409)).body.code).toBe('digital.errors.outOfStock');
+    // Sepet sayfasında seçilen adet olduğu gibi yazılır.
+    await put(alice, shirt, 2).expect(204);
+    expect((await cart(alice)).stores[0].items[0].quantity).toBe(2);
+  });
+
+  it('aynı anda gelen eklemelerin hepsi sayılır', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const shirt = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 9 });
+    const alice = await buyer();
+    await put(alice, shirt).expect(204);
+    await Promise.all(
+      Array.from({ length: 5 }, () =>
+        http()
+          .post(`/v1/cart/items/${shirt}`)
+          .set('Host', TR)
+          .set(bearer(alice))
+          .send({ quantity: 1 })
+          .expect(200),
+      ),
+    );
+    expect((await cart(alice)).stores[0].items[0].quantity).toBe(6);
+  });
+
+  it('girişsiz önizleme: hesaplı sepetle aynı toplam; hiçbir şey yazmaz, yayında olmayanı göstermez', async () => {
+    const { a, boot, shoe, alice } = await filledCart();
+    const hidden = await listing(a, 'Gizli taslak', 10_000n, { status: 'DRAFT' });
+    const gone = randomUUID();
+    const before = await db().cartItem.count();
+    const preview = (items: unknown) =>
+      http().post('/v1/cart/preview').set('Host', TR).send({ items });
+    const item = (listingId: string, quantity = 1) => ({ listingId, quantity });
+    const res = await preview([item(boot), item(shoe), item(hidden), item(gone)]).expect(200);
+    const mine = await cart(alice);
+    expect(res.body.totals).toEqual(mine.totals);
+    expect(res.body.stores).toEqual(mine.stores);
+    expect(res.body).toMatchObject({
+      count: 2,
+      dropped: [hidden, gone],
+      pending: [],
+      unavailable: [],
+    });
+    expect(JSON.stringify(res.body)).not.toContain('Gizli taslak');
+    expect(res.headers['cache-control'] ?? '').not.toContain('public');
+    expect(await db().cartItem.count()).toBe(before);
+
+    expect((await preview([]).expect(200)).body).toMatchObject({ count: 0, stores: [] });
+    await preview([item('bozuk')]).expect(400);
+    await preview([item(boot, 0)]).expect(400);
+    await preview(Array.from({ length: 21 }, () => item(randomUUID()))).expect(400);
+  });
+
+  it('girişte birleştirme: büyük adet kalır, uygun olmayan atlanır, tekrarı zararsızdır', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const shirt = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 9 });
+    const socks = await listing(a, 'Çorap', 5_000n, { stock: 2 });
+    const boot = await listing(a, 'Siyah deri bot', 250_000n);
+    const sold = await listing(a, 'Satılan ürün', 50_000n, { status: 'SOLD' });
+    const alice = await buyer();
+    const own = await listing(uuid(alice.user.id), 'Kendi ürünüm', 50_000n);
+    await put(alice, shirt, 4).expect(204);
+    const merge = (items: { listingId: string; quantity: number }[]) =>
+      http().post('/v1/cart/merge').set('Host', TR).set(bearer(alice)).send({ items });
+    const guest = [
+      { listingId: shirt, quantity: 2 },
+      { listingId: socks, quantity: 5 },
+      { listingId: boot, quantity: 1 },
+      { listingId: sold, quantity: 1 },
+      { listingId: own, quantity: 1 },
+    ];
+    for (let i = 0; i < 2; i += 1) {
+      expect((await merge(guest).expect(200)).body).toEqual({
+        count: 3,
+        merged: [shirt, socks, boot],
+        skipped: 2,
+        full: [],
+      });
+    }
+    const rows = await db().cartItem.findMany({ where: { userId: uuid(alice.user.id) } });
+    expect(new Map(rows.map((r) => [r.listingId, r.quantity]))).toEqual(
+      new Map([
+        [shirt, 4],
+        [socks, 2],
+        [boot, 1],
+      ]),
+    );
+    await http().post('/v1/cart/merge').set('Host', TR).send({ items: guest }).expect(401);
+  });
+
+  it('birleştirmede sepet dolarsa hâlâ satılan ürün ayrı söylenir, kaybolmaz', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const alice = await buyer();
+    for (let i = 0; i < 19; i += 1) {
+      const id = await listing(a, `Ürün ${i}`, 50_000n);
+      await db().cartItem.create({
+        data: { userId: uuid(alice.user.id), listingId: id, addedPriceMinor: 50_000n },
+      });
+    }
+    const [boot, shoe] = [
+      await listing(a, 'Siyah deri bot', 250_000n),
+      await listing(a, 'Beyaz ayakkabı', 90_000n),
+    ];
+    const sold = await listing(a, 'Satılan ürün', 50_000n, { status: 'SOLD' });
+    const res = await http()
+      .post('/v1/cart/merge')
+      .set('Host', TR)
+      .set(bearer(alice))
+      .send({ items: [boot, shoe, sold].map((listingId) => ({ listingId, quantity: 1 })) })
+      .expect(200);
+    expect(res.body).toEqual({ count: 20, merged: [boot], skipped: 1, full: [shoe] });
   });
 
   it('fiyatı değişen ve satılan ürün: satır nedeni ve eski fiyatla görünür', async () => {
@@ -404,6 +570,131 @@ describe('sepetten tek ödeme', () => {
       'payment.errors.paymentProcessing',
     );
     expect(await statusOf(boot)).toBe('RESERVED');
+  });
+
+  it('satıcının kuruluş kaydı kapanırsa yalnızca onun ürünü ayrılır, kalan ödenir', async () => {
+    const { b, boot, shoe, alice } = await filledCart();
+    const { totals } = await cart(alice);
+    const placed = (
+      await checkout(alice, 'cart-key-0031', {
+        address: await address(),
+        expectedTotalMinor: totals.total.amountMinor,
+      }).expect(201)
+    ).body as { group: { id: string }; checkout: { redirectUrl: string } };
+    const id = placed.group.id;
+    const pay = () => http().post(`/v1/checkouts/${id}/pay`).set('Host', TR).set(bearer(alice));
+    const view = async () =>
+      (await http().get(`/v1/checkouts/${id}`).set('Host', TR).set(bearer(alice)).expect(200)).body;
+    await db().subMerchant.update({ where: { userId: b }, data: { status: 'REJECTED' } });
+
+    // İlk "öde": tutar değişti, önce alıcı görür.
+    expect((await pay().expect(409)).body.code).toBe('payment.errors.cartSellerRemoved');
+    const pending = await view();
+    expect(pending).toMatchObject({ status: 'PENDING', removed: 1 });
+    expect(pending.total.amountMinor).toBeLessThan(totals.total.amountMinor);
+    expect([await statusOf(boot), await statusOf(shoe)]).toEqual(['RESERVED', 'ACTIVE']);
+    expect((await cart(alice)).unavailable).toEqual([
+      expect.objectContaining({ listingId: shoe, reason: 'payment.errors.sellerNotReady' }),
+    ]);
+
+    const { redirectUrl } = (await pay().expect(200)).body;
+    await complete(redirectUrl);
+    expect(await view()).toMatchObject({
+      status: 'PAID',
+      removed: 1,
+      refund: null,
+      total: pending.total,
+    });
+  });
+
+  it('ayrılan ürünün parası eski sayfadan ödenirse iade edilir; hepsi kapanırsa grup biter', async () => {
+    const { a, b, alice } = await filledCart();
+    const { totals } = await cart(alice);
+    const place = async (key: string) =>
+      (
+        await checkout(alice, key, {
+          address: await address(),
+          expectedTotalMinor: totals.total.amountMinor,
+        }).expect(201)
+      ).body as { group: { id: string }; checkout: { redirectUrl: string } };
+    const pay = (id: string) =>
+      http().post(`/v1/checkouts/${id}/pay`).set('Host', TR).set(bearer(alice));
+    const view = async (id: string) =>
+      (await http().get(`/v1/checkouts/${id}`).set('Host', TR).set(bearer(alice)).expect(200)).body;
+    const all = await place('cart-key-0041');
+    await db().subMerchant.updateMany({ data: { status: 'REJECTED' } });
+    expect((await pay(all.group.id).expect(409)).body.code).toBe(
+      'payment.errors.cartSellerRemoved',
+    );
+    expect(await view(all.group.id)).toMatchObject({ status: 'CANCELLED', refund: null });
+    await pay(all.group.id).expect(409);
+
+    await db().subMerchant.updateMany({ data: { status: 'ACTIVE' } });
+    const stale = await place('cart-key-0042');
+    await db().subMerchant.update({ where: { userId: b }, data: { status: 'REJECTED' } });
+    await pay(stale.group.id).expect(409);
+    await complete(stale.checkout.redirectUrl);
+    const body = await view(stale.group.id);
+    expect(body.status).toBe('PARTIAL');
+    expect(body.refund.amountMinor + body.total.amountMinor).toBe(totals.total.amountMinor);
+    const orders = await db().order.findMany({ where: { sellerId: a, status: 'PAID' } });
+    expect(orders).toHaveLength(1);
+  });
+
+  it('tek sipariş: vazgeçilir, stok döner, tekrarı zararsızdır; satıcı ve grup siparişi bırakamaz', async () => {
+    const { a, boot, alice } = await filledCart();
+    const stocked = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 5 });
+    const order = async (key: string, listingId: string, quantity = 1) =>
+      (
+        await http()
+          .post('/v1/orders')
+          .set('Host', TR)
+          .set(bearer(alice))
+          .set('Idempotency-Key', key)
+          .send({ listingId, fulfillment: 'SHIPPING', quantity, address: await address() })
+          .expect(201)
+      ).body.order as { id: string; actions: string[] };
+    const abandon = (id: string, session = alice) =>
+      http().post(`/v1/orders/${id}/abandon`).set('Host', TR).set(bearer(session));
+
+    const single = await order('order-key-0001', stocked, 2);
+    expect(single.actions).toEqual(['pay', 'abandon']);
+    const stockOf = async () =>
+      (await db().listing.findUniqueOrThrow({ where: { id: stocked } })).stock;
+    expect(await stockOf()).toBe(3);
+    await abandon(single.id, await signedUp(h, TR, 'yabanci@example.com')).expect(404);
+    for (let i = 0; i < 2; i += 1) {
+      expect((await abandon(single.id).expect(200)).body).toMatchObject({
+        status: 'CANCELLED',
+        actions: [],
+      });
+    }
+    expect(await stockOf()).toBe(5);
+
+    const direct = await order('order-key-0002', boot);
+    expect(await statusOf(boot)).toBe('RESERVED');
+    await db().payment.updateMany({
+      where: { orderId: uuid(direct.id) },
+      data: { status: 'SUCCEEDED' },
+    });
+    for (const call of [
+      abandon(direct.id),
+      http().post(`/v1/orders/${direct.id}/pay`).set('Host', TR).set(bearer(alice)),
+    ]) {
+      expect((await call.expect(409)).body.code).toBe('payment.errors.paymentProcessing');
+    }
+
+    const { totals } = await cart(alice);
+    await checkout(alice, 'cart-key-0051', {
+      address: await address(),
+      expectedTotalMinor: totals.total.amountMinor,
+    }).expect(201);
+    const grouped = await db().order.findFirstOrThrow({
+      where: { checkoutGroupId: { not: null } },
+    });
+    expect((await abandon(`tr_${grouped.id}`).expect(409)).body.code).toBe(
+      'payment.errors.cartOrder',
+    );
   });
 
   it('dolandırıcılık skoru sepetin bütününü görür: ürün sayısı ve toplam tutar', async () => {

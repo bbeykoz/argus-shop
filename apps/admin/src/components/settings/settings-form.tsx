@@ -2,7 +2,9 @@
 
 import { IDLE, type FormState } from '@argus/bff';
 import { Alert, Badge, Button, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
-import { useTranslations } from 'next-intl';
+import { formatMoney } from '@argus/i18n';
+import type { Currency, Locale } from '@argus/types';
+import { useLocale, useTranslations } from 'next-intl';
 import { useActionState, useId, useMemo, useState, type ReactNode } from 'react';
 import {
   changes,
@@ -15,14 +17,17 @@ import {
   jsonText,
   labelKey,
   labelPath,
+  planPath,
   unitOf,
   valueAt,
   withValue,
   type FieldNode,
   type JsonSchema,
 } from '../../lib/settings';
+import { asPlans, planLabel } from '../../lib/plan-prices';
 import { saveSettingsAction } from '../../server/actions/settings';
 import { FormAlert, SubmitButton, TextareaField } from '../form-parts';
+import { PlanPricesField } from './plan-prices-field';
 
 interface Props {
   readonly segment: string;
@@ -34,7 +39,7 @@ interface Props {
   readonly defaults: unknown;
   readonly version: number;
   readonly locked: readonly string[];
-  readonly currency: string;
+  readonly currency: Currency;
 }
 
 /**
@@ -53,6 +58,8 @@ export function SettingsForm({
 }: Props) {
   const t = useTranslations('admin.settings');
   const tl = useTranslations('settings');
+  const locale = useLocale() as Locale;
+  const planLabel = usePlanLabel();
   const tree = useMemo(() => fieldTree(schema, section), [schema, section]);
   const known = useMemo(() => new Set(fieldPaths(tree)), [tree]);
   const [value, setValue] = useState<unknown>(current);
@@ -79,12 +86,22 @@ export function SettingsForm({
   const hasErrors = Object.keys(errors).length > 0;
 
   const label = (path: string): string => {
+    const plan = planLabel(path);
+    if (plan) return plan;
     const base = labelPath(path, known);
     const name =
       base.path === section
         ? tl(`sections.${section}` as never)
         : tl(`fields.${labelKey(base.path)}` as never);
     return base.rest ? `${name} › ${base.rest}` : name;
+  };
+
+  // Paket fiyatı farkı kuruşla değil, tutar olarak okunur.
+  const shown = (path: string, item: unknown): string => {
+    if (item === undefined) return t('unset');
+    return typeof item === 'number' && planPath(path)?.field.endsWith('Minor')
+      ? formatMoney({ amountMinor: item, currency }, locale)
+      : displayValue(item);
   };
 
   const update = (path: string, next: unknown) =>
@@ -105,6 +122,30 @@ export function SettingsForm({
     const lock = isLocked(node.path, locked);
     const unit = unitOf(node.path);
     const defaultValue = valueAt(defaults, node.path, section);
+    const plans = node.kind === 'plans' ? asPlans(fieldValue) : null;
+    if (plans) {
+      const issues = Object.entries(state.fields ?? {}).filter(([k]) => k.startsWith(node.path));
+      return (
+        <fieldset key={node.path} className="col-span-full flex flex-col gap-3">
+          <legend className="mb-2 text-base font-semibold">{label(node.path)}</legend>
+          {issues.map(([key, message]) => (
+            <Alert key={key} tone="danger">
+              {message}
+            </Alert>
+          ))}
+          <PlanPricesField
+            path={node.path}
+            plans={plans}
+            defaults={asPlans(defaultValue) ?? []}
+            currency={currency}
+            drafts={drafts}
+            errors={errors}
+            onChange={(next) => update(node.path, next)}
+            onDraft={setDraft}
+          />
+        </fieldset>
+      );
+    }
     const notes = [
       ...(lock ? [t('lockedHint')] : []),
       ...(unit ? [t(`units.${unit}`, { currency })] : []),
@@ -220,11 +261,9 @@ export function SettingsForm({
                 <tr key={change.path} className="border-t border-border align-top">
                   <td className="py-1 pr-3">{label(change.path)}</td>
                   <td className="py-1 pr-3 font-mono text-xs">
-                    {change.before === undefined ? t('unset') : displayValue(change.before)}
+                    {shown(change.path, change.before)}
                   </td>
-                  <td className="py-1 font-mono text-xs">
-                    {change.after === undefined ? t('unset') : displayValue(change.after)}
-                  </td>
+                  <td className="py-1 font-mono text-xs">{shown(change.path, change.after)}</td>
                 </tr>
               ))}
             </tbody>
@@ -243,6 +282,13 @@ export function SettingsForm({
       ) : null}
     </form>
   );
+}
+
+/** Paket farkının adı: "Perakende · 3 aylık fiyat". */
+function usePlanLabel() {
+  const t = useTranslations('admin.settings.plans');
+  const tPlans = useTranslations('listing.stores.plans');
+  return (path: string) => planLabel(path, t as never, tPlans as never);
 }
 
 function LeafField({
@@ -272,7 +318,9 @@ function LeafField({
 }) {
   const id = `${useId()}${node.path.replaceAll('.', '-')}`;
   const shownHint =
-    node.kind === 'json' ? [messages.jsonHint, hint].filter(Boolean).join(' · ') : hint;
+    node.kind === 'json' || node.kind === 'plans'
+      ? [messages.jsonHint, hint].filter(Boolean).join(' · ')
+      : hint;
   const technical = <span className="font-mono text-xs text-muted-foreground">{node.path}</span>;
   const title = (
     <span className="flex flex-wrap items-center gap-2">
@@ -354,6 +402,7 @@ function LeafField({
           {...fieldAria(id, error, hint)}
         />,
       );
+    case 'plans':
     case 'json':
       return wrap(
         <Textarea

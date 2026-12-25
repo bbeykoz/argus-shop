@@ -2,6 +2,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
+import { CartButton } from '../../components/cart/cart-button';
 import { NotificationBell } from '../../components/notification-bell';
 import { useRealtime } from '../../lib/realtime';
 import { usePalette } from '../../theme';
@@ -15,6 +17,15 @@ const TABS: readonly { name: string; title: string; icon: IconName }[] = [
   { name: 'orders', title: 'tabs.orders', icon: 'receipt-outline' },
   { name: 'account', title: 'tabs.account', icon: 'person-circle-outline' },
 ];
+
+function HeaderActions() {
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      <CartButton />
+      <NotificationBell />
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -40,8 +51,8 @@ export default function TabsLayout() {
             tabBarButtonTestID: `tab-${tab.name}`,
             // Okunmamış iletisi olan sohbet sayısı (ADR-0073).
             tabBarBadge: tab.name === 'messages' && unread > 0 ? unread : undefined,
-            // Ana sayfada bildirim zili (ADR-0074).
-            ...(tab.name === 'index' ? { headerRight: () => <NotificationBell /> } : {}),
+            // Ana sayfada sepet (ADR-0103) ve bildirim zili (ADR-0074).
+            ...(tab.name === 'index' ? { headerRight: () => <HeaderActions /> } : {}),
             tabBarIcon: ({ focused, size }) => (
               <Ionicons
                 name={tab.icon}

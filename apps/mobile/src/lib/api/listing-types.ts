@@ -139,6 +139,10 @@ export interface PublicListing {
   /** Teslim şekilleri (Güvenli Öde seçenekleri, ADR-0076). */
   readonly delivery?: readonly string[];
   readonly safePayment: boolean;
+  /** Mağaza ürünü sepete eklenebilir (ADR-0100). */
+  readonly cartable?: boolean;
+  /** Mağaza stoğu: seçilebilen en çok adet (0: tükendi); tek üründe null. */
+  readonly stock?: { readonly max: number; readonly left: number | null } | null;
   readonly deposit: MoneyView | null;
   readonly location: {
     readonly path: readonly { readonly id: string; readonly name: string }[];

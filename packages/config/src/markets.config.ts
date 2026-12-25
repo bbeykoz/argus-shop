@@ -413,6 +413,19 @@ export const MARKETS_CONFIG = {
             { months: 12, priceMinor: 9_999_00 },
           ],
         },
+        {
+          // Mağazalar dünyası: giyim, ev, elektronik, kozmetik, süpermarket (giydirme d5).
+          code: 'retail',
+          categories: ['fashion', 'secondHand', 'cosmetics', 'supermarket'],
+          quotas: {},
+          monthlyCreditMinor: 250_00,
+          seats: 3,
+          periods: [
+            { months: 1, priceMinor: 999_00 },
+            { months: 3, priceMinor: 2_699_00 },
+            { months: 12, priceMinor: 9_999_00 },
+          ],
+        },
       ],
       reminderDays: 7,
       renewLeadDays: 1,
@@ -849,6 +862,19 @@ export const MARKETS_CONFIG = {
         {
           code: 'epinDealer',
           categories: ['digital'],
+          quotas: {},
+          monthlyCreditMinor: 10_00,
+          seats: 3,
+          periods: [
+            { months: 1, priceMinor: 39_00 },
+            { months: 3, priceMinor: 99_00 },
+            { months: 12, priceMinor: 399_00 },
+          ],
+        },
+        {
+          // Mağazalar dünyası: giyim, ev, elektronik, kozmetik, süpermarket (giydirme d5).
+          code: 'retail',
+          categories: ['fashion', 'secondHand', 'cosmetics', 'supermarket'],
           quotas: {},
           monthlyCreditMinor: 10_00,
           seats: 3,

@@ -3,7 +3,6 @@
 import { cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
-import { Link } from '../../i18n/navigation';
 import { toggleFavoriteAction } from '../../server/actions/engagement';
 
 const BASE =
@@ -47,15 +46,15 @@ export function FavoriteButton({
 
   if (loginHref) {
     return (
-      <Link
-        href={loginHref as never}
+      <a
+        href={loginHref}
         className={BASE}
         aria-label={t('add')}
         title={t('loginToSave')}
         data-testid="favorite-login"
       >
         <Heart filled={false} />
-      </Link>
+      </a>
     );
   }
   return (

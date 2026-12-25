@@ -1,4 +1,12 @@
-import { isLocale, isMarket, type Locale, type Market } from '@argus/types';
+import {
+  isLocale,
+  isMarket,
+  parseGuestCart,
+  serializeGuestCart,
+  type GuestLine,
+  type Locale,
+  type Market,
+} from '@argus/types';
 import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import type { StoredSession, TokenStore } from './api/client';
@@ -110,4 +118,16 @@ export const pushStore = {
   clearDeviceId: () => SecureStore.deleteItemAsync(KEYS.pushDevice),
   asked: async () => (await SecureStore.getItemAsync(KEYS.pushAsked)) === 'yes',
   markAsked: () => SecureStore.setItemAsync(KEYS.pushAsked, 'yes'),
+};
+
+/** Ziyaretçinin sepeti, market başına (ADR-0103): yalnızca ilan kimliği ve adet. */
+const cartKey = (market: Market) => `argus.cart.${market}`;
+
+export const guestCartStore = {
+  read: async (market: Market, max: number): Promise<GuestLine[]> =>
+    parseGuestCart(await SecureStore.getItemAsync(cartKey(market)), max),
+  write: (market: Market, lines: readonly GuestLine[]) =>
+    lines.length > 0
+      ? SecureStore.setItemAsync(cartKey(market), serializeGuestCart(lines))
+      : SecureStore.deleteItemAsync(cartKey(market)),
 };

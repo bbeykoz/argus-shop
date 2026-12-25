@@ -11,7 +11,7 @@ import {
   Put,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
-import { CurrentUser } from '../auth/decorators.js';
+import { CurrentUser, Public } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
@@ -21,8 +21,10 @@ import { AllowSuspended } from '../penalties/account-standing.guard.js';
 import {
   cartCheckoutSchema,
   cartItemSchema,
+  guestCartSchema,
   type CartCheckoutInput,
   type CartItemInput,
+  type GuestCartInput,
 } from './cart.schemas.js';
 import { CartService } from './cart.service.js';
 
@@ -42,6 +44,28 @@ export class CartController {
     return this.cart.count(user);
   }
 
+  /** Girişsiz sepet: satırlar istekte gelir, hiçbir şey yazılmaz (giydirme d5). */
+  @Public()
+  @Post('preview')
+  @HttpCode(HttpStatus.OK)
+  preview(
+    @Ctx() ctx: RequestContext,
+    @Body(new ZodBodyPipe(guestCartSchema)) body: GuestCartInput,
+  ) {
+    return this.cart.preview(ctx.market, body.items);
+  }
+
+  /** Girişten sonra: girişsiz sepet hesabınkine katılır. */
+  @AllowSuspended(false)
+  @Post('merge')
+  @HttpCode(HttpStatus.OK)
+  merge(
+    @CurrentUser() user: AuthUser,
+    @Body(new ZodBodyPipe(guestCartSchema)) body: GuestCartInput,
+  ) {
+    return this.cart.merge(user, body.items);
+  }
+
   @AllowSuspended(false)
   @Put('items/:listingId')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -51,6 +75,18 @@ export class CartController {
     @Body(new ZodBodyPipe(cartItemSchema)) body: CartItemInput,
   ) {
     return this.cart.put(user, listingId, body.quantity);
+  }
+
+  /** "Sepete Ekle": adet sepettekinin üstüne eklenir. */
+  @AllowSuspended(false)
+  @Post('items/:listingId')
+  @HttpCode(HttpStatus.OK)
+  add(
+    @CurrentUser() user: AuthUser,
+    @Param('listingId') listingId: string,
+    @Body(new ZodBodyPipe(cartItemSchema)) body: CartItemInput,
+  ) {
+    return this.cart.add(user, listingId, body.quantity);
   }
 
   @Delete('items/:listingId')

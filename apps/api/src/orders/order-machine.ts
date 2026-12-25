@@ -13,6 +13,7 @@ export const ORDER_EVENTS = [
   'paid',
   'paymentExpired',
   'paymentAbandoned',
+  'sellerUnavailable',
   'shipped',
   'delivered',
   'digitalDelivered',
@@ -286,6 +287,18 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     from: ['PENDING_PAYMENT'],
     to: 'CANCELLED',
     actors: ['BUYER'],
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
+    stock: 'release',
+  },
+  /**
+   * Sepette satıcının kuruluş kaydı kapandı (giydirme d5, ADR-0103): yalnızca onun siparişi ayrılır,
+   * kalanlar ödenebilir. Para yok; ürün sepette nedeniyle görünür.
+   */
+  sellerUnavailable: {
+    from: ['PENDING_PAYMENT'],
+    to: 'CANCELLED',
+    actors: ['SYSTEM'],
     effects: (_o, { now }) => ({ cancelledAt: now }),
     listing: 'release',
     stock: 'release',

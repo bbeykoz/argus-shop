@@ -252,6 +252,7 @@ export function TaxInfoForm({
       </div>
       {initial.needsBirthDate ? (
         <TextField
+          id="tax-birthDate"
           name="birthDate"
           type="date"
           label={t('birthDate')}
@@ -265,6 +266,7 @@ export function TaxInfoForm({
         </p>
       ) : null}
       <TextField
+        id="tax-line"
         name="line"
         label={t('line')}
         state={state}
@@ -274,6 +276,7 @@ export function TaxInfoForm({
         required
       />
       <TextField
+        id="tax-city"
         name="city"
         label={t('city')}
         state={state}
@@ -282,6 +285,7 @@ export function TaxInfoForm({
         required
       />
       <TextField
+        id="tax-postalCode"
         name="postalCode"
         label={t('postalCode')}
         state={state}

@@ -962,6 +962,7 @@
     },
     "actions": {
       "pay": "Continue to payment",
+      "abandon": "Give up this order",
       "approve": "I received it, approve",
       "cancel": "Cancel order",
       "report": "Report a problem",
@@ -972,6 +973,8 @@
     "confirm": {
       "approve": "Approving releases the payment to the seller. This cannot be undone.",
       "cancel": "The order will be cancelled. Any payment is refunded in full.",
+      "abandon": "The order will be cancelled and the item will go back on sale. No money was taken from your card.",
+      "abandonOffer": "The order will be cancelled and the item will go back on sale. No money was taken from your card. Your accepted offer was used for this order and cannot be used again.",
       "report": "The approval timer stops and our support team reviews the case. Keep your evidence.",
       "yes": "Yes, continue",
       "no": "Go back",
@@ -1120,6 +1123,7 @@
       "paid": "Payment received",
       "paymentExpired": "Payment time expired",
       "paymentAbandoned": "Payment abandoned",
+      "sellerUnavailable": "Seller could not accept payment, item removed",
       "shipped": "Shipped",
       "delivered": "Delivered",
       "approved": "Buyer approved",
@@ -1980,7 +1984,7 @@
     "title": "Cookie preferences",
     "body": "We use necessary cookies to run the site. If you allow it, the ad network may also use cookies; if not, the ad network is not loaded. You can change your choice at any time with the link in the footer.",
     "necessary": "Necessary cookies",
-    "necessaryBody": "Session, security, language and this choice. Always on.",
+    "necessaryBody": "Session, security, cart, language and this choice. Always on.",
     "ads": "Advertising cookies",
     "adsBody": "Cookies the ad network (e.g. Google) uses to show and measure ads.",
     "accept": "Accept all",
@@ -2338,7 +2342,26 @@
       "refund": "{amount} is being refunded to your card. Depending on your bank this can take a few days.",
       "declined": "Your card was declined and no money was taken. Try again or use another card.",
       "orders": "Your orders",
-      "backToCart": "Back to cart"
+      "backToCart": "Back to cart",
+      "removed": {
+        "PENDING": "{count, plural, one {# item was} other {# items were}} removed from the order because the seller cannot accept payments right now. No money was taken; the amount above covers the remaining items.",
+        "PAID": "{count, plural, one {# item was} other {# items were}} removed before payment and not charged. You can find it in your cart."
+      }
+    },
+    "undo": "Undo",
+    "removed": "{title} was removed from your cart",
+    "approveGuest": "Sign in and pay",
+    "guestHint": "Your cart is kept in this browser. It moves to your account when you sign in.",
+    "dropped": "{count, plural, one {# item in your cart is no longer for sale.} other {# items in your cart are no longer for sale.}}",
+    "welcome": {
+      "title": "Your cart was waiting for you",
+      "titleEmpty": "The items in your cart are gone",
+      "merged": "{count, plural, one {# item was added to your account.} other {# items were added to your account.}}",
+      "skipped": "{count, plural, one {# item can no longer be bought.} other {# items can no longer be bought.}}",
+      "cta": "Go to cart",
+      "close": "Close",
+      "titleFull": "Your cart is full",
+      "full": "{count, plural, one {# item was not added because your cart is full. It is} other {# items were not added because your cart is full. They are}} added when you make room and sign in again."
     }
   }
 }

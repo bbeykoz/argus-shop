@@ -12,14 +12,14 @@ import { CartIcon } from './cart-icon';
 
 /**
  * "Sepete Ekle" (giydirme d2): yalnızca mağaza ürünlerinde. Eklenince ürün fotoğrafı üst
- * şeritteki sepete uçar, düğme "Sepete git" olur. Girişsiz kullanıcı girişe gider ve döner.
+ * şeritteki sepete uçar, düğme "Sepete git" olur.
+ * Ziyaretçi de ekler: ürün çerezdeki sepete yazılır, girişte hesabına geçer (giydirme d5).
  */
 export function AddToCart({
   listingId,
   photo,
   initial,
   maxQuantity = 1,
-  loginHref,
   compact = false,
 }: {
   readonly listingId: string;
@@ -28,7 +28,6 @@ export function AddToCart({
   readonly initial: boolean;
   /** Mağaza stoğu (giydirme d3): 1'den çoksa adet seçilir. */
   readonly maxQuantity?: number;
-  readonly loginHref?: string | undefined;
   /** Sabit özet çubuğu: yalnızca simge. */
   readonly compact?: boolean;
 }) {
@@ -40,10 +39,17 @@ export function AddToCart({
   const [pending, startTransition] = useTransition();
   const hydrated = useHydrated();
   const button = useRef<HTMLButtonElement>(null);
+  const go = useRef<HTMLAnchorElement>(null);
   useEffect(
     () => onCartChange((change) => setInCart((now) => nextInCart(now, listingId, change))),
     [listingId],
   );
+  // Düğme "Sepete git" bağlantısına dönüşünce klavye odağı kaybolmaz.
+  useEffect(() => {
+    if (added && inCart && document.activeElement === document.body) {
+      go.current?.focus({ preventScroll: true });
+    }
+  }, [added, inCart]);
   const size = compact ? 'sm' : 'lg';
   const testId = compact ? 'sticky-add-to-cart' : 'add-to-cart';
   const label = (text: string) => (
@@ -53,13 +59,6 @@ export function AddToCart({
     </>
   );
 
-  if (loginHref) {
-    return (
-      <Link href={loginHref as never} className={buttonVariants({ size })} data-testid={testId}>
-        {label(t('add'))}
-      </Link>
-    );
-  }
   return (
     <div className="flex flex-col gap-1.5">
       {!compact && !inCart && maxQuantity > 1 ? (
@@ -82,6 +81,7 @@ export function AddToCart({
       ) : null}
       {inCart ? (
         <Link
+          ref={go}
           href="/cart"
           className={cn(
             buttonVariants({ variant: 'outline', size }),

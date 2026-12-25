@@ -3,7 +3,6 @@
 import { buttonVariants } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { Link } from '../../i18n/navigation';
 import { IDLE } from '@argus/bff';
 import type { SavedFilters } from '../../lib/search-url';
 import { saveSearchAction } from '../../server/actions/engagement';
@@ -28,13 +27,13 @@ export function SaveSearchForm({
   );
   if (loginHref) {
     return (
-      <Link
-        href={loginHref as never}
+      <a
+        href={loginHref}
         className={buttonVariants({ variant: 'outline', size: 'sm' })}
         data-testid="save-search-login"
       >
         {t('save')}
-      </Link>
+      </a>
     );
   }
   return (

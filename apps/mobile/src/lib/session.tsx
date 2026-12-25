@@ -42,6 +42,8 @@ export interface RegisterInput {
 export interface Session {
   readonly status: SessionStatus;
   readonly me: Me | null;
+  /** Oturum açık ama hesap bilgisi alınamadı; `reloadMe` yeniden dener. */
+  readonly meFailed: boolean;
   /** Oturum cihazda saklanan tokenlardan geri yüklendiyse `true` (biyometrik kilit için). */
   readonly restored: boolean;
   /** Giriş 2FA kodu bekliyor mu? */
@@ -77,6 +79,7 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
   const { t } = useTranslation();
   const [status, setStatus] = useState<SessionStatus>('loading');
   const [me, setMe] = useState<Me | null>(null);
+  const [meFailed, setMeFailed] = useState(false);
   const [restored, setRestored] = useState(false);
   const mfaToken = useRef<string | null>(null);
   const [mfaPending, setMfaPending] = useState(false);
@@ -109,6 +112,7 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
   );
 
   const reloadMe = useCallback(async () => {
+    setMeFailed(false);
     const result = await api.request<Me>('/v1/me');
     if (result.ok) {
       setMe(result.data);
@@ -116,6 +120,8 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
     } else if (!(await api.hasSession())) {
       setMe(null);
       setStatus('signedOut');
+    } else {
+      setMeFailed(true);
     }
   }, [api]);
 
@@ -237,6 +243,7 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
     () => ({
       status,
       me,
+      meFailed,
       restored,
       mfaPending,
       api,
@@ -252,6 +259,7 @@ export function SessionProvider({ children, tokens, fetchImpl }: SessionProvider
     [
       status,
       me,
+      meFailed,
       restored,
       mfaPending,
       api,

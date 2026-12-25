@@ -1,4 +1,4 @@
-import { getMarketConfig } from '@argus/config';
+import { applyMarketOverrides, getMarketConfig } from '@argus/config';
 import { encodeId } from '@argus/types';
 import { memoryRouter } from '../../test/memory-db.js';
 import { rejection } from '../../test/kyc-helpers.js';
@@ -132,7 +132,21 @@ async function setup(
   };
 }
 
-const wallet = (months = 1) => ({ plan: 'gallery', months, method: 'WALLET' as const });
+const priceOf = (plan: string, months: number) =>
+  getMarketConfig('TR')
+    .stores.plans.find((p) => p.code === plan)
+    ?.periods.find((p) => p.months === months)?.priceMinor ?? 0;
+const buy = (plan: string, months = 1) => ({
+  plan,
+  months,
+  method: 'WALLET' as const,
+  expectedPriceMinor: priceOf(plan, months),
+});
+const wallet = (months = 1) => buy('gallery', months);
+
+afterEach(() => {
+  applyMarketOverrides('TR', {});
+});
 
 describe('mağaza vitrini', () => {
   it('onaylı kurumsal satıcı vitrin açar; adres kuralları ve tekilliği denetlenir', async () => {
@@ -276,6 +290,7 @@ describe('abonelik satın alma', () => {
       'gallery',
       'realEstateOffice',
       'epinDealer',
+      'retail',
     ]);
     expect(overview.plans[0]).toMatchObject({
       monthlyCredit: { amountMinor: gallery.monthlyCreditMinor, currency: 'TRY' },
@@ -290,6 +305,47 @@ describe('abonelik satın alma', () => {
         renewsAt: '2027-02-28T09:00:00.000Z',
       },
     ]);
+  });
+
+  it('perakende: giyim ve kozmetik satıcısı mağaza açar', async () => {
+    const s = await setup({ balance: 10_000_000n });
+    await s.subscriptions.purchase(auth(), 'store-key-0001', buy('retail'), CONTEXT);
+    expect(await s.balance()).toBe(10_000_000n - 99_900n);
+    expect(await s.stores.publicStore('TR', 'oto-yildiz')).toMatchObject({
+      plans: ['retail'],
+      categories: ['fashion', 'secondHand', 'cosmetics', 'supermarket'],
+    });
+  });
+
+  it('fiyat: sayfa açıkken panelden değişen fiyat onaysız çekilmez', async () => {
+    const s = await setup({ balance: 10_000_000n });
+    const seen = buy('retail');
+    applyMarketOverrides('TR', {
+      stores: { plans: [{ code: 'retail', periods: [{ months: 1, priceMinor: 149_900 }] }] },
+    });
+    expect(
+      await rejection(s.subscriptions.purchase(auth(), 'store-key-0001', seen, CONTEXT)),
+    ).toMatchObject({ key: 'profile.errors.storePlanPriceChanged', status: 409 });
+    expect(await s.balance()).toBe(10_000_000n);
+    await s.subscriptions.purchase(auth(), 'store-key-0002', buy('retail'), CONTEXT);
+    expect(await s.balance()).toBe(10_000_000n - 149_900n);
+  });
+
+  it('satışta olmayan paket listede ve alımda yok; abonesi yenilenir', async () => {
+    const s = await setup({ balance: 10_000_000n });
+    const now = new Date('2027-01-10T09:00:00Z');
+    await s.subscriptions.purchase(auth(), 'store-key-0001', buy('retail'), CONTEXT, now);
+    await s.subscriptions.setAutoRenew(auth(), 'retail', true, now);
+    applyMarketOverrides('TR', { stores: { plans: [{ code: 'retail', onSale: false }] } });
+    const overview = await s.subscriptions.overview(auth(), now);
+    expect(overview.plans.map((p) => p.code)).not.toContain('retail');
+    expect(
+      await rejection(
+        s.subscriptions.purchase(auth(), 'store-key-0002', buy('retail'), CONTEXT, now),
+      ),
+    ).toMatchObject({ key: 'profile.errors.storePlanUnavailable' });
+    const run = await s.subscriptions.runRenewals('TR', new Date('2027-02-10T00:00:00Z'));
+    expect(run.renewed).toBe(1);
   });
 
   it('cüzdan: bakiye yetmezse veya alt üye işyeri yoksa 409, alım yazılmaz', async () => {
@@ -333,7 +389,7 @@ describe('abonelik satın alma', () => {
     const result = await s.subscriptions.purchase(
       auth(),
       'store-key-0001',
-      { plan: 'gallery', months: 1, method: 'CARD' },
+      { ...buy('gallery', 1), method: 'CARD' },
       CONTEXT,
     );
     expect(result.purchase.status).toBe('PENDING');
@@ -368,7 +424,7 @@ describe('abonelik satın alma', () => {
     const failed = await s.subscriptions.purchase(
       auth(),
       'store-key-0002',
-      { plan: 'gallery', months: 3, method: 'CARD' },
+      { ...buy('gallery', 3), method: 'CARD' },
       CONTEXT,
     );
     const ref = s.db.storePurchase.rows.find((r) => r.id !== s.db.storePurchase.rows[0]!.id)!

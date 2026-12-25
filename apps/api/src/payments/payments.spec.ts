@@ -149,6 +149,23 @@ describe('PaymentsService.startCheckout', () => {
   });
 });
 
+describe('PaymentsService: tahsil edilmiş, işlenmemiş ödeme', () => {
+  it('sipariş yeniden ödetilmez ve bırakılmaz', async () => {
+    const s = await setup();
+    const { paymentId } = await s.start();
+    await s.payments.assertOrderNotCollected('TR', s.order.id as string);
+    await s.db.payment.update({ where: { id: paymentId }, data: { status: 'SUCCEEDED' } });
+    expect(await rejection(s.start())).toMatchObject({
+      key: 'payment.errors.paymentProcessing',
+      status: 409,
+    });
+    expect(
+      (await rejection(s.payments.assertOrderNotCollected('TR', s.order.id as string))).key,
+    ).toBe('payment.errors.paymentProcessing');
+    expect(s.db.payment.rows).toHaveLength(1);
+  });
+});
+
 describe('PaymentWebhooksService', () => {
   it('başarılı ödeme siparişi öder; aynı bildirim ikinci kez işlenmez', async () => {
     const s = await setup();

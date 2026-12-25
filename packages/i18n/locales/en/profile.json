@@ -22,6 +22,7 @@
     "storeBusinessRequired": "Your business account application must be approved to open a store.",
     "storeRequired": "Save your store details first.",
     "storePlanUnavailable": "This plan or period is not available.",
+    "storePlanPriceChanged": "The plan price has changed. Check the new price and confirm again.",
     "storeSubscriptionNotActive": "The subscription is not active.",
     "storeActionNotAllowed": "You cannot do this on behalf of the store. Only the store owner can.",
     "storeMemberInvalid": "You are not allowed to act on behalf of this store. Contact the store owner.",

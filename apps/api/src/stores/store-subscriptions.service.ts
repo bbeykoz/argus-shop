@@ -34,6 +34,8 @@ export interface StorePurchaseInput {
   readonly plan: string;
   readonly months: number;
   readonly method: PromotionMethod;
+  /** Satıcının ekranda gördüğü fiyat. */
+  readonly expectedPriceMinor: number;
 }
 
 export interface RenewalRun {
@@ -92,17 +94,19 @@ export class StoreSubscriptionsService {
     });
     const credits = await remainingCredits(db, auth.userId, sources);
     return {
-      plans: config.stores.plans.map((plan) => ({
-        code: plan.code,
-        categories: plan.categories,
-        quotas: plan.quotas,
-        monthlyCredit: money(plan.monthlyCreditMinor, config.currency),
-        seats: plan.seats,
-        periods: plan.periods.map((p) => ({
-          months: p.months,
-          price: money(p.priceMinor, config.currency),
+      plans: config.stores.plans
+        .filter((plan) => plan.onSale)
+        .map((plan) => ({
+          code: plan.code,
+          categories: plan.categories,
+          quotas: plan.quotas,
+          monthlyCredit: money(plan.monthlyCreditMinor, config.currency),
+          seats: plan.seats,
+          periods: plan.periods.map((p) => ({
+            months: p.months,
+            price: money(p.priceMinor, config.currency),
+          })),
         })),
-      })),
       subscriptions: subscriptions.map((s) => this.subscriptionView(market, s, now)),
       quotas: await this.usage(db, market, auth.userId, active),
       credits: credits.map(({ source, remaining }) => ({
@@ -145,7 +149,11 @@ export class StoreSubscriptionsService {
       const config = getMarketConfig(market);
       const plan = findPlan(config.stores, input.plan);
       const price = plan && periodPrice(plan, input.months);
-      if (price === undefined) throw planUnavailable();
+      if (!plan?.onSale || price === undefined) throw planUnavailable();
+      // Fiyat panelden değişmiş olabilir: satıcı ekranda gördüğünden farklı tutar ödemez.
+      if (price !== input.expectedPriceMinor) {
+        throw new AppException('profile.errors.storePlanPriceChanged', HttpStatus.CONFLICT);
+      }
       const data = {
         userId: auth.userId,
         plan: input.plan,

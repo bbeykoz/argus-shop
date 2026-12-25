@@ -272,6 +272,7 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
         orderId={order.id}
         actions={order.actions}
         checkoutGroupId={order.checkoutGroupId}
+        fromOffer={order.fromOffer}
         deposit={deposit}
       />
       {order.dispute || order.actions.includes('issueReported') ? (

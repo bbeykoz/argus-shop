@@ -6,18 +6,30 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { CheckoutGroup, Listing, Order } from '../generated/prisma/client.js';
+import {
+  Prisma,
+  type CheckoutGroup,
+  type Listing,
+  type Order,
+} from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { variantKey } from '../listings/listing-photos.js';
 import { addMinutes } from '../orders/deadlines.js';
 import { assertIdempotencyKey, idempotent, requestHash } from '../orders/idempotency.js';
 import { quoteView } from '../orders/order-view.js';
-import { OrdersService, type PreparedOrder } from '../orders/orders.service.js';
+import {
+  OrdersService,
+  type OrderBuyer,
+  type OrderContext,
+  type PreparedOrder,
+} from '../orders/orders.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StoresService, VISIBLE_STATUSES } from '../stores/stores.service.js';
 import { cartFulfillment, type CartFulfillment } from './cartable.js';
-import type { CartCheckoutInput } from './cart.schemas.js';
+import type { CartCheckoutInput, GuestCartInput } from './cart.schemas.js';
 import { checkoutView, pendingTotal } from './checkout-view.js';
+
+const CART_FULL = 'payment.errors.cartFull' satisfies MessageKey;
 
 type CartListing = Listing & { category: { listingType: string } };
 
@@ -79,16 +91,32 @@ export class CartService {
     return { count: rows.length, listingIds: rows.map((row) => row.listingId) };
   }
 
-  /** Ürünü ekler veya adedini değiştirir. Eklendiği fiyat ilk eklemede yazılır. */
+  /**
+   * "Sepete Ekle": seçilen adedi sepettekinin üstüne ekler, alınabilir en çok adette durur. Eski
+   * bir sekmeden ekleme sepetteki adedi düşürmez (giydirme d5).
+   */
+  async add(auth: AuthUser, listingId: string, quantity: number, now = new Date()) {
+    const { listing, prepared } = await this.eligible(auth, listingId, quantity, now);
+    const written = await this.write(auth, listing, (current) =>
+      Math.min(current + quantity, prepared.maxQuantity),
+    );
+    const { count } = await this.count(auth);
+    return { count, quantity: written };
+  }
+
+  /** Sepet sayfasında seçilen adedi yazar. */
   async put(auth: AuthUser, listingId: string, quantity: number, now = new Date()): Promise<void> {
+    const { listing } = await this.eligible(auth, listingId, quantity, now);
+    await this.write(auth, listing, () => quantity);
+  }
+
+  /** Ürün bu adetle sepete girebilir mi; giremiyorsa nedeniyle hata. */
+  private async eligible(auth: AuthUser, listingId: string, quantity: number, now: Date) {
     if (!UUID.test(listingId)) {
       throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST);
     }
-    const db = this.databases.db(auth.market);
-    const listing = await db.listing.findUnique({
-      where: { id: listingId },
-      include: { category: { select: { listingType: true } } },
-    });
+    const context = await this.orders.loadContext(auth, [listingId]);
+    const listing = context.listings.get(listingId);
     if (!listing || listing.status !== 'ACTIVE' || listing.priceMinor === null) {
       throw conflict('payment.errors.listingUnavailable');
     }
@@ -98,19 +126,40 @@ export class CartService {
     if (!stores.has(listing.sellerId) || !fulfillment) {
       throw conflict('payment.errors.cartNotEligible');
     }
-    const prepared = await this.orders.prepare(auth, { listingId, fulfillment, quantity });
+    const prepared = await this.orders.prepare(auth, { listingId, fulfillment, quantity }, context);
     if (!prepared.sellerReady) throw conflict('payment.errors.sellerNotReady');
+    return { listing, prepared };
+  }
 
-    const key = { userId: auth.userId, listingId };
+  /**
+   * Satırı yazar, yazılan adedi döner. Eklendiği fiyat ilk eklemede yazılır; sepet doluysa yeni
+   * ürün girmez. Kullanıcı satırı kilitlenir: aynı anda gelen iki ekleme birbirini ezmez.
+   */
+  private async write(
+    auth: AuthUser,
+    listing: Listing,
+    next: (current: number) => number,
+  ): Promise<number> {
+    const key = { userId: auth.userId, listingId: listing.id };
     const max = getMarketConfig(auth.market).payments.cart.maxItems;
-    const others = await db.cartItem.count({
-      where: { userId: auth.userId, listingId: { not: listingId } },
-    });
-    if (others >= max) throw conflict('payment.errors.cartFull', { max });
-    await db.cartItem.upsert({
-      where: { userId_listingId: key },
-      create: { ...key, quantity, addedPriceMinor: listing.priceMinor },
-      update: { quantity },
+    return this.databases.db(auth.market).$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${auth.userId}::uuid FOR NO KEY UPDATE`,
+      );
+      const current = await tx.cartItem.findUnique({
+        where: { userId_listingId: key },
+        select: { quantity: true },
+      });
+      if (!current && (await tx.cartItem.count({ where: { userId: auth.userId } })) >= max) {
+        throw conflict(CART_FULL, { max });
+      }
+      const quantity = next(current?.quantity ?? 0);
+      await tx.cartItem.upsert({
+        where: { userId_listingId: key },
+        create: { ...key, quantity, addedPriceMinor: listing.priceMinor! },
+        update: { quantity },
+      });
+      return quantity;
     });
   }
 
@@ -123,10 +172,77 @@ export class CartService {
 
   /** Sepet: mağazaya göre gruplu satırlar, alınamayanlar, ödeme bekleyenler ve toplam. */
   async view(auth: AuthUser, now = new Date()) {
-    const market = auth.market;
-    const config = getMarketConfig(market);
     const { rows, pending } = await this.load(auth);
-    const lines = await this.check(auth, rows, now);
+    return this.render(auth, rows, pending, now);
+  }
+
+  /**
+   * Girişsiz sepet (giydirme d5): satırlar ziyaretçinin çerezinden veya cihazından gelir, sunucuda
+   * saklanmaz. Yayında olmayan ilanın adı ve fiyatı söylenmez, yalnızca kimliği döner: istemci onu
+   * kendi kaydından siler.
+   */
+  async preview(market: Market, items: GuestCartInput['items'], now = new Date()) {
+    this.assertSize(market, items);
+    const buyer = { market, userId: null };
+    const context = await this.orders.loadContext(
+      buyer,
+      items.map((item) => item.listingId),
+    );
+    const quantities = new Map(items.map((item) => [item.listingId, item.quantity]));
+    const rows = [...quantities].flatMap(([listingId, quantity]) => {
+      const listing = context.listings.get(listingId);
+      return listing?.status === 'ACTIVE' && listing.priceMinor !== null
+        ? [{ listing, quantity, addedPriceMinor: listing.priceMinor }]
+        : [];
+    });
+    return {
+      ...(await this.render(buyer, rows, [], now, context)),
+      dropped: [...quantities.keys()].filter((id) => !rows.some((row) => row.listing.id === id)),
+    };
+  }
+
+  /**
+   * Girişsiz sepeti hesabınkine katar. Ürün iki yerde de varsa adetler toplanmaz, büyük olan
+   * kalır: istek tekrarlansa da sonuç aynıdır. Alınamayan ürün atlanır, girişi durdurmaz. Sepet
+   * dolduğu için giremeyen ürün hâlâ satıştadır: `full` ile ayrı döner, istemci onu saklar.
+   */
+  async merge(auth: AuthUser, items: GuestCartInput['items'], now = new Date()) {
+    this.assertSize(auth.market, items);
+    const merged: string[] = [];
+    const full: string[] = [];
+    let skipped = 0;
+    for (const { listingId, quantity } of items) {
+      try {
+        const { listing, prepared } = await this.eligible(auth, listingId, 1, now);
+        await this.write(auth, listing, (current) =>
+          Math.min(Math.max(current, quantity), prepared.maxQuantity),
+        );
+        merged.push(listingId);
+      } catch (error) {
+        if (!(error instanceof AppException)) throw error;
+        if (error.key === CART_FULL) full.push(listingId);
+        else skipped += 1;
+      }
+    }
+    return { count: (await this.count(auth)).count, merged, skipped, full };
+  }
+
+  private assertSize(market: Market, items: GuestCartInput['items']): void {
+    if (items.length > getMarketConfig(market).payments.cart.maxItems) {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  private async render(
+    buyer: OrderBuyer,
+    rows: readonly CartRow[],
+    pending: Awaited<ReturnType<CartService['load']>>['pending'],
+    now: Date,
+    context?: OrderContext,
+  ) {
+    const market = buyer.market;
+    const config = getMarketConfig(market);
+    const lines = await this.check(buyer, rows, now, context);
     const covers = await this.covers(
       market,
       rows.map((row) => row.listing.id),
@@ -304,19 +420,33 @@ export class CartService {
     };
   }
 
-  private async check(auth: AuthUser, rows: readonly CartRow[], now: Date): Promise<CheckedLine[]> {
-    const stores = await this.activeStores(
-      auth.market,
-      rows.map((row) => row.listing.sellerId),
-      now,
-    );
-    return Promise.all(rows.map((row) => this.checkLine(auth, row, stores)));
+  private async check(
+    buyer: OrderBuyer,
+    rows: readonly CartRow[],
+    now: Date,
+    loaded?: OrderContext,
+  ): Promise<CheckedLine[]> {
+    if (rows.length === 0) return [];
+    const [stores, context] = await Promise.all([
+      this.activeStores(
+        buyer.market,
+        rows.map((row) => row.listing.sellerId),
+        now,
+      ),
+      loaded ??
+        this.orders.loadContext(
+          buyer,
+          rows.map((row) => row.listing.id),
+        ),
+    ]);
+    return Promise.all(rows.map((row) => this.checkLine(buyer, row, stores, context)));
   }
 
   private async checkLine(
-    auth: AuthUser,
+    auth: OrderBuyer,
     row: CartRow,
     stores: ReadonlyMap<string, CartStore>,
+    context: OrderContext,
   ): Promise<CheckedLine> {
     const { listing, quantity } = row;
     const unavailable = (reason: MessageKey, maxQuantity = 0) => ({ row, reason, maxQuantity });
@@ -325,7 +455,7 @@ export class CartService {
     const fulfillment = await this.fulfillment(auth.market, listing);
     if (!store || !fulfillment) return unavailable('payment.errors.cartNotEligible');
     const prepare = (count: number) =>
-      this.orders.prepare(auth, { listingId: listing.id, fulfillment, quantity: count });
+      this.orders.prepare(auth, { listingId: listing.id, fulfillment, quantity: count }, context);
     try {
       const prepared = await prepare(quantity);
       if (!prepared.sellerReady) return unavailable('payment.errors.sellerNotReady');

@@ -57,7 +57,12 @@ describe('mağaza uçları', () => {
       [user, 'logo', 'k', meta],
       [user, 'cover', null, meta],
     ]);
-    const purchase = { plan: 'gallery', months: 1, method: 'CARD' as const };
+    const purchase = {
+      plan: 'gallery',
+      months: 1,
+      method: 'CARD' as const,
+      expectedPriceMinor: 149_900,
+    };
     await c.purchase(user, { market: 'TR', locale: 'en' } as never, meta, 'key-0001', purchase);
     expect(s.subscriptions.purchase).toHaveBeenCalledWith(user, 'key-0001', purchase, {
       locale: 'en',
@@ -82,10 +87,20 @@ describe('mağaza uçları', () => {
     });
     expect(storeSchema.safeParse({ slug: 'oto', name: 'O' }).success).toBe(false);
     expect(
-      storePurchaseSchema.safeParse({ plan: 'gallery', months: 0, method: 'CARD' }).success,
+      storePurchaseSchema.safeParse({
+        plan: 'gallery',
+        months: 0,
+        method: 'CARD',
+        expectedPriceMinor: 1,
+      }).success,
     ).toBe(false);
     expect(
-      storePurchaseSchema.safeParse({ plan: 'gallery', months: 1, method: 'CASH' }).success,
+      storePurchaseSchema.safeParse({
+        plan: 'gallery',
+        months: 1,
+        method: 'CASH',
+        expectedPriceMinor: 1,
+      }).success,
     ).toBe(false);
     expect(extendSchema.safeParse({ days: 0, note: 'Telafi süresi' }).success).toBe(false);
     expect(extendSchema.safeParse({ days: 7, note: 'kısa' }).success).toBe(false);

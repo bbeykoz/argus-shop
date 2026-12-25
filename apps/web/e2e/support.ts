@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, type Browser, type Page } from '@playwright/test';
@@ -9,6 +9,9 @@ export const WEB = {
   BG: process.env.E2E_WEB_BG ?? 'http://bg.localhost:3000',
 } as const;
 /** Yönetim paneli (tek alan adı; market adreste: /tr/bg/catalog). */
+/** Marketin varsayılan dili. */
+const LOCALE = { TR: 'tr', BG: 'bg' } as const;
+
 export const ADMIN = process.env.E2E_ADMIN ?? 'http://localhost:3001';
 const MAILPIT = process.env.E2E_MAILPIT ?? 'http://localhost:8025';
 
@@ -43,12 +46,12 @@ export async function untilIndexed(page: Page, visible: () => ReturnType<Page['g
 }
 
 export function uniqueEmail(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  return `${prefix}-${Date.now()}-${randomInt(1_000_000)}@example.com`;
 }
 
 /** Çakışmasın diye rastgele abone numarası. */
 export function randomDigits(length: number): string {
-  return Array.from({ length }, () => Math.floor(Math.random() * 10)).join('');
+  return Array.from({ length }, () => randomInt(10)).join('');
 }
 
 interface MailpitMessage {
@@ -231,9 +234,7 @@ export async function verifyPhone(page: Page, locale: 'tr' | 'bg', local: string
  * (dHash) önceki test koşularının ilanlarıyla eşleştirmez; düz bloklar OCR'a yazı vermez.
  */
 export function blockPng(width = 640, height = 480): Buffer {
-  const colors = Array.from({ length: 64 }, () =>
-    Array.from({ length: 3 }, () => Math.floor(Math.random() * 256)),
-  );
+  const colors = Array.from({ length: 64 }, () => Array.from({ length: 3 }, () => randomInt(256)));
   const row = width * 3 + 1;
   const raw = Buffer.alloc(row * height);
   for (let y = 0; y < height; y += 1) {
@@ -313,10 +314,7 @@ export const API = process.env.E2E_API ?? 'http://localhost:4000';
 
 /** Geçerli sağlama haneli rastgele T.C. kimlik numarası (kimlik hash'i tekil olmalı). */
 export function randomTckn(): string {
-  const d = [
-    1 + Math.floor(Math.random() * 9),
-    ...Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)),
-  ];
+  const d = [1 + randomInt(9), ...Array.from({ length: 8 }, () => randomInt(10))];
   const odd = d[0]! + d[2]! + d[4]! + d[6]! + d[8]!;
   const even = d[1]! + d[3]! + d[5]! + d[7]!;
   const d10 = (((odd * 7 - even) % 10) + 10) % 10;
@@ -326,7 +324,7 @@ export function randomTckn(): string {
 
 /** Geçerli sağlama haneli rastgele vergi kimlik numarası (GİB algoritması; özet tekil olmalı). */
 export function randomVkn(): string {
-  const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const d = Array.from({ length: 9 }, () => randomInt(10));
   let sum = 0;
   for (let i = 0; i < 9; i += 1) {
     const tmp = (d[i]! + 9 - i) % 10;
@@ -337,32 +335,65 @@ export function randomVkn(): string {
   return [...d, (10 - (sum % 10)) % 10].join('');
 }
 
-/** Geçerli kontrol haneli rastgele TR IBAN'ı (mod 97). */
-export function randomTrIban(): string {
-  const bban = `00061${'0'}${randomDigits(16)}`;
-  const numeric = `${bban}292700`; // T=29, R=27
+const weighted = (digits: string, weights: readonly number[]) =>
+  weights.reduce((sum, weight, i) => sum + weight * Number(digits[i]), 0) % 11;
+
+/** Geçerli sağlama haneli rastgele ЕГН ve içindeki doğum tarihi (özet tekil olmalı). */
+export function randomEgn(): { readonly id: string; readonly birthDate: string } {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const year = two(60 + randomInt(40));
+  const month = two(1 + randomInt(12));
+  const day = two(1 + randomInt(28));
+  const digits = `${year}${month}${day}${randomDigits(3)}`;
+  const check = weighted(digits, [2, 4, 8, 5, 10, 9, 7, 3, 6]) % 10;
+  return { id: `${digits}${check}`, birthDate: `19${year}-${month}-${day}` };
+}
+
+/** Geçerli sağlama haneli rastgele ЕИК (9 hane). */
+export function randomEik(): string {
+  const digits = randomDigits(8);
+  const first = weighted(digits, [1, 2, 3, 4, 5, 6, 7, 8]);
+  const check = first < 10 ? first : weighted(digits, [3, 4, 5, 6, 7, 8, 9, 10]) % 10;
+  return `${digits}${check}`;
+}
+
+/** Geçerli kontrol haneli rastgele IBAN (mod 97). */
+export function randomIban(market: 'TR' | 'BG'): string {
+  const bban = market === 'TR' ? `000610${randomDigits(16)}` : `BNBG9661${'10'}${randomDigits(8)}`;
   let rest = 0;
-  for (const char of numeric) rest = (rest * 10 + Number(char)) % 97;
-  const check = String(98 - rest).padStart(2, '0');
-  return `TR${check}${bban}`;
+  // Harfler sayıya çevrilir: A=10 … Z=35.
+  for (const char of `${bban}${market}00`) {
+    for (const digit of String(parseInt(char, 36))) rest = (rest * 10 + Number(digit)) % 97;
+  }
+  return `${market}${String(98 - rest).padStart(2, '0')}${bban}`;
 }
 
 /**
  * Güvenli ödemeyle satışa hazırlık (KYC 2 + ödeme kuruluşu satıcı hesabı): kimlik, IBAN ve
  * satıcı hesabı Doğrulama sayfasından. Telefon önceden doğrulanmış olmalı.
  */
-export async function prepareSeller(page: Page, name: { first: string; last: string }) {
-  const t = messages('tr');
-  await accountNav(page, 'tr', 'verification').click();
+export async function prepareSeller(
+  page: Page,
+  name: { first: string; last: string },
+  market: 'TR' | 'BG' = 'TR',
+) {
+  const locale = LOCALE[market];
+  const t = messages(locale);
+  const identity = market === 'TR' ? { id: randomTckn(), birthDate: '1990-01-15' } : randomEgn();
+  await accountNav(page, locale, 'verification').click();
   await page
-    .getByLabel(t('verification.identity.nationalId.TCKN'), { exact: true })
-    .fill(randomTckn());
+    .getByLabel(t(`verification.identity.nationalId.${market === 'TR' ? 'TCKN' : 'EGN'}`), {
+      exact: true,
+    })
+    .fill(identity.id);
   await page.getByLabel(t('verification.identity.firstName'), { exact: true }).fill(name.first);
   await page.getByLabel(t('verification.identity.lastName'), { exact: true }).fill(name.last);
-  await page.getByLabel(t('verification.identity.birthDate'), { exact: true }).fill('1990-01-15');
+  await page
+    .getByLabel(t('verification.identity.birthDate'), { exact: true })
+    .fill(identity.birthDate);
   await page.getByRole('button', { name: t('verification.identity.submit') }).click();
   await expect(page.getByText(t('verification.identity.verified')).first()).toBeVisible();
-  await page.getByLabel(t('verification.bank.iban'), { exact: true }).fill(randomTrIban());
+  await page.getByLabel(t('verification.bank.iban'), { exact: true }).fill(randomIban(market));
   await page
     .getByLabel(t('verification.bank.holder'), { exact: true })
     .fill(`${name.first} ${name.last}`);
@@ -454,13 +485,25 @@ export async function publishFashion(
   return page.url();
 }
 
-/** Kargolu satış için hazır TR satıcısı: kayıt, telefon, satıcı bilgileri. E-postayı döner. */
-export async function orderSeller(page: Page): Promise<string> {
-  const email = uniqueEmail('e2e-satici-tr');
-  await registerAndLogin(page, WEB.TR, 'tr', { email, password: PASSWORD, displayName: 'Ayşe' });
-  const subscriber = `532${randomDigits(7)}`;
-  await verifyPhone(page, 'tr', `0${subscriber}`, `+90${subscriber}`);
-  await prepareSeller(page, { first: 'Ayşe', last: 'Yılmaz' });
+/** Kargolu satış için hazır satıcı: kayıt, telefon, satıcı bilgileri. E-postayı döner. */
+export async function orderSeller(page: Page, market: 'TR' | 'BG' = 'TR'): Promise<string> {
+  const locale = LOCALE[market];
+  const name =
+    market === 'TR' ? { first: 'Ayşe', last: 'Yılmaz' } : { first: 'Мария', last: 'Петрова' };
+  const email = uniqueEmail(`e2e-satici-${locale}`);
+  await registerAndLogin(page, WEB[market], locale, {
+    email,
+    password: PASSWORD,
+    displayName: name.first,
+  });
+  const subscriber = market === 'TR' ? `532${randomDigits(7)}` : `88${randomDigits(7)}`;
+  await verifyPhone(
+    page,
+    locale,
+    `0${subscriber}`,
+    `${market === 'TR' ? '+90' : '+359'}${subscriber}`,
+  );
+  await prepareSeller(page, name, market);
   return email;
 }
 
@@ -545,7 +588,8 @@ export async function adminLogin(
 
 /**
  * Siparişin defter kayıtlarının hesap türüne göre toplamı (alt birim). Compose yığınındaki
- * veritabanından okunur; kayıtlar değiştirilemez olduğundan test yalnızca okur.
+ * veritabanından okunur (yük testi yığınında `E2E_DB_PREFIX=argus_bench`); kayıtlar
+ * değiştirilemez olduğundan test yalnızca okur.
  */
 export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<string, number> {
   const uuid = orderId.replace(/^(tr|bg)_/, '');
@@ -564,7 +608,7 @@ export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<strin
       '-U',
       'argus',
       '-d',
-      `argus_${market}`,
+      `${process.env.E2E_DB_PREFIX ?? 'argus'}_${market}`,
       '-At',
       '-F',
       '=',
@@ -585,22 +629,34 @@ export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<strin
   );
 }
 
+/** Kurumsal satıcının adresi, markete göre. */
+const BUSINESS = {
+  TR: { address: 'Bağdat Cad. No: 10', city: 'İstanbul' },
+  BG: { address: 'бул. Витоша 10', city: 'София' },
+} as const;
+
 /**
- * Onaylı kurumsal TR satıcısı (KYC 3): satıcı hazırlığı, kurumsal bilgiler ve belge, risk
+ * Onaylı kurumsal satıcı (KYC 3): satıcı hazırlığı, kurumsal bilgiler ve belge, risk
  * görevlisinin onayı. Ayrı bağlamdaki satıcı sayfasını döner.
  */
-export async function businessSeller(browser: Browser, legalName: string): Promise<Page> {
-  const t = messages('tr');
+export async function businessSeller(
+  browser: Browser,
+  legalName: string,
+  market: 'TR' | 'BG' = 'TR',
+): Promise<Page> {
+  const t = messages(LOCALE[market]);
   const ta = messages('tr', 'admin');
   const seller = await (await browser.newContext()).newPage();
-  await orderSeller(seller);
-  await seller.goto(`${WEB.TR}/tr/hesabim/dogrulama`);
-  await seller.getByLabel(t('verification.business.taxId'), { exact: true }).fill(randomVkn());
-  await seller.getByLabel(t('verification.business.legalName'), { exact: true }).fill(legalName);
-  await seller
-    .getByLabel(t('verification.business.address'), { exact: true })
-    .fill('Bağdat Cad. No: 10');
-  await seller.getByLabel(t('verification.business.city'), { exact: true }).fill('İstanbul');
+  await orderSeller(seller, market);
+  await accountNav(seller, LOCALE[market], 'verification').click();
+  // BG'de aynı sayfada DAC7 vergi formu da var: alanlar şirket formunun içinde aranır.
+  const company = seller.locator('form', { has: seller.locator('[name="taxIdType"]') });
+  const fill = (field: string, value: string) =>
+    company.getByLabel(t(`verification.business.${field}`), { exact: true }).fill(value);
+  await fill('taxId', market === 'TR' ? randomVkn() : randomEik());
+  await fill('legalName', legalName);
+  await fill('address', BUSINESS[market].address);
+  await fill('city', BUSINESS[market].city);
   await seller.getByRole('button', { name: t('verification.business.save') }).click();
   await expect(seller.getByText(t('verification.business.saved'))).toBeVisible();
   await seller.getByLabel(t('verification.business.document'), { exact: true }).setInputFiles({
@@ -613,7 +669,7 @@ export async function businessSeller(browser: Browser, legalName: string): Promi
     t('verification.business.status.PENDING'),
   );
 
-  const risk = await adminSession(browser, 'RISK');
+  const risk = await adminSession(browser, 'RISK', market);
   await risk.getByRole('link', { name: ta('nav.businessReviews') }).click();
   await risk.getByRole('link', { name: legalName }).click();
   await risk.getByTestId('business-approve').getByRole('button').click();
@@ -629,18 +685,20 @@ export async function storeWithProduct(
   browser: Browser,
   name: string,
   title: string,
+  market: 'TR' | 'BG' = 'TR',
 ): Promise<{ owner: Page; url: string }> {
-  const t = messages('tr');
-  const owner = await businessSeller(browser, `E2E ${name} Ltd. Şti.`);
-  await accountNav(owner, 'tr', 'store').click();
+  const t = messages(LOCALE[market]);
+  const company = market === 'TR' ? `E2E ${name} Ltd. Şti.` : `E2E ${name} ООД`;
+  const owner = await businessSeller(browser, company, market);
+  await accountNav(owner, LOCALE[market], 'store').click();
   await owner.getByLabel(t('store.form.name'), { exact: true }).fill(name);
   await owner.getByTestId('store-save').click();
   await expect(owner.getByText(t('store.saved'))).toBeVisible();
-  await owner.getByTestId('store-choice-epinDealer-1').check();
+  await owner.getByTestId('store-choice-retail-1').check();
   await owner.getByTestId('store-method-CARD').check();
   await owner.getByTestId('store-buy').click();
   await owner.getByTestId('dev-pay-success').click();
   await expect(owner.getByTestId('store-result')).toHaveText(t('store.result.PAID'));
-  const url = await publishFashion(owner, title, ['SHIPPING']);
+  const url = await publishFashion(owner, title, ['SHIPPING'], market);
   return { owner, url };
 }

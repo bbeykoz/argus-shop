@@ -6,6 +6,18 @@ export const cartItemSchema = z.strictObject({
   quantity: z.number().int().min(1).max(100).default(1),
 });
 
+/** Girişsiz sepet (giydirme d5): çerezdeki veya cihazdaki satırlar. Sayı sınırı marketten. */
+export const guestCartSchema = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        listingId: z.uuid(),
+        quantity: z.number().int().min(1).max(100),
+      }),
+    )
+    .max(50),
+});
+
 export const cartCheckoutSchema = z.strictObject({
   /** Sepette kargolu ürün varsa zorunlu; bütün siparişlerde aynı adres kullanılır. */
   address: addressSchema.optional(),
@@ -14,4 +26,5 @@ export const cartCheckoutSchema = z.strictObject({
 });
 
 export type CartItemInput = z.output<typeof cartItemSchema>;
+export type GuestCartInput = z.output<typeof guestCartSchema>;
 export type CartCheckoutInput = z.output<typeof cartCheckoutSchema>;

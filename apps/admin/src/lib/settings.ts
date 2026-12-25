@@ -43,6 +43,8 @@ export interface JsonSchema {
   readonly exclusiveMinimum?: number;
   readonly exclusiveMaximum?: number;
   readonly anyOf?: readonly JsonSchema[];
+  /** Öğeleri bu alanla birleşen dizi (`@argus/config` ayar birleştirmesi). */
+  readonly mergeBy?: string;
 }
 
 export type FieldNode =
@@ -57,6 +59,8 @@ export type FieldNode =
   | { readonly kind: 'boolean'; readonly path: string }
   | { readonly kind: 'enum'; readonly path: string; readonly options: readonly string[] }
   | { readonly kind: 'text'; readonly path: string }
+  /** Mağaza paketleri: fiyat tablosu (giydirme d5). */
+  | { readonly kind: 'plans'; readonly path: string }
   | { readonly kind: 'json'; readonly path: string };
 
 /**
@@ -89,6 +93,7 @@ export function fieldTree(schema: JsonSchema, path: string): FieldNode {
   }
   if (schema.type === 'boolean') return { kind: 'boolean', path };
   if (schema.type === 'string') return { kind: 'text', path };
+  if (schema.type === 'array' && schema.mergeBy === 'code') return { kind: 'plans', path };
   return { kind: 'json', path };
 }
 
@@ -148,11 +153,34 @@ export interface ValueChange {
   readonly after: unknown;
 }
 
+/** Öğeleri `code` veya `months` ile tanınan dizi, anahtarı alan adı olan nesneye çevrilir. */
+function keyedItems(value: unknown): Plain | null {
+  if (!Array.isArray(value) || value.length === 0) return null;
+  const key = ['code', 'months'].find((k) => value.every((item) => isPlain(item) && k in item));
+  if (!key) return null;
+  return Object.fromEntries((value as Plain[]).map(({ [key]: id, ...rest }) => [String(id), rest]));
+}
+
+/** Paket farkının yolu: `stores.plans.<kod>[.periods.<ay>].<alan>`. */
+export function planPath(
+  path: string,
+): { readonly code: string; readonly months: number | null; readonly field: string } | null {
+  const match = /^stores\.plans\.(\w+)(?:\.periods\.(\d+))?\.(\w+)/.exec(path);
+  return match
+    ? { code: match[1]!, months: match[2] ? Number(match[2]) : null, field: match[3]! }
+    : null;
+}
+
 /**
- * İki değer arasındaki yaprak farkları: nesneler alan alan, diğerleri bütün karşılaştırılır.
+ * İki değer arasındaki yaprak farkları: nesneler alan alan, anahtarlı diziler öğe öğe, diğerleri
+ * bütün karşılaştırılır.
  * Önce/sonra farklarında (geçmiş) eksik alan "dosya değeri" demektir (`undefined`).
  */
 export function changes(before: unknown, after: unknown, path: string): ValueChange[] {
+  const [a, b] = [keyedItems(before), keyedItems(after)];
+  if ((a || before === undefined) && (b || after === undefined) && (a || b)) {
+    return changes(a ?? undefined, b ?? undefined, path);
+  }
   if (isPlain(before) && isPlain(after)) {
     const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
     return keys.flatMap((key) => changes(before[key], after[key], `${path}.${key}`));

@@ -29,8 +29,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
 | d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
-| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | PR'da |
-| d5    | Sepet: d2'den sonraya kalanların düzeltilmesi (proje sahibinin isteği, 25.12.2026)                                          | Açık  |
+| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Tamam |
+| d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | PR'da |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -166,18 +166,18 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 ### d2 — açık kalanlar
 
-Proje sahibinin kararı (25.12.2026): bu liste d5 parçasında düzeltilir.
+Proje sahibinin kararı (25.12.2026): bu liste d5 parçasında düzeltildi.
 
-- [ ] Satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grubun ödemesi bekler; yalnızca o satıcının siparişi ayrılmalı.
-- [ ] Bayat sekmeden yeniden ekleme adedi 1'e çeker.
-- [ ] "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur.
-- [ ] 20 ürünlü sepet sayfası çok sorgu yapar.
-- [ ] Mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar.
-- [ ] Tekli siparişte tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir.
-- [ ] "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
-- [ ] BG (EUR) sepeti için otomatik test yok.
-- [ ] Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
-- [ ] Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
+- [x] Satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grubun ödemesi bekler; yalnızca o satıcının siparişi ayrılmalı.
+- [x] Bayat sekmeden yeniden ekleme adedi 1'e çeker.
+- [x] "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur.
+- [x] 20 ürünlü sepet sayfası çok sorgu yapar.
+- [x] Mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar.
+- [x] Tekli siparişte tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir.
+- [x] "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
+- [x] BG (EUR) sepeti için otomatik test yok.
+- [x] Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
+- [x] Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
 
 Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proje sonu bağlamasındadır.
 
@@ -197,7 +197,7 @@ Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proj
 ### d3 — açık kalanlar
 
 - Beden ve renk seçeneği yok: ilan başına tek stok; farklı beden ayrı ilandır.
-- Mobil uygulamada mağaza ürününde adet seçimi yok.
+- Mobil uygulamada adet yalnızca sepetten seçilir (d5); "Satın Al" bir adet alır.
 - Çok adetli sipariş tek koli sayılır; koli büyüklüğünü satıcı seçer.
 - Satıcının ilk iki siparişi aynı anda tamamlanırsa defter hesabı açılırken biri hata verir; yeniden denenince geçer (d3 öncesinden, `ledgerAccount.upsert`).
 - Kayıtlı arama çok satanlar sıralamasını ve fiyatı düşenler süzgecini tutmaz.
@@ -218,8 +218,32 @@ Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proj
 
 ### d4 — açık kalanlar
 
-- [ ] Perakende mağaza paketi yok: paketler vasıta, emlak ve e-pin için. Kozmetik, moda ya da market satıcısına uygun paketin içeriği ve fiyatı (TR ve BG) proje sahibinin kararını bekler.
+- [x] Perakende mağaza paketi d5'te açıldı; fiyatları panelden değişir.
 - Mağaza ürünü web'den girilir; mobil ilan formunda mağazaya özel kategoriler yok.
+
+### d5 — yapılanlar (ADR-0103)
+
+- Perakende mağaza paketi (TR ve BG). Paket fiyatları, kredi, çalışan sayısı ve "Satışta" durumu yönetim panelinde tablodan değişir; aylık karşılığı ve aylık pakete göre kazancı yazarken görünür.
+- Ödeme: hesabı kapanan satıcının ürünü sepetten ayrılır, kalanlar ödenir; ödenmemiş tekli siparişte "Siparişten vazgeç"; işlenmekte olan ödeme varken ikinci ödeme açılmaz.
+- Ziyaretçi sepeti: giriş yapmadan ekleme, adet ve çıkarma; girişte hesaba geçer, "Sepetiniz sizi bekliyordu" bandı eklenen ürünlerin fotoğraflarını gösterir.
+- Çıkarılan ürün için altı saniye "Geri al"; klavye odağı ekleme ve çıkarmada kaybolmaz.
+- Sepet sayfası sabit sayıda sorguyla açılır.
+- Mobil: sepet, adet seçimi, tek ödeme, birlikte ödenen siparişler, vazgeçme.
+
+### d5 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API birim 1354/1354, API entegrasyon 235/235, web 179/179, mobil 311/311, yönetim paneli 95/95.
+- E2E'nin tamamı 73/73. Yeni senaryolar: ziyaretçi sepeti (klavye, geri alma, satıştan kalkan ürün, girişte hesaba geçiş), BG'de iki mağazadan avroyla sepet, mağaza paketinin fiyatını panelden değiştirme ve geri alma.
+- Yük testi yığınında defter okuyan testler için `E2E_DB_PREFIX=argus_bench` gerekir.
+- Ekran kontrolü 1440 ve 390 px, uzay grisi ve gece, TR ve BG; panelde paket tablosu. Mobil ekranlar yalnızca testlerle denendi, telefonda açılmadı.
+- BG satıcı doğrulama sayfasında vergi ve şirket formlarının şehir ve posta kodu alanları aynı kimliği taşıyordu; etiket yanlış alana gidiyordu. Düzeltildi.
+- Son inceleme 14 bulgu verdi, 13'ü düzeltildi: aynı anda gelen eklemelerden biri kayboluyordu; hesabın sepeti doluyken giremeyen ürün "artık alınamıyor" denip siliniyordu; satıştan kalkan ürün ziyaretçinin sayacında kalıyordu; oturum bilgisi alınamayınca üyenin işlemi ziyaretçi çerezine yazılıyordu; mobilde Android ödeme dönüşü, kesinti sonrası yeniden deneme, sayaç ve stok azalınca adet düşürme eksikti.
+
+### d5 — açık kalanlar
+
+- Paketin tek bir dönemi panelden satıştan çekilemez, yalnızca paketin tamamı.
+- Perakende paketinin fiyatları başlangıç değeridir; proje sahibi panelden belirler.
+- Çerez metinlerine sepet eklendi; metinler hâlâ avukat onayı bekler. Yayımlanmış metni olan kurulumda yeni sürüm panelden yayımlanır.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

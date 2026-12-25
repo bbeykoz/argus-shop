@@ -22,6 +22,7 @@
     "storeBusinessRequired": "Mağaza açmak için kurumsal hesap başvurunuzun onaylanmış olması gerekir.",
     "storeRequired": "Önce mağaza bilgilerinizi kaydedin.",
     "storePlanUnavailable": "Bu plan veya dönem satılmıyor.",
+    "storePlanPriceChanged": "Paketin fiyatı değişti. Yeni fiyatı kontrol edip yeniden onayla.",
     "storeSubscriptionNotActive": "Abonelik etkin değil.",
     "storeActionNotAllowed": "Bu işlemi mağaza adına yapamazsınız. Yalnızca mağaza sahibi yapabilir.",
     "storeMemberInvalid": "Bu mağaza adına işlem yapma yetkiniz yok. Mağaza sahibiyle görüşün.",

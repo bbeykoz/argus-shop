@@ -9,6 +9,7 @@ import { HandoverCodeCard, HandoverEntry } from '../../components/orders/handove
 import { Line } from '../../components/orders/line';
 import { ShipSheet } from '../../components/orders/ship-sheet';
 import { StatusBadge } from '../../components/orders/status-badge';
+import { PayGroup } from '../../components/cart/pay-group';
 import { StandingBanner } from '../../components/standing-banner';
 import { Body, Button, Card, Heading, Loading, Notice, Screen } from '../../components/ui';
 import type { Money, OrderDetail } from '../../lib/api/order-types';
@@ -80,11 +81,11 @@ function OrderBody({
   const siteUrl = localizedUrl(env.siteUrls[market], locale, 'order', undefined, { id: order.id });
 
   const confirm = (kind: ActKind) =>
-    Alert.alert(t(`orders.actions.${kind}`), t(`orders.confirm.${kind}`), [
+    Alert.alert(t(`orders.actions.${kind}`), t(`orders.confirm.${confirmKey(order, kind)}`), [
       { text: t('orders.confirm.no'), style: 'cancel' },
       {
         text: t('orders.confirm.yes'),
-        style: kind === 'cancel' ? 'destructive' : 'default',
+        style: kind === 'approve' ? 'default' : 'destructive',
         onPress: () => void view.act(kind),
       },
     ]);
@@ -134,7 +135,9 @@ function OrderBody({
         </Notice>
       ) : null}
 
-      {order.actions.includes('pay') ? (
+      {order.actions.includes('pay') && order.checkoutGroupId ? (
+        <PayGroup groupId={order.checkoutGroupId} />
+      ) : order.actions.includes('pay') ? (
         <View style={styles.gap}>
           <Body muted>{t('orders.app.payHint')}</Body>
           <Button
@@ -332,6 +335,10 @@ function OrderBody({
     </ScrollView>
   );
 }
+
+/** Teklifle açılan siparişten vazgeçince teklif de biter: ayrıca uyarılır. */
+const confirmKey = (order: OrderDetail, kind: ActKind) =>
+  kind === 'abandon' && order.fromOffer ? 'abandonOffer' : kind;
 
 /** İlerleme adımları; kapanmış veya adımlarda olmayan durumda gösterilmez. */
 function Progress({ order }: { readonly order: OrderDetail }) {

@@ -71,3 +71,33 @@ export async function flyToCart(photo: string | null, button: HTMLElement): Prom
     image.remove();
   }
 }
+
+/** Sepet başlığı: son ürün çıkarılınca odak buraya gelir. */
+export const CART_TITLE_ID = 'cart-title';
+const REMOVE = '[data-cart-remove]';
+const FOCUS_TRIES = 60;
+
+/**
+ * Satır çıkarılınca odak sayfanın başına düşmez (giydirme d5): sıradaki satırın "Çıkar" düğmesine,
+ * satır kalmadıysa sepet başlığına gider. Çıkarmadan önce çağrılır; dönen işlev, satır ekrandan
+ * kalkınca odaklar. Kullanıcı bu arada başka yere geçtiyse karışmaz.
+ */
+export function focusAfterRemove(listingId: string): () => void {
+  const buttons = [...document.querySelectorAll<HTMLElement>(REMOVE)];
+  const at = buttons.findIndex((button) => button.dataset.cartRemove === listingId);
+  const next = (buttons[at + 1] ?? buttons[at - 1])?.dataset.cartRemove;
+  const find = (id: string) => document.querySelector<HTMLElement>(`[data-cart-remove="${id}"]`);
+  return () => {
+    let tries = 0;
+    const step = () => {
+      tries += 1;
+      if (find(listingId) && tries < FOCUS_TRIES) {
+        requestAnimationFrame(step);
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body) return;
+      ((next ? find(next) : null) ?? document.getElementById(CART_TITLE_ID))?.focus();
+    };
+    requestAnimationFrame(step);
+  };
+}

@@ -12,6 +12,7 @@ import { ConsentBanner } from '../../components/ads/consent-banner';
 import { MarketSettings } from '../../components/market-settings';
 import { SiteFooter } from '../../components/site-footer';
 import { StandingBanner } from '../../components/standing';
+import { CartWelcomeBanner } from '../../components/cart/cart-welcome-banner';
 import { LegalConsentBanner } from '../../components/legal-consent';
 import { SiteHeader } from '../../components/site-header';
 import { ActingBanner } from '../../components/store/acting-banner';
@@ -99,6 +100,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             <ActingBanner />
             <StandingBanner />
             <LegalConsentBanner />
+            <CartWelcomeBanner />
             <main id="main" className="flex-1">
               {children}
             </main>

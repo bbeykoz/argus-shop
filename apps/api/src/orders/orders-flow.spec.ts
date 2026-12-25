@@ -301,7 +301,7 @@ describe('sipariş açma (Hemen Al)', () => {
       status: 'PENDING_PAYMENT',
       role: 'buyer',
       fulfillment: 'SHIPPING',
-      actions: ['pay'],
+      actions: ['pay', 'abandon'],
     });
     // Kargo M sınıfı (119,90 ₺) alıcıdan; komisyon %5.
     expect(result.order.amounts).toMatchObject({

@@ -20,6 +20,7 @@ describe('checkoutSummary', () => {
       totalMinor: 200n,
       refundMinor: 0n,
       declined: false,
+      removed: 1,
     });
   });
 
@@ -55,9 +56,21 @@ describe('checkoutSummary', () => {
     });
     // Ödemeden önce düşen ürünün parası hiç çekilmedi: toplama ve iadeye girmez.
     expect(summary([order('PAID', true, 200n), order('CANCELLED', false)])).toMatchObject({
-      status: 'PARTIAL',
+      status: 'PAID',
       totalMinor: 200n,
       refundMinor: 0n,
+      removed: 1,
+    });
+  });
+
+  it('eski sayfadan tam tutar ödendi: ayrılan ürünün payı iade edilir', () => {
+    const orders = [order('CANCELLED', false, 100n, 'a'), order('PAID', true, 200n, 'b')];
+    const old = attempt('SUCCEEDED', [{ orderId: 'a', late: true }, { orderId: 'b' }]);
+    expect(summary(orders, [old])).toMatchObject({
+      status: 'PARTIAL',
+      totalMinor: 200n,
+      refundMinor: 100n,
+      removed: 0,
     });
   });
 

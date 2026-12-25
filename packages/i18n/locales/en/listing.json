@@ -137,6 +137,10 @@
       "epinDealer": {
         "name": "E-pin dealer",
         "description": "A store page and a store badge for digital products."
+      },
+      "retail": {
+        "name": "Retail",
+        "description": "A store page, stock and a store badge for fashion, home, electronics, cosmetics and supermarket products."
       }
     }
   }

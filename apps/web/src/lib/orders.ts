@@ -78,6 +78,8 @@ export interface OrderSummary {
   readonly role: OrderRole;
   /** Sepetten birlikte ödenen sipariş (alıcıya): ödeme grubun sayfasında yapılır. */
   readonly checkoutGroupId: string | null;
+  /** Kabul edilen teklifle açıldı (alıcıya). */
+  readonly fromOffer: boolean;
   readonly status: OrderStatus;
   readonly fulfillment: Fulfillment;
   readonly quantity: number;

@@ -1,16 +1,20 @@
 'use server';
 
 import type { FormState } from '@argus/bff';
-import type { Locale } from '@argus/types';
+import { getMarketConfig } from '@argus/config';
+import { guestPut, putGuestLine, SessionUnavailableError, type Locale } from '@argus/types';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
-import type { CartCount, CheckoutGroupView } from '../../lib/cart';
+import type { CartCount, CartView, CheckoutGroupView } from '../../lib/cart';
 import { isUuid } from '../../lib/listing-api';
 import { PUBLIC_ID, safeRedirectUrl } from '../../lib/orders';
 import { readAddress } from '../address-form';
 import { api } from '../api';
+import { pageContext } from '../context';
 import { failure, refreshPages, success } from '../form';
+import { readGuestCart, writeGuestCart } from '../guest-cart';
+import { signedInUser } from '../session';
 
 /** Sepet işlemleri (giydirme d2, ADR-0100). Fiyat ve stok API'de denetlenir. */
 
@@ -21,24 +25,98 @@ async function invalid<T>(): Promise<FormState<T>> {
   return { status: 'error', message: t('errors.notFound') };
 }
 
+/**
+ * Sepet çerezde mi hesapta mı. Oturum bilgisi geçici olarak alınamazsa ikisi de değil: üyenin
+ * işlemi sessizce ziyaretçi çerezine yazılmaz, "tekrar deneyin" gösterilir.
+ */
+async function cartOwner(): Promise<'guest' | 'member' | 'unknown'> {
+  try {
+    return (await signedInUser()) ? 'member' : 'guest';
+  } catch (error) {
+    if (error instanceof SessionUnavailableError) return 'unknown';
+    throw error;
+  }
+}
+
+async function unavailable<T>(): Promise<FormState<T>> {
+  const t = await getTranslations('common');
+  return { status: 'error', message: t('errors.unavailable') };
+}
+
 async function counted(): Promise<FormState<number>> {
   const result = await api<CartCount>('/v1/cart/count');
   return result.ok ? success(undefined, result.data.count) : failure(result.error);
 }
 
+/**
+ * Girişsiz sepet (giydirme d5): ürün API'nin önizlemesinden geçer, sonra çereze yazılır. `add`
+ * sepettekinin üstüne ekler, `set` adedi yazar; ikisi de alınabilir en çok adette durur.
+ */
+async function putAsGuest(
+  listingId: string,
+  quantity: number,
+  mode: 'add' | 'set',
+): Promise<FormState<number>> {
+  const result = await api<CartView>('/v1/cart/preview', {
+    method: 'POST',
+    auth: false,
+    body: { items: [{ listingId, quantity: 1 }] },
+  });
+  if (!result.ok) return failure(result.error);
+  const { stores, unavailable } = result.data;
+  const put = guestPut(await readGuestCart(), stores[0]?.items[0] ?? unavailable[0], {
+    listingId,
+    quantity,
+    mode,
+    max: getMarketConfig((await pageContext()).market).payments.cart.maxItems,
+  });
+  if (!put.ok) {
+    const t = await getTranslations();
+    const key = t.has(put.reason as never) ? put.reason : 'payment.errors.listingUnavailable';
+    return { status: 'error', message: t(key as never, { max: put.max ?? 0 } as never) };
+  }
+  await writeGuestCart(put.lines);
+  return success(undefined, put.lines.length);
+}
+
 /** İlan sayfasından ekler. Sayfa yeniden çizilmez: düğme ve sayaç sonucu kendisi gösterir. */
 export async function addToCartAction(listingId: string, quantity = 1): Promise<FormState<number>> {
   if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
-  const result = await api(`/v1/cart/items/${listingId}`, { method: 'PUT', body: { quantity } });
-  return result.ok ? counted() : failure(result.error);
+  const owner = await cartOwner();
+  if (owner === 'unknown') return unavailable();
+  if (owner === 'guest') return putAsGuest(listingId, quantity, 'add');
+  const result = await api<{ count: number }>(`/v1/cart/items/${listingId}`, {
+    method: 'POST',
+    body: { quantity },
+  });
+  return result.ok ? success(undefined, result.data.count) : failure(result.error);
 }
 
 export async function removeFromCartAction(listingId: string): Promise<FormState<number>> {
   if (!isUuid(listingId)) return invalid();
+  const owner = await cartOwner();
+  if (owner === 'unknown') return unavailable();
+  if (owner === 'guest') {
+    const next = putGuestLine(await readGuestCart(), listingId, 0);
+    await writeGuestCart(next);
+    refreshPages();
+    return success(undefined, next.length);
+  }
   const result = await api(`/v1/cart/items/${listingId}`, { method: 'DELETE' });
   if (!result.ok) return failure(result.error);
   refreshPages();
   return counted();
+}
+
+/**
+ * Ziyaretçinin satıştan kalkan ürünlerini çerezden siler; yoksa sayaçta ve ürün sınırında
+ * sayılmaya devam ederdi. Sepet sayfası açılınca bir kez çağrılır.
+ */
+export async function forgetDroppedAction(ids: readonly string[]): Promise<FormState<number>> {
+  const dropped = new Set(ids.filter(isUuid));
+  const next = (await readGuestCart()).filter((line) => !dropped.has(line.listingId));
+  await writeGuestCart(next);
+  return success(undefined, next.length);
 }
 
 export async function setCartQuantityAction(
@@ -46,6 +124,13 @@ export async function setCartQuantityAction(
   quantity: number,
 ): Promise<FormState<number>> {
   if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
+  const owner = await cartOwner();
+  if (owner === 'unknown') return unavailable();
+  if (owner === 'guest') {
+    const written = await putAsGuest(listingId, quantity, 'set');
+    refreshPages();
+    return written;
+  }
   const result = await api(`/v1/cart/items/${listingId}`, { method: 'PUT', body: { quantity } });
   refreshPages();
   return result.ok ? counted() : failure(result.error);
@@ -89,7 +174,11 @@ export async function cartCheckoutAction(_: FormState, form: FormData): Promise<
 export async function payCheckoutAction(id: string): Promise<FormState> {
   if (!PUBLIC_ID.test(id)) return invalid();
   const result = await api<{ redirectUrl: string }>(`/v1/checkouts/${id}/pay`, { method: 'POST' });
-  if (!result.ok) return failure(result.error);
+  if (!result.ok) {
+    // Satıcı ayrıldıysa toplam değişti: sayfa yeni tutarla çizilir, alıcı yeniden onaylar.
+    if (result.error.status === 409) refreshPages();
+    return failure(result.error);
+  }
   const target = safeRedirectUrl(result.data.redirectUrl);
   if (!target) return invalid();
   redirect(target);

@@ -137,6 +137,10 @@
       "epinDealer": {
         "name": "E-pin bayisi",
         "description": "Dijital ürünlerde mağaza sayfası ve mağaza rozeti."
+      },
+      "retail": {
+        "name": "Perakende",
+        "description": "Giyim, ev, elektronik, kozmetik ve süpermarket ürünlerinde mağaza sayfası, stok ve mağaza rozeti."
       }
     }
   }

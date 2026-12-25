@@ -9,10 +9,11 @@ import type { OrderAction } from '../../lib/orders';
 import { orderActAction, payOrderAction } from '../../server/actions/orders';
 import { FormAlert, SubmitButton } from '../form-parts';
 
-type Kind = 'pay' | 'approve' | 'cancel' | 'forfeit';
+type Kind = 'pay' | 'abandon' | 'approve' | 'cancel' | 'forfeit';
 
 const KIND: Partial<Record<OrderAction, Kind>> = {
   pay: 'pay',
+  abandon: 'abandon',
   approved: 'approve',
   cancelledByBuyer: 'cancel',
   cancelledBySeller: 'cancel',
@@ -30,6 +31,7 @@ export function OrderActions({
   actions,
   checkoutGroupId = null,
   deposit = false,
+  fromOffer = false,
 }: {
   readonly orderId: string;
   /** Sepetten açılan sipariş: tek başına ödenmez, birlikte ödeme sayfasına gidilir. */
@@ -37,6 +39,8 @@ export function OrderActions({
   readonly actions: readonly OrderAction[];
   /** Kapora siparişi: onay ve iptal metinleri randevuya göre. */
   readonly deposit?: boolean;
+  /** Teklifle açılan sipariş: vazgeçilince teklif yeniden kullanılamaz. */
+  readonly fromOffer?: boolean;
 }) {
   const t = useTranslations('web.orders');
   const kinds = [...new Set(actions.map((a) => KIND[a]).filter((k): k is Kind => !!k))];
@@ -54,7 +58,18 @@ export function OrderActions({
             {t('actions.payTogether')}
           </Link>
         ) : (
-          <ActionButton key={kind} orderId={orderId} kind={kind} deposit={deposit} />
+          <ActionButton
+            key={kind}
+            orderId={orderId}
+            kind={kind}
+            variantOf={
+              deposit && kind === 'approve'
+                ? 'approveDeposit'
+                : fromOffer && kind === 'abandon'
+                  ? 'abandonOffer'
+                  : kind
+            }
+          />
         ),
       )}
     </div>
@@ -64,11 +79,12 @@ export function OrderActions({
 function ActionButton({
   orderId,
   kind,
-  deposit,
+  variantOf,
 }: {
   readonly orderId: string;
   readonly kind: Kind;
-  readonly deposit: boolean;
+  /** Onay metni: kapora ve teklifli siparişte farklıdır. */
+  readonly variantOf: Kind | 'approveDeposit' | 'abandonOffer';
 }) {
   const t = useTranslations('web.orders');
   const [confirming, setConfirming] = useState(false);
@@ -86,17 +102,13 @@ function ActionButton({
         onClick={() => setConfirming(true)}
         data-testid={`order-${kind}`}
       >
-        {t(`actions.${deposit && kind === 'approve' ? 'approveDeposit' : kind}`)}
+        {t(`actions.${variantOf === 'approveDeposit' ? variantOf : kind}`)}
       </Button>
     );
   }
   return (
     <form action={action} className="flex flex-col gap-2">
-      {kind !== 'pay' ? (
-        <Alert tone="warning">
-          {t(`confirm.${deposit && kind === 'approve' ? 'approveDeposit' : kind}`)}
-        </Alert>
-      ) : null}
+      {variantOf !== 'pay' ? <Alert tone="warning">{t(`confirm.${variantOf}`)}</Alert> : null}
       <FormAlert state={state} />
       <div className="flex gap-2">
         <SubmitButton variant={variant} data-testid={`order-${kind}-confirm`}>

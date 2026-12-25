@@ -100,3 +100,17 @@
 html:has(dialog[data-fullscreen][open]) {
   overflow: hidden;
 }
+
+/* Giydirme d5: "Geri al" süre çubuğu ve girişten sonraki sepet bandı. */
+@keyframes cart-undo {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes cart-welcome {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+}
