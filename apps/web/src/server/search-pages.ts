@@ -2,7 +2,10 @@ import type { Locale } from '@argus/types';
 import { cache } from 'react';
 import { getPathname } from '../i18n/navigation';
 import type { CategoryPage, SearchResult } from '../lib/listing-api';
+import { withAttribute } from '../lib/active-filters';
 import { settleChain } from '../lib/attribute-chain';
+import { filterAttributes } from '../lib/filter-attributes';
+import { nextInChain, pickerItems, type PickerItem } from '../lib/chain-picker';
 import {
   apiAttributeFilters,
   decodeSearch,
@@ -17,7 +20,6 @@ import { pageContext } from './context';
 import { loadAttributeOptions, loadCategoryPage, loadCategorySchema } from './listings';
 import {
   categoryTrailById,
-  filterAttributes,
   loadSearch,
   placeFromForm,
   resolveCategoryPath,
@@ -124,6 +126,29 @@ export const loadCategorySearch = cache(
     };
   },
 );
+
+/** Kategori sayfasında sıradaki adım (marka, seri ya da model) ve sayılı seçenekleri. */
+export async function loadChainStep(data: Extract<CategorySearch, { kind: 'ok' }>): Promise<{
+  readonly attribute: FilterAttribute;
+  /** Zincirin başı (marka) mı? */
+  readonly first: boolean;
+  readonly items: readonly PickerItem[];
+} | null> {
+  const { attributes, state, category, result, hrefFor } = data;
+  const attribute = nextInChain(pathAttributes(attributes), state);
+  if (!attribute) return null;
+  const parent = attribute.dependsOn && state.attributes[attribute.dependsOn]?.values?.[0];
+  const options = await loadAttributeOptions(
+    category.id,
+    attribute.key,
+    parent ?? null,
+    await loadCategorySchema(category.id),
+  );
+  const items = pickerItems(attribute, options, result.ok ? result.data.facets : null, (value) =>
+    hrefFor(withAttribute(state, attributes, attribute.key, { values: [value] })),
+  );
+  return { attribute, first: !attribute.dependsOn, items };
+}
 
 export type SearchPage =
   | { readonly kind: 'redirect'; readonly href: string }

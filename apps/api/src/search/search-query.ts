@@ -697,6 +697,7 @@ function readTotal(response: estypes.SearchResponse<CardSource>): SearchResult['
 /** `buildRangeStatsQuery` yanıtı: toplam, alanın aralığı ve ilanların %98'inin altındaki değer. */
 export function readRangeStats(response: estypes.SearchResponse<CardSource>) {
   const own = (response.aggregations?.own ?? {}) as {
+    doc_count?: number;
     stats?: { count: number; min: number | null; max: number | null };
     high?: { values?: { value: number | null }[] };
   };
@@ -706,6 +707,8 @@ export function readRangeStats(response: estypes.SearchResponse<CardSource>) {
     min: empty ? null : own.stats!.min,
     max: empty ? null : own.stats!.max,
     high: own.high?.values?.[0]?.value ?? null,
+    /** Alanı boş ilanlar: bu alanın süzgeci açılınca görünmezler. */
+    missing: (own.doc_count ?? 0) - (own.stats?.count ?? 0),
   };
 }
 

@@ -190,11 +190,11 @@ export class SearchService {
       });
     }
     const response = await this.run(market, { request });
-    const { total, min, max, high } = readRangeStats(response);
-    if (min === null || max === null) return { total, min: null, max: null, buckets: [] };
+    const { total, min, max, high, missing } = readRangeStats(response);
+    if (min === null || max === null) return { total, min: null, max: null, missing, buckets: [] };
     const edges = distributionEdges({ min, max, high: high ?? max });
     const counted = await this.run(market, { request: buildBucketsQuery(plan, attribute, edges) });
-    return { total, min, max, buckets: readBuckets(counted, edges) };
+    return { total, min, max, missing, buckets: readBuckets(counted, edges) };
   }
 
   /** Sorgunun çözülmüş hâli: bölüm, kategori şeması, yer yorumu, satıcı kapsamı. */

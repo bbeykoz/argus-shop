@@ -248,7 +248,12 @@ describe('süzgeçler ve sayımlar', () => {
     const query = { category: CARS, 'a.brand': 'renault', 'a.km.max': 100_000 };
     const body = await get('/v1/search/distribution', { ...query, attribute: 'km' });
     // km süzgeci sayılmaz (180.000 de görünür), marka sayılır (BMW yok).
-    expect(body).toMatchObject({ total: { value: 1, exact: true }, min: 40_000, max: 180_000 });
+    expect(body).toMatchObject({
+      total: { value: 1, exact: true },
+      min: 40_000,
+      max: 180_000,
+      missing: 0,
+    });
     expect(await ids(query)).toEqual([c.clioNew]);
     const counts = (body.buckets as { count: number }[]).map((b) => b.count);
     expect(counts.reduce((a, b) => a + b, 0)).toBe(2);
@@ -264,8 +269,12 @@ describe('süzgeçler ve sayımlar', () => {
       total: { value: 0, exact: true },
       min: null,
       max: null,
+      missing: 0,
       buckets: [],
     });
+    // Alanı boş ilanlar sayılır: süzgeç açılınca görünmeyecekler.
+    const power = await get('/v1/search/distribution', { category: CARS, attribute: 'powerHp' });
+    expect(power).toMatchObject({ total: { value: 3 }, min: null, missing: 3, buckets: [] });
     await get('/v1/search/distribution', { category: CARS, attribute: 'brand' }, 400);
     await get('/v1/search/distribution', { category: CARS }, 400);
   });

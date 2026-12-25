@@ -81,3 +81,5 @@ export * from './departments.config.js';
 export * from './listing-columns.config.js';
 export * from './body-parts.config.js';
 export * from './listing-card-fields.config.js';
+export * from './search-toolbar.config.js';
+export * from './category-landing.config.js';

@@ -114,3 +114,109 @@ html:has(dialog[data-fullscreen][open]) {
     transform: translateY(-0.75rem);
   }
 }
+
+/*
+ * Araç çubuğu paneli (giydirme b3): geniş ekranda düğmenin altında (yeri betikle), betik yoksa ya
+ * da telefonda alttan açılır. Çift tutamaçta iki aralık girişi üst üste durur; yalnızca
+ * tutamaçlar tıklanır.
+ */
+.toolbar-panel {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem 1.25rem 0 0;
+  animation: toolbar-panel-up 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.toolbar-panel::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+@media (min-width: 768px) {
+  .toolbar-panel {
+    inset: auto;
+    width: max-content;
+    border-radius: 1rem;
+    animation-name: toolbar-panel-down;
+  }
+
+  .toolbar-panel::backdrop {
+    background: transparent;
+  }
+}
+
+@keyframes toolbar-panel-up {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+
+@keyframes toolbar-panel-down {
+  from {
+    transform: translateY(-0.5rem);
+    opacity: 0;
+  }
+}
+
+.range-slider input {
+  position: absolute;
+  /* Tutamaç merkezleri çubukların kenarlarına oturur. */
+  inset: 0 -0.625rem;
+  width: calc(100% + 1.25rem);
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+
+.range-slider input::-webkit-slider-runnable-track {
+  background: none;
+}
+
+.range-slider input::-moz-range-track {
+  background: none;
+}
+
+.range-slider input::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--argus-chart);
+  border-radius: 999px;
+  background: var(--argus-foreground);
+  cursor: grab;
+}
+
+.range-slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  pointer-events: auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--argus-chart);
+  border-radius: 999px;
+  background: var(--argus-foreground);
+  cursor: grab;
+}
+
+.range-slider input:focus-visible {
+  outline: none;
+}
+
+.range-slider input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--argus-ring);
+}
+
+.range-slider input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--argus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-panel {
+    animation: none;
+  }
+}

@@ -42,6 +42,7 @@ export async function FilterPanel({
   currency,
   locale,
   bodyChips = false,
+  chainKeys,
 }: {
   readonly action: string;
   readonly clearHref: string;
@@ -53,6 +54,8 @@ export async function FilterPanel({
   readonly locale: Locale;
   /** Boya/değişen çipleri: parça şeması olan kategoride (giydirme b2). */
   readonly bodyChips?: boolean;
+  /** Sol ağaçta adım adım seçilen alanlar (marka, seri, model): burada kapalı durur. */
+  readonly chainKeys?: ReadonlySet<string>;
 }) {
   const t = await getTranslations('web.search');
   const names = paramNames(attributes);
@@ -167,16 +170,27 @@ export async function FilterPanel({
           if (attribute.dependsOn && !state.attributes[attribute.dependsOn]?.values?.length) {
             return null;
           }
-          return (
+          const selected = filter?.values ?? [];
+          const list = (
             <OptionList
               key={attribute.key}
               legend={legend}
               name={name}
               facet={facet}
-              selected={filter?.values ?? []}
+              selected={selected}
               locale={locale}
               more={(count) => t('more', { count })}
             />
+          );
+          return chainKeys?.has(attribute.key) ? (
+            <details key={attribute.key} open={selected.length > 1}>
+              <summary className="cursor-pointer text-sm font-medium">
+                {t('tree.several', { name: attribute.name })}
+              </summary>
+              <div className="mt-2">{list}</div>
+            </details>
+          ) : (
+            list
           );
         })}
 

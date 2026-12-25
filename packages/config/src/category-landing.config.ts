@@ -1,0 +1,39 @@
+/**
+ * Kök kategori sayfasının girişi (giydirme b3, ADR-0104): "Aracını bul" seçicisi, vitrin ızgarası
+ * ve ilgili kategoriler. Markette kapalı kategori burada yazılı olsa da görünmez.
+ */
+export interface CategoryLanding {
+  readonly finder: {
+    /** Seçicinin sekmeleri, sırayla; ilki açık gelir. */
+    readonly categories: readonly string[];
+    /** Adım adım seçimin ilk alanı ve aralık alanı (katalog anahtarları). */
+    readonly option: string;
+    readonly range: string;
+  };
+  /** Soldaki "İlgili kategoriler". */
+  readonly related: readonly string[];
+  /** Vitrin ızgarasındaki en çok ilan. */
+  readonly showcaseSize: number;
+}
+
+export const CATEGORY_LANDINGS: Readonly<Record<string, CategoryLanding>> = {
+  vehicles: {
+    finder: {
+      categories: [
+        'vehicles.cars',
+        'vehicles.suv',
+        'vehicles.electric',
+        'vehicles.vans',
+        'vehicles.motorcycles',
+      ],
+      option: 'brand',
+      range: 'year',
+    },
+    related: ['parts', 'services', 'machinery'],
+    showcaseSize: 21,
+  },
+};
+
+export function categoryLanding(key: string): CategoryLanding | null {
+  return CATEGORY_LANDINGS[key] ?? null;
+}

@@ -774,6 +774,72 @@
       "legend": "Paint and replaced parts",
       "noReplaced": "No replaced parts",
       "noPaint": "No paintwork"
+    },
+    "toolbar": {
+      "label": "Quick filters",
+      "allFilters": "All filters",
+      "price": "Price",
+      "lastYears": "{years, plural, one {Last year} other {Last # years}}",
+      "close": "Close",
+      "presets": "Ready ranges",
+      "minOf": "{name}: minimum",
+      "maxOf": "{name}: maximum",
+      "noLimit": "No limit",
+      "show": "{count, plural, =0 {No matching listings} one {Show # listing} other {Show # listings}}",
+      "showMore": "Show {count}+ listings",
+      "apply": "Apply",
+      "reset": "Reset",
+      "bucket": "{range}: {count, plural, =0 {no listings} one {# listing} other {# listings}}",
+      "spread": "Spread of listings",
+      "missing": "{count, plural, one {# listing does} other {# listings do}} not state this and will be hidden by the filter.",
+      "sort": "Sort"
+    },
+    "tabs": {
+      "label": "Seller",
+      "all": "All",
+      "individual": "Private",
+      "dealer": "Dealers",
+      "agency": "Agencies"
+    },
+    "active": {
+      "label": "Selected filters",
+      "remove": "Remove the {name} filter",
+      "safePay": "Safe payment",
+      "store": "Store",
+      "freeShipping": "Free shipping",
+      "topRated": "Top-rated seller",
+      "fast": "Fast delivery",
+      "priceDrop": "Price drop",
+      "photos": "With photos"
+    },
+    "tree": {
+      "label": "Category and make",
+      "more": "{count, plural, one {# more option} other {# more options}}",
+      "several": "{name}: choose several"
+    },
+    "picker": {
+      "title": "Choose: {name}",
+      "search": "Search: {name}",
+      "showAll": "Show all ({count})",
+      "showLess": "Show less",
+      "none": "Nothing found for “{query}”.",
+      "count": "{count, plural, =0 {no listings} one {# listing} other {# listings}}"
+    },
+    "finder": {
+      "title": "Find your vehicle",
+      "lead": "Choose make, series and model; the dial counts matching listings.",
+      "kind": "Vehicle type",
+      "any": "All",
+      "yearFrom": "Oldest year",
+      "yearTo": "Newest year",
+      "listings": "{count, plural, one {listing} other {listings}}",
+      "go": "Show listings",
+      "failed": "The list could not be loaded.",
+      "retry": "Try again",
+      "showcase": "{name} showcase",
+      "showcaseNote": "Showcase listings are paid promotions by their sellers.",
+      "fresh": "New in {name}",
+      "related": "Related categories"
     }
   },
   "messages": {
