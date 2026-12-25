@@ -731,6 +731,7 @@
     "sorts": {
       "recommended": "Recommended",
       "newest": "Newest",
+      "bestselling": "Best sellers",
       "priceAsc": "Price (low to high)",
       "priceDesc": "Price (high to low)",
       "nearest": "Nearest"
@@ -1850,13 +1851,21 @@
       "freeShipping": "Free shipping",
       "topRated": "Top-rated sellers",
       "safePay": "Safe Pay",
-      "fast": "Fast delivery"
+      "fast": "Fast delivery",
+      "priceDrop": "Price drops"
     },
     "featured": {
       "title": "Featured stores",
       "subtitle": "The most followed stores"
     },
     "popular": "Popular products",
+    "bestSellers": "Best Sellers",
+    "priceDrops": "Price Drops",
+    "priceDropsNote": "The earlier price is the lowest of the 30 days before the drop.",
+    "sold": "{count, plural, one {# sold} other {# sold}}",
+    "drop": "{percent}% off",
+    "previousPrice": "Earlier price:",
+    "rank": "Number {rank} best seller",
     "categories": "Store categories",
     "followers": "{count, plural, one {# follower} other {# followers}}",
     "products": "{count, plural, one {# product} other {# products}}",

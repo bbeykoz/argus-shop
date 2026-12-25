@@ -731,6 +731,7 @@
     "sorts": {
       "recommended": "Препоръчани",
       "newest": "Най-нови",
+      "bestselling": "Най-продавани",
       "priceAsc": "Цена (възходящо)",
       "priceDesc": "Цена (низходящо)",
       "nearest": "Най-близки"
@@ -1850,13 +1851,21 @@
       "freeShipping": "Безплатна доставка",
       "topRated": "Високо оценени продавачи",
       "safePay": "Сигурно плащане",
-      "fast": "Бърза доставка"
+      "fast": "Бърза доставка",
+      "priceDrop": "Намалени цени"
     },
     "featured": {
       "title": "Препоръчани магазини",
       "subtitle": "Най-следваните магазини"
     },
     "popular": "Популярни продукти",
+    "bestSellers": "Най-продавани",
+    "priceDrops": "Намалени цени",
+    "priceDropsNote": "Предишната цена е най-ниската за 30-те дни преди намалението.",
+    "sold": "{count, plural, one {# продаден брой} other {# продадени броя}}",
+    "drop": "-{percent}%",
+    "previousPrice": "Предишна цена:",
+    "rank": "Номер {rank} по продажби",
     "categories": "Категории в магазините",
     "followers": "{count, plural, one {# последовател} other {# последователи}}",
     "products": "{count, plural, one {# продукт} other {# продукта}}",

@@ -731,6 +731,7 @@
     "sorts": {
       "recommended": "Önerilen",
       "newest": "En yeni",
+      "bestselling": "Çok satanlar",
       "priceAsc": "Fiyat (artan)",
       "priceDesc": "Fiyat (azalan)",
       "nearest": "En yakın"
@@ -1850,13 +1851,21 @@
       "freeShipping": "Kargo bedava",
       "topRated": "Yüksek puanlı satıcılar",
       "safePay": "Güvenli Öde",
-      "fast": "Hızlı teslimat"
+      "fast": "Hızlı teslimat",
+      "priceDrop": "Fiyatı düşenler"
     },
     "featured": {
       "title": "Öne çıkan mağazalar",
       "subtitle": "En çok takip edilen mağazalar"
     },
     "popular": "Popüler ürünler",
+    "bestSellers": "Çok Satanlar",
+    "priceDrops": "Fiyatı Düşenler",
+    "priceDropsNote": "Önceki fiyat, indirimden önceki 30 günün en düşük fiyatıdır.",
+    "sold": "{count, plural, one {# adet satıldı} other {# adet satıldı}}",
+    "drop": "%{percent} indirim",
+    "previousPrice": "Önceki fiyat:",
+    "rank": "Çok satanlarda {rank}. sıra",
     "categories": "Mağaza kategorileri",
     "followers": "{count, plural, one {# takipçi} other {# takipçi}}",
     "products": "{count, plural, one {# ürün} other {# ürün}}",

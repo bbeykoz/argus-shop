@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  accountNav,
+  messages,
+  orderBuyer,
+  randomDigits,
+  storeWithProduct,
+  untilIndexed,
+  WEB,
+} from './support';
+
+/**
+ * Giydirme d3 (ADR-0101): mağaza ürününe stok girer; iki alıcı aynı ürünü alır, kalan adet
+ * azalır, stok bitince ürün "Tükendi" olur. Satış adedi mağaza kartında ve "Çok satanlar"
+ * sıralamasında görünür.
+ */
+
+const t = messages('tr');
+
+async function buy(buyer: Page, url: string, quantity: number): Promise<void> {
+  await buyer.goto(url);
+  await buyer.getByTestId('safe-pay').click();
+  await expect(buyer.getByTestId('checkout-store-stock')).toBeVisible();
+  await buyer.getByTestId('checkout-quantity').fill(String(quantity));
+  await buyer.getByLabel(t('orders.checkout.fullName'), { exact: true }).fill('Mehmet Demir');
+  await buyer.getByLabel(t('orders.checkout.phone'), { exact: true }).fill('0533 123 45 67');
+  await buyer.getByTestId('address-region').selectOption({ label: 'İstanbul' });
+  await expect(
+    buyer.getByTestId('address-place').locator('option', { hasText: 'Kadıköy' }),
+  ).toHaveCount(1);
+  await buyer.getByTestId('address-place').selectOption({ label: 'Kadıköy' });
+  await buyer.getByLabel(t('orders.checkout.line'), { exact: true }).fill('Bahariye Cad. No: 5');
+  // Ürün bedeli adetle çarpılır (1.250,50 TL), kargo tek kolidir.
+  const items = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2 }).format(
+    1250.5 * quantity,
+  );
+  await expect(buyer.getByTestId('checkout-summary')).toContainText(items);
+  await buyer.getByTestId('checkout-submit').click();
+  await buyer.getByTestId('dev-pay-success').click();
+  await expect(buyer.getByTestId('order-status')).toHaveText(t('orders.status.PAID'));
+}
+
+test('TR: mağaza üç adet satar; stok azalır, biter ve ürün çok satanlara girer', async ({
+  browser,
+}) => {
+  test.setTimeout(420_000);
+  const suffix = randomDigits(6);
+  const name = `Mavi Butik ${suffix}`;
+  const title = `Pamuklu tişört ${suffix}`;
+  const [{ owner, url }, first, second] = await Promise.all([
+    storeWithProduct(browser, name, title),
+    orderBuyer(browser),
+    orderBuyer(browser),
+  ]);
+
+  // Satıcı stoğu İlanlarım'dan girer.
+  await accountNav(owner, 'tr', 'listings').click();
+  await owner.getByTestId('listing-stock-link').first().click();
+  await owner.getByTestId('stock-input').fill('3');
+  await owner.getByTestId('stock-submit').click();
+  await expect(owner.getByTestId('stock-form')).toContainText(t('digital.stock.saved'));
+
+  await first.goto(url);
+  await expect(first.getByTestId('listing-stock')).toHaveAttribute('data-left', '3');
+  await buy(first, url, 2);
+
+  // İlan yayında kalır; ikinci alıcı kalan tek adedi alır.
+  await second.goto(url);
+  await expect(second.getByTestId('listing-stock')).toHaveAttribute('data-left', '1');
+  await buy(second, url, 1);
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(url);
+  await expect(guest.getByTestId('listing-stock')).toHaveText(t('storefront.stock.soldOut'));
+  await expect(guest.getByTestId('safe-pay')).toHaveCount(0);
+  await expect(guest.getByTestId('add-to-cart')).toHaveCount(0);
+
+  await guest.goto(`${WEB.TR}/tr/arama?store=1&sort=bestselling&q=${encodeURIComponent(title)}`);
+  await untilIndexed(guest, () => guest.getByTestId('store-card-sold').getByText('3'));
+  const card = guest.getByRole('article').filter({ hasText: title });
+  await expect(card.getByTestId('store-card-stock')).toHaveText(t('storefront.stock.soldOut'));
+
+  // Fiyatı düşenler çipi: indirimi olmayan ürün orada değildir.
+  await guest.getByTestId('store-chip-priceDrop').click();
+  await expect(guest).toHaveURL(/[?&]drop=1/);
+  await expect(guest.getByTestId('no-results')).toBeVisible();
+});

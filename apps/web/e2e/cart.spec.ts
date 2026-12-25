@@ -1,7 +1,5 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
-  accountNav,
-  businessSeller,
   messages,
   orderBuyer,
   orderSeller,
@@ -9,6 +7,7 @@ import {
   publishFashion,
   randomDigits,
   registerAndLogin,
+  storeWithProduct,
   uniqueEmail,
   WEB,
 } from './support';
@@ -21,19 +20,8 @@ import {
 
 const t = messages('tr');
 
-/** Aboneliği etkin mağaza ve bir ürünü; ürün sayfasının adresini döner. */
-async function storeWithProduct(browser: Browser, name: string, title: string): Promise<string> {
-  const owner = await businessSeller(browser, `E2E ${name} Ltd. Şti.`);
-  await accountNav(owner, 'tr', 'store').click();
-  await owner.getByLabel(t('store.form.name'), { exact: true }).fill(name);
-  await owner.getByTestId('store-save').click();
-  await expect(owner.getByText(t('store.saved'))).toBeVisible();
-  await owner.getByTestId('store-choice-epinDealer-1').check();
-  await owner.getByTestId('store-method-CARD').check();
-  await owner.getByTestId('store-buy').click();
-  await owner.getByTestId('dev-pay-success').click();
-  await expect(owner.getByTestId('store-result')).toHaveText(t('store.result.PAID'));
-  const url = await publishFashion(owner, title, ['SHIPPING']);
+/** Satıcının penceresini kapatır, ürün adresini döner. */
+async function closeOwner({ owner, url }: { owner: Page; url: string }): Promise<string> {
   await owner.context().close();
   return url;
 }
@@ -70,8 +58,8 @@ test('TR: iki mağaza, tek ödeme, iki sipariş; red, vazgeçme ve yeniden ödem
   const names = [`Lale Butik ${suffix}`, `Can Spor ${suffix}`] as const;
   const titles = [`Saten elbise ${suffix}`, `Koşu montu ${suffix}`] as const;
   const [first, second, buyer] = await Promise.all([
-    storeWithProduct(browser, names[0], titles[0]),
-    storeWithProduct(browser, names[1], titles[1]),
+    storeWithProduct(browser, names[0], titles[0]).then(closeOwner),
+    storeWithProduct(browser, names[1], titles[1]).then(closeOwner),
     orderBuyer(browser),
   ]);
 

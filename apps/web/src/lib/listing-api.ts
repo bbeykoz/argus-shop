@@ -198,6 +198,13 @@ export interface ListingCard {
   readonly favoriteCount?: number;
   readonly freeShipping?: boolean;
   readonly facts?: Readonly<Partial<Record<'brand' | 'condition' | 'size', string>>>;
+  /**
+   * Mağaza ürünü (giydirme d3): son dönemdeki satış adedi, gerçek fiyat düşüşünün önceki fiyatı ve
+   * stok (tek üründe null; bol stokta `left` null).
+   */
+  readonly soldCount?: number;
+  readonly previousPrice?: MoneyView | null;
+  readonly stock?: { readonly left: number | null } | null;
 }
 
 /** Tablo görünümü sütunu (arama yanıtı; ad ve birim katalogdan, çevrilmiş). */

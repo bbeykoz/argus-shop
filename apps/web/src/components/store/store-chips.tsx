@@ -8,12 +8,14 @@ const ICON: Record<StoreChipKey, string> = {
   topRated: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6.1L12 16.7l-5.5 3 1.2-6.1L3.2 9.4l6.1-.8z',
   safePay: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5',
   fast: 'M2 6h12v10H2zM14 9h4l4 4v3h-8zM6 19a2 2 0 100-4 2 2 0 000 4zM18 19a2 2 0 100-4 2 2 0 000 4z',
+  priceDrop: 'M3 7l6 6 4-4 8 8M21 11v6h-6',
 };
 const TONE: Record<StoreChipKey, string> = {
   freeShipping: 'text-chart',
   topRated: 'text-warning-foreground',
   safePay: 'text-trust',
   fast: 'text-info-foreground',
+  priceDrop: 'text-danger',
 };
 
 /**

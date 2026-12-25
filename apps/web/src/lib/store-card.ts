@@ -11,6 +11,20 @@ export function storeRibbon(card: ListingCard): RibbonKey[] {
   ];
 }
 
+/** Kartta azalan ("Son N ürün") ya da biten stok; bol stokta ve tek üründe rozet yok. */
+export function stockBadge(card: ListingCard): { readonly left: number } | null {
+  const left = card.stock?.left ?? null;
+  return left === null ? null : { left };
+}
+
+/** Süren fiyat düşüşünün yüzdesi (aşağı yuvarlanır); düşüş yoksa null. */
+export function dropPercent(card: ListingCard): number | null {
+  const { price, previousPrice } = card;
+  if (!price || !previousPrice || price.currency !== previousPrice.currency) return null;
+  const saved = previousPrice.amountMinor - price.amountMinor;
+  return saved > 0 ? Math.floor((saved * 100) / previousPrice.amountMinor) : null;
+}
+
 /** Mağaza düzeni yalnızca etkin mağazanın ilanında; değilse ürün kartı çizilir. */
 export function usesStoreCard(card: ListingCard): boolean {
   return Boolean(card.store);
@@ -21,7 +35,7 @@ export function isStoreSearch(state: SearchState): boolean {
   return Boolean(state.store || state.topRated || state.fast);
 }
 
-export const STORE_CHIPS = ['freeShipping', 'topRated', 'safePay', 'fast'] as const;
+export const STORE_CHIPS = ['freeShipping', 'topRated', 'safePay', 'fast', 'priceDrop'] as const;
 export type StoreChipKey = (typeof STORE_CHIPS)[number];
 
 export interface StoreChip {
@@ -39,7 +53,14 @@ export function storeChips(state: SearchState): StoreChip[] {
     return {
       key,
       active: active === true,
-      next: active ? rest : { ...first, [key]: true as const },
+      next: active
+        ? rest
+        : {
+            ...first,
+            [key]: true as const,
+            // Fiyat düşüşü yalnızca mağaza ürünlerinde izlenir.
+            ...(key === 'priceDrop' ? { store: true as const } : {}),
+          },
     };
   });
 }
