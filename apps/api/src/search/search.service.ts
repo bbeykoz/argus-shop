@@ -83,6 +83,22 @@ interface SuggestCategory {
 /** Sinyali henüz hesaplanmamış (ya da yeni bitmiş) mağaza. */
 const NO_SIGNAL = { rating: null, reviewCount: 0, verified: false, fast: false } as const;
 
+/**
+ * Mağaza ürününün kart bilgileri (giydirme d3): satış adedi, süren fiyat düşüşünün önceki fiyatı ve
+ * stok. Kalan adet yalnızca azaldıysa söylenir; stoksuz (tek) üründe `stock` null.
+ */
+function shelfFacts(hit: CardSource, lowAt: number, now: Date) {
+  const stock = hit.stock ?? null;
+  return {
+    soldCount: hit.soldCount ?? 0,
+    previousPrice:
+      hit.dropFromMinor && hit.dropUntil && new Date(hit.dropUntil) > now
+        ? { amountMinor: hit.dropFromMinor, currency: hit.currency }
+        : null,
+    stock: stock === null ? null : { left: stock <= lowAt ? stock : null },
+  };
+}
+
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
@@ -309,6 +325,7 @@ export class SearchService {
     summarize?: Summarize,
   ) {
     const now = new Date();
+    const { lowAt } = getMarketConfig(market).stores.stock;
     const storeActive = (hit: CardSource) =>
       Boolean(hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now);
     const [factsOf, signals] = await Promise.all([
@@ -353,6 +370,7 @@ export class SearchService {
         ...(summarize ? { summary: summarize(hit) } : {}),
         favoriteCount: hit.favoriteCount ?? 0,
         freeShipping: hit.freeShipping ?? false,
+        ...(storeActive(hit) ? shelfFacts(hit, lowAt, now) : {}),
         ...factsOf(hit),
       })),
     );

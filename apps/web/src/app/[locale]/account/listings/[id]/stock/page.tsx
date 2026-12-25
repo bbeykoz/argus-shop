@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const TONES = { AVAILABLE: 'trust', RESERVED: 'accent', SOLD: 'neutral' } as const;
 
 /**
- * Dijital ilanın kodları ve stoku (satıcı, Faz 6g): anında teslimde kod yükleme ve kod listesi
+ * Dijital ilanın kodları ve stoku (satıcı, Faz 6g) ile mağaza ürününün stoğu (giydirme d3): anında teslimde kod yükleme ve kod listesi
  * (yalnızca son karakterler), elle teslimde stok adedi. Hesap satışında stok yoktur (tek hesap).
  */
 export default async function ListingStockPage({
@@ -32,17 +32,22 @@ export default async function ListingStockPage({
   const { id } = await params;
   await requireUser({ pathname: '/account/listings/[id]/stock', params: { id } });
   const listing = await loadOwnListing(id);
-  if (!listing?.digital || listing.digital.delivery === 'ACCOUNT') notFound();
+  // Mağaza ürünü (giydirme d3) aynı sayfada; dijital kod bölümü yalnızca kodlu ilanda.
+  if (!listing || (!listing.digital && !listing.storeStock)) notFound();
+  if (listing.digital?.delivery === 'ACCOUNT') notFound();
   const query = await searchParams;
   const status = codeStatus(query.status);
   const cursor = isUuid(query.cursor) ? query.cursor : undefined;
   const t = await getTranslations('web.digital');
   const { config, dateTime } = await pageContext();
-  const instant = listing.digital.delivery === 'INSTANT';
+  const instant = listing.digital?.delivery === 'INSTANT';
   const codes = instant ? await loadListingCodes(listing.id, status, cursor) : null;
 
   return (
-    <Section title={t('stock.pageTitle')} description={listing.title}>
+    <Section
+      title={listing.digital ? t('stock.pageTitle') : t('stock.storeTitle')}
+      description={listing.title}
+    >
       <Link href="/account/listings" className="text-sm text-primary hover:underline">
         ← {t('stock.back')}
       </Link>
@@ -123,8 +128,9 @@ export default async function ListingStockPage({
       {!instant ? (
         <StockForm
           listingId={listing.id}
-          stock={listing.digital.stock}
-          max={config.digital.maxStock}
+          stock={listing.digital ? listing.digital.stock : (listing.storeStock?.count ?? null)}
+          max={listing.digital ? config.digital.maxStock : config.stores.stock.max}
+          store={!listing.digital}
         />
       ) : null}
     </Section>

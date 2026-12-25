@@ -107,3 +107,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0098](0098-giydirme-c2-ikinci-el-katalog-ve-menu.md)                         | Arayüz giydirme c2: ikinci el kataloğu, dolap mega menüsü, karışık keşif ızgarası      | Kabul edildi |
 | [0099](0099-giydirme-d1-magazalar-ve-takip.md)                                | Arayüz giydirme d1: mağaza dünyası, mağaza sinyalleri ve takip                         | Kabul edildi |
 | [0100](0100-giydirme-d2-sepet-ve-tek-odeme.md)                                | Arayüz giydirme d2: sepet ve tek ödemeyle çok sipariş                                  | Kabul edildi |
+| [0101](0101-giydirme-d3-magaza-stok-ve-raflar.md)                             | Arayüz giydirme d3: mağaza stoğu, Çok Satanlar ve Fiyatı Düşenler                      | Kabul edildi |

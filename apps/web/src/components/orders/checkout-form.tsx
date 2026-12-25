@@ -79,11 +79,40 @@ export function CheckoutForm(props: CheckoutFormProps) {
   /** Adet değişince tutar API'den yeniden alınır (geçersiz girdide eski tutar kalır). */
   const changeQuantity = (raw: string) => {
     setQuantityInput(raw);
-    const parsed = parseQuantity(raw, digital?.maxQuantity ?? 1);
+    const parsed = parseQuantity(raw, props.offerId ? 1 : quote.maxQuantity);
     if (parsed === null || parsed === quantity) return;
     setQuantity(parsed);
     requote(fulfillment, parsed);
   };
+
+  // Tek fiyat teklifi tek adet içindir; adet seçimi yalnızca "Hemen Al"da.
+  const maxQuantity = props.offerId ? 1 : quote.maxQuantity;
+  const quantityField =
+    maxQuantity > 1 ? (
+      <Field
+        id="checkout-quantity"
+        label={t('checkout.digital.quantity')}
+        hint={t('checkout.digital.quantityHint', { max: maxQuantity })}
+        error={state.fields?.quantity}
+        className="max-w-40"
+      >
+        <Input
+          type="number"
+          min={1}
+          max={maxQuantity}
+          step={1}
+          inputMode="numeric"
+          value={quantityInput}
+          onChange={(e) => changeQuantity(e.target.value)}
+          {...fieldAria(
+            'checkout-quantity',
+            state.fields?.quantity,
+            t('checkout.digital.quantityHint', { max: maxQuantity }),
+          )}
+          data-testid="checkout-quantity"
+        />
+      </Field>
+    ) : null;
 
   return (
     <form action={action} className="flex flex-col gap-4" data-testid="checkout-form">
@@ -114,6 +143,13 @@ export function CheckoutForm(props: CheckoutFormProps) {
         </fieldset>
       </Card>
 
+      {!digital && quantityField ? (
+        <Card className="flex flex-col gap-1" data-testid="checkout-store-stock">
+          {quantityField}
+          <p className="text-xs text-muted-foreground">{t('checkout.oneParcel')}</p>
+        </Card>
+      ) : null}
+
       {digital ? (
         <Card className="flex flex-col gap-3" data-testid="checkout-digital">
           <h2 className="font-semibold">{t('checkout.digital.title')}</h2>
@@ -127,31 +163,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
               {t('checkout.digital.stock', { count: digital.available })}
             </p>
           ) : null}
-          {digital.maxQuantity > 1 ? (
-            <Field
-              id="checkout-quantity"
-              label={t('checkout.digital.quantity')}
-              hint={t('checkout.digital.quantityHint', { max: digital.maxQuantity })}
-              error={state.fields?.quantity}
-              className="max-w-40"
-            >
-              <Input
-                type="number"
-                min={1}
-                max={digital.maxQuantity}
-                step={1}
-                inputMode="numeric"
-                value={quantityInput}
-                onChange={(e) => changeQuantity(e.target.value)}
-                {...fieldAria(
-                  'checkout-quantity',
-                  state.fields?.quantity,
-                  t('checkout.digital.quantityHint', { max: digital.maxQuantity }),
-                )}
-                data-testid="checkout-quantity"
-              />
-            </Field>
-          ) : null}
+          {quantityField}
           {digital.delivery === 'MANUAL' ? (
             <Field
               id="checkout-buyer-note"

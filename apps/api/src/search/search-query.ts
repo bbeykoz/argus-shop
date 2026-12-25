@@ -91,6 +91,10 @@ export const CARD_SOURCE = [
   'brand',
   'freeShipping',
   'favoriteCount',
+  'stock',
+  'soldCount',
+  'dropFromMinor',
+  'dropUntil',
   'placeId',
   'safePayment',
   'publishedAt',
@@ -120,6 +124,11 @@ export type CardSource = Pick<
     brand?: string | null;
     freeShipping?: boolean;
     favoriteCount?: number;
+    /** Eşleme 8 öncesi belgelerde yok (giydirme d3). */
+    stock?: number | null;
+    soldCount?: number;
+    dropFromMinor?: number | null;
+    dropUntil?: string | null;
     placeId: string | null;
     safePayment: boolean;
     publishedAt: string | null;
@@ -164,6 +173,12 @@ function sortClause(plan: QueryPlan, sort: SearchSort): estypes.SortCombinations
     case 'popular':
       return [
         { favoriteCount: { order: 'desc', missing: '_last', unmapped_type: 'integer' } },
+        { publishedAt: 'desc' },
+        tie,
+      ];
+    case 'bestselling':
+      return [
+        { soldCount: { order: 'desc', missing: '_last', unmapped_type: 'integer' } },
         { publishedAt: 'desc' },
         tie,
       ];
@@ -242,6 +257,9 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
   // Mağaza aboneliği süresi sorgu anında karşılaştırılır (ADR-0057).
   if (params.store) filters.push({ range: { storeUntil: { gt: 'now' } } });
   if (params.freeShipping) filters.push({ term: { freeShipping: true } });
+  // Raflar (giydirme d3): satışı olmayan ürün "çok satan" değildir; indirimin süresi sorguda.
+  if (params.sort === 'bestselling') filters.push({ range: { soldCount: { gte: 1 } } });
+  if (params.priceDrop) filters.push({ range: { dropUntil: { gt: 'now' } } });
   if (plan.sellerIds) filters.push({ terms: { sellerId: [...plan.sellerIds] } });
   if (params.photos) filters.push({ range: { photoCount: { gte: 1 } } });
   // Çipler yalnızca parça bilgisi verilmiş ilanları getirir (boş şema "değişensiz" sayılmaz).

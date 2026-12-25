@@ -61,6 +61,7 @@ export async function FilterPanel({
   const sorts: Sort[] = [
     ...(state.q ? (['recommended'] as const) : []),
     'newest',
+    ...(state.store ? (['bestselling'] as const) : []),
     'priceAsc',
     'priceDesc',
     ...(state.placeId ? (['nearest'] as const) : []),
@@ -276,6 +277,7 @@ export async function FilterPanel({
         {state.freeShipping ? <input type="hidden" name="free" value="1" /> : null}
         {state.topRated ? <input type="hidden" name="top" value="1" /> : null}
         {state.fast ? <input type="hidden" name="fast" value="1" /> : null}
+        {state.priceDrop ? <input type="hidden" name="drop" value="1" /> : null}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" size="sm" data-testid="search-apply">

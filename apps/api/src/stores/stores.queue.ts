@@ -11,11 +11,14 @@ import { type Job, Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
 import { StoreFollowDigestService } from './store-follow-digest.service.js';
+import { StoreShelvesService } from './store-shelves.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 
 export const STORES_QUEUE = 'stores';
 /** Her saat başı: hatırlatma, otomatik yenileme ve bitiş bildirimi. */
 const HOURLY_PATTERN = '7 * * * *';
+/** Gece bir kez: penceresi dolan satış ve indirimler (giydirme d3). */
+const SHELVES_PATTERN = '20 3 * * *';
 
 interface RenewJob {
   readonly market: Market;
@@ -36,6 +39,7 @@ export class StoresQueue implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(ENV) private readonly env: Env,
     private readonly subscriptions: StoreSubscriptionsService,
     private readonly follows: StoreFollowDigestService,
+    private readonly shelves: StoreShelvesService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -64,6 +68,11 @@ export class StoresQueue implements OnApplicationBootstrap, OnModuleDestroy {
         { pattern: this.env.SAVED_SEARCH_DIGEST_CRON, tz: getMarketConfig(market).timeZone },
         { name: 'follow-digest', data: { market } satisfies RenewJob },
       );
+      await this.queue.upsertJobScheduler(
+        `stores-shelves-${market}`,
+        { pattern: SHELVES_PATTERN, tz: getMarketConfig(market).timeZone },
+        { name: 'shelves', data: { market } satisfies RenewJob },
+      );
     }
   }
 
@@ -78,6 +87,7 @@ export class StoresQueue implements OnApplicationBootstrap, OnModuleDestroy {
     if (!MARKETS.includes(market)) throw new Error(`Bilinmeyen market: ${String(market)}`);
     if (job.name === 'renewals') return this.subscriptions.runRenewals(market, now);
     if (job.name === 'follow-digest') return this.follows.digest(market, now);
+    if (job.name === 'shelves') return this.shelves.refresh(market, now);
     throw new Error(`Bilinmeyen iş: ${job.name}`);
   }
 

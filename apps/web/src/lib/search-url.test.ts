@@ -385,4 +385,30 @@ describe('mağaza çipleri (giydirme d1)', () => {
       size: '24',
     });
   });
+  it('çok satanlar ve fiyatı düşenler yalnızca mağaza süzgeciyle', () => {
+    const options = { currency: 'TRY', locale: 'tr' } as const;
+    const query = { store: '1', drop: '1', sort: 'bestselling' };
+    const state = decodeSearch({ query, ...options })!;
+    expect(state).toEqual({
+      store: true,
+      priceDrop: true,
+      sort: 'bestselling',
+      attributes: {},
+    });
+    expect(encodeSearch(state, options).query).toEqual(query);
+    expect(Object.fromEntries(apiQuery(state, 24))).toEqual({
+      store: 'true',
+      priceDrop: 'true',
+      sort: 'bestselling',
+      size: '24',
+    });
+    // Mağaza süzgeci yoksa API reddeder: adres ve sorgu onları taşımaz.
+    expect(decodeSearch({ query: { drop: '1', sort: 'bestselling' }, ...options })).toEqual({
+      attributes: {},
+    });
+    const { store: _, ...open } = state;
+    expect(Object.fromEntries(apiQuery(open, 24))).toEqual({ size: '24' });
+    // Kayıtlı arama yeni ilan bildirir: geçici raf ve sıralaması kaydedilmez.
+    expect(savedFilters(state)).toEqual({ store: true });
+  });
 });

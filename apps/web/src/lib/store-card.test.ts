@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ListingCard } from './listing-api';
-import { isStoreSearch, storeChips, storeRibbon, usesStoreCard } from './store-card';
+import {
+  dropPercent,
+  isStoreSearch,
+  stockBadge,
+  storeChips,
+  storeRibbon,
+  usesStoreCard,
+} from './store-card';
 
 const card = (over: Partial<ListingCard> = {}): ListingCard => ({
   id: '1',
@@ -35,6 +42,26 @@ describe('mağaza kartı', () => {
     ]);
   });
 
+  it('stok rozeti: azalan adet ve tükendi; bol stokta ve tek üründe yok', () => {
+    expect(stockBadge(card({ stock: { left: 3 } }))).toEqual({ left: 3 });
+    expect(stockBadge(card({ stock: { left: 0 } }))).toEqual({ left: 0 });
+    expect(stockBadge(card({ stock: { left: null } }))).toBeNull();
+    expect(stockBadge(card({ stock: null }))).toBeNull();
+    expect(stockBadge(card())).toBeNull();
+  });
+
+  it('indirim yüzdesi aşağı yuvarlanır; önceki fiyat yoksa ya da düşük değilse yok', () => {
+    const money = (amountMinor: number, currency: 'TRY' | 'EUR' = 'TRY') => ({
+      amountMinor,
+      currency,
+    });
+    expect(dropPercent(card({ price: money(666), previousPrice: money(1000) }))).toBe(33);
+    expect(dropPercent(card({ price: money(800), previousPrice: null }))).toBeNull();
+    expect(dropPercent(card({ price: money(1000), previousPrice: money(1000) }))).toBeNull();
+    expect(dropPercent(card({ price: null, previousPrice: money(1000) }))).toBeNull();
+    expect(dropPercent(card({ price: money(8, 'EUR'), previousPrice: money(10) }))).toBeNull();
+  });
+
   it('mağazası olmayan ilanda mağaza kartı çizilmez', () => {
     expect(usesStoreCard(card())).toBe(true);
     expect(usesStoreCard(card({ store: null }))).toBe(false);
@@ -49,6 +76,7 @@ describe('hızlı süzgeç çipleri', () => {
       ['topRated', false],
       ['safePay', false],
       ['fast', false],
+      ['priceDrop', false],
     ]);
     expect(chips[0]!.next).toEqual({ store: true, attributes: {} });
     expect(chips[1]!.next).toEqual({
@@ -57,6 +85,13 @@ describe('hızlı süzgeç çipleri', () => {
       topRated: true,
       attributes: {},
     });
+  });
+
+  it('fiyatı düşenler çipi mağaza süzgecini de açar (API mağazasız kabul etmez)', () => {
+    const chip = storeChips({ topRated: true, attributes: {} }).at(-1)!;
+    expect(chip.next).toEqual({ topRated: true, store: true, priceDrop: true, attributes: {} });
+    const open = storeChips({ store: true, priceDrop: true, attributes: {} }).at(-1)!;
+    expect(open).toMatchObject({ active: true, next: { store: true, attributes: {} } });
   });
 
   it('mağaza araması: mağaza süzgeci ya da mağaza sinyali çipi', () => {

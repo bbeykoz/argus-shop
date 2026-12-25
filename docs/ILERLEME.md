@@ -26,8 +26,11 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
-| d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | PR'da |
-| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | PR'da |
+| d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
+| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
+| d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | PR'da |
+| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Açık  |
+| d5    | Sepet: d2'den sonraya kalanların düzeltilmesi (proje sahibinin isteği, 25.12.2026)                                          | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -163,11 +166,41 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 ### d2 — açık kalanlar
 
-- Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
-- Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
-- Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) proje sonu bağlamasındadır.
-- "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
-- Küçük işler (son inceleme): satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grup bekler; bayat sekmeden yeniden ekleme adedi 1'e çeker; "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur; 20 ürünlü sepet sayfası çok sorgu yapar; mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar; tekli siparişte de tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir; BG (EUR) sepeti için otomatik test yok.
+Proje sahibinin kararı (25.12.2026): bu liste d5 parçasında düzeltilir.
+
+- [ ] Satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grubun ödemesi bekler; yalnızca o satıcının siparişi ayrılmalı.
+- [ ] Bayat sekmeden yeniden ekleme adedi 1'e çeker.
+- [ ] "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur.
+- [ ] 20 ürünlü sepet sayfası çok sorgu yapar.
+- [ ] Mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar.
+- [ ] Tekli siparişte tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir.
+- [ ] "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
+- [ ] BG (EUR) sepeti için otomatik test yok.
+- [ ] Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
+- [ ] Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
+
+Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proje sonu bağlamasındadır.
+
+### d3 — yapılanlar (ADR-0101)
+
+- API: mağaza ürününde stok; sipariş adet kadar ayırır, iptal ve iade geri verir, ilan stok bitene kadar yayında kalır. Tek ürün kuralı mağaza dışında aynen sürer.
+- Arama: satış adedi, gerçek fiyat düşüşü ve kalan stok arama belgesinde; `sort=bestselling` ve `priceDrop=true` yalnızca mağazalarda. Penceresi dolan kayıtları gece işi tazeler.
+- Web: satıcı stoğu "İlanlarım"dan girer; alıcı adet seçer (Satın Al ve sepet). Mağaza kartında üstü çizili eski fiyat ve yüzde, "Son N ürün", "Tükendi" ve satış adedi; "Çok Satanlar" (ilk üçe sıra numarası) ve "Fiyatı Düşenler" rafları, "Fiyatı düşenler" çipi.
+
+### d3 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 218/218.
+- E2E `store-stock` (yeni): satıcı stok girer, iki alıcı üç adedi alır, ürün "Tükendi" olur ve çok satanlarda görünür. `cart`, `stores`, `secondhand`, `home-worlds` da geçti.
+- Ekran kontrolü 1440 ve 390 px. Masaüstünde kırpılan beşinci çip ve arkasını gösteren çerez bandı düzeltildi.
+- Son inceleme: form açıkken satılan adet üzerine yazılabiliyordu (aşırı satış); mağazası biten satıcı stoğunu azaltamıyordu; elden teslime çevrilen ürünün stoğu kalıyordu; gizliyken yükseltilen ya da silinip yeniden girilen fiyat sahte indirim verebiliyordu; dolandırıcılık retinde adet geri gelmiyordu; son iki sipariş aynı anda tamamlanınca ilan kapanmıyordu; tükenen ürüne teklif verilebiliyor ve arama motoruna "stokta" deniyordu. Hepsi önce kırmızı testle düzeltildi.
+
+### d3 — açık kalanlar
+
+- Beden ve renk seçeneği yok: ilan başına tek stok; farklı beden ayrı ilandır.
+- Mobil uygulamada mağaza ürününde adet seçimi yok.
+- Çok adetli sipariş tek koli sayılır; koli büyüklüğünü satıcı seçer.
+- Satıcının ilk iki siparişi aynı anda tamamlanırsa defter hesabı açılırken biri hata verir; yeniden denenince geçer (d3 öncesinden, `ledgerAccount.upsert`).
+- Kayıtlı arama çok satanlar sıralamasını ve fiyatı düşenler süzgecini tutmaz.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

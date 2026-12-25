@@ -193,6 +193,18 @@ describe('buildSearchQuery', () => {
     expect(built.request.post_filter).toBeUndefined();
   });
 
+  it('mağaza rafları: çok satanlarda satışı olan, fiyatı düşende süresi geçmeyen', () => {
+    const filters = (query: Record<string, string>) =>
+      (buildSearchQuery(plan(query)).request.query as { bool: { filter: unknown[] } }).bool.filter;
+    expect(filters({ store: 'true', sort: 'bestselling' })).toContainEqual({
+      range: { soldCount: { gte: 1 } },
+    });
+    expect(filters({ store: 'true', priceDrop: 'true' })).toContainEqual({
+      range: { dropUntil: { gt: 'now' } },
+    });
+    expect(JSON.stringify(filters({ store: 'true' }))).not.toMatch(/soldCount|dropUntil/);
+  });
+
   it('sıralamalar', () => {
     const sort = (query: Record<string, string>, extra: Partial<QueryPlan> = {}) =>
       buildSearchQuery(plan(query, extra)).request.sort;
@@ -208,6 +220,12 @@ describe('buildSearchQuery', () => {
     // (yeniden kurulum sürerken) sorgu hata vermesin diye alan türü bildirilir.
     expect(sort({ sort: 'popular' })).toEqual([
       { favoriteCount: { order: 'desc', missing: '_last', unmapped_type: 'integer' } },
+      { publishedAt: 'desc' },
+      { id: 'asc' },
+    ]);
+    // Çok satanlar (giydirme d3): satış adedi, eşitlikte en yeni.
+    expect(sort({ sort: 'bestselling', store: 'true' })).toEqual([
+      { soldCount: { order: 'desc', missing: '_last', unmapped_type: 'integer' } },
       { publishedAt: 'desc' },
       { id: 'asc' },
     ]);

@@ -8,6 +8,7 @@ import { cartFulfillment } from '../cart/cartable.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
+import { hasActiveStore, stockableListing, stockView } from '../stores/store-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { assertListingQuota } from './listing-quota.js';
@@ -38,6 +39,7 @@ import {
   type DeliveryOption,
   type ListingStatus,
 } from './listing-rules.js';
+import { priceDrop, type PriceChange } from './price-drop.js';
 import { RiskService } from '../risk/risk.service.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import { ListingModeration, type TextHit } from './listing-moderation.service.js';
@@ -284,6 +286,26 @@ export class ListingsService {
       });
       if (!result.ok) throw validation(result.issues);
       data.attributes = result.values;
+      // Stok kategorinin ürününe girilmişti (ADR-0101): kategori değişince yeniden girilir.
+      if (categoryChanged && (current?.stock ?? null) !== null) data.stock = null;
+    }
+    // Stok kargolu ve güvenli ödemeli üründedir (ADR-0101): kapsamdan çıkan ürün yeniden tek olur.
+    if (
+      (current?.stock ?? null) !== null &&
+      !merged.delivery.includes('DIGITAL') &&
+      !stockableListing(merged, false)
+    ) {
+      data.stock = null;
+    }
+    // Yayınlanmış ilanın fiyatı değişir ama silinmez: silinip yeniden girilen fiyat geçmişe
+    // yazılmaz ve sahte indirime yol açar.
+    if (
+      input.priceMinor === null &&
+      current?.publishedAt &&
+      current.priceMinor !== null &&
+      priceRequired(category.listingType)
+    ) {
+      throw validation([{ field: 'priceMinor', code: 'invalid_type' }]);
     }
     if (current && COMPLETE_REQUIRED.includes(current.status)) {
       await this.assertComplete(
@@ -688,7 +710,8 @@ export class ListingsService {
   private async page(market: Market, locale: Locale, rows: ListingRow[]) {
     const items = rows.slice(0, PAGE_SIZE);
     const categoryIds = [...new Set(items.map((r) => r.categoryId))];
-    const [names, covers, types] = await Promise.all([
+    const [stocks, names, covers, types] = await Promise.all([
+      this.storeStock(market, items),
       this.catalog.categoryNames(market, locale, categoryIds),
       this.covers(
         market,
@@ -714,6 +737,7 @@ export class ListingsService {
         rejectCode: r.rejectCode,
         rejectReason: r.rejectReason,
         digital: this.digitalSummary(listingTypes.get(r.categoryId), r),
+        storeStock: stocks.get(r.id) ?? null,
       })),
       nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
     };
@@ -727,6 +751,30 @@ export class ListingsService {
     const delivery = digitalDeliveryOf(listingType ?? '', row.attributes);
     if (!delivery) return null;
     return { delivery, stock: delivery === 'MANUAL' ? row.stock : null };
+  }
+
+  /**
+   * Satıcının stok girebildiği mağaza ürünleri ve kalan adetleri (`count: null` henüz girilmedi).
+   * Mağazası biten satıcı yalnızca stoğu olan ürünlerini görür (azaltabilsin). Satırların hepsi
+   * aynı satıcınındır.
+   */
+  private async storeStock(
+    market: Market,
+    rows: readonly ListingRow[],
+  ): Promise<ReadonlyMap<string, { readonly count: number | null }>> {
+    const result = new Map<string, { readonly count: number | null }>();
+    const seller = rows[0]?.sellerId;
+    if (!seller) return result;
+    const active = await hasActiveStore(this.databases.db(market), seller, new Date());
+    const { deposit } = getMarketConfig(market);
+    for (const row of rows) {
+      if (!active && row.stock === null) continue;
+      const keys = await this.catalog.categoryKeys(market, row.categoryId);
+      if (stockableListing(row, isDepositCategory(deposit, keys))) {
+        result.set(row.id, { count: row.stock });
+      }
+    }
+    return result;
   }
 
   /** Her ilanın vitrin küçük resmi (ilk sıradaki hazır fotoğraf). */
@@ -845,6 +893,7 @@ export class ListingsService {
       rejectCode: listing.rejectCode,
       rejectReason: listing.rejectReason,
       digital: this.digitalSummary(view.category.listingType, listing),
+      storeStock: (await this.storeStock(auth.market, [listing])).get(listing.id) ?? null,
     };
   }
 
@@ -868,7 +917,11 @@ export class ListingsService {
         this.photos(market, listing.id, true),
         db.favorite.count({ where: { listingId: listing.id } }),
       ]);
-    const previous = previousPrice(changes, this.rules(market), new Date());
+    // Mağaza ürününde kartla aynı kural: şişirilmiş fiyattan "indirim" gösterilmez (ADR-0101).
+    const now = new Date();
+    const previous = seller.store
+      ? await this.storePriceDrop(market, listing, changes, now)
+      : previousPrice(changes, this.rules(market), now);
     const depositCategory = isDepositCategory(
       getMarketConfig(market).deposit,
       category.path.map((node) => node.key),
@@ -898,6 +951,11 @@ export class ListingsService {
       cartable:
         seller.store !== null &&
         cartFulfillment(listing, category.listingType, depositCategory) !== null,
+      /** Mağaza ürününün stoğu (giydirme d3, ADR-0101); tek üründe ve dijitalde null. */
+      stock:
+        listing.stock === null || listing.delivery.includes('DIGITAL')
+          ? null
+          : stockView(listing.stock, getMarketConfig(market).stores.stock),
       parcelSize: listing.parcelSize,
       shippingPayer: listing.shippingPayer,
       /** Kapora (Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde" gösterilir. */
@@ -909,6 +967,23 @@ export class ListingsService {
       publishedAt: listing.publishedAt?.toISOString() ?? null,
       updatedAt: listing.updatedAt.toISOString(),
     };
+  }
+
+  /** Mağaza ürününün gerçek fiyat düşüşü (ADR-0101): yayın geçmişiyle birlikte. */
+  private async storePriceDrop(
+    market: Market,
+    listing: ListingRow,
+    changes: readonly PriceChange[],
+    now: Date,
+  ): Promise<number | null> {
+    if (changes.length === 0) return null;
+    const events = await this.databases.db(market).listingEvent.findMany({
+      where: { listingId: listing.id },
+      orderBy: { createdAt: 'asc' },
+      select: { toStatus: true, createdAt: true },
+    });
+    const rules = getMarketConfig(market).stores.priceDrop;
+    return priceDrop(changes, { ...listing, events }, rules, now)?.from ?? null;
   }
 
   /** Yaklaşık konum: seçilen birimin merkezi; tam adres tutulmaz (KVKK/GDPR). */

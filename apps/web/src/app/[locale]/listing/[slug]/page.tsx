@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { AddToCart } from '../../../../components/cart/add-to-cart';
+import { StockNote } from '../../../../components/store/stock-note';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
@@ -142,8 +143,11 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   const purchasable = fulfillments.length > 0;
   // Araç ve emlakta kapora (Faz 8h): düğme "Kapora öde", tutarı ilanda.
   const deposit = fulfillments.includes('DEPOSIT') ? listing.deposit : null;
+  // Mağaza stoğu bitti (giydirme d3): ilan durur, satın alma düğmeleri yerine "Tükendi".
+  const soldOut = listing.status === 'ACTIVE' && listing.stock?.max === 0;
   const safePay =
     purchasable &&
+    !soldOut &&
     canSafePay({
       safePayment: listing.safePayment,
       status: listing.status,
@@ -169,6 +173,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         listingId={listing.id}
         photo={listing.photos[0]?.thumb ?? null}
         initial={cart.listingIds.includes(listing.id)}
+        maxQuantity={listing.stock?.max ?? 1}
         loginHref={login}
         compact={compact}
       />
@@ -176,6 +181,9 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
 
   const actions = (
     <Card className="flex flex-col gap-3" data-testid="listing-actions">
+      {listing.stock && listing.stock.left !== null && listing.status === 'ACTIVE' ? (
+        <StockNote left={listing.stock.left} />
+      ) : null}
       {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
       {addToCart(false)}
       {safePay && !closed.buy ? (
@@ -195,6 +203,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       !isOwner &&
       sameMarket &&
       listing.status === 'ACTIVE' &&
+      !soldOut &&
       listing.price &&
       !closed.contact ? (
         <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />
@@ -204,7 +213,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           {t('depositNote')}
         </p>
       ) : null}
-      {listing.safePayment && !safePay && !isOwner ? (
+      {listing.safePayment && !safePay && !isOwner && !soldOut ? (
         <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
           {config.payments.enabled && purchasable ? t('safePayOtherMarket') : t('safePaySoon')}
         </p>

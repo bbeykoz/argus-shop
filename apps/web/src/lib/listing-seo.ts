@@ -39,7 +39,8 @@ const AVAILABILITY = {
  * profildeki görünen addır (kişisel veri değil, kullanıcının herkese açık seçimi).
  */
 export function listingJsonLd(
-  listing: Pick<ListingView, 'title' | 'description' | 'price' | 'status' | 'seller' | 'category'>,
+  listing: Pick<ListingView, 'title' | 'description' | 'price' | 'status' | 'seller' | 'category'> &
+    Partial<Pick<ListingView, 'stock'>>,
   photos: readonly Pick<PhotoView, 'large'>[],
   url: string,
 ): Record<string, unknown> {
@@ -49,8 +50,11 @@ export function listingJsonLd(
         url,
         price: decimalAmount(listing.price),
         priceCurrency: listing.price.currency,
+        // Stoğu biten mağaza ürünü yayında kalır ama satılmaz.
         availability:
-          AVAILABILITY[listing.status as keyof typeof AVAILABILITY] ??
+          (listing.stock?.max === 0
+            ? undefined
+            : AVAILABILITY[listing.status as keyof typeof AVAILABILITY]) ??
           'https://schema.org/OutOfStock',
         seller: { '@type': 'Person', name: listing.seller.displayName },
       }

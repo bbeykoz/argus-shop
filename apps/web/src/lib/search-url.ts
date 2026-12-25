@@ -16,11 +16,18 @@ import { isUuid, type AttributeType } from './listing-api';
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
- *   `store`, `free`, `top`, `fast`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ *   `store`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
 
-export const SORTS = ['recommended', 'newest', 'priceAsc', 'priceDesc', 'nearest'] as const;
+export const SORTS = [
+  'recommended',
+  'newest',
+  'bestselling',
+  'priceAsc',
+  'priceDesc',
+  'nearest',
+] as const;
 export type Sort = (typeof SORTS)[number];
 export const SINCE = ['24h', '7d', '30d'] as const;
 export type Since = (typeof SINCE)[number];
@@ -54,6 +61,8 @@ export interface SearchState {
   readonly freeShipping?: true;
   readonly topRated?: true;
   readonly fast?: true;
+  /** Fiyatı düşen mağaza ürünleri (giydirme d3); yalnızca `store` ile. */
+  readonly priceDrop?: true;
   /** `true` yalnızca kurumsal, `false` yalnızca bireysel satıcı. */
   readonly business?: boolean;
   readonly photos?: true;
@@ -91,6 +100,7 @@ const GENERIC = [
   'free',
   'top',
   'fast',
+  'drop',
   'photos',
   'norep',
   'nopaint',
@@ -210,6 +220,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   const sort = one(query.sort);
   const page = Number(one(query.page));
   const view = one(query.view);
+  const store = one(query.store) === '1';
   return {
     ...(q ? { q } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
@@ -217,10 +228,11 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...(priceMin !== undefined ? { priceMin } : {}),
     ...(priceMax !== undefined ? { priceMax } : {}),
     ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
-    ...(one(query.store) === '1' ? { store: true as const } : {}),
+    ...(store ? { store: true as const } : {}),
     ...(one(query.free) === '1' ? { freeShipping: true as const } : {}),
     ...(one(query.top) === '1' ? { topRated: true as const } : {}),
     ...(one(query.fast) === '1' ? { fast: true as const } : {}),
+    ...(store && one(query.drop) === '1' ? { priceDrop: true as const } : {}),
     ...(one(query.photos) === '1' ? { photos: true as const } : {}),
     ...(one(query.norep) === '1' ? { noReplaced: true as const } : {}),
     ...(one(query.nopaint) === '1' ? { noPaint: true as const } : {}),
@@ -228,7 +240,9 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
       ? { business: seller === 'business' }
       : {}),
     ...((SINCE as readonly unknown[]).includes(since) ? { since: since as Since } : {}),
-    ...((SORTS as readonly unknown[]).includes(sort) ? { sort: sort as Sort } : {}),
+    ...((SORTS as readonly unknown[]).includes(sort) && (sort !== 'bestselling' || store)
+      ? { sort: sort as Sort }
+      : {}),
     ...(Number.isInteger(page) && page > 1 && page <= PAGE_MAX ? { page } : {}),
     ...((VIEWS as readonly unknown[]).includes(view) ? { view: view as View } : {}),
     ...(one(query.interpret) === '0' ? { interpret: false as const } : {}),
@@ -276,6 +290,7 @@ export function encodeSearch(
   if (state.freeShipping) query.free = '1';
   if (state.topRated) query.top = '1';
   if (state.fast) query.fast = '1';
+  if (state.priceDrop) query.drop = '1';
   if (state.photos) query.photos = '1';
   if (state.noReplaced) query.norep = '1';
   if (state.noPaint) query.nopaint = '1';
@@ -318,13 +333,17 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   if (state.freeShipping) set('freeShipping', 'true');
   if (state.topRated) set('topRated', 'true');
   if (state.fast) set('fast', 'true');
+  // API bu ikisini yalnızca mağaza ürünlerinde kabul eder.
+  if (state.store && state.priceDrop) set('priceDrop', 'true');
   if (state.photos) set('photos', 'true');
   if (state.noReplaced) set('noReplaced', 'true');
   if (state.noPaint) set('noPaint', 'true');
   if (state.business !== undefined) set('business', String(state.business));
   set('since', state.since);
   // Yakınlık konum ister; yer seçili değilse yok sayılır.
-  if (state.sort && (state.sort !== 'nearest' || state.placeId)) set('sort', state.sort);
+  const sortable =
+    (state.sort !== 'nearest' || state.placeId) && (state.sort !== 'bestselling' || state.store);
+  if (sortable) set('sort', state.sort);
   set('page', state.page);
   set('size', size);
   if (state.interpret === false) set('interpret', 'false');
@@ -338,7 +357,10 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   return query;
 }
 
-/** Kayıtlı aramanın süzgeçleri (API `savedSearchFiltersSchema`): sayfa, görünüm, tarih hariç. */
+/**
+ * Kayıtlı aramanın süzgeçleri (API `savedSearchFiltersSchema`): sayfa, görünüm, tarih ve mağaza
+ * rafları (çok satanlar, fiyatı düşenler) hariç; özet yalnızca yeni ilanları bildirir.
+ */
 export interface SavedFilters {
   readonly q?: string;
   readonly placeId?: string;
@@ -353,7 +375,7 @@ export interface SavedFilters {
   readonly fast?: true;
   readonly noReplaced?: true;
   readonly noPaint?: true;
-  readonly sort?: Exclude<Sort, 'nearest'>;
+  readonly sort?: Exclude<Sort, 'nearest' | 'bestselling'>;
   readonly attributes?: Readonly<Record<string, AttributeFilter>>;
 }
 
@@ -377,7 +399,9 @@ export function savedFilters(state: SearchState): SavedFilters {
     ...(state.fast ? { fast: true as const } : {}),
     ...(state.noReplaced ? { noReplaced: true as const } : {}),
     ...(state.noPaint ? { noPaint: true as const } : {}),
-    ...(state.sort && state.sort !== 'nearest' ? { sort: state.sort } : {}),
+    ...(state.sort && state.sort !== 'nearest' && state.sort !== 'bestselling'
+      ? { sort: state.sort }
+      : {}),
     ...(state.categoryId && Object.keys(attributes).length > 0 ? { attributes } : {}),
   };
 }

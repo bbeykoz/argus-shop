@@ -731,6 +731,7 @@
     "sorts": {
       "recommended": "Önerilen",
       "newest": "En yeni",
+      "bestselling": "Çok satanlar",
       "priceAsc": "Fiyat (artan)",
       "priceDesc": "Fiyat (azalan)",
       "nearest": "En yakın"
@@ -921,7 +922,8 @@
         "withdraw": "Siz vazgeçerseniz kapora satıcıya geçer.",
         "refund": "Satıcı vazgeçerse veya satış gerçekleşmezse kaporanız hizmet bedeliyle birlikte iade edilir.",
         "escrowNote": "Kaporanız lisanslı ödeme kuruluşunda bloke edilir. Satışı onaylayana veya süre dolana kadar satıcıya geçmez."
-      }
+      },
+      "oneParcel": "Kaç adet alırsanız alın tek paket gönderilir, kargo bir kez ödenir."
     },
     "fulfillment": {
       "SHIPPING": "Kargo ile",
@@ -1380,7 +1382,11 @@
       "hint": "Her siparişte adet kadar düşer. Stok bitince ilan satıldı görünür; stok eklerseniz yeniden yayına girer.",
       "label": "Stok",
       "save": "Kaydet",
-      "saved": "Stok güncellendi."
+      "saved": "Stok güncellendi.",
+      "storeTitle": "Stok",
+      "current": "Şu an satışta: {count, plural, one {# adet} other {# adet}}",
+      "add": "Stok ekle",
+      "storeHint": "Aynı üründen kaç adet sattığınızı girin (ör. 20). Her siparişte adet kadar düşer; ödenmeyen ve iptal edilen sipariş geri ekler. Stok bitince ürün “Tükendi” görünür."
     }
   },
   "disputes": {
@@ -1846,13 +1852,21 @@
       "freeShipping": "Kargo bedava",
       "topRated": "Yüksek puanlı satıcılar",
       "safePay": "Güvenli Öde",
-      "fast": "Hızlı teslimat"
+      "fast": "Hızlı teslimat",
+      "priceDrop": "Fiyatı düşenler"
     },
     "featured": {
       "title": "Öne çıkan mağazalar",
       "subtitle": "En çok takip edilen mağazalar"
     },
     "popular": "Popüler ürünler",
+    "bestSellers": "Çok Satanlar",
+    "priceDrops": "Fiyatı Düşenler",
+    "priceDropsNote": "Önceki fiyat, indirimden önceki 30 günün en düşük fiyatıdır.",
+    "sold": "{count, plural, one {# adet satıldı} other {# adet satıldı}}",
+    "drop": "%{percent} indirim",
+    "previousPrice": "Önceki fiyat:",
+    "rank": "Çok satanlarda {rank}. sıra",
     "categories": "Mağaza kategorileri",
     "followers": "{count, plural, one {# takipçi} other {# takipçi}}",
     "products": "{count, plural, one {# ürün} other {# ürün}}",
@@ -1891,6 +1905,10 @@
       "explore": "Mağazaları keşfet",
       "closed": "Mağaza şu an kapalı; yeni ürün özeti gelmez.",
       "since": "{date} tarihinden beri takip ediyorsunuz"
+    },
+    "stock": {
+      "soldOut": "Tükendi",
+      "left": "{count, plural, one {Son # ürün} other {Son # ürün}}"
     }
   },
   "ads": {

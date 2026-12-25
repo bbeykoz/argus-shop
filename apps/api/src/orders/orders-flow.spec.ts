@@ -177,6 +177,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
   const delivery = new DigitalDeliveryService(
     databases,
     orders,
+    catalog,
     transitions,
     storage as never,
     pii,

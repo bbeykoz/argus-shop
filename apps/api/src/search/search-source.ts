@@ -1,14 +1,18 @@
+import { getMarketConfig } from '@argus/config';
 import { LOCALES, type Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import { mergeAttributes, type AttributeDef } from '../catalog/attribute-schema.js';
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { priceDrop } from '../listings/price-drop.js';
 import { PlacesService } from '../places/places.service.js';
 import { latestEnds } from '../promotions/promotion-plan.js';
 import type { DocumentAttribute, DocumentSource } from './search-document.js';
 
 /** Satıcısı bu durumlardaysa ilan herkese açıktır (ilan sayfasıyla aynı kural). */
 const VISIBLE_SELLER_STATUSES: readonly string[] = ['ACTIVE', 'RESTRICTED'];
+
+const DAY_MS = 86_400_000;
 
 interface CategoryRow {
   readonly id: string;
@@ -79,36 +83,81 @@ export class SearchSourceLoader {
     const listingIds = publicListings.map((l) => l.id);
     const now = new Date();
     const sellerIds = [...new Set(publicListings.map((l) => l.sellerId))];
-    const [categoryNames, definitions, photos, promotions, stores, subscriptions, favorites] =
-      await Promise.all([
-        loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
-        db.attributeDefinition.findMany({
-          where: { categoryId: { in: chainIds }, archivedAt: null },
-        }) as Promise<AttributeDef[]>,
-        db.listingPhoto.findMany({
-          where: { listingId: { in: listingIds }, status: 'READY' },
-          orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
-          select: { listingId: true, publicKey: true },
-        }),
-        db.listingPromotion.findMany({
-          where: { listingId: { in: listingIds }, endsAt: { gt: now } },
-          select: { listingId: true, kind: true, endsAt: true },
-        }),
-        db.store.findMany({
-          where: { userId: { in: sellerIds } },
-          select: { userId: true, slug: true, name: true },
-        }),
-        db.storeSubscription.findMany({
-          where: { userId: { in: sellerIds }, cancelledAt: null, endsAt: { gt: now } },
-          select: { userId: true, endsAt: true },
-        }),
-        db.favorite.groupBy({
-          by: ['listingId'],
-          where: { listingId: { in: listingIds } },
-          _count: { _all: true },
-        }),
-      ]);
+    const { bestSellers, priceDrop: dropRules } = getMarketConfig(market).stores;
+    const [
+      categoryNames,
+      definitions,
+      photos,
+      promotions,
+      stores,
+      subscriptions,
+      favorites,
+      sales,
+      priceChanges,
+    ] = await Promise.all([
+      loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
+      db.attributeDefinition.findMany({
+        where: { categoryId: { in: chainIds }, archivedAt: null },
+      }) as Promise<AttributeDef[]>,
+      db.listingPhoto.findMany({
+        where: { listingId: { in: listingIds }, status: 'READY' },
+        orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
+        select: { listingId: true, publicKey: true },
+      }),
+      db.listingPromotion.findMany({
+        where: { listingId: { in: listingIds }, endsAt: { gt: now } },
+        select: { listingId: true, kind: true, endsAt: true },
+      }),
+      db.store.findMany({
+        where: { userId: { in: sellerIds } },
+        select: { userId: true, slug: true, name: true },
+      }),
+      db.storeSubscription.findMany({
+        where: { userId: { in: sellerIds }, cancelledAt: null, endsAt: { gt: now } },
+        select: { userId: true, endsAt: true },
+      }),
+      db.favorite.groupBy({
+        by: ['listingId'],
+        where: { listingId: { in: listingIds } },
+        _count: { _all: true },
+      }),
+      // Satılmış sayılan siparişler: ödenmiş; kapıda ödemede teslim edilmiş (parası alınmış).
+      db.order.groupBy({
+        by: ['listingId'],
+        where: {
+          listingId: { in: listingIds },
+          createdAt: { gt: new Date(now.getTime() - bestSellers.windowDays * DAY_MS) },
+          OR: [
+            { status: { in: ['DELIVERED', 'COMPLETED'] } },
+            {
+              status: { in: ['PAID', 'SHIPPED'] },
+              fulfillment: { not: 'CASH_ON_DELIVERY' },
+            },
+          ],
+        },
+        _sum: { quantity: true },
+      }),
+      db.listingPriceChange.findMany({
+        where: { listingId: { in: listingIds } },
+        orderBy: [{ listingId: 'asc' }, { createdAt: 'asc' }],
+      }),
+    ]);
     const favoriteCount = new Map(favorites.map((f) => [f.listingId, f._count._all]));
+    const soldCount = new Map(sales.map((s) => [s.listingId, s._sum.quantity ?? 0]));
+    const changesOf = new Map<string, typeof priceChanges>();
+    for (const change of priceChanges) {
+      const list = changesOf.get(change.listingId);
+      if (list) list.push(change);
+      else changesOf.set(change.listingId, [change]);
+    }
+    // Düşüşte yalnızca yayında geçen süre sayılır; geçmiş yalnızca fiyatı değişenlerde okunur.
+    const statusEvents = changesOf.size
+      ? await db.listingEvent.findMany({
+          where: { listingId: { in: [...changesOf.keys()] } },
+          orderBy: { createdAt: 'asc' },
+          select: { listingId: true, toStatus: true, createdAt: true },
+        })
+      : [];
     // Mağaza yalnızca etkin abonelikte; bitiş sorguda karşılaştırılır (ADR-0057).
     const storeOf = new Map(
       stores.flatMap((store) => {
@@ -209,6 +258,13 @@ export class SearchSourceLoader {
         sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
         photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
         favoriteCount: favoriteCount.get(listing.id) ?? 0,
+        soldCount: soldCount.get(listing.id) ?? 0,
+        priceDrop: priceDrop(
+          changesOf.get(listing.id) ?? [],
+          { ...listing, events: statusEvents.filter((e) => e.listingId === listing.id) },
+          dropRules,
+          now,
+        ),
         promotions: latestEnds(
           promotions.filter((p) => p.listingId === listing.id),
           now,

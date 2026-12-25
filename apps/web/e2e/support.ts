@@ -623,3 +623,24 @@ export async function businessSeller(browser: Browser, legalName: string): Promi
   await risk.context().close();
   return seller;
 }
+
+/** Aboneliği etkin mağaza ve kargolu bir ürünü: satıcının sayfası ve ürünün adresi. */
+export async function storeWithProduct(
+  browser: Browser,
+  name: string,
+  title: string,
+): Promise<{ owner: Page; url: string }> {
+  const t = messages('tr');
+  const owner = await businessSeller(browser, `E2E ${name} Ltd. Şti.`);
+  await accountNav(owner, 'tr', 'store').click();
+  await owner.getByLabel(t('store.form.name'), { exact: true }).fill(name);
+  await owner.getByTestId('store-save').click();
+  await expect(owner.getByText(t('store.saved'))).toBeVisible();
+  await owner.getByTestId('store-choice-epinDealer-1').check();
+  await owner.getByTestId('store-method-CARD').check();
+  await owner.getByTestId('store-buy').click();
+  await owner.getByTestId('dev-pay-success').click();
+  await expect(owner.getByTestId('store-result')).toHaveText(t('store.result.PAID'));
+  const url = await publishFashion(owner, title, ['SHIPPING']);
+  return { owner, url };
+}

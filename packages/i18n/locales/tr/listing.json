@@ -4,6 +4,8 @@
   "errors": {
     "notFound": "İlan bulunamadı.",
     "invalidTransition": "İlan bu durumdayken bu işlem yapılamaz.",
+    "stockStoreOnly": "Stok yalnızca etkin mağazası olan satıcının kargolu ve Güvenli Öde ile satılan ürününe girilir.",
+    "stockChanged": "Bu arada satış oldu ve stok değişti. Güncel sayıya bakıp yeniden kaydedin.",
     "categoryNotLeaf": "İlan, alt kategorisi olmayan bir kategoride olmalı.",
     "priceRequired": "Fiyat girin.",
     "priceTooHigh": "Fiyat üst sınırı aşıyor.",

@@ -24,7 +24,7 @@ import { AppException, type FieldIssue } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import { CodeRaceError, reserveStock } from '../digital/code-stock.js';
+import { CodeRaceError, reserveStock, reserveUnits } from '../digital/code-stock.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import type {
   CheckoutGroup,
@@ -96,6 +96,10 @@ export interface PreparedOrder {
   readonly offerId: string | null;
   readonly quantity: number;
   readonly digital: DigitalStock | null;
+  /** Adet ilanın stok sayacından ayrılır (mağaza ürünü, ADR-0101). */
+  readonly stocked: boolean;
+  /** Bu alıcının şu an seçebileceği en çok adet (tek üründe 1). */
+  readonly maxQuantity: number;
   readonly quote: ReturnType<typeof quoteOrder>;
   readonly sellerReady: boolean;
 }
@@ -139,6 +143,8 @@ export class OrdersService {
     return {
       amounts: quoteView(prepared.quote),
       quantity: prepared.quantity,
+      stocked: prepared.stocked,
+      maxQuantity: prepared.maxQuantity,
       digital: prepared.digital
         ? {
             delivery: prepared.digital.delivery,
@@ -202,7 +208,7 @@ export class OrdersService {
     basket?: { readonly orders: number; readonly totalMinor: bigint },
   ): Promise<OrderDraft> {
     const market = auth.market;
-    const { listing, offerId, quote, sellerReady, quantity, digital } =
+    const { listing, offerId, quote, sellerReady, quantity, digital, stocked } =
       prepared ?? (await this.prepare(auth, input));
     if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
     // Elle teslimde satıcının neye teslim edeceği (karakter adı, sunucu) siparişte gelir.
@@ -245,6 +251,7 @@ export class OrdersService {
       offerId,
       fulfillment: input.fulfillment,
       quantity,
+      stockReserved: stocked,
       digitalDelivery: digital?.delivery ?? null,
       mediated: digital?.mediated ?? false,
       currency: listing.currency,
@@ -333,8 +340,15 @@ export class OrdersService {
       if (!(await reserveStock(tx, created, now, buyerId))) throw outOfStock();
       return created;
     }
+    // Mağaza stoğu (ADR-0101): ilan yayında kalır, adet sayaçtan koşullu düşer.
+    if (data.stockReserved) {
+      const created = await create();
+      if (!(await reserveUnits(tx, created))) throw outOfStock();
+      return created;
+    }
+    // Bu arada stok girildiyse ürün artık tek değildir: alıcı güncel ilanla yeniden dener.
     const { count } = await tx.listing.updateMany({
-      where: { id: listing.id, status: 'ACTIVE' },
+      where: { id: listing.id, status: 'ACTIVE', stock: null },
       data: { status: 'RESERVED' },
     });
     if (count === 0) throw conflict('payment.errors.listingUnavailable');
@@ -689,8 +703,14 @@ export class OrdersService {
     const quantity = input.quantity ?? 1;
     const digital =
       input.fulfillment === 'DIGITAL' ? await this.digitalStock(market, listing, quantity) : null;
-    if (!digital && quantity !== 1)
-      throw validation([{ field: 'quantity', code: 'invalid_value' }]);
+    const stocked = !digital && listing.stock !== null;
+    const unitMax = stocked ? config.stores.stock.maxQuantityPerOrder : 1;
+    if (!digital && quantity > unitMax) {
+      throw validation([{ field: 'quantity', code: stocked ? 'too_big' : 'invalid_value' }]);
+    }
+    if (stocked && listing.stock! < quantity) throw outOfStock();
+    const maxQuantity =
+      digital?.maxQuantity ?? (stocked ? Math.min(unitMax, listing.stock!) : unitMax);
     // Teklif tek adetin fiyatıdır.
     if (input.offerId && quantity !== 1) {
       throw validation([{ field: 'quantity', code: 'invalid_value' }]);
@@ -752,7 +772,7 @@ export class OrdersService {
     const seller = await db.subMerchant.findUnique({ where: { userId: listing.sellerId } });
     // Kapıda ödemede para kuruluştan geçmez: satıcının kuruluş kaydı gerekmez.
     const sellerReady = cod || (seller?.status === 'ACTIVE' && seller.providerRef !== null);
-    return { listing, offerId, quantity, digital, quote, sellerReady };
+    return { listing, offerId, quantity, digital, stocked, maxQuantity, quote, sellerReady };
   }
 
   /** Kapora ödeyen alıcı kimliğini doğrulamış olmalı (yüksek tutar, ek KYC; Faz 8h). */

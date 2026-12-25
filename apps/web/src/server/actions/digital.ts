@@ -189,6 +189,8 @@ export async function deleteCodeAction(listingId: string, codeId: string): Promi
 export async function setStockAction(
   listingId: string,
   max: number,
+  /** Formdaki stok; değiştiyse API kaydı geri çevirir. */
+  expected: number | null,
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
@@ -201,9 +203,13 @@ export async function setStockAction(
   }
   const result = await api(`/v1/me/listings/${listingId}/stock`, {
     method: 'PUT',
-    body: { stock },
+    body: { stock, expected },
   });
-  if (!result.ok) return failure(result.error, { stock: raw });
+  if (!result.ok) {
+    // Bu arada satış olduysa sayfa güncel sayıyı göstersin; satıcı yeniden kaydeder.
+    refreshPages();
+    return failure(result.error, { stock: raw });
+  }
   refreshPages();
   const t = await getTranslations('web.digital');
   return success(t('stock.saved'));

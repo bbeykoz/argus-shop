@@ -580,7 +580,8 @@ model Listing {
   shippingPayer  ShippingPayer      @default(BUYER)
   /// Kargo boyut sınıfı: ücret market ayarındaki anlaşmalı tarifeden (Faz 5c)
   parcelSize     ParcelSize         @default(M)
-  /// Elle teslimli dijital ilanda satıcının girdiği kalan adet (Faz 6c); sipariş açılınca düşer
+  /// Kalan adet: elle teslimli dijital ilanda (Faz 6c) ve mağazanın kargolu ürününde (giydirme d3,
+  /// ADR-0101). Sipariş açılınca düşer. Fiziksel ilanda boşsa ürün tektir ve rezerve edilir.
   stock          Int?
   /// Kapora (araç, emlak; Faz 8h): satıcının belirlediği tutar, sınırlar market ayarında
   depositMinor   BigInt?
@@ -1227,8 +1228,10 @@ model Order {
   handoverAttempts      Int              @default(0)
   /// Kapıda ödemede alıcı teslim almadı (ret sınırı)
   codRefusedAt          DateTime?
-  /// Adet: dijital kodlarda 1..market sınırı; diğer siparişlerde 1 (Faz 6b)
+  /// Adet: dijital kodlarda ve stoklu mağaza ürününde 1..market sınırı; diğer siparişlerde 1
   quantity              Int              @default(1)
+  /// Adet ilanın stok sayacından ayrıldı (mağaza ürünü, ADR-0101); iptal ve iadede geri döner
+  stockReserved         Boolean          @default(false)
   /// Dijital siparişin teslim türü (ilanın `deliveryType` alanından, sipariş anında)
   digitalDelivery       DigitalDelivery?
   /// Alıcı kodları ilk kez gördü (satıcıya da gösterilir; her gösterim `DigitalCodeView`)

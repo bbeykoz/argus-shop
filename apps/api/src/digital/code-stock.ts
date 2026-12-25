@@ -1,4 +1,10 @@
-import type { Listing, ListingStatus, Order } from '../generated/prisma/client.js';
+import {
+  Prisma,
+  type Listing,
+  type ListingStatus,
+  type Order,
+  type OrderStatus,
+} from '../generated/prisma/client.js';
 import type { Database } from '../infra/database-router.js';
 
 /** Prisma işlem istemcisi: kod stoku her zaman bir işlemin içinde değişir. */
@@ -127,13 +133,17 @@ export async function releaseCodes(tx: Tx, order: Pick<Order, 'id'>): Promise<nu
   return count;
 }
 
-// --- Elle teslimli ilanın sayaç stoku (Faz 6c) ----------------------------------------------
+// --- İlandaki sayaç stoku: elle teslimli dijital (Faz 6c), mağaza ürünü (ADR-0101) ------------
 
 /** Dijital siparişin stok alanları. */
 type StockOrder = Pick<Order, 'id' | 'listingId' | 'quantity' | 'digitalDelivery'>;
+type UnitOrder = Pick<Order, 'id' | 'listingId' | 'quantity'>;
 
-/** Elle teslimde stok ilandaki sayaçtan koşullu düşer; yetmezse `false`. */
-async function reserveUnits(tx: Tx, order: StockOrder): Promise<boolean> {
+/** Bitmiş sipariş: ayırdığı adet ya satıldı ya geri döndü. */
+const CLOSED_ORDERS: readonly OrderStatus[] = ['COMPLETED', 'CANCELLED', 'REFUNDED'];
+
+/** Stok ilandaki sayaçtan koşullu düşer; yetmezse `false`. */
+export async function reserveUnits(tx: Tx, order: UnitOrder): Promise<boolean> {
   const { count } = await tx.listing.updateMany({
     where: { id: order.listingId, status: 'ACTIVE', stock: { gte: order.quantity } },
     data: { stock: { increment: -order.quantity } },
@@ -214,11 +224,43 @@ export async function releaseStock(
     await settleListing(tx, order, 'release', now, actorId);
     return;
   }
-  // Stoku olan (elle teslimli) ilanda sayaç geri artar; ilan silinmişse dokunulmaz.
+  await releaseUnits(tx, order);
+}
+
+/** Ayrılan adet sayaca döner; ilan silinmişse veya stoğu kaldırılmışsa dokunulmaz. */
+export async function releaseUnits(tx: Tx, order: UnitOrder): Promise<void> {
   await tx.listing.updateMany({
     where: { id: order.listingId, stock: { not: null } },
     data: { stock: { increment: order.quantity } },
   });
+}
+
+/**
+ * Stoklu mağaza ürününün siparişi tamamlandı (ADR-0101). Adet sipariş açılırken düşmüştü; sayaç
+ * sıfırsa ve adedi geri dönebilecek başka açık sipariş yoksa ilan "satıldı" olur.
+ */
+export async function sellUnits(
+  tx: Tx,
+  order: UnitOrder,
+  now: Date,
+  actorId: string | null,
+): Promise<void> {
+  // Son iki sipariş aynı anda tamamlanırsa ikisi de ötekini açık görmesin: ilan satırı kilitlenir.
+  await tx.$queryRaw(Prisma.sql`
+    SELECT "id" FROM "Listing" WHERE "id" = ${order.listingId}::uuid FOR UPDATE`);
+  const listing = await tx.listing.findUnique({
+    where: { id: order.listingId },
+    select: { stock: true },
+  });
+  if (listing?.stock !== 0) return;
+  const open = await tx.order.count({
+    where: {
+      listingId: order.listingId,
+      id: { not: order.id },
+      status: { notIn: [...CLOSED_ORDERS] },
+    },
+  });
+  if (open === 0) await closeListing(tx, order, now, actorId);
 }
 
 /**

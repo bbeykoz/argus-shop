@@ -7,25 +7,36 @@ import { IDLE, type FormState } from '@argus/bff';
 import { setStockAction } from '../../server/actions/digital';
 import { FormAlert, SubmitButton, TextField } from '../form-parts';
 
-/** Elle teslimli ilanın stoku (ADR-0039): her siparişte adet kadar düşer; 0 olunca ilan kapanır. */
+/**
+ * Elle teslimli dijital ilanın (ADR-0039) veya mağaza ürününün (ADR-0101) stoğu: her siparişte
+ * adet kadar düşer; stok ve açık sipariş kalmayınca ilan kapanır.
+ */
 export function StockForm({
   listingId,
   stock,
   max,
+  store = false,
 }: {
   readonly listingId: string;
   readonly stock: number | null;
   readonly max: number;
+  /** Fiziksel mağaza ürünü: açıklama metni buna göre. */
+  readonly store?: boolean;
 }) {
   const t = useTranslations('web.digital.stock');
   const [state, action] = useActionState(
-    setStockAction.bind(null, listingId, max),
+    setStockAction.bind(null, listingId, max, stock),
     IDLE as FormState,
   );
   return (
     <Card className="flex flex-col gap-3" data-testid="stock-form">
       <h2 className="font-semibold">{t('title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('hint')}</p>
+      <p className="text-sm text-muted-foreground">{store ? t('storeHint') : t('hint')}</p>
+      {stock !== null ? (
+        <p className="text-sm font-semibold" data-testid="stock-current">
+          {t('current', { count: stock })}
+        </p>
+      ) : null}
       <form action={action} className="flex flex-col gap-3">
         <TextField
           name="stock"

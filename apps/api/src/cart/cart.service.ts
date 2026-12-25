@@ -329,13 +329,13 @@ export class CartService {
     try {
       const prepared = await prepare(quantity);
       if (!prepared.sellerReady) return unavailable('payment.errors.sellerNotReady');
-      const maxQuantity = prepared.digital?.maxQuantity ?? 1;
+      const { maxQuantity } = prepared;
       return { row, fulfillment, store, prepared, maxQuantity, reason: null };
     } catch (error) {
       if (!(error instanceof AppException)) throw error;
       // Stok azaldıysa alıcı adedi düşürebilir: kalan adet söylenir.
       const left = quantity > 1 ? await prepare(1).catch(() => null) : null;
-      return unavailable(error.key, left?.digital?.maxQuantity ?? 0);
+      return unavailable(error.key, left?.maxQuantity ?? 0);
     }
   }
 

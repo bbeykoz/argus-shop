@@ -140,7 +140,7 @@ export function orderNotificationData(
       currency: order.currency as Currency,
     },
     ...(hours === undefined ? {} : { hours }),
-    ...(order.fulfillment === 'DIGITAL' ? { quantity: order.quantity } : {}),
+    ...(order.fulfillment === 'DIGITAL' || order.quantity > 1 ? { quantity: order.quantity } : {}),
   };
 }
 

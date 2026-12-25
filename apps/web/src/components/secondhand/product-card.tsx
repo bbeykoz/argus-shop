@@ -5,7 +5,13 @@ import type { ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
 import type { ListingCard } from '../../lib/listing-api';
 import { hoverPhoto, productChips, type ProductChip } from '../../lib/product-card';
-import { storeRibbon, usesStoreCard, type RibbonKey } from '../../lib/store-card';
+import {
+  dropPercent,
+  stockBadge,
+  storeRibbon,
+  usesStoreCard,
+  type RibbonKey,
+} from '../../lib/store-card';
 import { Stars } from '../reviews/stars';
 import { VerifiedTick } from '../store/verified-tick';
 import { QuickLook } from './quick-look';
@@ -39,7 +45,8 @@ function HeartIcon() {
  *
  * `store` (giydirme d1, trendyol düzeni): etkin mağazanın ilanında fotoğrafın altında kampanya
  * şeridi, ilk satırda mağaza adı ve tik, mağaza puanı ve favori sayısı. Mağazasız ilan ürün
- * kartı olarak kalır.
+ * kartı olarak kalır. Giydirme d3: gerçek fiyat düşüşü, azalan stok ve satış adedi de mağaza
+ * kartında; `rank` "Çok Satanlar" rafındaki sıradır.
  */
 export async function ProductCard({
   card,
@@ -47,6 +54,7 @@ export async function ProductCard({
   action,
   promoted = false,
   store = false,
+  rank,
 }: {
   readonly card: ListingCard;
   readonly locale: Locale;
@@ -54,10 +62,14 @@ export async function ProductCard({
   readonly promoted?: boolean;
   /** Mağaza düzeni (mağaza dünyası, mağaza araması ve mağaza sayfası). */
   readonly store?: boolean;
+  readonly rank?: number;
 }) {
   const t = await getTranslations('web');
   const shop = store && usesStoreCard(card) ? card.store : null;
   const ribbon = shop ? storeRibbon(card) : [];
+  const stock = shop ? stockBadge(card) : null;
+  const percent = shop ? dropPercent(card) : null;
+  const sold = shop ? (card.soldCount ?? 0) : 0;
   const second = hoverPhoto(card);
   const chips = productChips(card, {
     freeShipping: t('product.freeShipping'),
@@ -135,6 +147,27 @@ export async function ProductCard({
             />
           ) : null}
           <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+            {rank ? (
+              <span
+                className="flex h-8 min-w-8 items-center justify-center rounded-lg bg-primary px-1.5 text-base font-black tabular-nums text-primary-foreground shadow-md"
+                data-testid="store-card-rank"
+              >
+                <span aria-hidden>{rank}</span>
+                <span className="sr-only">{t('storefront.rank', { rank })}</span>
+              </span>
+            ) : null}
+            {stock ? (
+              <span
+                className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                  stock.left === 0 ? 'bg-black/70 text-white' : 'bg-warning text-warning-foreground'
+                }`}
+                data-testid="store-card-stock"
+              >
+                {stock.left === 0
+                  ? t('storefront.stock.soldOut')
+                  : t('storefront.stock.left', { count: stock.left })}
+              </span>
+            ) : null}
             {card.status === 'SOLD' ? (
               <span className="rounded-md bg-black/70 px-2 py-0.5 text-xs font-bold uppercase text-white">
                 {t('listing.sold')}
@@ -201,6 +234,11 @@ export async function ProductCard({
               {t('product.favorites', { count: favorites })}
             </p>
           ) : null}
+          {sold > 0 ? (
+            <p className="text-xs font-semibold text-trust" data-testid="store-card-sold">
+              {t('storefront.sold', { count: sold })}
+            </p>
+          ) : null}
           {shop && shop.rating !== null ? (
             <p className="flex items-center gap-1 text-xs" data-testid="store-card-rating">
               <span aria-hidden className="font-bold tabular-nums">
@@ -210,6 +248,15 @@ export async function ProductCard({
               <span aria-hidden className="text-muted-foreground">
                 {t('storefront.reviewCount', { count: shop.reviewCount })}
               </span>
+            </p>
+          ) : null}
+          {percent !== null && card.previousPrice ? (
+            <p className="flex items-center gap-1.5 text-xs" data-testid="store-card-drop">
+              <span className="rounded bg-danger px-1.5 py-0.5 font-bold text-danger-foreground">
+                {t('storefront.drop', { percent })}
+              </span>
+              <span className="sr-only">{t('storefront.previousPrice')}</span>
+              <s className="text-muted-foreground">{formatMoney(card.previousPrice, locale)}</s>
             </p>
           ) : null}
           {card.price ? (

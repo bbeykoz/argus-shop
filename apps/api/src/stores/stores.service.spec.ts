@@ -480,9 +480,12 @@ describe('zamanlanmış yenileme işi', () => {
 
   it('kuyruk işi marketin yenileme turunu çalıştırır', async () => {
     const s = await subscribed(BigInt(MONTH_PRICE), false);
-    const queue = new StoresQueue({ JOBS_WORKER_ENABLED: false } as never, s.subscriptions, {
-      digest: vi.fn().mockResolvedValue(2),
-    } as never);
+    const queue = new StoresQueue(
+      { JOBS_WORKER_ENABLED: false } as never,
+      s.subscriptions,
+      { digest: vi.fn().mockResolvedValue(2) } as never,
+      { refresh: vi.fn().mockResolvedValue(4) } as never,
+    );
     await queue.onApplicationBootstrap();
     expect(
       await queue.handle(
@@ -491,6 +494,7 @@ describe('zamanlanmış yenileme işi', () => {
       ),
     ).toMatchObject({ reminded: 1 });
     expect(await queue.handle({ name: 'follow-digest', data: { market: 'TR' } })).toBe(2);
+    expect(await queue.handle({ name: 'shelves', data: { market: 'TR' } })).toBe(4);
     await expect(queue.handle({ name: 'other', data: { market: 'TR' } })).rejects.toThrow(
       /Bilinmeyen/,
     );
