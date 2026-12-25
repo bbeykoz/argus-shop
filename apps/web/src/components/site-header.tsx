@@ -4,9 +4,11 @@ import { getPathname, Link } from '../i18n/navigation';
 import { isBlocked } from '../lib/standing';
 import type { Theme } from '../lib/theme';
 import { logoutAction } from '../server/actions/auth';
+import { loadCartCount } from '../server/cart';
 import { loadUnread } from '../server/messaging';
 import { loadNotificationUnread } from '../server/notifications';
 import { currentUser } from '../server/session';
+import { CartLink } from './cart/cart-link';
 import { LocaleSelect } from './locale-select';
 import { NotificationBell } from './notifications/notification-bell';
 import { SearchBox } from './search-box';
@@ -17,9 +19,11 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const tCommon = await getTranslations('common');
   const tStanding = await getTranslations('web.standing');
   const me = await currentUser();
-  const [unread, notificationsUnread] = me
-    ? await Promise.all([loadUnread(), loadNotificationUnread()])
-    : [0, 0];
+  const [unread, notificationsUnread, cart] = await Promise.all([
+    me ? loadUnread() : 0,
+    me ? loadNotificationUnread() : 0,
+    loadCartCount(),
+  ]);
   const publishClosed = isBlocked(me?.status, 'publish');
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
   return (
@@ -64,6 +68,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           )}
           <LocaleSelect />
           <ThemeSelect initial={theme} />
+          <CartLink initial={cart.count} />
           {me ? (
             <>
               <NotificationBell initialUnread={notificationsUnread} />

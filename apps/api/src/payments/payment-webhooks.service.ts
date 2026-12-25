@@ -1,7 +1,7 @@
 import type { Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
-import type { Payment } from '../generated/prisma/client.js';
+import type { GroupPayment, Payment } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
@@ -98,7 +98,10 @@ export class PaymentWebhooksService {
       case 'payment.succeeded': {
         const payment = await db.payment.findUnique({ where: { sessionRef: event.sessionRef } });
         if (!payment) {
-          await this.directPaid(market, event);
+          const basket = await db.groupPayment.findUnique({
+            where: { sessionRef: event.sessionRef },
+          });
+          await (basket ? this.basketPaid(market, basket, event) : this.directPaid(market, event));
           return;
         }
         if (
@@ -108,27 +111,25 @@ export class PaymentWebhooksService {
           // Tutar uyuşmazlığı: sipariş ödenmiş sayılmaz, elle inceleme (mutabakat alarmı).
           throw new Error(`Ödeme tutarı uyuşmuyor: ${payment.id}`);
         }
-        await db.payment.updateMany({
-          where: { id: payment.id, status: { not: 'SUCCEEDED' } },
-          data: { status: 'SUCCEEDED', providerRef: event.providerRef, itemRef: event.itemRef },
+        await this.settle(market, payment, event, event.itemRef);
+        return;
+      }
+      case 'payment.failed': {
+        const basket = await db.groupPayment.findUnique({
+          where: { sessionRef: event.sessionRef },
         });
-        const order = await db.order.findUniqueOrThrow({ where: { id: payment.orderId } });
-        if (order.status === 'PENDING_PAYMENT') {
-          await this.transitions.apply(market, order.id, 'paid', {
-            actor: 'PROVIDER',
-            metadata: { paymentId: payment.id, eventId: event.id },
+        if (basket) {
+          const failed = { status: 'FAILED' as const, failureCode: event.code.slice(0, 60) };
+          await db.groupPayment.updateMany({
+            where: { id: basket.id, status: 'PENDING' },
+            data: failed,
+          });
+          await db.payment.updateMany({
+            where: { groupPaymentId: basket.id, status: 'PENDING' },
+            data: failed,
           });
           return;
         }
-        const paidByThis = await db.orderEvent.findFirst({
-          where: { orderId: order.id, event: 'paid' },
-        });
-        const metadata = paidByThis?.metadata as { paymentId?: string } | undefined;
-        if (metadata?.paymentId === payment.id) return;
-        await this.refundLate(market, { ...payment, providerRef: event.providerRef });
-        return;
-      }
-      case 'payment.failed':
         await db.payment.updateMany({
           where: { sessionRef: event.sessionRef, status: 'PENDING' },
           data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
@@ -142,6 +143,7 @@ export class PaymentWebhooksService {
           data: { status: 'FAILED', failureCode: event.code.slice(0, 60) },
         });
         return;
+      }
       case 'subMerchant.updated':
         await db.subMerchant.updateMany({
           where: { providerRef: event.providerRef },
@@ -149,6 +151,74 @@ export class PaymentWebhooksService {
         });
         return;
     }
+  }
+
+  /** Tahsil edilen payı siparişe işler; sipariş artık ödeme beklemiyorsa pay iade edilir. */
+  private async settle(
+    market: Market,
+    payment: Payment,
+    event: Extract<ProviderEvent, { type: 'payment.succeeded' }>,
+    itemRef: string,
+  ): Promise<void> {
+    const db = this.databases.db(market);
+    await db.payment.updateMany({
+      where: { id: payment.id, status: { not: 'SUCCEEDED' } },
+      data: { status: 'SUCCEEDED', providerRef: event.providerRef, itemRef },
+    });
+    const order = await db.order.findUniqueOrThrow({ where: { id: payment.orderId } });
+    if (order.status === 'PENDING_PAYMENT') {
+      const { replayed } = await this.transitions.apply(market, order.id, 'paid', {
+        actor: 'PROVIDER',
+        metadata: { paymentId: payment.id, eventId: event.id },
+      });
+      if (!replayed) return;
+      // Okuma ile geçiş arasında başka bir oturumun bildirimi siparişi ödedi: aşağıda ayrılır.
+    }
+    const paidByThis = await db.orderEvent.findFirst({
+      where: { orderId: order.id, event: 'paid' },
+    });
+    const metadata = paidByThis?.metadata as { paymentId?: string } | undefined;
+    if (metadata?.paymentId === payment.id) return;
+    await this.refundLate(market, { ...payment, providerRef: event.providerRef });
+  }
+
+  /**
+   * Sepet ödemesi (ADR-0100): her pay kendi siparişine ayrı işlenir. Bir siparişteki hata ötekileri
+   * engellemez; hata sonda atılır, kuruluş yeniden gönderince yalnızca eksik paylar tamamlanır.
+   */
+  private async basketPaid(
+    market: Market,
+    basket: GroupPayment,
+    event: Extract<ProviderEvent, { type: 'payment.succeeded' }>,
+  ): Promise<void> {
+    const db = this.databases.db(market);
+    if (
+      BigInt(event.amount.amountMinor) !== basket.amountMinor ||
+      event.amount.currency !== basket.currency
+    ) {
+      throw new Error(`Sepet ödemesi tutarı uyuşmuyor: ${basket.id}`);
+    }
+    await db.groupPayment.updateMany({
+      where: { id: basket.id, status: { not: 'SUCCEEDED' } },
+      data: { status: 'SUCCEEDED', providerRef: event.providerRef, paidAt: new Date() },
+    });
+    const shares = await db.payment.findMany({
+      where: { groupPaymentId: basket.id },
+      orderBy: { id: 'asc' },
+    });
+    const itemRefs = new Map(event.items?.map((item) => [item.paymentId, item.itemRef]));
+    const errors: unknown[] = [];
+    for (const share of shares) {
+      try {
+        const itemRef = itemRefs.get(share.id);
+        if (!itemRef) throw new Error(`Sepet kaleminin kuruluş kimliği yok: ${share.id}`);
+        await this.settle(market, share, event, itemRef);
+      } catch (error) {
+        this.logger.error(`Sepet payı işlenemedi (${share.id}): ${String(error)}`);
+        errors.push(error);
+      }
+    }
+    if (errors.length > 0) throw errors[0];
   }
 
   /**

@@ -14,6 +14,8 @@ export interface WorldConfig {
   readonly rootKeys: readonly string[];
   /** Kategoriden bağımsız: yalnızca etkin mağazaların ilanları. */
   readonly storesOnly: boolean;
+  /** Bu dünyada gösterilmeyen kökler: mağaza ürünü de olsa kendi dünyasında kalır. */
+  readonly excludedRootKeys?: readonly string[];
   readonly template: 'table' | 'grid' | 'store' | 'game';
   readonly theme: 'light' | 'dark';
   /** Seçim panelindeki kayan kapakların kök kategorisi (`null`: mağaza ilanları). */
@@ -58,6 +60,8 @@ export const WORLDS: readonly WorldConfig[] = [
     id: 'stores',
     rootKeys: [],
     storesOnly: true,
+    // Oyun ve e-pin ayrı dünyadır (proje sahibinin kararı, 25.12.2026).
+    excludedRootKeys: ['digital'],
     template: 'store',
     theme: 'light',
     stripRoot: null,
@@ -75,6 +79,10 @@ export const WORLDS: readonly WorldConfig[] = [
     tint: '#8b5cf6',
   },
 ];
+
+/** Mağazalar dünyasında gösterilmeyen kök kategoriler. */
+export const STORES_EXCLUDED_ROOTS: readonly string[] =
+  WORLDS.find((world) => world.storesOnly)?.excludedRootKeys ?? [];
 
 export function worldById(id: string): WorldConfig | null {
   return WORLDS.find((w) => w.id === id) ?? null;

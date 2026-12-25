@@ -27,7 +27,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | PR'da |
-| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Açık  |
+| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | PR'da |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -144,6 +144,30 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Ölçek: özet taraması için `(sellerId, status, publishedAt)` dizini ve 20.000 takip üstünde toplu işleme; mağaza işaretleri önbelleği her aramada bütün mağazaları okur.
 - Arama kartında üstü çizili eski fiyat yok (arama belgesinde önceki fiyat tutulmuyor).
 - Küçük işler (son inceleme): geri tuşunda takip durumu eski görünebilir; mağaza kutusunda kurumsal rozeti ve güven puanı yok; takip edilirken düğmenin erişilebilir adı görünen metinden farklı; aralık dışı mağaza sayfası "ilan yok" der; takip listesi 200 mağazada kesilir.
+
+### d2 — yapılanlar (ADR-0100)
+
+- API: sepet (`/v1/cart`), tek onayla çok sipariş (`POST /v1/cart/checkout`), birlikte ödenen siparişler (`/v1/checkouts/:id`). Kuruluşta tek tahsilat, her siparişin kendi `Payment` kaydı, kendi iadesi ve aktarımı vardır. Sipariş durum makinesi değişmedi.
+- Sepete yalnızca etkin mağazanın kargolu ya da anında teslimli ürünü girer. Kurallar "Satın Al" ile aynı denetimden gelir. En fazla ürün sayısı market yapılandırmasındadır (20).
+- Web: ürün sayfasında "Sepete Ekle" (fotoğraf üst şeritteki sepete uçar), sayaç, mağazaya göre gruplu sepet, "eklediğinizden beri … ucuzladı" işareti, alınamayan ürünün nedeni, tek adres ve tek ödeme, sonuç sayfası.
+- Kart reddedilirse sonuç sayfası bunu söyler; ürünler sepette "ödeme bekliyor" altında durur ve tek düğmeyle yeniden ödenir.
+- "Vazgeç, sepete geri al" (proje sahibinin kararı): ödenmemiş sepetin ürünleri beklemeden sepete döner ve başkaları da satın alabilir. Açık kalmış eski ödeme sayfası sonradan ödenirse para iade edilir.
+- Mağazalar dünyasından oyun ve e-pin çıktı (proje sahibinin isteği, ADR-0099): ürünler, kategoriler, sayaç, popüler ürünler ve öne çıkan mağazalar. Yalnızca oyun dünyasında, mağazanın kendi sayfasında ve metinle aramada görünür.
+
+### d2 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 203/203.
+- E2E `cart` (yeni): iki mağaza, tek ödeme, iki sipariş; kart reddi, vazgeçme ve yeniden ödeme; mağaza olmayan satıcıda düğme yok; telefonda onay düğmesi.
+- Ekran kontrolü 1440 ve 390 px, uzay grisi ve gece, TR ve BG dilinde. Telefonda "Canlı destek" düğmesi sepetin onay düğmesini örtüyordu; düzeltildi.
+- Son inceleme (bağımsız): iki ödeme oturumu aynı anda kesinleşirse ikincisi iade edilmiyordu; geç gelen ödemede sonuç sayfası "para çekilmedi" diyordu; tahsil edilmiş ama işlenmemiş sepet yeniden ödenebiliyordu; dolandırıcılık skoru sepetteki ürünleri tek tek görüyordu; telefonu doğrulanmamış üye adres formunu boşuna dolduruyordu. Hepsi önce kırmızı testle düzeltildi.
+
+### d2 — açık kalanlar
+
+- Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
+- Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
+- Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) proje sonu bağlamasındadır.
+- "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
+- Küçük işler (son inceleme): satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grup bekler; bayat sekmeden yeniden ekleme adedi 1'e çeker; "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur; 20 ürünlü sepet sayfası çok sorgu yapar; mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar; tekli siparişte de tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir; BG (EUR) sepeti için otomatik test yok.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 
@@ -422,6 +446,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - [ ] Ödeme:
   - `PAYMENT_PROVIDER_TR`: PayTR veya iyzico pazaryeri;
   - `PAYMENT_PROVIDER_BG`: Stripe Connect veya Mangopay;
+  - sepet için tek tahsilat (`chargeBasket`, ADR-0100); kalem başına iade ve aktarım sözleşmede doğrulanır;
   - web'de `PAYMENT_ORIGINS` (CSP);
   - kuruluş günlük raporu ile mutabakat.
 - [ ] Kargo:

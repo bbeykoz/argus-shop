@@ -263,6 +263,8 @@ export const paymentsSchema = z.object({
    */
   mediatedCategoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
   handover: handoverSchema,
+  /** Sepette aynı anda en fazla ürün satırı (giydirme d2, ADR-0100). */
+  cart: z.object({ maxItems: z.number().int().min(1).max(50) }),
   payouts: payoutsSchema,
   /** Günlük mutabakatın çalıştığı saat (market saatiyle). */
   reconciliationHour: z.number().int().min(0).max(23),

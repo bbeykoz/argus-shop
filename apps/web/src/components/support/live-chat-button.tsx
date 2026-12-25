@@ -85,7 +85,7 @@ export function LiveChatButton() {
     : '';
 
   return (
-    <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 print:hidden">
+    <div className="live-chat fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 print:hidden">
       {open ? (
         <div
           id={panelId}

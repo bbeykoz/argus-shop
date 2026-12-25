@@ -96,6 +96,7 @@ export class DevPaymentsController {
       listingTitle: target.title,
       purpose: target.purpose,
       orderId: target.order ? encodeId(target.market, target.order.id) : null,
+      groupId: target.groupId ? encodeId(target.market, target.groupId) : null,
       orderStatus: target.order?.status ?? null,
       listingId: target.purpose === 'promotion' ? target.listingId : null,
     };
@@ -116,6 +117,7 @@ export class DevPaymentsController {
         amountMinor: Number(target.amountMinor),
         currency: target.currency,
         returnUrl: '',
+        ...(target.items ? { items: target.items } : {}),
       },
       body.outcome,
     );
@@ -123,7 +125,7 @@ export class DevPaymentsController {
     return { status: (await this.find(sessionRef)).status };
   }
 
-  /** Oturumun sahibi: sipariş ödemesi, doping alımı (ADR-0056) veya abonelik (ADR-0057). */
+  /** Oturumun sahibi: sipariş veya sepet ödemesi (ADR-0100), doping alımı (ADR-0056) veya abonelik (ADR-0057). */
   private async find(sessionRef: string) {
     const parsed = parseDevSessionRef(sessionRef);
     if (!parsed) throw notFound();
@@ -144,7 +146,36 @@ export class DevPaymentsController {
         title: order.listingTitle,
         order: { id: order.id, status: order.status },
         listingId: order.listingId,
+        groupId: null,
+        items: null,
         purpose: 'order' as const,
+      };
+    }
+    const basket = await db.groupPayment.findUnique({ where: { sessionRef } });
+    if (basket) {
+      const shares = await db.payment.findMany({
+        where: { groupPaymentId: basket.id },
+        orderBy: { id: 'asc' },
+        select: { id: true, orderId: true },
+      });
+      const orders = await db.order.findMany({
+        where: { id: { in: shares.map((share) => share.orderId) } },
+        orderBy: { id: 'asc' },
+        select: { listingTitle: true },
+      });
+      return {
+        market,
+        provider,
+        id: basket.id,
+        status: basket.status,
+        amountMinor: basket.amountMinor,
+        currency: basket.currency,
+        title: orders.map((order) => order.listingTitle).join(' + '),
+        order: null,
+        listingId: null,
+        groupId: basket.groupId,
+        items: shares.map((share) => share.id),
+        purpose: 'cart' as const,
       };
     }
     const status = (value: PromotionPurchaseStatus) =>
@@ -161,6 +192,8 @@ export class DevPaymentsController {
         title: purchase.listingTitle,
         order: null,
         listingId: purchase.listingId,
+        groupId: null,
+        items: null,
         purpose: 'promotion' as const,
       };
     }
@@ -181,6 +214,8 @@ export class DevPaymentsController {
       title: store?.name ?? subscription.plan,
       order: null,
       listingId: null,
+      groupId: null,
+      items: null,
       purpose: 'store' as const,
     };
   }

@@ -76,6 +76,8 @@ export interface AppointmentView {
 export interface OrderSummary {
   readonly id: string;
   readonly role: OrderRole;
+  /** Sepetten birlikte ödenen sipariş (alıcıya): ödeme grubun sayfasında yapılır. */
+  readonly checkoutGroupId: string | null;
   readonly status: OrderStatus;
   readonly fulfillment: Fulfillment;
   readonly quantity: number;
@@ -174,10 +176,12 @@ export interface DevPaymentSession {
   readonly status: 'PENDING' | 'SUCCEEDED' | 'FAILED';
   readonly amount: Money;
   readonly listingTitle: string;
-  /** Sipariş ödemesi, doping alımı (Faz 8e) veya mağaza aboneliği (Faz 8f). */
-  readonly purpose: 'order' | 'promotion' | 'store';
+  /** Sipariş veya sepet ödemesi, doping alımı (Faz 8e) ya da mağaza aboneliği (Faz 8f). */
+  readonly purpose: 'order' | 'cart' | 'promotion' | 'store';
   readonly orderId: string | null;
   readonly orderStatus: OrderStatus | null;
+  /** Sepet ödemesinde birlikte ödenen siparişler. */
+  readonly groupId: string | null;
   /** Doping alımında ilan (öne çıkarma sayfasına dönüş). */
   readonly listingId: string | null;
 }

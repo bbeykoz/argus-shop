@@ -36,6 +36,7 @@ import { FavoritesModule } from './favorites/favorites.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { CartModule } from './cart/cart.module.js';
 import { DigitalModule } from './digital/digital.module.js';
 import { ArbitrationModule } from './disputes/arbitration.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
@@ -139,6 +140,7 @@ export class AppModule implements NestModule {
         MessagingModule,
         PaymentsModule,
         OrdersModule,
+        CartModule,
         DigitalModule,
         ArbitrationModule,
         RiskReviewModule,

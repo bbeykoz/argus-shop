@@ -134,6 +134,8 @@ export interface ListingView {
   readonly swap: boolean;
   readonly delivery: readonly DeliveryOption[];
   readonly safePayment: boolean;
+  /** Mağaza ürünü sepete eklenebilir (giydirme d2). */
+  readonly cartable: boolean;
   readonly parcelSize: ParcelSize;
   readonly shippingPayer: ShippingPayer;
   /** Kapora (araç, emlak; Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde". */

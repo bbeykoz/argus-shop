@@ -44,6 +44,23 @@ export interface ChargeInput {
 }
 
 /**
+ * Sepet ödemesi (ADR-0100): alıcı tek tutar öder, kuruluş onu kalem kalem satıcılara böler. Her
+ * kalem ayrı bir siparişin payıdır; onay ve iade kalemin kendi kimliğiyle yapılır.
+ */
+export interface BasketChargeInput extends Omit<ChargeInput, 'orderId' | 'item'> {
+  readonly groupId: string;
+  readonly items: readonly {
+    /** Platformdaki pay satırı; bildirimdeki `items` bununla eşleşir. */
+    readonly paymentId: string;
+    readonly id: string;
+    readonly title: string;
+    readonly amount: Money;
+    readonly subMerchantRef: string;
+    readonly subMerchantAmount: Money;
+  }[];
+}
+
+/**
  * Emanetsiz tahsilat: platformun kendi geliri (doping, vitrin; Faz 8e, ADR-0056). Tutar satıcıya
  * bölünmez, kuruluşta platformun hesabına geçer. Kart verisi yine kuruluşun sayfasında girilir.
  */
@@ -90,6 +107,8 @@ export type ProviderEvent =
       readonly providerRef: string;
       readonly itemRef: string;
       readonly amount: Money;
+      /** Sepet ödemesinde her payın kuruluştaki kalem kimliği. */
+      readonly items?: readonly { readonly paymentId: string; readonly itemRef: string }[];
     }
   | {
       readonly id: string;
@@ -122,6 +141,8 @@ export abstract class PaymentProvider {
   abstract createSubMerchant(input: SubMerchantInput): Promise<SubMerchantResult>;
   /** Ödeme sayfası oturumu açar (3D Secure kuruluşun sayfasında). */
   abstract charge(input: ChargeInput): Promise<ChargeResult>;
+  /** Birden çok siparişin tek ödeme oturumu (sepet). */
+  abstract chargeBasket(input: BasketChargeInput): Promise<ChargeResult>;
   /** Emanetsiz tahsilat oturumu (platform geliri); sonucu aynı `payment.*` bildirimleriyle gelir. */
   abstract chargeDirect(input: DirectChargeInput): Promise<ChargeResult>;
   /**
@@ -139,6 +160,8 @@ export abstract class PaymentProvider {
   abstract refund(input: {
     readonly market: Market;
     readonly providerRef: string;
+    /** Sepet ödemesinde hangi kalemin iade edildiği; tek kalemli ödemede de gönderilir. */
+    readonly itemRef?: string;
     readonly amount: Money;
     readonly idempotencyKey: string;
   }): Promise<ProviderCommandResult>;

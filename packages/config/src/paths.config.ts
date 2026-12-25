@@ -114,6 +114,13 @@ export const LOCALIZED_PATHS = {
   messages: { tr: '/mesajlar', bg: '/saobshteniya', en: '/messages' },
   conversation: { tr: '/mesajlar/[id]', bg: '/saobshteniya/[id]', en: '/messages/[id]' },
   /** Güvenli Öde ile satın alma (Hemen Al; teklif için `?offer=`). */
+  cart: { tr: '/sepet', bg: '/kolichka', en: '/cart' },
+  cartCheckout: { tr: '/sepet/odeme', bg: '/kolichka/plashtane', en: '/cart/checkout' },
+  checkoutGroup: {
+    tr: '/sepet/siparis/[id]',
+    bg: '/kolichka/porachka/[id]',
+    en: '/cart/order/[id]',
+  },
   buy: { tr: '/satin-al/[listingId]', bg: '/kupi/[listingId]', en: '/buy/[listingId]' },
   /**
    * Geliştirme ödeme kuruluşunun sayfası (ADR-0031). Yol API'deki taklitle aynı olmalı:

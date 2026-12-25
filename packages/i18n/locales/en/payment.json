@@ -9,6 +9,7 @@
     "orderNotFound": "Order not found.",
     "idempotencyMismatch": "This idempotency key was used for a different request.",
     "notPayable": "This order can no longer be paid.",
+    "paymentProcessing": "Your payment was received and is being processed. Do not pay again; refresh the page in a few minutes.",
     "sellerNotReady": "The seller cannot accept Safe Pay yet.",
     "sellerAccountIncomplete": "To sell with Safe Pay, complete your identity, phone and a verified IBAN.",
     "webhookRejected": "The notification could not be verified.",
@@ -41,7 +42,11 @@
     "invoicePeriod": "Invalid invoice period. Only closed months can be invoiced.",
     "invoiceNotReady": "The invoice has not been issued yet.",
     "invoiceNotRetryable": "Only failed invoices can be retried.",
-    "invoiceNotCancellable": "Only issued invoices can be cancelled."
+    "invoiceNotCancellable": "Only issued invoices can be cancelled.",
+    "cartNotEligible": "This item cannot be added to the cart. Only store items can be added.",
+    "cartFull": "Your cart can hold at most {max} items.",
+    "cartEmpty": "There is nothing in your cart that can be bought.",
+    "cartChanged": "Your cart has changed. Check the current prices and try again."
   },
   "invoice": {
     "title": "INVOICE",

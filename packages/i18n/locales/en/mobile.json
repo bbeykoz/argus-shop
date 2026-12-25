@@ -743,6 +743,7 @@
       "created": "Order created",
       "paid": "Payment received",
       "paymentExpired": "Payment time expired",
+      "paymentAbandoned": "Payment abandoned",
       "shipped": "Shipped",
       "delivered": "Delivered",
       "approved": "Buyer approved",

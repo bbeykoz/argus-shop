@@ -7,6 +7,15 @@ import type { Database } from '../infra/database-router.js';
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === 'P2002';
 
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
+
+/** `Idempotency-Key` başlığı zorunlu olan uçlar için denetim. */
+export function assertIdempotencyKey(key: string | undefined): asserts key is string {
+  if (!key || !IDEMPOTENCY_KEY.test(key)) {
+    throw new AppException('payment.errors.idempotencyKeyRequired', HttpStatus.BAD_REQUEST);
+  }
+}
+
 /** İstek gövdesinin kararlı özeti (anahtar sırası önemsiz). */
 export function requestHash(value: unknown): string {
   const stable = (v: unknown): unknown =>

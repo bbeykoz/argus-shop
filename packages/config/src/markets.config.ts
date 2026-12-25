@@ -98,6 +98,7 @@ export const MARKETS_CONFIG = {
       categoryFees: { 'digital.gameAccount': { sellerCommissionBps: 600 } },
       mediatedCategoryFees: { 'digital.gameAccount': { sellerCommissionBps: 1_000 } },
       handover: { maxAttempts: 5 },
+      cart: { maxItems: 20 },
       // Proje sahibinin kararı (09.12.2026): en az 100 ₺, ücretsiz; büyük tutar ve ilk çekim elle.
       payouts: { minMinor: 10_000, feeMinor: 0, reviewAboveMinor: 2_500_000, reviewFirst: true },
       reconciliationHour: 4,
@@ -533,6 +534,7 @@ export const MARKETS_CONFIG = {
       categoryFees: { 'digital.gameAccount': { sellerCommissionBps: 600 } },
       mediatedCategoryFees: { 'digital.gameAccount': { sellerCommissionBps: 1_000 } },
       handover: { maxAttempts: 5 },
+      cart: { maxItems: 20 },
       // Proje sahibinin kararı (09.12.2026): en az 10 €, ücretsiz; büyük tutar ve ilk çekim elle.
       payouts: { minMinor: 1_000, feeMinor: 0, reviewAboveMinor: 100_000, reviewFirst: true },
       reconciliationHour: 4,

@@ -406,6 +406,22 @@ describe('OrderTransitions: kargolu sipariş', () => {
     expect(s.db.journalEntry.rows).toHaveLength(0);
   });
 
+  it('alıcı ödemeden vazgeçer: süre beklenmez, para hareketi yok; ödendikten sonra olmaz', async () => {
+    const s = await setup();
+    expect((await rejection(s.apply('paymentAbandoned', 'SELLER'))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+    const { order } = await s.apply('paymentAbandoned', 'BUYER');
+    expect(order.status).toBe('CANCELLED');
+    expect(order.cancelledAt).not.toBeNull();
+    expect(s.db.journalEntry.rows).toHaveLength(0);
+    const paid = await setup();
+    await paid.apply('paid', 'PROVIDER');
+    expect((await rejection(paid.apply('paymentAbandoned', 'BUYER'))).key).toBe(
+      'payment.errors.invalidTransition',
+    );
+  });
+
   it('eş zamanlı değişiklik: sürüm tutmazsa 409', async () => {
     const s = await setup();
     const original = s.db.order.updateMany;

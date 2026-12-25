@@ -61,6 +61,8 @@
     "payments__mediatedCategoryFees": "Mediated fee exceptions",
     "payments__handover": "In-person handover",
     "payments__handover__maxAttempts": "Maximum handover code attempts",
+    "payments__cart": "Cart",
+    "payments__cart__maxItems": "Maximum items in the cart",
     "payments__payouts": "Payouts",
     "payments__payouts__minMinor": "Minimum payout",
     "payments__payouts__feeMinor": "Payout fee",

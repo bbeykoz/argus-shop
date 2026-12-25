@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, STORES_EXCLUDED_ROOTS } from '@argus/config';
 import { encodeId, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { Store } from '../generated/prisma/client.js';
+import type { Store, UserStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { variantKey } from '../listings/listing-photos.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -31,7 +31,7 @@ export interface StoreInput {
 const MAX_IMAGE_BYTES = MAX_AVATAR_MEGABYTES * 1024 * 1024;
 /** İmzalı görsel adresinin ömrü (CDN gelene kadar). */
 const IMAGE_URL_TTL_SECONDS = 3600;
-export const VISIBLE_STATUSES = ['ACTIVE', 'RESTRICTED'];
+export const VISIBLE_STATUSES: UserStatus[] = ['ACTIVE', 'RESTRICTED'];
 /** Kapaksız mağaza başlığındaki ürün kolajı (giydirme d1). */
 const COLLAGE_SIZE = 4;
 
@@ -191,7 +191,8 @@ export class StoresService {
 
   /**
    * Öne çıkan mağazalar (giydirme d1): etkin abonelikli, görünür mağazalar takipçi sayısına göre
-   * (eşitlikte en eski mağaza önce).
+   * (eşitlikte en eski mağaza önce). Mağazalar dünyasında ürünü olmayan (ör. yalnızca e-pin
+   * satan) mağaza öne çıkmaz.
    */
   async featured(market: Market, size: number, now = new Date()) {
     const db = this.databases.db(market);
@@ -203,6 +204,12 @@ export class StoresService {
       WHERE u."status" IN ('ACTIVE', 'RESTRICTED') AND EXISTS (
         SELECT 1 FROM "StoreSubscription" sub
         WHERE sub."userId" = s."userId" AND sub."cancelledAt" IS NULL AND sub."endsAt" > ${now}
+      ) AND EXISTS (
+        SELECT 1 FROM "Listing" l
+        JOIN "Category" c ON c."id" = l."categoryId"
+        JOIN "Category" root ON root."id"::text = split_part(c."path", '/', 2)
+        WHERE l."sellerId" = s."userId" AND l."status" = 'ACTIVE'
+          AND root."key" <> ALL(${[...STORES_EXCLUDED_ROOTS]})
       )
       ORDER BY "followers" DESC, s."createdAt", s."userId"
       LIMIT ${size}`;

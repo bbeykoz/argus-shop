@@ -34,6 +34,8 @@ export interface QueryPlan {
    * sinyali süzgeçlerinin kesişimi. Boş dizi sonuç döndürmez; yoksa süzgeç yok.
    */
   readonly sellerIds?: readonly string[];
+  /** Bu kategorilerin alt ağaçları gelmez (mağazalar dünyasında oyun ve e-pin). */
+  readonly excludedCategories?: readonly string[];
 }
 
 export interface BuiltQuery {
@@ -221,6 +223,11 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
   const { params } = plan;
   const filters: estypes.QueryDslQueryContainer[] = [];
   if (params.category) filters.push({ term: { categoryPath: params.category } });
+  if (plan.excludedCategories?.length) {
+    filters.push({
+      bool: { must_not: { terms: { categoryPath: [...plan.excludedCategories] } } },
+    });
+  }
   if (plan.placeId) filters.push({ term: { placePath: plan.placeId } });
   if (params.radiusKm !== undefined && plan.origin) {
     filters.push({

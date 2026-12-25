@@ -47,6 +47,7 @@ describe('kuruluş raporu karşılaştırması', () => {
       },
       promotionPurchase: empty,
       storePurchase: empty,
+      groupPayment: empty,
       paymentCommand: empty,
       withdrawal: empty,
     };

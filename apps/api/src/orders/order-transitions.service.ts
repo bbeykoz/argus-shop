@@ -168,6 +168,12 @@ export class OrderTransitions {
           throw new AppException('digital.errors.outOfStock', HttpStatus.CONFLICT);
         }
       }
+      // Ödenen ürün alıcının sepetinden çıkar (ADR-0100); ödenmeyen siparişte satır kalır.
+      if (event === 'paid') {
+        await tx.cartItem.deleteMany({
+          where: { userId: order.buyerId, listingId: order.listingId },
+        });
+      }
       if (context.within) await context.within(tx, order);
       await tx.orderEvent.create({
         data: {
