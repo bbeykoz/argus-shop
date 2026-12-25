@@ -3,6 +3,7 @@ import { signDevBody, verifyDevBody } from '../common/dev-signature.js';
 import {
   PaymentProvider,
   WebhookSignatureError,
+  type BasketChargeInput,
   type ChargeInput,
   type ChargeResult,
   type DirectChargeInput,
@@ -33,6 +34,8 @@ export interface DevSession {
   readonly amountMinor: number;
   readonly currency: string;
   readonly returnUrl: string;
+  /** Sepet ödemesindeki payların kimlikleri. */
+  readonly items?: readonly string[];
 }
 
 /**
@@ -77,16 +80,22 @@ export class DevPaymentProvider extends PaymentProvider {
   }
 
   charge(input: ChargeInput): Promise<ChargeResult> {
-    const sessionRef = devSessionRef(input.market, input.paymentId);
-    const base = this.appBaseUrl[input.market].replace(/\/$/, '');
-    return Promise.resolve({
-      sessionRef,
-      redirectUrl: `${base}/${input.locale}/dev-payment/${sessionRef}`,
-    });
+    return this.open(input, input.paymentId);
+  }
+
+  chargeBasket(input: BasketChargeInput): Promise<ChargeResult> {
+    return this.open(input, input.paymentId);
   }
 
   chargeDirect(input: DirectChargeInput): Promise<ChargeResult> {
-    const sessionRef = devSessionRef(input.market, input.reference);
+    return this.open(input, input.reference);
+  }
+
+  private open(
+    input: { readonly market: Market; readonly locale: string },
+    reference: string,
+  ): Promise<ChargeResult> {
+    const sessionRef = devSessionRef(input.market, reference);
     const base = this.appBaseUrl[input.market].replace(/\/$/, '');
     return Promise.resolve({
       sessionRef,
@@ -149,6 +158,14 @@ export class DevPaymentProvider extends PaymentProvider {
             amountMinor: session.amountMinor,
             currency: session.currency as 'TRY',
           },
+          ...(session.items
+            ? {
+                items: session.items.map((paymentId) => ({
+                  paymentId,
+                  itemRef: `dev-item-${paymentId}`,
+                })),
+              }
+            : {}),
         };
     const rawBody = Buffer.from(JSON.stringify(event));
     return { headers: signDevBody(this.secrets[session.market], rawBody, this.clock()), rawBody };

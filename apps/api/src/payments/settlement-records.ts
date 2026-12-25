@@ -12,9 +12,18 @@ export async function localSettlementRecords(
   to: Date,
 ): Promise<SettlementRecord[]> {
   const range = { gte: from, lt: to };
-  const [payments, promotions, subscriptions, commands, withdrawals] = await Promise.all([
+  const [payments, baskets, promotions, subscriptions, commands, withdrawals] = await Promise.all([
     db.payment.findMany({
-      where: { status: 'SUCCEEDED', providerRef: { not: null }, updatedAt: range },
+      where: {
+        status: 'SUCCEEDED',
+        providerRef: { not: null },
+        updatedAt: range,
+        // Sepet payları kuruluşta ayrı tahsilat değildir: tek tahsilat grup satırıdır (ADR-0100).
+        groupPaymentId: null,
+      },
+    }),
+    db.groupPayment.findMany({
+      where: { status: 'SUCCEEDED', providerRef: { not: null }, paidAt: range },
     }),
     // Doping kart ödemeleri de kuruluşta tahsilattır (emanetsiz, ADR-0056).
     db.promotionPurchase.findMany({
@@ -38,7 +47,7 @@ export async function localSettlementRecords(
       amountMinor: Number(p.amountMinor),
       currency: p.currency,
     })),
-    ...[...promotions, ...subscriptions].map((p) => ({
+    ...[...baskets, ...promotions, ...subscriptions].map((p) => ({
       entity: 'charge' as const,
       reference: p.providerRef!,
       amountMinor: Number(p.amountMinor),

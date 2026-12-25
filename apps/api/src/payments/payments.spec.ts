@@ -15,10 +15,12 @@ import { PaymentCommandsService } from './payment-commands.service.js';
 import { PaymentProviders, WebhookSignatureError } from './payment.provider.js';
 import { PaymentWebhooksService } from './payment-webhooks.service.js';
 import { PaymentsService } from './payments.service.js';
+import { localSettlementRecords } from './settlement-records.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
 const SELLER = id(1);
 const BUYER = id(2);
+const SELLER_B = id(3);
 const NOW = new Date('2026-12-09T07:00:00Z');
 const SECRETS = { TR: 'secret-tr-'.padEnd(40, 'x'), BG: 'secret-bg-'.padEnd(40, 'y') };
 const BASE = { TR: 'http://tr.localhost:3000', BG: 'http://bg.localhost:3000' };
@@ -326,5 +328,252 @@ describe('kuruluş komutları', () => {
     await expect(t.commands.execute('TR', pending.id as string)).rejects.toThrow(/yanıt vermedi/);
     await t.commands.markFailed('TR', pending.id as string, 'kuruluş yanıt vermedi');
     expect(t.db.paymentCommand.rows[0]).toMatchObject({ status: 'FAILED', attempts: 1 });
+  });
+});
+
+describe('sepet ödemesi: tek oturum, sipariş başına ayrı pay (ADR-0100)', () => {
+  async function basket() {
+    const s = await setup();
+    await s.db.subMerchant.create({
+      data: { userId: SELLER_B, provider: 'dev', providerRef: 'dev-sm-2', status: 'ACTIVE' },
+    });
+    const group = await s.db.checkoutGroup.create({
+      data: {
+        buyerId: BUYER,
+        currency: 'TRY',
+        totalMinor: 369_990n,
+        paymentDeadline: new Date(Date.now() + 30 * 60_000),
+      },
+    });
+    await s.db.order.update({
+      where: { id: s.order.id },
+      data: { checkoutGroupId: group.id },
+    });
+    const second = await s.db.order.create({
+      data: {
+        listingId: id(11),
+        listingTitle: 'Yün kazak',
+        sellerId: SELLER_B,
+        buyerId: BUYER,
+        fulfillment: 'SHIPPING',
+        currency: 'TRY',
+        itemMinor: 110_000n,
+        buyerTotalMinor: 110_000n,
+        sellerCommissionMinor: 5_500n,
+        sellerNetMinor: 104_500n,
+        paymentDeadline: group.paymentDeadline,
+        checkoutGroupId: group.id,
+      },
+    });
+    const start = () =>
+      s.payments.startGroupCheckout({
+        market: 'TR',
+        group: group as never,
+        buyer: { userId: BUYER, email: 'alici@example.com', ip: '127.0.0.1' },
+        locale: 'tr',
+        returnUrl: 'http://tr.localhost:3000/tr/sepet/sonuc',
+      });
+    const pay = async (paymentId: string, outcome: 'success' | 'failure' = 'success') => {
+      const payment = await s.db.groupPayment.findUniqueOrThrow({ where: { id: paymentId } });
+      const children = s.db.payment.rows.filter((p) => p.groupPaymentId === paymentId);
+      const signed = s.dev.simulate(
+        {
+          sessionRef: payment.sessionRef as string,
+          market: 'TR',
+          paymentId,
+          amountMinor: Number(payment.amountMinor),
+          currency: 'TRY',
+          returnUrl: '',
+          items: children.map((p) => p.id as string),
+        },
+        outcome,
+      );
+      return () => s.webhooks.handle('TR', 'dev', signed.headers, signed.rawBody);
+    };
+    const statuses = async () =>
+      Promise.all(
+        [s.order.id, second.id].map(
+          async (orderId) => (await s.db.order.findUnique({ where: { id: orderId } }))?.status,
+        ),
+      );
+    const share = (orderId: unknown, groupPaymentId: string) =>
+      s.db.payment.rows.find((p) => p.orderId === orderId && p.groupPaymentId === groupPaymentId)!;
+    return { ...s, group, second, start, pay, statuses, share };
+  }
+
+  it('tek oturum iki siparişi kapsar: kalemler satıcı payıyla kuruluşa gider', async () => {
+    const s = await basket();
+    const charge = vi.spyOn(s.dev, 'chargeBasket');
+    const started = await s.start();
+    expect(started.redirectUrl).toBe(
+      `http://tr.localhost:3000/tr/dev-payment/dev_tr_${started.paymentId}`,
+    );
+    const input = charge.mock.calls[0]![0];
+    expect(input.amount).toEqual({ amountMinor: 369_990, currency: 'TRY' });
+    expect(
+      input.items.map((i) => [
+        i.subMerchantRef,
+        i.amount.amountMinor,
+        i.subMerchantAmount.amountMinor,
+      ]),
+    ).toEqual([
+      ['dev-sm-1', 259_990, 237_500],
+      ['dev-sm-2', 110_000, 104_500],
+    ]);
+    expect(s.db.groupPayment.rows).toEqual([
+      expect.objectContaining({ status: 'PENDING', amountMinor: 369_990n }),
+    ]);
+    expect(s.db.payment.rows.map((p) => [p.orderId, p.amountMinor, p.sessionRef])).toEqual([
+      [s.order.id, 259_990n, null],
+      [s.second.id, 110_000n, null],
+    ]);
+  });
+
+  it('başarı iki siparişi öder, iki ayrı emanet kaydı yazar; tekrar bildirim etkisizdir', async () => {
+    const s = await basket();
+    const { paymentId } = await s.start();
+    const deliver = await s.pay(paymentId);
+    expect(await deliver()).toEqual({ duplicate: false });
+    expect(await s.statuses()).toEqual(['PAID', 'PAID']);
+    expect(s.db.groupPayment.rows[0]).toMatchObject({
+      status: 'SUCCEEDED',
+      providerRef: `dev-pay-${paymentId}`,
+      paidAt: expect.any(Date),
+    });
+    const refs = s.db.payment.rows.map((p) => p.itemRef);
+    expect(new Set(refs).size).toBe(2);
+    expect(refs.every(Boolean)).toBe(true);
+    expect(s.db.journalEntry.rows.map((e) => e.orderId)).toEqual([s.order.id, s.second.id]);
+    expect(await ledger.balance(s.db as never, account.escrow)).toBe(369_990n);
+    expect(await deliver()).toEqual({ duplicate: true });
+    expect(s.db.journalEntry.rows).toHaveLength(2);
+  });
+
+  it('tutar uyuşmazlığında hiçbir sipariş ödenmez', async () => {
+    const s = await basket();
+    const { paymentId } = await s.start();
+    const deliver = await s.pay(paymentId);
+    await s.db.groupPayment.update({ where: { id: paymentId }, data: { amountMinor: 1n } });
+    await expect(deliver()).rejects.toThrow(/uyuşmuyor/);
+    expect(await s.statuses()).toEqual(['PENDING_PAYMENT', 'PENDING_PAYMENT']);
+    expect(s.db.journalEntry.rows).toHaveLength(0);
+  });
+
+  it('düşmüş siparişin yalnızca kendi payı iade edilir', async () => {
+    const s = await basket();
+    const { paymentId } = await s.start();
+    await s.db.order.update({ where: { id: s.order.id }, data: { status: 'CANCELLED' } });
+    await (
+      await s.pay(paymentId)
+    )();
+    expect(await s.statuses()).toEqual(['CANCELLED', 'PAID']);
+    expect(s.db.paymentCommand.rows).toEqual([
+      expect.objectContaining({
+        type: 'REFUND',
+        amountMinor: 259_990n,
+        paymentId: s.share(s.order.id, paymentId).id,
+      }),
+    ]);
+    expect(await ledger.balance(s.db as never, account.escrow)).toBe(110_000n);
+  });
+
+  it('bir siparişteki hata ötekini engellemez; yeniden bildirim eksiği tamamlar', async () => {
+    const s = await basket();
+    const { paymentId } = await s.start();
+    const deliver = await s.pay(paymentId);
+    const apply = s.transitions.apply.bind(s.transitions);
+    const spy = vi.spyOn(s.transitions, 'apply').mockImplementation((market, orderId, ...rest) => {
+      if (orderId === s.order.id) return Promise.reject(new Error('geçici hata'));
+      return apply(market, orderId, ...rest);
+    });
+    await expect(deliver()).rejects.toThrow(/geçici hata/);
+    expect(await s.statuses()).toEqual(['PENDING_PAYMENT', 'PAID']);
+    spy.mockRestore();
+    expect(await deliver()).toEqual({ duplicate: false });
+    expect(await s.statuses()).toEqual(['PAID', 'PAID']);
+    expect(s.db.journalEntry.rows).toHaveLength(2);
+    expect(s.db.paymentCommand.rows).toHaveLength(0);
+  });
+
+  it('ikinci oturum da ödenirse iki pay da iade edilir', async () => {
+    const s = await basket();
+    const first = await s.start();
+    const second = await s.start();
+    await (
+      await s.pay(first.paymentId)
+    )();
+    await (
+      await s.pay(second.paymentId)
+    )();
+    expect(await s.statuses()).toEqual(['PAID', 'PAID']);
+    expect(s.db.paymentCommand.rows.map((c) => [c.paymentId, c.type, c.amountMinor])).toEqual([
+      [s.share(s.order.id, second.paymentId).id, 'REFUND', 259_990n],
+      [s.share(s.second.id, second.paymentId).id, 'REFUND', 110_000n],
+    ]);
+    expect(await ledger.balance(s.db as never, account.escrow)).toBe(369_990n);
+  });
+
+  it('red: grup ve payları FAILED; yeni deneme açılır', async () => {
+    const s = await basket();
+    const first = await s.start();
+    await (
+      await s.pay(first.paymentId, 'failure')
+    )();
+    expect(s.db.groupPayment.rows[0]).toMatchObject({
+      status: 'FAILED',
+      failureCode: 'card_declined',
+    });
+    expect(s.db.payment.rows.map((p) => p.status)).toEqual(['FAILED', 'FAILED']);
+    const second = await s.start();
+    await (
+      await s.pay(second.paymentId)
+    )();
+    expect(await s.statuses()).toEqual(['PAID', 'PAID']);
+  });
+
+  it('iade ve onay kalemin kendi kimliğiyle gider; mutabakatta tek tahsilat olur', async () => {
+    const s = await basket();
+    const { paymentId } = await s.start();
+    await (
+      await s.pay(paymentId)
+    )();
+    await s.transitions.apply('TR', s.order.id as string, 'cancelledBySeller', {
+      actor: 'SELLER',
+      actorId: SELLER,
+    });
+    const refund = vi.spyOn(s.dev, 'refund');
+    await s.commands.execute('TR', s.db.paymentCommand.rows[0]!.id as string);
+    expect(refund).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerRef: `dev-pay-${paymentId}`,
+        itemRef: s.share(s.order.id, paymentId).itemRef,
+        amount: { amountMinor: 259_990, currency: 'TRY' },
+      }),
+    );
+    const records = await localSettlementRecords(
+      s.db as never,
+      new Date(Date.now() - 60_000),
+      new Date(Date.now() + 60_000),
+    );
+    expect(records.filter((r) => r.entity === 'charge')).toEqual([
+      {
+        entity: 'charge',
+        reference: `dev-pay-${paymentId}`,
+        amountMinor: 369_990,
+        currency: 'TRY',
+      },
+    ]);
+  });
+
+  it('süresi dolmuş veya ödenmiş grup ve hazır olmayan satıcı: 409, kayıt açılmaz', async () => {
+    const s = await basket();
+    await s.db.subMerchant.update({ where: { userId: SELLER_B }, data: { status: 'PENDING' } });
+    expect((await rejection(s.start())).key).toBe('payment.errors.sellerNotReady');
+    expect(s.db.payment.rows).toHaveLength(0);
+    expect(s.db.groupPayment.rows).toHaveLength(0);
+    for (const orderId of [s.order.id, s.second.id]) {
+      await s.db.order.update({ where: { id: orderId }, data: { status: 'CANCELLED' } });
+    }
+    expect((await rejection(s.start())).key).toBe('payment.errors.notPayable');
   });
 });

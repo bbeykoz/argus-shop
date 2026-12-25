@@ -3,7 +3,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import type { Order } from '../generated/prisma/client.js';
+import type { CheckoutGroup, Order } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PaymentProviders } from './payment.provider.js';
 
@@ -77,6 +77,85 @@ export class PaymentsService {
       expiresAt: order.paymentDeadline,
     });
     await db.payment.update({
+      where: { id: payment.id },
+      data: { sessionRef: session.sessionRef },
+    });
+    return { paymentId: payment.id, redirectUrl: session.redirectUrl };
+  }
+
+  /**
+   * Sepetin tek ödeme oturumu (ADR-0100). Grubun ödenmemiş siparişlerini kapsar; her sipariş için
+   * ayrı `Payment` satırı açılır, bu yüzden onay, iade ve uyuşmazlık sipariş bazında kalır.
+   */
+  async startGroupCheckout(input: {
+    readonly market: Market;
+    readonly group: CheckoutGroup;
+    readonly buyer: { readonly userId: string; readonly email: string; readonly ip: string };
+    readonly locale: Locale;
+    readonly returnUrl: string;
+    readonly now?: Date;
+  }): Promise<CheckoutStart> {
+    const { market, group } = input;
+    const db = this.databases.db(market);
+    const orders = await db.order.findMany({
+      where: { checkoutGroupId: group.id, status: 'PENDING_PAYMENT' },
+      orderBy: { id: 'asc' },
+    });
+    if (orders.length === 0 || group.paymentDeadline <= (input.now ?? new Date())) {
+      throw new AppException('payment.errors.notPayable', HttpStatus.CONFLICT);
+    }
+    const sellers = await db.subMerchant.findMany({
+      where: { userId: { in: orders.map((o) => o.sellerId) }, status: 'ACTIVE' },
+    });
+    const refs = new Map(sellers.map((s) => [s.userId, s.providerRef]));
+    if (orders.some((o) => !refs.get(o.sellerId))) {
+      throw new AppException('payment.errors.sellerNotReady', HttpStatus.CONFLICT);
+    }
+    const provider = this.providers.for(market);
+    const totalMinor = orders.reduce((sum, o) => sum + o.buyerTotalMinor, 0n);
+    const { payment, shares } = await db.$transaction(async (tx) => {
+      const created = await tx.groupPayment.create({
+        data: {
+          groupId: group.id,
+          provider: provider.name,
+          amountMinor: totalMinor,
+          currency: group.currency,
+        },
+      });
+      const rows = [];
+      for (const order of orders) {
+        const share = await tx.payment.create({
+          data: {
+            orderId: order.id,
+            groupPaymentId: created.id,
+            provider: provider.name,
+            amountMinor: order.buyerTotalMinor,
+            currency: order.currency,
+          },
+        });
+        rows.push({ order, share });
+      }
+      return { payment: created, shares: rows };
+    });
+    const session = await provider.chargeBasket({
+      market,
+      paymentId: payment.id,
+      groupId: group.id,
+      amount: money(totalMinor, group.currency),
+      items: shares.map(({ order, share }) => ({
+        paymentId: share.id,
+        id: order.listingId,
+        title: order.listingTitle,
+        amount: money(order.buyerTotalMinor, order.currency),
+        subMerchantRef: refs.get(order.sellerId)!,
+        subMerchantAmount: money(order.sellerNetMinor, order.currency),
+      })),
+      buyer: input.buyer,
+      locale: input.locale,
+      returnUrl: input.returnUrl,
+      expiresAt: group.paymentDeadline,
+    });
+    await db.groupPayment.update({
       where: { id: payment.id },
       data: { sessionRef: session.sessionRef },
     });

@@ -301,6 +301,7 @@ const SPECS: Record<string, TableSpec> = {
       id: orderedId(),
       offerId: null,
       status: 'PENDING_PAYMENT',
+      checkoutGroupId: null,
       shippingMinor: 0n,
       shippingPayer: 'BUYER',
       buyerServiceFeeMinor: 0n,
@@ -388,9 +389,32 @@ const SPECS: Record<string, TableSpec> = {
       status: 'PENDING',
       failureCode: null,
       late: false,
+      groupPaymentId: null,
       createdAt: now(),
       updatedAt: now(),
     }),
+  },
+  checkoutGroup: {
+    uniques: [['id']],
+    defaults: () => ({ id: orderedId(), createdAt: now() }),
+  },
+  groupPayment: {
+    uniques: [['id'], ['sessionRef']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      sessionRef: null,
+      providerRef: null,
+      status: 'PENDING',
+      failureCode: null,
+      paidAt: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  cartItem: {
+    uniques: [['userId', 'listingId']],
+    defaults: () => ({ quantity: 1, createdAt: now() }),
   },
   subMerchant: {
     uniques: [['userId']],
@@ -1128,6 +1152,9 @@ export class MemoryDb {
   readonly posting: Table;
   readonly idempotencyKey: Table;
   readonly payment: Table;
+  readonly checkoutGroup: Table;
+  readonly groupPayment: Table;
+  readonly cartItem: Table;
   readonly subMerchant: Table;
   readonly paymentWebhookEvent: Table;
   readonly paymentCommand: Table;
@@ -1206,6 +1233,9 @@ export class MemoryDb {
     this.posting = table('posting');
     this.idempotencyKey = table('idempotencyKey');
     this.payment = table('payment');
+    this.checkoutGroup = table('checkoutGroup');
+    this.groupPayment = table('groupPayment');
+    this.cartItem = table('cartItem');
     this.subMerchant = table('subMerchant');
     this.paymentWebhookEvent = table('paymentWebhookEvent');
     this.paymentCommand = table('paymentCommand');
