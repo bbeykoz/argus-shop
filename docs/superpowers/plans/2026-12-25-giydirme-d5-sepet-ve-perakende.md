@@ -74,7 +74,7 @@ prepare(auth: AuthUser, input: QuoteInput, context?: OrderContext): Promise<Prep
 
 - [ ] Test (RED, int): 20 ürünlü sepetin sorgu sayısı 2 ürünlü sepetinkiyle aynıdır (Prisma `query` olayı sayılır).
 - [ ] Test (RED, int): sepette 3 adet varken eski sekmeden 1 eklenince 4 olur; sınırda kalır; tek adetlik ürün 1 kalır.
-- [ ] Test (RED, E2E): BG'de iki mağazadan EUR sepet; tek ödeme, iki sipariş, `1 234,56 €` biçimi.
+- [ ] Test (RED, E2E): BG'de iki mağazadan EUR sepet; tek ödeme, iki sipariş, `1234,56 €` biçimi (ADR-0002).
 - [ ] Uygula; "Hemen Al" testleri değişmeden geçer.
 - [ ] Commit `perf(api): load the cart in a fixed number of queries`.
 
