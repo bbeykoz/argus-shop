@@ -29,6 +29,36 @@ const content: SeedAttribute = {
   maxLength: 40,
 };
 
+/** Harfli giyim bedeninin yerine geçen kendi ölçüsü (aynı anahtar üst kategoridekini ezer). */
+const size = (
+  name: SeedAttribute['name'],
+  options: readonly (readonly [value: string, label: SeedAttribute['name']])[],
+): SeedAttribute => ({
+  key: 'size',
+  type: 'SELECT',
+  name,
+  required: true,
+  filterable: true,
+  options: options.map(([value, label]) => ({ value, label })),
+});
+const same = (label: string) => ({ tr: label, bg: label, en: label });
+const plain = (...labels: string[]) =>
+  labels.map((label) => [label.toLowerCase(), same(label)] as const);
+const SIZE_NAME = { tr: 'Beden', bg: 'Размер', en: 'Size' };
+const ONE_SIZE = ['standard', { tr: 'Standart', bg: 'Универсален', en: 'One size' }] as const;
+
+const braSize = size(
+  SIZE_NAME,
+  plain(
+    ...['70', '75', '80', '85', '90', '95'].flatMap((band) =>
+      ['A', 'B', 'C', 'D', 'E'].map((cup) => `${band}${cup}`),
+    ),
+  ),
+);
+/** Kadın çorabında külotlu çorap da var: numara ve harfli beden birlikte. */
+const womenSocks = size(SIZE_NAME, [ONE_SIZE, ...plain('35-38', '39-42', 'S', 'M', 'L', 'XL')]);
+const menSocks = size(SIZE_NAME, [ONE_SIZE, ...plain('39-42', '43-46')]);
+
 /** Üst kategori anahtarı → sonuna eklenen kategoriler. */
 export const STORE_ADDITIONS: Readonly<Record<string, readonly SeedCategory[]>> = {
   // --- Elektronik
@@ -433,9 +463,15 @@ export const STORE_ADDITIONS: Readonly<Record<string, readonly SeedCategory[]>> 
       [
         node('fashion.women.underwear.pajamas', 'Pijama takımı', 'Пижами', 'Pyjamas'),
         node('fashion.women.underwear.nightgowns', 'Gecelik', 'Нощници', 'Nightgowns'),
-        node('fashion.women.underwear.bras', 'Sütyen', 'Сутиени', 'Bras'),
+        {
+          ...node('fashion.women.underwear.bras', 'Sütyen', 'Сутиени', 'Bras'),
+          attributes: [braSize],
+        },
         node('fashion.women.underwear.briefs', 'Külot', 'Бикини', 'Briefs'),
-        node('fashion.women.underwear.socks', 'Çorap', 'Чорапи', 'Socks & tights'),
+        {
+          ...node('fashion.women.underwear.socks', 'Çorap', 'Чорапи', 'Socks & tights'),
+          attributes: [womenSocks],
+        },
       ],
     ),
   ],
@@ -462,7 +498,10 @@ export const STORE_ADDITIONS: Readonly<Record<string, readonly SeedCategory[]>> 
         node('fashion.men.underwear.pajamas', 'Pijama takımı', 'Пижами', 'Pyjamas'),
         node('fashion.men.underwear.boxers', 'Boxer', 'Боксерки', 'Boxers'),
         node('fashion.men.underwear.undershirts', 'Atlet ve fanila', 'Потници', 'Undershirts'),
-        node('fashion.men.underwear.socks', 'Çorap', 'Чорапи', 'Socks'),
+        {
+          ...node('fashion.men.underwear.socks', 'Çorap', 'Чорапи', 'Socks'),
+          attributes: [menSocks],
+        },
       ],
     ),
   ],

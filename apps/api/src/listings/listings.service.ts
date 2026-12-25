@@ -1,9 +1,4 @@
-import {
-  getMarketConfig,
-  isDepositCategory,
-  isStoreOnlyCategoryKey,
-  type ListingRules,
-} from '@argus/config';
+import { getMarketConfig, isDepositCategory, type ListingRules } from '@argus/config';
 import { slugify } from '@argus/i18n';
 import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -329,8 +324,7 @@ export class ListingsService {
 
   /** Kozmetik, süpermarket ve iç giyimde yalnızca etkin mağaza ilan verir (ADR-0102). */
   private async assertStoreCategory(market: Market, sellerId: string, categoryId: string) {
-    const key = (await this.catalog.keysById(market, [categoryId])).get(categoryId);
-    if (!key || !isStoreOnlyCategoryKey(key)) return;
+    if (!(await this.catalog.isStoreOnly(market, categoryId))) return;
     if (await hasActiveStore(this.databases.db(market), sellerId, new Date())) return;
     throw new AppException('listing.errors.categoryStoreOnly', HttpStatus.CONFLICT, {
       fields: [{ field: 'categoryId', code: 'invalid_value' }],
@@ -557,6 +551,8 @@ export class ListingsService {
     if (!(TRANSITIONS.approve as readonly ListingStatus[]).includes(listing.status)) {
       throw invalidTransition();
     }
+    // İncelemedeyken mağazası biten satıcının ilanı onayla da yayına çıkmaz (ADR-0102).
+    await this.assertStoreCategory(market, listing.sellerId, listing.categoryId);
     // Moderatör fotoğraf kaldırdıysa ilan yayın koşulunun altında kalmış olabilir.
     const category = await this.catalog.listingCategory(market, 'tr', listing.categoryId);
     const min = minPhotos(market, category.listingType);

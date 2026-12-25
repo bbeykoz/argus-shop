@@ -93,6 +93,15 @@ export class DigitalDeliveryService {
     if (stock > (delivery ? config.digital.maxStock : config.stores.stock.max)) {
       throw invalid('stock', 'too_big');
     }
+    // Satılmış ilan stokla yeniden açılırken de yalnızca mağaza kategorisi kuralı geçerli (ADR-0102).
+    if (
+      stock > 0 &&
+      listing.status === 'SOLD' &&
+      (await this.catalog.isStoreOnly(market, listing.categoryId)) &&
+      !(await hasActiveStore(db, listing.sellerId, new Date()))
+    ) {
+      throw fail('listing.errors.categoryStoreOnly');
+    }
     await db.$transaction(async (tx) => {
       // Bu arada tek ürün olarak ayrıldıysa stok yazılmaz: açık siparişin rezervasyonu bozulmaz.
       const { count } = await tx.listing.updateMany({

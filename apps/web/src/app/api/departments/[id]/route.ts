@@ -11,7 +11,7 @@ const COUNT = 4;
 
 /**
  * Araç çubuğu panelindeki "Yeni gelenler" (giydirme d4): bölümün en yeni fotoğraflı mağaza
- * ürünleri. Yalnızca bu sitenin sayfalarından; hata durumunda boş liste, panel onsuz çalışır.
+ * ürünleri. Yalnızca bu sitenin sayfalarından; hatada 502, panel bu bölüm olmadan çalışır.
  */
 export async function GET(
   request: NextRequest,
@@ -28,7 +28,9 @@ export async function GET(
     `/v1/search?store=true&department=${id}&photos=true&sort=newest&size=${COUNT}`,
     locale as Locale,
   );
-  const cards = result.status === 200 && result.data ? result.data.items : [];
+  // Hata boş liste sayılmaz: panel "ürün yok" demez, sonraki açılışta yeniden ister.
+  if (result.status !== 200 || !result.data) return new NextResponse(null, { status: 502 });
+  const cards = result.data.items;
   const items = cards.flatMap((card): FreshProduct[] =>
     card.cover
       ? [

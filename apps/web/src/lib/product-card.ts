@@ -2,13 +2,15 @@ import { worldById, worldOfCategoryKey } from '@argus/config';
 import type { ListingCard } from './listing-api';
 
 /**
- * Ürün kartı (giydirme c, dolap düzeni): şablonu `grid` olan dünyanın kategorilerinde
+ * Ürün kartı ve ürün sayfası (giydirme c, dolap düzeni): şablonu `grid` olan dünyanın ve
+ * mağazaların kendi kategorilerinde (kozmetik, süpermarket; giydirme d4)
  * klasik kartın yerine çizilir. Karar dünya yapılandırmasından gelir.
  */
 export function usesProductCard(categoryKey: string | null | undefined): boolean {
   if (!categoryKey) return false;
   const world = worldOfCategoryKey(categoryKey);
-  return world !== null && worldById(world)?.template === 'grid';
+  const template = world === null ? null : worldById(world)?.template;
+  return template === 'grid' || template === 'store';
 }
 
 /** Fare üstündeki ikinci görsel: kapaktan farklı ilk fotoğraf; yoksa kart yakınlaşır. */

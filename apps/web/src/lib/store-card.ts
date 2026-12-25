@@ -64,3 +64,16 @@ export function storeChips(state: SearchState): StoreChip[] {
     };
   });
 }
+
+/**
+ * "Temizle": metin, kullanıcının seçtiği mağaza görünümü ve bölüm kalır, süzgeçler kalkar.
+ * Seçilmemiş mağaza süzgeci eklenmez.
+ */
+export function clearedSearch(state: SearchState): SearchState {
+  return {
+    ...(state.q ? { q: state.q } : {}),
+    ...(state.store ? { store: true as const } : {}),
+    ...(state.department ? { department: state.department } : {}),
+    attributes: {},
+  };
+}

@@ -1,4 +1,9 @@
-import { getMarketConfig, resolveDepartments, type DepartmentId } from '@argus/config';
+import {
+  getMarketConfig,
+  isStoreOnlyCategoryKey,
+  resolveDepartments,
+  type DepartmentId,
+} from '@argus/config';
 import type { ListingType, Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
@@ -344,6 +349,25 @@ export class CatalogService {
     const wanted = new Set(ids);
     const rows = await this.visible(market);
     return new Map(rows.filter((r) => wanted.has(r.id)).map((r) => [r.id, r.key]));
+  }
+
+  /**
+   * Yalnızca etkin mağazaların ilan verdiği kategori mi (ADR-0102). Kategorinin ağaçtaki yerine
+   * bakılır: panelden başka anahtarla eklenen ya da taşınan alt kategori de sayılır. Markette
+   * kapalı kategori için de cevap verir.
+   */
+  async isStoreOnly(market: Market, categoryId: string): Promise<boolean> {
+    const db = this.databases.db(market);
+    const row = await db.category.findUnique({
+      where: { id: categoryId },
+      select: { path: true },
+    });
+    if (!row) return false;
+    const chain = await db.category.findMany({
+      where: { id: { in: row.path.split('/').filter(Boolean) } },
+      select: { key: true },
+    });
+    return chain.some((node) => isStoreOnlyCategoryKey(node.key));
   }
 
   /**

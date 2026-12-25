@@ -207,6 +207,12 @@ Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proj
 - Katalog: Kozmetik ve Süpermarket kökleri, iç giyim, giyilebilir teknoloji, oyuncu ekipmanı, ev tekstili alt türleri gibi eksik kategoriler üç dilde. Kozmetik, Süpermarket ve iç giyimde yalnızca mağazası etkin satıcı ilan açar.
 - API: aramada `department` süzgeci (yalnızca mağaza aramasında); kategori sayımları bölümün gruplarını verir; kayıtlı arama bölümü tutar.
 - Web: Mağazalar araç çubuğu (11 bölüm, "Fiyatı Düşenler", "Çok Satanlar"), üzerine gelince açılan panel (solda bölümler, gruplu seçenekler, "Daha Fazla Gör", fotoğraflı "Yeni gelenler"), telefonda tam ekran menü, bölüm sayfaları ve Mağazalar sayfasında bölüm karoları.
+- Kozmetik ve süpermarket ürünleri de ürün kartı ve ürün sayfası düzeniyle açılır.
+
+### d4 — açık kalanlar
+
+- [ ] Perakende mağaza paketi yok: paketler vasıta, emlak ve e-pin için. Kozmetik, moda ya da market satıcısına uygun paketin içeriği ve fiyatı (TR ve BG) proje sahibinin kararını bekler.
+- Mağaza ürünü web'den girilir; mobil ilan formunda mağazaya özel kategoriler yok.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

@@ -71,6 +71,25 @@ test.describe('geniş ekran', () => {
     await expect(page.getByTestId('shelf-drops')).toHaveAttribute('aria-current', 'page');
   });
 
+  test('TR: yeni gelenler alınamazsa "ürün yok" denmez, sonraki açılışta yeniden istenir', async ({
+    page,
+  }) => {
+    let fail = true;
+    await page.route('**/api/departments/men?**', (route) =>
+      fail ? route.fulfill({ status: 502 }) : route.continue(),
+    );
+    await page.goto(`${WEB.TR}/tr/kesfet/magazalar`);
+    await page.getByTestId('department-men').hover();
+    const panel = page.getByTestId('departments-panel');
+    await expect(panel.getByTestId('department-content')).toHaveAttribute('data-department', 'men');
+    await expect(panel.getByTestId('department-fresh')).toHaveCount(0);
+    fail = false;
+    await page.keyboard.press('Escape');
+    await page.getByTestId('department-women').hover();
+    await page.getByTestId('department-men').hover();
+    await expect(panel.getByTestId('department-fresh')).toHaveAttribute('aria-busy', 'false');
+  });
+
   test('TR: çubuk yalnızca mağaza görünümünde', async ({ page }) => {
     await page.goto(`${WEB.TR}/tr/arama`);
     await expect(page.getByTestId('search-title')).toBeVisible();
@@ -108,5 +127,11 @@ for (const [market, locale, path] of [
     await dialog.getByTestId('departments-close').click();
     await expect(dialog).toBeHidden();
     await expect(page.getByTestId('departments-button')).toBeFocused();
+
+    // Sayfadan ayrılınca kapanır: geri dönüşte menü sayfayı örtmez.
+    await page.getByTestId('departments-button').click();
+    await expect(dialog).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+    await expect(dialog).toBeHidden();
   });
 }

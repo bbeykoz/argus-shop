@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { CatalogService } from '../src/catalog/catalog.service.js';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
-import { signedUp, type Session } from './int/flows.js';
+import { signedUp, staffSession, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
 /**
@@ -10,6 +11,7 @@ import { createHarness, type Harness } from './int/harness.js';
  * kategorilerdir. Mağazası biten satıcının ilanı süresi dolana kadar kalır, yeniden açılmaz.
  */
 const TR = 'tr.localhost';
+const COSMETICS = stableId('category:cosmetics');
 const LIPSTICK = stableId('category:cosmetics.makeup.lips');
 const BRAS = stableId('category:fashion.women.underwear.bras');
 const TSHIRT = stableId('category:fashion.women.tops.tshirts');
@@ -60,12 +62,14 @@ const create = (session: Session, categoryId: string) =>
 const move = (session: Session, id: string, action: string) =>
   http().post(`/v1/me/listings/${id}/${action}`).set('Host', TR).set(bearer(session)).send({});
 
-async function listing(owner: Session, status: 'ACTIVE' | 'PASSIVE' | 'EXPIRED') {
+type Status = 'ACTIVE' | 'PASSIVE' | 'EXPIRED' | 'PENDING_REVIEW' | 'SOLD';
+
+async function listing(owner: Session, status: Status, categoryId = LIPSTICK) {
   const row = await db().listing.create({
     data: {
       id: randomUUID(),
       sellerId: uuid(owner.user.id),
-      categoryId: LIPSTICK,
+      categoryId,
       status,
       title: 'Mat ruj',
       description: 'Açıklama metni en az birkaç kelime içerir.',
@@ -116,5 +120,68 @@ describe('yalnızca mağaza kategorileri', () => {
     await move(lapsed, await listing(lapsed, 'ACTIVE'), 'deactivate').expect(200);
     const store = await seller('guzellik', 30);
     await move(store, await listing(store, 'PASSIVE'), 'activate').expect(200);
+  });
+
+  it('mağazası biten satıcının incelemedeki ilanı onayla da yayına çıkmaz', async () => {
+    const lapsed = await seller('biten', -1);
+    const id = await listing(lapsed, 'PENDING_REVIEW');
+    await db().listingPhoto.create({ data: { listingId: id, status: 'READY', sortOrder: 0 } });
+    const mod = await staffSession(h, 'mod@example.com', ['MODERATOR'], ['TR']);
+    const res = await http()
+      .post(`/v1/admin/tr/listings/${id}/approve`)
+      .set({ Authorization: `Bearer ${mod}` })
+      .send({});
+    expect(res.body.code).toBe(REFUSED);
+    expect((await db().listing.findUniqueOrThrow({ where: { id } })).status).toBe('PENDING_REVIEW');
+  });
+
+  it('kategori markette kapalıyken de kural işler', async () => {
+    const lapsed = await seller('biten', -1);
+    const id = await listing(lapsed, 'PASSIVE');
+    await db().category.update({ where: { id: COSMETICS }, data: { enabled: false } });
+    h.app.get(CatalogService).invalidate('TR');
+    try {
+      expect((await move(lapsed, id, 'activate')).body.code).toBe(REFUSED);
+    } finally {
+      await db().category.update({ where: { id: COSMETICS }, data: { enabled: true } });
+      h.app.get(CatalogService).invalidate('TR');
+    }
+  });
+
+  it('stok azaltmak satılmış ilanı mağazasız yeniden açmaz', async () => {
+    const lapsed = await seller('biten', -1);
+    const id = await listing(lapsed, 'SOLD');
+    await db().listing.update({ where: { id }, data: { stock: 5 } });
+    const res = await http()
+      .put(`/v1/me/listings/${id}/stock`)
+      .set('Host', TR)
+      .set(bearer(lapsed))
+      .send({ stock: 4 });
+    expect(res.body.code).toBe(REFUSED);
+    expect((await db().listing.findUniqueOrThrow({ where: { id } })).status).toBe('SOLD');
+  });
+
+  it('panelden Kozmetik altına başka anahtarla eklenen kategori de yalnızca mağazaların', async () => {
+    const id = randomUUID();
+    const parent = await db().category.findUniqueOrThrow({ where: { id: COSMETICS } });
+    await db().category.create({
+      data: {
+        id,
+        key: 'sunCare',
+        parentId: parent.id,
+        path: `${parent.path.replace(/\/$/, '')}/${id}${parent.path.endsWith('/') ? '/' : ''}`,
+        depth: parent.depth + 1,
+        listingType: 'PHYSICAL',
+      },
+    });
+    h.app.get(CatalogService).invalidate('TR');
+    try {
+      const res = await create(await seller('bireysel', null), id);
+      expect(res.body.code).toBe(REFUSED);
+    } finally {
+      await db().listing.deleteMany({ where: { categoryId: id } });
+      await db().category.delete({ where: { id } });
+      h.app.get(CatalogService).invalidate('TR');
+    }
   });
 });

@@ -7,6 +7,9 @@ import { useState, type PointerEvent } from 'react';
 import type { FreshProduct, MenuDepartment, MenuGroup } from '../../lib/departments';
 import { Glyph } from '../world/glyph';
 
+/** Yeni gelenlerin durumu; `failed` olunca bölüm çizilmez. */
+export type FreshState = readonly FreshProduct[] | 'loading' | 'failed';
+
 /** Grupta ilk bakışta görünen seçenek; kalanı "Daha Fazla Gör" ile yerinde açılır. */
 const VISIBLE_OPTIONS = 5;
 
@@ -26,8 +29,7 @@ export function DepartmentPanel({
   readonly idPrefix: string;
   readonly departments: readonly MenuDepartment[];
   readonly current: MenuDepartment;
-  /** `null`: henüz gelmedi (iskelet gösterilir). */
-  readonly fresh: readonly FreshProduct[] | null;
+  readonly fresh: FreshState;
   readonly onSelect: (id: DepartmentId) => void;
   readonly onHover: (id: DepartmentId, event: PointerEvent) => void;
   readonly onLeave: () => void;
@@ -106,7 +108,13 @@ export function DepartmentPanel({
               <Group key={`${current.id}-${group.id}`} group={group} />
             ))}
           </div>
-          <Fresh products={fresh} title={t('fresh')} empty={t('freshEmpty')} />
+          {fresh === 'failed' ? null : (
+            <Fresh
+              products={fresh === 'loading' ? null : fresh}
+              title={t('fresh')}
+              empty={t('freshEmpty')}
+            />
+          )}
         </div>
       </section>
     </div>
@@ -190,6 +198,7 @@ function Fresh({
   title,
   empty,
 }: {
+  /** `null`: henüz gelmedi (iskelet gösterilir). */
   readonly products: readonly FreshProduct[] | null;
   readonly title: string;
   readonly empty: string;

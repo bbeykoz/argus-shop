@@ -5,7 +5,7 @@ import { cn } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { FreshProduct, MenuDepartment } from '../../lib/departments';
-import { DepartmentPanel } from './department-panel';
+import { DepartmentPanel, type FreshState } from './department-panel';
 
 /** Fare geçerken yanlışlıkla açılmasın; panelde çapraz giderken bölüm değişmesin. */
 const OPEN_DELAY_MS = 110;
@@ -38,7 +38,7 @@ export function DepartmentMenu({
   const locale = useLocale();
   const [open, setOpen] = useState<DepartmentId | null>(null);
   const [selected, setSelected] = useState<DepartmentId>(active ?? departments[0]?.id ?? 'women');
-  const [fresh, setFresh] = useState<Partial<Record<DepartmentId, readonly FreshProduct[]>>>({});
+  const [fresh, setFresh] = useState<Partial<Record<DepartmentId, FreshState>>>({});
   /** Tam ekran pencere açık; içeriği yalnızca o zaman çizilir. */
   const [full, setFull] = useState(false);
   const asked = useRef(new Set<DepartmentId>());
@@ -66,7 +66,7 @@ export function DepartmentMenu({
       )
       .catch(() => {
         asked.current.delete(id);
-        setFresh((known) => ({ ...known, [id]: [] }));
+        setFresh((known) => ({ ...known, [id]: 'failed' }));
       });
   }
 
@@ -118,17 +118,23 @@ export function DepartmentMenu({
     const onDown = (event: globalThis.PointerEvent) => {
       if (!nav.current?.contains(event.target as Node)) setOpen(null);
     };
-    // Tarayıcıda geri dönünce sayfa açık panelle gelmesin.
-    const onHide = () => setOpen(null);
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
-    window.addEventListener('pagehide', onHide);
     return () => {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pagehide', onHide);
     };
   }, [open]);
+
+  // Tarayıcıda geri dönünce sayfa açık menüyle gelmesin (geri/ileri önbelleği).
+  useEffect(() => {
+    const onHide = () => {
+      setOpen(null);
+      dialog.current?.close();
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []);
 
   if (departments.length === 0) return null;
   const current = departments.find((d) => d.id === selected) ?? departments[0]!;
@@ -137,7 +143,7 @@ export function DepartmentMenu({
       idPrefix={fullScreen ? 'full' : 'wide'}
       departments={departments}
       current={current}
-      fresh={fresh[current.id] ?? null}
+      fresh={fresh[current.id] ?? 'loading'}
       onSelect={(id) => {
         clearTimer();
         setSelected(id);

@@ -125,6 +125,17 @@ describe('mağazalar kataloğu (giydirme d4)', () => {
     }
   });
 
+  it('sütyen ve çorabın bedeni kendi ölçüsüyle; harfli giyim bedeni zorlanmaz', () => {
+    const sizes = (key: string) =>
+      find(CATALOG, key)
+        ?.attributes?.find((a) => a.key === 'size')
+        ?.options?.map((o) => o.value) ?? [];
+    expect(sizes('fashion.women.underwear.bras')).toEqual(expect.arrayContaining(['75b', '80c']));
+    for (const key of ['fashion.women.underwear.socks', 'fashion.men.underwear.socks']) {
+      expect(sizes(key), key).toEqual(expect.arrayContaining(['standard', '39-42']));
+    }
+  });
+
   it('yalnızca mağaza kategorileri katalogda var; Kozmetik ve Süpermarket kök', () => {
     for (const key of STORE_ONLY_CATEGORIES) expect(find(CATALOG, key), key).toBeDefined();
     expect(CATALOG.map((c) => c.key).slice(-2)).toEqual(['cosmetics', 'supermarket']);

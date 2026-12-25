@@ -112,7 +112,10 @@ export default async function CategorySearchPage(props: Props) {
   const ads = await loadPageAds('category', { digital, categoryId: category.id });
   const firstPage = (state.page ?? 1) === 1;
   // Mağaza görünümü (giydirme d4): araç çubuğu, mağaza kartları ve "Mağazalar" altındaki yol.
-  const storeView = !digital && (isStoreSearch(state) || isStoreOnlyCategoryKey(category.key));
+  const storeView =
+    !digital &&
+    (isStoreSearch(state) ||
+      category.breadcrumb.some((crumb) => isStoreOnlyCategoryKey(crumb.key)));
   const storeQuery = state.store ? { store: '1' } : undefined;
   const crumbs = storeView
     ? storeBreadcrumb(category.key, category.breadcrumb)

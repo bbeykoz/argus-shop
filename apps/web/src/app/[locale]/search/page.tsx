@@ -5,7 +5,7 @@ import { storesWorldSlug } from '../../../lib/worlds';
 import { SearchShell } from '../../../components/search/search-shell';
 import { StoreToolbar } from '../../../components/store/store-toolbar';
 import { Link } from '../../../i18n/navigation';
-import { isStoreSearch } from '../../../lib/store-card';
+import { clearedSearch, isStoreSearch } from '../../../lib/store-card';
 import { encodeSearch, type SearchState } from '../../../lib/search-url';
 import { pageContext } from '../../../server/context';
 import { categoryTrailById } from '../../../server/search';
@@ -69,16 +69,7 @@ export default async function SearchPage(props: Props) {
   const shelf = await storeTitle(state);
   const title = state.q ? t('titleFor', { query: state.q }) : (shelf ?? t('title'));
   const store = isStoreSearch(state);
-  // "Temizle" metni, mağaza görünümünü ve bölümü bırakır; süzgeçler kalkar.
-  const cleared = encodeSearch(
-    {
-      attributes: {},
-      ...(state.q ? { q: state.q } : {}),
-      ...(store ? { store: true as const } : {}),
-      ...(department ? { department } : {}),
-    },
-    { currency: config.currency, locale },
-  ).query;
+  const cleared = encodeSearch(clearedSearch(state), { currency: config.currency, locale }).query;
   const tWeb = await getTranslations('web');
 
   const shell = (

@@ -62,7 +62,9 @@ describe('departmentMenu', () => {
       for (const { id, groups } of DEPARTMENTS) {
         expect(messages.names, `${locale}.${id}`).toHaveProperty(id);
         for (const group of groups) {
-          if (group.titled || !group.category) {
+          // Başlık kategorisi markette kapalı, dışındaki seçenek açık olabilir (ör. "Oyuncak").
+          const outside = group.options?.some((key) => !key.startsWith(`${group.category}.`));
+          if (group.titled || !group.category || outside) {
             expect(messages.groups, `${locale}.${group.id}`).toHaveProperty(group.id);
           }
         }

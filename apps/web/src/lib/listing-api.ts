@@ -251,6 +251,7 @@ export interface CategoryPage {
   readonly listingType: ListingType;
   readonly breadcrumb: readonly {
     readonly id: string;
+    readonly key: string;
     readonly name: string;
     readonly slug: string;
   }[];
