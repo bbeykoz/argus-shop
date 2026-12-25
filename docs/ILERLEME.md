@@ -27,9 +27,10 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
-| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | PR'da |
+| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
 | d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | PR'da |
 | d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Açık  |
+| d5    | Sepet: d2'den sonraya kalanların düzeltilmesi (proje sahibinin isteği, 25.12.2026)                                          | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -165,11 +166,20 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 ### d2 — açık kalanlar
 
-- Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
-- Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
-- Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) proje sonu bağlamasındadır.
-- "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
-- Küçük işler (son inceleme): satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grup bekler; bayat sekmeden yeniden ekleme adedi 1'e çeker; "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur; 20 ürünlü sepet sayfası çok sorgu yapar; mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar; tekli siparişte de tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir; BG (EUR) sepeti için otomatik test yok.
+Proje sahibinin kararı (25.12.2026): bu liste d5 parçasında düzeltilir.
+
+- [ ] Satıcının kuruluş hesabı ödeme sırasında kapanırsa bütün grubun ödemesi bekler; yalnızca o satıcının siparişi ayrılmalı.
+- [ ] Bayat sekmeden yeniden ekleme adedi 1'e çeker.
+- [ ] "Sepete Ekle" ve "Çıkar" sonrası klavye odağı kaybolur.
+- [ ] 20 ürünlü sepet sayfası çok sorgu yapar.
+- [ ] Mobilde gruptaki siparişin "Öde" düğmesi sepet toplamını açıklamadan açar.
+- [ ] Tekli siparişte tahsil edilmiş ama işlenmemiş ödeme varken yeniden ödeme açılabilir.
+- [ ] "Satın Al" ile açılan tekli siparişte ödemeden vazgeçme düğmesi yok; ilan süre dolana kadar ayrılmış kalır.
+- [ ] BG (EUR) sepeti için otomatik test yok.
+- [ ] Ziyaretçinin sepeti yok; "Sepete Ekle" girişe yönlendirir.
+- [ ] Mobil uygulamada sepet yok; ürünler "Satın Al" ile alınır.
+
+Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proje sonu bağlamasındadır.
 
 ### d3 — yapılanlar (ADR-0101)
 
