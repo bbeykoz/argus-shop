@@ -46,8 +46,21 @@ test('TR: panelden konut araması, haritadan ilçe, satılıkta m² fiyatı', as
   await expect(page.getByTestId('search-results').getByText(title)).toBeVisible();
   await expect(page).not.toHaveURL(/view=map/);
 
-  // Harita: ilçe listesinden Kadıköy, sonra o ilçenin ilanı.
+  // Harita, telefonda da kendi kutusunda durur. Boş biçim: test karo sunucusuna bağlı kalmaz.
+  await page.route(/\/styles\//, (route) =>
+    route.fulfill({ json: { version: 8, sources: {}, layers: [] } }),
+  );
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${WEB.TR}/tr/emlak/konut/satilik?q=${digits}&view=map`);
+  const map = page.getByTestId('map-canvas');
+  await expect(map).toHaveAttribute('data-state', 'ready');
+  const box = (await map.boundingBox())!;
+  const canvas = (await map.locator('canvas').boundingBox())!;
+  expect(Math.abs(canvas.y - box.y)).toBeLessThan(4);
+  await page.setViewportSize(desktop);
+
+  // İlçe listesinden Kadıköy, sonra o ilçenin ilanı.
   const districts = page.getByTestId('map-districts');
   await expect(districts.getByRole('listitem')).toHaveCount(1);
   await districts.getByRole('link', { name: /^Kadıköy/ }).click();

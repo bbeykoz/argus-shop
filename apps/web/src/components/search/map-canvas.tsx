@@ -250,15 +250,17 @@ export default function MapCanvas({
   }
   return (
     <div
-      ref={container}
       role="region"
       aria-label={t('label')}
       data-state={state}
       data-testid="map-canvas"
       className={cn(
-        'h-[24rem] w-full overflow-hidden rounded-2xl border border-border bg-muted text-black lg:h-[36rem]',
+        'h-[24rem] overflow-hidden rounded-2xl border border-border bg-muted text-black lg:h-[36rem]',
         state === 'loading' && 'animate-pulse motion-reduce:animate-none',
       )}
-    />
+    >
+      {/* Sınıfı değişmez: MapLibre bu öğeye kendi sınıflarını ekler, yeniden yazılırsa silinir. */}
+      <div ref={container} className="size-full" />
+    </div>
   );
 }
