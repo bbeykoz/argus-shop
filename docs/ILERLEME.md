@@ -134,6 +134,14 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Mobil: yeni kategoriler, tipler ve süzgeçler katalogdan gelir.
 - Yük testi verisi: yeni emlak türleri, gerçekçi alan ve fiyat.
 
+### b4 — doğrulama (26.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. Birim testleri 2.323 (API 1388, web 225, mobil 314, yönetim paneli 95, paketler 301), API entegrasyon 241/241.
+- E2E'nin tamamı 79/79. Yeni senaryolar (`property-search.spec.ts`): panelden arama, haritadan ilçe seçimi, m² fiyatı, dar ekranda harita, sekme değişince kalan seçimler, Bulgarca panel, JavaScript kapalıyken panel.
+- 100 bin ilanlı yerel yığında 1440 ve 390 px ekran kontrolü. Mobil uygulama yalnızca testlerle denendi, telefonda açılmadı.
+- Son inceleme 6 önemli bulgu verdi, hepsi düzeltildi: sayfa yeniden çizilince silinen harita baloncukları, haritada yanlış sayfa numaraları, ilçesi yazılmamış ilde boş liste, süzgeç panelinin haritayı kapatması, panelde yazılanların silinmesi, bir kez gelmeyen ilçe listesinin kilitli kalması. Sonuncusunun otomatik testi yok.
+- Ekran kontrolünde çıkan hata düzeltildi: dar ekranda harita kendi kutusunun dışına kayıyordu.
+
 ### b4 — açık kalanlar
 
 - Mobilde harita görünümü yok.
