@@ -107,6 +107,8 @@ export interface FollowedStore {
   readonly name: string;
   readonly logoUrl: string | null;
   readonly followedAt: string;
+  /** Mağaza sayfası açık mı (etkin abonelik); kapalıysa bağlantı verilmez. */
+  readonly active: boolean;
 }
 
 export const STORE_TABS = ['products', 'reviews', 'about'] as const;
@@ -125,6 +127,10 @@ export function storeTab(query: {
   if (tab) return tab;
   return query.rating !== undefined || query.reviews !== undefined ? 'reviews' : 'products';
 }
+
+/** Yalın mağaza sayfası ve sekmeleri indekslenir; arama, yorum süzgeci ve sonraki sayfalar hayır. */
+export const storePageIndexed = (query: Readonly<Record<string, unknown>>): boolean =>
+  ['q', 'page', 'rating', 'reviews'].every((key) => query[key] === undefined);
 
 export interface StoreTeam {
   readonly seats: { readonly limit: number; readonly used: number };

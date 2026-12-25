@@ -27,6 +27,7 @@ export async function StoreBox({
   readonly askHref?: string;
 }) {
   const t = await getTranslations('web.storefront');
+  const tReviews = await getTranslations('web.reviews');
   const href = { pathname: '/store/[slug]', params: { slug: store.slug } } as const;
   return (
     <Card className="flex flex-col gap-3" data-testid="store-box">
@@ -44,10 +45,17 @@ export async function StoreBox({
             </Link>
             {store.verified ? <VerifiedTick label={t('verified')} size={16} /> : null}
             {store.rating !== null ? (
-              <RatingBadge
-                text={t('ratingShort', { value: store.rating })}
-                label={t('rating', { value: store.rating })}
-              />
+              <Link
+                href={{ ...href, query: { tab: 'reviews' } }}
+                className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground hover:underline"
+                data-testid="store-box-rating"
+              >
+                <RatingBadge
+                  text={t('ratingShort', { value: store.rating })}
+                  label={t('rating', { value: store.rating })}
+                />
+                {tReviews('count', { count: store.reviewCount })}
+              </Link>
             ) : null}
           </p>
           <p className="text-xs text-muted-foreground">

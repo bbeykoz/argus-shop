@@ -38,14 +38,20 @@ export default async function FollowedStoresPage() {
             <li key={store.slug} className="flex flex-wrap items-center gap-3 py-4">
               <Avatar name={store.name} src={store.logoUrl} size={48} />
               <div className="flex min-w-0 flex-1 flex-col">
-                <Link
-                  href={{ pathname: '/store/[slug]', params: { slug: store.slug } }}
-                  className="truncate font-semibold hover:underline"
-                >
-                  {store.name}
-                </Link>
+                {store.active ? (
+                  <Link
+                    href={{ pathname: '/store/[slug]', params: { slug: store.slug } }}
+                    className="truncate font-semibold hover:underline"
+                  >
+                    {store.name}
+                  </Link>
+                ) : (
+                  <p className="truncate font-semibold text-muted-foreground">{store.name}</p>
+                )}
                 <p className="text-xs text-muted-foreground">
-                  {t('followed.since', { date: date(store.followedAt) })}
+                  {store.active
+                    ? t('followed.since', { date: date(store.followedAt) })
+                    : t('followed.closed')}
                 </p>
               </div>
               <FollowButton slug={store.slug} name={store.name} initial />

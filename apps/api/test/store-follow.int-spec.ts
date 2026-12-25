@@ -92,8 +92,20 @@ describe('mağaza takibi', () => {
       .set(bearer(buyer))
       .expect(200);
     expect(mine.body.items).toEqual([
-      expect.objectContaining({ slug: 'yildiz-ayakkabi', name: 'Yıldız Ayakkabı' }),
+      expect.objectContaining({ slug: 'yildiz-ayakkabi', name: 'Yıldız Ayakkabı', active: true }),
     ]);
+
+    // Aboneliği biten mağaza listede kalır ama kapalı görünür; takip bırakılabilir.
+    await db().storeSubscription.updateMany({ data: { endsAt: new Date(Date.now() - DAY) } });
+    const lapsed = await http()
+      .get('/v1/me/followed-stores')
+      .set('Host', TR)
+      .set(bearer(buyer))
+      .expect(200);
+    expect(lapsed.body.items).toEqual([
+      expect.objectContaining({ slug: 'yildiz-ayakkabi', active: false }),
+    ]);
+    await db().storeSubscription.updateMany({ data: { endsAt: new Date(Date.now() + DAY) } });
 
     await unfollow(buyer, 'yildiz-ayakkabi', 204);
     await unfollow(buyer, 'yildiz-ayakkabi', 204);

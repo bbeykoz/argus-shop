@@ -44,6 +44,12 @@ export function savedSearchUrl(
     set('max', formatAmountInput(filters.priceMax, currency, locale));
   if (filters.safePay) set('safe', '1');
   if (filters.photos) set('photos', '1');
+  if (filters.store) set('store', '1');
+  if (filters.freeShipping) set('free', '1');
+  if (filters.topRated) set('top', '1');
+  if (filters.fast) set('fast', '1');
+  if (filters.noReplaced) set('norep', '1');
+  if (filters.noPaint) set('nopaint', '1');
   if (filters.business !== undefined) set('seller', filters.business ? 'business' : 'individual');
   set('sort', filters.sort);
   set('category', categoryId ?? undefined);
@@ -103,6 +109,12 @@ export class SavedSearchDigestService {
           ...(filters.safePay ? { safePay: true } : {}),
           ...(filters.business !== undefined ? { business: filters.business } : {}),
           ...(filters.photos ? { photos: true } : {}),
+          ...(filters.store ? { store: true } : {}),
+          ...(filters.freeShipping ? { freeShipping: true } : {}),
+          ...(filters.topRated ? { topRated: true } : {}),
+          ...(filters.fast ? { fast: true } : {}),
+          ...(filters.noReplaced ? { noReplaced: true } : {}),
+          ...(filters.noPaint ? { noPaint: true } : {}),
           sort: 'newest',
           size: 1,
           attributes: filters.attributes ?? {},

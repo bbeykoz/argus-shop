@@ -1881,12 +1881,12 @@
       "since": "On Argus since",
       "speed": "Delivery"
     },
-    "summary": "Product summary",
     "followed": {
       "title": "Followed stores",
       "description": "When they add new products, you get at most one digest a day.",
       "empty": "You don’t follow any stores yet.",
       "explore": "Explore stores",
+      "closed": "This store is closed at the moment; you will not get new product updates.",
       "since": "Following since {date}"
     }
   },

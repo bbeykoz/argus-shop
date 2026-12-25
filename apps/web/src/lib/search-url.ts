@@ -347,6 +347,12 @@ export interface SavedFilters {
   readonly safePay?: true;
   readonly business?: boolean;
   readonly photos?: true;
+  readonly store?: true;
+  readonly freeShipping?: true;
+  readonly topRated?: true;
+  readonly fast?: true;
+  readonly noReplaced?: true;
+  readonly noPaint?: true;
   readonly sort?: Exclude<Sort, 'nearest'>;
   readonly attributes?: Readonly<Record<string, AttributeFilter>>;
 }
@@ -365,6 +371,12 @@ export function savedFilters(state: SearchState): SavedFilters {
     ...(state.safePay ? { safePay: true as const } : {}),
     ...(state.business !== undefined ? { business: state.business } : {}),
     ...(state.photos ? { photos: true as const } : {}),
+    ...(state.store ? { store: true as const } : {}),
+    ...(state.freeShipping ? { freeShipping: true as const } : {}),
+    ...(state.topRated ? { topRated: true as const } : {}),
+    ...(state.fast ? { fast: true as const } : {}),
+    ...(state.noReplaced ? { noReplaced: true as const } : {}),
+    ...(state.noPaint ? { noPaint: true as const } : {}),
     ...(state.sort && state.sort !== 'nearest' ? { sort: state.sort } : {}),
     ...(state.categoryId && Object.keys(attributes).length > 0 ? { attributes } : {}),
   };

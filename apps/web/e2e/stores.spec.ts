@@ -213,6 +213,8 @@ test('TR: mağaza kartı, takip, mağaza sayfası sekmeleri, mağaza içi arama 
   await buyer.getByTestId('store-search-submit').click();
   await expect(buyer.getByTestId('store-listings').getByRole('article')).toHaveCount(1);
   await expect(buyer.getByTestId('store-listings')).toContainText(second);
+  // Arama sonucu sayfası indekslenmez.
+  await expect(buyer.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await buyer.getByTestId('store-search').fill('olmayanurun');
   await buyer.getByTestId('store-search-submit').click();
   await expect(buyer.getByTestId('store-search-result')).toContainText('olmayanurun');

@@ -1881,12 +1881,12 @@
       "since": "Argus'ta",
       "speed": "Teslimat"
     },
-    "summary": "Ürün özeti",
     "followed": {
       "title": "Takip ettiğim mağazalar",
       "description": "Yeni ürün eklediklerinde günde en fazla bir özet alırsınız.",
       "empty": "Henüz mağaza takip etmiyorsunuz.",
       "explore": "Mağazaları keşfet",
+      "closed": "Mağaza şu an kapalı; yeni ürün özeti gelmez.",
       "since": "{date} tarihinden beri takip ediyorsunuz"
     }
   },

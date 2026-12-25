@@ -2,7 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { StoresService } from './stores.service.js';
+import { StoresService, VISIBLE_STATUSES } from './stores.service.js';
 
 /** Takip listesinde en fazla gösterilen mağaza. */
 export const FOLLOWED_STORES_MAX = 200;
@@ -48,13 +48,35 @@ export class StoreFollowsService {
     return { following: row !== null };
   }
 
-  /** Takip edilen mağazalar, en yeni takip önce. */
-  async mine(auth: AuthUser) {
+  /**
+   * Takip edilen mağazalar, en yeni takip önce. Aboneliği biten ya da gizlenen mağaza listede
+   * kalır (`active: false`): sayfası açılmaz ama takip bırakılabilir.
+   */
+  async mine(auth: AuthUser, now = new Date()) {
     const rows = await this.databases.db(auth.market).storeFollow.findMany({
       where: { userId: auth.userId },
       orderBy: { createdAt: 'desc' },
       take: FOLLOWED_STORES_MAX,
-      select: { createdAt: true, store: { select: { slug: true, name: true, logoKey: true } } },
+      select: {
+        createdAt: true,
+        store: {
+          select: {
+            slug: true,
+            name: true,
+            logoKey: true,
+            user: {
+              select: {
+                status: true,
+                storeSubscriptions: {
+                  where: { cancelledAt: null, endsAt: { gt: now } },
+                  select: { id: true },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
+      },
     });
     return {
       items: await Promise.all(
@@ -63,6 +85,9 @@ export class StoreFollowsService {
           name: store.name,
           logoUrl: await this.stores.logoUrl(store),
           followedAt: createdAt.toISOString(),
+          active:
+            VISIBLE_STATUSES.includes(store.user.status) &&
+            store.user.storeSubscriptions.length > 0,
         })),
       ),
     };

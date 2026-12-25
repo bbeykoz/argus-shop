@@ -31,7 +31,7 @@ export interface StoreInput {
 const MAX_IMAGE_BYTES = MAX_AVATAR_MEGABYTES * 1024 * 1024;
 /** İmzalı görsel adresinin ömrü (CDN gelene kadar). */
 const IMAGE_URL_TTL_SECONDS = 3600;
-const VISIBLE_STATUSES = ['ACTIVE', 'RESTRICTED'];
+export const VISIBLE_STATUSES = ['ACTIVE', 'RESTRICTED'];
 /** Kapaksız mağaza başlığındaki ürün kolajı (giydirme d1). */
 const COLLAGE_SIZE = 4;
 

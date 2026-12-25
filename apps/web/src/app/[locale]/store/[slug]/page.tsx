@@ -15,7 +15,7 @@ import { alternateLanguages, metaDescription } from '../../../../lib/listing-seo
 import { isReviewId, ratingFilter } from '../../../../lib/reviews';
 import { PAGE_MAX } from '../../../../lib/search-url';
 import { isBlocked } from '../../../../lib/standing';
-import { STORE_TABS, storeTab, type PublicStore } from '../../../../lib/stores';
+import { STORE_TABS, storePageIndexed, storeTab, type PublicStore } from '../../../../lib/stores';
 import { pageContext } from '../../../../server/context';
 import { loadFavoriteIds } from '../../../../server/listings';
 import { loadSellerReviews } from '../../../../server/reviews';
@@ -24,6 +24,7 @@ import { loadFollowing, loadPublicStore, loadStoreProducts } from '../../../../s
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<'/[locale]/store/[slug]'>): Promise<Metadata> {
   const { slug } = await params;
   const store = await loadPublicStore(slug);
@@ -36,6 +37,7 @@ export async function generateMetadata({
   const description = store.about ? metaDescription(store.about) : undefined;
   return {
     title: store.name,
+    ...(storePageIndexed(await searchParams) ? {} : { robots: { index: false, follow: true } }),
     ...(description ? { description } : {}),
     alternates: { canonical: url, languages: alternateLanguages(base, config.defaultLocale, path) },
     openGraph: {
