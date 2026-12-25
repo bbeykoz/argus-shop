@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { PlacesModule } from '../places/places.module.js';
+import { StoreSignalsService } from '../stores/store-signals.service.js';
 import { SearchIndexService } from './search-index.service.js';
 import { SearchIndexer } from './search-indexer.service.js';
 import { SearchSourceLoader } from './search-source.js';
@@ -16,7 +17,14 @@ import { SitemapService } from './sitemap.service.js';
 @Module({
   imports: [CatalogModule, PlacesModule],
   controllers: [SearchController, SitemapController],
-  providers: [SearchIndexService, SearchSourceLoader, SearchIndexer, SearchService, SitemapService],
-  exports: [SearchIndexService, SearchIndexer, SearchService],
+  providers: [
+    SearchIndexService,
+    SearchSourceLoader,
+    SearchIndexer,
+    SearchService,
+    SitemapService,
+    StoreSignalsService,
+  ],
+  exports: [SearchIndexService, SearchIndexer, SearchService, StoreSignalsService],
 })
 export class SearchModule {}

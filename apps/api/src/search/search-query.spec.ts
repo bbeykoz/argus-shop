@@ -122,6 +122,16 @@ describe('buildSearchQuery', () => {
       { term: { bodyReplaced: false } },
       { term: { bodyPainted: false } },
     ]);
+    // Mağaza çipleri (giydirme d1): kargo bedava belgeden; satıcı kümesi sunucuda hesaplanır.
+    const shop = buildSearchQuery(plan({ freeShipping: 'true' }, { sellerIds: ['s1', 's2'] }));
+    expect((shop.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([
+      { term: { freeShipping: true } },
+      { terms: { sellerId: ['s1', 's2'] } },
+    ]);
+    const none = buildSearchQuery(plan({}, { sellerIds: [] }));
+    expect((none.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([
+      { terms: { sellerId: [] } },
+    ]);
     // `safePay=false` ve `photos=false` süzgeç değildir.
     const off = buildSearchQuery(plan({ safePay: 'false', photos: 'false' }));
     expect((off.request.query as { bool: { filter: unknown[] } }).bool.filter).toEqual([]);
@@ -260,6 +270,7 @@ describe('readSearchResponse', () => {
       priceMinor: 100,
       currency: 'TRY',
       coverKey: null,
+      sellerId: 'seller',
       placeId: null,
       safePayment: false,
       publishedAt: null,

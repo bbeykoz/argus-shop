@@ -201,6 +201,12 @@ export const MARKETS_CONFIG = {
           defaults: ['inApp', 'email'],
           locked: [],
         },
+        // Takip edilen mağazaların yeni ilanları (giydirme d1): günlük özet.
+        storeFollows: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'push'],
+          locked: [],
+        },
         // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.
         security: {
           available: ['inApp', 'email'],
@@ -410,6 +416,7 @@ export const MARKETS_CONFIG = {
       reminderDays: 7,
       renewLeadDays: 1,
       inviteDays: 7,
+      signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
     },
     ads: {
       slots: {
@@ -630,6 +637,12 @@ export const MARKETS_CONFIG = {
           defaults: ['inApp', 'email'],
           locked: [],
         },
+        // Takip edilen mağazaların yeni ilanları (giydirme d1): günlük özet.
+        storeFollows: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'push'],
+          locked: [],
+        },
         // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.
         security: {
           available: ['inApp', 'email'],
@@ -844,6 +857,7 @@ export const MARKETS_CONFIG = {
       reminderDays: 7,
       renewLeadDays: 1,
       inviteDays: 7,
+      signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
     },
     ads: {
       slots: {

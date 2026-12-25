@@ -63,6 +63,13 @@
     "note": "You can turn these emails off for each search on the saved searches page. We send at most one summary a day.",
     "item": "{name}: {count, plural, one {# new listing} other {# new listings}}"
   },
+  "storeFollows": {
+    "subject": "New products from stores you follow",
+    "body": "{count, plural, one {A store you follow has} other {# stores you follow have}} new products:",
+    "action": "Open followed stores",
+    "note": "You can turn these emails off in Account > Notification settings or unfollow the store. We send at most one digest a day.",
+    "item": "{name}: {count, plural, one {# new product} other {# new products}}"
+  },
   "messageNew": {
     "subject": "You have a new message",
     "body": "{from} sent you a message about \"{listingTitle}\". You can read it on Argus.",

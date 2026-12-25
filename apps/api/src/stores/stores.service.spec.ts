@@ -66,7 +66,9 @@ async function setup(
     notifications as never,
     env as never,
   );
-  const stores = new StoresService(databases, storage as never, audit as never, subscriptions);
+  const stores = new StoresService(databases, storage as never, audit as never, subscriptions, {
+    forSellers: async () => new Map(),
+  } as never);
   const webhooks = new PaymentWebhooksService(databases, providers, {} as never, {} as never);
   await db.user.create({
     data: { id: SELLER, status: 'ACTIVE', emailEnc: 'enc:galeri@example.com' },
@@ -478,7 +480,9 @@ describe('zamanlanmış yenileme işi', () => {
 
   it('kuyruk işi marketin yenileme turunu çalıştırır', async () => {
     const s = await subscribed(BigInt(MONTH_PRICE), false);
-    const queue = new StoresQueue({ JOBS_WORKER_ENABLED: false } as never, s.subscriptions);
+    const queue = new StoresQueue({ JOBS_WORKER_ENABLED: false } as never, s.subscriptions, {
+      digest: vi.fn().mockResolvedValue(2),
+    } as never);
     await queue.onApplicationBootstrap();
     expect(
       await queue.handle(
@@ -486,7 +490,11 @@ describe('zamanlanmış yenileme işi', () => {
         new Date(s.endsAt.getTime() - DAY),
       ),
     ).toMatchObject({ reminded: 1 });
-    await expect(queue.handle({ name: 'other', data: {} })).rejects.toThrow(/Bilinmeyen/);
+    expect(await queue.handle({ name: 'follow-digest', data: { market: 'TR' } })).toBe(2);
+    await expect(queue.handle({ name: 'other', data: { market: 'TR' } })).rejects.toThrow(
+      /Bilinmeyen/,
+    );
+    await expect(queue.handle({ name: 'renewals', data: {} })).rejects.toThrow(/Bilinmeyen/);
   });
 });
 

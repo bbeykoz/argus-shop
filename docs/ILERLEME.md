@@ -26,7 +26,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
-| d     | Mağazalar (trendyol): mağaza kartı ve kutusu, mağaza sayfası, takip, yalnızca mağaza ürünlerinde "Sepete Ekle"              | Açık  |
+| d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | PR'da |
+| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -122,6 +123,27 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Benzer ürünler ve satıcının diğer ürünleri kartlarında marka, durum ve beden yok (ilan hizmeti kartı).
 - Hızlı bak 320 px küçük görselleri kullanır.
 - Küçük işler (son inceleme): kartta favori sayısı ekran okuyucuda yalnızca sayı okunur; Hızlı bak sayacı en fazla 5 fotoğraf sayar; API hatasında Hızlı bak "yayında değil" der; pencere arka plana tıklayınca kapanmaz; satıcının diğer ürünlerinde başka kategoriler ve benzer ürünlerle tekrar olabilir; Alıcı Koruması kutusu satın alamayan ziyaretçiye de görünür; aramada seçenek etiketleri önbelleksiz ve hatası aramayı düşürür; girişten sonra `?offer=1` kaybolur.
+
+### d1 — yapılanlar (ADR-0099)
+
+- API: mağaza takibi (`StoreFollow`, tekrarı zararsız takip ve bırakma), günde en fazla bir "yeni ürün" özeti (yeni bildirim türü, üç dil), mağaza işaretleri (onaylı, puan, hızlı teslimat; eşikler market yapılandırmasında), aramada kargo bedava, yüksek puanlı satıcı, hızlı teslimat ve tek mağaza süzgeçleri, öne çıkan mağazalar.
+- Web: trendyol tarzı mağaza kartı (ilk satırda mağaza adı ve onay işareti, puan), hızlı filtre çipleri, ilan sayfasında mağaza kutusu ve kaydırınca yapışan özet, sekmeli mağaza sayfası (Ürünler, Değerlendirmeler, Hakkında) ve mağaza içi arama, "Takip ettiğim mağazalar".
+- Kapağı olmayan mağazanın kapağı en yeni ürün fotoğraflarından kendiliğinden kolaj olur.
+- Ödeme akışı değişmedi; sepet d2'dedir.
+
+### d1 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 190/190.
+- E2E: `stores` (yeni: kart, çipler, takip, sekmeler, mağaza içi arama), `secondhand`, `home-worlds`, `listing-page`, `reviews` geçti (15/15).
+- Birim testleri yönetim panelinde eksik ayar adlarını yakaladı (`stores.signals`); üç dilde eklendi.
+- Ekran kontrolü: mağaza dünyası, mağaza sayfası, mağaza araması, ilan sayfası; 1440 ve 390 px, uzay grisi ve gece teması. Koyu zeminde kaybolan çip ikonları ve onay işareti düzeltildi; fotoğrafsız ilana işaret eklendi.
+- Son inceleme (bağımsız): hesap silinince takipler kalıyordu ve veri dökümünde yoktu; "Aramayı kaydet" mağaza ve çip süzgeçlerini düşürüyordu (yanlış bildirim); kapanan mağaza takip listesinde 404'e gidiyordu; mağaza içi arama sayfaları indekslenebiliyordu. Hepsi düzeltildi.
+
+### d1 — açık kalanlar
+
+- Ölçek: özet taraması için `(sellerId, status, publishedAt)` dizini ve 20.000 takip üstünde toplu işleme; mağaza işaretleri önbelleği her aramada bütün mağazaları okur.
+- Arama kartında üstü çizili eski fiyat yok (arama belgesinde önceki fiyat tutulmuyor).
+- Küçük işler (son inceleme): geri tuşunda takip durumu eski görünebilir; mağaza kutusunda kurumsal rozeti ve güven puanı yok; takip edilirken düğmenin erişilebilir adı görünen metinden farklı; aralık dışı mağaza sayfası "ilan yok" der; takip listesi 200 mağazada kesilir.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 

@@ -63,6 +63,13 @@
     "note": "Bu e-postaları kayıtlı aramalar sayfasında arama bazında kapatabilirsiniz. Günde en fazla bir özet gönderilir.",
     "item": "{name}: {count, plural, one {# yeni ilan} other {# yeni ilan}}"
   },
+  "storeFollows": {
+    "subject": "Takip ettiğiniz mağazalarda yeni ürünler",
+    "body": "{count, plural, one {Takip ettiğiniz bir mağazada} other {Takip ettiğiniz # mağazada}} yeni ürün var:",
+    "action": "Takip ettiğim mağazaları aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilir, mağazayı takipten çıkabilirsiniz. Günde en fazla bir özet gönderilir.",
+    "item": "{name}: {count, plural, one {# yeni ürün} other {# yeni ürün}}"
+  },
   "messageNew": {
     "subject": "Yeni mesajınız var",
     "body": "{from}, \"{listingTitle}\" ilanı hakkında size mesaj gönderdi. Mesajı Argus'ta okuyabilirsiniz.",

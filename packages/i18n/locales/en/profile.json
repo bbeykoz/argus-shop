@@ -27,6 +27,7 @@
     "storeMemberInvalid": "You are not allowed to act on behalf of this store. Contact the store owner.",
     "storeInviteInvalid": "The invite code is invalid or has expired.",
     "storeMemberExists": "You are already an employee of this store.",
-    "storeSeatsFull": "The store has no free employee seats."
+    "storeSeatsFull": "The store has no free employee seats.",
+    "storeOwnFollow": "You can’t follow your own store."
   }
 }

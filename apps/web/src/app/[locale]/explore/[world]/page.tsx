@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ProductCard } from '../../../../components/secondhand/product-card';
+import { StoresWorld } from '../../../../components/store/stores-world';
 import { MegaMenu } from '../../../../components/world/mega-menu';
 import { RememberWorld } from '../../../../components/world/remember-world';
 import { WorldStrip } from '../../../../components/world/world-strip';
@@ -148,7 +149,9 @@ export default async function WorldPage(props: Props) {
           </ul>
         ) : null}
 
-        {discover && discover.length > 0 ? (
+        {world.template === 'store' && !empty ? (
+          <StoresWorld latest={sections[0]?.result ?? null} />
+        ) : discover && discover.length > 0 ? (
           <section aria-labelledby="world-discover" className="flex flex-col gap-4">
             <div className="flex flex-col gap-0.5">
               <h2 id="world-discover" className="text-2xl font-bold">
@@ -192,11 +195,7 @@ export default async function WorldPage(props: Props) {
                 <CardGrid>
                   {result.items.map((card) => (
                     <li key={card.id}>
-                      {world.template === 'grid' ? (
-                        <ProductCard card={card} locale={locale} />
-                      ) : (
-                        <ListingCard card={card} locale={locale} />
-                      )}
+                      <ListingCard card={card} locale={locale} />
                     </li>
                   ))}
                 </CardGrid>

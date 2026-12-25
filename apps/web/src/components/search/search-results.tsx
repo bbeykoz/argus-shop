@@ -29,6 +29,7 @@ export async function SearchResults({
   timeZone,
   action,
   productCards = false,
+  storeCards = false,
 }: {
   readonly result: ApiResult<SearchResult>;
   readonly state: SearchState;
@@ -42,6 +43,8 @@ export async function SearchResults({
   readonly action?: (card: Card) => ReactNode;
   /** Galeri görünümünde ürün kartı (ızgara şablonlu dünya; giydirme c). */
   readonly productCards?: boolean;
+  /** Mağaza aramasında mağaza kartı (giydirme d1); `productCards` ile birlikte. */
+  readonly storeCards?: boolean;
 }) {
   const t = await getTranslations('web.search');
   if (!result.ok) return <Alert tone="danger">{result.error.message}</Alert>;
@@ -125,7 +128,13 @@ export async function SearchResults({
             {promoted.map((card) => (
               <li key={card.id}>
                 {productCards ? (
-                  <ProductCard card={card} locale={locale} promoted action={action?.(card)} />
+                  <ProductCard
+                    card={card}
+                    locale={locale}
+                    promoted
+                    store={storeCards}
+                    action={action?.(card)}
+                  />
                 ) : (
                   <ListingCard card={card} locale={locale} promoted action={action?.(card)} />
                 )}
@@ -164,7 +173,12 @@ export async function SearchResults({
           {items.map((card) => (
             <li key={card.id}>
               {productCards ? (
-                <ProductCard card={card} locale={locale} action={action?.(card)} />
+                <ProductCard
+                  card={card}
+                  locale={locale}
+                  store={storeCards}
+                  action={action?.(card)}
+                />
               ) : (
                 <ListingCard card={card} locale={locale} action={action?.(card)} />
               )}

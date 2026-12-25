@@ -34,7 +34,7 @@ export interface AttributeFilter {
 
 /**
  * Sorgu dizesi: `?q=&category=&place=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
- * &business=true&store=true&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
+ * &business=true&store=true&freeShipping=true&topRated=true&fast=true&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
  * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
  */
 export const searchQuerySchema = z
@@ -58,6 +58,12 @@ export const searchQuerySchema = z
     business: flag.optional(),
     /** Yalnızca etkin mağaza aboneliği olan satıcıların ilanları (Faz 8f). */
     store: flag.optional(),
+    /** Mağaza çipleri (giydirme d1): kargo bedava, yüksek puanlı ve hızlı teslimat mağazaları. */
+    freeShipping: flag.optional(),
+    topRated: flag.optional(),
+    fast: flag.optional(),
+    /** Tek satıcının ilanları (mağaza içi arama); herkese açık kullanıcı kimliği. */
+    seller: z.string().trim().min(1).max(64).optional(),
     photos: flag.optional(),
     /** Boya/değişen çipleri (giydirme b2): "Değişensiz", "Boyasız". */
     noReplaced: flag.optional(),
@@ -141,6 +147,10 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'safePay',
     'business',
     'store',
+    'freeShipping',
+    'topRated',
+    'fast',
+    'seller',
     'photos',
     'noReplaced',
     'noPaint',
@@ -164,6 +174,10 @@ interface SearchParamsBase {
   readonly safePay?: boolean;
   readonly business?: boolean;
   readonly store?: boolean;
+  readonly freeShipping?: boolean;
+  readonly topRated?: boolean;
+  readonly fast?: boolean;
+  readonly seller?: string;
   readonly photos?: boolean;
   readonly noReplaced?: boolean;
   readonly noPaint?: boolean;

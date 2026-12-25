@@ -5,8 +5,10 @@ import { Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import type { PublicListing } from '../../lib/listing-api';
+import { StickySummary } from '../detail/sticky-summary';
 import { attributeText } from '../listing/listing-preview';
 
+const PRICE_ID = 'product-price';
 const CHIP = 'rounded-full px-3 py-1 text-xs font-semibold';
 
 function ShieldIcon() {
@@ -57,6 +59,8 @@ export async function ProductDetail({
   gallery,
   actions,
   seller,
+  store,
+  summaryAction,
   map,
   aside,
 }: {
@@ -65,7 +69,12 @@ export async function ProductDetail({
   readonly date: (value: string) => string;
   readonly gallery: ReactNode;
   readonly actions: ReactNode;
+  /** Satıcı kartı; mağaza kutusu varsa çizilmez. */
   readonly seller: ReactNode;
+  /** Mağaza kutusu (giydirme d1): eylemlerin hemen altında. */
+  readonly store?: ReactNode;
+  /** Sabit özet çubuğundaki ana eylem (ör. Satın Al). */
+  readonly summaryAction?: ReactNode;
   /** Yaklaşık konum haritası (varsa). */
   readonly map?: ReactNode;
   /** Yan reklam alanı. */
@@ -97,6 +106,15 @@ export async function ProductDetail({
       className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
       data-testid="product-detail"
     >
+      <StickySummary
+        targetId={PRICE_ID}
+        title={listing.title}
+        price={listing.price ? formatMoney(listing.price, locale) : tListing('noPrice')}
+        facts={[brand, condition].filter((fact): fact is string => fact !== null)}
+        seller={listing.seller.store?.name ?? listing.seller.displayName}
+        photo={listing.photos[0]?.thumb ?? null}
+        action={summaryAction}
+      />
       <div className="min-w-0">{gallery}</div>
       <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
         <div className="flex items-center justify-between gap-3">
@@ -127,7 +145,7 @@ export async function ProductDetail({
           {listing.title}
         </h1>
 
-        <Card className="flex flex-col gap-3">
+        <Card className="flex flex-col gap-3" id={PRICE_ID}>
           <div className="flex flex-wrap items-baseline gap-3">
             {listing.price ? (
               <p className="text-3xl font-extrabold text-price" data-testid="preview-price">
@@ -172,6 +190,7 @@ export async function ProductDetail({
         </Card>
 
         {actions}
+        {store}
 
         {listing.safePayment ? (
           <section
@@ -248,7 +267,7 @@ export async function ProductDetail({
           </section>
         ) : null}
 
-        {seller}
+        {store ? null : seller}
         {aside}
       </div>
     </div>

@@ -149,3 +149,107 @@ test('TR: mağaza, kartla paket, mağaza sayfası, arama, doping kredisi ve çal
   await employee.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
   await expect(employee.getByRole('listitem').filter({ hasText: title })).toHaveCount(0);
 });
+
+test('TR: mağaza kartı, takip, mağaza sayfası sekmeleri, mağaza içi arama ve çipler', async ({
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  const suffix = randomDigits(6);
+  const owner = await businessSeller(browser, `E2E Butik ${suffix} Ltd. Şti.`);
+  const name = `Lale Butik ${suffix}`;
+  const slug = `lale-butik-${suffix}`;
+  await accountNav(owner, 'tr', 'store').click();
+  await owner.getByLabel(t('store.form.name'), { exact: true }).fill(name);
+  await owner.getByTestId('store-save').click();
+  await expect(owner.getByText(t('store.saved'))).toBeVisible();
+  await owner.getByTestId('store-choice-epinDealer-1').check();
+  await owner.getByTestId('store-method-CARD').check();
+  await owner.getByTestId('store-buy').click();
+  await owner.getByTestId('dev-pay-success').click();
+  await expect(owner.getByTestId('store-result')).toHaveText(t('store.result.PAID'));
+  const title = `Saten elbise ${suffix}`;
+  const second = `Yün kaban ${suffix}`;
+  await publishFashion(owner, title, ['SHIPPING']);
+  await publishFashion(owner, second, ['SHIPPING']);
+
+  // Mağaza araması: ilk satırda mağaza adı ve tik; çip adresi değiştirir ve kapanır.
+  const buyer = await orderBuyer(browser);
+  await buyer.goto(`${WEB.TR}/tr/arama?q=${encodeURIComponent(title)}&store=1`);
+  const card = buyer.locator('[data-store-card]').filter({ hasText: title });
+  await untilIndexed(buyer, () => card.getByText(title));
+  await expect(card.getByTestId('listing-card-store')).toHaveText(name);
+  await expect(card.getByTestId('verified-tick')).toBeVisible();
+  // Yorumu olmayan mağazada puan satırı çizilmez.
+  await expect(card.getByTestId('store-card-rating')).toHaveCount(0);
+  await buyer.getByTestId('store-chip-safePay').click();
+  await expect(buyer).toHaveURL(/[?&]safe=1/);
+  await expect(card).toBeVisible();
+  await expect(buyer.getByTestId('store-chip-safePay')).toHaveAttribute('aria-current', 'true');
+  await buyer.getByTestId('store-chip-topRated').click();
+  await expect(buyer).toHaveURL(/[?&]top=1/);
+  await expect(buyer.getByTestId('no-results')).toBeVisible();
+  await buyer.getByTestId('store-chip-topRated').click();
+  await expect(buyer).not.toHaveURL(/[?&]top=1/);
+
+  // İlan sayfası: satıcı kartı yerine mağaza kutusu; takip et.
+  await card.getByTestId('listing-card').click();
+  const box = buyer.getByTestId('store-box');
+  await expect(box.getByTestId('seller-store')).toHaveText(name);
+  await expect(buyer.getByTestId('seller-card')).toHaveCount(0);
+  await expect(box.getByTestId('store-followers')).toHaveText('0 takipçi');
+  await box.getByTestId('follow-button').click();
+  await expect(box.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
+  await expect(box.getByTestId('store-followers')).toHaveText('1 takipçi');
+  await expect(box.getByTestId('follow-button')).toBeEnabled();
+
+  // Mağaza sayfası: takip kalıcı, kapak yok; iki ürün, sekmeler ve mağaza içi arama.
+  await box.getByTestId('store-visit').click();
+  await expect(buyer).toHaveURL(`${WEB.TR}/tr/magaza/${slug}`);
+  await expect(buyer.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'true');
+  await expect(buyer.getByTestId('store-followers')).toHaveText('1 takipçi');
+  await untilIndexed(buyer, () => buyer.getByTestId('store-listings').getByText(second));
+  await expect(buyer.getByTestId('store-listings').getByRole('article')).toHaveCount(2);
+  await buyer.getByTestId('store-search').fill('kaban');
+  await buyer.getByTestId('store-search-submit').click();
+  await expect(buyer.getByTestId('store-listings').getByRole('article')).toHaveCount(1);
+  await expect(buyer.getByTestId('store-listings')).toContainText(second);
+  // Arama sonucu sayfası indekslenmez.
+  await expect(buyer.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await buyer.getByTestId('store-search').fill('olmayanurun');
+  await buyer.getByTestId('store-search-submit').click();
+  await expect(buyer.getByTestId('store-search-result')).toContainText('olmayanurun');
+  await expect(buyer.getByTestId('store-listings')).toHaveCount(0);
+  await buyer.getByTestId('store-search-clear').click();
+  await expect(buyer.getByTestId('store-listings').getByRole('article')).toHaveCount(2);
+  await buyer.getByTestId('store-tab-reviews').click();
+  await expect(buyer).toHaveURL(/tab=reviews/);
+  await expect(buyer.getByTestId('seller-reviews')).toBeVisible();
+  await buyer.getByTestId('store-tab-about').click();
+  await expect(buyer.getByRole('heading', { name: t('storefront.about.title') })).toBeVisible();
+
+  // Hesabımda takip listesi; takibi bırakınca sayfa yenilenince liste boş.
+  await buyer.goto(`${WEB.TR}/tr/hesabim`);
+  await accountNav(buyer, 'tr', 'followedStores').click();
+  const followed = buyer.getByTestId('followed-stores');
+  await expect(followed).toContainText(name);
+  await followed.getByTestId('follow-button').click();
+  await expect(followed.getByTestId('follow-button')).toHaveAttribute('aria-pressed', 'false');
+  await expect(followed.getByTestId('follow-button')).toBeEnabled();
+  await buyer.reload();
+  await expect(buyer.getByTestId('no-followed-stores')).toBeVisible();
+
+  // Sahibi kendi mağazasını takip edemez; mağaza dünyası öne çıkanları gösterir.
+  await owner.goto(`${WEB.TR}/tr/magaza/${slug}`);
+  await expect(owner.getByTestId('store-followers')).toBeVisible();
+  await expect(owner.getByTestId('follow-button')).toHaveCount(0);
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(`${WEB.TR}/tr/kesfet/magazalar`);
+  await expect(guest.getByTestId('store-chips')).toBeVisible();
+  await expect(guest.getByTestId('featured-store').first()).toBeVisible();
+  await guest.goto(`${WEB.TR}/tr/magaza/${slug}`);
+  await expect(guest.getByTestId('follow-login')).toBeVisible();
+  // Kolaj görselleri `href`li dış kaynak ön yüklemesi üretmez (ZAP 90003).
+  await expect(guest.getByTestId('store-collage').locator('img')).toHaveCount(2);
+  const html = await (await guest.request.get(`${WEB.TR}/tr/magaza/${slug}`)).text();
+  expect(html).not.toMatch(/<link rel="preload" as="image" href=/);
+});

@@ -28,6 +28,10 @@
       "title": "New listings in your saved searches",
       "body": "{count, plural, one {One of your saved searches has} other {# of your saved searches have}} new listings."
     },
+    "storeNewListings": {
+      "title": "New products from stores you follow",
+      "body": "{count, plural, one {A store you follow has} other {# stores you follow have}} new products."
+    },
     "newSignIn": {
       "title": "Sign-in from a new device",
       "body": "Someone signed in to your account from a new device ({device}). If it was not you, change your password now."
@@ -248,6 +252,10 @@
     "savedSearches": {
       "label": "Saved searches",
       "hint": "Daily summary of new listings in your saved searches."
+    },
+    "storeFollows": {
+      "label": "Followed stores",
+      "hint": "Daily digest of new products from the stores you follow."
     },
     "security": {
       "label": "Security",

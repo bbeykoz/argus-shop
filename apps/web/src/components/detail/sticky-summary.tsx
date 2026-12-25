@@ -1,11 +1,12 @@
 'use client';
 
 import { cn } from '@argus/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 /**
  * Sabit özet çubuğu (giydirme b2, sahibinden deseni): fiyat bloğu ekranın üstünden çıkınca
  * üstte fiyat, öne çıkan alanlar ve satıcı adı görünür. "Hareketi azalt"ta kaymadan belirir.
+ * Ürün sayfasında (giydirme d1) küçük fotoğraf ve ana eylem de gösterilir.
  */
 export function StickySummary({
   targetId,
@@ -13,6 +14,8 @@ export function StickySummary({
   price,
   facts,
   seller,
+  photo = null,
+  action,
 }: {
   /** Gözlenen fiyat bloğunun kimliği. */
   readonly targetId: string;
@@ -20,6 +23,8 @@ export function StickySummary({
   readonly price: string;
   readonly facts: readonly string[];
   readonly seller: string;
+  readonly photo?: string | null;
+  readonly action?: ReactNode;
 }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -44,6 +49,18 @@ export function StickySummary({
       )}
     >
       <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 text-sm">
+        {photo ? (
+          // Depodaki 320 px küçük görsel.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photo}
+            alt=""
+            width={40}
+            height={48}
+            loading="lazy"
+            className="h-12 w-10 shrink-0 rounded-md object-cover"
+          />
+        ) : null}
         <p className="min-w-0 flex-1 truncate font-medium">{title}</p>
         <ul className="hidden items-center gap-3 text-xs text-muted-foreground md:flex">
           {facts.map((fact) => (
@@ -52,6 +69,7 @@ export function StickySummary({
           <li className="font-medium text-foreground">{seller}</li>
         </ul>
         <p className="shrink-0 text-base font-bold text-price">{price}</p>
+        {action}
       </div>
     </div>
   );

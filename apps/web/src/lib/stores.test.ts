@@ -11,6 +11,8 @@ import {
   looksLikeInviteCode,
   parsePlanChoice,
   STORE_SLUG,
+  storePageIndexed,
+  storeTab,
   suggestSlug,
 } from './stores';
 
@@ -101,5 +103,27 @@ describe('isQuotaError', () => {
   it('yalnızca kota aşımı kodu', () => {
     expect(isQuotaError({ code: 'listing.errors.quotaExceeded' })).toBe(true);
     expect(isQuotaError({ code: 'listing.errors.notFound' })).toBe(false);
+  });
+});
+
+describe('mağaza sekmesi (giydirme d1)', () => {
+  it('adresten; geçersizse Ürünler, eski yorum bağlantısı Değerlendirmeler', () => {
+    expect(storeTab({})).toBe('products');
+    expect(storeTab({ tab: 'about' })).toBe('about');
+    expect(storeTab({ tab: 'bozuk' })).toBe('products');
+    expect(storeTab({ tab: ['about', 'reviews'] })).toBe('products');
+    expect(storeTab({ rating: '5' })).toBe('reviews');
+    expect(storeTab({ tab: 'products', rating: '5' })).toBe('products');
+  });
+});
+
+describe('storePageIndexed', () => {
+  it('yalın sayfa ve sekme indekslenir; arama, yorum süzgeci ve sayfa indekslenmez', () => {
+    expect(storePageIndexed({})).toBe(true);
+    expect(storePageIndexed({ tab: 'about' })).toBe(true);
+    expect(storePageIndexed({ q: 'kaban' })).toBe(false);
+    expect(storePageIndexed({ rating: '5' })).toBe(false);
+    expect(storePageIndexed({ reviews: 'imlec' })).toBe(false);
+    expect(storePageIndexed({ page: '2' })).toBe(false);
   });
 });

@@ -6,6 +6,7 @@ import type { SearchService } from '../search/search.service.js';
 import { testEnv } from '../test-env.js';
 import { SavedSearchDigestQueue } from './saved-search-digest.queue.js';
 import { SavedSearchDigestService, savedSearchUrl } from './saved-search-digest.service.js';
+import { savedSearchFiltersSchema } from './saved-searches.schemas.js';
 
 const CATEGORY = '0193a5b2-7c1e-7f00-8a00-0000000000c1';
 const PLACE = '0193a5b2-7c1e-7f00-8a00-0000000000a1';
@@ -87,6 +88,32 @@ describe('savedSearchUrl', () => {
       'a.brand': 'renault,fiat',
       'a.year.min': '2015',
       'a.year.max': '2020',
+    });
+  });
+
+  it('mağaza ve çip süzgeçleri adreste ve aramada korunur', async () => {
+    const chips = {
+      store: true,
+      freeShipping: true,
+      topRated: true,
+      fast: true,
+      noReplaced: true,
+      noPaint: true,
+    } as const;
+    expect(savedSearchFiltersSchema.parse(chips)).toEqual(chips);
+    const url = new URL(savedSearchUrl('https://argus.example', 'tr', 'TRY', null, chips));
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      store: '1',
+      free: '1',
+      top: '1',
+      fast: '1',
+      norep: '1',
+      nopaint: '1',
+    });
+    const { search, service } = setup([row('s1', 'u1', 'ayakkabı', chips)], {});
+    await service.digest('TR', NOW);
+    expect(search.search).toHaveBeenCalledWith('TR', 'bg', expect.objectContaining(chips), {
+      publishedAfter: SINCE,
     });
   });
 

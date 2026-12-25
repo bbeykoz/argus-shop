@@ -150,7 +150,7 @@ export async function ClassifiedDetail({
         title={listing.title}
         price={price}
         facts={facts}
-        seller={listing.seller.displayName}
+        seller={listing.seller.store?.name ?? listing.seller.displayName}
       />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="min-w-0 flex-1 text-2xl font-bold" data-testid="preview-title">

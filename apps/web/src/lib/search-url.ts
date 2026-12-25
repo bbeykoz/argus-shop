@@ -16,7 +16,7 @@ import { isUuid, type AttributeType } from './listing-api';
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
- *   `store`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ *   `store`, `free`, `top`, `fast`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
 
@@ -50,6 +50,10 @@ export interface SearchState {
   readonly safePay?: true;
   /** Yalnızca etkin mağaza aboneliği olan satıcıların ilanları (Faz 8f). */
   readonly store?: true;
+  /** Mağaza çipleri (giydirme d1): kargo bedava, yüksek puanlı satıcılar, hızlı teslimat. */
+  readonly freeShipping?: true;
+  readonly topRated?: true;
+  readonly fast?: true;
   /** `true` yalnızca kurumsal, `false` yalnızca bireysel satıcı. */
   readonly business?: boolean;
   readonly photos?: true;
@@ -84,6 +88,9 @@ const GENERIC = [
   'max',
   'safe',
   'store',
+  'free',
+  'top',
+  'fast',
   'photos',
   'norep',
   'nopaint',
@@ -211,6 +218,9 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...(priceMax !== undefined ? { priceMax } : {}),
     ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
     ...(one(query.store) === '1' ? { store: true as const } : {}),
+    ...(one(query.free) === '1' ? { freeShipping: true as const } : {}),
+    ...(one(query.top) === '1' ? { topRated: true as const } : {}),
+    ...(one(query.fast) === '1' ? { fast: true as const } : {}),
     ...(one(query.photos) === '1' ? { photos: true as const } : {}),
     ...(one(query.norep) === '1' ? { noReplaced: true as const } : {}),
     ...(one(query.nopaint) === '1' ? { noPaint: true as const } : {}),
@@ -263,6 +273,9 @@ export function encodeSearch(
   if (state.priceMax !== undefined) query.max = formatAmountInput(state.priceMax, currency, locale);
   if (state.safePay) query.safe = '1';
   if (state.store) query.store = '1';
+  if (state.freeShipping) query.free = '1';
+  if (state.topRated) query.top = '1';
+  if (state.fast) query.fast = '1';
   if (state.photos) query.photos = '1';
   if (state.noReplaced) query.norep = '1';
   if (state.noPaint) query.nopaint = '1';
@@ -302,6 +315,9 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   set('priceMax', state.priceMax);
   if (state.safePay) set('safePay', 'true');
   if (state.store) set('store', 'true');
+  if (state.freeShipping) set('freeShipping', 'true');
+  if (state.topRated) set('topRated', 'true');
+  if (state.fast) set('fast', 'true');
   if (state.photos) set('photos', 'true');
   if (state.noReplaced) set('noReplaced', 'true');
   if (state.noPaint) set('noPaint', 'true');
@@ -331,6 +347,12 @@ export interface SavedFilters {
   readonly safePay?: true;
   readonly business?: boolean;
   readonly photos?: true;
+  readonly store?: true;
+  readonly freeShipping?: true;
+  readonly topRated?: true;
+  readonly fast?: true;
+  readonly noReplaced?: true;
+  readonly noPaint?: true;
   readonly sort?: Exclude<Sort, 'nearest'>;
   readonly attributes?: Readonly<Record<string, AttributeFilter>>;
 }
@@ -349,6 +371,12 @@ export function savedFilters(state: SearchState): SavedFilters {
     ...(state.safePay ? { safePay: true as const } : {}),
     ...(state.business !== undefined ? { business: state.business } : {}),
     ...(state.photos ? { photos: true as const } : {}),
+    ...(state.store ? { store: true as const } : {}),
+    ...(state.freeShipping ? { freeShipping: true as const } : {}),
+    ...(state.topRated ? { topRated: true as const } : {}),
+    ...(state.fast ? { fast: true as const } : {}),
+    ...(state.noReplaced ? { noReplaced: true as const } : {}),
+    ...(state.noPaint ? { noPaint: true as const } : {}),
     ...(state.sort && state.sort !== 'nearest' ? { sort: state.sort } : {}),
     ...(state.categoryId && Object.keys(attributes).length > 0 ? { attributes } : {}),
   };

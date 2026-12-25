@@ -79,7 +79,58 @@ export interface PublicStore extends StoreView {
   readonly plans: readonly string[];
   readonly categories: readonly string[];
   readonly since: string;
+  /** Giydirme d1 (ADR-0099). */
+  readonly followers: number;
+  readonly listingCount: number;
+  readonly rating: number | null;
+  readonly reviewCount: number;
+  readonly verified: boolean;
+  readonly fast: boolean;
+  /** Kapaksız mağazada en yeni ürünlerin fotoğrafları (en fazla 4). */
+  readonly collage: readonly string[];
 }
+
+/** Öne çıkan mağaza (`GET /v1/stores`). */
+export interface FeaturedStore {
+  readonly slug: string;
+  readonly name: string;
+  readonly city: string | null;
+  readonly logoUrl: string | null;
+  readonly followers: number;
+  readonly rating: number | null;
+  readonly reviewCount: number;
+  readonly verified: boolean;
+}
+
+export interface FollowedStore {
+  readonly slug: string;
+  readonly name: string;
+  readonly logoUrl: string | null;
+  readonly followedAt: string;
+  /** Mağaza sayfası açık mı (etkin abonelik); kapalıysa bağlantı verilmez. */
+  readonly active: boolean;
+}
+
+export const STORE_TABS = ['products', 'reviews', 'about'] as const;
+export type StoreTab = (typeof STORE_TABS)[number];
+
+/**
+ * Mağaza sayfasının açık sekmesi: `?tab=`; geçersizse Ürünler. Yorum süzgeci ve imleci taşıyan
+ * eski bağlantılar (`?rating=`, `?reviews=`) Değerlendirmeler'i açar.
+ */
+export function storeTab(query: {
+  readonly tab?: string | readonly string[];
+  readonly rating?: string | readonly string[];
+  readonly reviews?: string | readonly string[];
+}): StoreTab {
+  const tab = STORE_TABS.find((t) => t === query.tab);
+  if (tab) return tab;
+  return query.rating !== undefined || query.reviews !== undefined ? 'reviews' : 'products';
+}
+
+/** Yalın mağaza sayfası ve sekmeleri indekslenir; arama, yorum süzgeci ve sonraki sayfalar hayır. */
+export const storePageIndexed = (query: Readonly<Record<string, unknown>>): boolean =>
+  ['q', 'page', 'rating', 'reviews'].every((key) => query[key] === undefined);
 
 export interface StoreTeam {
   readonly seats: { readonly limit: number; readonly used: number };

@@ -98,6 +98,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     ],
     favoriteLists: [{ id: 'fl1', name: 'Колела', createdAt: at }],
     favorites: [{ listingId: 'l9', listId: 'fl1', notify: true, createdAt: at }],
+    storeFollows: [{ createdAt: at, store: { slug: 'velo', name: 'Вело' } }],
     savedSearches: [
       {
         name: 'Колела',
@@ -213,6 +214,7 @@ function setup(
       favorite: { deleteMany: vi.fn() },
       favoriteList: { deleteMany: vi.fn() },
       savedSearch: { deleteMany: vi.fn() },
+      storeFollow: { deleteMany: vi.fn() },
       listingReport: { deleteMany: vi.fn() },
       review: {
         updateMany: vi.fn(),
@@ -352,6 +354,9 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.business).toMatchObject({ taxId: '121775454', documents: 1 });
     expect(file.favorites).toEqual([expect.objectContaining({ listingId: 'l9', listId: 'fl1' })]);
     expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
+    expect(file.storeFollows).toEqual([
+      { slug: 'velo', name: 'Вело', createdAt: expect.any(String) },
+    ]);
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.reviews).toEqual([
@@ -479,6 +484,7 @@ describe('PrivacyJobs.anonymize', () => {
       'favorite',
       'favoriteList',
       'savedSearch',
+      'storeFollow',
     ] as const) {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }

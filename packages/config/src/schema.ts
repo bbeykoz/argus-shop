@@ -118,6 +118,7 @@ export const NOTIFICATION_CATEGORIES = [
   'offers',
   'priceDrops',
   'savedSearches',
+  'storeFollows',
   'security',
   'orders',
   'account',
@@ -133,6 +134,7 @@ export const NOTIFICATION_TYPES = {
   offerRejected: 'offers',
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
+  storeNewListings: 'storeFollows',
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
@@ -929,6 +931,16 @@ export const storesSchema = z.object({
   renewLeadDays: z.number().int().min(1).max(7),
   /** Çalışan davet kodunun geçerlilik süresi (gün). */
   inviteDays: z.number().int().min(1).max(30),
+  /**
+   * Mağaza sinyalleri (giydirme d1, ADR-0099): kart rozetleri ve hızlı süzgeçler. "Yüksek puanlı"
+   * ortalama puanı (yeterli yorumla) bu değer ve üstü; "Hızlı teslimat" ortalama kargolama
+   * (dijitalde teslim) süresi bu saat ve altı. Hesaplanır, saklanmaz; `cacheMinutes` önbellekte.
+   */
+  signals: z.object({
+    topRatedMin: z.number().min(1).max(5),
+    fastShippingHours: z.number().int().min(1).max(168),
+    cacheMinutes: z.number().int().min(1).max(1440),
+  }),
 });
 export type StoresConfig = z.infer<typeof storesSchema>;
 export type StorePlan = StoresConfig['plans'][number];

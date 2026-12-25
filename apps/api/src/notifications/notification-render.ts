@@ -100,9 +100,19 @@ export interface SupportNotificationData {
   readonly days?: number;
 }
 
+/** Takip edilen mağazaların yeni ürün özeti (giydirme d1): mağaza başına yeni ilan sayısı. */
+export interface StoreFollowDigestData extends DigestData {
+  readonly stores: readonly {
+    readonly slug: string;
+    readonly name: string;
+    readonly count: number;
+  }[];
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
+  | StoreFollowDigestData
   | SecurityData
   | OrderNotificationData
   | WithdrawalNotificationData
@@ -132,6 +142,7 @@ export function conversationIdOf(type: NotificationType, data: unknown): string 
 const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   priceDrop: 'accountFavorites',
   savedSearch: 'accountSavedSearches',
+  storeNewListings: 'accountFollowedStores',
   newSignIn: 'accountSecurity',
   passwordChanged: 'accountSecurity',
   withdrawalPaid: 'accountWallet',
@@ -223,7 +234,8 @@ export function valuesOf(
       days: typeof d.days === 'number' ? d.days : 0,
     };
   }
-  if (type === 'priceDrop' || type === 'savedSearch') return { count: Number(d.count ?? 0) };
+  if (type === 'priceDrop' || type === 'savedSearch' || type === 'storeNewListings')
+    return { count: Number(d.count ?? 0) };
   if (type === 'newSignIn') return { device: text(d.device) };
   return {};
 }
@@ -296,6 +308,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   offerRejected: 'offerRejected',
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
+  storeNewListings: 'storeFollows',
   orderPaid: 'orderPaid',
   digitalSold: 'digitalSold',
   digitalCodesReady: 'digitalCodesReady',

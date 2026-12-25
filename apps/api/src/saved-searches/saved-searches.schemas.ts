@@ -29,6 +29,12 @@ export const savedSearchFiltersSchema = z.strictObject({
   safePay: z.literal(true).optional(),
   business: z.boolean().optional(),
   photos: z.literal(true).optional(),
+  store: z.literal(true).optional(),
+  freeShipping: z.literal(true).optional(),
+  topRated: z.literal(true).optional(),
+  fast: z.literal(true).optional(),
+  noReplaced: z.literal(true).optional(),
+  noPaint: z.literal(true).optional(),
   sort: z.enum(SAVED_SORTS).optional(),
   attributes: z
     .record(

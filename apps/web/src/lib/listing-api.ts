@@ -153,6 +153,16 @@ export interface PublicListing extends ListingView {
   readonly photos: readonly PhotoView[];
 }
 
+/** Karttaki mağaza (giydirme d1): puan yeterli yorumla, yoksa null; `verified` mavi tik. */
+export interface CardStore {
+  readonly slug: string;
+  readonly name: string;
+  readonly verified: boolean;
+  readonly rating: number | null;
+  readonly reviewCount: number;
+  readonly fast: boolean;
+}
+
 /** Vitrin kartı (liste, benzer ilanlar, favoriler, profil). */
 export interface ListingCard {
   readonly id: string;
@@ -165,8 +175,8 @@ export interface ListingCard {
   readonly place: readonly string[];
   readonly safePayment: boolean;
   readonly publishedAt: string | null;
-  /** Satıcının etkin mağazası (Faz 8f, arama kartı); diğer listelerde yok. */
-  readonly store?: { readonly slug: string; readonly name: string } | null;
+  /** Satıcının etkin mağazası ve sinyalleri (Faz 8f, giydirme d1; arama kartı); diğer listelerde yok. */
+  readonly store?: CardStore | null;
   /** Etkin dopingler (Faz 8e); eski kayıtlarda (son gezilenler) yok. */
   readonly highlights?: {
     readonly urgent: boolean;

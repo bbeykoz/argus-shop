@@ -15,6 +15,8 @@ import { currentUser } from '../../server/session';
 import { FavoriteButton } from '../listing/favorite-button';
 import { SaveSearchForm } from '../listing/save-search-form';
 import { FilterPanel } from './filter-panel';
+import { StoreChips } from '../store/store-chips';
+import { isStoreSearch } from '../../lib/store-card';
 import { SearchResults } from './search-results';
 
 export interface CategoryLink {
@@ -68,6 +70,8 @@ export async function SearchShell({
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
   const items = result.ok ? result.data.items : [];
+  // Mağaza aramasında her kategoride mağaza kartı ve hızlı filtre çipleri (giydirme d1).
+  const storeCards = isStoreSearch(state);
   const [me, favorites, places] = await Promise.all([
     currentUser(),
     loadFavoriteIds(items.map((i) => i.id)),
@@ -130,6 +134,7 @@ export async function SearchShell({
         </aside>
         <section aria-label={t('results')} className="flex min-w-0 flex-col gap-6">
           {beforeResults}
+          {productCards || storeCards ? <StoreChips state={state} hrefFor={hrefFor} /> : null}
           <SearchResults
             result={result}
             state={state}
@@ -137,7 +142,8 @@ export async function SearchShell({
             locale={locale}
             market={config.code}
             timeZone={config.timeZone}
-            productCards={productCards}
+            productCards={productCards || storeCards}
+            storeCards={storeCards}
             action={(card) =>
               canFavorite ? (
                 <FavoriteButton
