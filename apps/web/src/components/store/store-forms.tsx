@@ -57,7 +57,7 @@ export function StoreForm({ store }: { readonly store: StoreView | null }) {
         }}
         minLength={3}
         maxLength={40}
-        pattern="[a-z0-9-]{3,40}"
+        pattern="[a-z0-9\-]{3,40}"
         required
       />
       <Field id="field-about" label={t('about')} error={aboutError}>

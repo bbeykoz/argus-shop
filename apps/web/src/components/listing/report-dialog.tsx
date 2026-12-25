@@ -3,7 +3,6 @@
 import { Button, buttonVariants, Field, fieldAria, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useRef } from 'react';
-import { Link } from '../../i18n/navigation';
 import { IDLE } from '@argus/bff';
 import { reportListingAction } from '../../server/actions/engagement';
 import { FormAlert, SubmitButton } from '../form-parts';
@@ -33,13 +32,13 @@ export function ReportDialog({
 
   if (loginHref) {
     return (
-      <Link
-        href={loginHref as never}
+      <a
+        href={loginHref}
         className={buttonVariants({ variant: 'link', size: 'sm' })}
         data-testid="report-login"
       >
         {t('open')}
-      </Link>
+      </a>
     );
   }
   const noteError = state.fields?.note;

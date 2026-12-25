@@ -5,7 +5,6 @@ import { buttonVariants, Field, fieldAria, Input, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
 import { IDLE } from '@argus/bff';
-import { Link } from '../../i18n/navigation';
 import { startConversationAction, startOfferAction } from '../../server/actions/messaging';
 import { FormAlert, SubmitButton } from '../form-parts';
 
@@ -24,13 +23,13 @@ export function ContactSeller({
   const [state, action] = useActionState(startConversationAction.bind(null, listingId), IDLE);
   if (loginHref) {
     return (
-      <Link
-        href={loginHref as never}
+      <a
+        href={loginHref}
         className={buttonVariants({ variant: 'default' })}
         data-testid="contact-login"
       >
         {t('contactLogin')}
-      </Link>
+      </a>
     );
   }
   const error = state.fields?.text;
@@ -71,13 +70,13 @@ export function MakeOffer({
   const [state, action] = useActionState(startOfferAction.bind(null, listingId, currency), IDLE);
   if (loginHref) {
     return (
-      <Link
-        href={loginHref as never}
+      <a
+        href={loginHref}
         className={buttonVariants({ variant: 'outline', size: 'lg' })}
         data-testid="make-offer"
       >
         {t('offerTitle')}
-      </Link>
+      </a>
     );
   }
   if (!open) {

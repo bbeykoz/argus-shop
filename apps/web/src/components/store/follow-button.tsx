@@ -3,7 +3,6 @@
 import { buttonVariants, cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
-import { Link } from '../../i18n/navigation';
 import { followStoreAction } from '../../server/actions/stores';
 
 /**
@@ -45,15 +44,15 @@ export function FollowButton({
         </span>
       ) : null}
       {readOnly ? null : loginHref ? (
-        <Link
-          href={loginHref as never}
+        <a
+          href={loginHref}
           className={base(false)}
           title={t('followLogin')}
           aria-label={t('followOf', { name })}
           data-testid="follow-login"
         >
           {t('follow')}
-        </Link>
+        </a>
       ) : (
         <button
           type="button"

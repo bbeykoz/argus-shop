@@ -72,7 +72,7 @@ export function ShipForm({
             <Input
               name="trackingNumber"
               defaultValue={state.values?.trackingNumber}
-              pattern="[A-Za-z0-9-]{6,40}"
+              pattern="[A-Za-z0-9\-]{6,40}"
               required
               {...fieldAria('ship-tracking', trackingError)}
             />

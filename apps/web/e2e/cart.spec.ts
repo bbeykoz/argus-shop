@@ -185,6 +185,11 @@ test('TR: ziyaretçi sepeti; klavye odağı, geri alma ve girişte hesaba geçi�
 
   // Klavyeyle ekleme: düğme bağlantıya dönüşür, odak onda kalır.
   await visitor.goto(first);
+  // Giriş bağlantılarının adresinde dil bir kez geçer (teklif, mesaj, favori, takip, şikâyet).
+  await expect(visitor.locator('a[href^="/tr/giris?next="]').first()).toBeVisible();
+  await expect(visitor.locator('a[href^="/tr/tr/"]')).toHaveCount(0);
+  // `press` düğmenin etkinleşmesini beklemez: sayfa hazır olmadan basılan tuş boşa gider.
+  await expect(visitor.getByTestId('add-to-cart')).toBeEnabled();
   await visitor.getByTestId('add-to-cart').press('Enter');
   await expect(visitor.getByTestId('add-to-cart-go')).toBeFocused();
   await expect(visitor.getByTestId('nav-cart-count')).toHaveText('1');
