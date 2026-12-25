@@ -43,7 +43,7 @@ export function FormAlert({ state }: { readonly state: FormState<unknown> }) {
   return <Alert tone={state.status === 'error' ? 'danger' : 'success'}>{state.message}</Alert>;
 }
 
-export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
+export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   readonly name: string;
   readonly label: ReactNode;
   readonly hint?: ReactNode;
@@ -59,9 +59,10 @@ export function TextField({
   state,
   className,
   defaultValue,
+  // Aynı sayfada aynı adlı alanı olan iki form varsa biri kendi kimliğini verir.
+  id = `field-${name}`,
   ...props
 }: TextFieldProps) {
-  const id = `field-${name}`;
   const error = state.fields?.[name];
   return (
     <Field id={id} label={label} hint={hint} error={error} className={className}>
