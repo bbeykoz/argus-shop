@@ -513,6 +513,42 @@ describe('sepet ödemesi: tek oturum, sipariş başına ayrı pay (ADR-0100)', (
     expect(await ledger.balance(s.db as never, account.escrow)).toBe(369_990n);
   });
 
+  it('iki oturum aynı anda kesinleşirse ikincinin payı yine iade edilir', async () => {
+    const s = await basket();
+    const first = await s.start();
+    const second = await s.start();
+    const deliverFirst = await s.pay(first.paymentId);
+    // İkinci bildirim siparişi "ödeme bekliyor" okur; geçişten önce birincisi araya girer.
+    const read = s.db.order.findUniqueOrThrow.bind(s.db.order);
+    vi.spyOn(s.db.order, 'findUniqueOrThrow').mockImplementationOnce(async (args) => {
+      const stale = { ...(await read(args)) };
+      await deliverFirst();
+      return stale;
+    });
+    await (
+      await s.pay(second.paymentId)
+    )();
+    expect(await s.statuses()).toEqual(['PAID', 'PAID']);
+    expect(s.db.paymentCommand.rows.map((c) => [c.paymentId, c.type])).toEqual([
+      [s.share(s.order.id, second.paymentId).id, 'REFUND'],
+      [s.share(s.second.id, second.paymentId).id, 'REFUND'],
+    ]);
+    expect(await ledger.balance(s.db as never, account.escrow)).toBe(369_990n);
+  });
+
+  it('tahsil edilmiş ama işlenmemiş pay varken yeniden ödeme açılmaz', async () => {
+    const s = await basket();
+    const { paymentId } = await s.start();
+    const deliver = await s.pay(paymentId);
+    const spy = vi.spyOn(s.transitions, 'apply').mockRejectedValue(new Error('geçici hata'));
+    await expect(deliver()).rejects.toThrow(/geçici hata/);
+    expect((await rejection(s.start())).key).toBe('payment.errors.paymentProcessing');
+    expect(s.db.groupPayment.rows).toHaveLength(1);
+    spy.mockRestore();
+    await deliver();
+    expect(await s.statuses()).toEqual(['PAID', 'PAID']);
+  });
+
   it('red: grup ve payları FAILED; yeni deneme açılır', async () => {
     const s = await basket();
     const first = await s.start();

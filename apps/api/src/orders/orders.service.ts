@@ -198,6 +198,8 @@ export class OrdersService {
     meta: RequestMeta,
     now: Date,
     prepared?: PreparedOrder,
+    /** Sepet tek tahsilattır: skor ürüne değil bütününe bakar. */
+    basket?: { readonly orders: number; readonly totalMinor: bigint },
   ): Promise<OrderDraft> {
     const market = auth.market;
     const { listing, offerId, quote, sellerReady, quantity, digital } =
@@ -229,7 +231,8 @@ export class OrdersService {
             buyerId: auth.userId,
             sellerId: listing.sellerId,
             listingId: listing.id,
-            amountMinor: big(quote.buyerTotal),
+            amountMinor: basket?.totalMinor ?? big(quote.buyerTotal),
+            ...(basket ? { orders: basket.orders } : {}),
           },
           meta,
           now,

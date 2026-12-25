@@ -26,8 +26,10 @@ export interface OrderRiskInput {
   readonly buyerId: string;
   readonly sellerId: string;
   readonly listingId: string;
-  /** Alıcının ödeyeceği toplam (alt birim). */
+  /** Alıcının ödeyeceği toplam (alt birim); sepette sepetin toplamı. */
   readonly amountMinor: bigint;
+  /** Aynı anda açılan sipariş sayısı (sepet, ADR-0100). */
+  readonly orders?: number;
 }
 
 export interface ListingRiskInput {
@@ -109,7 +111,7 @@ export class RiskService {
       sameParty,
       priceDropBps: listing.priceMinor === null ? 0 : priceDropBps(listing.priceMinor, changes),
       duplicatePhoto,
-      recentOrders: recentOrders + 1,
+      recentOrders: recentOrders + (input.orders ?? 1),
     });
   }
 

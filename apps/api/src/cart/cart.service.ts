@@ -17,7 +17,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { StoresService, VISIBLE_STATUSES } from '../stores/stores.service.js';
 import { cartFulfillment, type CartFulfillment } from './cartable.js';
 import type { CartCheckoutInput } from './cart.schemas.js';
-import { checkoutTotal, checkoutView } from './checkout-view.js';
+import { checkoutView, pendingTotal } from './checkout-view.js';
 
 type CartListing = Listing & { category: { listingType: string } };
 
@@ -158,7 +158,7 @@ export class CartService {
       unavailable: lines.filter((line) => !isReady(line)).map(lineView),
       pending: pending.map(({ group, orders }) => ({
         id: encodeId(market, group.id),
-        total: checkoutTotal(group, orders),
+        total: { amountMinor: Number(pendingTotal(orders)), currency: group.currency },
         deadline: group.paymentDeadline.toISOString(),
         count: orders.length,
       })),
@@ -214,6 +214,7 @@ export class CartService {
               meta,
               now,
               line.prepared,
+              { orders: lines.length, totalMinor: BigInt(total) },
             ),
           ),
         );
@@ -235,15 +236,15 @@ export class CartService {
         this.logger.warn(`Sepet ödeme sayfası açılamadı (${group.id}): ${String(error)}`);
       }
       return {
-        group: checkoutView(market, group, placed.orders, now),
+        group: checkoutView(market, group, placed.orders, [], now),
         checkout: session ? { redirectUrl: session.redirectUrl } : null,
       };
     });
   }
 
   async group(auth: AuthUser, publicId: string, now = new Date()) {
-    const { group, orders, lastPayment } = await this.locate(auth, publicId);
-    return checkoutView(auth.market, group, orders, now, lastPayment);
+    const { group, orders, attempts } = await this.locate(auth, publicId);
+    return checkoutView(auth.market, group, orders, attempts, now);
   }
 
   /** Ödenmemiş grubun ödeme sayfasını yeniden açar (ör. kart reddinden sonra). */
@@ -260,12 +261,18 @@ export class CartService {
       where: { id: decoded.uuid },
       include: {
         orders: { orderBy: { id: 'asc' } },
-        payments: { orderBy: { id: 'desc' }, take: 1, select: { status: true } },
+        payments: {
+          orderBy: { id: 'desc' },
+          select: {
+            status: true,
+            payments: { select: { orderId: true, amountMinor: true, late: true } },
+          },
+        },
       },
     });
     if (!found || found.buyerId !== auth.userId) throw notFound();
     const { orders, payments, ...group } = found;
-    return { group, orders, lastPayment: payments[0]?.status ?? null };
+    return { group, orders, attempts: payments };
   }
 
   /** Sepet satırları; ödeme bekleyen gruptaki ürünler ayrılır (yeniden ödenemez). */

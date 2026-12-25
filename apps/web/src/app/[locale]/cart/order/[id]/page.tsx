@@ -17,11 +17,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const TONE = {
   PENDING: 'border-chart/40 bg-chart/10',
+  PROCESSING: 'border-chart/40 bg-chart/10',
   PAID: 'border-trust/40 bg-trust/10',
   PARTIAL: 'border-warning-foreground/40 bg-warning',
+  REFUNDED: 'border-warning-foreground/40 bg-warning',
   EXPIRED: 'border-border bg-muted',
 } as const;
-const GLYPH = { PENDING: '…', PAID: '✓', PARTIAL: '½', EXPIRED: '×' } as const;
+const GLYPH = {
+  PENDING: '…',
+  PROCESSING: '…',
+  PAID: '✓',
+  PARTIAL: '½',
+  REFUNDED: '↺',
+  EXPIRED: '×',
+} as const;
+const BACK_TO_CART: readonly string[] = ['EXPIRED', 'PARTIAL', 'REFUNDED'];
 
 /** Birlikte ödenen siparişler (giydirme d2): sonuç, her sipariş kendi sayfasına bağlı. */
 export default async function CheckoutGroupPage({
@@ -57,6 +67,11 @@ export default async function CheckoutGroupPage({
           {t(`group.hint.${group.status}`, { date: dateTime(group.deadline) })}
         </p>
       </section>
+      {group.refund && group.status !== 'REFUNDED' ? (
+        <Alert tone="warning" role="status" data-testid="group-refund">
+          {t('group.refund', { amount: formatMoney(group.refund, locale) })}
+        </Alert>
+      ) : null}
       {group.declined ? (
         <Alert tone="danger" role="alert" data-testid="group-declined">
           {t('group.declined')}
@@ -85,7 +100,7 @@ export default async function CheckoutGroupPage({
           ))}
         </ul>
       </Card>
-      {group.status === 'EXPIRED' || group.status === 'PARTIAL' ? (
+      {BACK_TO_CART.includes(group.status) ? (
         <Link href="/cart" className={buttonVariants({ variant: 'outline' })}>
           {t('group.backToCart')}
         </Link>

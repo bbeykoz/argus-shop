@@ -2243,21 +2243,27 @@
     "checkout": {
       "title": "Tek ödeme, hepsi güvende",
       "back": "Sepete dön",
-      "address": "Bütün kargolu ürünler bu adrese gönderilir."
+      "address": "Bütün kargolu ürünler bu adrese gönderilir.",
+      "phone": "Ödeme yapmak için telefon numaranızı doğrulayın. Sepetiniz sizi bekler."
     },
     "group": {
       "title": {
         "PENDING": "Ödemeniz bekleniyor",
+        "PROCESSING": "Ödemeniz işleniyor",
         "PAID": "Ödemeniz alındı",
         "PARTIAL": "Ödemenizin bir kısmı işlendi",
+        "REFUNDED": "Ödemeniz geç ulaştı, iade ediliyor",
         "EXPIRED": "Ödeme süresi doldu"
       },
       "hint": {
         "PENDING": "{date} tarihine kadar ödeyin. Süre dolarsa ürünler sepetinize döner.",
+        "PROCESSING": "Ödemenizi aldık, siparişlerinize işliyoruz. Yeniden ödeme yapmayın; bu sayfa birkaç dakika içinde güncellenir.",
         "PAID": "Satıcılara haber verdik. Her siparişi ayrı takip eder, ayrı onaylarsınız.",
-        "PARTIAL": "Alınamayan ürünlerin parası kartınıza iade edilir.",
+        "PARTIAL": "Alınamayan ürünler siparişinizden düştü. Yukarıdaki tutar yalnızca aldığınız ürünlerindir.",
+        "REFUNDED": "Ödeme, süre dolduktan sonra geldi. Tutarın tamamı kartınıza iade edilir; bankanıza göre birkaç gün sürebilir.",
         "EXPIRED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde sizi bekliyor."
       },
+      "refund": "{amount} kartınıza iade ediliyor. Bankanıza göre birkaç gün sürebilir.",
       "declined": "Kartınız reddedildi, para çekilmedi. Yeniden deneyebilir ya da başka bir kart kullanabilirsiniz.",
       "orders": "Siparişleriniz",
       "backToCart": "Sepete dön"

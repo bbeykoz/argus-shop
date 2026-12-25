@@ -52,9 +52,12 @@ export interface CartCount {
 
 export interface CheckoutGroupView {
   readonly id: string;
-  readonly status: 'PENDING' | 'PAID' | 'PARTIAL' | 'EXPIRED';
+  readonly status: 'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'EXPIRED';
+  /** Son kart denemesi reddedildi. */
   readonly declined: boolean;
   readonly total: Money;
+  /** Geç veya ikinci kez alınıp karta geri gönderilen tutar. */
+  readonly refund: Money | null;
   readonly deadline: string;
   readonly orders: readonly OrderSummary[];
 }

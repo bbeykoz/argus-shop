@@ -9,6 +9,7 @@
     "orderNotFound": "Sipariş bulunamadı.",
     "idempotencyMismatch": "Bu işlem anahtarı başka bir istekte kullanıldı.",
     "notPayable": "Bu sipariş artık ödenemez.",
+    "paymentProcessing": "Ödemeniz alındı ve işleniyor. Yeniden ödeme yapmayın; birkaç dakika sonra sayfayı yenileyin.",
     "sellerNotReady": "Satıcı henüz güvenli ödemeyle satış yapamıyor.",
     "sellerAccountIncomplete": "Güvenli ödemeyle satmak için kimlik, telefon ve doğrulanmış IBAN bilgileriniz tamamlanmalı.",
     "webhookRejected": "Bildirim doğrulanamadı.",

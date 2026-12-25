@@ -5,8 +5,11 @@ import {
   messages,
   orderBuyer,
   orderSeller,
+  PASSWORD,
   publishFashion,
   randomDigits,
+  registerAndLogin,
+  uniqueEmail,
   WEB,
 } from './support';
 
@@ -52,6 +55,19 @@ test('TR: iki mağaza, tek ödeme, iki sipariş; red sonrası yeniden ödeme', a
     storeWithProduct(browser, names[1], titles[1]),
     orderBuyer(browser),
   ]);
+
+  // Telefonu doğrulanmamış üye adres formunu boşuna doldurmaz: doğrulamaya yönlendirilir.
+  const newcomer = await (await browser.newContext()).newPage();
+  await registerAndLogin(newcomer, WEB.TR, 'tr', {
+    email: uniqueEmail('e2e-yeni-tr'),
+    password: PASSWORD,
+    displayName: 'Deniz',
+  });
+  await addToCart(newcomer, first!, 1);
+  await newcomer.goto(`${WEB.TR}/tr/sepet/odeme`);
+  await expect(newcomer.getByTestId('cart-verify-phone')).toBeVisible();
+  await expect(newcomer.getByTestId('cart-pay')).toHaveCount(0);
+  await newcomer.context().close();
 
   // Boş sepet mağazalara yönlendirir.
   await buyer.getByTestId('nav-cart').click();

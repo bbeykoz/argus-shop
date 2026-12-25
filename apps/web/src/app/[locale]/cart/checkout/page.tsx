@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
-import { Card } from '@argus/ui';
+import { Alert, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -62,15 +62,24 @@ export default async function CartCheckoutPage() {
       <h1 className="text-2xl font-bold">{t('checkout.title')}</h1>
       <PhishingNotice />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <CartCheckoutForm
-          idempotencyKey={randomUUID()}
-          totalMinor={cart.totals.total.amountMinor}
-          totalText={formatMoney(cart.totals.total, locale)}
-          needsAddress={cart.needsAddress}
-          regions={regions}
-          pointCarriers={cart.pointDelivery.enabled ? cart.pointDelivery.carriers : []}
-          postalCode={cart.postalCode}
-        />
+        {me.kycLevel >= 1 ? (
+          <CartCheckoutForm
+            idempotencyKey={randomUUID()}
+            totalMinor={cart.totals.total.amountMinor}
+            totalText={formatMoney(cart.totals.total, locale)}
+            needsAddress={cart.needsAddress}
+            regions={regions}
+            pointCarriers={cart.pointDelivery.enabled ? cart.pointDelivery.carriers : []}
+            postalCode={cart.postalCode}
+          />
+        ) : (
+          <Alert tone="warning" data-testid="cart-verify-phone">
+            {t('checkout.phone')}{' '}
+            <Link href="/account/verification" className="font-semibold underline">
+              {tOrders('checkout.verify')}
+            </Link>
+          </Alert>
+        )}
         <Card className="order-first flex flex-col gap-4 lg:order-none lg:sticky lg:top-6">
           <h2 className="font-semibold">{t('summary')}</h2>
           {cart.stores.map((store) => (

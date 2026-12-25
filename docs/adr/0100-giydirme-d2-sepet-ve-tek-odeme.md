@@ -16,6 +16,9 @@ Proje sahibinin kararı (25.12.2026): sepet yalnızca mağaza ürünlerindedir; 
 - **Tek ödeme oturumu:** `GroupPayment` ödeme kuruluşundaki tek tahsilattır; her sipariş kendi `Payment` kaydını taşır ve ona bağlanır. Sağlayıcı arayüzü `chargeBasket` ile sepet kalemlerini alır (iyzico ve PayTR pazaryeri sepetleri, Stripe'ta tek tahsilat ve çok aktarım). Bildirim her kalemin kendi referansını taşır; iade ve satıcıya aktarım bu referansla sipariş başına yapılır.
 - **Defter:** her siparişin tahsilatı ayrı yazılır. Grup için ayrı bir defter kaydı yoktur. Mutabakatta kuruluşun gördüğü gibi tek tahsilat satırı grup ödemesidir; siparişlerin payları ayrı tahsilat sayılmaz.
 - **Red ve yeniden deneme:** kart reddedilirse siparişler ödeme bekler ve ürünler sepette "ödeme bekliyor" altında görünür. Yeniden ödeme yalnızca hâlâ ödenmemiş siparişleri kapsar. Süresi dolan siparişi var olan temizlik işi iptal eder ve stoğu geri verir.
+- **Çift ödeme:** ikinci oturumun parası, iki bildirim aynı anda gelse de pay pay iade edilir. Tahsil edilmiş ama siparişe henüz işlenmemiş grup yeniden ödenemez (`paymentProcessing`).
+- **Sonuç sayfası parayı anlatır:** durum siparişlerden ve ödeme denemelerinden hesaplanır. Gösterilen tutar gerçekten çekilen tutardır; geç ya da ikinci kez alınan para ayrıca "iade ediliyor" diye yazılır.
+- **Dolandırıcılık skoru** sepetin bütününe bakar: toplam tutar ve ürün sayısı her siparişin skoruna girer.
 - **Sepet satırı ödeme başarılı olunca silinir**, sipariş açılınca değil: ödeme yarıda kalırsa sepet kaybolmaz.
 - **Gruptaki tek sipariş ayrı ödenmez.** Sipariş sayfası grup sayfasına yönlendirir; `POST /v1/orders/:id/pay` da grup oturumunu açar.
 

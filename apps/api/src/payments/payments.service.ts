@@ -104,6 +104,20 @@ export class PaymentsService {
     if (orders.length === 0 || group.paymentDeadline <= (input.now ?? new Date())) {
       throw new AppException('payment.errors.notPayable', HttpStatus.CONFLICT);
     }
+    // Tahsilat oldu, siparişe henüz işlenmedi (kuruluş yeniden bildirecek): ikinci kez ödetilmez.
+    const paidBaskets = await db.groupPayment.findMany({
+      where: { groupId: group.id, status: 'SUCCEEDED' },
+      select: { id: true },
+    });
+    const collected = await db.payment.count({
+      where: {
+        groupPaymentId: { in: paidBaskets.map((p) => p.id) },
+        orderId: { in: orders.map((o) => o.id) },
+      },
+    });
+    if (collected > 0) {
+      throw new AppException('payment.errors.paymentProcessing', HttpStatus.CONFLICT);
+    }
     const sellers = await db.subMerchant.findMany({
       where: { userId: { in: orders.map((o) => o.sellerId) }, status: 'ACTIVE' },
     });

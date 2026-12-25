@@ -2243,21 +2243,27 @@
     "checkout": {
       "title": "One payment, everything protected",
       "back": "Back to cart",
-      "address": "All shipped items are sent to this address."
+      "address": "All shipped items are sent to this address.",
+      "phone": "Verify your phone number to pay. Your cart will wait for you."
     },
     "group": {
       "title": {
         "PENDING": "Waiting for your payment",
+        "PROCESSING": "Your payment is being processed",
         "PAID": "Your payment was received",
         "PARTIAL": "Part of your payment was processed",
+        "REFUNDED": "Your payment arrived late and is being refunded",
         "EXPIRED": "The payment window has closed"
       },
       "hint": {
         "PENDING": "Pay by {date}. If the time runs out, the items return to your cart.",
+        "PROCESSING": "We received your payment and are applying it to your orders. Do not pay again; this page updates within a few minutes.",
         "PAID": "We have notified the sellers. You track and approve each order separately.",
-        "PARTIAL": "The money for items that could not be bought is refunded to your card.",
+        "PARTIAL": "Items that could not be bought were dropped from your order. The amount above is only for the items you bought.",
+        "REFUNDED": "The payment arrived after the time ran out. The full amount is refunded to your card; depending on your bank this can take a few days.",
         "EXPIRED": "Your card was not charged. Items still on sale are waiting in your cart."
       },
+      "refund": "{amount} is being refunded to your card. Depending on your bank this can take a few days.",
       "declined": "Your card was declined and no money was taken. Try again or use another card.",
       "orders": "Your orders",
       "backToCart": "Back to cart"

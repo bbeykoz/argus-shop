@@ -9,6 +9,7 @@
     "orderNotFound": "Order not found.",
     "idempotencyMismatch": "This idempotency key was used for a different request.",
     "notPayable": "This order can no longer be paid.",
+    "paymentProcessing": "Your payment was received and is being processed. Do not pay again; refresh the page in a few minutes.",
     "sellerNotReady": "The seller cannot accept Safe Pay yet.",
     "sellerAccountIncomplete": "To sell with Safe Pay, complete your identity, phone and a verified IBAN.",
     "webhookRejected": "The notification could not be verified.",

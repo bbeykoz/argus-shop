@@ -167,11 +167,12 @@ export class PaymentWebhooksService {
     });
     const order = await db.order.findUniqueOrThrow({ where: { id: payment.orderId } });
     if (order.status === 'PENDING_PAYMENT') {
-      await this.transitions.apply(market, order.id, 'paid', {
+      const { replayed } = await this.transitions.apply(market, order.id, 'paid', {
         actor: 'PROVIDER',
         metadata: { paymentId: payment.id, eventId: event.id },
       });
-      return;
+      if (!replayed) return;
+      // Okuma ile geçiş arasında başka bir oturumun bildirimi siparişi ödedi: aşağıda ayrılır.
     }
     const paidByThis = await db.orderEvent.findFirst({
       where: { orderId: order.id, event: 'paid' },

@@ -343,6 +343,46 @@ describe('sepetten tek ödeme', () => {
     expect((await pay().expect(409)).body.code).toBe('payment.errors.notPayable');
   });
 
+  it('süre dolduktan sonra gelen ödeme: sayfa iadeyi söyler; başka marketin grubu 404', async () => {
+    const { alice } = await filledCart();
+    const { totals } = await cart(alice);
+    const placed = await checkout(alice, 'cart-key-0011', {
+      address: await address(),
+      expectedTotalMinor: totals.total.amountMinor,
+    }).expect(201);
+    await h.app.get(OrderTimersService).sweep('TR', new Date(Date.now() + 31 * 60_000));
+    await complete(placed.body.checkout.redirectUrl as string);
+    const id = placed.body.group.id as string;
+    const get = (publicId: string) =>
+      http().get(`/v1/checkouts/${publicId}`).set('Host', TR).set(bearer(alice));
+    expect((await get(id).expect(200)).body).toMatchObject({
+      status: 'REFUNDED',
+      total: totals.total,
+      refund: totals.total,
+    });
+    await get(id.replace('tr_', 'bg_')).expect(404);
+  });
+
+  it('dolandırıcılık skoru sepetin bütününü görür: ürün sayısı ve toplam tutar', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const alice = await buyer();
+    for (let i = 0; i < 5; i += 1) {
+      await put(alice, await listing(a, `Ceket ${i}`, 90_000n)).expect(204);
+    }
+    await checkout(alice, 'cart-key-0012', {
+      address: await address(),
+      expectedTotalMinor: (await cart(alice)).totals.total.amountMinor,
+    }).expect(201);
+    const orders = await db().order.findMany({ select: { id: true } });
+    const rows = await db().riskAssessment.findMany({
+      where: { orderId: { in: orders.map((o) => o.id) } },
+    });
+    expect(rows).toHaveLength(5);
+    for (const row of rows) {
+      expect((row.signals as { code: string }[]).map((s) => s.code)).toContain('ORDER_VELOCITY');
+    }
+  });
+
   it('anında teslimli kod: adetli, adressiz; kargolu ürünle aynı ödemede', async () => {
     const a = await store('kod-dunyasi', 'Kod Dünyası');
     const id = await epin(a);
