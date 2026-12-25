@@ -343,7 +343,7 @@ html:has(dialog[data-fullscreen][open]) {
 }
 
 .scene-glow {
-  opacity: calc(0.12 + var(--scene-night) * 0.2);
+  opacity: calc(0.2 + var(--scene-night) * 0.5);
 }
 
 .scene-plot {

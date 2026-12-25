@@ -71,7 +71,9 @@ export async function DenseGrid({
                 </span>
                 {card.unitPrice ? (
                   <span className="text-[11px] tabular-nums opacity-90">
-                    {tTable('unitPrice', { price: formatMoney(card.unitPrice, locale) })}
+                    {tTable('unitPrice', {
+                      price: formatMoney(card.unitPrice, locale, { trimZeros: true }),
+                    })}
                   </span>
                 ) : null}
                 {card.place.length > 0 ? (

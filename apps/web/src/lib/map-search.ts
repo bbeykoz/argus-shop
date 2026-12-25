@@ -70,3 +70,16 @@ export function mapFeatures(places: readonly MapPlace[], locale: Locale) {
     })),
   };
 }
+
+/**
+ * Baloncuk yazısı için harita biçimindeki yazı tiplerinden biri: her karo sunucusunun kendi adları
+ * var. Eğik yazı deniz ve ırmak adları içindir; kalın varsa o seçilir.
+ */
+export function mapFont(fonts: readonly unknown[]): string[] | null {
+  const named = fonts.filter(
+    (font): font is string[] =>
+      Array.isArray(font) && font.length > 0 && font.every((name) => typeof name === 'string'),
+  );
+  const upright = named.filter((font) => !font.some((name) => /italic|oblique/i.test(name)));
+  return upright.find((font) => /bold/i.test(font[0]!)) ?? upright[0] ?? named[0] ?? null;
+}

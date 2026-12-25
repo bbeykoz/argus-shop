@@ -69,6 +69,14 @@ export function PropertyPanel({
   // Açılmış sahneler sayfada kalır: geçiş yumuşak olur, geri dönünce yeniden çizilmez.
   const [seen, setSeen] = useState<readonly PropertyTabId[]>([tab.id]);
   const districts = useDistricts(values.province);
+  const tabList = useRef<HTMLUListElement>(null);
+
+  // Dar ekranda sekmeler yana kayar; seçili sekme görünür başlar.
+  useEffect(() => {
+    const list = tabList.current;
+    const active = list?.querySelector('[aria-current]')?.parentElement;
+    if (list && active) list.scrollLeft = active.offsetLeft - list.offsetLeft - 24;
+  }, [current]);
 
   const update = (changes: Partial<PanelValues>) => setValues((now) => ({ ...now, ...changes }));
   const setAttribute = (key: string, value: string) =>
@@ -132,7 +140,7 @@ export function PropertyPanel({
       </header>
       <div className="px-3 pb-3 sm:px-7 sm:pb-7">
         <nav aria-label={t('kinds')}>
-          <ul className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          <ul ref={tabList} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
             {tabs.map((item) => (
               <li key={item.id}>
                 <a

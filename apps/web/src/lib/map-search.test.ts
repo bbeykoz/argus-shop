@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapFeatures, mapScope, placeLinkState, type MapPlace } from './map-search';
+import { mapFeatures, mapScope, placeLinkState, type MapPlace, mapFont } from './map-search';
 
 const place = (id: string, count = 1, minor: number | null = 2_500_000): MapPlace => ({
   id,
@@ -50,5 +50,20 @@ describe('haritada arama', () => {
     });
     expect(features[0]!.properties.label.replace(/\u00a0/g, ' ')).toBe('Ad a\n₺25 B+');
     expect(features[1]!.properties.label).toBe('Ad b');
+  });
+});
+
+describe('mapFont', () => {
+  it('eğik yazıyı seçmez, kalını yeğler', () => {
+    const italic = ['Noto Sans Italic'];
+    const regular = ['Noto Sans Regular'];
+    const bold = ['Noto Sans Bold'];
+    expect(mapFont([italic, regular, bold])).toEqual(bold);
+    expect(mapFont([italic, regular])).toEqual(regular);
+    expect(mapFont([italic])).toEqual(italic);
+  });
+
+  it('ifade olan ya da yazılmamış yazı tipini atlar', () => {
+    expect(mapFont([undefined, ['step', ['zoom'], 1], 'x'])).toBeNull();
   });
 });

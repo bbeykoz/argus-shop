@@ -24,7 +24,7 @@ test('TR: panelden konut araması, haritadan ilçe, satılıkta m² fiyatı', as
   const digits = randomDigits(6);
   const title = `Harita testi daire ${digits}`;
   await publishHome(page, title, { area: '125', price: '5.000.000' });
-  await page.goto(`${WEB.TR}/tr/emlak/konut/konut-satilik?q=${digits}`);
+  await page.goto(`${WEB.TR}/tr/emlak/konut/satilik?q=${digits}`);
   await untilIndexed(page, () => page.getByTestId('search-results').getByText(title));
 
   // Tablo: 5.000.000 / 125 m² = 40.000.
@@ -47,7 +47,7 @@ test('TR: panelden konut araması, haritadan ilçe, satılıkta m² fiyatı', as
   await expect(page).not.toHaveURL(/view=map/);
 
   // Harita: ilçe listesinden Kadıköy, sonra o ilçenin ilanı.
-  await page.goto(`${WEB.TR}/tr/emlak/konut/konut-satilik?q=${digits}&view=map`);
+  await page.goto(`${WEB.TR}/tr/emlak/konut/satilik?q=${digits}&view=map`);
   const districts = page.getByTestId('map-districts');
   await expect(districts.getByRole('listitem')).toHaveCount(1);
   await districts.getByRole('link', { name: /^Kadıköy/ }).click();

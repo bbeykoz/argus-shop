@@ -27,10 +27,16 @@ function cachedNumberFormat(locale: string, options: Intl.NumberFormatOptions): 
  * Tutarı arayüz diline göre biçimlendirir. Para birimi tutarın kendisinden gelir (market'ten),
  * dil yalnızca ayırıcıları ve sembol konumunu belirler. Hesaplama yapılmaz; sadece gösterim.
  */
-export function formatMoney(value: Money, locale: Locale): string {
+export function formatMoney(
+  value: Money,
+  locale: Locale,
+  /** `trimZeros`: tam tutarda ",00" yazılmaz (m² fiyatı gibi yan bilgilerde). */
+  { trimZeros = false }: { readonly trimZeros?: boolean } = {},
+): string {
   return cachedNumberFormat(FORMAT_LOCALES[locale], {
     style: 'currency',
     currency: value.currency,
+    ...(trimZeros ? { trailingZeroDisplay: 'stripIfInteger' } : {}),
   }).format(value.amountMinor / MINOR_UNIT_FACTOR);
 }
 

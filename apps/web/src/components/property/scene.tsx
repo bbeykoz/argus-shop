@@ -44,6 +44,31 @@ function Sun({ x, y, r = 34 }: { readonly x: number; readonly y: number; readonl
   );
 }
 
+/** Lamba ışığı: kenara doğru söner. */
+function Glow({
+  id,
+  x,
+  y,
+  r,
+}: {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
+}) {
+  return (
+    <g className="scene-glow">
+      <defs>
+        <radialGradient id={id}>
+          <stop offset="0" style={{ stopColor: c('lamp') }} />
+          <stop offset="1" style={{ stopColor: c('lamp') }} stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <circle cx={x} cy={y} r={r} fill={`url(#${id})`} />
+    </g>
+  );
+}
+
 function Cloud({ x, y, s = 1 }: { readonly x: number; readonly y: number; readonly s?: number }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${s})`}>
@@ -169,7 +194,7 @@ function Housing() {
         <path d="M1078 118h44v24h-44z" fill={c('leaf-dark')} />
       </g>
       {/* Ayaklı lamba */}
-      <circle className="scene-glow" cx={236} cy={196} r={110} fill={c('lamp')} />
+      <Glow id="floor-lamp" x={236} y={176} r={150} />
       <path d="M233 196h6v150h-6zM214 344h44v6h-44z" fill={c('trunk')} />
       <path d="M212 160h48l14 44h-76z" fill={c('lamp')} />
       <path
@@ -225,7 +250,7 @@ function Commercial() {
       <path d="M0 16l200 0L60 318H0zM620 16h70L520 318h-90z" fill="#fff" opacity={0.07} />
       {range(4).map((i) => (
         <g key={i} transform={`translate(${190 + i * 275} 0)`}>
-          <circle className="scene-glow" cy={98} r={80} fill={c('lamp')} />
+          <Glow id={`pendant-${i}`} x={0} y={98} r={105} />
           <path d="M-1.5 16h3v50h-3z" fill={c('ink')} />
           <path d="M-34 96c2-20 16-32 34-32s32 12 34 32z" fill={c('ink')} />
           <ellipse cy={96} rx={34} ry={5} fill={c('lamp')} />

@@ -72,7 +72,9 @@ export async function ListingTable({
               const photos = card.photos ?? (card.cover ? [card.cover] : []);
               const price = card.price ? formatMoney(card.price, locale) : t('listing.noPrice');
               const unitPrice = card.unitPrice
-                ? t('search.table.unitPrice', { price: formatMoney(card.unitPrice, locale) })
+                ? t('search.table.unitPrice', {
+                    price: formatMoney(card.unitPrice, locale, { trimZeros: true }),
+                  })
                 : null;
               const summary = columns
                 .map((column) => cellText(card.summary?.[column.key], column, locale))

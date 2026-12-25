@@ -6,7 +6,7 @@ import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { mapFeatures, type MapPlace } from '../../lib/map-search';
+import { mapFeatures, mapFont, type MapPlace } from '../../lib/map-search';
 import { loadMapLibre, useMapTexts } from '../map/maplibre';
 
 const SOURCE = 'districts';
@@ -71,13 +71,14 @@ export default function MapCanvas({
         instance.on('error', () => {
           if (!instance.isStyleLoaded() && !instance.getSource(SOURCE)) setState('failed');
         });
-        instance.on('load', () => {
-          // Yazı tipi haritanın biçiminden gelir: her karo sunucusunun kendi adları var.
-          const font = instance
-            .getStyle()
-            .layers.map((layer) => layer.type === 'symbol' && layer.layout?.['text-font'])
-            .find((value) => Array.isArray(value) && value.every((x) => typeof x === 'string'));
-          const textFont = font ? { 'text-font': font as string[] } : {};
+        // Karoları beklemez: baloncuklar yavaş bağlantıda da hemen görünür.
+        instance.once('style.load', () => {
+          const font = mapFont(
+            instance
+              .getStyle()
+              .layers.map((layer) => layer.type === 'symbol' && layer.layout?.['text-font']),
+          );
+          const textFont = font ? { 'text-font': font } : {};
           instance.addSource(SOURCE, {
             type: 'geojson',
             data: { type: 'FeatureCollection', features: [] },
