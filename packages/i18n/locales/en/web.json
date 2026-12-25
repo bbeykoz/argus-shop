@@ -2044,8 +2044,11 @@
       "tagline": "E-pins, game currency, accounts, items and skins: instant delivery, safe payment."
     },
     "mega": {
-      "explore": "Explore",
-      "all": "All {name} listings"
+      "all": "All {name}"
+    },
+    "discover": {
+      "title": "Discover listings",
+      "subtitle": "The newest fashion and second-hand listings, all in one place."
     }
   },
   "compare": {

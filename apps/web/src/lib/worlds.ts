@@ -25,3 +25,26 @@ export function worldCounts(
 export function worldRoots(world: WorldConfig, tree: readonly CategoryNode[]): CategoryNode[] {
   return world.rootKeys.flatMap((key) => tree.filter((c) => c.key === key));
 }
+
+/**
+ * "İlanları Keşfet" (giydirme c2): dünyanın köklerinden gelen listeler sırayla karıştırılır
+ * (birinden bir, ötekinden bir). Aynı ilan bir kez; en fazla `max` öğe.
+ */
+export function interleave<T extends { readonly id: string }>(
+  lists: readonly (readonly T[])[],
+  max: number,
+): T[] {
+  const result: T[] = [];
+  const seen = new Set<string>();
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  for (let i = 0; i < longest && result.length < max; i += 1) {
+    for (const list of lists) {
+      const item = list[i];
+      if (!item || seen.has(item.id)) continue;
+      seen.add(item.id);
+      result.push(item);
+      if (result.length >= max) break;
+    }
+  }
+  return result;
+}

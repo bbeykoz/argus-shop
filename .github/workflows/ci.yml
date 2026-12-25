@@ -91,7 +91,8 @@ jobs:
   compose-smoke:
     name: docker compose duman testi
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # ZAP her kategori sayfasını gezer: katalog büyüdükçe süre uzar (c2'de web başına 9 dk).
+    timeout-minutes: 45
     needs: quality
     steps:
       - uses: actions/checkout@v5

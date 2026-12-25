@@ -13,7 +13,7 @@ import { createHarness, type Harness } from './int/harness.js';
  * yapmadan DSA bildirimi (e-posta onayı, kuyruk, içerik kaldırma, bildirene karar).
  */
 const TR = 'tr.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const KADIKOY = placeId('TR', '34-kadikoy');
 const STATEMENT = 'Mesajlarda alıcılar IBAN ile platform dışı ödemeye yönlendirildi.';
 

@@ -523,7 +523,7 @@ export const CATALOG: readonly SeedCategory[] = [
   },
   {
     key: 'secondHand',
-    name: t('İkinci El ve Sıfır', 'Втора употреба и нови', 'Second-hand & new'),
+    name: t('İkinci El', 'Втора употреба', 'Second-hand'),
     listingType: 'PHYSICAL',
     icon: 'shopping-bag',
     attributes: [condition],
@@ -567,10 +567,56 @@ export const CATALOG: readonly SeedCategory[] = [
               { key: 'brand', type: 'TEXT', name: t('Marka', 'Марка', 'Brand'), maxLength: 60 },
             ],
           },
+          { key: 'secondHand.electronics.tablets', name: t('Tablet', 'Таблети', 'Tablets') },
+          { key: 'secondHand.electronics.tv', name: t('Televizyon', 'Телевизори', 'TVs') },
+          {
+            key: 'secondHand.electronics.audio',
+            name: t('Kulaklık ve ses', 'Слушалки и аудио', 'Headphones & audio'),
+          },
+          {
+            key: 'secondHand.electronics.consoles',
+            name: t('Oyun konsolu', 'Игрови конзоли', 'Game consoles'),
+          },
+          {
+            key: 'secondHand.electronics.cameras',
+            name: t('Fotoğraf makinesi', 'Фотоапарати', 'Cameras'),
+          },
         ],
       },
-      { key: 'secondHand.home', name: t('Ev ve Yaşam', 'Дом и градина', 'Home & garden') },
-      { key: 'secondHand.hobby', name: t('Hobi ve Oyuncak', 'Хоби и играчки', 'Hobbies & toys') },
+      {
+        key: 'secondHand.home',
+        name: t('Ev ve Yaşam', 'Дом и градина', 'Home & garden'),
+        children: [
+          { key: 'secondHand.home.furniture', name: t('Mobilya', 'Мебели', 'Furniture') },
+          { key: 'secondHand.home.decor', name: t('Ev dekorasyonu', 'Декорация', 'Home decor') },
+          { key: 'secondHand.home.kitchen', name: t('Mutfak', 'Кухня', 'Kitchen') },
+          {
+            key: 'secondHand.home.appliances',
+            name: t('Beyaz eşya', 'Бяла техника', 'Appliances'),
+          },
+          { key: 'secondHand.home.garden', name: t('Bahçe', 'Градина', 'Garden') },
+        ],
+      },
+      {
+        key: 'secondHand.hobby',
+        name: t('Hobi ve Oyuncak', 'Хоби и играчки', 'Hobbies & toys'),
+        children: [
+          { key: 'secondHand.hobby.toys', name: t('Oyuncak', 'Играчки', 'Toys') },
+          { key: 'secondHand.hobby.books', name: t('Kitap', 'Книги', 'Books') },
+          {
+            key: 'secondHand.hobby.instruments',
+            name: t('Müzik aleti', 'Музикални инструменти', 'Musical instruments'),
+          },
+          {
+            key: 'secondHand.hobby.sports',
+            name: t('Spor ve outdoor', 'Спорт и туризъм', 'Sports & outdoors'),
+          },
+          {
+            key: 'secondHand.hobby.collectibles',
+            name: t('Koleksiyon', 'Колекционерски', 'Collectibles'),
+          },
+        ],
+      },
     ],
   },
   {
@@ -605,9 +651,160 @@ export const CATALOG: readonly SeedCategory[] = [
         key: 'fashion.women',
         name: t('Kadın', 'Дамска мода', 'Women'),
         attributes: [clothingSize],
+        children: [
+          {
+            key: 'fashion.women.tops',
+            name: t('Üst Giyim', 'Горнища', 'Tops'),
+            children: [
+              { key: 'fashion.women.tops.tshirts', name: t('Tişört', 'Тениски', 'T-shirts') },
+              { key: 'fashion.women.tops.blouses', name: t('Bluz', 'Блузи', 'Blouses') },
+              { key: 'fashion.women.tops.shirts', name: t('Gömlek', 'Ризи', 'Shirts') },
+              { key: 'fashion.women.tops.sweaters', name: t('Kazak', 'Пуловери', 'Sweaters') },
+              {
+                key: 'fashion.women.tops.sweatshirts',
+                name: t('Sweatshirt', 'Суитшърти', 'Sweatshirts'),
+              },
+            ],
+          },
+          {
+            key: 'fashion.women.bottoms',
+            name: t('Alt Giyim', 'Долнища', 'Bottoms'),
+            children: [
+              {
+                key: 'fashion.women.bottoms.trousers',
+                name: t('Pantolon', 'Панталони', 'Trousers'),
+              },
+              { key: 'fashion.women.bottoms.jeans', name: t('Jean', 'Дънки', 'Jeans') },
+              { key: 'fashion.women.bottoms.skirts', name: t('Etek', 'Поли', 'Skirts') },
+              { key: 'fashion.women.bottoms.shorts', name: t('Şort', 'Къси панталони', 'Shorts') },
+            ],
+          },
+          {
+            key: 'fashion.women.dresses',
+            name: t('Elbise ve Tulum', 'Рокли и гащеризони', 'Dresses & jumpsuits'),
+            children: [
+              { key: 'fashion.women.dresses.dresses', name: t('Elbise', 'Рокли', 'Dresses') },
+              {
+                key: 'fashion.women.dresses.jumpsuits',
+                name: t('Tulum', 'Гащеризони', 'Jumpsuits'),
+              },
+              {
+                key: 'fashion.women.dresses.evening',
+                name: t('Abiye', 'Официални рокли', 'Evening dresses'),
+              },
+            ],
+          },
+          {
+            key: 'fashion.women.outerwear',
+            name: t('Dış Giyim', 'Връхни дрехи', 'Outerwear'),
+            children: [
+              { key: 'fashion.women.outerwear.coats', name: t('Mont', 'Якета', 'Coats') },
+              { key: 'fashion.women.outerwear.jackets', name: t('Ceket', 'Сака', 'Jackets') },
+              { key: 'fashion.women.outerwear.overcoats', name: t('Kaban', 'Палта', 'Overcoats') },
+              {
+                key: 'fashion.women.outerwear.trench',
+                name: t('Trençkot', 'Шлифери', 'Trench coats'),
+              },
+            ],
+          },
+        ],
       },
-      { key: 'fashion.men', name: t('Erkek', 'Мъжка мода', 'Men'), attributes: [clothingSize] },
-      { key: 'fashion.kids', name: t('Çocuk', 'Детска мода', 'Kids') },
+      {
+        key: 'fashion.men',
+        name: t('Erkek', 'Мъжка мода', 'Men'),
+        attributes: [clothingSize],
+        children: [
+          {
+            key: 'fashion.men.tops',
+            name: t('Üst Giyim', 'Горнища', 'Tops'),
+            children: [
+              { key: 'fashion.men.tops.tshirts', name: t('Tişört', 'Тениски', 'T-shirts') },
+              { key: 'fashion.men.tops.shirts', name: t('Gömlek', 'Ризи', 'Shirts') },
+              {
+                key: 'fashion.men.tops.sweatshirts',
+                name: t('Sweatshirt', 'Суитшърти', 'Sweatshirts'),
+              },
+              { key: 'fashion.men.tops.sweaters', name: t('Kazak', 'Пуловери', 'Sweaters') },
+            ],
+          },
+          {
+            key: 'fashion.men.bottoms',
+            name: t('Alt Giyim', 'Долнища', 'Bottoms'),
+            children: [
+              { key: 'fashion.men.bottoms.trousers', name: t('Pantolon', 'Панталони', 'Trousers') },
+              { key: 'fashion.men.bottoms.jeans', name: t('Jean', 'Дънки', 'Jeans') },
+              { key: 'fashion.men.bottoms.shorts', name: t('Şort', 'Къси панталони', 'Shorts') },
+            ],
+          },
+          {
+            key: 'fashion.men.outerwear',
+            name: t('Dış Giyim', 'Връхни дрехи', 'Outerwear'),
+            children: [
+              { key: 'fashion.men.outerwear.coats', name: t('Mont', 'Якета', 'Coats') },
+              { key: 'fashion.men.outerwear.jackets', name: t('Ceket', 'Сака', 'Jackets') },
+              { key: 'fashion.men.outerwear.overcoats', name: t('Kaban', 'Палта', 'Overcoats') },
+            ],
+          },
+        ],
+      },
+      {
+        key: 'fashion.kids',
+        name: t('Çocuk', 'Детска мода', 'Kids'),
+        children: [
+          {
+            key: 'fashion.kids.girls',
+            name: t('Kız Çocuk', 'Момичета', 'Girls'),
+            children: [
+              {
+                key: 'fashion.kids.girls.clothing',
+                name: t('Kız çocuk giyim', 'Дрехи за момичета', 'Girls’ clothing'),
+              },
+              { key: 'fashion.kids.girls.dresses', name: t('Elbise', 'Рокли', 'Dresses') },
+              {
+                key: 'fashion.kids.girls.shoes',
+                name: t('Kız çocuk ayakkabı', 'Обувки за момичета', 'Girls’ shoes'),
+              },
+            ],
+          },
+          {
+            key: 'fashion.kids.boys',
+            name: t('Erkek Çocuk', 'Момчета', 'Boys'),
+            children: [
+              {
+                key: 'fashion.kids.boys.clothing',
+                name: t('Erkek çocuk giyim', 'Дрехи за момчета', 'Boys’ clothing'),
+              },
+              { key: 'fashion.kids.boys.tshirts', name: t('Tişört', 'Тениски', 'T-shirts') },
+              {
+                key: 'fashion.kids.boys.shoes',
+                name: t('Erkek çocuk ayakkabı', 'Обувки за момчета', 'Boys’ shoes'),
+              },
+            ],
+          },
+          {
+            key: 'fashion.kids.baby',
+            name: t('Anne ve Bebek', 'Майка и бебе', 'Mother & baby'),
+            children: [
+              {
+                key: 'fashion.kids.baby.clothing',
+                name: t('Bebek giyim', 'Бебешки дрехи', 'Baby clothing'),
+              },
+              {
+                key: 'fashion.kids.baby.maternity',
+                name: t('Hamile giyim', 'Дрехи за бременни', 'Maternity'),
+              },
+              {
+                key: 'fashion.kids.baby.strollers',
+                name: t('Bebek arabası ve puset', 'Колички', 'Strollers'),
+              },
+              {
+                key: 'fashion.kids.baby.carSeats',
+                name: t('Oto koltuğu', 'Столчета за кола', 'Car seats'),
+              },
+            ],
+          },
+        ],
+      },
       {
         key: 'fashion.shoes',
         name: t('Ayakkabı', 'Обувки', 'Shoes'),
@@ -623,10 +820,80 @@ export const CATALOG: readonly SeedCategory[] = [
             ),
           },
         ],
+        children: [
+          {
+            key: 'fashion.shoes.women',
+            name: t('Kadın Ayakkabı', 'Дамски обувки', 'Women’s shoes'),
+            children: [
+              {
+                key: 'fashion.shoes.women.sneakers',
+                name: t('Spor ayakkabı', 'Маратонки', 'Sneakers'),
+              },
+              {
+                key: 'fashion.shoes.women.heels',
+                name: t('Topuklu ayakkabı', 'Обувки на ток', 'Heels'),
+              },
+              {
+                key: 'fashion.shoes.women.boots',
+                name: t('Bot ve çizme', 'Боти и ботуши', 'Boots'),
+              },
+              { key: 'fashion.shoes.women.sandals', name: t('Sandalet', 'Сандали', 'Sandals') },
+            ],
+          },
+          {
+            key: 'fashion.shoes.men',
+            name: t('Erkek Ayakkabı', 'Мъжки обувки', 'Men’s shoes'),
+            children: [
+              {
+                key: 'fashion.shoes.men.sneakers',
+                name: t('Spor ayakkabı', 'Маратонки', 'Sneakers'),
+              },
+              {
+                key: 'fashion.shoes.men.classic',
+                name: t('Klasik ayakkabı', 'Официални обувки', 'Dress shoes'),
+              },
+              { key: 'fashion.shoes.men.boots', name: t('Bot', 'Боти', 'Boots') },
+            ],
+          },
+        ],
       },
       {
         key: 'fashion.bags',
         name: t('Çanta ve Aksesuar', 'Чанти и аксесоари', 'Bags & accessories'),
+        children: [
+          {
+            key: 'fashion.bags.bags',
+            name: t('Çanta', 'Чанти', 'Bags'),
+            children: [
+              {
+                key: 'fashion.bags.bags.shoulder',
+                name: t('Omuz çantası', 'Чанти за рамо', 'Shoulder bags'),
+              },
+              {
+                key: 'fashion.bags.bags.backpacks',
+                name: t('Sırt çantası', 'Раници', 'Backpacks'),
+              },
+              {
+                key: 'fashion.bags.bags.handbags',
+                name: t('El çantası', 'Ръчни чанти', 'Handbags'),
+              },
+              { key: 'fashion.bags.bags.wallets', name: t('Cüzdan', 'Портфейли', 'Wallets') },
+            ],
+          },
+          {
+            key: 'fashion.bags.accessories',
+            name: t('Aksesuar', 'Аксесоари', 'Accessories'),
+            children: [
+              { key: 'fashion.bags.accessories.jewelry', name: t('Takı', 'Бижута', 'Jewellery') },
+              { key: 'fashion.bags.accessories.watches', name: t('Saat', 'Часовници', 'Watches') },
+              {
+                key: 'fashion.bags.accessories.sunglasses',
+                name: t('Güneş gözlüğü', 'Слънчеви очила', 'Sunglasses'),
+              },
+              { key: 'fashion.bags.accessories.hats', name: t('Şapka', 'Шапки', 'Hats') },
+            ],
+          },
+        ],
       },
     ],
   },

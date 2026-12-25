@@ -1,7 +1,7 @@
 import { worldById } from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import type { CategoryNode } from './listing-api';
-import { worldCounts, worldRoots } from './worlds';
+import { interleave, worldCounts, worldRoots } from './worlds';
 
 const node = (id: string, key: string): CategoryNode => ({
   id,
@@ -57,5 +57,15 @@ describe('worldRoots', () => {
       'jobs',
     ]);
     expect(worldRoots(worldById('stores')!, tree)).toEqual([]);
+  });
+});
+
+describe('İlanları Keşfet (giydirme c2)', () => {
+  it('listeler sırayla karışır, tekrar eden kimlik bir kez, en fazla sınır kadar', () => {
+    const a = [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }];
+    const b = [{ id: 'b1' }, { id: 'a2' }];
+    expect(interleave([a, b], 10).map((x) => x.id)).toEqual(['a1', 'b1', 'a2', 'a3']);
+    expect(interleave([a, b], 2).map((x) => x.id)).toEqual(['a1', 'b1']);
+    expect(interleave([], 5)).toEqual([]);
   });
 });

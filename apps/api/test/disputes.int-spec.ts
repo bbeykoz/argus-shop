@@ -17,7 +17,7 @@ import { LOCATION, videoWithLocation } from './mp4.js';
  * iade kargosu ücretinin satıcıdan alınması (gerçek DB, defter ve kuruluş komutu dahil).
  */
 const TR = 'tr.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const HOUR = 3_600_000;
 // 1×1 PNG.
 const PNG = Buffer.from(

@@ -12,8 +12,10 @@ import { createHarness, type Harness } from './int/harness.js';
  * saatlik özet, pano toplamları, huni, kategori kırılımı ve yetki (gerçek veritabanı ve Redis).
  */
 const TR = 'tr.localhost';
-const SHOES = stableId('category:fashion.shoes');
+const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const FASHION = stableId('category:fashion');
+/** Moda dökümünde ilanın sayıldığı doğrudan alt kategori (yaprak bir alt seviyede; giydirme c2). */
+const SHOES_BRANCH = stableId('category:fashion.shoes');
 
 let h: Harness;
 const http = () => request(h.app.getHttpServer());
@@ -135,7 +137,7 @@ describe('Analitik panosu', () => {
     expect(overview.body.totals.activeUsersPeak).toBe(3);
     expect(overview.body.monthlyUsers).toBe(3);
     expect(overview.body.daily).toHaveLength(30);
-    const shoes = overview.body.categories.find((c: { id: string }) => c.id === SHOES);
+    const shoes = overview.body.categories.find((c: { id: string }) => c.id === SHOES_BRANCH);
     expect(shoes).toMatchObject({ views: 4, listings: 1, orders: 1, gmvMinor: 100_000 });
 
     // Saatlik özet Redis'teki sayıları tabloya yazar; Redis boşalınca tablodan okunur.

@@ -104,3 +104,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0095](0095-giydirme-b1-vasita-emlak-liste.md)                                | Arayüz giydirme: vasıta ve emlak listesi (tablo, önizleme, karşılaştırma)              | Kabul edildi |
 | [0096](0096-giydirme-b2-vasita-emlak-detay.md)                                | Arayüz giydirme: vasıta ve emlak ilan sayfası (üç sütun, şema, donanım, fiyat geçmişi) | Kabul edildi |
 | [0097](0097-giydirme-c-ikinci-el.md)                                          | Arayüz giydirme: ikinci el dünyası (ürün kartı, Hızlı bak, mega menü, ürün sayfası)    | Kabul edildi |
+| [0098](0098-giydirme-c2-ikinci-el-katalog-ve-menu.md)                         | Arayüz giydirme c2: ikinci el kataloğu, dolap mega menüsü, karışık keşif ızgarası      | Kabul edildi |

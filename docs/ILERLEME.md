@@ -108,6 +108,15 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Ekran kontrolü: TR ikinci el dünyası ve mega menü, kadın moda listesi (fare üstü), Hızlı bak, ürün sayfası; 1440 ve 390 px; BG ikinci el dünyası.
 - Son inceleme (bağımsız): "Teklif ver" her tıklamada satıcıya ileti gönderiyordu (artık tutar sayfada girilir); ürün sayfasında teslimat, yer, harita ve yan reklam eksikti; mega menü fareyle açılıp tıklanınca kapanıyordu ve klavyede odak panele en son geliyordu; azaltılmış harekette kart yine kalkıyordu. Hepsi E2E ile düzeltildi.
 
+### c2 — yapılanlar (ADR-0098, proje sahibinin c sonrası isteği)
+
+- Katalog: moda ilk seviyelerine gruplar ve yapraklar (Üst Giyim › Tişört …), ikinci elde yeni yapraklar; kök adı "İkinci El" (göç, eski bağlantılar çalışır).
+- Mega menü dolap düzeninde: şeritte Kadın, Erkek, Çocuk, Ayakkabı, Çanta ve Aksesuar, Elektronik, Ev ve Yaşam, Hobi ve Oyuncak; panelde gruplu alt kategoriler doğrudan seçilir.
+- Dünya sayfasında tek "İlanları Keşfet" ızgarası: moda ve ikinci el karışık.
+- Şerit Moda ile başlar (dünya yapılandırmasında kök sırası).
+- Doğrulama: lint, tip, birim testler, i18n ve biçim yeşil; API entegrasyon 183/183; E2E `secondhand` (yeni: dolap şeridi, gruplu panel, karışık ızgara), `home-worlds`, `listing-page`, `listing-wizard`, `orders`, `stores` geçti.
+- Yerel yığında Docker diski %93'e çıkınca Elasticsearch dizini salt okunur oldu; askıdaki imajlar temizlenip dizin yeniden kuruldu (yalnızca yerel ortam).
+
 ### c — açık kalanlar
 
 - Benzer ürünler ve satıcının diğer ürünleri kartlarında marka, durum ve beden yok (ilan hizmeti kartı).
