@@ -56,10 +56,10 @@ describe('araç kataloğu (giydirme b3)', () => {
     expect(attribute(cars, 'model')!.required ?? false).toBe(false);
   });
 
-  it('en az 150 marka, 2.500 seri, 5.000 model; değerler tekil ve adrese uygun', () => {
-    expect(options('brand').length).toBeGreaterThanOrEqual(150);
-    expect(options('series').length).toBeGreaterThanOrEqual(2500);
-    expect(options('model').length).toBeGreaterThanOrEqual(5000);
+  it('en az 200 marka, 3.000 seri, 6.000 model; değerler tekil ve adrese uygun', () => {
+    expect(options('brand').length).toBeGreaterThanOrEqual(200);
+    expect(options('series').length).toBeGreaterThanOrEqual(3000);
+    expect(options('model').length).toBeGreaterThanOrEqual(6000);
     for (const key of ['brand', 'series', 'model']) {
       const values = options(key).map((o) => o.value);
       expect(new Set(values).size, key).toBe(values.length);
@@ -105,6 +105,19 @@ describe('araç kataloğu (giydirme b3)', () => {
     const last = new Map(options('model').map((o) => [o.parent!, o.value]));
     expect(last.size).toBeGreaterThan(1000);
     for (const [parent, value] of last) expect(value).toBe(`${parent}-other`);
+  });
+
+  it('Türkiye pazarındaki motor adları ve küçük markalar listede', () => {
+    const labels = (series: string) =>
+      options('model')
+        .filter((o) => o.parent === series)
+        .map((o) => o.label.tr);
+    expect(labels('hyundai-i20')).toContain('Active 1.4 MPI');
+    expect(labels('ford-tourneo-courier')).toContain('1.5 TDCi');
+    expect(labels('byd-seal-u')).toContain('1.5 DM-i');
+    expect(options('brand').map((o) => o.value)).toEqual(
+      expect.arrayContaining(['karsan', 'reeder', 'volta', 'pagani', 'kuba']),
+    );
   });
 
   it('seri adları dile göre: 3 Serisi, Серия 3, 3 Series', () => {

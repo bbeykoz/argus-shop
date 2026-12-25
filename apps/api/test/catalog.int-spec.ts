@@ -73,6 +73,36 @@ describe('katalog tohumu', () => {
   });
 });
 
+describe('listeye sonradan eklenen seçenek', () => {
+  it('yerini alır; liste değişmediyse personelin sırası korunur', async () => {
+    const db = h.databases.db('TR');
+    const attributeId = stableId('attribute:vehicles.cars:brand');
+    const values = async () =>
+      (
+        await db.attributeOption.findMany({
+          where: { attributeId },
+          orderBy: [{ sortOrder: 'asc' }, { value: 'asc' }],
+          select: { value: true },
+        })
+      ).map((option) => option.value);
+    const seedOrder = await values();
+    const seeder = h.app.get(CatalogSeeder);
+
+    await db.attributeOption.update({
+      where: { attributeId_value: { attributeId, value: 'volvo' } },
+      data: { sortOrder: -1 },
+    });
+    await seeder.seed('TR');
+    expect((await values())[0]).toBe('volvo');
+
+    // Eski, kısa listeyle kurulmuş veritabanı: sıra numaraları yeni listeninkinden farklıdır.
+    await db.attributeOption.deleteMany({ where: { attributeId, value: 'karsan' } });
+    await db.attributeOption.updateMany({ where: { attributeId }, data: { sortOrder: 5000 } });
+    expect(await seeder.seed('TR')).toMatchObject({ options: 1 });
+    expect(await values()).toEqual(seedOrder);
+  });
+});
+
 describe('herkese açık katalog', () => {
   it('TR ağacı Türkçe; hukuki inceleme bekleyen oyun hesabı kategorisi gizli', async () => {
     const res = await http().get('/v1/categories').set('Host', TR).expect(200);

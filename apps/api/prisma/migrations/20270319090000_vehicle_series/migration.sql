@@ -62,45 +62,7 @@ SET "sortOrder" = "sortOrder" + CASE WHEN "key" IN ('gear', 'body') THEN 1 ELSE 
 WHERE "categoryId" = '5b962ad8-9ecc-5aa1-87a4-fb90ec4b6b6d' AND "sortOrder" > 101
   AND EXISTS (SELECT 1 FROM "AttributeDefinition" d WHERE d."id" = '5e504ff6-c72c-59c4-a919-f0d41ef59067');
 
--- Eski seçenekler genişleyen listede alfabedeki yerini alır.
-UPDATE "AttributeOption" o SET "sortOrder" = v."position"
-FROM (VALUES
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'renault-clio', 2377),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'renault-megane', 2397),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'renault-captur', 2375),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'fiat-egea', 948),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'fiat-doblo', 945),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'fiat-punto', 960),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'volkswagen-golf', 2865),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'volkswagen-passat', 2887),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'volkswagen-polo', 2892),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'toyota-corolla', 2747),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'toyota-yaris', 2789),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'toyota-c-hr', 2741),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'ford-focus', 1016),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'ford-fiesta', 1013),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'ford-kuga', 1026),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'dacia-duster', 642),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'dacia-sandero', 650),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'dacia-logan', 646),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'bmw-3-series', 285),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'bmw-5-series', 287),
-  ('5e504ff6-c72c-59c4-a919-f0d41ef59067', 'bmw-x3', 319),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'renault', 128),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'fiat', 52),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'volkswagen', 157),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'toyota', 151),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'ford', 54),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'dacia', 33),
-  ('91083eab-1a54-5a0f-b78c-e3f7dbcd280a', 'bmw', 20),
-  ('daf9c07d-43d2-5f2a-b7c7-00617bb44b17', 'honda', 20),
-  ('daf9c07d-43d2-5f2a-b7c7-00617bb44b17', 'yamaha', 58),
-  ('daf9c07d-43d2-5f2a-b7c7-00617bb44b17', 'kawasaki', 26),
-  ('daf9c07d-43d2-5f2a-b7c7-00617bb44b17', 'bmw', 5),
-  ('daf9c07d-43d2-5f2a-b7c7-00617bb44b17', 'ktm', 28),
-  ('daf9c07d-43d2-5f2a-b7c7-00617bb44b17', 'suzuki', 48)
-) AS v("attributeId", "value", "position")
-WHERE o."attributeId" = v."attributeId"::uuid AND o."value" = v."value";
+-- Genişleyen listede seçenek sırasını tohum yazar (`CatalogSeeder`).
 
 -- Yeni kategoriler referans sırasına girer (otomobil, arazi, elektrikli, motosiklet, minivan, ticari…).
 UPDATE "Category" SET "sortOrder" = 3

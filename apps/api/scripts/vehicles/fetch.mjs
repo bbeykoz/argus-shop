@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRANDS } from './brands.mjs';
+import { TURKEY_FILE, TURKEY_URL } from './turkey.mjs';
 
 const VEHICLES = 'https://opendata.rdw.nl/resource/m9d7-ebf2.json';
 const FUELS = 'https://opendata.rdw.nl/resource/8ys7-d773.json';
@@ -83,6 +84,13 @@ async function fetchBrand(brand, kind) {
   }));
   writeFileSync(file, JSON.stringify(result));
   console.log(`${brand.value} ${kind}: ${rows.length} öbek`);
+}
+
+const turkey = join(out, TURKEY_FILE);
+if (!existsSync(turkey)) {
+  const response = await fetch(TURKEY_URL);
+  if (!response.ok) throw new Error(`Türkiye seri ağacı: ${response.status}`);
+  writeFileSync(turkey, await response.text());
 }
 
 const jobs = BRANDS.flatMap((brand) => Object.keys(KINDS).map((kind) => [brand, kind]));

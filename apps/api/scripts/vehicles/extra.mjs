@@ -6,6 +6,8 @@ const list = (text) => text.split(',').map((model) => model.trim());
 
 const RAW = {
   bmw: {
+    i5: 'eDrive40',
+    i4: 'eDrive35, eDrive40',
     '02 Series': '1502, 1602, 1802, 2002, 2002 ti, 2002 tii, 2002 Turbo',
     '1 Series':
       '114d, 114i, 116d, 116i, 118d, 118i, 120d, 120d xDrive, 120i, 123d, 125d, 125i, 128ti, 130i, 135i, M135i, M140i',
@@ -20,7 +22,7 @@ const RAW = {
     '6 Series':
       '628CSi, 630CS, 630i, 630i Gran Turismo, 620d Gran Turismo, 633CSi, 635CSi, 635d, 640d, 640d xDrive, 640i, 640i xDrive, 645Ci, 650i, 650i xDrive',
     '7 Series':
-      '725d, 725tds, 728, 728i, 730d, 730d xDrive, 730i, 730Ld, 730Li, 732i, 735i, 735Li, 740d, 740d xDrive, 740e, 740i, 740Ld xDrive, 740Li, 740Li xDrive, 745d, 745e, 745i, 745Le, 745Li, 750d xDrive, 750e xDrive, 750i, 750iL, 750i xDrive, 750Li, 750Li xDrive, 760i, 760Li, M760e xDrive, M760Li xDrive',
+      '725Ld, 725d, 725tds, 728, 728i, 730d, 730d xDrive, 730i, 730Ld, 730Li, 732i, 735i, 735Li, 740d, 740d xDrive, 740e, 740i, 740Ld xDrive, 740Li, 740Li xDrive, 745d, 745e, 745i, 745Le, 745Li, 750d xDrive, 750e xDrive, 750i, 750iL, 750i xDrive, 750Li, 750Li xDrive, 760i, 760Li, M760e xDrive, M760Li xDrive',
     '8 Series': '840Ci, 840d xDrive, 840i, 840i xDrive, 850Ci, 850CSi, 850i, M850i xDrive',
     X3: '1.8d, 2.0d, 2.0i, 2.5i, 2.5si, 3.0d, 3.0i, 3.0sd, 3.0si, sDrive18d, sDrive20i, xDrive20d, xDrive20i, xDrive28i, xDrive30d, xDrive30e, xDrive30i, xDrive35d, xDrive35i, M40d, M40i, M50',
     X5: '3.0d, 3.0i, 3.0sd, 3.0si, 4.4i, 4.6is, 4.8i, 4.8is, sDrive25d, xDrive25d, xDrive30d, xDrive30i, xDrive35d, xDrive35i, xDrive40d, xDrive40e, xDrive40i, xDrive45e, xDrive48i, xDrive50e, xDrive50i, M50d, M50i, M60i',
@@ -31,9 +33,9 @@ const RAW = {
     'Omoda 5': '1.6 T, Pro 1.6 T, EV',
     'Tiggo 2': '1.5',
     'Tiggo 3': '1.6',
-    'Tiggo 4': '1.5 T, 1.5 Hybrid',
-    'Tiggo 7': '1.5 T, 1.6 T, 1.5 Hybrid',
-    'Tiggo 8': '1.6 T, 2.0 T, 1.5 Hybrid',
+    'Tiggo 4': '1.5 T, 1.5 Hybrid, Pro 1.5 T, Pro 1.5 Hybrid',
+    'Tiggo 7': '1.5 T, 1.6 T, 1.5 Hybrid, Pro 1.5 T, Pro 1.6 T, Pro Max 1.6 T',
+    'Tiggo 8': '1.6 T, 2.0 T, 1.5 Hybrid, Pro 1.6 T, Pro 2.0 T, Pro Max 1.6 T, Pro Max 2.0 T',
     'Tiggo 9': '1.5 Hybrid, 2.0 T',
     'Arrizo 8': '1.6 T',
     Alia: '1.5, 1.6',
@@ -63,6 +65,7 @@ const RAW = {
     'Logan MCV': '0.9 TCe, 1.0, 1.0 TCe, 1.2, 1.4, 1.5 dCi, 1.6',
   },
   fiat: {
+    '500L': '0.9 T, 1.3 Multijet, 1.4, 1.4 T-Jet, 1.6 Multijet',
     Albea: '1.2, 1.3 Multijet, 1.4, 1.6',
     Egea: '1.0, 1.3 Multijet, 1.4, 1.4 T-Jet, 1.5 Hybrid, 1.6, 1.6 Multijet',
     Linea: '1.3 Multijet, 1.4, 1.4 T-Jet, 1.6, 1.6 Multijet',
@@ -75,10 +78,18 @@ const RAW = {
     Uno: '1.0, 1.1, 1.3, 1.4, 1.7 D',
   },
   ford: {
+    Corsair: '1.3, 1.6, 2.0',
+    Territory: '1.5 EcoBoost, 1.8 EcoBoost',
+    Festiva: '1.1, 1.3',
+    'Bronco Sport': '1.5 EcoBoost, 2.0 EcoBoost',
     Transit: '2.2 TDCi, 2.4 D, 2.5 D, 2.5 TD, 2.0 TDCi',
-    Courier: '1.0 EcoBoost, 1.5 TDCi, 1.5 EcoBlue, 1.6 TDCi, EV',
-    Connect: '1.5 EcoBlue, 1.5 TDCi, 1.6 TDCi, 1.8 TDCi, 1.8 TD, 2.0 TDI',
-    Custom: '2.0 EcoBlue, 2.0 TDCi, 2.2 TDCi, 2.5 Hybrid, EV',
+    'Tourneo Courier': '1.0 EcoBoost, 1.5 TDCi, 1.5 EcoBlue, 1.6 TDCi, EV',
+    'Transit Courier': '1.0 EcoBoost, 1.5 TDCi, 1.5 EcoBlue, 1.6 TDCi, EV',
+    'Tourneo Connect':
+      '1.5 EcoBlue, 1.5 EcoBoost, 1.5 TDCi, 1.6 TDCi, 1.8 TDCi, 2.0 EcoBlue, 2.0 TDI',
+    'Transit Connect': '1.5 EcoBlue, 1.5 TDCi, 1.6 TDCi, 1.8 TDCi, 1.8 TD, 2.0 TDI',
+    'Tourneo Custom': '2.0 EcoBlue, 2.0 TDCi, 2.2 TDCi, 2.5 Hybrid, EV',
+    'Transit Custom': '2.0 EcoBlue, 2.0 TDCi, 2.2 TDCi, 2.5 Hybrid, EV',
     Escort: '1.3, 1.4, 1.6, 1.8, 1.8 D, 1.8 TD, 2.0',
     Ranger: '2.0 EcoBlue, 2.2 TDCi, 2.5 TD, 3.0 TDCi, 3.0 V6 TDCi, 3.2 TDCi',
   },
@@ -118,6 +129,7 @@ const RAW = {
   },
   opel: { Astra: '1.4 Classic, 1.6 Classic, 1.7 DTI, 1.7 TD', Vectra: '1.7 TD, 2.0 DTI' },
   peugeot: {
+    Landtrek: '1.9 D, 2.4 T',
     4008: '1.6, 1.6 HDi, 1.8 HDi',
     301: '1.2 PureTech, 1.2 VTi, 1.5 BlueHDi, 1.6, 1.6 BlueHDi, 1.6 HDi',
     Pars: '1.6, 1.8, 2.0',
@@ -142,7 +154,11 @@ const RAW = {
     Thalia: '1.2, 1.4, 1.5 dCi, 1.6',
     Toros: '1.4',
   },
-  suzuki: { 'SX4 S-Cross': '1.0 Boosterjet, 1.4 Boosterjet, 1.6, 1.6 DDiS' },
+  suzuki: {
+    APV: '1.5, 1.6',
+    Ertiga: '1.4, 1.5, 1.5 Hybrid',
+    'SX4 S-Cross': '1.0 Boosterjet, 1.4 Boosterjet, 1.6, 1.6 DDiS',
+  },
   seat: { Toledo: '1.0 TSI, 1.2 TSI, 1.4 TDI, 1.6 TDI, 1.6, 1.9 TDI' },
   ssangyong: { 'Musso Grand': '2.2 e-XDi', 'Tivoli Grand': '1.5 T, 1.6 e-XDi' },
   tesla: {
@@ -170,6 +186,11 @@ const RAW = {
     T10F: 'V1 RWD Standart Menzil, V1 RWD Uzun Menzil, V2 RWD Uzun Menzil, V2 4More AWD Uzun Menzil',
   },
   toyota: {
+    Aqua: '1.5 Hybrid',
+    Century: '3.5 Hybrid, 5.0 Hybrid',
+    Innova: '2.0, 2.4 D-4D, 2.5 D-4D, 2.7',
+    Vios: '1.3, 1.5',
+    Fortuner: '2.4 D-4D, 2.7, 2.8 D-4D, 3.0 D-4D, 4.0',
     Corolla: '1.3, 1.33, 1.4 D-4D, 1.4, 1.5, 1.6, 1.8 Hybrid, 2.0 D-4D, 2.0 D',
     'C-HR+': 'EV',
     'Corolla Cross': '1.8 Hybrid, 2.0 Hybrid',
@@ -184,6 +205,32 @@ const RAW = {
     'ID.6': 'EV',
     Amarok: '2.0 TDI, 2.3 TSI, 3.0 TDI',
     Bora: '1.4, 1.6, 1.8 T, 1.9 TDI, 2.0, 2.3',
+  },
+  audi: {
+    'A6 e-tron': 'EV, performance, quattro, S6',
+  },
+  'mercedes-benz': {
+    'A-Class': 'A 45 S 4MATIC AMG',
+  },
+  byd: {
+    'Seal U': 'EV, 1.5 DM-i, 1.5 DM-i AWD',
+    'Sealion 6': '1.5 DM-i, 1.5 DM-i AWD',
+    'Seal 06': '1.5 DM-i, EV',
+  },
+  skoda: {
+    Kushaq: '1.0 TSI, 1.5 TSI',
+    Slavia: '1.0 TSI, 1.5 TSI',
+  },
+  mazda: {
+    'CX-8': '2.2 D, 2.5, 2.5 T',
+  },
+  karma: {
+    'GS-6': '1.5 T Hybrid, EV',
+    Revero: '2.0 T Hybrid',
+    'Revero GT': '1.5 T Hybrid',
+  },
+  kia: {
+    Borrego: '3.0 CRDi, 3.8, 4.6',
   },
 };
 

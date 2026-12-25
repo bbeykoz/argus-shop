@@ -6,7 +6,8 @@ import type { SeedOption, Text } from './catalog.data.js';
 
 /**
  * Marka, seri ve model listesi (giydirme b3, ADR-0104). `scripts/vehicles` üretir: açık araç
- * sicili (RDW, CC0) ve elle yazılan TR/BG modelleri. Elle düzenlenmez; panelden genişletilir.
+ * sicili (RDW, CC0), Türkiye seri ağacı (ST Motors, MIT) ve elle yazılan TR/BG modelleri; lisanslar
+ * `scripts/vehicles/SOURCES.md` içinde. Elle düzenlenmez; panelden genişletilir.
  */
 interface VehicleBrand {
   readonly value: string;

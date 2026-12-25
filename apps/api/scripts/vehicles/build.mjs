@@ -10,6 +10,7 @@ import { BRANDS } from './brands.mjs';
 import { EXTRA_MODELS } from './extra.mjs';
 import { fuelOf, modelLabel } from './models.mjs';
 import { SERIES } from './series.mjs';
+import { modelKey, turkeyModels } from './turkey.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../prisma/data/vehicles.json');
 /** Model, serisindeki araçların en az bu payı ve sayısıysa listeye girer (hatalı kayıtlar elenir). */
@@ -54,6 +55,7 @@ function match(brand, name) {
   return best?.series ?? null;
 }
 
+const TURKEY = turkeyModels(input, BRANDS, (brand) => SERIES[brand.value].map((s) => s.label));
 const natural = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 let total = 0;
 let matched = 0;
@@ -90,7 +92,10 @@ const brands = BRANDS.map((brand) => {
       .filter(([, count]) => count >= Math.max(MIN_COUNT, n * MIN_SHARE))
       .map(([model]) => model);
     const extra = EXTRA_MODELS[brand.value]?.[label] ?? [];
-    const names = new Map([...extra, ...kept].map((model) => [slug(model), model]));
+    // Türkiye adı bizdekiyle yalnızca yazımda ayrılıyorsa bizdeki kalır.
+    const known = new Set([...extra, ...kept].map(modelKey));
+    const turkey = [...(TURKEY[brand.value]?.[label] ?? [])].filter((m) => !known.has(modelKey(m)));
+    const names = new Map([...extra, ...kept, ...turkey].map((model) => [slug(model), model]));
     names.delete('');
     return {
       value: `${brand.value}-${slug(label)}`,

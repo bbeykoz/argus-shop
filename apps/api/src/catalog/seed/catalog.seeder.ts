@@ -185,6 +185,8 @@ export class CatalogSeeder {
     });
     for (const data of batches(missing)) await tx.attributeOption.createMany({ data });
     result.options += missing.length;
+    // İlk kurulumda sıra zaten doğru yazıldı.
+    if (missing.length > 0 && missing.length < options.length) await this.reorder(tx, options, ids);
 
     // Etiketi tam olan seçenek atlanır: her ayağa kalkışta on binlerce satır yazılmaya çalışılmaz.
     const labels = await loadTranslations(tx, 'OPTION', [...ids.values()]);
@@ -201,6 +203,24 @@ export class CatalogSeeder {
     });
     for (const data of batches(texts)) {
       await tx.translation.createMany({ data, skipDuplicates: true });
+    }
+  }
+
+  /**
+   * Liste büyüdüyse seçenekler tohumdaki sıraya girer; büyümediyse çağrılmaz ve personelin panelden
+   * verdiği sıra korunur. Personelin eklediği seçeneğin sırasına hiç dokunulmaz.
+   */
+  private async reorder(
+    tx: Tx,
+    options: NonNullable<SeedAttribute['options']>,
+    ids: ReadonlyMap<string, string>,
+  ) {
+    const rows = options.map((option, position) => ({ id: ids.get(option.value)!, position }));
+    for (const batch of batches(rows)) {
+      await tx.$executeRaw`UPDATE "AttributeOption" o SET "sortOrder" = v."position"
+        FROM unnest(${batch.map((row) => row.id)}::uuid[], ${batch.map((row) => row.position)}::int[])
+          AS v("id", "position")
+        WHERE o."id" = v."id" AND o."sortOrder" <> v."position"`;
     }
   }
 
