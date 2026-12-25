@@ -591,7 +591,9 @@
       "cancel": "Cancel order",
       "report": "Report a problem",
       "approveDeposit": "The sale went through, confirm",
-      "forfeit": "Withdraw from the sale"
+      "forfeit": "Withdraw from the sale",
+      "abandon": "Give up this order",
+      "payTogether": "Pay for the whole cart"
     },
     "confirm": {
       "approve": "Approving releases the payment to the seller. This cannot be undone.",
@@ -600,7 +602,9 @@
       "yes": "Yes, continue",
       "no": "Go back",
       "approveDeposit": "Once you confirm, the deposit is transferred to the seller. This cannot be undone.",
-      "forfeit": "If you withdraw, the deposit goes to the seller and is not refunded to you. This cannot be undone."
+      "forfeit": "If you withdraw, the deposit goes to the seller and is not refunded to you. This cannot be undone.",
+      "abandon": "The order will be cancelled and the item will go back on sale. No money was taken from your card.",
+      "abandonOffer": "The order will be cancelled and the item will go back on sale. No money was taken from your card. Your accepted offer was used for this order and cannot be used again."
     },
     "ship": {
       "title": "Ship the item",
@@ -948,5 +952,89 @@
     "counter": "{index} / {count}",
     "photo": "Photo {index} of {count}",
     "open": "Opens full screen"
+  },
+  "cart": {
+    "navLabel": "Cart, {count, plural, =0 {empty} one {# item} other {# items}}",
+    "title": "My cart",
+    "add": "Add to cart",
+    "adding": "Adding…",
+    "added": "Added to cart",
+    "goTo": "Go to cart",
+    "empty": {
+      "title": "Your cart is empty",
+      "hint": "Add items from different stores and buy them all with one payment.",
+      "cta": "Explore stores"
+    },
+    "escrow": "You pay once. The money for each item is protected separately: approving one does not affect the others.",
+    "cheaper": "{amount} cheaper since you added it",
+    "pricier": "{amount} more expensive since you added it",
+    "quantity": "Quantity",
+    "remove": "Remove",
+    "removeOf": "Remove {title} from the cart",
+    "shipping": "Shipping {amount}",
+    "freeShipping": "Free shipping",
+    "instant": "Instant delivery",
+    "unavailable": "Not available right now",
+    "pending": {
+      "title": "{count, plural, one {# item is waiting for payment} other {# items are waiting for payment}}",
+      "hint": "If not paid by {date}, the items return to your cart.",
+      "cta": "Continue to payment",
+      "cancel": "Cancel and return to cart"
+    },
+    "summary": "Order summary",
+    "count": "{count, plural, one {# item} other {# items}}",
+    "items": "Items",
+    "approve": "Confirm cart",
+    "otherMarket": "Your cart belongs to the market you registered in; you cannot shop in this market.",
+    "unavailableNow": "Your cart could not be opened. Please try again shortly.",
+    "checkout": {
+      "title": "One payment, everything protected",
+      "address": "All shipped items are sent to this address.",
+      "phone": "Verify your phone number to pay. Your cart will wait for you."
+    },
+    "group": {
+      "title": {
+        "PENDING": "Waiting for your payment",
+        "PROCESSING": "Your payment is being processed",
+        "PAID": "Your payment was received",
+        "PARTIAL": "Part of your payment was processed",
+        "REFUNDED": "Your payment arrived late and is being refunded",
+        "CANCELLED": "Cart order cancelled",
+        "EXPIRED": "The payment window has closed"
+      },
+      "hint": {
+        "PENDING": "Pay by {date}. If the time runs out, the items return to your cart.",
+        "PROCESSING": "We received your payment and are applying it to your orders. Do not pay again; this page updates within a few minutes.",
+        "PAID": "We have notified the sellers. You track and approve each order separately.",
+        "PARTIAL": "Items that could not be bought were dropped from your order. The amount above is only for the items you bought.",
+        "REFUNDED": "The payment arrived after the order was closed. The full amount is refunded to your card; depending on your bank this can take a few days.",
+        "CANCELLED": "Your card was not charged. Items still on sale are in your cart.",
+        "EXPIRED": "Your card was not charged. Items still on sale are waiting in your cart."
+      },
+      "refund": "{amount} is being refunded to your card. Depending on your bank this can take a few days.",
+      "declined": "Your card was declined and no money was taken. Try again or use another card.",
+      "orders": "Your orders",
+      "backToCart": "Back to cart",
+      "removed": {
+        "PENDING": "{count, plural, one {# item was} other {# items were}} removed from the order because the seller cannot accept payments right now. No money was taken; the amount above covers the remaining items.",
+        "PAID": "{count, plural, one {# item was} other {# items were}} removed before payment and not charged. You can find it in your cart."
+      }
+    },
+    "undo": "Undo",
+    "removed": "{title} was removed from your cart",
+    "approveGuest": "Sign in and pay",
+    "guestHint": "Your cart is kept on this device. It moves to your account when you sign in.",
+    "dropped": "{count, plural, one {# item in your cart is no longer for sale.} other {# items in your cart are no longer for sale.}}",
+    "welcome": {
+      "title": "Your cart was waiting for you",
+      "titleEmpty": "The items in your cart are gone",
+      "merged": "{count, plural, one {# item was added to your account.} other {# items were added to your account.}}",
+      "skipped": "{count, plural, one {# item can no longer be bought.} other {# items can no longer be bought.}}",
+      "close": "Close"
+    },
+    "confirmCancel": "The items return to your cart. Your card was not charged.",
+    "payAll": "Pay for the whole cart ({count, plural, one {# item} other {# items}}, {total})",
+    "payAllHint": "This order is part of your cart and is paid together with it.",
+    "openCart": "Open the cart"
   }
 }

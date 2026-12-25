@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import i18n from '../i18n';
 import type { TokenStore } from '../lib/api/client';
+import { CartProvider } from '../lib/cart';
 import { FavoritesProvider } from '../lib/favorites';
 import { PreferencesTestProvider, type Preferences } from '../lib/preferences';
 import { PushProvider } from '../lib/push';
@@ -36,13 +37,17 @@ export interface RenderAppOptions {
   readonly realtime?: boolean;
   /** Push sağlayıcısı (sahte expo-notifications, ADR-0074). */
   readonly push?: boolean;
+  /** Sepet sağlayıcısı (ADR-0103); yoksa sepet boş. */
+  readonly cart?: boolean;
 }
 
 /** Ekranı gerçek oturum sağlayıcısıyla, sahte API ve bellek içi token deposuyla çizer. */
 export async function renderApp(ui: ReactElement, options: RenderAppOptions) {
   const prefs = options.prefs ?? testPreferences();
   await i18n.changeLanguage(prefs.locale);
-  const inner = <FavoritesProvider>{ui}</FavoritesProvider>;
+  const inner = (
+    <FavoritesProvider>{options.cart ? <CartProvider>{ui}</CartProvider> : ui}</FavoritesProvider>
+  );
   const withPush = options.push ? <PushProvider>{inner}</PushProvider> : inner;
   return render(
     <SafeAreaProvider initialMetrics={METRICS}>

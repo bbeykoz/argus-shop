@@ -62,6 +62,10 @@ export interface OrderSummary {
   readonly createdAt: string;
   readonly actions: readonly OrderAction[];
   readonly payoutReview: boolean;
+  /** Sepetle birlikte ödenen siparişin grubu (yalnızca alıcıya); tek siparişte null. */
+  readonly checkoutGroupId?: string | null;
+  /** Kabul edilen teklifle açıldı (yalnızca alıcıya). */
+  readonly fromOffer?: boolean;
 }
 
 export interface DeliveryAddressView {

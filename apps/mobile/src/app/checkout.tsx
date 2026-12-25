@@ -1,14 +1,13 @@
 import { formatMoney } from '@argus/i18n';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Chip } from '../components/chip';
+import { AddressCard } from '../components/orders/address-card';
 import { Line } from '../components/orders/line';
-import { PlacePicker } from '../components/place-picker';
 import { StandingNote } from '../components/standing-banner';
-import { Body, Button, Card, Heading, Loading, Notice, Screen, TextField } from '../components/ui';
+import { Body, Button, Card, Heading, Loading, Notice, Screen } from '../components/ui';
 import type { PublicListing } from '../lib/api/listing-types';
 import type { Money } from '../lib/api/order-types';
 import { inApp, needsAddress, siteBuyUrl } from '../lib/checkout';
@@ -129,17 +128,13 @@ function ListingSummary({
 function CheckoutForm({ view }: { readonly view: ReturnType<typeof useCheckout> }) {
   const { t } = useTranslation();
   const { locale } = usePreferences();
-  const [picking, setPicking] = useState(false);
   const { fulfillment, quote, address, errors } = view;
   if (view.load.status !== 'ready' || !fulfillment) return null;
   const { fulfillments } = view.load;
   const cod = fulfillment === 'CASH_ON_DELIVERY';
   const withAddress = needsAddress(fulfillment);
   const { carriers } = view;
-  const point = address.kind === 'POINT';
   const fmt = (m: Money) => formatMoney(m, locale);
-  const field = (name: string) => errors.fields[`address.${name}`];
-  const placeError = field('placeId');
   const amounts = quote?.amounts;
 
   return (
@@ -160,124 +155,12 @@ function CheckoutForm({ view }: { readonly view: ReturnType<typeof useCheckout> 
       </Card>
 
       {withAddress ? (
-        <Card>
-          <View style={styles.gap} testID="checkout-address">
-            <Heading>{t('orders.checkout.address')}</Heading>
-            {carriers.length > 0 ? (
-              <View style={styles.chips} accessibilityRole="radiogroup">
-                {(['ADDRESS', 'POINT'] as const).map((option) => (
-                  <Chip
-                    key={option}
-                    label={t(`orders.checkout.kind.${option}`)}
-                    active={address.kind === option}
-                    onPress={() => view.update({ kind: option })}
-                    testID={`address-kind-${option}`}
-                  />
-                ))}
-              </View>
-            ) : null}
-            <TextField
-              label={t('orders.checkout.fullName')}
-              value={address.fullName}
-              onChangeText={(fullName) => view.update({ fullName })}
-              autoComplete="name"
-              maxLength={100}
-              error={field('fullName')}
-              testID="address-fullName"
-            />
-            <TextField
-              label={t('orders.checkout.phone')}
-              value={address.phone}
-              onChangeText={(phone) => view.update({ phone })}
-              keyboardType="phone-pad"
-              autoComplete="tel"
-              maxLength={20}
-              error={field('phone')}
-              testID="address-phone"
-            />
-            {point ? (
-              <>
-                <Body>{t('orders.checkout.carrier')}</Body>
-                <View style={styles.chips}>
-                  {carriers.map((option) => (
-                    <Chip
-                      key={option}
-                      label={t(`orders.carriers.${option}`)}
-                      active={address.carrier === option}
-                      onPress={() => view.update({ carrier: option })}
-                      testID={`address-carrier-${option}`}
-                    />
-                  ))}
-                </View>
-                <TextField
-                  label={t('orders.checkout.pointCode')}
-                  value={address.pointCode}
-                  onChangeText={(pointCode) => view.update({ pointCode })}
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  maxLength={40}
-                  error={field('pointCode') ?? field('carrier')}
-                  testID="address-pointCode"
-                />
-                <Body muted>{t('orders.checkout.pointCodeHint')}</Body>
-              </>
-            ) : (
-              <>
-                <Body>{t('orders.app.place')}</Body>
-                {picking ? (
-                  <PlacePicker
-                    onPick={(place) => {
-                      view.update({ place });
-                      setPicking(false);
-                    }}
-                    onCancel={() => setPicking(false)}
-                    testID="address-place-picker"
-                  />
-                ) : (
-                  <Button
-                    label={address.place?.name ?? t('orders.checkout.choose')}
-                    variant="secondary"
-                    onPress={() => setPicking(true)}
-                    testID="address-place"
-                  />
-                )}
-                {placeError ? (
-                  <Notice tone="error" testID="address-place-error">
-                    {placeError}
-                  </Notice>
-                ) : null}
-                <TextField
-                  label={t('orders.checkout.neighborhood')}
-                  value={address.neighborhood}
-                  onChangeText={(neighborhood) => view.update({ neighborhood })}
-                  maxLength={100}
-                  error={field('neighborhood')}
-                  testID="address-neighborhood"
-                />
-                <TextField
-                  label={t('orders.checkout.line')}
-                  value={address.line}
-                  onChangeText={(line) => view.update({ line })}
-                  autoComplete="street-address"
-                  maxLength={250}
-                  multiline
-                  error={field('line')}
-                  testID="address-line"
-                />
-                <TextField
-                  label={t('orders.checkout.postalCode')}
-                  value={address.postalCode}
-                  onChangeText={(postalCode) => view.update({ postalCode })}
-                  keyboardType="number-pad"
-                  autoComplete="postal-code"
-                  maxLength={10}
-                  error={field('postalCode')}
-                  testID="address-postalCode"
-                />
-              </>
-            )}
-          </View>
-        </Card>
+        <AddressCard
+          address={address}
+          carriers={carriers}
+          errors={errors.fields}
+          onChange={view.update}
+        />
       ) : (
         <Notice tone="info">{t('orders.checkout.pickupHint')}</Notice>
       )}
@@ -356,5 +239,4 @@ function CheckoutForm({ view }: { readonly view: ReturnType<typeof useCheckout> 
 const styles = StyleSheet.create({
   gap: { gap: SPACE.sm },
   option: { gap: SPACE.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
 });

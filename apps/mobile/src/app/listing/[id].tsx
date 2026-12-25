@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AddToCart } from '../../components/cart/add-to-cart';
 import { FavoriteButton } from '../../components/favorite-button';
 import { ImageViewer } from '../../components/image-viewer';
 import { canContact, ContactSeller } from '../../components/messaging/contact-seller';
@@ -229,6 +230,9 @@ function ListingDetail({
               }
               testID="listing-buy"
             />
+          ) : null}
+          {buy === 'BUY' && listing.cartable && listing.stock?.max !== 0 ? (
+            <AddToCart listingId={listing.id} max={listing.stock?.max ?? 1} />
           ) : null}
           {contact ? (
             // İleti düğmesi alt çubukta; ilanın sitedeki sayfası (Güvenli Öde, kapora) buradan.

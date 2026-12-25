@@ -591,7 +591,9 @@
       "cancel": "Siparişi iptal et",
       "report": "Sorun bildir",
       "approveDeposit": "Satış gerçekleşti, onayla",
-      "forfeit": "Satıştan vazgeç"
+      "forfeit": "Satıştan vazgeç",
+      "abandon": "Siparişten vazgeç",
+      "payTogether": "Sepeti birlikte öde"
     },
     "confirm": {
       "approve": "Onaylayınca ödeme satıcıya aktarılır. Bu işlem geri alınamaz.",
@@ -600,7 +602,9 @@
       "yes": "Evet, devam et",
       "no": "Vazgeç",
       "approveDeposit": "Onaylayınca kapora satıcıya aktarılır. Bu işlem geri alınamaz.",
-      "forfeit": "Vazgeçerseniz kapora satıcıya geçer ve size iade edilmez. Bu işlem geri alınamaz."
+      "forfeit": "Vazgeçerseniz kapora satıcıya geçer ve size iade edilmez. Bu işlem geri alınamaz.",
+      "abandon": "Sipariş iptal edilecek ve ürün yeniden satışa açılacak. Kartınızdan para çekilmedi.",
+      "abandonOffer": "Sipariş iptal edilecek ve ürün yeniden satışa açılacak. Kartınızdan para çekilmedi. Kabul edilen teklifiniz bu siparişte kullanıldı; aynı teklifle yeniden satın alamazsınız."
     },
     "ship": {
       "title": "Kargoya ver",
@@ -948,5 +952,89 @@
     "counter": "{index} / {count}",
     "photo": "Fotoğraf {index} / {count}",
     "open": "Tam ekran açar"
+  },
+  "cart": {
+    "navLabel": "Sepet, {count, plural, =0 {boş} one {# ürün} other {# ürün}}",
+    "title": "Sepetim",
+    "add": "Sepete Ekle",
+    "adding": "Ekleniyor…",
+    "added": "Sepete eklendi",
+    "goTo": "Sepete git",
+    "empty": {
+      "title": "Sepetiniz boş",
+      "hint": "Farklı mağazaların ürünlerini sepete ekleyin, hepsini tek ödemeyle alın.",
+      "cta": "Mağazaları keşfet"
+    },
+    "escrow": "Tek ödeme yaparsınız. Her ürünün parası ayrı korunur: birini onaylamanız diğerlerini etkilemez.",
+    "cheaper": "Eklediğinizden beri {amount} ucuzladı",
+    "pricier": "Eklediğinizden beri {amount} pahalandı",
+    "quantity": "Adet",
+    "remove": "Çıkar",
+    "removeOf": "{title} ürününü sepetten çıkar",
+    "shipping": "Kargo {amount}",
+    "freeShipping": "Kargo bedava",
+    "instant": "Anında teslim",
+    "unavailable": "Şu anda alınamayanlar",
+    "pending": {
+      "title": "{count, plural, one {# ürün ödeme bekliyor} other {# ürün ödeme bekliyor}}",
+      "hint": "{date} tarihine kadar ödenmezse ürünler sepetinize döner.",
+      "cta": "Ödemeye devam et",
+      "cancel": "Vazgeç, sepete geri al"
+    },
+    "summary": "Sipariş özeti",
+    "count": "{count, plural, one {# ürün} other {# ürün}}",
+    "items": "Ürünler",
+    "approve": "Sepeti onayla",
+    "otherMarket": "Sepetiniz üye olduğunuz pazardadır; bu pazarda alışveriş yapılamaz.",
+    "unavailableNow": "Sepetiniz şu anda açılamadı. Lütfen biraz sonra tekrar deneyin.",
+    "checkout": {
+      "title": "Tek ödeme, hepsi güvende",
+      "address": "Bütün kargolu ürünler bu adrese gönderilir.",
+      "phone": "Ödeme yapmak için telefon numaranızı doğrulayın. Sepetiniz sizi bekler."
+    },
+    "group": {
+      "title": {
+        "PENDING": "Ödemeniz bekleniyor",
+        "PROCESSING": "Ödemeniz işleniyor",
+        "PAID": "Ödemeniz alındı",
+        "PARTIAL": "Ödemenizin bir kısmı işlendi",
+        "REFUNDED": "Ödemeniz geç ulaştı, iade ediliyor",
+        "CANCELLED": "Sepet siparişi iptal edildi",
+        "EXPIRED": "Ödeme süresi doldu"
+      },
+      "hint": {
+        "PENDING": "{date} tarihine kadar ödeyin. Süre dolarsa ürünler sepetinize döner.",
+        "PROCESSING": "Ödemenizi aldık, siparişlerinize işliyoruz. Yeniden ödeme yapmayın; bu sayfa birkaç dakika içinde güncellenir.",
+        "PAID": "Satıcılara haber verdik. Her siparişi ayrı takip eder, ayrı onaylarsınız.",
+        "PARTIAL": "Alınamayan ürünler siparişinizden düştü. Yukarıdaki tutar yalnızca aldığınız ürünlerindir.",
+        "REFUNDED": "Ödeme, sipariş kapandıktan sonra geldi. Tutarın tamamı kartınıza iade edilir; bankanıza göre birkaç gün sürebilir.",
+        "CANCELLED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde.",
+        "EXPIRED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde sizi bekliyor."
+      },
+      "refund": "{amount} kartınıza iade ediliyor. Bankanıza göre birkaç gün sürebilir.",
+      "declined": "Kartınız reddedildi, para çekilmedi. Yeniden deneyebilir ya da başka bir kart kullanabilirsiniz.",
+      "orders": "Siparişleriniz",
+      "backToCart": "Sepete dön",
+      "removed": {
+        "PENDING": "{count, plural, one {# ürünün satıcısı} other {# ürünün satıcısı}} şu anda ödeme alamadığı için ürün siparişten ayrıldı. Para çekilmedi; yukarıdaki tutar kalan ürünlerindir.",
+        "PAID": "{count, plural, one {# ürün} other {# ürün}} ödemeden önce siparişten ayrıldı, parası çekilmedi. Sepetinizde sizi bekliyor."
+      }
+    },
+    "undo": "Geri al",
+    "removed": "{title} sepetten çıkarıldı",
+    "approveGuest": "Giriş yap ve öde",
+    "guestHint": "Sepetiniz bu cihazda durur. Giriş yapınca hesabınıza geçer.",
+    "dropped": "{count, plural, one {Sepetinizdeki # ürün} other {Sepetinizdeki # ürün}} artık satışta değil.",
+    "welcome": {
+      "title": "Sepetiniz sizi bekliyordu",
+      "titleEmpty": "Sepetinizdeki ürünler kaçmış",
+      "merged": "{count, plural, one {# ürün hesabınıza eklendi.} other {# ürün hesabınıza eklendi.}}",
+      "skipped": "{count, plural, one {# ürün artık alınamıyor.} other {# ürün artık alınamıyor.}}",
+      "close": "Kapat"
+    },
+    "confirmCancel": "Ürünler sepetinize döner. Kartınızdan para çekilmedi.",
+    "payAll": "Sepetin tamamını öde ({count, plural, one {# ürün} other {# ürün}}, {total})",
+    "payAllHint": "Bu sipariş sepetinizin parçası; hepsi tek ödemeyle alınır.",
+    "openCart": "Sepeti aç"
   }
 }

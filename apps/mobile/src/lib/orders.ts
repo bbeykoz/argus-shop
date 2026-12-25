@@ -18,8 +18,8 @@ export {
 } from '@argus/types';
 export { safeRedirectUrl } from '@argus/config';
 
-/** Uygulamada yapılan durum işlemleri (onay ve iptal onay ister). */
-export type ActKind = 'approve' | 'cancel';
+/** Uygulamada yapılan durum işlemleri (hepsi onay ister). */
+export type ActKind = 'approve' | 'cancel' | 'abandon';
 
 const ACT: Partial<Record<OrderAction, ActKind>> = {
   approved: 'approve',
@@ -30,6 +30,8 @@ const ACT: Partial<Record<OrderAction, ActKind>> = {
 };
 
 export function actKinds(order: OrderSummary): ActKind[] {
+  // Ödenmemiş siparişten vazgeçme her teslim şeklinde uygulamada (giydirme d5).
+  if (order.actions.includes('abandon')) return ['abandon'];
   // Kapora ve dijital siparişin onayı ve iptali sitede (randevu, kod ve hesap kuralları).
   if (order.fulfillment === 'DEPOSIT' || order.fulfillment === 'DIGITAL') return [];
   return [...new Set(order.actions.map((a) => ACT[a]).filter((k): k is ActKind => !!k))];
