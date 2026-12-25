@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { Store } from '../generated/prisma/client.js';
+import type { Store, UserStatus } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { variantKey } from '../listings/listing-photos.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -31,7 +31,7 @@ export interface StoreInput {
 const MAX_IMAGE_BYTES = MAX_AVATAR_MEGABYTES * 1024 * 1024;
 /** İmzalı görsel adresinin ömrü (CDN gelene kadar). */
 const IMAGE_URL_TTL_SECONDS = 3600;
-export const VISIBLE_STATUSES = ['ACTIVE', 'RESTRICTED'];
+export const VISIBLE_STATUSES: UserStatus[] = ['ACTIVE', 'RESTRICTED'];
 /** Kapaksız mağaza başlığındaki ürün kolajı (giydirme d1). */
 const COLLAGE_SIZE = 4;
 

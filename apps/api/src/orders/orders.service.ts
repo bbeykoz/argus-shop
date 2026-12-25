@@ -26,7 +26,14 @@ import { ENV, perMarket, type Env } from '../config/env.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { CodeRaceError, reserveStock } from '../digital/code-stock.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
-import type { DigitalDelivery, Listing, Order, OrderStatus } from '../generated/prisma/client.js';
+import type {
+  CheckoutGroup,
+  DigitalDelivery,
+  Listing,
+  Order,
+  OrderStatus,
+  Prisma,
+} from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { FeesService } from '../payments/fees.service.js';
 import { PaymentsService } from '../payments/payments.service.js';
@@ -35,7 +42,7 @@ import { RiskService } from '../risk/risk.service.js';
 import type { DeliveryAddress } from '../shipping/carrier.provider.js';
 import { account, ledger } from '../ledger/ledger.js';
 import { addBusinessDays, addDays, addHours, addMinutes } from './deadlines.js';
-import { idempotent, requestHash } from './idempotency.js';
+import { assertIdempotencyKey, idempotent, requestHash } from './idempotency.js';
 import type { OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
@@ -64,7 +71,6 @@ const SELLER_VISIBLE = {
 };
 /** Açık kapıda ödemeli sipariş durumları (alıcı sınırı). */
 const COD_OPEN: OrderStatus[] = ['AWAITING_SHIPMENT', 'SHIPPED'];
-const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{8,120}$/;
 
 const conflict = (key: MessageKey) => new AppException(key, HttpStatus.CONFLICT);
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
@@ -85,7 +91,7 @@ interface DigitalStock {
   readonly mediated: boolean;
 }
 
-interface Prepared {
+export interface PreparedOrder {
   readonly listing: Listing;
   readonly offerId: string | null;
   readonly quantity: number;
@@ -93,6 +99,17 @@ interface Prepared {
   readonly quote: ReturnType<typeof quoteOrder>;
   readonly sellerReady: boolean;
 }
+
+/** Yazılmaya hazır sipariş: koşullar ve adres doğrulandı, tutarlar kesin, skor hesaplandı. */
+export interface OrderDraft {
+  readonly listing: Listing;
+  readonly digital: DigitalStock | null;
+  readonly risk: Awaited<ReturnType<RiskService['assessOrder']>> | null;
+  readonly data: Prisma.OrderUncheckedCreateInput;
+}
+
+/** Birlikte ödenecek siparişler (sepet, ADR-0100). */
+export type NewCheckoutGroup = Pick<CheckoutGroup, 'currency' | 'totalMinor' | 'paymentDeadline'>;
 
 /**
  * Siparişler (Faz 5c, ADR-0032): "Hemen Al" veya kabul edilen tekliften sipariş, ilanın
@@ -149,125 +166,15 @@ export class OrdersService {
     input: CreateOrderInput,
     now = new Date(),
   ) {
-    if (!key || !IDEMPOTENCY_KEY.test(key)) {
-      throw new AppException('payment.errors.idempotencyKeyRequired', HttpStatus.BAD_REQUEST);
-    }
+    assertIdempotencyKey(key);
     const market = auth.market;
     const db = this.databases.db(market);
     return idempotent(db, `order.create:${auth.userId}`, key, requestHash(input), async () => {
-      const prepared = await this.prepare(auth, input);
-      const { listing, offerId, quote, sellerReady, quantity, digital } = prepared;
-      if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
-      // Elle teslimde satıcının neye teslim edeceği (karakter adı, sunucu) siparişte gelir.
-      const buyerNote = digital?.delivery === 'MANUAL' ? input.buyerNote : undefined;
-      if (digital?.delivery === 'MANUAL' && !buyerNote) {
-        throw validation([{ field: 'buyerNote', code: 'required' }]);
-      }
-      const cod = input.fulfillment === 'CASH_ON_DELIVERY';
-      const shipping = input.fulfillment === 'SHIPPING' || cod;
-      const address = shipping ? await this.resolveAddress(market, input.address, cod) : null;
-      const config = getMarketConfig(market);
-      if (cod) await this.assertCodAllowed(market, auth.userId, listing.sellerId, now);
-      const { shipBusinessDays, shipGraceHours, autoRefundDays } = config.payments.timers;
-      const codShipDeadline = addHours(
-        addBusinessDays(now, shipBusinessDays, config.timeZone, config.holidays),
-        shipGraceHours,
-      );
-      const big = (m: { amountMinor: number }) => BigInt(m.amountMinor);
-      // Dolandırıcılık skoru (ADR-0047): ödeme alınır, yüksek skorda kazanç RISK onayına kadar
-      // bekler. Kapıda ödemede emanet yok: skor hesaplanmaz.
-      const risk = cod
-        ? null
-        : await this.risk.assessOrder(
-            market,
-            {
-              buyerId: auth.userId,
-              sellerId: listing.sellerId,
-              listingId: listing.id,
-              amountMinor: big(quote.buyerTotal),
-            },
-            meta,
-            now,
-          );
-      const data = {
-        listingId: listing.id,
-        listingTitle: listing.title,
-        sellerId: listing.sellerId,
-        buyerId: auth.userId,
-        offerId,
-        fulfillment: input.fulfillment,
-        quantity,
-        digitalDelivery: digital?.delivery ?? null,
-        mediated: digital?.mediated ?? false,
-        currency: listing.currency,
-        itemMinor: big(quote.item),
-        shippingMinor: big(quote.shipping),
-        shippingPayer: quote.shippingPayer,
-        buyerServiceFeeMinor: big(quote.buyerServiceFee),
-        buyerTotalMinor: big(quote.buyerTotal),
-        sellerCommissionMinor: big(quote.sellerCommission),
-        sellerShippingMinor: big(quote.sellerShipping),
-        sellerNetMinor: big(quote.sellerNet),
-        // Kapıda ödemede online ödeme yok: kargolama süresi hemen başlar.
-        ...(cod
-          ? {
-              status: 'AWAITING_SHIPMENT' as const,
-              paymentDeadline: now,
-              shipDeadline: codShipDeadline,
-              autoRefundAt: addDays(codShipDeadline, autoRefundDays),
-            }
-          : { paymentDeadline: addMinutes(now, config.payments.timers.paymentMinutes) }),
-        parcelSize: shipping ? listing.parcelSize : null,
-        deliveryAddressEnc: address ? this.pii.encrypt(market, JSON.stringify(address)) : null,
-        buyerNoteEnc: buyerNote ? this.pii.encrypt(market, buyerNote) : null,
-        riskScore: risk?.score ?? null,
-        riskHoldAt: risk?.review ? now : null,
-      };
-      let order: Order | null = null;
-      for (let attempt = 1; !order; attempt += 1) {
-        try {
-          order = await db.$transaction(async (tx) => {
-            if (offerId && (await tx.order.findUnique({ where: { offerId } }))) {
-              throw conflict('payment.errors.offerUnavailable');
-            }
-            // Skor kaydı siparişle aynı işlemde (sipariş yoksa kayıt da yok).
-            const assessed = async (created: Order) => {
-              if (risk) await this.risk.record(tx, { orderId: created.id }, auth.userId, risk);
-              return created;
-            };
-            // Dijital kodda ilan yayında kalır; stok siparişe ayrılan kodlarla düşer (ADR-0038).
-            if (digital) {
-              const created = await tx.order.create({ data });
-              if (!(await reserveStock(tx, created, now, auth.userId))) throw outOfStock();
-              return assessed(created);
-            }
-            const { count } = await tx.listing.updateMany({
-              where: { id: listing.id, status: 'ACTIVE' },
-              data: { status: 'RESERVED' },
-            });
-            if (count === 0) throw conflict('payment.errors.listingUnavailable');
-            await tx.listingEvent.create({
-              data: {
-                listingId: listing.id,
-                fromStatus: 'ACTIVE',
-                toStatus: 'RESERVED',
-                actorId: auth.userId,
-              },
-            });
-            return assessed(await tx.order.create({ data }));
-          });
-        } catch (error) {
-          if (error instanceof CodeRaceError) {
-            if (attempt < CODE_RACE_ATTEMPTS) continue;
-            throw outOfStock();
-          }
-          // Aynı anda gelen ikinci sipariş: açık sipariş tekilliği (veritabanı güvencesi).
-          if (isUniqueViolation(error)) throw conflict('payment.errors.listingUnavailable');
-          throw error;
-        }
-      }
+      const draft = await this.draft(auth, input, meta, now);
+      const { orders } = await this.place(market, auth.userId, [draft], now);
+      const order = orders[0]!;
       let checkout: { paymentId: string; redirectUrl: string } | null = null;
-      if (cod) {
+      if (order.fulfillment === 'CASH_ON_DELIVERY') {
         // Kapıda ödemede ödeme olayı yok: satıcı sipariş açılınca haber alır.
         await this.notifier.codPlaced(market, order);
         return { order: orderSummary(market, order, 'buyer', now), checkout };
@@ -281,10 +188,170 @@ export class OrdersService {
     });
   }
 
+  /**
+   * Siparişin koşullarını, adresini ve skorunu hazırlar; hiçbir şey yazmaz. Sepet aynı taslağı
+   * her ürün için üretir ve hepsini birlikte yazar.
+   */
+  async draft(
+    auth: AuthUser,
+    input: CreateOrderInput,
+    meta: RequestMeta,
+    now: Date,
+    prepared?: PreparedOrder,
+  ): Promise<OrderDraft> {
+    const market = auth.market;
+    const { listing, offerId, quote, sellerReady, quantity, digital } =
+      prepared ?? (await this.prepare(auth, input));
+    if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
+    // Elle teslimde satıcının neye teslim edeceği (karakter adı, sunucu) siparişte gelir.
+    const buyerNote = digital?.delivery === 'MANUAL' ? input.buyerNote : undefined;
+    if (digital?.delivery === 'MANUAL' && !buyerNote) {
+      throw validation([{ field: 'buyerNote', code: 'required' }]);
+    }
+    const cod = input.fulfillment === 'CASH_ON_DELIVERY';
+    const shipping = input.fulfillment === 'SHIPPING' || cod;
+    const address = shipping ? await this.resolveAddress(market, input.address, cod) : null;
+    const config = getMarketConfig(market);
+    if (cod) await this.assertCodAllowed(market, auth.userId, listing.sellerId, now);
+    const { shipBusinessDays, shipGraceHours, autoRefundDays } = config.payments.timers;
+    const codShipDeadline = addHours(
+      addBusinessDays(now, shipBusinessDays, config.timeZone, config.holidays),
+      shipGraceHours,
+    );
+    const big = (m: { amountMinor: number }) => BigInt(m.amountMinor);
+    // Dolandırıcılık skoru (ADR-0047): ödeme alınır, yüksek skorda kazanç RISK onayına kadar
+    // bekler. Kapıda ödemede emanet yok: skor hesaplanmaz.
+    const risk = cod
+      ? null
+      : await this.risk.assessOrder(
+          market,
+          {
+            buyerId: auth.userId,
+            sellerId: listing.sellerId,
+            listingId: listing.id,
+            amountMinor: big(quote.buyerTotal),
+          },
+          meta,
+          now,
+        );
+    const data = {
+      listingId: listing.id,
+      listingTitle: listing.title,
+      sellerId: listing.sellerId,
+      buyerId: auth.userId,
+      offerId,
+      fulfillment: input.fulfillment,
+      quantity,
+      digitalDelivery: digital?.delivery ?? null,
+      mediated: digital?.mediated ?? false,
+      currency: listing.currency,
+      itemMinor: big(quote.item),
+      shippingMinor: big(quote.shipping),
+      shippingPayer: quote.shippingPayer,
+      buyerServiceFeeMinor: big(quote.buyerServiceFee),
+      buyerTotalMinor: big(quote.buyerTotal),
+      sellerCommissionMinor: big(quote.sellerCommission),
+      sellerShippingMinor: big(quote.sellerShipping),
+      sellerNetMinor: big(quote.sellerNet),
+      // Kapıda ödemede online ödeme yok: kargolama süresi hemen başlar.
+      ...(cod
+        ? {
+            status: 'AWAITING_SHIPMENT' as const,
+            paymentDeadline: now,
+            shipDeadline: codShipDeadline,
+            autoRefundAt: addDays(codShipDeadline, autoRefundDays),
+          }
+        : { paymentDeadline: addMinutes(now, config.payments.timers.paymentMinutes) }),
+      parcelSize: shipping ? listing.parcelSize : null,
+      deliveryAddressEnc: address ? this.pii.encrypt(market, JSON.stringify(address)) : null,
+      buyerNoteEnc: buyerNote ? this.pii.encrypt(market, buyerNote) : null,
+      riskScore: risk?.score ?? null,
+      riskHoldAt: risk?.review ? now : null,
+    };
+    return { listing, digital, risk, data };
+  }
+
+  /**
+   * Taslakları tek işlemde yazar ve ilanları ayırır: ya hepsi ya hiçbiri. Birden çok ürün her
+   * zaman ilan sırasıyla ayrılır; aynı ürünlere talip iki sepet birbirini kilitlemez.
+   */
+  async place(
+    market: Market,
+    buyerId: string,
+    drafts: readonly OrderDraft[],
+    now: Date,
+    checkoutGroup?: NewCheckoutGroup,
+  ): Promise<{ orders: Order[]; group: CheckoutGroup | null }> {
+    const db = this.databases.db(market);
+    const sorted = [...drafts].sort((a, b) => (a.listing.id < b.listing.id ? -1 : 1));
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await db.$transaction(async (tx) => {
+          const group = checkoutGroup
+            ? await tx.checkoutGroup.create({ data: { ...checkoutGroup, buyerId } })
+            : null;
+          const orders: Order[] = [];
+          for (const draft of sorted) {
+            orders.push(await this.placeOne(tx, buyerId, draft, group?.id ?? null, now));
+          }
+          return { orders, group };
+        });
+      } catch (error) {
+        if (error instanceof CodeRaceError) {
+          if (attempt < CODE_RACE_ATTEMPTS) continue;
+          throw outOfStock();
+        }
+        // Aynı anda gelen ikinci sipariş: açık sipariş tekilliği (veritabanı güvencesi).
+        if (isUniqueViolation(error)) throw conflict('payment.errors.listingUnavailable');
+        throw error;
+      }
+    }
+  }
+
+  private async placeOne(
+    tx: Prisma.TransactionClient,
+    buyerId: string,
+    { listing, digital, risk, data }: OrderDraft,
+    checkoutGroupId: string | null,
+    now: Date,
+  ): Promise<Order> {
+    if (data.offerId && (await tx.order.findUnique({ where: { offerId: data.offerId } }))) {
+      throw conflict('payment.errors.offerUnavailable');
+    }
+    // Skor kaydı siparişle aynı işlemde (sipariş yoksa kayıt da yok).
+    const create = async () => {
+      const created = await tx.order.create({ data: { ...data, checkoutGroupId } });
+      if (risk) await this.risk.record(tx, { orderId: created.id }, buyerId, risk);
+      return created;
+    };
+    // Dijital kodda ilan yayında kalır; stok siparişe ayrılan kodlarla düşer (ADR-0038).
+    if (digital) {
+      const created = await create();
+      if (!(await reserveStock(tx, created, now, buyerId))) throw outOfStock();
+      return created;
+    }
+    const { count } = await tx.listing.updateMany({
+      where: { id: listing.id, status: 'ACTIVE' },
+      data: { status: 'RESERVED' },
+    });
+    if (count === 0) throw conflict('payment.errors.listingUnavailable');
+    await tx.listingEvent.create({
+      data: { listingId: listing.id, fromStatus: 'ACTIVE', toStatus: 'RESERVED', actorId: buyerId },
+    });
+    return create();
+  }
+
   /** Ödenmemiş siparişin ödeme sayfasını yeniden açar (ör. kart reddinden sonra). */
   async pay(auth: AuthUser, locale: Locale, meta: RequestMeta, publicId: string, now = new Date()) {
     const { order, role } = await this.locate(auth, publicId);
     if (role !== 'buyer') throw notFound();
+    // Sepetten açılan sipariş tek başına ödenmez: grubun ortak oturumu açılır (ADR-0100).
+    if (order.checkoutGroupId) {
+      const group = await this.databases
+        .db(auth.market)
+        .checkoutGroup.findUniqueOrThrow({ where: { id: order.checkoutGroupId } });
+      return this.groupCheckout(auth.market, group, locale, meta, now);
+    }
     return this.checkout(auth.market, order, locale, meta, now);
   }
 
@@ -587,7 +654,7 @@ export class OrdersService {
    * Sipariş koşulları: güvenli ödeme açık, ilan yayında ve fiyatlı, alıcı satıcı değil ve
    * engelli değil, teslim şekli ilanda var; teklif varsa alıcının kabul edilmiş teklifi.
    */
-  private async prepare(auth: AuthUser, input: QuoteInput): Promise<Prepared> {
+  async prepare(auth: AuthUser, input: QuoteInput): Promise<PreparedOrder> {
     const market = auth.market;
     if (!safePaymentEnabled(this.env, market)) throw conflict('payment.errors.disabled');
     const db = this.databases.db(market);
@@ -789,6 +856,24 @@ export class OrdersService {
     };
   }
 
+  /** Sepetin ortak ödeme sayfasını açar. */
+  async groupCheckout(
+    market: Market,
+    group: CheckoutGroup,
+    locale: Locale,
+    meta: RequestMeta,
+    now: Date,
+  ) {
+    return this.payments.startGroupCheckout({
+      market,
+      group,
+      ...(await this.payer(market, group.buyerId, meta)),
+      locale,
+      returnUrl: this.returnUrl(market, locale, 'checkoutGroup', group.id),
+      now,
+    });
+  }
+
   private async checkout(
     market: Market,
     order: Order,
@@ -796,28 +881,25 @@ export class OrdersService {
     meta: RequestMeta,
     now: Date,
   ) {
-    const user = await this.databases
-      .db(market)
-      .user.findUniqueOrThrow({ where: { id: order.buyerId }, select: { emailEnc: true } });
     return this.payments.startCheckout({
       market,
       order,
-      buyer: {
-        userId: order.buyerId,
-        email: this.pii.decrypt(market, user.emailEnc),
-        ip: meta.ip,
-      },
+      ...(await this.payer(market, order.buyerId, meta)),
       locale,
-      returnUrl: localizedUrl(
-        perMarket(this.env, 'APP_BASE_URL', market),
-        locale,
-        'order',
-        undefined,
-        {
-          id: encodeId(market, order.id),
-        },
-      ),
+      returnUrl: this.returnUrl(market, locale, 'order', order.id),
       now,
     });
+  }
+
+  private async payer(market: Market, userId: string, meta: RequestMeta) {
+    const user = await this.databases
+      .db(market)
+      .user.findUniqueOrThrow({ where: { id: userId }, select: { emailEnc: true } });
+    return { buyer: { userId, email: this.pii.decrypt(market, user.emailEnc), ip: meta.ip } };
+  }
+
+  private returnUrl(market: Market, locale: Locale, page: 'order' | 'checkoutGroup', id: string) {
+    const base = perMarket(this.env, 'APP_BASE_URL', market);
+    return localizedUrl(base, locale, page, undefined, { id: encodeId(market, id) });
   }
 }

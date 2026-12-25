@@ -61,6 +61,8 @@
     "payments__mediatedCategoryFees": "Aracılı işlem ücret istisnaları",
     "payments__handover": "Elden teslim",
     "payments__handover__maxAttempts": "En çok teslim kodu denemesi",
+    "payments__cart": "Sepet",
+    "payments__cart__maxItems": "Sepetteki en çok ürün sayısı",
     "payments__payouts": "Para çekme",
     "payments__payouts__minMinor": "En düşük çekim tutarı",
     "payments__payouts__feeMinor": "Çekim ücreti",

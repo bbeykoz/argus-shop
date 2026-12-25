@@ -1,0 +1,381 @@
+import { getMarketConfig, isDepositCategory } from '@argus/config';
+import { slugify, type MessageKey } from '@argus/i18n';
+import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CatalogService, UUID } from '../catalog/catalog.service.js';
+import { AppException } from '../common/app.exception.js';
+import type { RequestMeta } from '../common/request-meta.js';
+import type { CheckoutGroup, Listing, Order } from '../generated/prisma/client.js';
+import { DatabaseRouter } from '../infra/database-router.js';
+import { variantKey } from '../listings/listing-photos.js';
+import { addMinutes } from '../orders/deadlines.js';
+import { assertIdempotencyKey, idempotent, requestHash } from '../orders/idempotency.js';
+import { quoteView } from '../orders/order-view.js';
+import { OrdersService, type PreparedOrder } from '../orders/orders.service.js';
+import { StorageService } from '../storage/storage.service.js';
+import { StoresService, VISIBLE_STATUSES } from '../stores/stores.service.js';
+import { cartFulfillment, type CartFulfillment } from './cartable.js';
+import type { CartCheckoutInput } from './cart.schemas.js';
+import { checkoutTotal, checkoutView } from './checkout-view.js';
+
+type CartListing = Listing & { category: { listingType: string } };
+
+interface CartRow {
+  readonly listing: CartListing;
+  readonly quantity: number;
+  readonly addedPriceMinor: bigint;
+}
+
+interface CartStore {
+  readonly userId: string;
+  readonly slug: string;
+  readonly name: string;
+  readonly logoKey: string | null;
+}
+
+/** Denetlenmiş sepet satırı: ya hazır taslak koşulları ya da alınamama nedeni. */
+type CheckedLine = { readonly row: CartRow; readonly maxQuantity: number } & (
+  | {
+      readonly fulfillment: CartFulfillment;
+      readonly store: CartStore;
+      readonly prepared: PreparedOrder;
+      readonly reason: null;
+    }
+  | { readonly reason: MessageKey }
+);
+type ReadyLine = Extract<CheckedLine, { reason: null }>;
+
+const conflict = (key: MessageKey, values?: Record<string, number>) =>
+  new AppException(key, HttpStatus.CONFLICT, values ? { values } : {});
+const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
+const isReady = (line: CheckedLine): line is ReadyLine => line.reason === null;
+const isConflict = (error: unknown): error is AppException =>
+  error instanceof AppException && error.getStatus() === HttpStatus.CONFLICT;
+
+/**
+ * Sepet (giydirme d2, ADR-0100). Yalnızca mağaza ürünleri; satın alma koşullarının tek kaynağı
+ * `OrdersService.prepare`: sepet her satırı "Hemen Al" ile aynı kurallardan geçirir. Satır ödeme
+ * başarılı olunca silinir; ödeme beklerken "ödeme bekliyor" altında görünür.
+ */
+@Injectable()
+export class CartService {
+  private readonly logger = new Logger(CartService.name);
+
+  constructor(
+    private readonly databases: DatabaseRouter,
+    private readonly orders: OrdersService,
+    private readonly catalog: CatalogService,
+    private readonly stores: StoresService,
+    private readonly storage: StorageService,
+  ) {}
+
+  /** Üst şeritteki sayaç ve ilan sayfasındaki "sepette" bilgisi. */
+  async count(auth: AuthUser): Promise<{ count: number; listingIds: string[] }> {
+    const rows = await this.databases.db(auth.market).cartItem.findMany({
+      where: { userId: auth.userId },
+      select: { listingId: true },
+    });
+    return { count: rows.length, listingIds: rows.map((row) => row.listingId) };
+  }
+
+  /** Ürünü ekler veya adedini değiştirir. Eklendiği fiyat ilk eklemede yazılır. */
+  async put(auth: AuthUser, listingId: string, quantity: number, now = new Date()): Promise<void> {
+    if (!UUID.test(listingId)) {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST);
+    }
+    const db = this.databases.db(auth.market);
+    const listing = await db.listing.findUnique({
+      where: { id: listingId },
+      include: { category: { select: { listingType: true } } },
+    });
+    if (!listing || listing.status !== 'ACTIVE' || listing.priceMinor === null) {
+      throw conflict('payment.errors.listingUnavailable');
+    }
+    if (listing.sellerId === auth.userId) throw conflict('payment.errors.ownListing');
+    const stores = await this.activeStores(auth.market, [listing.sellerId], now);
+    const fulfillment = await this.fulfillment(auth.market, listing);
+    if (!stores.has(listing.sellerId) || !fulfillment) {
+      throw conflict('payment.errors.cartNotEligible');
+    }
+    const prepared = await this.orders.prepare(auth, { listingId, fulfillment, quantity });
+    if (!prepared.sellerReady) throw conflict('payment.errors.sellerNotReady');
+
+    const key = { userId: auth.userId, listingId };
+    const max = getMarketConfig(auth.market).payments.cart.maxItems;
+    const others = await db.cartItem.count({
+      where: { userId: auth.userId, listingId: { not: listingId } },
+    });
+    if (others >= max) throw conflict('payment.errors.cartFull', { max });
+    await db.cartItem.upsert({
+      where: { userId_listingId: key },
+      create: { ...key, quantity, addedPriceMinor: listing.priceMinor },
+      update: { quantity },
+    });
+  }
+
+  async remove(auth: AuthUser, listingId: string): Promise<void> {
+    if (!UUID.test(listingId)) return;
+    await this.databases
+      .db(auth.market)
+      .cartItem.deleteMany({ where: { userId: auth.userId, listingId } });
+  }
+
+  /** Sepet: mağazaya göre gruplu satırlar, alınamayanlar, ödeme bekleyenler ve toplam. */
+  async view(auth: AuthUser, now = new Date()) {
+    const market = auth.market;
+    const config = getMarketConfig(market);
+    const { rows, pending } = await this.load(auth);
+    const lines = await this.check(auth, rows, now);
+    const covers = await this.covers(
+      market,
+      rows.map((row) => row.listing.id),
+    );
+    const ready = lines.filter(isReady);
+    const groups = new Map<string, ReadyLine[]>();
+    for (const line of ready) {
+      groups.set(line.store.userId, [...(groups.get(line.store.userId) ?? []), line]);
+    }
+    const lineView = (line: CheckedLine) => this.lineView(line, covers);
+    const sum = (pick: (line: ReadyLine) => number) => ({
+      amountMinor: ready.reduce((total, line) => total + pick(line), 0),
+      currency: config.currency,
+    });
+    return {
+      count: rows.length + pending.reduce((total, p) => total + p.orders.length, 0),
+      maxItems: config.payments.cart.maxItems,
+      stores: await Promise.all(
+        [...groups.values()].map(async (items) => {
+          const { store } = items[0]!;
+          return {
+            slug: store.slug,
+            name: store.name,
+            logoUrl: await this.stores.logoUrl(store),
+            items: items.map(lineView),
+          };
+        }),
+      ),
+      unavailable: lines.filter((line) => !isReady(line)).map(lineView),
+      pending: pending.map(({ group, orders }) => ({
+        id: encodeId(market, group.id),
+        total: checkoutTotal(group, orders),
+        deadline: group.paymentDeadline.toISOString(),
+        count: orders.length,
+      })),
+      totals: {
+        items: sum((line) => line.prepared.quote.item.amountMinor),
+        // Kargoyu satıcı ödüyorsa alıcının toplamına girmez.
+        shipping: sum(({ prepared: { quote } }) =>
+          quote.shippingPayer === 'BUYER' ? quote.shipping.amountMinor : 0,
+        ),
+        serviceFee: sum((line) => line.prepared.quote.buyerServiceFee.amountMinor),
+        total: sum((line) => line.prepared.quote.buyerTotal.amountMinor),
+      },
+      needsAddress: ready.some((line) => line.fulfillment === 'SHIPPING'),
+      pointDelivery: config.shipping.pointDelivery,
+      postalCode: config.shipping.postalCode,
+    };
+  }
+
+  /**
+   * Sepeti tek ödemeyle siparişe çevirir: her ürün ayrı sipariş, hepsi tek işlemde. Alıcının
+   * gördüğü toplam değiştiyse (fiyat, stok, mağaza) hiçbir şey ayrılmaz ve 409 döner.
+   */
+  async checkout(
+    auth: AuthUser,
+    locale: Locale,
+    meta: RequestMeta,
+    key: string | undefined,
+    input: CartCheckoutInput,
+    now = new Date(),
+  ) {
+    assertIdempotencyKey(key);
+    const market = auth.market;
+    const db = this.databases.db(market);
+    return idempotent(db, `cart.checkout:${auth.userId}`, key, requestHash(input), async () => {
+      const { rows } = await this.load(auth);
+      const lines = (await this.check(auth, rows, now)).filter(isReady);
+      if (lines.length === 0) throw conflict('payment.errors.cartEmpty');
+      const total = lines.reduce((s, line) => s + line.prepared.quote.buyerTotal.amountMinor, 0);
+      if (total !== input.expectedTotalMinor) throw conflict('payment.errors.cartChanged');
+
+      let placed: { orders: Order[]; group: CheckoutGroup | null };
+      try {
+        const drafts = await Promise.all(
+          lines.map((line) =>
+            this.orders.draft(
+              auth,
+              {
+                listingId: line.row.listing.id,
+                fulfillment: line.fulfillment,
+                quantity: line.row.quantity,
+                ...(line.fulfillment === 'SHIPPING' ? { address: input.address } : {}),
+              },
+              meta,
+              now,
+              line.prepared,
+            ),
+          ),
+        );
+        placed = await this.orders.place(market, auth.userId, drafts, now, {
+          currency: getMarketConfig(market).currency,
+          totalMinor: BigInt(total),
+          paymentDeadline: addMinutes(now, getMarketConfig(market).payments.timers.paymentMinutes),
+        });
+      } catch (error) {
+        // Denetimle yazım arasında bir ürün gitti: alıcı güncel sepeti görür.
+        if (isConflict(error)) throw conflict('payment.errors.cartChanged');
+        throw error;
+      }
+      const group = placed.group!;
+      let session: { redirectUrl: string } | null = null;
+      try {
+        session = await this.orders.groupCheckout(market, group, locale, meta, now);
+      } catch (error) {
+        this.logger.warn(`Sepet ödeme sayfası açılamadı (${group.id}): ${String(error)}`);
+      }
+      return {
+        group: checkoutView(market, group, placed.orders, now),
+        checkout: session ? { redirectUrl: session.redirectUrl } : null,
+      };
+    });
+  }
+
+  async group(auth: AuthUser, publicId: string, now = new Date()) {
+    const { group, orders } = await this.locate(auth, publicId);
+    return checkoutView(auth.market, group, orders, now);
+  }
+
+  /** Ödenmemiş grubun ödeme sayfasını yeniden açar (ör. kart reddinden sonra). */
+  async pay(auth: AuthUser, locale: Locale, meta: RequestMeta, publicId: string, now = new Date()) {
+    const { group } = await this.locate(auth, publicId);
+    const { redirectUrl } = await this.orders.groupCheckout(auth.market, group, locale, meta, now);
+    return { redirectUrl };
+  }
+
+  private async locate(auth: AuthUser, publicId: string) {
+    const decoded = decodeId(publicId);
+    if (!decoded || decoded.market !== auth.market) throw notFound();
+    const found = await this.databases.db(auth.market).checkoutGroup.findUnique({
+      where: { id: decoded.uuid },
+      include: { orders: { orderBy: { id: 'asc' } } },
+    });
+    if (!found || found.buyerId !== auth.userId) throw notFound();
+    const { orders, ...group } = found;
+    return { group, orders };
+  }
+
+  /** Sepet satırları; ödeme bekleyen gruptaki ürünler ayrılır (yeniden ödenemez). */
+  private async load(auth: AuthUser) {
+    const db = this.databases.db(auth.market);
+    const [rows, groups] = await Promise.all([
+      db.cartItem.findMany({
+        where: { userId: auth.userId },
+        orderBy: [{ createdAt: 'asc' }, { listingId: 'asc' }],
+        include: { listing: { include: { category: { select: { listingType: true } } } } },
+      }),
+      db.checkoutGroup.findMany({
+        where: { buyerId: auth.userId, orders: { some: { status: 'PENDING_PAYMENT' } } },
+        orderBy: { id: 'desc' },
+        include: { orders: { where: { status: 'PENDING_PAYMENT' } } },
+      }),
+    ]);
+    const waiting = new Set(groups.flatMap((g) => g.orders.map((o) => o.listingId)));
+    return {
+      rows: rows.filter((row) => !waiting.has(row.listingId)),
+      pending: groups.map(({ orders, ...group }) => ({ group, orders })),
+    };
+  }
+
+  private async check(auth: AuthUser, rows: readonly CartRow[], now: Date): Promise<CheckedLine[]> {
+    const stores = await this.activeStores(
+      auth.market,
+      rows.map((row) => row.listing.sellerId),
+      now,
+    );
+    return Promise.all(rows.map((row) => this.checkLine(auth, row, stores)));
+  }
+
+  private async checkLine(
+    auth: AuthUser,
+    row: CartRow,
+    stores: ReadonlyMap<string, CartStore>,
+  ): Promise<CheckedLine> {
+    const { listing, quantity } = row;
+    const unavailable = (reason: MessageKey, maxQuantity = 0) => ({ row, reason, maxQuantity });
+    if (listing.status !== 'ACTIVE') return unavailable('payment.errors.listingUnavailable');
+    const store = stores.get(listing.sellerId);
+    const fulfillment = await this.fulfillment(auth.market, listing);
+    if (!store || !fulfillment) return unavailable('payment.errors.cartNotEligible');
+    const prepare = (count: number) =>
+      this.orders.prepare(auth, { listingId: listing.id, fulfillment, quantity: count });
+    try {
+      const prepared = await prepare(quantity);
+      if (!prepared.sellerReady) return unavailable('payment.errors.sellerNotReady');
+      const maxQuantity = prepared.digital?.maxQuantity ?? 1;
+      return { row, fulfillment, store, prepared, maxQuantity, reason: null };
+    } catch (error) {
+      if (!(error instanceof AppException)) throw error;
+      // Stok azaldıysa alıcı adedi düşürebilir: kalan adet söylenir.
+      const left = quantity > 1 ? await prepare(1).catch(() => null) : null;
+      return unavailable(error.key, left?.digital?.maxQuantity ?? 0);
+    }
+  }
+
+  private lineView(line: CheckedLine, covers: ReadonlyMap<string, string>) {
+    const { listing, quantity, addedPriceMinor } = line.row;
+    const price = (minor: bigint) => ({ amountMinor: Number(minor), currency: listing.currency });
+    return {
+      listingId: listing.id,
+      slug: slugify(listing.title),
+      title: listing.title,
+      cover: covers.get(listing.id) ?? null,
+      quantity,
+      maxQuantity: line.maxQuantity,
+      fulfillment: isReady(line) ? line.fulfillment : null,
+      price: listing.priceMinor === null ? null : price(listing.priceMinor),
+      addedPrice: price(addedPriceMinor),
+      amounts: isReady(line) ? quoteView(line.prepared.quote) : null,
+      reason: line.reason,
+    };
+  }
+
+  private async fulfillment(market: Market, listing: CartListing) {
+    const keys = await this.catalog.categoryKeys(market, listing.categoryId);
+    const deposit = isDepositCategory(getMarketConfig(market).deposit, keys);
+    return cartFulfillment(listing, listing.category.listingType, deposit);
+  }
+
+  private async activeStores(
+    market: Market,
+    sellerIds: readonly string[],
+    now: Date,
+  ): Promise<ReadonlyMap<string, CartStore>> {
+    const rows = await this.databases.db(market).store.findMany({
+      where: {
+        userId: { in: [...new Set(sellerIds)] },
+        user: {
+          status: { in: VISIBLE_STATUSES },
+          storeSubscriptions: { some: { cancelledAt: null, endsAt: { gt: now } } },
+        },
+      },
+      select: { userId: true, slug: true, name: true, logoKey: true },
+    });
+    return new Map(rows.map((row) => [row.userId, row]));
+  }
+
+  private async covers(market: Market, ids: readonly string[]) {
+    const rows = await this.databases.db(market).listingPhoto.findMany({
+      where: { listingId: { in: [...ids] }, status: 'READY' },
+      orderBy: { sortOrder: 'asc' },
+      select: { listingId: true, publicKey: true },
+    });
+    const covers = new Map<string, string>();
+    for (const row of rows) {
+      if (row.publicKey && !covers.has(row.listingId)) {
+        covers.set(row.listingId, this.storage.publicUrl(variantKey(row.publicKey, 320)));
+      }
+    }
+    return covers;
+  }
+}

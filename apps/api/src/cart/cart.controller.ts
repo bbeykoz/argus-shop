@@ -1,0 +1,99 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CurrentUser } from '../auth/decorators.js';
+import { Meta, type RequestMeta } from '../common/request-meta.js';
+import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import { Ctx, type RequestContext } from '../context/request-context.js';
+import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
+import { RequireCurrentTerms } from '../legal/current-terms.guard.js';
+import { AllowSuspended } from '../penalties/account-standing.guard.js';
+import {
+  cartCheckoutSchema,
+  cartItemSchema,
+  type CartCheckoutInput,
+  type CartItemInput,
+} from './cart.schemas.js';
+import { CartService } from './cart.service.js';
+
+/** Sepet (giydirme d2, ADR-0100). Satın alma telefon doğrulaması (KYC 1) ister. */
+@AllowSuspended()
+@Controller('v1/cart')
+export class CartController {
+  constructor(private readonly cart: CartService) {}
+
+  @Get()
+  view(@CurrentUser() user: AuthUser) {
+    return this.cart.view(user);
+  }
+
+  @Get('count')
+  count(@CurrentUser() user: AuthUser) {
+    return this.cart.count(user);
+  }
+
+  @AllowSuspended(false)
+  @Put('items/:listingId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  put(
+    @CurrentUser() user: AuthUser,
+    @Param('listingId') listingId: string,
+    @Body(new ZodBodyPipe(cartItemSchema)) body: CartItemInput,
+  ) {
+    return this.cart.put(user, listingId, body.quantity);
+  }
+
+  @Delete('items/:listingId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(@CurrentUser() user: AuthUser, @Param('listingId') listingId: string) {
+    return this.cart.remove(user, listingId);
+  }
+
+  @AllowSuspended(false)
+  @Post('checkout')
+  @RequireKycLevel(1)
+  @RequireCurrentTerms()
+  checkout(
+    @CurrentUser() user: AuthUser,
+    @Ctx() ctx: RequestContext,
+    @Meta() meta: RequestMeta,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body(new ZodBodyPipe(cartCheckoutSchema)) body: CartCheckoutInput,
+  ) {
+    return this.cart.checkout(user, ctx.locale, meta, key, body);
+  }
+}
+
+/** Birlikte ödenen siparişler: durum ve yeniden ödeme. */
+@AllowSuspended()
+@Controller('v1/checkouts')
+export class CheckoutsController {
+  constructor(private readonly cart: CartService) {}
+
+  @Get(':id')
+  detail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.cart.group(user, id);
+  }
+
+  @AllowSuspended(false)
+  @Post(':id/pay')
+  @HttpCode(HttpStatus.OK)
+  pay(
+    @CurrentUser() user: AuthUser,
+    @Ctx() ctx: RequestContext,
+    @Meta() meta: RequestMeta,
+    @Param('id') id: string,
+  ) {
+    return this.cart.pay(user, ctx.locale, meta, id);
+  }
+}

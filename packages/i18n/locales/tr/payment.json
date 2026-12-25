@@ -41,7 +41,11 @@
     "invoicePeriod": "Fatura dönemi geçersiz. Yalnızca kapanmış aylar faturalanır.",
     "invoiceNotReady": "Fatura henüz kesilmedi.",
     "invoiceNotRetryable": "Yalnızca başarısız faturalar yeniden denenir.",
-    "invoiceNotCancellable": "Yalnızca kesilmiş faturalar iptal edilebilir."
+    "invoiceNotCancellable": "Yalnızca kesilmiş faturalar iptal edilebilir.",
+    "cartNotEligible": "Bu ürün sepete eklenemiyor. Yalnızca mağaza ürünleri sepete eklenir.",
+    "cartFull": "Sepetinizde en fazla {max} ürün olabilir.",
+    "cartEmpty": "Sepetinizde satın alınabilecek ürün yok.",
+    "cartChanged": "Sepetiniz değişti. Güncel fiyatları kontrol edip tekrar deneyin."
   },
   "invoice": {
     "title": "FATURA",

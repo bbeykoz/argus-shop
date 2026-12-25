@@ -41,7 +41,11 @@
     "invoicePeriod": "Invalid invoice period. Only closed months can be invoiced.",
     "invoiceNotReady": "The invoice has not been issued yet.",
     "invoiceNotRetryable": "Only failed invoices can be retried.",
-    "invoiceNotCancellable": "Only issued invoices can be cancelled."
+    "invoiceNotCancellable": "Only issued invoices can be cancelled.",
+    "cartNotEligible": "This item cannot be added to the cart. Only store items can be added.",
+    "cartFull": "Your cart can hold at most {max} items.",
+    "cartEmpty": "There is nothing in your cart that can be bought.",
+    "cartChanged": "Your cart has changed. Check the current prices and try again."
   },
   "invoice": {
     "title": "INVOICE",

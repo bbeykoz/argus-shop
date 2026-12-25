@@ -133,6 +133,9 @@ export function orderSummary(market: Market, order: Order, role: OrderRole, now:
   return {
     id: encodeId(market, order.id),
     role,
+    // Sepetten birlikte ödenen sipariş (ADR-0100): ödeme grubun sayfasında yapılır.
+    checkoutGroupId:
+      role === 'buyer' && order.checkoutGroupId ? encodeId(market, order.checkoutGroupId) : null,
     status: order.status,
     fulfillment: order.fulfillment,
     quantity: order.quantity,

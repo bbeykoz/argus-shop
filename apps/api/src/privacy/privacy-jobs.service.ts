@@ -72,6 +72,7 @@ export class PrivacyJobs {
           orderBy: { createdAt: 'asc' },
           select: { createdAt: true, store: { select: { slug: true, name: true } } },
         },
+        cartItems: { orderBy: { createdAt: 'asc' } },
         listingReports: { orderBy: { createdAt: 'asc' } },
       },
     });
@@ -257,6 +258,12 @@ export class PrivacyJobs {
         slug: f.store.slug,
         name: f.store.name,
         createdAt: f.createdAt,
+      })),
+      cart: user.cartItems.map((item) => ({
+        listingId: item.listingId,
+        quantity: item.quantity,
+        addedPriceMinor: Number(item.addedPriceMinor),
+        createdAt: item.createdAt,
       })),
       listingReports: user.listingReports.map((r) => ({
         listingId: r.listingId,
@@ -459,6 +466,7 @@ export class PrivacyJobs {
       await tx.favoriteList.deleteMany({ where });
       await tx.savedSearch.deleteMany({ where });
       await tx.storeFollow.deleteMany({ where });
+      await tx.cartItem.deleteMany({ where });
       // Şikâyet notu kişisel veri içerebilir; açık şikâyetler de kalkar (eşik sayımı düşer).
       await tx.listingReport.deleteMany({ where: { reporterId: userId } });
       // Yorumlar (Faz 8i, ADR-0061): yazdığı metin ve verdiği yanıtlar silinir; yıldız satıcının

@@ -61,6 +61,8 @@
     "payments__mediatedCategoryFees": "Тарифи при посредничество",
     "payments__handover": "Лично предаване",
     "payments__handover__maxAttempts": "Максимум опити за код за предаване",
+    "payments__cart": "Количка",
+    "payments__cart__maxItems": "Максимален брой продукти в количката",
     "payments__payouts": "Изплащания",
     "payments__payouts__minMinor": "Минимална сума за изплащане",
     "payments__payouts__feeMinor": "Такса за изплащане",

@@ -1,9 +1,10 @@
-import { getMarketConfig, type ListingRules } from '@argus/config';
+import { getMarketConfig, isDepositCategory, type ListingRules } from '@argus/config';
 import { slugify } from '@argus/i18n';
 import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser, actorOf } from '../auth/auth.types.js';
+import { cartFulfillment } from '../cart/cartable.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
@@ -868,6 +869,10 @@ export class ListingsService {
         db.favorite.count({ where: { listingId: listing.id } }),
       ]);
     const previous = previousPrice(changes, this.rules(market), new Date());
+    const depositCategory = isDepositCategory(
+      getMarketConfig(market).deposit,
+      category.path.map((node) => node.key),
+    );
     return {
       id: listing.id,
       slug: slugify(listing.title),
@@ -889,6 +894,10 @@ export class ListingsService {
       swap: listing.swap,
       delivery: listing.delivery,
       safePayment: listing.safePayment,
+      /** Mağaza ürünü sepete eklenebilir (giydirme d2, ADR-0100). */
+      cartable:
+        seller.store !== null &&
+        cartFulfillment(listing, category.listingType, depositCategory) !== null,
       parcelSize: listing.parcelSize,
       shippingPayer: listing.shippingPayer,
       /** Kapora (Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde" gösterilir. */

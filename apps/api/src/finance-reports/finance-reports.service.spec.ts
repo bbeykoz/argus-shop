@@ -41,6 +41,7 @@ function setup() {
     payment: empty,
     promotionPurchase: empty,
     storePurchase: empty,
+    groupPayment: empty,
     paymentCommand: empty,
     withdrawal: empty,
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
