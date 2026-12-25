@@ -1,4 +1,5 @@
 import { WORLD_IDS, WORLDS, type WorldConfig, type WorldId } from '@argus/config';
+import type { Locale } from '@argus/types';
 import type { CategoryNode } from './listing-api';
 
 /**
@@ -19,6 +20,11 @@ export function worldCounts(
   }
   counts.stores = storeCount;
   return counts;
+}
+
+/** Mağazalar sayfasının bu dildeki adres parçası (araç çubuğu ve kategori yolu; giydirme d4). */
+export function storesWorldSlug(locale: Locale): string {
+  return WORLDS.find((world) => world.template === 'store')!.slugs[locale];
 }
 
 /** Dünyanın bu markette görünen kök kategorileri, yapılandırmadaki sırayla. */

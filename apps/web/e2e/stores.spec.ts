@@ -247,7 +247,7 @@ test('TR: mağaza kartı, takip, mağaza sayfası sekmeleri, mağaza içi arama 
   await expect(guest.getByTestId('store-chips')).toBeVisible();
   await expect(guest.getByTestId('featured-store').first()).toBeVisible();
   // Oyun ve e-pin kendi dünyasındadır: mağaza kategorilerinde görünmez.
-  await expect(guest.getByTestId('store-categories')).toContainText('Moda');
+  await expect(guest.getByTestId('store-categories')).toContainText('Kadın');
   await expect(guest.getByTestId('store-categories')).not.toContainText('E-pin');
   await guest.goto(`${WEB.TR}/tr/magaza/${slug}`);
   await expect(guest.getByTestId('follow-login')).toBeVisible();

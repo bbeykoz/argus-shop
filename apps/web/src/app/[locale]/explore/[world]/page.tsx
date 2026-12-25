@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ProductCard } from '../../../../components/secondhand/product-card';
+import { StoreToolbar } from '../../../../components/store/store-toolbar';
 import { StoresWorld } from '../../../../components/store/stores-world';
 import { MegaMenu } from '../../../../components/world/mega-menu';
 import { RememberWorld } from '../../../../components/world/remember-world';
@@ -116,7 +117,9 @@ export default async function WorldPage(props: Props) {
       data-theme={world.theme === 'dark' ? 'dark' : undefined}
       className="min-h-full bg-transparent"
     >
-      {world.template === 'grid' ? (
+      {world.template === 'store' ? (
+        <StoreToolbar />
+      ) : world.template === 'grid' ? (
         <MegaMenu roots={roots} label={t('strip')} />
       ) : (
         <WorldStrip roots={roots} label={t('strip')} />
@@ -129,7 +132,8 @@ export default async function WorldPage(props: Props) {
           <p className="text-muted-foreground">{t(`${world.id}.tagline`)}</p>
         </header>
 
-        {roots.length > 0 ? (
+        {/* Mağazalarda kökler değil bölümler gösterilir (araç çubuğu ve karolar; giydirme d4). */}
+        {roots.length > 0 && world.template !== 'store' ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="world-categories">
             {roots.map((root) => (
               <li key={root.id}>
@@ -149,8 +153,15 @@ export default async function WorldPage(props: Props) {
           </ul>
         ) : null}
 
-        {world.template === 'store' && !empty ? (
-          <StoresWorld latest={sections[0]?.result ?? null} />
+        {world.template === 'store' ? (
+          <>
+            <StoresWorld latest={sections[0]?.result ?? null} />
+            {empty ? (
+              <p className="text-muted-foreground" data-testid="world-empty">
+                {t('empty')}
+              </p>
+            ) : null}
+          </>
         ) : discover && discover.length > 0 ? (
           <section aria-labelledby="world-discover" className="flex flex-col gap-4">
             <div className="flex flex-col gap-0.5">

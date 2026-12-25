@@ -411,4 +411,29 @@ describe('mağaza çipleri (giydirme d1)', () => {
     // Kayıtlı arama yeni ilan bildirir: geçici raf ve sıralaması kaydedilmez.
     expect(savedFilters(state)).toEqual({ store: true });
   });
+
+  it('mağaza bölümü yalnızca mağaza süzgeciyle ve bilinen adla; kayıtlı aramada kalır', () => {
+    const options = { currency: 'TRY', locale: 'tr' } as const;
+    const query = { store: '1', dept: 'women' };
+    const state = decodeSearch({ query, ...options })!;
+    expect(state).toEqual({ store: true, department: 'women', attributes: {} });
+    expect(encodeSearch(state, options).query).toEqual(query);
+    expect(Object.fromEntries(apiQuery(state, 24))).toEqual({
+      store: 'true',
+      department: 'women',
+      size: '24',
+    });
+    expect(savedFilters(state)).toEqual({ store: true, department: 'women' });
+    expect(decodeSearch({ query: { dept: 'women' }, ...options })).toEqual({ attributes: {} });
+    expect(decodeSearch({ query: { store: '1', dept: 'yok' }, ...options })).toEqual({
+      store: true,
+      attributes: {},
+    });
+    // Kategori sayfasında bölüm yok: kategori zaten daha dar.
+    expect(decodeSearch({ query, categoryId: 'c', ...options })).toEqual({
+      categoryId: 'c',
+      store: true,
+      attributes: {},
+    });
+  });
 });

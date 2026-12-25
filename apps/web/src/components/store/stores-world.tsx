@@ -1,14 +1,15 @@
 import type { Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
-import { formatNumber } from '@argus/i18n';
 import type { ListingCard, SearchResult } from '../../lib/listing-api';
 import { encodeSearch, type SearchState } from '../../lib/search-url';
 import type { FeaturedStore } from '../../lib/stores';
 import { pageContext } from '../../server/context';
+import { loadDepartmentMenu } from '../../server/departments';
 import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
-import { categoryPathname, searchPathname } from '../../server/search-pages';
+import { searchPathname } from '../../server/search-pages';
 import { CardGrid } from '../listing/listing-card';
 import { ProductCard } from '../secondhand/product-card';
+import { Glyph } from '../world/glyph';
 import { FeaturedStores } from './featured-stores';
 import { StoreChips } from './store-chips';
 
@@ -18,7 +19,7 @@ const RAIL_MIN = 3;
 const STORES: SearchState = { store: true, attributes: {} };
 
 /**
- * Mağaza dünyası (giydirme d1, trendyol deseni): hızlı filtre çipleri, mağaza kategorileri, öne
+ * Mağaza dünyası (giydirme d1, trendyol deseni): hızlı filtre çipleri, bölüm karoları, öne
  * çıkan mağazalar, çok satanlar ve fiyatı düşenler rafları (giydirme d3; gerçek satış ve fiyat
  * geçmişinden) ve mağazalardan son ürünler. Yeterli satış yokken popüler ürünler gösterilir.
  */
@@ -31,7 +32,8 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
       `/v1/search?store=true&${query}&size=${RAIL_SIZE}`,
       PUBLIC_TTL.discovery,
     );
-  const [featured, best, drops, popular] = await Promise.all([
+  const [departments, featured, best, drops, popular] = await Promise.all([
+    loadDepartmentMenu(),
     cachedPublic<{ items: FeaturedStore[] }>('/v1/stores?size=12', PUBLIC_TTL.discovery),
     rail('sort=bestselling'),
     rail('priceDrop=true'),
@@ -48,30 +50,27 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
     label: tWorlds('all'),
   });
   const items = latest?.items ?? [];
-  const categories = latest?.facets.categories ?? [];
 
   return (
     <>
       <StoreChips state={STORES} hrefFor={(state) => searchPathname(locale, query(state))} />
-      {categories.length > 0 ? (
-        <nav aria-label={t('categories')} data-testid="store-categories">
-          <ul className="flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <li key={category.id}>
-                <a
-                  href={categoryPathname(locale, [category.slug], query(STORES))}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm font-semibold transition hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                >
-                  {category.name}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {formatNumber(category.count, locale)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      ) : null}
+      <nav aria-label={t('categories')} data-testid="store-categories">
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-11">
+          {departments.map((department) => (
+            <li key={department.id}>
+              <a
+                href={department.href}
+                className="group flex h-full flex-col items-center gap-2 rounded-xl border border-border bg-card px-1.5 py-3 text-center text-xs font-semibold transition hover:border-primary motion-safe:hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+              >
+                <span className="flex size-12 items-center justify-center rounded-full bg-accent-muted text-accent transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
+                  <Glyph name={department.icon} className="size-6" />
+                </span>
+                <span className="w-full hyphens-auto break-words">{department.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
       <FeaturedStores stores={featured.ok ? featured.data.items : []} />
       {bestSellers.length >= RAIL_MIN ? (
         <Rail
