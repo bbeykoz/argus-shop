@@ -2,6 +2,7 @@ import { cache } from 'react';
 import type { CartCount, CartView, CheckoutGroupView } from '../lib/cart';
 import { PUBLIC_ID } from '../lib/orders';
 import { api } from './api';
+import { readGuestCart } from './guest-cart';
 import { currentUser } from './session';
 
 /** Sepet okumaları (giydirme d2). Sepet kullanıcının kendi marketindedir. */
@@ -11,10 +12,23 @@ export const loadCart = cache(async (): Promise<CartView | null> => {
   return result.ok ? result.data : null;
 });
 
-/** Üst şeritteki sayaç ve ilan sayfasındaki "sepette" bilgisi (girişsizde boş). */
+/** Ziyaretçinin çerezindeki ürünler, hesaplı sepetle aynı görünümde (giydirme d5). */
+export const loadGuestCart = cache(async (): Promise<CartView | null> => {
+  const result = await api<CartView>('/v1/cart/preview', {
+    method: 'POST',
+    auth: false,
+    body: { items: await readGuestCart() },
+  });
+  return result.ok ? result.data : null;
+});
+
+/** Üst şeritteki sayaç ve ilan sayfasındaki "sepette" bilgisi; girişsizde çerezden. */
 export const loadCartCount = cache(async (): Promise<CartCount> => {
   const empty = { count: 0, listingIds: [] };
-  if (!(await currentUser())) return empty;
+  if (!(await currentUser())) {
+    const listingIds = (await readGuestCart()).map((line) => line.listingId);
+    return { count: listingIds.length, listingIds };
+  }
   const result = await api<CartCount>('/v1/cart/count');
   return result.ok ? result.data : empty;
 });

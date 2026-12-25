@@ -8,7 +8,7 @@ import {
   payOnProviderPage,
   randomDigits,
   randomTckn,
-  randomTrIban,
+  randomIban,
   WEB,
 } from './support';
 
@@ -111,7 +111,7 @@ async function verifyIdentity(page: Page) {
   await page.getByLabel(t('verification.identity.birthDate'), { exact: true }).fill('1988-03-02');
   await page.getByRole('button', { name: t('verification.identity.submit') }).click();
   await expect(page.getByText(t('verification.identity.verified')).first()).toBeVisible();
-  await page.getByLabel(t('verification.bank.iban'), { exact: true }).fill(randomTrIban());
+  await page.getByLabel(t('verification.bank.iban'), { exact: true }).fill(randomIban('TR'));
   await page.getByLabel(t('verification.bank.holder'), { exact: true }).fill('Mehmet Demir');
   await page.getByRole('button', { name: t('verification.bank.add') }).click();
   await expect(page.getByTestId('bank-accounts').locator('li')).toHaveCount(1);

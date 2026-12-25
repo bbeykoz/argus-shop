@@ -8,7 +8,7 @@
 
 ## Kullandığımız çerezler
 
-- **Zorunlu çerezler:** oturum, güvenlik (CSRF), dil ve market tercihi, çerez tercihinin kendisi. Bunlar olmadan site çalışmaz ve izin gerektirmez.
+- **Zorunlu çerezler:** oturum, güvenlik (CSRF), dil ve market tercihi, giriş yapmadan sepete eklediğiniz ürünler (yalnızca ürün ve adet, en çok 30 gün), çerez tercihinin kendisi. Bunlar olmadan site çalışmaz ve izin gerektirmez.
 - **Reklam çerezleri:** reklam ağının ilgi alanına göre reklam göstermesi için. Varsayılan olarak kapalıdır. Yalnızca izin verirseniz çalışır (AB ePrivacy kuralları).
 
 Ziyaret sayımı çerezsiz yapılır. Analitik için çerez kullanılmaz.

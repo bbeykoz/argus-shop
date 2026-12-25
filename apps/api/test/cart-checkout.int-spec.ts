@@ -253,6 +253,65 @@ describe('sepet', () => {
     expect((await cart(alice)).stores[0].items[0].quantity).toBe(2);
   });
 
+  it('girişsiz önizleme: hesaplı sepetle aynı toplam; hiçbir şey yazmaz, yayında olmayanı göstermez', async () => {
+    const { a, boot, shoe, alice } = await filledCart();
+    const hidden = await listing(a, 'Gizli taslak', 10_000n, { status: 'DRAFT' });
+    const gone = randomUUID();
+    const before = await db().cartItem.count();
+    const preview = (items: unknown) =>
+      http().post('/v1/cart/preview').set('Host', TR).send({ items });
+    const item = (listingId: string, quantity = 1) => ({ listingId, quantity });
+    const res = await preview([item(boot), item(shoe), item(hidden), item(gone)]).expect(200);
+    const mine = await cart(alice);
+    expect(res.body.totals).toEqual(mine.totals);
+    expect(res.body.stores).toEqual(mine.stores);
+    expect(res.body).toMatchObject({ count: 2, dropped: 2, pending: [], unavailable: [] });
+    expect(JSON.stringify(res.body)).not.toContain('Gizli taslak');
+    expect(res.headers['cache-control'] ?? '').not.toContain('public');
+    expect(await db().cartItem.count()).toBe(before);
+
+    expect((await preview([]).expect(200)).body).toMatchObject({ count: 0, stores: [] });
+    await preview([item('bozuk')]).expect(400);
+    await preview([item(boot, 0)]).expect(400);
+    await preview(Array.from({ length: 21 }, () => item(randomUUID()))).expect(400);
+  });
+
+  it('girişte birleştirme: büyük adet kalır, uygun olmayan atlanır, tekrarı zararsızdır', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const shirt = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 9 });
+    const socks = await listing(a, 'Çorap', 5_000n, { stock: 2 });
+    const boot = await listing(a, 'Siyah deri bot', 250_000n);
+    const sold = await listing(a, 'Satılan ürün', 50_000n, { status: 'SOLD' });
+    const alice = await buyer();
+    const own = await listing(uuid(alice.user.id), 'Kendi ürünüm', 50_000n);
+    await put(alice, shirt, 4).expect(204);
+    const merge = (items: { listingId: string; quantity: number }[]) =>
+      http().post('/v1/cart/merge').set('Host', TR).set(bearer(alice)).send({ items });
+    const guest = [
+      { listingId: shirt, quantity: 2 },
+      { listingId: socks, quantity: 5 },
+      { listingId: boot, quantity: 1 },
+      { listingId: sold, quantity: 1 },
+      { listingId: own, quantity: 1 },
+    ];
+    for (let i = 0; i < 2; i += 1) {
+      expect((await merge(guest).expect(200)).body).toEqual({
+        count: 3,
+        merged: [shirt, socks, boot],
+        skipped: 2,
+      });
+    }
+    const rows = await db().cartItem.findMany({ where: { userId: uuid(alice.user.id) } });
+    expect(new Map(rows.map((r) => [r.listingId, r.quantity]))).toEqual(
+      new Map([
+        [shirt, 4],
+        [socks, 2],
+        [boot, 1],
+      ]),
+    );
+    await http().post('/v1/cart/merge').set('Host', TR).send({ items: guest }).expect(401);
+  });
+
   it('fiyatı değişen ve satılan ürün: satır nedeni ve eski fiyatla görünür', async () => {
     const { boot, shoe, alice } = await filledCart();
     await db().listing.update({ where: { id: boot }, data: { priceMinor: 200_000n } });

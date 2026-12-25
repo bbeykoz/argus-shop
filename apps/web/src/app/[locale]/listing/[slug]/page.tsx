@@ -174,7 +174,6 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         photo={listing.photos[0]?.thumb ?? null}
         initial={cart.listingIds.includes(listing.id)}
         maxQuantity={listing.stock?.max ?? 1}
-        loginHref={login}
         compact={compact}
       />
     ) : null;

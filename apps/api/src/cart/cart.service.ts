@@ -21,7 +21,7 @@ import {
 import { StorageService } from '../storage/storage.service.js';
 import { StoresService, VISIBLE_STATUSES } from '../stores/stores.service.js';
 import { cartFulfillment, type CartFulfillment } from './cartable.js';
-import type { CartCheckoutInput } from './cart.schemas.js';
+import type { CartCheckoutInput, GuestCartInput } from './cart.schemas.js';
 import { checkoutView, pendingTotal } from './checkout-view.js';
 
 type CartListing = Listing & { category: { listingType: string } };
@@ -154,10 +154,77 @@ export class CartService {
 
   /** Sepet: mağazaya göre gruplu satırlar, alınamayanlar, ödeme bekleyenler ve toplam. */
   async view(auth: AuthUser, now = new Date()) {
-    const market = auth.market;
-    const config = getMarketConfig(market);
     const { rows, pending } = await this.load(auth);
-    const lines = await this.check(auth, rows, now);
+    return this.render(auth, rows, pending, now);
+  }
+
+  /**
+   * Girişsiz sepet (giydirme d5): satırlar ziyaretçinin çerezinden veya cihazından gelir, sunucuda
+   * saklanmaz. Yayında olmayan ilanın adı ve fiyatı söylenmez, yalnızca sayısı döner.
+   */
+  async preview(market: Market, items: GuestCartInput['items'], now = new Date()) {
+    this.assertSize(market, items);
+    const buyer = { market, userId: null };
+    const context = await this.orders.loadContext(
+      buyer,
+      items.map((item) => item.listingId),
+    );
+    const quantities = new Map(items.map((item) => [item.listingId, item.quantity]));
+    const rows = [...quantities].flatMap(([listingId, quantity]) => {
+      const listing = context.listings.get(listingId);
+      return listing?.status === 'ACTIVE' && listing.priceMinor !== null
+        ? [{ listing, quantity, addedPriceMinor: listing.priceMinor }]
+        : [];
+    });
+    return {
+      ...(await this.render(buyer, rows, [], now, context)),
+      dropped: quantities.size - rows.length,
+    };
+  }
+
+  /**
+   * Girişsiz sepeti hesabınkine katar. Ürün iki yerde de varsa adetler toplanmaz, büyük olan
+   * kalır: istek tekrarlansa da sonuç aynıdır. Alınamayan ürün atlanır, girişi durdurmaz.
+   */
+  async merge(auth: AuthUser, items: GuestCartInput['items'], now = new Date()) {
+    this.assertSize(auth.market, items);
+    const current = await this.databases.db(auth.market).cartItem.findMany({
+      where: { userId: auth.userId },
+      select: { listingId: true, quantity: true },
+    });
+    const existing = new Map(current.map((row) => [row.listingId, row.quantity]));
+    const merged: string[] = [];
+    let skipped = 0;
+    for (const { listingId, quantity } of items) {
+      try {
+        const { listing, prepared } = await this.eligible(auth, listingId, 1, now);
+        const wanted = Math.max(existing.get(listingId) ?? 0, quantity);
+        await this.write(auth, listing, Math.min(wanted, prepared.maxQuantity));
+        merged.push(listingId);
+      } catch (error) {
+        if (!(error instanceof AppException)) throw error;
+        skipped += 1;
+      }
+    }
+    return { count: (await this.count(auth)).count, merged, skipped };
+  }
+
+  private assertSize(market: Market, items: GuestCartInput['items']): void {
+    if (items.length > getMarketConfig(market).payments.cart.maxItems) {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  private async render(
+    buyer: OrderBuyer,
+    rows: readonly CartRow[],
+    pending: Awaited<ReturnType<CartService['load']>>['pending'],
+    now: Date,
+    context?: OrderContext,
+  ) {
+    const market = buyer.market;
+    const config = getMarketConfig(market);
+    const lines = await this.check(buyer, rows, now, context);
     const covers = await this.covers(
       market,
       rows.map((row) => row.listing.id),
@@ -339,6 +406,7 @@ export class CartService {
     buyer: OrderBuyer,
     rows: readonly CartRow[],
     now: Date,
+    loaded?: OrderContext,
   ): Promise<CheckedLine[]> {
     if (rows.length === 0) return [];
     const [stores, context] = await Promise.all([
@@ -347,10 +415,11 @@ export class CartService {
         rows.map((row) => row.listing.sellerId),
         now,
       ),
-      this.orders.loadContext(
-        buyer,
-        rows.map((row) => row.listing.id),
-      ),
+      loaded ??
+        this.orders.loadContext(
+          buyer,
+          rows.map((row) => row.listing.id),
+        ),
     ]);
     return Promise.all(rows.map((row) => this.checkLine(buyer, row, stores, context)));
   }

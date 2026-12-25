@@ -8,6 +8,7 @@ import { getPathname } from '../../i18n/navigation';
 import { raw, safeNext, text, type FormState, type TokenPair } from '@argus/bff';
 import { api, setSession } from '../api';
 import { failure, success } from '../form';
+import { mergeGuestCart } from '../guest-cart';
 import { clearSession, mfaChallenge, setMfaChallenge } from '../session';
 
 type LoginResponse =
@@ -55,6 +56,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     );
   }
   await setSession(result.data);
+  await mergeGuestCart();
   redirect(safeNext(form.get('next'), await localePath('/account')));
 }
 
@@ -71,6 +73,7 @@ export async function mfaAction(_: FormState, form: FormData): Promise<FormState
   });
   if (!result.ok) return failure(result.error);
   await setSession(result.data);
+  await mergeGuestCart();
   redirect(safeNext(form.get('next'), await localePath('/account')));
 }
 

@@ -1984,7 +1984,7 @@
     "title": "Çerez tercihleri",
     "body": "Siteyi çalıştırmak için zorunlu çerezler kullanıyoruz. İzin verirsen reklam ağı da çerez kullanabilir; vermezsen reklam ağı yüklenmez. Tercihini istediğin zaman alt bilgideki bağlantıdan değiştirebilirsin.",
     "necessary": "Zorunlu çerezler",
-    "necessaryBody": "Oturum, güvenlik, dil ve bu tercih. Kapatılamaz.",
+    "necessaryBody": "Oturum, güvenlik, sepet, dil ve bu tercih. Kapatılamaz.",
     "ads": "Reklam çerezleri",
     "adsBody": "Reklam ağının (ör. Google) reklam göstermek ve ölçmek için kullandığı çerezler.",
     "accept": "Tümünü kabul et",
@@ -2347,6 +2347,19 @@
         "PENDING": "{count, plural, one {# ürünün satıcısı} other {# ürünün satıcısı}} şu anda ödeme alamadığı için ürün siparişten ayrıldı. Para çekilmedi; yukarıdaki tutar kalan ürünlerindir.",
         "PAID": "{count, plural, one {# ürün} other {# ürün}} ödemeden önce siparişten ayrıldı, parası çekilmedi. Sepetinizde sizi bekliyor."
       }
+    },
+    "undo": "Geri al",
+    "removed": "{title} sepetten çıkarıldı",
+    "approveGuest": "Giriş yap ve öde",
+    "guestHint": "Sepetiniz bu tarayıcıda durur. Giriş yapınca hesabınıza geçer.",
+    "dropped": "{count, plural, one {Sepetinizdeki # ürün} other {Sepetinizdeki # ürün}} artık satışta değil.",
+    "welcome": {
+      "title": "Sepetiniz sizi bekliyordu",
+      "titleEmpty": "Sepetinizdeki ürünler kaçmış",
+      "merged": "{count, plural, one {# ürün hesabınıza eklendi.} other {# ürün hesabınıza eklendi.}}",
+      "skipped": "{count, plural, one {# ürün artık alınamıyor.} other {# ürün artık alınamıyor.}}",
+      "cta": "Sepete git",
+      "close": "Kapat"
     }
   }
 }
