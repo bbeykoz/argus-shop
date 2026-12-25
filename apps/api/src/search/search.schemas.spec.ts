@@ -68,6 +68,10 @@ describe('searchQuerySchema', () => {
     expect(codes({ priceDrop: 'true' })).toEqual(['priceDrop:argus.storeRequired']);
     expect(codes({ priceDrop: 'true', store: 'false' })).toEqual(['priceDrop:argus.storeRequired']);
     expect(codes({ priceDrop: 'true', store: 'true' })).toEqual([]);
+    // Mağaza bölümü (giydirme d4): bilinen bölüm, yalnızca mağaza ürünlerinde.
+    expect(codes({ department: 'women', store: 'true' })).toEqual([]);
+    expect(codes({ department: 'women' })).toEqual(['department:argus.storeRequired']);
+    expect(codes({ department: 'yok', store: 'true' })[0]).toMatch(/^department:/);
     expect(codes({ sort: 'nearest' })).toEqual(['sort:argus.locationRequired']);
     expect(codes({ sort: 'nearest', place: ID })).toEqual([]);
     expect(codes({ radiusKm: '10', place: ID })).toEqual(['radiusKm:argus.locationRequired']);

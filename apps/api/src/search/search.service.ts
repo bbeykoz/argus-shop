@@ -125,9 +125,15 @@ export class SearchService {
     params: SearchParams,
     options: { readonly publishedAfter?: Date } = {},
   ) {
+    // Bölümde sayımlar kök kategorilerin değil, bölümün seçeneklerinindir (giydirme d4).
+    const department = params.department
+      ? await this.catalog.department(market, locale, params.department)
+      : null;
     const [facets, children, categoryKeys] = await Promise.all([
       params.category ? this.catalog.facetSchema(market, locale, params.category) : null,
-      this.catalog.children(market, locale, params.category ?? null),
+      department && !params.category
+        ? department
+        : this.catalog.children(market, locale, params.category ?? null),
       params.category ? this.catalog.categoryKeys(market, params.category) : [],
     ]);
     const columns = facets ? tableColumns(facets, categoryKeys[0] ?? '') : [];
@@ -165,6 +171,7 @@ export class SearchService {
       ...(options.publishedAfter ? { publishedAfter: options.publishedAfter } : {}),
       ...(sellerIds ? { sellerIds } : {}),
       ...(excludedCategories.length > 0 ? { excludedCategories } : {}),
+      ...(department ? { includedCategories: department.map((c) => c.id) } : {}),
     };
     const built = this.build(plan);
     // Öne çıkanlar bandı yalnızca ilk sayfada (kayıtlı arama özetinde yok).

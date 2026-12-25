@@ -45,6 +45,7 @@ export function savedSearchUrl(
   if (filters.safePay) set('safe', '1');
   if (filters.photos) set('photos', '1');
   if (filters.store) set('store', '1');
+  if (filters.store) set('dept', filters.department);
   if (filters.freeShipping) set('free', '1');
   if (filters.topRated) set('top', '1');
   if (filters.fast) set('fast', '1');
@@ -110,6 +111,7 @@ export class SavedSearchDigestService {
           ...(filters.business !== undefined ? { business: filters.business } : {}),
           ...(filters.photos ? { photos: true } : {}),
           ...(filters.store ? { store: true } : {}),
+          ...(filters.store && filters.department ? { department: filters.department } : {}),
           ...(filters.freeShipping ? { freeShipping: true } : {}),
           ...(filters.topRated ? { topRated: true } : {}),
           ...(filters.fast ? { fast: true } : {}),

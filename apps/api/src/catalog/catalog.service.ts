@@ -1,4 +1,4 @@
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, resolveDepartments, type DepartmentId } from '@argus/config';
 import type { ListingType, Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
@@ -526,6 +526,35 @@ export class CatalogService {
   /** Kategorinin alt kategorileri (yoksa kök kategoriler): ad ve adres parçası, ağaç sırasıyla. */
   async children(market: Market, locale: Locale, parentId: string | null) {
     const rows = (await this.visible(market)).filter((r) => r.parentId === parentId);
+    return this.links(market, locale, rows);
+  }
+
+  /** Mağaza bölümünün seçenekleri (giydirme d4), gösterim sırasıyla; kapalı kategoriler düşer. */
+  async department(market: Market, locale: Locale, id: DepartmentId) {
+    const visible = await this.visible(market);
+    interface Node {
+      readonly key: string;
+      readonly row: CategoryRow;
+      readonly children: Node[];
+    }
+    const nodes = new Map<string, Node>();
+    const roots: Node[] = [];
+    // `visible` üstten alta sıralı: üst kategori her zaman önce gelir.
+    for (const row of visible) {
+      const node: Node = { key: row.key, row, children: [] };
+      nodes.set(row.id, node);
+      (row.parentId ? nodes.get(row.parentId)!.children : roots).push(node);
+    }
+    const department = resolveDepartments<Node>(roots).find((d) => d.id === id);
+    const options = department?.groups.flatMap((group) => group.options) ?? [];
+    return this.links(
+      market,
+      locale,
+      [...new Set(options)].map((option) => option.row),
+    );
+  }
+
+  private async links(market: Market, locale: Locale, rows: readonly CategoryRow[]) {
     const ids = rows.map((r) => r.id);
     const locales = this.fallbacks(market, locale);
     const [names, slugs] = await Promise.all([

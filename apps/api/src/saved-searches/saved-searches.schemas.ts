@@ -1,3 +1,4 @@
+import { DEPARTMENT_IDS } from '@argus/config';
 import { z } from 'zod';
 import type { SEARCH_SORTS } from '../search/search.schemas.js';
 
@@ -30,6 +31,8 @@ export const savedSearchFiltersSchema = z.strictObject({
   business: z.boolean().optional(),
   photos: z.literal(true).optional(),
   store: z.literal(true).optional(),
+  /** Mağaza bölümü (giydirme d4); yalnızca `store` ile aranır. */
+  department: z.enum(DEPARTMENT_IDS).optional(),
   freeShipping: z.literal(true).optional(),
   topRated: z.literal(true).optional(),
   fast: z.literal(true).optional(),

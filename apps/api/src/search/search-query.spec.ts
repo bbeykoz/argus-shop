@@ -205,6 +205,17 @@ describe('buildSearchQuery', () => {
     expect(JSON.stringify(filters({ store: 'true' }))).not.toMatch(/soldCount|dropUntil/);
   });
 
+  it('mağaza bölümü: kategorilerinden biri yeter; kategorisi kalmayan bölüm boş döner', () => {
+    const filters = (includedCategories?: string[]) =>
+      (
+        buildSearchQuery(plan({ store: 'true' }, includedCategories ? { includedCategories } : {}))
+          .request.query as { bool: { filter: unknown[] } }
+      ).bool.filter;
+    expect(filters(['c1', 'c2'])).toContainEqual({ terms: { categoryPath: ['c1', 'c2'] } });
+    expect(filters([])).toContainEqual({ terms: { categoryPath: [] } });
+    expect(JSON.stringify(filters())).not.toContain('categoryPath');
+  });
+
   it('sıralamalar', () => {
     const sort = (query: Record<string, string>, extra: Partial<QueryPlan> = {}) =>
       buildSearchQuery(plan(query, extra)).request.sort;

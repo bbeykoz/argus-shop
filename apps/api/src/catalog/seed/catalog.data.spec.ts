@@ -1,4 +1,10 @@
-import { BODY_PARTS, BODY_STATES, STORE_ONLY_CATEGORIES } from '@argus/config';
+import {
+  BODY_PARTS,
+  BODY_STATES,
+  DEPARTMENTS,
+  resolveDepartments,
+  STORE_ONLY_CATEGORIES,
+} from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, type SeedCategory } from './catalog.data.js';
 import { STORE_ADDITIONS } from './catalog.store-data.js';
@@ -122,5 +128,32 @@ describe('mağazalar kataloğu (giydirme d4)', () => {
   it('yalnızca mağaza kategorileri katalogda var; Kozmetik ve Süpermarket kök', () => {
     for (const key of STORE_ONLY_CATEGORIES) expect(find(CATALOG, key), key).toBeDefined();
     expect(CATALOG.map((c) => c.key).slice(-2)).toEqual(['cosmetics', 'supermarket']);
+  });
+});
+
+describe('mağaza bölümleri (giydirme d4)', () => {
+  type Full = { key: string; name: SeedCategory['name']; children: Full[] };
+  const full = (nodes: readonly SeedCategory[]): Full[] =>
+    nodes.map((n) => ({ key: n.key, name: n.name, children: full(n.children ?? []) }));
+
+  it('bölümlerdeki her anahtar katalogda var', () => {
+    for (const { id, groups } of DEPARTMENTS) {
+      for (const group of groups) {
+        for (const key of [...(group.category ? [group.category] : []), ...(group.options ?? [])]) {
+          expect(find(CATALOG, key), `${id}.${group.id}: ${key}`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it('bir grupta aynı adlı iki seçenek yok (üç dilde)', () => {
+    for (const department of resolveDepartments(full(CATALOG))) {
+      for (const group of department.groups) {
+        for (const locale of ['tr', 'bg', 'en'] as const) {
+          const names = group.options.map((o) => o.name[locale]);
+          expect(new Set(names).size, `${department.id}.${group.id}.${locale}`).toBe(names.length);
+        }
+      }
+    }
   });
 });
