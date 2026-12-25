@@ -105,7 +105,7 @@ export function CartLine({
         {change ? (
           <p
             className={cn(
-              'w-fit rounded-full px-2 py-0.5 text-xs font-semibold',
+              'w-fit rounded-lg px-2 py-0.5 text-xs font-semibold',
               change.direction === 'cheaper'
                 ? 'bg-trust/15 text-trust'
                 : 'bg-warning text-warning-foreground',

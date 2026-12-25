@@ -422,6 +422,7 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - [ ] Ödeme:
   - `PAYMENT_PROVIDER_TR`: PayTR veya iyzico pazaryeri;
   - `PAYMENT_PROVIDER_BG`: Stripe Connect veya Mangopay;
+  - sepet için tek tahsilat (`chargeBasket`, ADR-0100); kalem başına iade ve aktarım sözleşmede doğrulanır;
   - web'de `PAYMENT_ORIGINS` (CSP);
   - kuruluş günlük raporu ile mutabakat.
 - [ ] Kargo:

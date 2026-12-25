@@ -53,6 +53,7 @@ export interface CartCount {
 export interface CheckoutGroupView {
   readonly id: string;
   readonly status: 'PENDING' | 'PAID' | 'PARTIAL' | 'EXPIRED';
+  readonly declined: boolean;
   readonly total: Money;
   readonly deadline: string;
   readonly orders: readonly OrderSummary[];

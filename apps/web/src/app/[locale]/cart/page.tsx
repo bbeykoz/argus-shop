@@ -55,10 +55,7 @@ export default async function CartPage() {
   const total = formatMoney(cart.totals.total, locale);
 
   return (
-    <div
-      className={`mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 ${buyable > 0 ? 'pb-28 lg:pb-8' : ''}`}
-      data-testid="cart-page"
-    >
+    <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8" data-testid="cart-page">
       <h1 className="flex items-baseline gap-3 text-2xl font-bold">
         {t('title')}
         {cart.count > 0 ? (
@@ -166,6 +163,7 @@ export default async function CartPage() {
       {buyable > 0 ? (
         <div
           className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-border bg-card-solid/95 px-4 py-3 shadow-[0_-8px_24px_rgb(0_0_0/0.35)] backdrop-blur lg:hidden"
+          data-bottom-bar=""
           data-testid="cart-bar"
         >
           <p className="flex-1 text-xl font-extrabold tabular-nums text-price">{total}</p>

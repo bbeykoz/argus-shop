@@ -2258,6 +2258,7 @@
         "PARTIAL": "Alınamayan ürünlerin parası kartınıza iade edilir.",
         "EXPIRED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde sizi bekliyor."
       },
+      "declined": "Kartınız reddedildi, para çekilmedi. Yeniden deneyebilir ya da başka bir kart kullanabilirsiniz.",
       "orders": "Siparişleriniz",
       "backToCart": "Sepete dön"
     }

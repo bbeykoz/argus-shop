@@ -2258,6 +2258,7 @@
         "PARTIAL": "The money for items that could not be bought is refunded to your card.",
         "EXPIRED": "Your card was not charged. Items still on sale are waiting in your cart."
       },
+      "declined": "Your card was declined and no money was taken. Try again or use another card.",
       "orders": "Your orders",
       "backToCart": "Back to cart"
     }

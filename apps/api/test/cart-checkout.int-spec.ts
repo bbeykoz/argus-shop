@@ -317,7 +317,13 @@ describe('sepetten tek ödeme', () => {
     await complete(placed.body.checkout.redirectUrl as string, 'failure');
     const id = placed.body.group.id as string;
     const pay = () => http().post(`/v1/checkouts/${id}/pay`).set('Host', TR).set(bearer(alice));
+    // Alıcı reddi görür; yeni deneme açılınca uyarı kalkar.
+    const declined = async () =>
+      (await http().get(`/v1/checkouts/${id}`).set('Host', TR).set(bearer(alice)).expect(200)).body
+        .declined as boolean;
+    expect(await declined()).toBe(true);
     expect((await pay().expect(200)).body.redirectUrl).toContain('/dev-payment/dev_tr_');
+    expect(await declined()).toBe(false);
     // Gruptaki tek siparişin "öde" düğmesi de grubun oturumunu açar.
     const orderId = placed.body.group.orders[0].id as string;
     await http().post(`/v1/orders/${orderId}/pay`).set('Host', TR).set(bearer(alice)).expect(200);

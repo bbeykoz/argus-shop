@@ -242,8 +242,8 @@ export class CartService {
   }
 
   async group(auth: AuthUser, publicId: string, now = new Date()) {
-    const { group, orders } = await this.locate(auth, publicId);
-    return checkoutView(auth.market, group, orders, now);
+    const { group, orders, lastPayment } = await this.locate(auth, publicId);
+    return checkoutView(auth.market, group, orders, now, lastPayment);
   }
 
   /** Ödenmemiş grubun ödeme sayfasını yeniden açar (ör. kart reddinden sonra). */
@@ -258,11 +258,14 @@ export class CartService {
     if (!decoded || decoded.market !== auth.market) throw notFound();
     const found = await this.databases.db(auth.market).checkoutGroup.findUnique({
       where: { id: decoded.uuid },
-      include: { orders: { orderBy: { id: 'asc' } } },
+      include: {
+        orders: { orderBy: { id: 'asc' } },
+        payments: { orderBy: { id: 'desc' }, take: 1, select: { status: true } },
+      },
     });
     if (!found || found.buyerId !== auth.userId) throw notFound();
-    const { orders, ...group } = found;
-    return { group, orders };
+    const { orders, payments, ...group } = found;
+    return { group, orders, lastPayment: payments[0]?.status ?? null };
   }
 
   /** Sepet satırları; ödeme bekleyen gruptaki ürünler ayrılır (yeniden ödenemez). */

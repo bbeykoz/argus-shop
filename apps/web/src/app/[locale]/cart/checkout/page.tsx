@@ -79,9 +79,7 @@ export default async function CartCheckoutPage() {
               className="flex flex-col gap-2"
               data-testid="cart-checkout-store"
             >
-              <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                {store.name}
-              </h3>
+              <h3 className="text-sm font-semibold text-muted-foreground">{store.name}</h3>
               <ul className="flex flex-col gap-2">
                 {store.items.map((line) => (
                   <SummaryLine key={line.listingId} line={line} locale={locale} />

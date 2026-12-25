@@ -1,5 +1,5 @@
 import { encodeId, type Market } from '@argus/types';
-import type { CheckoutGroup, Order } from '../generated/prisma/client.js';
+import type { CheckoutGroup, Order, PaymentStatus } from '../generated/prisma/client.js';
 import { orderSummary } from '../orders/order-view.js';
 
 export type CheckoutStatus = 'PENDING' | 'PAID' | 'PARTIAL' | 'EXPIRED';
@@ -33,10 +33,14 @@ export function checkoutView(
   group: CheckoutGroup,
   orders: readonly Order[],
   now: Date,
+  lastPayment: PaymentStatus | null = null,
 ) {
+  const status = checkoutStatus(group, orders, now);
   return {
     id: encodeId(market, group.id),
-    status: checkoutStatus(group, orders, now),
+    status,
+    /** Son deneme reddedildi, alıcı yeniden ödeyebilir. */
+    declined: status === 'PENDING' && lastPayment === 'FAILED',
     total: checkoutTotal(group, orders),
     deadline: group.paymentDeadline.toISOString(),
     orders: orders.map((order) => orderSummary(market, order, 'buyer', now)),

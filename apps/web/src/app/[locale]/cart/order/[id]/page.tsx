@@ -1,5 +1,5 @@
 import { formatMoney } from '@argus/i18n';
-import { Badge, buttonVariants, Card } from '@argus/ui';
+import { Alert, Badge, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -57,6 +57,11 @@ export default async function CheckoutGroupPage({
           {t(`group.hint.${group.status}`, { date: dateTime(group.deadline) })}
         </p>
       </section>
+      {group.declined ? (
+        <Alert tone="danger" role="alert" data-testid="group-declined">
+          {t('group.declined')}
+        </Alert>
+      ) : null}
       {group.status === 'PENDING' ? (
         <PayGroupButton id={group.id} label={tOrders('checkout.pay', { amount: total })} />
       ) : null}

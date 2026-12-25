@@ -84,3 +84,14 @@
     animation: none;
   }
 }
+
+/* Telefonda alta sabitlenen işlem çubuğu (ör. sepet onayı): alt bilgi ve canlı destek üstünde kalır. */
+@media (max-width: 1023px) {
+  body:has([data-bottom-bar]) {
+    padding-bottom: 4.75rem;
+  }
+
+  body:has([data-bottom-bar]) .live-chat {
+    bottom: 5.75rem;
+  }
+}
