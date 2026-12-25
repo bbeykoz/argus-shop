@@ -10,6 +10,7 @@ import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import {
   mergeAttributes,
+  optionsOwnerId,
   validateAttributes,
   type AttributeDef,
   type OptionRef,
@@ -111,11 +112,17 @@ const notFound = () => new AppException('catalog.errors.categoryNotFound', HttpS
 @Injectable()
 export class CatalogService {
   private readonly visibleCache = new Map<Market, { at: number; rows: CategoryRow[] }>();
+  /** Seçenek listeleri, listeyi tutan alana göre: araç listesi her aramada yeniden okunmasın. */
+  private readonly optionCache = new Map<
+    Market,
+    { at: number; lists: Map<string, readonly OptionRef[]> }
+  >();
 
   constructor(private readonly databases: DatabaseRouter) {}
 
   invalidate(market: Market): void {
     this.visibleCache.delete(market);
+    this.optionCache.delete(market);
   }
 
   /** Görünür kategoriler: arşivlenmemiş, etkin ve tüm üstleri de etkin. */
@@ -235,7 +242,6 @@ export class CatalogService {
     };
   }
 
-  /** Kategoride geçerli alanlar ve (bağımsız alanların) seçenekleri; doğrulamanın kaynağı. */
   /** Site haritası: görünür her kategorinin dillere göre kökten adres yolu (Faz 3d). */
   async sitemap(
     market: Market,
@@ -251,6 +257,7 @@ export class CatalogService {
     }));
   }
 
+  /** Kategoride geçerli alanlar ve seçenekleri; doğrulamanın kaynağı. */
   async effectiveSchema(market: Market, categoryId: string): Promise<EffectiveSchema> {
     if (!UUID.test(categoryId)) throw notFound();
     const row = (await this.visible(market)).find((r) => r.id === categoryId);
@@ -263,18 +270,33 @@ export class CatalogService {
     const levels = chain.map((id) => defs.filter((d) => d.categoryId === id) as AttributeDef[]);
     const attributes = mergeAttributes(levels);
     const selectable = attributes.filter((a) => a.type === 'SELECT' || a.type === 'MULTISELECT');
-    const optionRows = await db.attributeOption.findMany({
-      where: { attributeId: { in: selectable.map((a) => a.id) }, archivedAt: null },
+    const lists = await this.optionLists(market, selectable.map(optionsOwnerId));
+    const options = new Map(selectable.map((a) => [a.id, lists.get(optionsOwnerId(a)) ?? []]));
+    return { categoryId, listingType: row.listingType, attributes, options };
+  }
+
+  /** Alanların etkin seçenekleri; ortak listeler tek kez okunur. */
+  private async optionLists(
+    market: Market,
+    owners: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly OptionRef[]>> {
+    let cached = this.optionCache.get(market);
+    if (!cached || Date.now() - cached.at >= CACHE_TTL_MS) {
+      cached = { at: Date.now(), lists: new Map() };
+      this.optionCache.set(market, cached);
+    }
+    const { lists } = cached;
+    const wanted = [...new Set(owners)].filter((id) => !lists.has(id));
+    if (wanted.length === 0) return lists;
+    const rows = await this.databases.db(market).attributeOption.findMany({
+      where: { attributeId: { in: wanted }, archivedAt: null },
       select: { id: true, attributeId: true, value: true, parentOptionId: true },
       orderBy: [{ sortOrder: 'asc' }, { value: 'asc' }],
     });
-    const options = new Map<string, OptionRef[]>();
-    for (const option of optionRows) {
-      const list = options.get(option.attributeId) ?? [];
-      list.push(option);
-      options.set(option.attributeId, list);
-    }
-    return { categoryId, listingType: row.listingType, attributes, options };
+    const read = new Map<string, OptionRef[]>(wanted.map((id) => [id, []]));
+    for (const row of rows) read.get(row.attributeId)!.push(row);
+    for (const [id, list] of read) lists.set(id, list);
+    return lists;
   }
 
   /** İlan değerlerini kategorinin şemasıyla doğrular (Faz 2b ilanlar bunu kullanır). */

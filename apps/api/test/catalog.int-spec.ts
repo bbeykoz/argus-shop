@@ -146,9 +146,12 @@ describe('herkese açık katalog', () => {
       'color',
       'damageRecord',
       'brand',
+      'series',
       'model',
       'gear',
       'body',
+      'powerHp',
+      'engineCc',
       'equipment',
       ...BODY_PARTS.map((p) => p.key),
     ]);
@@ -159,7 +162,12 @@ describe('herkese açık katalog', () => {
       min: 0,
       required: true,
     });
-    expect(attrs.get('model')).toMatchObject({ dependsOn: 'brand', options: [] });
+    expect(attrs.get('series')).toMatchObject({ dependsOn: 'brand', options: [] });
+    expect(attrs.get('model')).toMatchObject({
+      dependsOn: 'series',
+      required: false,
+      options: [],
+    });
     expect(attrs.get('brand')).toMatchObject({
       options: expect.arrayContaining([{ value: 'renault', label: 'Renault' }]),
     });
@@ -168,43 +176,54 @@ describe('herkese açık katalog', () => {
     expect(keys(bg.body)).toEqual(expect.arrayContaining(['vignette', 'registered']));
     expect(bg.body.attributes.find((a: { key: string }) => a.key === 'fuel').name).toBe('Гориво');
 
-    const models = await http()
-      .get(`/v1/categories/${CARS}/attributes/model/options?parent=renault`)
+    const series = await http()
+      .get(`/v1/categories/${CARS}/attributes/series/options?parent=renault`)
       .set('Host', TR)
       .expect(200);
-    expect(models.body).toEqual([
-      { value: 'renault-clio', label: 'Clio' },
-      { value: 'renault-megane', label: 'Megane' },
-      { value: 'renault-captur', label: 'Captur' },
-    ]);
+    expect(series.body.length).toBeGreaterThan(50);
+    expect(series.body).toEqual(
+      expect.arrayContaining([
+        { value: 'renault-clio', label: 'Clio' },
+        { value: 'renault-megane', label: 'Megane' },
+        { value: 'renault-captur', label: 'Captur' },
+      ]),
+    );
+    expect(series.body.at(-1)).toEqual({ value: 'renault-other', label: 'Diğer' });
+    // Arazi/SUV otomobilin listesini kullanır; model serinin altından gelir.
+    const suv = stableId('category:vehicles.suv');
+    const models = await http()
+      .get(`/v1/categories/${suv}/attributes/model/options?parent=bmw-x5`)
+      .set('Host', BG)
+      .expect(200);
+    expect(models.body).toContainEqual({ value: 'bmw-x5-xdrive30d', label: 'xDrive30d' });
     await http()
-      .get(`/v1/categories/${CARS}/attributes/model/options?parent=tesla`)
+      .get(`/v1/categories/${CARS}/attributes/series/options?parent=nope`)
       .set('Host', TR)
       .expect(404);
     await http().get(`/v1/categories/${CARS}/attributes/model/options`).set('Host', TR).expect(404);
     await http().get('/v1/categories/not-a-uuid/attributes').set('Host', TR).expect(404);
   });
 
-  it('ilan değerleri şemayla doğrulanır (model markaya ait olmalı)', async () => {
+  it('ilan değerleri şemayla doğrulanır (seri markaya, model seriye ait olmalı)', async () => {
     const catalog = h.app.get(CatalogService);
     const car = {
       year: 2019,
       km: '85000',
       fuel: 'diesel',
       brand: 'renault',
-      model: 'renault-clio',
+      series: 'renault-clio',
       gear: 'manual',
     };
     await expect(catalog.validate('TR', CARS, car)).resolves.toMatchObject({
       ok: true,
-      values: { km: 85000, model: 'renault-clio' },
+      values: { km: 85000, series: 'renault-clio' },
     });
     await expect(
-      catalog.validate('TR', CARS, { ...car, model: 'fiat-egea', vignette: true }),
+      catalog.validate('TR', CARS, { ...car, series: 'fiat-egea', vignette: true }),
     ).resolves.toEqual({
       ok: false,
       issues: expect.arrayContaining([
-        { field: 'attributes.model', code: 'invalid_value' },
+        { field: 'attributes.series', code: 'invalid_value' },
         { field: 'attributes.vignette', code: 'unrecognized_keys' },
       ]),
     });
@@ -273,7 +292,7 @@ describe('personel yetkisi', () => {
       key: 'vehicles.cars',
       names: { tr: 'Otomobil', bg: 'Автомобили', en: 'Cars' },
       slugs: { tr: 'otomobil', bg: 'avtomobili', en: 'cars' },
-      attributeCount: 18,
+      attributeCount: 21,
     });
     const otherMarket = await http()
       .get('/v1/admin/bg/catalog/categories')
@@ -300,10 +319,10 @@ describe('personel yetkisi', () => {
         .post(admin('/categories'))
         .set(bearer(token))
         .send({
-          key: 'vehicles.caravans',
+          key: 'vehicles.trailers',
           parentId: VEHICLES,
           sortOrder: 9,
-          names: { tr: 'Karavan', bg: 'Каравани', en: 'Caravans' },
+          names: { tr: 'Römork', bg: 'Ремаркета', en: 'Trailers' },
         })
         .expect(201);
       const id = created.body.id as string;
@@ -322,15 +341,15 @@ describe('personel yetkisi', () => {
 
       // Yalnızca TR marketine eklendi; Bulgarca arayüzde Latin harfli adresle bulunur.
       const page = await http()
-        .get('/v1/categories/slug/karavani')
+        .get('/v1/categories/slug/remarketa')
         .set('Host', TR)
         .set('X-Argus-Locale', 'bg')
         .expect(200);
       expect(page.body).toMatchObject({
         id,
         listingType: 'VEHICLE',
-        breadcrumb: [{ id: VEHICLES }, { id, name: 'Каравани' }],
-        slugs: { tr: 'karavan', bg: 'karavani', en: 'caravans' },
+        breadcrumb: [{ id: VEHICLES }, { id, name: 'Ремаркета' }],
+        slugs: { tr: 'romork', bg: 'remarketa', en: 'trailers' },
       });
       const schema = await http()
         .get(`/v1/categories/${id}/attributes`)
@@ -354,7 +373,7 @@ describe('personel yetkisi', () => {
       await http()
         .post(admin('/categories'))
         .set(bearer(token))
-        .send({ key: 'vehicles.caravans', names: { tr: 'X', bg: 'X', en: 'X' } })
+        .send({ key: 'vehicles.trailers', names: { tr: 'X', bg: 'X', en: 'X' } })
         .expect(409);
       await http()
         .delete(admin(`/attributes/${attribute.body.id}`))
@@ -367,7 +386,7 @@ describe('personel yetkisi', () => {
         .delete(admin(`/categories/${id}`))
         .set(bearer(token))
         .expect(204);
-      await http().get('/v1/categories/slug/karavan').set('Host', TR).expect(404);
+      await http().get('/v1/categories/slug/romork').set('Host', TR).expect(404);
       const audit = await h.databases
         .db('TR')
         .auditLog.findMany({ where: { targetId: id }, select: { action: true } });
@@ -399,46 +418,46 @@ describe('personel yetkisi', () => {
     });
 
     it('CSV ile bağımlı seçenek yükleme; hatalı satır numarasıyla reddedilir', async () => {
-      const model = stableId('attribute:vehicles.cars:model');
+      const series = stableId('attribute:vehicles.cars:series');
       const csv = [
         'value,parent,tr,bg,en',
-        'renault-austral,renault,Austral,Austral,Austral',
+        'renault-niagara,renault,Niagara,Niagara,Niagara',
         'renault-clio,renault,Clio V,Clio V,Clio V',
       ].join('\n');
       const ok = await http()
-        .post(admin(`/attributes/${model}/options/import`))
+        .post(admin(`/attributes/${series}/options/import`))
         .set(bearer(token))
         .send({ csv })
         .expect(200);
       expect(ok.body).toEqual({ created: 1, updated: 1 });
       const models = await http()
-        .get(`/v1/categories/${CARS}/attributes/model/options?parent=renault`)
+        .get(`/v1/categories/${CARS}/attributes/series/options?parent=renault`)
         .set('Host', TR)
         .expect(200);
       expect(models.body).toEqual(
         expect.arrayContaining([
-          { value: 'renault-austral', label: 'Austral' },
+          { value: 'renault-niagara', label: 'Niagara' },
           { value: 'renault-clio', label: 'Clio V' },
         ]),
       );
 
       const bad = await http()
-        .post(admin(`/attributes/${model}/options/import`))
+        .post(admin(`/attributes/${series}/options/import`))
         .set(bearer(token))
         .send({ csv: 'value,parent,tr,bg,en\nx-1,renault,X,X,X\nBAD VALUE,renault,Y,Y,Y' })
         .expect(400);
       expect(bad.body).toMatchObject({ code: 'catalog.errors.invalidCsv' });
       expect(bad.body.message).toContain('3');
       const orphan = await http()
-        .post(admin(`/attributes/${model}/options/import`))
+        .post(admin(`/attributes/${series}/options/import`))
         .set(bearer(token))
-        .send({ csv: 'value,parent,tr,bg,en\ntesla-3,tesla,3,3,3' })
+        .send({ csv: 'value,parent,tr,bg,en\nnope-3,nope,3,3,3' })
         .expect(400);
       expect(orphan.body.code).toBe('catalog.errors.parentOptionRequired');
       // Tümü tek işlem: hatalı yüklemeden hiçbir satır kalmaz.
       const stray = await h.databases
         .db('TR')
-        .attributeOption.count({ where: { value: { in: ['x-1', 'tesla-3'] } } });
+        .attributeOption.count({ where: { value: { in: ['x-1', 'nope-3'] } } });
       expect(stray).toBe(0);
     });
 

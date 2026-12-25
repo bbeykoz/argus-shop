@@ -1,5 +1,5 @@
 import { BODY_PARTS } from '@argus/config';
-import { seededCatalog } from '../../test/catalog-helpers.js';
+import { seededCatalog, testCatalog } from '../../test/catalog-helpers.js';
 import { rejection } from '../../test/kyc-helpers.js';
 import { stableId } from './seed/stable-id.js';
 
@@ -10,7 +10,11 @@ describe('CatalogSeeder', () => {
   it('tam katalog iki markete; tekrarı bir şey eklemez, denetim kaydı yazar', async () => {
     const { dbs, seeder, seeded } = await seededCatalog();
     expect(seeded.BG.attributes).toBe(seeded.TR.attributes + 2);
-    await expect(seeder.seed('TR')).resolves.toEqual({ categories: 0, attributes: 0, options: 0 });
+    await expect(seeder.seed('TR', testCatalog())).resolves.toEqual({
+      categories: 0,
+      attributes: 0,
+      options: 0,
+    });
     expect(await dbs.TR.auditLog.count({ where: { action: 'catalog.seeded' } })).toBe(2);
     const cars = await dbs.BG.category.findUnique({ where: { id: CARS } });
     expect(cars).toMatchObject({ depth: 1, path: `/${stableId('category:vehicles')}/${CARS}/` });
@@ -18,7 +22,15 @@ describe('CatalogSeeder', () => {
       where: { id: stableId('attribute:vehicles.cars:model') },
     });
     // Formda üst kategorinin alanları önce: derinlik × 100 + sıra.
-    expect(model).toMatchObject({ dependsOn: 'brand', sortOrder: 101 });
+    expect(model).toMatchObject({ dependsOn: 'series', sortOrder: 102, optionsFromId: null });
+    const shared = await dbs.BG.attributeDefinition.findUnique({
+      where: { id: stableId('attribute:vehicles.suv:series') },
+    });
+    expect(shared).toMatchObject({
+      dependsOn: 'brand',
+      optionsFromId: stableId('attribute:vehicles.cars:series'),
+    });
+    expect(await dbs.BG.attributeOption.count({ where: { attributeId: shared!.id } })).toBe(0);
   });
 
   it('aynı adlı kategoriler üst kategorinin adıyla, sonra sayıyla ayrışır', async () => {
@@ -129,8 +141,19 @@ describe('CatalogService', () => {
     const vehicles = await catalog.bySlug('TR', 'tr', 'vasita');
     expect(vehicles.children.map((c) => c.slug)).toEqual([
       'otomobil',
+      'arazi-suv-ve-pickup',
+      'elektrikli-araclar',
       'motosiklet',
+      'minivan-ve-panelvan',
       'ticari-araclar',
+      'kiralik-araclar',
+      'deniz-araclari',
+      'hasarli-araclar',
+      'karavan',
+      'klasik-araclar',
+      'hava-araclari',
+      'atv',
+      'utv',
     ]);
     await dbs.TR.category.updateMany({
       where: { key: 'digital.gameAccount' },
@@ -182,9 +205,12 @@ describe('CatalogService', () => {
       'vignette',
       'registered',
       'brand',
+      'series',
       'model',
       'gear',
       'body',
+      'powerHp',
+      'engineCc',
       'equipment',
       ...BODY_PARTS.map((p) => p.key),
     ]);
@@ -193,14 +219,17 @@ describe('CatalogService', () => {
       unit: 'km',
       hint: null,
     });
-    await expect(catalog.dependentOptions('TR', 'tr', CARS, 'model', 'bmw')).resolves.toEqual([
-      { value: 'bmw-3-series', label: '3 Series' },
-      { value: 'bmw-5-series', label: '5 Series' },
+    await expect(catalog.dependentOptions('TR', 'tr', CARS, 'series', 'bmw')).resolves.toEqual([
+      { value: 'bmw-3-series', label: '3 Serisi' },
+      { value: 'bmw-5-series', label: '5 Serisi' },
       { value: 'bmw-x3', label: 'X3' },
     ]);
+    const models = await catalog.dependentOptions('TR', 'tr', CARS, 'model', 'bmw-3-series');
+    expect(models[0]).toEqual({ value: 'bmw-3-series-315', label: '315' });
     for (const [key, parent] of [
       ['brand', 'bmw'],
-      ['model', 'tesla'],
+      ['series', 'tesla'],
+      ['model', 'bmw'],
       ['nope', 'bmw'],
     ] as const) {
       expect((await rejection(catalog.dependentOptions('TR', 'tr', CARS, key, parent))).key).toBe(
@@ -220,25 +249,81 @@ describe('CatalogService', () => {
     }
   });
 
+  it('ortak liste: SUV otomobilin marka, seri ve modellerini kullanır', async () => {
+    const { catalog } = await seededCatalog();
+    const suv = stableId('category:vehicles.suv');
+    const schema = await catalog.publicSchema('TR', 'tr', suv);
+    expect(schema.attributes.find((a) => a.key === 'brand')!.options).toContainEqual({
+      value: 'bmw',
+      label: 'BMW',
+    });
+    await expect(
+      catalog.dependentOptions('TR', 'tr', suv, 'series', 'bmw'),
+    ).resolves.toContainEqual({ value: 'bmw-x3', label: 'X3' });
+    const car = {
+      year: 2020,
+      km: 10,
+      fuel: 'diesel',
+      gear: 'automatic',
+      brand: 'bmw',
+      series: 'bmw-x3',
+    };
+    await expect(catalog.validate('TR', suv, car)).resolves.toMatchObject({ ok: true });
+    await expect(catalog.validate('TR', suv, { ...car, brand: 'fiat' })).resolves.toMatchObject({
+      ok: false,
+    });
+    const shown = await catalog.displayAttributes('TR', 'tr', suv, car);
+    expect(shown.find((a) => a.key === 'series')!.label).toBe('X3');
+    const facets = await catalog.facetSchema('TR', 'tr', suv);
+    expect((await facets.labels(new Map([['brand', ['bmw']]]))).get('brand')).toEqual(
+      new Map([['bmw', 'BMW']]),
+    );
+  });
+
+  it('seçenek listesi bellekte tutulur; yönetim değişikliğinde yenilenir', async () => {
+    const { dbs, catalog } = await seededCatalog();
+    const read = vi.spyOn(dbs.TR.attributeOption, 'findMany');
+    await catalog.effectiveSchema('TR', CARS);
+    const first = read.mock.calls.length;
+    expect(first).toBeGreaterThan(0);
+    await catalog.effectiveSchema('TR', CARS);
+    await catalog.effectiveSchema('TR', stableId('category:vehicles.suv'));
+    // SUV'nin ortak listeleri bellekten; yalnızca kendi seçenekleri okunur.
+    const asked = read.mock.calls
+      .slice(first)
+      .flatMap(
+        ([args]) => (args as { where: { attributeId: { in: string[] } } }).where.attributeId.in,
+      );
+    expect(asked).not.toContain(stableId('attribute:vehicles.cars:brand'));
+    catalog.invalidate('TR');
+    await catalog.effectiveSchema('TR', CARS);
+    expect(
+      (read.mock.calls.at(-1)![0] as { where: { attributeId: { in: string[] } } }).where.attributeId
+        .in,
+    ).toContain(stableId('attribute:vehicles.cars:brand'));
+  });
+
   it('arama süzgeçleri: süzülebilir alanlar, sayım etiketleri ve alt kategoriler', async () => {
     const { catalog } = await seededCatalog();
     const facets = await catalog.facetSchema('TR', 'tr', CARS);
     const keys = facets.attributes.map((a) => a.key);
-    expect(keys).toEqual(expect.arrayContaining(['year', 'km', 'brand', 'model']));
+    expect(keys).toEqual(
+      expect.arrayContaining(['year', 'km', 'brand', 'series', 'model', 'powerHp']),
+    );
     expect(facets.attributes.find((a) => a.key === 'km')).toMatchObject({
       type: 'NUMBER',
       unit: 'km',
     });
-    expect(facets.attributes.find((a) => a.key === 'model')?.dependsOn).toBe('brand');
+    expect(facets.attributes.find((a) => a.key === 'model')?.dependsOn).toBe('series');
     const labels = await facets.labels(
       new Map([
         ['brand', ['bmw', 'nope']],
-        ['model', ['bmw-x3']],
+        ['series', ['bmw-x3']],
         ['unknown', ['x']],
       ]),
     );
     expect(labels.get('brand')).toEqual(new Map([['bmw', 'BMW']]));
-    expect(labels.get('model')).toEqual(new Map([['bmw-x3', 'X3']]));
+    expect(labels.get('series')).toEqual(new Map([['bmw-x3', 'X3']]));
     expect(labels.has('unknown')).toBe(false);
     expect((await rejection(catalog.facetSchema('TR', 'tr', 'x'))).key).toBe(
       'catalog.errors.categoryNotFound',

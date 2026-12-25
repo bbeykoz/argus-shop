@@ -2,6 +2,7 @@ import {
   BODY_PARTS,
   BODY_STATES,
   DEPARTMENTS,
+  hasBodyParts,
   resolveDepartments,
   STORE_ONLY_CATEGORIES,
 } from '@argus/config';
@@ -35,6 +36,152 @@ describe('otomobil tohumu (giydirme b2)', () => {
     const equipment = cars.attributes?.find((a) => a.key === 'equipment');
     expect(equipment?.type).toBe('MULTISELECT');
     expect(equipment!.options!.length).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('araç kataloğu (giydirme b3)', () => {
+  const cars = find(CATALOG, 'vehicles.cars')!;
+  const attribute = (category: SeedCategory, key: string) =>
+    category.attributes?.find((a) => a.key === key);
+  const options = (key: string) => attribute(cars, key)!.options!;
+
+  it('marka → seri → model zinciri: seri zorunlu, model isteğe bağlı', () => {
+    expect(attribute(cars, 'series')).toMatchObject({
+      dependsOn: 'brand',
+      required: true,
+      filterable: true,
+      name: { tr: 'Seri', bg: 'Серия', en: 'Series' },
+    });
+    expect(attribute(cars, 'model')).toMatchObject({ dependsOn: 'series', filterable: true });
+    expect(attribute(cars, 'model')!.required ?? false).toBe(false);
+  });
+
+  it('en az 150 marka, 2.500 seri, 5.000 model; değerler tekil ve adrese uygun', () => {
+    expect(options('brand').length).toBeGreaterThanOrEqual(150);
+    expect(options('series').length).toBeGreaterThanOrEqual(2500);
+    expect(options('model').length).toBeGreaterThanOrEqual(5000);
+    for (const key of ['brand', 'series', 'model']) {
+      const values = options(key).map((o) => o.value);
+      expect(new Set(values).size, key).toBe(values.length);
+      expect(values.filter((v) => !/^[a-z0-9][a-z0-9-]{0,99}$/.test(v))).toEqual([]);
+    }
+  });
+
+  it('her değer üstünün değeriyle başlar, üstü listede vardır (adres parçası buna dayanır)', () => {
+    for (const [key, parentKey] of [
+      ['series', 'brand'],
+      ['model', 'series'],
+    ] as const) {
+      const parents = new Set(options(parentKey).map((o) => o.value));
+      const wrong = options(key).filter(
+        (o) => !o.parent || !parents.has(o.parent) || !o.value.startsWith(`${o.parent}-`),
+      );
+      expect(wrong.map((o) => o.value)).toEqual([]);
+    }
+  });
+
+  it('eski 21 değer seri olarak durur; ilanlar ve adresler geçerli kalır', () => {
+    const series = new Set(options('series').map((o) => o.value));
+    const old = {
+      renault: ['clio', 'megane', 'captur'],
+      fiat: ['egea', 'doblo', 'punto'],
+      volkswagen: ['golf', 'passat', 'polo'],
+      toyota: ['corolla', 'yaris', 'c-hr'],
+      ford: ['focus', 'fiesta', 'kuga'],
+      dacia: ['duster', 'sandero', 'logan'],
+      bmw: ['3-series', '5-series', 'x3'],
+    };
+    for (const [brand, values] of Object.entries(old)) {
+      for (const value of values) expect(series.has(`${brand}-${value}`), value).toBe(true);
+    }
+  });
+
+  it('listede olmayan araç için "Diğer": markada, her markanın serisinde, modeli olan seride', () => {
+    expect(options('brand').at(-1)).toMatchObject({ value: 'other', label: { tr: 'Diğer' } });
+    const series = new Set(options('series').map((o) => o.value));
+    for (const brand of options('brand')) {
+      expect(series.has(`${brand.value}-other`), brand.value).toBe(true);
+    }
+    const last = new Map(options('model').map((o) => [o.parent!, o.value]));
+    expect(last.size).toBeGreaterThan(1000);
+    for (const [parent, value] of last) expect(value).toBe(`${parent}-other`);
+  });
+
+  it('seri adları dile göre: 3 Serisi, Серия 3, 3 Series', () => {
+    const label = (key: string, value: string) =>
+      options(key).find((o) => o.value === value)?.label;
+    expect(label('series', 'bmw-3-series')).toEqual({
+      tr: '3 Serisi',
+      bg: 'Серия 3',
+      en: '3 Series',
+    });
+    expect(label('series', 'mercedes-benz-c-class')).toEqual({
+      tr: 'C Serisi',
+      bg: 'C-класа',
+      en: 'C-Class',
+    });
+    expect(label('series', 'ford-f-series')).toMatchObject({ tr: 'F Serisi', bg: 'Серия F' });
+    expect(label('model', 'abarth-500-ev')).toEqual({
+      tr: 'Elektrikli',
+      bg: 'Електрически',
+      en: 'Electric',
+    });
+  });
+
+  it('beygir ve motor hacmi isteğe bağlı, süzülebilir', () => {
+    expect(attribute(cars, 'powerHp')).toMatchObject({ type: 'NUMBER', min: 1, max: 2000 });
+    expect(attribute(cars, 'engineCc')).toMatchObject({ type: 'NUMBER', min: 0, max: 10_000 });
+    for (const key of ['powerHp', 'engineCc']) {
+      expect(attribute(cars, key)!.filterable).toBe(true);
+      expect(attribute(cars, key)!.required ?? false).toBe(false);
+    }
+  });
+
+  it('vasıta kategorileri referans sırasıyla', () => {
+    expect(find(CATALOG, 'vehicles')!.children!.map((c) => c.key.split('.')[1])).toEqual([
+      'cars',
+      'suv',
+      'electric',
+      'motorcycles',
+      'vans',
+      'commercial',
+      'rental',
+      'marine',
+      'damaged',
+      'caravans',
+      'classic',
+      'air',
+      'atv',
+      'utv',
+    ]);
+  });
+
+  it('otomobil benzeri kategoriler listeyi kopyalamaz, otomobilinkini kullanır', () => {
+    for (const key of ['suv', 'electric', 'vans', 'rental', 'damaged', 'classic']) {
+      const category = find(CATALOG, `vehicles.${key}`)!;
+      for (const name of ['brand', 'series', 'model']) {
+        const shared = attribute(category, name)!;
+        expect(shared.optionsFrom, `${key}.${name}`).toBe('vehicles.cars');
+        expect(shared.options, `${key}.${name}`).toBeUndefined();
+        expect(shared.dependsOn).toBe(attribute(cars, name)!.dependsOn);
+      }
+    }
+  });
+
+  it('gövde şeması gösterilen kategorilerin parça alanları var', () => {
+    const all = find(CATALOG, 'vehicles')!.children!;
+    for (const category of all) {
+      expect(!!attribute(category, BODY_PARTS[0]!.key), category.key).toBe(
+        hasBodyParts(category.key),
+      );
+    }
+  });
+
+  it('teknede ve hava aracında kilometre istenmez; karavanda yakıt da istenmez', () => {
+    for (const key of ['marine', 'air', 'caravans']) {
+      expect(attribute(find(CATALOG, `vehicles.${key}`)!, 'km')?.required, key).toBe(false);
+    }
+    expect(attribute(find(CATALOG, 'vehicles.caravans')!, 'fuel')?.required).toBe(false);
   });
 });
 

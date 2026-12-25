@@ -177,4 +177,44 @@ describe('validateAttributes', () => {
       issues: [{ field: 'attributes.lonely', code: 'invalid_value' }],
     });
   });
+
+  it('üç basamaklı zincir (marka → seri → model): tanım sırası ne olursa olsun', () => {
+    const chain = [
+      def('model', { type: 'SELECT', dependsOn: 'series' }),
+      def('series', { type: 'SELECT', dependsOn: 'brand' }),
+      def('brand', { type: 'SELECT' }),
+    ];
+    const lists = new Map<string, OptionRef[]>([
+      [
+        'id-brand',
+        [
+          { id: 'b1', value: 'bmw', parentOptionId: null },
+          { id: 'b2', value: 'fiat', parentOptionId: null },
+        ],
+      ],
+      ['id-series', [{ id: 's1', value: 'bmw-3-series', parentOptionId: 'b1' }]],
+      ['id-model', [{ id: 'm1', value: 'bmw-3-series-320i', parentOptionId: 's1' }]],
+    ]);
+    const car = { brand: 'bmw', series: 'bmw-3-series', model: 'bmw-3-series-320i' };
+    expect(validateAttributes(chain, lists, car)).toEqual({ ok: true, values: car });
+    expect(validateAttributes(chain, lists, { ...car, brand: 'fiat' })).toMatchObject({
+      ok: false,
+      issues: [
+        { field: 'attributes.series', code: 'invalid_value' },
+        { field: 'attributes.model', code: 'invalid_value' },
+      ],
+    });
+  });
+
+  it('panelde yanlışlıkla kurulan döngü sonsuza gitmez, seçim reddedilir', () => {
+    const loop = [
+      def('a', { type: 'SELECT', dependsOn: 'b' }),
+      def('b', { type: 'SELECT', dependsOn: 'a' }),
+    ];
+    const lists = new Map<string, OptionRef[]>([
+      ['id-a', [{ id: 'a1', value: 'x', parentOptionId: 'b1' }]],
+      ['id-b', [{ id: 'b1', value: 'y', parentOptionId: 'a1' }]],
+    ]);
+    expect(validateAttributes(loop, lists, { a: 'x', b: 'y' }).ok).toBe(false);
+  });
 });

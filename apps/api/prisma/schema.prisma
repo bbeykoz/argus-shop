@@ -474,9 +474,15 @@ model AttributeDefinition {
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
+  /// Seçenek listesi bu alandan gelir (ör. SUV markaları otomobilinkidir); boşsa kendisinden
+  optionsFromId String?               @db.Uuid
+  optionsFrom   AttributeDefinition?  @relation("SharedOptions", fields: [optionsFromId], references: [id], onDelete: Restrict)
+  optionsUsedBy AttributeDefinition[] @relation("SharedOptions")
+
   options AttributeOption[]
 
   @@unique([categoryId, key])
+  @@index([optionsFromId])
 }
 
 model AttributeOption {

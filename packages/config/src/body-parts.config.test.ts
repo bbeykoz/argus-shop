@@ -14,9 +14,11 @@ describe('boya/değişen parçaları', () => {
     expect(isBodyPartKey('brand')).toBe(false);
   });
 
-  it('parça şeması yalnızca otomobil kategorisinde ve altında', () => {
+  it('parça şeması otomobil gövdeli kategorilerde ve altlarında', () => {
     expect(hasBodyParts('vehicles.cars')).toBe(true);
     expect(hasBodyParts('vehicles.cars.classic')).toBe(true);
+    expect(hasBodyParts('vehicles.suv')).toBe(true);
+    expect(hasBodyParts('vehicles.motorcycles')).toBe(false);
     expect(hasBodyParts('vehicles')).toBe(false);
     expect(hasBodyParts('vehicles.carsx')).toBe(false);
   });

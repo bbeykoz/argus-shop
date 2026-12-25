@@ -2,11 +2,11 @@ import type { Locale, Market } from '@argus/types';
 import type { AttributeType } from '../attribute-schema.js';
 import type { ListingType } from '../catalog-admin.service.js';
 import { withStoreCatalog } from './catalog.store-data.js';
+import { VEHICLE_BRANDS, VEHICLE_MODELS, VEHICLE_SERIES } from './vehicles.data.js';
 
 /**
  * Başlangıç kataloğu (Faz 2a). Yalnızca eksik kayıtlar eklenir; yönetim panelindeki
- * değişikliklerin üzerine yazılmaz. Araç marka/model listesi örnektir: lisanslı veri seti
- * sözleşmeyle gelince CSV içe aktarmayla yüklenecek (proje sahibinin kararı, 07.12.2026).
+ * değişikliklerin üzerine yazılmaz. Araç marka, seri ve model listesi `vehicles.data.ts`'te.
  */
 export type Text = Readonly<Record<Locale, string>>;
 
@@ -29,6 +29,8 @@ export interface SeedAttribute {
   readonly maxLength?: number;
   readonly unit?: Text;
   readonly options?: readonly SeedOption[];
+  /** Seçenekler bu kategorinin aynı anahtarlı alanından gelir (kopyalanmaz); `options` boştur. */
+  readonly optionsFrom?: string;
   /** Yalnızca bu marketlerde (ör. BG'ye özgü винетка) */
   readonly markets?: readonly Market[];
 }
@@ -144,52 +146,232 @@ const year = (min: number): SeedAttribute => ({
   max: 2027,
 });
 
-const CAR_MODELS: Record<string, [string, string][]> = {
-  renault: [
-    ['clio', 'Clio'],
-    ['megane', 'Megane'],
-    ['captur', 'Captur'],
-  ],
-  fiat: [
-    ['egea', 'Egea'],
-    ['doblo', 'Doblo'],
-    ['punto', 'Punto'],
-  ],
-  volkswagen: [
-    ['golf', 'Golf'],
-    ['passat', 'Passat'],
-    ['polo', 'Polo'],
-  ],
-  toyota: [
-    ['corolla', 'Corolla'],
-    ['yaris', 'Yaris'],
-    ['c-hr', 'C-HR'],
-  ],
-  ford: [
-    ['focus', 'Focus'],
-    ['fiesta', 'Fiesta'],
-    ['kuga', 'Kuga'],
-  ],
-  dacia: [
-    ['duster', 'Duster'],
-    ['sandero', 'Sandero'],
-    ['logan', 'Logan'],
-  ],
-  bmw: [
-    ['3-series', '3 Series'],
-    ['5-series', '5 Series'],
-    ['x3', 'X3'],
+const FUELS = {
+  petrol: option('petrol', t('Benzin', 'Бензин', 'Petrol')),
+  diesel: option('diesel', t('Dizel', 'Дизел', 'Diesel')),
+  lpg: option('lpg', t('LPG ve benzin', 'Газ и бензин', 'LPG and petrol')),
+  hybrid: option('hybrid', t('Hibrit', 'Хибрид', 'Hybrid')),
+  electric: option('electric', t('Elektrik', 'Електрически', 'Electric')),
+};
+
+const km = (required: boolean): SeedAttribute => ({
+  key: 'km',
+  type: 'NUMBER',
+  name: t('Kilometre', 'Пробег', 'Mileage'),
+  required,
+  filterable: true,
+  min: 0,
+  max: 2_000_000,
+  unit: same('km'),
+});
+
+const fuel = (required: boolean, options: readonly SeedOption[]): SeedAttribute => ({
+  key: 'fuel',
+  type: 'SELECT',
+  name: t('Yakıt', 'Гориво', 'Fuel'),
+  required,
+  filterable: true,
+  options,
+});
+
+/** Marka → seri → model zinciri. Listeler otomobilde durur; diğer kategoriler onu kullanır. */
+const CAR_LISTS = 'vehicles.cars';
+function vehicleChain(shared: boolean): SeedAttribute[] {
+  const list = (options: readonly SeedOption[]) =>
+    shared ? { optionsFrom: CAR_LISTS } : { options };
+  return [
+    {
+      key: 'brand',
+      type: 'SELECT',
+      name: t('Marka', 'Марка', 'Make'),
+      required: true,
+      filterable: true,
+      ...list(VEHICLE_BRANDS),
+    },
+    {
+      key: 'series',
+      type: 'SELECT',
+      name: t('Seri', 'Серия', 'Series'),
+      required: true,
+      filterable: true,
+      dependsOn: 'brand',
+      ...list(VEHICLE_SERIES),
+    },
+    {
+      key: 'model',
+      type: 'SELECT',
+      name: t('Model', 'Модел', 'Model'),
+      filterable: true,
+      dependsOn: 'series',
+      ...list(VEHICLE_MODELS),
+    },
+  ];
+}
+
+const gear: SeedAttribute = {
+  key: 'gear',
+  type: 'SELECT',
+  name: t('Vites', 'Скоростна кутия', 'Gearbox'),
+  required: true,
+  filterable: true,
+  options: [
+    option('manual', t('Manuel', 'Ръчна', 'Manual')),
+    option('automatic', t('Otomatik', 'Автоматична', 'Automatic')),
+    option('semi-automatic', t('Yarı otomatik', 'Полуавтоматична', 'Semi-automatic')),
   ],
 };
-const BRAND_LABELS: Record<string, string> = {
-  renault: 'Renault',
-  fiat: 'Fiat',
-  volkswagen: 'Volkswagen',
-  toyota: 'Toyota',
-  ford: 'Ford',
-  dacia: 'Dacia',
-  bmw: 'BMW',
+
+/** Otomobildeki alanın aynısı; seçenekleri kopyalanmaz. */
+const asInCars = ({ options: _options, ...attribute }: SeedAttribute): SeedAttribute => ({
+  ...attribute,
+  optionsFrom: CAR_LISTS,
+});
+
+const powerHp: SeedAttribute = {
+  key: 'powerHp',
+  type: 'NUMBER',
+  name: t('Motor gücü', 'Мощност', 'Power'),
+  filterable: true,
+  min: 1,
+  max: 2_000,
+  unit: t('hp', 'к.с.', 'hp'),
 };
+
+const engineCc = (min: number, max: number): SeedAttribute => ({
+  key: 'engineCc',
+  type: 'NUMBER',
+  name: t('Motor hacmi', 'Кубатура', 'Engine size'),
+  filterable: true,
+  min,
+  max,
+  unit: t('cc', 'куб. см', 'cc'),
+});
+
+const drive: SeedAttribute = {
+  key: 'drive',
+  type: 'SELECT',
+  name: t('Çekiş', 'Задвижване', 'Drivetrain'),
+  filterable: true,
+  options: [
+    option('front', t('Önden çekiş', 'Предно', 'Front-wheel drive')),
+    option('rear', t('Arkadan itiş', 'Задно', 'Rear-wheel drive')),
+    option('all', t('4x4', '4x4', 'Four-wheel drive')),
+  ],
+};
+
+const equipment: SeedAttribute = {
+  key: 'equipment',
+  type: 'MULTISELECT',
+  name: t('Donanım', 'Оборудване', 'Equipment'),
+  options: EQUIPMENT,
+};
+
+const text = (key: string, name: Text, maxLength = 60): SeedAttribute => ({
+  key,
+  type: 'TEXT',
+  name,
+  maxLength,
+});
+const makeText = text('brand', t('Marka', 'Марка', 'Make'));
+const modelText = text('model', t('Model', 'Модел', 'Model'));
+
+const select = (
+  key: string,
+  name: Text,
+  options: readonly SeedOption[],
+  required = false,
+): SeedAttribute => ({
+  key,
+  type: 'SELECT',
+  name,
+  required,
+  filterable: true,
+  options,
+});
+const count = (key: string, name: Text, min: number, max: number, unit?: Text): SeedAttribute => ({
+  key,
+  type: 'NUMBER',
+  name,
+  filterable: true,
+  min,
+  max,
+  ...(unit ? { unit } : {}),
+});
+
+const MOTORCYCLE_BRANDS = [
+  'Aprilia',
+  'Arora',
+  'Bajaj',
+  'Benelli',
+  'Beta',
+  'BMW',
+  'Brixton',
+  'BSA',
+  'Cagiva',
+  'CFMOTO',
+  'CZ',
+  'Daelim',
+  'Derbi',
+  'Ducati',
+  'Falcon',
+  'Fantic',
+  'GasGas',
+  'Gilera',
+  'Harley-Davidson',
+  'Hero',
+  'Honda',
+  'Husqvarna',
+  'Hyosung',
+  'Indian',
+  'Jawa',
+  'Kanuni',
+  'Kawasaki',
+  'Keeway',
+  'KTM',
+  'Kuba',
+  'Kymco',
+  'Lifan',
+  'Malaguti',
+  'Mash',
+  'Mondial',
+  'Moto Guzzi',
+  'Moto Morini',
+  'MV Agusta',
+  'MZ',
+  'Peugeot',
+  'Piaggio',
+  'QJMotor',
+  'Ramzey',
+  'RKS',
+  'Royal Enfield',
+  'Sherco',
+  'Simson',
+  'Stels',
+  'Suzuki',
+  'SWM',
+  'SYM',
+  'Triumph',
+  'TVS',
+  'Ural',
+  'Vespa',
+  'Victory',
+  'Voge',
+  'Volta',
+  'Yamaha',
+  'Yuki',
+  'Zero',
+  'Zontes',
+];
+
+const OTHER_VEHICLE = option('other', t('Diğer', 'Друг', 'Other'));
+
+/** ATV ve UTV: marka listesi küçük, elle yazılır. */
+const OFFROAD_ATTRIBUTES: readonly SeedAttribute[] = [
+  makeText,
+  modelText,
+  engineCc(49, 3_000),
+  powerHp,
+];
 
 const GAMES: SeedOption[] = [
   option('valorant', same('Valorant')),
@@ -258,30 +440,8 @@ const BASE_CATALOG: readonly SeedCategory[] = [
     icon: 'car',
     attributes: [
       year(1950),
-      {
-        key: 'km',
-        type: 'NUMBER',
-        name: t('Kilometre', 'Пробег', 'Mileage'),
-        required: true,
-        filterable: true,
-        min: 0,
-        max: 2_000_000,
-        unit: same('km'),
-      },
-      {
-        key: 'fuel',
-        type: 'SELECT',
-        name: t('Yakıt', 'Гориво', 'Fuel'),
-        required: true,
-        filterable: true,
-        options: [
-          option('petrol', t('Benzin', 'Бензин', 'Petrol')),
-          option('diesel', t('Dizel', 'Дизел', 'Diesel')),
-          option('lpg', t('LPG ve benzin', 'Газ и бензин', 'LPG and petrol')),
-          option('hybrid', t('Hibrit', 'Хибрид', 'Hybrid')),
-          option('electric', t('Elektrik', 'Електрически', 'Electric')),
-        ],
-      },
+      km(true),
+      fuel(true, Object.values(FUELS)),
       color,
       {
         key: 'damageRecord',
@@ -307,93 +467,270 @@ const BASE_CATALOG: readonly SeedCategory[] = [
         key: 'vehicles.cars',
         name: t('Otomobil', 'Автомобили', 'Cars'),
         attributes: [
-          {
-            key: 'brand',
-            type: 'SELECT',
-            name: t('Marka', 'Марка', 'Make'),
-            required: true,
-            filterable: true,
-            options: Object.entries(BRAND_LABELS).map(([v, label]) => option(v, same(label))),
-          },
-          {
-            key: 'model',
-            type: 'SELECT',
-            name: t('Model', 'Модел', 'Model'),
-            required: true,
-            filterable: true,
-            dependsOn: 'brand',
-            options: Object.entries(CAR_MODELS).flatMap(([brand, models]) =>
-              models.map(([v, label]) => option(`${brand}-${v}`, same(label), brand)),
-            ),
-          },
-          {
-            key: 'gear',
-            type: 'SELECT',
-            name: t('Vites', 'Скоростна кутия', 'Gearbox'),
-            required: true,
-            filterable: true,
-            options: [
-              option('manual', t('Manuel', 'Ръчна', 'Manual')),
-              option('automatic', t('Otomatik', 'Автоматична', 'Automatic')),
-              option('semi-automatic', t('Yarı otomatik', 'Полуавтоматична', 'Semi-automatic')),
-            ],
-          },
-          {
-            key: 'body',
-            type: 'SELECT',
-            name: t('Kasa tipi', 'Тип купе', 'Body type'),
-            filterable: true,
-            options: [
-              option('sedan', t('Sedan', 'Седан', 'Saloon')),
-              option('hatchback', t('Hatchback', 'Хечбек', 'Hatchback')),
-              option('station-wagon', t('Station wagon', 'Комби', 'Estate')),
-              option('suv', t('SUV', 'Джип', 'SUV')),
-              option('coupe', t('Coupe', 'Купе', 'Coupé')),
-              option('cabrio', t('Cabrio', 'Кабрио', 'Convertible')),
-              option('mpv', t('MPV', 'Ван', 'MPV')),
-            ],
-          },
-          {
-            key: 'equipment',
-            type: 'MULTISELECT',
-            name: t('Donanım', 'Оборудване', 'Equipment'),
-            options: EQUIPMENT,
-          },
+          ...vehicleChain(false),
+          gear,
+          select('body', t('Kasa tipi', 'Тип купе', 'Body type'), [
+            option('sedan', t('Sedan', 'Седан', 'Saloon')),
+            option('hatchback', t('Hatchback', 'Хечбек', 'Hatchback')),
+            option('station-wagon', t('Station wagon', 'Комби', 'Estate')),
+            option('suv', t('SUV', 'Джип', 'SUV')),
+            option('coupe', t('Coupe', 'Купе', 'Coupé')),
+            option('cabrio', t('Cabrio', 'Кабрио', 'Convertible')),
+            option('mpv', t('MPV', 'Ван', 'MPV')),
+          ]),
+          powerHp,
+          engineCc(0, 10_000),
+          equipment,
           ...BODY_PART_ATTRIBUTES,
+        ],
+      },
+      {
+        key: 'vehicles.suv',
+        name: t('Arazi, SUV ve Pickup', 'Джипове и пикапи', 'SUVs and pickups'),
+        attributes: [
+          ...vehicleChain(true),
+          asInCars(gear),
+          select('body', t('Kasa tipi', 'Тип купе', 'Body type'), [
+            option('suv', t('SUV', 'Джип', 'SUV')),
+            option('off-road', t('Arazi aracı', 'Високопроходим', 'Off-roader')),
+            option('pickup', t('Pickup', 'Пикап', 'Pickup')),
+          ]),
+          drive,
+          powerHp,
+          engineCc(0, 10_000),
+          asInCars(equipment),
+          ...BODY_PART_ATTRIBUTES.map(asInCars),
+        ],
+      },
+      {
+        key: 'vehicles.electric',
+        name: t('Elektrikli Araçlar', 'Електромобили', 'Electric vehicles'),
+        attributes: [
+          fuel(true, [FUELS.electric, FUELS.hybrid]),
+          ...vehicleChain(true),
+          count('rangeKm', t('Menzil', 'Пробег с едно зареждане', 'Range'), 1, 2_000, same('km')),
+          count(
+            'batteryKwh',
+            t('Batarya kapasitesi', 'Капацитет на батерията', 'Battery capacity'),
+            1,
+            500,
+            same('kWh'),
+          ),
+          powerHp,
+          asInCars(equipment),
+          ...BODY_PART_ATTRIBUTES.map(asInCars),
         ],
       },
       {
         key: 'vehicles.motorcycles',
         name: t('Motosiklet', 'Мотоциклети', 'Motorcycles'),
         attributes: [
-          {
-            key: 'brand',
-            type: 'SELECT',
-            name: t('Marka', 'Марка', 'Make'),
-            required: true,
-            filterable: true,
-            options: ['Honda', 'Yamaha', 'Kawasaki', 'BMW', 'KTM', 'Suzuki'].map((label) =>
-              option(label.toLowerCase(), same(label)),
-            ),
-          },
-          {
-            key: 'engineCc',
-            type: 'NUMBER',
-            name: t('Motor hacmi', 'Кубатура', 'Engine size'),
-            min: 49,
-            max: 3000,
-            unit: same('cc'),
-            filterable: true,
-          },
+          select(
+            'brand',
+            t('Marka', 'Марка', 'Make'),
+            [
+              ...MOTORCYCLE_BRANDS.map((label) =>
+                option(label.toLowerCase().replaceAll(' ', '-'), same(label)),
+              ),
+              OTHER_VEHICLE,
+            ],
+            true,
+          ),
+          engineCc(49, 3_000),
+          modelText,
+          powerHp,
+          select('body', t('Tip', 'Тип', 'Type'), [
+            option('scooter', t('Scooter', 'Скутер', 'Scooter')),
+            option('naked', same('Naked')),
+            option('racing', t('Racing', 'Пистов', 'Sport')),
+            option('touring', t('Touring', 'Туристически', 'Touring')),
+            option('chopper', t('Chopper ve cruiser', 'Чопър и круизър', 'Chopper and cruiser')),
+            option('enduro', t('Enduro', 'Ендуро', 'Enduro')),
+            option('cross', t('Cross', 'Крос', 'Motocross')),
+            option('cub', t('Cub', 'Мотопед', 'Moped')),
+            OTHER_VEHICLE,
+          ]),
+        ],
+      },
+      {
+        key: 'vehicles.vans',
+        name: t('Minivan ve Panelvan', 'Минивани и ванове', 'Minivans and panel vans'),
+        attributes: [
+          ...vehicleChain(true),
+          asInCars(gear),
+          select('body', t('Kasa tipi', 'Тип купе', 'Body type'), [
+            option('minivan', t('Minivan', 'Миниван', 'Minivan')),
+            option('panel-van', t('Panelvan', 'Товарен ван', 'Panel van')),
+            option('combi', t('Camlı van', 'Комби', 'Window van')),
+            option('minibus', t('Minibüs', 'Микробус', 'Minibus')),
+          ]),
+          count('seats', t('Koltuk sayısı', 'Брой места', 'Seats'), 1, 30),
+          powerHp,
+          engineCc(0, 10_000),
+          asInCars(equipment),
+          ...BODY_PART_ATTRIBUTES.map(asInCars),
         ],
       },
       {
         key: 'vehicles.commercial',
         name: t('Ticari Araçlar', 'Бусове и камиони', 'Commercial vehicles'),
         attributes: [
-          { key: 'brand', type: 'TEXT', name: t('Marka', 'Марка', 'Make'), maxLength: 60 },
+          makeText,
+          modelText,
+          select('commercialType', t('Araç tipi', 'Вид', 'Vehicle type'), [
+            option('light-truck', t('Kamyonet', 'Лекотоварен', 'Light truck')),
+            option('truck', t('Kamyon', 'Камион', 'Lorry')),
+            option('tractor-unit', t('Çekici', 'Влекач', 'Tractor unit')),
+            option('trailer', t('Dorse ve römork', 'Ремарке', 'Trailer')),
+            option('bus', t('Otobüs', 'Автобус', 'Bus')),
+            option('minibus', t('Minibüs', 'Микробус', 'Minibus')),
+            option('recovery', t('Oto kurtarıcı', 'Пътна помощ', 'Recovery truck')),
+            OTHER_VEHICLE,
+          ]),
+          powerHp,
         ],
       },
+      {
+        key: 'vehicles.rental',
+        name: t('Kiralık Araçlar', 'Автомобили под наем', 'Vehicles for rent'),
+        attributes: [
+          select(
+            'rentalPeriod',
+            t('Kira dönemi', 'Период на наем', 'Rental period'),
+            [
+              option('daily', t('Günlük', 'На ден', 'Daily')),
+              option('weekly', t('Haftalık', 'На седмица', 'Weekly')),
+              option('monthly', t('Aylık', 'На месец', 'Monthly')),
+            ],
+            true,
+          ),
+          ...vehicleChain(true),
+          asInCars(gear),
+          count('seats', t('Koltuk sayısı', 'Брой места', 'Seats'), 1, 30),
+          km(false),
+        ],
+      },
+      {
+        key: 'vehicles.marine',
+        name: t('Deniz Araçları', 'Лодки и яхти', 'Boats and yachts'),
+        attributes: [
+          select(
+            'marineType',
+            t('Tekne tipi', 'Вид', 'Boat type'),
+            [
+              option('motor-yacht', t('Motoryat', 'Моторна яхта', 'Motor yacht')),
+              option('sailboat', t('Yelkenli', 'Ветроходна лодка', 'Sailing boat')),
+              option('speedboat', t('Sürat teknesi', 'Моторна лодка', 'Speedboat')),
+              option('inflatable', t('Şişme bot', 'Надуваема лодка', 'Inflatable boat')),
+              option('fishing', t('Balıkçı teknesi', 'Рибарска лодка', 'Fishing boat')),
+              option('gulet', t('Gulet', 'Гулет', 'Gulet')),
+              option('jet-ski', t('Jet ski', 'Джет', 'Jet ski')),
+              OTHER_VEHICLE,
+            ],
+            true,
+          ),
+          makeText,
+          modelText,
+          count('lengthM', t('Boy', 'Дължина', 'Length'), 1, 200, same('m')),
+          count('engineHours', t('Motor saati', 'Моточасове', 'Engine hours'), 0, 100_000, {
+            tr: 'saat',
+            bg: 'ч.',
+            en: 'h',
+          }),
+          powerHp,
+          fuel(false, Object.values(FUELS)),
+          km(false),
+        ],
+      },
+      {
+        key: 'vehicles.damaged',
+        name: t('Hasarlı Araçlar', 'Катастрофирали автомобили', 'Damaged vehicles'),
+        attributes: [
+          select(
+            'damageType',
+            t('Hasar türü', 'Вид щета', 'Damage type'),
+            [
+              option('crash', t('Kazalı', 'Катастрофирал', 'Crash damage')),
+              option('total-loss', t('Pert kayıtlı', 'Тотална щета', 'Written off')),
+              option('mechanical', t('Mekanik arızalı', 'Технически проблем', 'Mechanical fault')),
+              option('flood', t('Su baskını', 'Наводнен', 'Flood damage')),
+              option('fire', t('Yangın', 'Опожарен', 'Fire damage')),
+              option('hail', t('Dolu hasarı', 'Градушка', 'Hail damage')),
+            ],
+            true,
+          ),
+          ...vehicleChain(true),
+          asInCars(gear),
+          powerHp,
+          engineCc(0, 10_000),
+          ...BODY_PART_ATTRIBUTES.map(asInCars),
+        ],
+      },
+      {
+        key: 'vehicles.caravans',
+        name: t('Karavan', 'Каравани и кемпери', 'Caravans and motorhomes'),
+        attributes: [
+          select(
+            'caravanType',
+            t('Karavan tipi', 'Вид', 'Type'),
+            [
+              option('motorhome', t('Motokaravan', 'Кемпер', 'Motorhome')),
+              option('trailer', t('Çekme karavan', 'Каравана', 'Touring caravan')),
+              option('pop-up', t('Çadır karavan', 'Палаткова каравана', 'Folding camper')),
+            ],
+            true,
+          ),
+          makeText,
+          modelText,
+          count('beds', t('Yatak sayısı', 'Брой легла', 'Berths'), 1, 12),
+          fuel(false, Object.values(FUELS)),
+          km(false),
+        ],
+      },
+      {
+        key: 'vehicles.classic',
+        name: t('Klasik Araçlar', 'Ретро автомобили', 'Classic vehicles'),
+        attributes: [
+          year(1885),
+          ...vehicleChain(true),
+          asInCars(gear),
+          powerHp,
+          engineCc(0, 10_000),
+          ...BODY_PART_ATTRIBUTES.map(asInCars),
+        ],
+      },
+      {
+        key: 'vehicles.air',
+        name: t('Hava Araçları', 'Летателни апарати', 'Aircraft'),
+        attributes: [
+          select(
+            'airType',
+            t('Hava aracı tipi', 'Вид', 'Aircraft type'),
+            [
+              option('airplane', t('Uçak', 'Самолет', 'Aeroplane')),
+              option('ultralight', t('Ultralight', 'Свръхлек самолет', 'Ultralight')),
+              option('helicopter', t('Helikopter', 'Хеликоптер', 'Helicopter')),
+              option('gyrocopter', t('Gyrocopter', 'Жирокоптер', 'Gyrocopter')),
+              option('glider', t('Planör', 'Безмоторен самолет', 'Glider')),
+              option('paramotor', t('Paramotor', 'Парамотор', 'Paramotor')),
+              option('balloon', t('Balon', 'Балон', 'Balloon')),
+              OTHER_VEHICLE,
+            ],
+            true,
+          ),
+          makeText,
+          modelText,
+          count('flightHours', t('Uçuş saati', 'Летателни часове', 'Flight hours'), 0, 200_000, {
+            tr: 'saat',
+            bg: 'ч.',
+            en: 'h',
+          }),
+          fuel(false, Object.values(FUELS)),
+          km(false),
+        ],
+      },
+      { key: 'vehicles.atv', name: t('ATV', 'АТВ', 'ATVs'), attributes: OFFROAD_ATTRIBUTES },
+      { key: 'vehicles.utv', name: t('UTV', 'UTV', 'UTVs'), attributes: OFFROAD_ATTRIBUTES },
     ],
   },
   {

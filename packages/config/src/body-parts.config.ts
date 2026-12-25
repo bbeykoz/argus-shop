@@ -50,9 +50,18 @@ export function isBodyPartKey(key: string): boolean {
   return KEYS.has(key);
 }
 
-/** Parça alanlarının tanımlı olduğu kategori (altındakiler de alır). */
-export const BODY_PART_CATEGORY = 'vehicles.cars';
+/** Parça alanlarının tanımlı olduğu kategoriler (altındakiler de alır). */
+export const BODY_PART_CATEGORIES: readonly string[] = [
+  'vehicles.cars',
+  'vehicles.suv',
+  'vehicles.electric',
+  'vehicles.vans',
+  'vehicles.damaged',
+  'vehicles.classic',
+];
 
 export function hasBodyParts(categoryKey: string): boolean {
-  return categoryKey === BODY_PART_CATEGORY || categoryKey.startsWith(`${BODY_PART_CATEGORY}.`);
+  return BODY_PART_CATEGORIES.some(
+    (key) => categoryKey === key || categoryKey.startsWith(`${key}.`),
+  );
 }

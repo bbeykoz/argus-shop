@@ -7,9 +7,15 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuditAction, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { AttributeOption, Prisma, Translation } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { mergeAttributes, type AttributeDef, type AttributeType } from './attribute-schema.js';
+import {
+  mergeAttributes,
+  optionsOwnerId,
+  type AttributeDef,
+  type AttributeType,
+} from './attribute-schema.js';
+import { batches } from './batches.js';
 import { CatalogService, UUID, type ListingType } from './catalog.service.js';
 import { CsvError, parseCsv } from './csv.js';
 import { loadTranslations, writeTranslations, type LocalizedText } from './translations.js';
@@ -320,7 +326,7 @@ export class CatalogAdminService {
       ),
       db.attributeOption.groupBy({
         by: ['attributeId'],
-        where: { attributeId: { in: effective.map((a) => a.id) }, archivedAt: null },
+        where: { attributeId: { in: effective.map(optionsOwnerId) }, archivedAt: null },
         _count: { _all: true },
       }),
     ]);
@@ -340,7 +346,7 @@ export class CatalogAdminService {
       names: text.get(a.id)?.get('name') ?? {},
       units: text.get(a.id)?.get('unit') ?? {},
       hints: text.get(a.id)?.get('hint') ?? {},
-      optionCount: counts.find((c) => c.attributeId === a.id)?._count._all ?? 0,
+      optionCount: counts.find((c) => c.attributeId === optionsOwnerId(a))?._count._all ?? 0,
     }));
   }
 
@@ -498,15 +504,21 @@ export class CatalogAdminService {
 
   // --- Seçenekler -------------------------------------------------------------------------
 
+  /** Seçenek listesini tutan alan: ortak listede (SUV markası) otomobilin alanı. */
+  private async optionsOwner(tx: Tx, attributeId: string) {
+    const attribute = await this.activeAttribute(tx, attributeId);
+    return attribute.optionsFromId ? this.activeAttribute(tx, attribute.optionsFromId) : attribute;
+  }
+
   async listOptions(market: Market, attributeId: string, parentValue?: string) {
     const db = this.databases.db(market);
-    const attribute = await this.activeAttribute(db as unknown as Tx, attributeId);
+    const attribute = await this.optionsOwner(db as unknown as Tx, attributeId);
     const parentId = parentValue
       ? (await this.parentOption(db as unknown as Tx, attribute, parentValue)).id
       : undefined;
     const rows = await db.attributeOption.findMany({
       where: {
-        attributeId,
+        attributeId: attribute.id,
         archivedAt: null,
         ...(parentId ? { parentOptionId: parentId } : {}),
       },
@@ -539,7 +551,9 @@ export class CatalogAdminService {
     );
     const option = parentDef
       ? await tx.attributeOption.findUnique({
-          where: { attributeId_value: { attributeId: parentDef.id, value: parentValue } },
+          where: {
+            attributeId_value: { attributeId: optionsOwnerId(parentDef), value: parentValue },
+          },
         })
       : null;
     if (!option || option.archivedAt) {
@@ -590,9 +604,9 @@ export class CatalogAdminService {
   ) {
     const db = this.databases.db(market);
     await db.$transaction(async (tx) => {
-      const attribute = await this.activeAttribute(tx, attributeId);
+      const attribute = await this.optionsOwner(tx, attributeId);
       const existing = await tx.attributeOption.findUnique({
-        where: { attributeId_value: { attributeId, value: input.value } },
+        where: { attributeId_value: { attributeId: attribute.id, value: input.value } },
       });
       if (existing && !existing.archivedAt) throw keyTaken('value');
       await this.upsertOption(tx, attribute, input);
@@ -692,7 +706,7 @@ export class CatalogAdminService {
     const result = { created: 0, updated: 0 };
     await db.$transaction(
       async (tx) => {
-        const attribute = await this.activeAttribute(tx, attributeId);
+        const attribute = await this.optionsOwner(tx, attributeId);
         for (const option of parsed) result[await this.upsertOption(tx, attribute, option)] += 1;
         await this.record(
           tx,
@@ -749,15 +763,18 @@ export class CatalogAdminService {
     const options = await from.attributeOption.findMany({
       where: { attributeId: { in: attributes.map((a) => a.id) } },
     });
-    const translations = await from.translation.findMany({
-      where: {
-        OR: [
-          { entity: 'CATEGORY', entityId: { in: ids } },
-          { entity: 'ATTRIBUTE', entityId: { in: attributes.map((a) => a.id) } },
-          { entity: 'OPTION', entityId: { in: options.map((o) => o.id) } },
-        ],
-      },
-    });
+    const translations: Translation[] = [];
+    for (const [entity, entityIds] of [
+      ['CATEGORY', ids],
+      ['ATTRIBUTE', attributes.map((a) => a.id)],
+      ['OPTION', options.map((o) => o.id)],
+    ] as const) {
+      for (const batch of batches(entityIds)) {
+        translations.push(
+          ...(await from.translation.findMany({ where: { entity, entityId: { in: batch } } })),
+        );
+      }
+    }
 
     const to = this.databases.db(target);
     await to.$transaction(
@@ -802,7 +819,17 @@ export class CatalogAdminService {
             update: { slug: slug.slug },
           });
         }
-        for (const attribute of attributes) {
+        // Ortak listenin sahibi önce yazılır; kopyalanan ağacın dışındaysa hedefte olmalıdır.
+        const owners = attributes.filter((a) => !a.optionsFromId);
+        const copied = new Set(owners.map((a) => a.id));
+        const outside = [
+          ...new Set(attributes.flatMap((a) => (a.optionsFromId ? [a.optionsFromId] : []))),
+        ].filter((id) => !copied.has(id));
+        const present = await tx.attributeDefinition.count({ where: { id: { in: outside } } });
+        if (present < outside.length) {
+          throw new AppException('catalog.errors.parentMissingInTarget', HttpStatus.CONFLICT);
+        }
+        for (const attribute of [...owners, ...attributes.filter((a) => a.optionsFromId)]) {
           const sameKey = await tx.attributeDefinition.findUnique({
             where: { categoryId_key: { categoryId: attribute.categoryId, key: attribute.key } },
           });
@@ -810,25 +837,8 @@ export class CatalogAdminService {
           const { id, createdAt: _c, updatedAt: _u, ...data } = attribute;
           await tx.attributeDefinition.upsert({ where: { id }, create: attribute, update: data });
         }
-        for (const option of options) {
-          const { id, ...data } = option;
-          await tx.attributeOption.upsert({ where: { id }, create: option, update: data });
-        }
-        for (const text of translations) {
-          const { id: _id, ...key } = text;
-          await tx.translation.upsert({
-            where: {
-              entity_entityId_locale_field: {
-                entity: key.entity,
-                entityId: key.entityId,
-                locale: key.locale,
-                field: key.field,
-              },
-            },
-            create: key,
-            update: { value: key.value },
-          });
-        }
+        await this.syncOptions(tx, options);
+        await this.syncTranslations(tx, translations);
         await this.record(tx, target, AUDIT_ACTIONS.catalogSynced, actor, meta, categoryId, {
           source,
           categories: categories.length,
@@ -844,6 +854,53 @@ export class CatalogAdminService {
       attributes: attributes.length,
       options: options.length,
     };
+  }
+
+  /** Hedefteki seçenekler: eksikler topluca, yalnızca değişenler tek tek yazılır. */
+  private async syncOptions(tx: Tx, options: readonly AttributeOption[]) {
+    const current = new Map<string, AttributeOption>();
+    for (const batch of batches(options)) {
+      const rows = await tx.attributeOption.findMany({
+        where: { id: { in: batch.map((o) => o.id) } },
+      });
+      for (const row of rows) current.set(row.id, row);
+    }
+    const missing = options.filter((o) => !current.has(o.id));
+    for (const data of batches(missing)) await tx.attributeOption.createMany({ data });
+    for (const { id, ...data } of options) {
+      const now = current.get(id);
+      const same =
+        now &&
+        now.value === data.value &&
+        now.parentOptionId === data.parentOptionId &&
+        now.sortOrder === data.sortOrder &&
+        now.archivedAt?.getTime() === data.archivedAt?.getTime();
+      if (now && !same) await tx.attributeOption.update({ where: { id }, data });
+    }
+  }
+
+  private async syncTranslations(tx: Tx, translations: readonly Translation[]) {
+    const keyOf = (t: Pick<Translation, 'entity' | 'entityId' | 'locale' | 'field'>) =>
+      [t.entity, t.entityId, t.locale, t.field].join('|');
+    const current = new Map<string, string>();
+    for (const batch of batches(translations)) {
+      const rows = await tx.translation.findMany({
+        where: { entityId: { in: [...new Set(batch.map((t) => t.entityId))] } },
+      });
+      for (const row of rows) current.set(keyOf(row), row.value);
+    }
+    const missing = translations.filter((t) => !current.has(keyOf(t)));
+    for (const batch of batches(missing)) {
+      await tx.translation.createMany({ data: batch.map(({ id: _id, ...text }) => text) });
+    }
+    for (const { id: _id, value, ...key } of translations) {
+      const now = current.get(keyOf(key));
+      if (now === undefined || now === value) continue;
+      await tx.translation.update({
+        where: { entity_entityId_locale_field: key },
+        data: { value },
+      });
+    }
   }
 
   private async record(

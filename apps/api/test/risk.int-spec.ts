@@ -368,7 +368,7 @@ describe('ilan skoru', () => {
         description: 'Bakımları yetkili serviste yapıldı, boyasız, değişensiz. Takas yok.',
         attributes: {
           brand: 'renault',
-          model: 'renault-clio',
+          series: 'renault-clio',
           year: 2019,
           km: 64_000,
           fuel: 'diesel',
