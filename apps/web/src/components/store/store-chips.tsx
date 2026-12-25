@@ -11,9 +11,9 @@ const ICON: Record<StoreChipKey, string> = {
 };
 const TONE: Record<StoreChipKey, string> = {
   freeShipping: 'text-chart',
-  topRated: 'text-warning',
+  topRated: 'text-warning-foreground',
   safePay: 'text-trust',
-  fast: 'text-info',
+  fast: 'text-info-foreground',
 };
 
 /**

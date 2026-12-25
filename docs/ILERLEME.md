@@ -26,7 +26,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
-| d     | Mağazalar (trendyol): mağaza kartı ve kutusu, mağaza sayfası, takip, yalnızca mağaza ürünlerinde "Sepete Ekle"              | Açık  |
+| d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | PR'da |
+| d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 

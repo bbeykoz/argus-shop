@@ -102,7 +102,26 @@ export async function ProductCard({
                 second ? 'group-hover:opacity-0' : 'motion-safe:group-hover:scale-105'
               } ${motion}`}
             />
-          ) : null}
+          ) : (
+            // Fotoğrafsız ilan (ör. e-pin): boş blok yerine soluk işaret.
+            <span
+              aria-hidden
+              className="flex h-full w-full items-center justify-center text-muted-foreground/40"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width={56}
+                height={56}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.25}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12.6 3H20a1 1 0 011 1v7.4a2 2 0 01-.6 1.4l-7.6 7.6a2 2 0 01-2.8 0l-6.4-6.4a2 2 0 010-2.8l7.6-7.6A2 2 0 0112.6 3zM16.5 7.5h.01" />
+              </svg>
+            </span>
+          )}
           {second ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img

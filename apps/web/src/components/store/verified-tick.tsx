@@ -13,7 +13,7 @@ export function VerifiedTick({
       viewBox="0 0 24 24"
       width={size}
       height={size}
-      className="inline-block shrink-0 align-[-0.125em] text-info"
+      className="inline-block shrink-0 align-[-0.125em] text-info-foreground"
       data-testid="verified-tick"
     >
       <path
@@ -23,7 +23,7 @@ export function VerifiedTick({
       <path
         d="M8 11.2l2.8 2.8 5.2-5.4"
         fill="none"
-        className="stroke-info-foreground"
+        className="stroke-info"
         strokeWidth={2.2}
         strokeLinecap="round"
         strokeLinejoin="round"

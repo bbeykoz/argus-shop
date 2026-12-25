@@ -74,7 +74,7 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
             </h2>
             <a
               href={searchPathname(locale, query(STORES))}
-              className="text-sm font-semibold text-primary hover:underline"
+              className="shrink-0 whitespace-nowrap text-sm font-semibold text-primary hover:underline"
             >
               {tWorlds('all')}
             </a>
