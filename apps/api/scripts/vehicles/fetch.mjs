@@ -5,7 +5,7 @@
  *
  * Kullanım: node scripts/vehicles/fetch.mjs <klasör>
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRANDS } from './brands.mjs';
 import { TURKEY_FILE, TURKEY_URL } from './turkey.mjs';
@@ -19,6 +19,9 @@ const PLATES_PER_QUERY = 400;
 const out = process.argv[2];
 if (!out) throw new Error('Çıktı klasörü verilmedi');
 mkdirSync(out, { recursive: true });
+// Yarıda kalan indirme kaldığı yerden sürer; var olan dosyanın üzerine yazılmaz (`wx`).
+const done = new Set(readdirSync(out));
+const save = (name, text) => writeFileSync(join(out, name), text, { flag: 'wx' });
 
 async function query(url, params) {
   const target = `${url}?${new URLSearchParams(params)}`;
@@ -62,8 +65,8 @@ const sample = (rows) =>
   };
 
 async function fetchBrand(brand, kind) {
-  const file = join(out, `${brand.value}.${kind}.json`);
-  if (existsSync(file) || brand.rdw?.length === 0) return;
+  const file = `${brand.value}.${kind}.json`;
+  if (done.has(file) || brand.rdw?.length === 0) return;
   const names = brand.rdw ?? [brand.label.toUpperCase()];
   const rows = await query(VEHICLES, {
     $select:
@@ -82,15 +85,15 @@ async function fetchBrand(brand, kind) {
     n: Number(r.n),
     samples: [r.a, r.b].map((p) => sample(fuels.get(p))).filter(Boolean),
   }));
-  writeFileSync(file, JSON.stringify(result));
+  save(file, JSON.stringify(result));
   console.log(`${brand.value} ${kind}: ${rows.length} öbek`);
 }
 
-const turkey = join(out, TURKEY_FILE);
-if (!existsSync(turkey)) {
+if (!done.has(TURKEY_FILE)) {
   const response = await fetch(TURKEY_URL);
   if (!response.ok) throw new Error(`Türkiye seri ağacı: ${response.status}`);
-  writeFileSync(turkey, await response.text());
+  // Bozuk ya da yarım inen dosya kaydedilmez: ayrıştırılamazsa burada durur.
+  save(TURKEY_FILE, JSON.stringify(await response.json()));
 }
 
 const jobs = BRANDS.flatMap((brand) => Object.keys(KINDS).map((kind) => [brand, kind]));
