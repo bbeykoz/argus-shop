@@ -28,7 +28,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
-| d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | PR'da |
+| d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
 | d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | PR'da |
 | d5    | Sepet: d2'den sonraya kalanların düzeltilmesi (proje sahibinin isteği, 25.12.2026)                                          | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
@@ -208,6 +208,13 @@ Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proj
 - API: aramada `department` süzgeci (yalnızca mağaza aramasında); kategori sayımları bölümün gruplarını verir; kayıtlı arama bölümü tutar.
 - Web: Mağazalar araç çubuğu (11 bölüm, "Fiyatı Düşenler", "Çok Satanlar"), üzerine gelince açılan panel (solda bölümler, gruplu seçenekler, "Daha Fazla Gör", fotoğraflı "Yeni gelenler"), telefonda tam ekran menü, bölüm sayfaları ve Mağazalar sayfasında bölüm karoları.
 - Kozmetik ve süpermarket ürünleri de ürün kartı ve ürün sayfası düzeniyle açılır.
+
+### d4 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 226/226.
+- E2E `store-toolbar` (yeni): panel, sol liste, "Daha Fazla Gör", klavye ve Esc, telefonda tam ekran, alınamayan önizleme. `stores`, `secondhand`, `home-worlds`, `cart`, `store-stock`, `classifieds-list`, `classified-detail`, `listing-page` ve `listing-wizard` da geçti (29/29).
+- Ekran kontrolü 1440, 1100 ve 390 px, uzay grisi ve gece, TR ve BG dilinde.
+- Son inceleme: mağazası biten satıcının ilanı moderatör onayıyla ya da stokla yeniden açılabiliyordu; markette kapalı ve panelden eklenen alt kategoride kural işlemiyordu; sütyen ve çorap harfli giyim bedeni istiyordu; kozmetik ürünü eski ilan sayfasında açılıyordu; "Temizle" seçilmemiş mağaza süzgeci ekliyordu; önizleme alınamayınca "ürün yok" deniyordu; telefonda geri dönünce menü sayfayı örtebiliyordu. Hepsi testle düzeltildi. E2E, bu düzeltmelerden birinin kategori sayfalarını bozduğunu yakaladı; o da düzeltildi.
 
 ### d4 — açık kalanlar
 

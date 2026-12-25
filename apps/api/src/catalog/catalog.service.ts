@@ -217,13 +217,13 @@ export class CatalogService {
     ]);
     const view = (id: string, key: string) => ({
       id,
+      key,
       name: pick(names, id, 'name', locales, key) ?? key,
       slug: slugs.get(id) ?? id,
     });
     const keyOf = (id: string) => rows.find((r) => r.id === id)?.key ?? id;
     return {
       ...view(row.id, row.key),
-      key: row.key,
       listingType: row.listingType,
       icon: row.icon,
       breadcrumb: ancestorIds.map((id) => view(id, keyOf(id))),

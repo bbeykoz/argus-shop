@@ -95,6 +95,7 @@ export class DigitalDeliveryService {
     }
     // Satılmış ilan stokla yeniden açılırken de yalnızca mağaza kategorisi kuralı geçerli (ADR-0102).
     if (
+      !delivery &&
       stock > 0 &&
       listing.status === 'SOLD' &&
       (await this.catalog.isStoreOnly(market, listing.categoryId)) &&
