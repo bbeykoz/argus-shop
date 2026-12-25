@@ -1,3 +1,4 @@
+import { withoutStoreOnly } from '@argus/config';
 import { buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -11,6 +12,7 @@ import { loadCategorySchema, loadCategoryTree } from '../../../server/listings';
 import { pageContext } from '../../../server/context';
 import { requireUser } from '../../../server/require-user';
 import { blocked } from '../../../server/standing';
+import { canListInStoreCategories } from '../../../server/stores';
 import { StandingNote } from '../../../components/standing';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,7 +43,9 @@ export default async function NewListingPage({
   const { category } = await searchParams;
   const { locale } = await pageContext();
   const t = await getTranslations('web.wizard.category');
-  const tree = await loadCategoryTree();
+  const all = await loadCategoryTree();
+  // Kozmetik, süpermarket ve iç giyim yalnızca mağazalara (giydirme d4); kuralı API uygular.
+  const tree = (await canListInStoreCategories()) ? all : withoutStoreOnly(all);
   const trail = typeof category === 'string' ? categoryTrail(tree, category) : [];
   const leaf = trail.at(-1);
   const schema = leaf && leaf.children.length === 0 ? await loadCategorySchema(leaf.id) : null;

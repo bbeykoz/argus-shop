@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from '@elastic/elasticsearch';
 import request from 'supertest';
+import { CatalogService } from '../src/catalog/catalog.service.js';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { SearchIndexService } from '../src/search/search-index.service.js';
@@ -374,5 +375,46 @@ describe('mağaza sinyalleri', () => {
     expect(await titles('fast=true')).toEqual([]);
     const [card] = (await get('/v1/search?freeShipping=true')).body.items;
     expect(card.store).toBeNull();
+  });
+});
+
+describe('mağaza bölümleri (giydirme d4)', () => {
+  it('bölüm bütün kategorilerini getirir; sayımlar bölümün seçenekleri; kapalı kategori düşer', async () => {
+    const store = await shop({
+      slug: 'bolum-magazasi',
+      phone: '+905301120007',
+      kycLevel: 2,
+      ratings: [],
+      shipHours: null,
+    });
+    const LIPS = stableId('category:cosmetics.makeup.lips');
+    const TOYS = stableId('category:secondHand.hobby.toyTypes.dolls');
+    await listing(store.id, 'Kadın sneaker', 'BUYER');
+    await listing(store.id, 'Mat ruj', 'BUYER', LIPS);
+    await listing(store.id, 'Bez bebek', 'BUYER', TOYS);
+    await indexer.drain('TR', { refresh: true });
+
+    expect(await titles('store=true&department=women')).toEqual(['Kadın sneaker', 'Mat ruj']);
+    expect(await titles('store=true&department=cosmetics')).toEqual(['Mat ruj']);
+    expect(await titles('store=true&department=kids')).toEqual(['Bez bebek']);
+    const women = (await get('/v1/search?store=true&department=women')).body;
+    expect(women.facets.categories).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: SHOES, name: 'Spor ayakkabı', count: 1 }),
+      ]),
+    );
+    const roots = women.facets.categories.map((c: { name: string }) => c.name);
+    expect(roots).not.toContain('Moda');
+
+    const cosmetics = stableId('category:cosmetics');
+    await db().category.update({ where: { id: cosmetics }, data: { enabled: false } });
+    h.app.get(CatalogService).invalidate('TR');
+    try {
+      expect(await titles('store=true&department=women')).toEqual(['Kadın sneaker']);
+      expect(await titles('store=true&department=cosmetics')).toEqual([]);
+    } finally {
+      await db().category.update({ where: { id: cosmetics }, data: { enabled: true } });
+      h.app.get(CatalogService).invalidate('TR');
+    }
   });
 });

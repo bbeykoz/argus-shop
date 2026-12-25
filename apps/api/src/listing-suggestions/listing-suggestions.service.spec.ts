@@ -28,6 +28,7 @@ const TREE = [
   node('vasita', [node('otomobil', [], 'VEHICLE')]),
   node('elektronik', [node('telefon'), node('bilgisayar')]),
   node('moda', [node('ayakkabi')]),
+  node('cosmetics', [node('cosmetics.lips')]),
 ];
 
 function setup(
@@ -107,6 +108,7 @@ describe('ListingSuggestionsService', () => {
         'telefon',
         'yok',
         'telefon',
+        'cosmetics.lips',
         'otomobil',
         'ayakkabi',
         'bilgisayar',

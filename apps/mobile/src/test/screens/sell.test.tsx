@@ -62,6 +62,15 @@ const TREE: CategoryNode[] = [
       },
     ],
   },
+  {
+    id: '66666666-6666-4666-8666-666666666666',
+    key: 'cosmetics',
+    name: 'Kozmetik',
+    slug: 'kozmetik',
+    listingType: 'PHYSICAL',
+    icon: null,
+    children: [],
+  },
 ];
 
 const SIZE: AttributeDef = {
@@ -207,6 +216,17 @@ async function toDetails() {
 }
 
 describe('Hızlı ilan', () => {
+  it('kategori seçicide yalnızca mağaza kategorileri yok', async () => {
+    const { fetch } = sellRoutes();
+    await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });
+    const user = await toDetails();
+    await user.press(screen.getByTestId('sell-choose-category'));
+    // Başlıktan gelen arama silinince ağaç görünür.
+    await fireEvent.changeText(await screen.findByTestId('category-search'), '');
+    expect(await screen.findByRole('button', { name: 'Moda' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Kozmetik' })).toBeNull();
+  });
+
   it('fotoğraftan yayına: öneri, alanlar, fiyat, konum, işlenme beklemesi', async () => {
     const { fetch, calls } = sellRoutes();
     await renderApp(<SellScreen />, { tokens: memoryTokens(SESSION), fetch });

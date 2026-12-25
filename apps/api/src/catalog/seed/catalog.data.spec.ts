@@ -1,6 +1,13 @@
-import { BODY_PARTS, BODY_STATES } from '@argus/config';
+import {
+  BODY_PARTS,
+  BODY_STATES,
+  DEPARTMENTS,
+  resolveDepartments,
+  STORE_ONLY_CATEGORIES,
+} from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, type SeedCategory } from './catalog.data.js';
+import { STORE_ADDITIONS } from './catalog.store-data.js';
 
 function find(categories: readonly SeedCategory[], key: string): SeedCategory | undefined {
   for (const category of categories) {
@@ -85,6 +92,96 @@ describe('ikinci el ve moda ağacı (giydirme c2)', () => {
     for (const node of all) {
       for (const locale of ['tr', 'bg', 'en'] as const) {
         expect(node.name[locale].trim().length, `${node.key}.${locale}`).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe('mağazalar kataloğu (giydirme d4)', () => {
+  it('eklemeler var olan üst kategorilere bağlanır ve ağaçta sona gelir', () => {
+    for (const [parent, added] of Object.entries(STORE_ADDITIONS)) {
+      const children = find(CATALOG, parent)?.children ?? [];
+      expect(
+        children.slice(-added.length).map((c) => c.key),
+        parent,
+      ).toEqual(added.map((c) => c.key));
+      for (const child of added) expect(child.key.startsWith(`${parent}.`), child.key).toBe(true);
+    }
+  });
+
+  it('ilanı olabilecek eski yapraklar yaprak kalır', () => {
+    for (const key of [
+      'secondHand.electronics.phones',
+      'secondHand.electronics.audio',
+      'secondHand.home.furniture',
+      'secondHand.home.kitchen',
+      'secondHand.hobby.toys',
+      'secondHand.hobby.books',
+      'secondHand.hobby.sports',
+      'fashion.women.dresses.dresses',
+      'parts',
+    ]) {
+      expect(find(CATALOG, key)?.children ?? [], key).toHaveLength(0);
+    }
+  });
+
+  it('sütyen ve çorabın bedeni kendi ölçüsüyle; harfli giyim bedeni zorlanmaz', () => {
+    const sizes = (key: string) =>
+      find(CATALOG, key)
+        ?.attributes?.find((a) => a.key === 'size')
+        ?.options?.map((o) => o.value) ?? [];
+    expect(sizes('fashion.women.underwear.bras')).toEqual(expect.arrayContaining(['75b', '80c']));
+    for (const key of ['fashion.women.underwear.socks', 'fashion.men.underwear.socks']) {
+      expect(sizes(key), key).toEqual(expect.arrayContaining(['standard', '39-42']));
+    }
+  });
+
+  it('yalnızca mağaza kategorileri katalogda var; Kozmetik ve Süpermarket kök', () => {
+    for (const key of STORE_ONLY_CATEGORIES) expect(find(CATALOG, key), key).toBeDefined();
+    expect(CATALOG.map((c) => c.key).slice(-2)).toEqual(['cosmetics', 'supermarket']);
+  });
+});
+
+describe('mağaza bölümleri (giydirme d4)', () => {
+  type Full = { key: string; name: SeedCategory['name']; children: Full[] };
+  const full = (nodes: readonly SeedCategory[]): Full[] =>
+    nodes.map((n) => ({ key: n.key, name: n.name, children: full(n.children ?? []) }));
+
+  it('bölümlerdeki her anahtar katalogda var', () => {
+    for (const { id, groups } of DEPARTMENTS) {
+      for (const group of groups) {
+        for (const key of [...(group.category ? [group.category] : []), ...(group.options ?? [])]) {
+          expect(find(CATALOG, key), `${id}.${group.id}: ${key}`).toBeDefined();
+        }
+      }
+    }
+  });
+
+  it('mağazada satılabilen her yaprak en az bir bölümden açılır', () => {
+    const covered = new Set(
+      DEPARTMENTS.flatMap(({ groups }) =>
+        groups.flatMap((group) => group.options ?? (group.category ? [group.category] : [])),
+      ),
+    );
+    const missing: string[] = [];
+    const walk = (node: SeedCategory, open: boolean) => {
+      const inside = open || covered.has(node.key);
+      if (!node.children?.length && !inside) missing.push(node.key);
+      node.children?.forEach((child) => walk(child, inside));
+    };
+    for (const key of ['fashion', 'secondHand', 'cosmetics', 'supermarket']) {
+      walk(find(CATALOG, key)!, false);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it('bir grupta aynı adlı iki seçenek yok (üç dilde)', () => {
+    for (const department of resolveDepartments(full(CATALOG))) {
+      for (const group of department.groups) {
+        for (const locale of ['tr', 'bg', 'en'] as const) {
+          const names = group.options.map((o) => o.name[locale]);
+          expect(new Set(names).size, `${department.id}.${group.id}.${locale}`).toBe(names.length);
+        }
       }
     }
   });

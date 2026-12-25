@@ -1,4 +1,9 @@
-import { getMarketConfig } from '@argus/config';
+import {
+  getMarketConfig,
+  isStoreOnlyCategoryKey,
+  resolveDepartments,
+  type DepartmentId,
+} from '@argus/config';
 import type { ListingType, Locale, Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
@@ -212,13 +217,13 @@ export class CatalogService {
     ]);
     const view = (id: string, key: string) => ({
       id,
+      key,
       name: pick(names, id, 'name', locales, key) ?? key,
       slug: slugs.get(id) ?? id,
     });
     const keyOf = (id: string) => rows.find((r) => r.id === id)?.key ?? id;
     return {
       ...view(row.id, row.key),
-      key: row.key,
       listingType: row.listingType,
       icon: row.icon,
       breadcrumb: ancestorIds.map((id) => view(id, keyOf(id))),
@@ -344,6 +349,25 @@ export class CatalogService {
     const wanted = new Set(ids);
     const rows = await this.visible(market);
     return new Map(rows.filter((r) => wanted.has(r.id)).map((r) => [r.id, r.key]));
+  }
+
+  /**
+   * Yalnızca etkin mağazaların ilan verdiği kategori mi (ADR-0102). Kategorinin ağaçtaki yerine
+   * bakılır: panelden başka anahtarla eklenen ya da taşınan alt kategori de sayılır. Markette
+   * kapalı kategori için de cevap verir.
+   */
+  async isStoreOnly(market: Market, categoryId: string): Promise<boolean> {
+    const db = this.databases.db(market);
+    const row = await db.category.findUnique({
+      where: { id: categoryId },
+      select: { path: true },
+    });
+    if (!row) return false;
+    const chain = await db.category.findMany({
+      where: { id: { in: row.path.split('/').filter(Boolean) } },
+      select: { key: true },
+    });
+    return chain.some((node) => isStoreOnlyCategoryKey(node.key));
   }
 
   /**
@@ -526,6 +550,35 @@ export class CatalogService {
   /** Kategorinin alt kategorileri (yoksa kök kategoriler): ad ve adres parçası, ağaç sırasıyla. */
   async children(market: Market, locale: Locale, parentId: string | null) {
     const rows = (await this.visible(market)).filter((r) => r.parentId === parentId);
+    return this.links(market, locale, rows);
+  }
+
+  /** Mağaza bölümünün seçenekleri (giydirme d4), gösterim sırasıyla; kapalı kategoriler düşer. */
+  async department(market: Market, locale: Locale, id: DepartmentId) {
+    const visible = await this.visible(market);
+    interface Node {
+      readonly key: string;
+      readonly row: CategoryRow;
+      readonly children: Node[];
+    }
+    const nodes = new Map<string, Node>();
+    const roots: Node[] = [];
+    // `visible` üstten alta sıralı: üst kategori her zaman önce gelir.
+    for (const row of visible) {
+      const node: Node = { key: row.key, row, children: [] };
+      nodes.set(row.id, node);
+      (row.parentId ? nodes.get(row.parentId)!.children : roots).push(node);
+    }
+    const department = resolveDepartments<Node>(roots).find((d) => d.id === id);
+    const options = department?.groups.flatMap((group) => group.options) ?? [];
+    return this.links(
+      market,
+      locale,
+      [...new Set(options)].map((option) => option.row),
+    );
+  }
+
+  private async links(market: Market, locale: Locale, rows: readonly CategoryRow[]) {
     const ids = rows.map((r) => r.id);
     const locales = this.fallbacks(market, locale);
     const [names, slugs] = await Promise.all([

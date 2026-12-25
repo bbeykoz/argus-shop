@@ -1,3 +1,4 @@
+import { DEPARTMENT_IDS, type DepartmentId } from '@argus/config';
 import { z } from 'zod';
 
 /** Sıralamalar. `nearest` konum ister; `attr:<anahtar>:asc|desc` kategorinin sayı alanına göre. */
@@ -35,7 +36,7 @@ export interface AttributeFilter {
 
 /**
  * Sorgu dizesi: `?q=&category=&place=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
- * &business=true&store=true&freeShipping=true&topRated=true&fast=true&priceDrop=true&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
+ * &business=true&store=true&freeShipping=true&topRated=true&fast=true&priceDrop=true&department=women&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
  * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
  */
 export const searchQuerySchema = z
@@ -65,6 +66,8 @@ export const searchQuerySchema = z
     fast: flag.optional(),
     /** Gerçek fiyat düşüşü süren mağaza ürünleri (giydirme d3); `store=true` ister. */
     priceDrop: flag.optional(),
+    /** Mağaza bölümü (giydirme d4): bölümün bütün kategorileri; `store=true` ister. */
+    department: z.enum(DEPARTMENT_IDS).optional(),
     /** Tek satıcının ilanları (mağaza içi arama); herkese açık kullanıcı kimliği. */
     seller: z.string().trim().min(1).max(64).optional(),
     photos: flag.optional(),
@@ -102,6 +105,9 @@ export const searchQuerySchema = z
     }
     if (value.priceDrop && !value.store) {
       ctx.addIssue({ code: 'custom', path: ['priceDrop'], message: 'argus.storeRequired' });
+    }
+    if (value.department && !value.store) {
+      ctx.addIssue({ code: 'custom', path: ['department'], message: 'argus.storeRequired' });
     }
     if (value.sort === 'nearest' && !value.near && !value.place) {
       ctx.addIssue({ code: 'custom', path: ['sort'], message: 'argus.locationRequired' });
@@ -160,6 +166,7 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'topRated',
     'fast',
     'priceDrop',
+    'department',
     'seller',
     'photos',
     'noReplaced',
@@ -188,6 +195,7 @@ interface SearchParamsBase {
   readonly topRated?: boolean;
   readonly fast?: boolean;
   readonly priceDrop?: boolean;
+  readonly department?: DepartmentId;
   readonly seller?: string;
   readonly photos?: boolean;
   readonly noReplaced?: boolean;

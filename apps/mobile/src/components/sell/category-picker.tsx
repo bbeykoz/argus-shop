@@ -1,3 +1,4 @@
+import { withoutStoreOnly } from '@argus/config';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,10 @@ export function CategoryPicker({
     if (!visible) return;
     setQuery(initialQuery);
     setPath([]);
-    void loadCategories(api, market ?? suggestedMarket, locale).then(setTree);
+    // Yalnızca mağazaların ilan verdiği kategoriler uygulamada yok: mağaza ürünü sitede girilir.
+    void loadCategories(api, market ?? suggestedMarket, locale).then((loaded) =>
+      setTree(loaded && withoutStoreOnly(loaded)),
+    );
   }, [visible, initialQuery, api, market, suggestedMarket, locale]);
 
   useEffect(() => {

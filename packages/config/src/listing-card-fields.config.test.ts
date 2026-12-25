@@ -6,6 +6,7 @@ describe('ürün kartı alanları', () => {
     expect(cardFieldsForCategoryKey('fashion.shoes')).toEqual(['brand', 'condition', 'size']);
     expect(cardFieldsForCategoryKey('secondHand')).toEqual(['brand', 'condition']);
     expect(cardFieldsForCategoryKey('vehicles.cars')).toEqual([]);
+    expect(cardFieldsForCategoryKey('cosmetics.makeup')).toEqual(['brand']);
     expect(cardFieldsForCategoryKey('')).toEqual([]);
   });
 

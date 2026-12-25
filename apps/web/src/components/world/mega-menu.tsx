@@ -1,5 +1,6 @@
 'use client';
 
+import { withoutStoreOnly } from '@argus/config';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Link } from '../../i18n/navigation';
@@ -90,7 +91,9 @@ export function MegaMenu({
   }
 
   // Şeritte dünyanın ilk seviye kategorileri (Kadın, Erkek, Elektronik …): dolap düzeni.
-  const entries = roots.flatMap((root) => root.children.map((child) => ({ root, child })));
+  const entries = withoutStoreOnly(roots).flatMap((root) =>
+    root.children.map((child) => ({ root, child })),
+  );
   if (entries.length === 0) return null;
 
   return (

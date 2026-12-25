@@ -274,6 +274,7 @@ export async function FilterPanel({
         </Field>
         {state.view === 'list' ? <input type="hidden" name="view" value="list" /> : null}
         {/* Hızlı filtre çipleri (giydirme d1) form gönderilince kaybolmaz. */}
+        {state.department ? <input type="hidden" name="dept" value={state.department} /> : null}
         {state.freeShipping ? <input type="hidden" name="free" value="1" /> : null}
         {state.topRated ? <input type="hidden" name="top" value="1" /> : null}
         {state.fast ? <input type="hidden" name="fast" value="1" /> : null}

@@ -58,7 +58,9 @@ export const WORLDS: readonly WorldConfig[] = [
   },
   {
     id: 'stores',
-    rootKeys: [],
+    // Yalnızca mağazaların ilan verdiği kökler (`STORE_ONLY_CATEGORIES`); dünya bunlarla sınırlı
+    // değildir: her kategorinin mağaza ürünü burada görünür.
+    rootKeys: ['cosmetics', 'supermarket'],
     storesOnly: true,
     // Oyun ve e-pin ayrı dünyadır (proje sahibinin kararı, 25.12.2026).
     excludedRootKeys: ['digital'],
@@ -83,6 +85,36 @@ export const WORLDS: readonly WorldConfig[] = [
 /** Mağazalar dünyasında gösterilmeyen kök kategoriler. */
 export const STORES_EXCLUDED_ROOTS: readonly string[] =
   WORLDS.find((world) => world.storesOnly)?.excludedRootKeys ?? [];
+
+/**
+ * Yalnızca etkin mağazası olan satıcının ilan verdiği kategoriler (giydirme d4, ADR-0102):
+ * mağazalar dünyasının kendi kökleri ve hijyen nedeniyle iç giyim. İkinci El'de yoktur.
+ */
+export const STORE_ONLY_CATEGORIES: readonly string[] = [
+  ...WORLDS.filter((world) => world.storesOnly).flatMap((world) => world.rootKeys),
+  'fashion.women.underwear',
+  'fashion.men.underwear',
+];
+
+export function isStoreOnlyCategoryKey(key: string): boolean {
+  return STORE_ONLY_CATEGORIES.some((own) => key === own || key.startsWith(`${own}.`));
+}
+
+/** Mağazasız satıcının ve İkinci El'in gördüğü ağaç: boş kalan üst kategori de çıkar. */
+export function withoutStoreOnly<
+  T extends { readonly key: string; readonly children: readonly T[] },
+>(tree: readonly T[]): T[] {
+  return tree.flatMap((node) => {
+    if (isStoreOnlyCategoryKey(node.key)) return [];
+    const children = withoutStoreOnly(node.children);
+    if (
+      children.length === node.children.length &&
+      children.every((c, i) => c === node.children[i])
+    )
+      return [node];
+    return children.length > 0 ? [{ ...node, children }] : [];
+  });
+}
 
 export function worldById(id: string): WorldConfig | null {
   return WORLDS.find((w) => w.id === id) ?? null;

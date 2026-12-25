@@ -1,3 +1,4 @@
+import { isDepartmentId, type DepartmentId } from '@argus/config';
 import type { Currency, Locale } from '@argus/types';
 import {
   formatAmountInput,
@@ -16,7 +17,7 @@ import { isUuid, type AttributeType } from './listing-api';
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
- *   `store`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ *   `store`, `dept`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
 
@@ -63,6 +64,8 @@ export interface SearchState {
   readonly fast?: true;
   /** Fiyatı düşen mağaza ürünleri (giydirme d3); yalnızca `store` ile. */
   readonly priceDrop?: true;
+  /** Mağaza bölümü (giydirme d4); yalnızca `store` ile ve kategorisiz aramada. */
+  readonly department?: DepartmentId;
   /** `true` yalnızca kurumsal, `false` yalnızca bireysel satıcı. */
   readonly business?: boolean;
   readonly photos?: true;
@@ -97,6 +100,7 @@ const GENERIC = [
   'max',
   'safe',
   'store',
+  'dept',
   'free',
   'top',
   'fast',
@@ -221,6 +225,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   const page = Number(one(query.page));
   const view = one(query.view);
   const store = one(query.store) === '1';
+  const department = one(query.dept);
   return {
     ...(q ? { q } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
@@ -229,6 +234,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...(priceMax !== undefined ? { priceMax } : {}),
     ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
     ...(store ? { store: true as const } : {}),
+    ...(store && !input.categoryId && isDepartmentId(department) ? { department } : {}),
     ...(one(query.free) === '1' ? { freeShipping: true as const } : {}),
     ...(one(query.top) === '1' ? { topRated: true as const } : {}),
     ...(one(query.fast) === '1' ? { fast: true as const } : {}),
@@ -287,6 +293,7 @@ export function encodeSearch(
   if (state.priceMax !== undefined) query.max = formatAmountInput(state.priceMax, currency, locale);
   if (state.safePay) query.safe = '1';
   if (state.store) query.store = '1';
+  if (state.department) query.dept = state.department;
   if (state.freeShipping) query.free = '1';
   if (state.topRated) query.top = '1';
   if (state.fast) query.fast = '1';
@@ -330,6 +337,7 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   set('priceMax', state.priceMax);
   if (state.safePay) set('safePay', 'true');
   if (state.store) set('store', 'true');
+  if (state.store) set('department', state.department);
   if (state.freeShipping) set('freeShipping', 'true');
   if (state.topRated) set('topRated', 'true');
   if (state.fast) set('fast', 'true');
@@ -370,6 +378,7 @@ export interface SavedFilters {
   readonly business?: boolean;
   readonly photos?: true;
   readonly store?: true;
+  readonly department?: DepartmentId;
   readonly freeShipping?: true;
   readonly topRated?: true;
   readonly fast?: true;
@@ -394,6 +403,7 @@ export function savedFilters(state: SearchState): SavedFilters {
     ...(state.business !== undefined ? { business: state.business } : {}),
     ...(state.photos ? { photos: true as const } : {}),
     ...(state.store ? { store: true as const } : {}),
+    ...(state.department ? { department: state.department } : {}),
     ...(state.freeShipping ? { freeShipping: true as const } : {}),
     ...(state.topRated ? { topRated: true as const } : {}),
     ...(state.fast ? { fast: true as const } : {}),

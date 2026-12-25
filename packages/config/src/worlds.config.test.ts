@@ -2,6 +2,8 @@ import { LOCALES } from '@argus/types';
 import { describe, expect, it } from 'vitest';
 import { LOCALIZED_PATHS } from './paths.config.js';
 import {
+  isStoreOnlyCategoryKey,
+  withoutStoreOnly,
   WORLD_COOKIE,
   WORLD_IDS,
   WORLDS,
@@ -26,6 +28,8 @@ const CATALOG_ROOTS = [
   'lessons',
   'jobs',
   'digital',
+  'cosmetics',
+  'supermarket',
 ];
 
 describe('WORLDS', () => {
@@ -63,7 +67,7 @@ describe('WORLDS', () => {
       slugs: { tr: 'ikinci-el', bg: 'vtora-raka', en: 'second-hand' },
     });
     expect(worldById('stores')).toMatchObject({
-      rootKeys: [],
+      rootKeys: ['cosmetics', 'supermarket'],
       storesOnly: true,
       excludedRootKeys: ['digital'],
       template: 'store',
@@ -138,5 +142,36 @@ describe('çözümleme', () => {
   it('çerez bir yıl, site geneli', () => {
     expect(WORLD_COOKIE).toBe('argus_world');
     expect(worldCookie('games')).toBe('argus_world=games; Path=/; Max-Age=31536000; SameSite=Lax');
+  });
+});
+
+describe('yalnızca mağaza kategorileri (giydirme d4)', () => {
+  it('kök, alt kategori ve iç giyim; benzer adlı anahtar değil', () => {
+    expect(isStoreOnlyCategoryKey('cosmetics')).toBe(true);
+    expect(isStoreOnlyCategoryKey('supermarket.food.pantry')).toBe(true);
+    expect(isStoreOnlyCategoryKey('fashion.women.underwear.bras')).toBe(true);
+    expect(isStoreOnlyCategoryKey('fashion.women')).toBe(false);
+    expect(isStoreOnlyCategoryKey('cosmeticsX')).toBe(false);
+    expect(worldOfCategoryKey('cosmetics.makeup')).toBe('stores');
+  });
+
+  it('ağaçtan çıkarılır; yalnızca onlardan oluşan üst kategori de kalmaz', () => {
+    const node = (key: string, children: { key: string; children: never[] }[] = []) => ({
+      key,
+      children,
+    });
+    const tree = [
+      node('cosmetics', [node('cosmetics.makeup') as never]),
+      node('fashion.women', [
+        node('fashion.women.tops') as never,
+        node('fashion.women.underwear') as never,
+      ]),
+      node('x', [node('fashion.men.underwear') as never]),
+      node('parts'),
+    ];
+    expect(withoutStoreOnly(tree)).toEqual([
+      node('fashion.women', [node('fashion.women.tops') as never]),
+      node('parts'),
+    ]);
   });
 });

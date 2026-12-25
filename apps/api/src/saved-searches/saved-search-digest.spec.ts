@@ -99,11 +99,13 @@ describe('savedSearchUrl', () => {
       fast: true,
       noReplaced: true,
       noPaint: true,
+      department: 'women',
     } as const;
     expect(savedSearchFiltersSchema.parse(chips)).toEqual(chips);
     const url = new URL(savedSearchUrl('https://argus.example', 'tr', 'TRY', null, chips));
     expect(Object.fromEntries(url.searchParams)).toEqual({
       store: '1',
+      dept: 'women',
       free: '1',
       top: '1',
       fast: '1',

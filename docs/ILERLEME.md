@@ -28,8 +28,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
-| d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | PR'da |
-| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Açık  |
+| d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
+| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | PR'da |
 | d5    | Sepet: d2'den sonraya kalanların düzeltilmesi (proje sahibinin isteği, 25.12.2026)                                          | Açık  |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
@@ -201,6 +201,25 @@ Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proj
 - Çok adetli sipariş tek koli sayılır; koli büyüklüğünü satıcı seçer.
 - Satıcının ilk iki siparişi aynı anda tamamlanırsa defter hesabı açılırken biri hata verir; yeniden denenince geçer (d3 öncesinden, `ledgerAccount.upsert`).
 - Kayıtlı arama çok satanlar sıralamasını ve fiyatı düşenler süzgecini tutmaz.
+
+### d4 — yapılanlar (ADR-0102)
+
+- Katalog: Kozmetik ve Süpermarket kökleri, iç giyim, giyilebilir teknoloji, oyuncu ekipmanı, ev tekstili alt türleri gibi eksik kategoriler üç dilde. Kozmetik, Süpermarket ve iç giyimde yalnızca mağazası etkin satıcı ilan açar.
+- API: aramada `department` süzgeci (yalnızca mağaza aramasında); kategori sayımları bölümün gruplarını verir; kayıtlı arama bölümü tutar.
+- Web: Mağazalar araç çubuğu (11 bölüm, "Fiyatı Düşenler", "Çok Satanlar"), üzerine gelince açılan panel (solda bölümler, gruplu seçenekler, "Daha Fazla Gör", fotoğraflı "Yeni gelenler"), telefonda tam ekran menü, bölüm sayfaları ve Mağazalar sayfasında bölüm karoları.
+- Kozmetik ve süpermarket ürünleri de ürün kartı ve ürün sayfası düzeniyle açılır.
+
+### d4 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 226/226.
+- E2E `store-toolbar` (yeni): panel, sol liste, "Daha Fazla Gör", klavye ve Esc, telefonda tam ekran, alınamayan önizleme. `stores`, `secondhand`, `home-worlds`, `cart`, `store-stock`, `classifieds-list`, `classified-detail`, `listing-page` ve `listing-wizard` da geçti (29/29).
+- Ekran kontrolü 1440, 1100 ve 390 px, uzay grisi ve gece, TR ve BG dilinde.
+- Son inceleme: mağazası biten satıcının ilanı moderatör onayıyla ya da stokla yeniden açılabiliyordu; markette kapalı ve panelden eklenen alt kategoride kural işlemiyordu; sütyen ve çorap harfli giyim bedeni istiyordu; kozmetik ürünü eski ilan sayfasında açılıyordu; "Temizle" seçilmemiş mağaza süzgeci ekliyordu; önizleme alınamayınca "ürün yok" deniyordu; telefonda geri dönünce menü sayfayı örtebiliyordu. Hepsi testle düzeltildi. E2E, bu düzeltmelerden birinin kategori sayfalarını bozduğunu yakaladı; o da düzeltildi.
+
+### d4 — açık kalanlar
+
+- [ ] Perakende mağaza paketi yok: paketler vasıta, emlak ve e-pin için. Kozmetik, moda ya da market satıcısına uygun paketin içeriği ve fiyatı (TR ve BG) proje sahibinin kararını bekler.
+- Mağaza ürünü web'den girilir; mobil ilan formunda mağazaya özel kategoriler yok.
 
 ## Teknik borç temizliği — tamamlandı (24.12.2026)
 
@@ -533,6 +552,8 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - [ ] Dijital ürünlerin mağaza ödeme kurallarına uygunluğu (ADR-0084 riski) ve oyun şirketlerinin kullanım koşulları.
 - [ ] ETİBS, VERBİS, DAC7 raporlama ve BG KDV kaydı.
 - [ ] Sosyal medya hizmetleri (takipçi, beğeni, abone), rastgele hesaplar, reklam satışı ve özel (PvP) oyun sunucusu kategorileri: platform kurallarına ve yasalara uygunluk. Proje sahibi bu kategorileri istiyor (24.12.2026). Kategoriler market bazında kapatılabilir kalmalı.
+- [ ] Kozmetik ve gıda satışı (giydirme d4): bildirim ve kayıt yükümlülükleri, etiket ve son kullanma tarihi bilgisi (TR ve BG). Netleşmeden bu iki kategori üretimde kapalı kalmalı.
+- [ ] Bilinçli olarak eklenmeyen mağaza kategorileri: takviye ve sporcu besini, bebek maması, cinsel sağlık. Hukukçu görüşünden sonra karar verilir.
 
 ### 9j — kararlar (23.12.2026)
 

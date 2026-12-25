@@ -45,6 +45,7 @@ export async function SearchShell({
   beforeResults,
   bodyChips,
   productCards,
+  storeView,
 }: {
   readonly heading: ReactNode;
   readonly categories: readonly CategoryLink[];
@@ -66,12 +67,14 @@ export async function SearchShell({
   readonly bodyChips?: boolean;
   /** Ürün kartı ızgarası (ızgara şablonlu dünya; giydirme c). */
   readonly productCards?: boolean;
+  /** Mağaza süzgeci olmadan da mağaza görünümü (yalnızca mağazaların kategorisi; giydirme d4). */
+  readonly storeView?: boolean;
 }) {
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
   const items = result.ok ? result.data.items : [];
   // Mağaza aramasında her kategoride mağaza kartı ve hızlı filtre çipleri (giydirme d1).
-  const storeCards = isStoreSearch(state);
+  const storeCards = storeView || isStoreSearch(state);
   const [me, favorites, places] = await Promise.all([
     currentUser(),
     loadFavoriteIds(items.map((i) => i.id)),

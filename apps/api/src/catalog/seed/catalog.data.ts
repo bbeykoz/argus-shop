@@ -1,6 +1,7 @@
 import type { Locale, Market } from '@argus/types';
 import type { AttributeType } from '../attribute-schema.js';
 import type { ListingType } from '../catalog-admin.service.js';
+import { withStoreCatalog } from './catalog.store-data.js';
 
 /**
  * Başlangıç kataloğu (Faz 2a). Yalnızca eksik kayıtlar eklenir; yönetim panelindeki
@@ -249,7 +250,7 @@ const clothingSize: SeedAttribute = {
   options: ['xs', 's', 'm', 'l', 'xl', 'xxl'].map((v) => option(v, same(v.toUpperCase()))),
 };
 
-export const CATALOG: readonly SeedCategory[] = [
+const BASE_CATALOG: readonly SeedCategory[] = [
   {
     key: 'vehicles',
     name: t('Vasıta', 'Превозни средства', 'Vehicles'),
@@ -1148,3 +1149,6 @@ export const CATALOG: readonly SeedCategory[] = [
     ],
   },
 ];
+
+/** Başlangıç kataloğu ve mağazalar dünyasının eklemeleri (giydirme d4). */
+export const CATALOG: readonly SeedCategory[] = withStoreCatalog(BASE_CATALOG);

@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Tam kataloğu bellek içi iki veritabanına yazan testler yüklü makinede 5 saniyeyi aşar.
+    testTimeout: 15_000,
     globals: true,
     // e2e testleri de (sahte bağımlılıklarla, hızlı) kapsama dahil edilir.
     include: ['src/**/*.spec.ts', 'test/**/*.e2e-spec.ts'],

@@ -36,6 +36,8 @@ export interface QueryPlan {
   readonly sellerIds?: readonly string[];
   /** Bu kategorilerin alt ağaçları gelmez (mağazalar dünyasında oyun ve e-pin). */
   readonly excludedCategories?: readonly string[];
+  /** Bu kategorilerden en az birinin alt ağacı (mağaza bölümü); boş dizi sonuç döndürmez. */
+  readonly includedCategories?: readonly string[];
 }
 
 export interface BuiltQuery {
@@ -242,6 +244,9 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
     filters.push({
       bool: { must_not: { terms: { categoryPath: [...plan.excludedCategories] } } },
     });
+  }
+  if (plan.includedCategories) {
+    filters.push({ terms: { categoryPath: [...plan.includedCategories] } });
   }
   if (plan.placeId) filters.push({ term: { placePath: plan.placeId } });
   if (params.radiusKm !== undefined && plan.origin) {

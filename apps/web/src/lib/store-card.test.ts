@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListingCard } from './listing-api';
 import {
+  clearedSearch,
   dropPercent,
   isStoreSearch,
   stockBadge,
@@ -100,5 +101,26 @@ describe('hızlı süzgeç çipleri', () => {
     expect(isStoreSearch({ store: true, attributes: {} })).toBe(true);
     expect(isStoreSearch({ topRated: true, attributes: {} })).toBe(true);
     expect(isStoreSearch({ fast: true, attributes: {} })).toBe(true);
+  });
+});
+
+describe('clearedSearch', () => {
+  it('metin, mağaza görünümü ve bölüm kalır; süzgeçler kalkar', () => {
+    expect(
+      clearedSearch({
+        q: 'krem',
+        store: true,
+        department: 'cosmetics',
+        fast: true,
+        attributes: {},
+      }),
+    ).toEqual({ q: 'krem', store: true, department: 'cosmetics', attributes: {} });
+  });
+
+  it('seçilmemiş mağaza süzgecini eklemez', () => {
+    expect(clearedSearch({ q: 'telefon', fast: true, attributes: {} })).toEqual({
+      q: 'telefon',
+      attributes: {},
+    });
   });
 });

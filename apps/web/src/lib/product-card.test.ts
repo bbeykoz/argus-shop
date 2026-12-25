@@ -20,6 +20,7 @@ describe('ürün kartı', () => {
   it('ızgara şablonlu dünyanın kategorisinde ürün kartı, diğerlerinde klasik kart', () => {
     expect(usesProductCard('fashion.women')).toBe(true);
     expect(usesProductCard('secondHand')).toBe(true);
+    expect(usesProductCard('cosmetics.makeup')).toBe(true);
     expect(usesProductCard('vehicles.cars')).toBe(false);
     expect(usesProductCard('digital.epin')).toBe(false);
     expect(usesProductCard(null)).toBe(false);

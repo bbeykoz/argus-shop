@@ -95,3 +95,8 @@
     bottom: 5.75rem;
   }
 }
+
+/* Telefonda tam ekran pencere (mağaza bölümleri) açıkken arkadaki sayfa kaymaz. */
+html:has(dialog[data-fullscreen][open]) {
+  overflow: hidden;
+}

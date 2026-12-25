@@ -118,7 +118,7 @@ describe('CatalogService', () => {
     expect(page).toMatchObject({
       id: CARS,
       name: 'Cars',
-      breadcrumb: [{ name: 'Vehicles' }, { name: 'Cars' }],
+      breadcrumb: [{ key: 'vehicles', name: 'Vehicles' }, { name: 'Cars' }],
       slugs: { tr: 'otomobil', bg: 'avtomobili', en: 'cars' },
       paths: {
         tr: ['vasita', 'otomobil'],
