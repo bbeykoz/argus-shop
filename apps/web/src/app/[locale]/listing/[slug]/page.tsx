@@ -5,6 +5,7 @@ import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { AddToCart } from '../../../../components/cart/add-to-cart';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
@@ -34,6 +35,7 @@ import {
 } from '../../../../lib/listing-seo';
 import { checkoutFulfillments } from '../../../../lib/orders';
 import { usesProductCard } from '../../../../lib/product-card';
+import { loadCartCount } from '../../../../server/cart';
 import { pageContext } from '../../../../server/context';
 import {
   loadFavoriteIds,
@@ -112,13 +114,14 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   const product = usesProductCard(listing.category.path[0]?.key);
   const tProduct = await getTranslations('web.product');
   const storeSlug = listing.seller.store?.slug;
-  const [similar, favorites, ads, others, store, following] = await Promise.all([
+  const [similar, favorites, ads, others, store, following, cart] = await Promise.all([
     loadSimilar(listing.id),
     loadFavoriteIds([listing.id]),
     loadPageAds('listing', { digital, categoryId: listing.category.id }),
     product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
     storeSlug ? loadPublicStore(storeSlug) : null,
     storeSlug ? loadFollowing(storeSlug) : false,
+    loadCartCount(),
   ]);
   const similarFavorites = await loadFavoriteIds([...similar, ...others].map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
@@ -159,9 +162,22 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     report: isBlocked(me?.status, 'report'),
   };
 
+  // Sepete Ekle (giydirme d2): yalnızca mağaza ürününde; satın alma koşulları "Satın Al" ile aynı.
+  const addToCart = (compact: boolean) =>
+    listing.cartable && safePay && !closed.buy ? (
+      <AddToCart
+        listingId={listing.id}
+        photo={listing.photos[0]?.thumb ?? null}
+        initial={cart.listingIds.includes(listing.id)}
+        loginHref={login}
+        compact={compact}
+      />
+    ) : null;
+
   const actions = (
     <Card className="flex flex-col gap-3" data-testid="listing-actions">
       {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
+      {addToCart(false)}
       {safePay && !closed.buy ? (
         <Link
           href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
@@ -357,13 +373,16 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           store={storeBox}
           summaryAction={
             safePay && !closed.buy ? (
-              <Link
-                href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
-                className={buttonVariants({ variant: 'trust', size: 'sm' })}
-                data-testid="sticky-buy"
-              >
-                {tProduct('buy')}
-              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                {addToCart(true)}
+                <Link
+                  href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
+                  className={buttonVariants({ variant: 'trust', size: 'sm' })}
+                  data-testid="sticky-buy"
+                >
+                  {tProduct('buy')}
+                </Link>
+              </div>
             ) : null
           }
           map={

@@ -268,7 +268,12 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
         <OrderChat orderId={order.id} initial={chat} locale={locale} timeZone={config.timeZone} />
       ) : null}
       {order.actions.includes('handover') ? <HandoverEntry orderId={order.id} /> : null}
-      <OrderActions orderId={order.id} actions={order.actions} deposit={deposit} />
+      <OrderActions
+        orderId={order.id}
+        actions={order.actions}
+        checkoutGroupId={order.checkoutGroupId}
+        deposit={deposit}
+      />
       {order.dispute || order.actions.includes('issueReported') ? (
         <Link
           href={{ pathname: '/account/orders/[id]/dispute', params: { id: order.id } }}

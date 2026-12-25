@@ -3,7 +3,7 @@
 import type { Carrier } from '@argus/config';
 import { formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
-import { Alert, Card, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
+import { Alert, Card, Field, fieldAria, Input, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState, useTransition } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
@@ -12,7 +12,7 @@ import { parseQuantity } from '../../lib/digital';
 import type { Fulfillment, QuoteResult } from '../../lib/orders';
 import { createOrderAction, quoteOrderAction } from '../../server/actions/orders';
 import { FormAlert, SubmitButton } from '../form-parts';
-import { PlacePicker, TextInput } from './address-fields';
+import { AddressCard } from './address-card';
 
 export interface CheckoutFormProps {
   readonly listingId: string;
@@ -47,9 +47,6 @@ export function CheckoutForm(props: CheckoutFormProps) {
     IDLE as FormState,
   );
   const values = state.values ?? {};
-  const [kind, setKind] = useState<'ADDRESS' | 'POINT'>(
-    values['address.kind'] === 'POINT' ? 'POINT' : 'ADDRESS',
-  );
   const cod = fulfillment === 'CASH_ON_DELIVERY';
   const digital = fulfillment === 'DIGITAL' ? quote.digital : null;
   const deposit = fulfillment === 'DEPOSIT' ? props.deposit : undefined;
@@ -92,7 +89,6 @@ export function CheckoutForm(props: CheckoutFormProps) {
     <form action={action} className="flex flex-col gap-4" data-testid="checkout-form">
       <input type="hidden" name="idempotencyKey" value={props.idempotencyKey} />
       <input type="hidden" name="fulfillment" value={fulfillment} />
-      <input type="hidden" name="address.kind" value={kind} />
       <input type="hidden" name="quantity" value={quantity} />
 
       <Card className="flex flex-col gap-3">
@@ -186,92 +182,12 @@ export function CheckoutForm(props: CheckoutFormProps) {
           ) : null}
         </Card>
       ) : needsAddress ? (
-        <Card className="flex flex-col gap-3" data-testid="checkout-address">
-          <h2 className="font-semibold">{t('checkout.address')}</h2>
-          {quote.pointDelivery.enabled && pointCarriers.length > 0 ? (
-            <div className="flex gap-4 text-sm" role="radiogroup">
-              {(['ADDRESS', 'POINT'] as const).map((option) => (
-                <label key={option} className="flex items-center gap-2">
-                  <input
-                    type="radio"
-                    name="addressKindChoice"
-                    checked={kind === option}
-                    onChange={() => setKind(option)}
-                    data-testid={`address-kind-${option}`}
-                  />
-                  {t(`checkout.kind.${option}`)}
-                </label>
-              ))}
-            </div>
-          ) : null}
-          <TextInput
-            name="address.fullName"
-            label={t('checkout.fullName')}
-            state={state}
-            required
-          />
-          <TextInput
-            name="address.phone"
-            label={t('checkout.phone')}
-            state={state}
-            type="tel"
-            autoComplete="tel"
-            required
-          />
-          {kind === 'POINT' && quote.pointDelivery.enabled ? (
-            <>
-              <Field
-                id="address-carrier"
-                label={t('checkout.carrier')}
-                error={state.fields?.['address.carrier']}
-              >
-                <Select
-                  name="address.carrier"
-                  defaultValue={values['address.carrier'] ?? pointCarriers[0]}
-                  {...fieldAria('address-carrier', state.fields?.['address.carrier'])}
-                >
-                  {pointCarriers.map((carrier) => (
-                    <option key={carrier} value={carrier}>
-                      {t(`carriers.${carrier}`)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <TextInput
-                name="address.pointCode"
-                label={t('checkout.pointCode')}
-                hint={t('checkout.pointCodeHint')}
-                state={state}
-                required
-              />
-            </>
-          ) : (
-            <>
-              <PlacePicker regions={props.regions} state={state} />
-              <TextInput
-                name="address.neighborhood"
-                label={t('checkout.neighborhood')}
-                state={state}
-              />
-              <TextInput
-                name="address.line"
-                label={t('checkout.line')}
-                state={state}
-                autoComplete="street-address"
-                required
-              />
-              <TextInput
-                name="address.postalCode"
-                label={t('checkout.postalCode')}
-                state={state}
-                inputMode="numeric"
-                autoComplete="postal-code"
-                pattern={quote.postalCode.pattern}
-                required={quote.postalCode.required}
-              />
-            </>
-          )}
-        </Card>
+        <AddressCard
+          state={state}
+          regions={props.regions}
+          pointCarriers={quote.pointDelivery.enabled ? pointCarriers : []}
+          postalCode={quote.postalCode}
+        />
       ) : deposit ? (
         <Card className="flex flex-col gap-2 border-trust/40" data-testid="checkout-deposit">
           <h2 className="font-semibold text-trust">{t('checkout.deposit.title')}</h2>

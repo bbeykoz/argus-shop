@@ -10,6 +10,7 @@ describe('devPaymentPending', () => {
     orderId: null,
     orderStatus: null,
     listingId: null,
+    groupId: null,
   };
 
   it('sipariş yalnızca ödeme beklerken; doping ve mağaza aboneliği oturum bekliyorsa', () => {

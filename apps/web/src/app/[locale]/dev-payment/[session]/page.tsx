@@ -46,7 +46,14 @@ export default async function DevPaymentPage({
           {t(`dev.status.${payment.status}`)}
         </Alert>
       )}
-      {payment.orderId ? (
+      {payment.groupId ? (
+        <Link
+          href={{ pathname: '/cart/order/[id]', params: { id: payment.groupId } }}
+          className="text-center text-sm text-primary hover:underline"
+        >
+          {t('dev.backToCart')}
+        </Link>
+      ) : payment.orderId ? (
         <Link
           href={{ pathname: '/account/orders/[id]', params: { id: payment.orderId } }}
           className="text-center text-sm text-primary hover:underline"

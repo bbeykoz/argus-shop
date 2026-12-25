@@ -964,7 +964,8 @@
       "cancel": "Siparişi iptal et",
       "report": "Sorun bildir",
       "approveDeposit": "Satış gerçekleşti, onayla",
-      "forfeit": "Satıştan vazgeç"
+      "forfeit": "Satıştan vazgeç",
+      "payTogether": "Sepeti birlikte öde"
     },
     "confirm": {
       "approve": "Onaylayınca ödeme satıcıya aktarılır. Bu işlem geri alınamaz.",
@@ -1154,7 +1155,8 @@
         "SUCCEEDED": "Ödeme alındı.",
         "FAILED": "Ödeme reddedildi. Siparişten yeniden deneyebilirsiniz."
       },
-      "backToPromotion": "Öne çıkarma sayfasına dön"
+      "backToPromotion": "Öne çıkarma sayfasına dön",
+      "backToCart": "Sepet siparişine dön"
     },
     "digital": {
       "mediation": {
@@ -2204,5 +2206,60 @@
     "similar": "Benzer ürünler",
     "sellerOthers": "Satıcının diğer ürünleri",
     "gallery": "{index} / {total}"
+  },
+  "cart": {
+    "navLabel": "Sepet, {count, plural, =0 {boş} one {# ürün} other {# ürün}}",
+    "title": "Sepetim",
+    "add": "Sepete Ekle",
+    "adding": "Ekleniyor…",
+    "added": "Sepete eklendi",
+    "goTo": "Sepete git",
+    "empty": {
+      "title": "Sepetiniz boş",
+      "hint": "Farklı mağazaların ürünlerini sepete ekleyin, hepsini tek ödemeyle alın.",
+      "cta": "Mağazaları keşfet"
+    },
+    "escrow": "Tek ödeme yaparsınız. Her ürünün parası ayrı korunur: birini onaylamanız diğerlerini etkilemez.",
+    "cheaper": "Eklediğinizden beri {amount} ucuzladı",
+    "pricier": "Eklediğinizden beri {amount} pahalandı",
+    "quantity": "Adet",
+    "remove": "Çıkar",
+    "removeOf": "{title} ürününü sepetten çıkar",
+    "shipping": "Kargo {amount}",
+    "freeShipping": "Kargo bedava",
+    "instant": "Anında teslim",
+    "unavailable": "Şu anda alınamayanlar",
+    "pending": {
+      "title": "{count, plural, one {# ürün ödeme bekliyor} other {# ürün ödeme bekliyor}}",
+      "hint": "{date} tarihine kadar ödenmezse ürünler sepetinize döner.",
+      "cta": "Ödemeye devam et"
+    },
+    "summary": "Sipariş özeti",
+    "count": "{count, plural, one {# ürün} other {# ürün}}",
+    "items": "Ürünler",
+    "approve": "Sepeti onayla",
+    "otherMarket": "Sepetiniz üye olduğunuz pazardadır; bu pazarda alışveriş yapılamaz.",
+    "unavailableNow": "Sepetiniz şu anda açılamadı. Lütfen biraz sonra tekrar deneyin.",
+    "checkout": {
+      "title": "Tek ödeme, hepsi güvende",
+      "back": "Sepete dön",
+      "address": "Bütün kargolu ürünler bu adrese gönderilir."
+    },
+    "group": {
+      "title": {
+        "PENDING": "Ödemeniz bekleniyor",
+        "PAID": "Ödemeniz alındı",
+        "PARTIAL": "Ödemenizin bir kısmı işlendi",
+        "EXPIRED": "Ödeme süresi doldu"
+      },
+      "hint": {
+        "PENDING": "{date} tarihine kadar ödeyin. Süre dolarsa ürünler sepetinize döner.",
+        "PAID": "Satıcılara haber verdik. Her siparişi ayrı takip eder, ayrı onaylarsınız.",
+        "PARTIAL": "Alınamayan ürünlerin parası kartınıza iade edilir.",
+        "EXPIRED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde sizi bekliyor."
+      },
+      "orders": "Siparişleriniz",
+      "backToCart": "Sepete dön"
+    }
   }
 }

@@ -16,6 +16,7 @@ import {
   type Fulfillment,
   type QuoteResult,
 } from '../../lib/orders';
+import { readAddress } from '../address-form';
 import { api } from '../api';
 import { pageContext } from '../context';
 import { failure, refreshPages, success } from '../form';
@@ -37,17 +38,6 @@ const APPOINTMENT_KINDS = ['NOTARY', 'LAND_REGISTRY'] as const;
 /** Adet: yalnızca dijitalde 1'den fazla olabilir (üst sınırı API denetler). */
 const quantityOf = (raw: string): number | null =>
   /^\d{1,3}$/.test(raw) && Number(raw) >= 1 ? Number(raw) : null;
-const ADDRESS_FIELDS = [
-  'kind',
-  'fullName',
-  'phone',
-  'placeId',
-  'neighborhood',
-  'line',
-  'postalCode',
-  'carrier',
-  'pointCode',
-] as const;
 
 async function invalid<T>(): Promise<FormState<T>> {
   const t = await getTranslations('common');
@@ -99,28 +89,13 @@ export async function createOrderAction(
   const key = text(form, 'idempotencyKey');
   const fulfillment = fulfillmentOf(text(form, 'fulfillment'));
   if (!KEY.test(key) || !fulfillment) return invalid();
-  const values = Object.fromEntries(
-    ADDRESS_FIELDS.map((f) => [`address.${f}`, text(form, `address.${f}`)]),
-  );
+  const { values, address } = readAddress(form);
   values.fulfillment = fulfillment;
   const digital = fulfillment === 'DIGITAL';
   const quantity = quantityOf(text(form, 'quantity') || '1');
   const buyerNote = text(form, 'buyerNote');
   if (digital && quantity === null) return invalid();
   values.buyerNote = buyerNote;
-  let address: Record<string, string> | undefined;
-  if (!NO_ADDRESS.includes(fulfillment)) {
-    const kind = values['address.kind'] === 'POINT' ? 'POINT' : 'ADDRESS';
-    const fields =
-      kind === 'POINT'
-        ? (['fullName', 'phone', 'carrier', 'pointCode'] as const)
-        : (['fullName', 'phone', 'placeId', 'neighborhood', 'line', 'postalCode'] as const);
-    address = { kind };
-    for (const field of fields) {
-      const value = values[`address.${field}`];
-      if (value) address[field] = value;
-    }
-  }
   const result = await api<CreatedOrder>('/v1/orders', {
     method: 'POST',
     headers: { 'Idempotency-Key': key },
@@ -128,7 +103,7 @@ export async function createOrderAction(
       listingId,
       fulfillment,
       ...(offerId ? { offerId } : {}),
-      ...(address ? { address } : {}),
+      ...(NO_ADDRESS.includes(fulfillment) ? {} : { address }),
       ...(digital ? { quantity: quantity ?? 1 } : {}),
       ...(digital && buyerNote ? { buyerNote } : {}),
     },
@@ -234,6 +209,15 @@ export async function completeDevPaymentAction(
       locale,
     });
     redirect(`${path}?promoted=${status}`);
+  }
+  if (current.purpose === 'cart' && current.groupId) {
+    const locale = (await getLocale()) as Locale;
+    redirect(
+      getPathname({
+        href: { pathname: '/cart/order/[id]', params: { id: current.groupId } },
+        locale,
+      }),
+    );
   }
   redirect(await orderPath(current.orderId!));
 }
