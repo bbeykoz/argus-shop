@@ -1729,6 +1729,27 @@
       "locked": "Bu alan panelden değiştirilemez.",
       "unknown": "Bu alan şemada yok.",
       "default": "Bu alanı kontrol edin."
+    },
+    "plans": {
+      "hint": "Fiyatı KDV dahil yazın (ör. 1.249,90). Yeni fiyat yeni alımlara ve sonraki yenilemelere uygulanır; süren abonelik değişmez.",
+      "onSale": "Satışta",
+      "offSale": "Satışta değil",
+      "period": "{months, plural, one {# aylık} other {# aylık}}",
+      "perMonth": "Ayda {amount}",
+      "saving": "%{percent} avantajlı",
+      "pricier": "Aylık paketten %{percent} pahalı",
+      "fileValue": "Dosya değeri: {amount}",
+      "invalid": "Geçerli bir değer yazın.",
+      "monthlyCreditMinor": "Aylık doping kredisi ({symbol})",
+      "seats": "Çalışan sayısı",
+      "quota": "İlan kotası",
+      "priceOf": "{months, plural, one {# aylık fiyat} other {# aylık fiyat}}",
+      "change": {
+        "onSale": "Satışta",
+        "monthlyCreditMinor": "Aylık doping kredisi",
+        "seats": "Çalışan sayısı",
+        "quotas": "İlan kotası"
+      }
     }
   },
   "transparency": {

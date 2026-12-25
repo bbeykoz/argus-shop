@@ -9,6 +9,7 @@ const config: StoresConfig = {
   plans: [
     {
       code: 'gallery',
+      onSale: true,
       categories: ['vehicles'],
       quotas: { vehicles: 100 },
       periods: [{ months: 1, priceMinor: 1000 }],
@@ -17,6 +18,7 @@ const config: StoresConfig = {
     },
     {
       code: 'wide',
+      onSale: true,
       categories: ['vehicles', 'digital'],
       quotas: {},
       periods: [{ months: 1, priceMinor: 1000 }],
@@ -25,6 +27,7 @@ const config: StoresConfig = {
     },
     {
       code: 'plain',
+      onSale: true,
       categories: ['vehicles'],
       quotas: {},
       periods: [{ months: 1, priceMinor: 1000 }],

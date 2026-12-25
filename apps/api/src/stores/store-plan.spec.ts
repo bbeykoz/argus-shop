@@ -16,6 +16,7 @@ const config: StoresConfig = {
   plans: [
     {
       code: 'gallery',
+      onSale: true,
       categories: ['vehicles'],
       quotas: { vehicles: 100 },
       periods: [{ months: 1, priceMinor: 1000 }],
@@ -24,6 +25,7 @@ const config: StoresConfig = {
     },
     {
       code: 'small',
+      onSale: true,
       categories: ['vehicles'],
       quotas: { vehicles: 2 },
       periods: [{ months: 1, priceMinor: 500 }],
@@ -32,6 +34,7 @@ const config: StoresConfig = {
     },
     {
       code: 'epinDealer',
+      onSale: true,
       categories: ['digital'],
       quotas: {},
       periods: [{ months: 3, priceMinor: 900 }],
@@ -71,6 +74,7 @@ describe('mağaza planları', () => {
         'gallery',
         'realEstateOffice',
         'epinDealer',
+        'retail',
       ]);
       expect(quotaLimit(stores, 'vehicles', ['gallery'])).toBeGreaterThan(
         stores.freeQuotas.vehicles!,

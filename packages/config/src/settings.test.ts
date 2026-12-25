@@ -62,6 +62,81 @@ describe('market ayarları: birleştirme ve fark', () => {
   });
 });
 
+describe('market ayarları: anahtarla birleşen diziler (mağaza paketleri)', () => {
+  const schema = sectionSchema('stores');
+  const defaults = marketDefaults('TR').stores;
+  const withPrice = (code: string, months: number, priceMinor: number) => ({
+    ...defaults,
+    plans: defaults.plans.map((plan) =>
+      plan.code !== code
+        ? plan
+        : {
+            ...plan,
+            periods: plan.periods.map((p) => (p.months === months ? { months, priceMinor } : p)),
+          },
+    ),
+  });
+
+  it('değişen fiyat yalnızca kendi paketi ve dönemiyle yazılır, geri okunur', () => {
+    const value = withPrice('retail', 1, 124_990);
+    const diff = diffValue(schema, defaults, value);
+    expect(diff).toEqual({
+      plans: [{ code: 'retail', periods: [{ months: 1, priceMinor: 124_990 }] }],
+    });
+    expect(mergeValue(schema, defaults, diff)).toEqual(value);
+    expect(diffValue(schema, defaults, defaults)).toBeUndefined();
+  });
+
+  it('dizinin tamamı olarak yazılmış eski farkta dosyaya eklenen paket kaybolmaz', () => {
+    const old = { plans: withPrice('gallery', 1, 100_00).plans.filter((p) => p.code !== 'retail') };
+    applyMarketOverrides('TR', { stores: old });
+    const plans = getMarketConfig('TR').stores.plans;
+    expect(plans.map((p) => p.code)).toEqual(defaults.plans.map((p) => p.code));
+    expect(plans[0]!.periods[0]!.priceMinor).toBe(100_00);
+  });
+
+  it('yeni dönem eklenebilir; dosyada olmayan paket ve bilinmeyen paket alanı reddedilir', () => {
+    const added = resolveMarketConfig(marketDefaults('TR'), {
+      stores: { plans: [{ code: 'retail', periods: [{ months: 6, priceMinor: 549_900 }] }] },
+    });
+    expect(added.ok && added.config.stores.plans.at(-1)!.periods.map((p) => p.months)).toEqual([
+      1, 3, 12, 6,
+    ]);
+    for (const plan of [
+      { code: 'yok', categories: ['fashion'], quotas: {}, periods: [{ months: 1, priceMinor: 1 }] },
+      { code: 'retail', fiyat: 5 },
+    ]) {
+      const result = resolveMarketConfig(marketDefaults('TR'), { stores: { plans: [plan] } });
+      expect(result.ok ? [] : result.issues.map((issue) => issue.code)).toContain('unknown');
+    }
+  });
+
+  it('JSON şeması anahtarı taşır (panel paket tablosunu buradan tanır)', () => {
+    const json = sectionJsonSchema('stores') as {
+      properties: Record<string, { mergeBy?: string }>;
+    };
+    expect(json.properties.plans!.mergeBy).toBe('code');
+  });
+
+  it('Perakende paketi iki markette mağaza dünyasının köklerini kapsar', () => {
+    for (const [market, prices] of [
+      ['TR', [999_00, 2_699_00, 9_999_00]],
+      ['BG', [39_00, 99_00, 399_00]],
+    ] as const) {
+      const { plans } = marketDefaults(market).stores;
+      const retail = plans.find((p) => p.code === 'retail')!;
+      expect(retail).toMatchObject({
+        categories: ['fashion', 'secondHand', 'cosmetics', 'supermarket'],
+        quotas: {},
+        seats: 3,
+        onSale: true,
+        monthlyCreditMinor: plans.find((p) => p.code === 'epinDealer')!.monthlyCreditMinor,
+      });
+      expect(retail.periods.map((p) => p.priceMinor)).toEqual(prices);
+    }
+  });
+});
+
 describe('market ayarları: doğrulama', () => {
   it('geçerli farkı uygular ve getMarketConfig anında görür', () => {
     const result = applyMarketOverrides('TR', { listing: { durationDays: 45 }, newMemberDays: 10 });

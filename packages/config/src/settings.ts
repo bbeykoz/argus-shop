@@ -94,30 +94,62 @@ const isPlain = (value: unknown): value is Plain =>
 
 const SHAPE: Shape = marketConfigSchema.shape;
 
-/** Şema düğümü bir nesneyse alanları; kayıt (record), dizi ve sayıl değerler tek parça sayılır. */
-function objectShape(schema: z.ZodType | undefined): Shape | null {
-  let node = schema as { _zod?: { def: Record<string, unknown> } } | undefined;
-  for (let i = 0; node?._zod && i < 10; i += 1) {
-    const def = node._zod.def;
+/** Sarmalayıcıların (isteğe bağlı, varsayılanlı, dönüşümlü) içindeki asıl şema düğümü. */
+function unwrap(schema: z.ZodType | undefined): z.ZodType | undefined {
+  let node = schema;
+  for (let i = 0; node && i < 10; i += 1) {
+    const def = node._zod.def as unknown as Record<string, unknown>;
     switch (def.type) {
-      case 'object':
-        return def.shape as Shape;
       case 'pipe':
-        node = def.in as typeof node;
+        node = def.in as z.ZodType;
         break;
       case 'optional':
       case 'nullable':
       case 'default':
       case 'readonly':
       case 'prefault':
-        node = def.innerType as typeof node;
+        node = def.innerType as z.ZodType;
         break;
       default:
-        return null;
+        return node;
     }
   }
-  return null;
+  return node;
 }
+
+const defOf = (schema: z.ZodType | undefined) =>
+  unwrap(schema)?._zod.def as unknown as Record<string, unknown> | undefined;
+
+/** Şema düğümü bir nesneyse alanları; kayıt (record), dizi ve sayıl değerler tek parça sayılır. */
+function objectShape(schema: z.ZodType | undefined): Shape | null {
+  const def = defOf(schema);
+  return def?.type === 'object' ? (def.shape as Shape) : null;
+}
+
+interface KeyedArray {
+  /** Öğeyi tanıtan alan (ör. paket kodu). */
+  readonly key: string;
+  /** Dosyada olmayan öğe eklenemez. */
+  readonly closed: boolean;
+  readonly element: z.ZodType;
+}
+
+/**
+ * Öğeleri anahtarla birleşen dizi (`.meta({ mergeBy })`, giydirme d5): yalnızca değişen öğenin
+ * değişen alanı fark olarak yazılır, dosyaya sonradan eklenen öğe kaybolmaz.
+ */
+function keyedArray(schema: z.ZodType | undefined): KeyedArray | null {
+  const node = unwrap(schema);
+  const def = defOf(node);
+  const meta = node?.meta();
+  if (def?.type !== 'array' || typeof meta?.mergeBy !== 'string') return null;
+  return { key: meta.mergeBy, closed: meta.closed === true, element: def.element as z.ZodType };
+}
+
+const itemsOf = (value: unknown, key: string): ReadonlyMap<unknown, Plain> | null =>
+  Array.isArray(value) && value.every((item) => isPlain(item) && item[key] !== undefined)
+    ? new Map((value as Plain[]).map((item) => [item[key], item]))
+    : null;
 
 /** Bölümün şeması (JSON şeması ve form için). */
 export function sectionSchema(section: SettingSection): z.ZodType {
@@ -141,13 +173,26 @@ function equal(a: unknown, b: unknown): boolean {
   return false;
 }
 
-/** Varsayılanın üzerine fark: nesne alanları tek tek, diğerleri (kayıt, dizi, sayıl) bütün. */
+/**
+ * Varsayılanın üzerine fark: nesne alanları tek tek, anahtarlı dizi öğe öğe, diğerleri (kayıt,
+ * dizi, sayıl) bütün.
+ */
 export function mergeValue(
   schema: z.ZodType | undefined,
   base: unknown,
   override: unknown,
 ): unknown {
   if (override === undefined) return base;
+  const keyed = keyedArray(schema);
+  const [baseItems, items] = keyed
+    ? [itemsOf(base, keyed.key), itemsOf(override, keyed.key)]
+    : [null, null];
+  if (keyed && baseItems && items) {
+    return [
+      ...[...baseItems].map(([id, item]) => mergeValue(keyed.element, item, items.get(id))),
+      ...[...items].filter(([id]) => !baseItems.has(id)).map(([, item]) => item),
+    ];
+  }
   const shape = objectShape(schema);
   if (!shape || !isPlain(base) || !isPlain(override)) return override;
   const out: Plain = { ...base };
@@ -159,6 +204,19 @@ export function mergeValue(
 
 /** Değerin varsayılandan farkı; aynıysa `undefined`. */
 export function diffValue(schema: z.ZodType | undefined, base: unknown, value: unknown): unknown {
+  const keyed = keyedArray(schema);
+  const [baseItems, items] = keyed
+    ? [itemsOf(base, keyed.key), itemsOf(value, keyed.key)]
+    : [null, null];
+  if (keyed && baseItems && items) {
+    const out = [...items].flatMap(([id, item]) => {
+      const diff = baseItems.has(id)
+        ? diffValue(keyed.element, baseItems.get(id), item)
+        : { ...item };
+      return diff === undefined ? [] : [{ [keyed.key]: id, ...(diff as Plain) }];
+    });
+    return out.length ? out : undefined;
+  }
   const shape = objectShape(schema);
   if (shape && isPlain(base) && isPlain(value)) {
     const out: Plain = {};
@@ -171,12 +229,30 @@ export function diffValue(schema: z.ZodType | undefined, base: unknown, value: u
   return equal(base, value) ? undefined : value;
 }
 
-/** Şemada olmayan alanlar (yazım hatası sessizce atılmasın). */
-function unknownPaths(schema: z.ZodType | undefined, value: unknown, prefix: string): string[] {
+/** Şemada olmayan alanlar ve kapalı dizide dosyada olmayan öğeler (sessizce atılmasın). */
+function unknownPaths(
+  schema: z.ZodType | undefined,
+  value: unknown,
+  base: unknown,
+  prefix: string,
+): string[] {
+  const keyed = keyedArray(schema);
+  const items = keyed && itemsOf(value, keyed.key);
+  if (keyed && items) {
+    const baseItems = itemsOf(base, keyed.key);
+    return [...items].flatMap(([id, item]) => {
+      const path = `${prefix}.${String(id)}`;
+      return keyed.closed && !baseItems?.has(id)
+        ? [path]
+        : unknownPaths(keyed.element, item, baseItems?.get(id), path);
+    });
+  }
   const shape = objectShape(schema);
   if (!shape || !isPlain(value)) return [];
   return Object.entries(value).flatMap(([key, item]) =>
-    key in shape ? unknownPaths(shape[key], item, `${prefix}.${key}`) : [`${prefix}.${key}`],
+    key in shape
+      ? unknownPaths(shape[key], item, isPlain(base) ? base[key] : undefined, `${prefix}.${key}`)
+      : [`${prefix}.${key}`],
   );
 }
 
@@ -199,7 +275,7 @@ export function resolveMarketConfig(
       continue;
     }
     const schema = sectionSchema(section);
-    for (const path of unknownPaths(schema, value, section)) {
+    for (const path of unknownPaths(schema, value, defaults[section], section)) {
       issues.push({ path, code: 'unknown', message: 'Şemada olmayan alan' });
     }
     merged[section] = mergeValue(schema, defaults[section], value);

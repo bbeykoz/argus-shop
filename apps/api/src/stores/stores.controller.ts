@@ -54,6 +54,7 @@ export const storePurchaseSchema = z.strictObject({
   plan: z.string().min(1).max(40),
   months: z.number().int().min(1).max(24),
   method: z.enum(['CARD', 'WALLET']),
+  expectedPriceMinor: z.number().int().positive(),
 });
 const autoRenewSchema = z.strictObject({ autoRenew: z.boolean() });
 

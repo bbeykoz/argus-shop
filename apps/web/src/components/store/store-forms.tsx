@@ -114,8 +114,8 @@ export function StoreImageForm({ image }: { readonly image: 'logo' | 'cover' }) 
 }
 
 /**
- * Plan alımı (Faz 8f): plan ve dönem tek seçimde, yöntem kart veya cüzdan. Fiyat gösterim
- * içindir; tutarı API yapılandırmadan yeniden hesaplar. Bakiye yetmezse cüzdan kapanır.
+ * Plan alımı (Faz 8f): plan ve dönem tek seçimde, yöntem kart veya cüzdan. Görülen fiyat
+ * gönderilir; arada değiştiyse API satın almaz ve sayfa yeni fiyatla çizilir. Bakiye yetmezse cüzdan kapanır.
  */
 export function StorePlansForm(props: {
   readonly plans: readonly StorePlanView[];
@@ -142,7 +142,8 @@ export function StorePlansForm(props: {
     <form action={action} className="flex flex-col gap-4" data-testid="store-plans-form">
       <FormAlert state={state} />
       <input type="hidden" name="idempotencyKey" value={props.idempotencyKey} />
-      <ul className="grid gap-3 md:grid-cols-3">
+      <input type="hidden" name="expectedPriceMinor" value={selected?.price.amountMinor ?? ''} />
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {props.plans.map((plan) => (
           <li key={plan.code}>
             <Card className="flex h-full flex-col gap-2" data-testid={`store-plan-${plan.code}`}>

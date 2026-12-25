@@ -87,13 +87,19 @@ export async function purchaseStoreAction(_: FormState, form: FormData): Promise
   const key = String(form.get('idempotencyKey') ?? '');
   const choice = parsePlanChoice(form.get('choice'));
   const method = form.get('method');
-  if (!KEY.test(key) || !choice || !isStoreMethod(method)) return invalid();
+  const expectedPriceMinor = Number(form.get('expectedPriceMinor'));
+  if (!KEY.test(key) || !choice || !isStoreMethod(method) || !(expectedPriceMinor > 0)) {
+    return invalid();
+  }
   const result = await api<StorePurchaseResult>('/v1/me/store/subscriptions', {
     method: 'POST',
-    body: { ...choice, method },
+    body: { ...choice, method, expectedPriceMinor },
     headers: { 'Idempotency-Key': key },
   });
-  if (!result.ok) return failure(result.error);
+  if (!result.ok) {
+    if (result.error.status === 409) refreshPages();
+    return failure(result.error);
+  }
   if (result.data.redirectUrl) redirect(result.data.redirectUrl);
   refreshPages();
   redirect(await storePath(`?subscribed=${result.data.purchase.status.toLowerCase()}`));

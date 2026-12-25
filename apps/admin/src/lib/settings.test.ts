@@ -13,6 +13,7 @@ import {
   jsonText,
   labelKey,
   labelPath,
+  planPath,
   unitOf,
   valueAt,
   withValue,
@@ -51,6 +52,10 @@ describe('ayar formu: şemadan alanlar', () => {
       path: 'x',
       integer: false,
     });
+    const stores = fieldTree(schemaOf('stores'), 'stores');
+    expect(
+      stores.kind === 'group' && stores.children.find((n) => n.path === 'stores.plans'),
+    ).toEqual({ kind: 'plans', path: 'stores.plans' });
     expect(fieldTree({ type: 'integer' }, 'newMemberDays')).toMatchObject({ kind: 'number' });
   });
 
@@ -105,6 +110,40 @@ describe('ayar formu: değerler', () => {
     ]);
     expect(changes(10, undefined, 'n')).toEqual([{ path: 'n', before: 10, after: undefined }]);
     expect(changes({ a: 1 }, { a: 1 }, 's')).toEqual([]);
+  });
+
+  it('anahtarlı dizide fark öğe öğe: paket ve dönem yolda', () => {
+    const plan = (price: number) => ({
+      code: 'retail',
+      seats: 3,
+      periods: [
+        { months: 1, priceMinor: price },
+        { months: 3, priceMinor: 300 },
+      ],
+    });
+    expect(changes({ plans: [plan(100)] }, { plans: [plan(120)] }, 'stores')).toEqual([
+      { path: 'stores.plans.retail.periods.1.priceMinor', before: 100, after: 120 },
+    ]);
+    expect(
+      changes(
+        undefined,
+        { plans: [{ code: 'retail', periods: [{ months: 1, priceMinor: 120 }] }] },
+        'stores',
+      ),
+    ).toEqual([
+      { path: 'stores.plans.retail.periods.1.priceMinor', before: undefined, after: 120 },
+    ]);
+    expect(planPath('stores.plans.retail.periods.1.priceMinor')).toEqual({
+      code: 'retail',
+      months: 1,
+      field: 'priceMinor',
+    });
+    expect(planPath('stores.plans.retail.seats')).toEqual({
+      code: 'retail',
+      months: null,
+      field: 'seats',
+    });
+    expect(planPath('stores.reminderDays')).toBeNull();
   });
 
   it('gösterim, birim, etiket yolu ve hata alanı', () => {

@@ -118,7 +118,7 @@ const subscribe = (
     .set('Host', TR)
     .set(auth)
     .set('Idempotency-Key', key)
-    .send(body)
+    .send({ ...body, expectedPriceMinor: price(body.plan, body.months) })
     .expect(status)
     .then((response) => response.body);
 

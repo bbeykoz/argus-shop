@@ -1729,6 +1729,27 @@
       "locked": "This field cannot be changed in the panel.",
       "unknown": "This field is not in the schema.",
       "default": "Check this field."
+    },
+    "plans": {
+      "hint": "Enter the price including VAT (e.g. 1,249.90). A new price applies to new purchases and later renewals; running subscriptions do not change.",
+      "onSale": "On sale",
+      "offSale": "Not on sale",
+      "period": "{months, plural, one {# month} other {# months}}",
+      "perMonth": "{amount} per month",
+      "saving": "{percent}% cheaper",
+      "pricier": "{percent}% more than the monthly plan",
+      "fileValue": "File value: {amount}",
+      "invalid": "Enter a valid value.",
+      "monthlyCreditMinor": "Monthly promotion credit ({symbol})",
+      "seats": "Staff accounts",
+      "quota": "Listing quota",
+      "priceOf": "{months, plural, one {#-month price} other {#-month price}}",
+      "change": {
+        "onSale": "On sale",
+        "monthlyCreditMinor": "Monthly promotion credit",
+        "seats": "Staff accounts",
+        "quotas": "Listing quota"
+      }
     }
   },
   "transparency": {
