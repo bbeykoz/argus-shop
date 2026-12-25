@@ -259,18 +259,23 @@ export function PropertyPanel({
                 </>
               ) : null}
             </p>
+            {/* Kodda önce: Enter tuşu formun ilk gönder düğmesini çalıştırır. */}
+            <Button
+              type="submit"
+              className="order-2 max-sm:flex-1 sm:px-10"
+              data-testid="property-submit"
+            >
+              {t('search')}
+            </Button>
             <Button
               type="submit"
               name="view"
               value="map"
               variant="outline"
-              className="max-sm:flex-1"
+              className="order-1 max-sm:flex-1"
               data-testid="property-map"
             >
               {t('map')}
-            </Button>
-            <Button type="submit" className="max-sm:flex-1 sm:px-10" data-testid="property-submit">
-              {t('search')}
             </Button>
           </div>
         </form>

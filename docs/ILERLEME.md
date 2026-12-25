@@ -26,7 +26,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | PR'da |
-| b4    | Emlak: arama paneli, araç çubuğu ve harita                                                                                  | Açık  |
+| b4    | Emlak: arama paneli, yeni türler, harita görünümü ve m² fiyatı                                                              | PR'da |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
@@ -123,6 +123,22 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Donanım paketi (Icon, Touch, Joy) ayrı seçim değil; istenirse dördüncü basamak ya da serbest alan olarak eklenebilir.
 - Yayın öncesinde lisans metni (`scripts/vehicles/SOURCES.md`) depoda kalmalı.
 - Listesi değişen kurulumda kaldırılan seçenek silinmez; personel panelden arşivler.
+
+### b4 — yapılanlar (ADR-0105)
+
+- Emlak kategorileri: bina, devremülk, turistik tesis; arsada satılık, kiralık ve kat karşılığı. Eski arsa ve işyeri ilanları veri geçişiyle satılık altına taşındı.
+- Yeni alanlar: emlak tipi, kat sayısı, daire sayısı, oda adedi, dönem, yılda gece, teslim durumu.
+- Emlak girişi: altı sekmeli arama paneli. Arkasında türe göre değişen kendi çizimimiz; gece temasında pencereler yanar, "Satılık/Kiralık" tabelası sallanır, bina istenen kat sayısına göre yükselir.
+- Harita görünümü (vasıta ve emlak): ilçe baloncukları, yanında ilçe listesi, ilçe seçilince ilanları. Harita açılmasa da liste çalışır.
+- Satılık emlakta metrekare fiyatı (tablo ve sık ızgara).
+- Mobil: yeni kategoriler, tipler ve süzgeçler katalogdan gelir.
+- Yük testi verisi: yeni emlak türleri, gerçekçi alan ve fiyat.
+
+### b4 — açık kalanlar
+
+- Mobilde harita görünümü yok.
+- Mahalle katalogda yok; panelde metin olarak aranır.
+- Haritadaki ilçe sayıları seçili ili hesaba katmaz (komşu ilçeler görünsün diye).
 
 ### c — yapılanlar (ADR-0097)
 

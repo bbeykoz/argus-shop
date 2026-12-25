@@ -22,6 +22,9 @@ export const CATEGORY_WEIGHTS: Readonly<Record<string, number>> = {
   'vehicles.cars': 40,
   'realEstate.housing.rent': 15,
   'realEstate.housing.sale': 15,
+  'realEstate.commercial.rent': 3,
+  'realEstate.commercial.sale': 3,
+  'realEstate.land.sale': 4,
   'secondHand.electronics.phones': 8,
 };
 
@@ -33,6 +36,18 @@ const REALISTIC: Readonly<Record<string, readonly [number, number]>> = {
   powerHp: [55, 420],
   engineCc: [900, 4_000],
   seats: [2, 9],
+  area: [30, 5_000],
+  buildingAge: [0, 45],
+  floorCount: [1, 20],
+  unitCount: [2, 120],
+  roomCount: [8, 250],
+  stayNights: [7, 28],
+};
+
+/** Emlakta metrekare başına fiyat (tam birim): harita ve m² fiyatı gerçek pazar gibi görünsün. */
+const PRICE_PER_AREA: Readonly<Record<'sale' | 'rent', readonly [number, number]>> = {
+  sale: [5_000, 100_000],
+  rent: [100, 900],
 };
 
 /** İlanların beşte dördü bu markalardan: 170 markaya eşit dağılım gerçek pazara benzemez. */
@@ -151,6 +166,15 @@ export function createGenerator(
     }
   };
 
+  /** Fiyat (tam birim): emlakta alana göre, diğerlerinde log-düzgün, 10 ile 10 milyon arası. */
+  const priceFor = (category: BenchCategory, area: unknown): number => {
+    if (!category.key.startsWith('realEstate.') || typeof area !== 'number') {
+      return Math.round(10 ** (1 + random() * 6));
+    }
+    const [low, high] = PRICE_PER_AREA[category.key.endsWith('.rent') ? 'rent' : 'sale'];
+    return Math.round(area * (low + random() * (high - low)));
+  };
+
   const draw = (n: number) => {
     const category = pick(weighted);
     const place = pick(corpus.places);
@@ -187,8 +211,7 @@ export function createGenerator(
       originalLocale: market === 'BG' ? 'bg' : 'tr',
       categoryId: category.id,
       attributes: values,
-      // Log-düzgün fiyat: 10 ile 10 milyon birim arası.
-      priceMinor: hasPrice ? BigInt(Math.round(10 ** (1 + random() * 6)) * 100) : null,
+      priceMinor: hasPrice ? BigInt(priceFor(category, values.area) * 100) : null,
       currency,
       negotiable: random() < 0.4,
       swap: random() < 0.1,

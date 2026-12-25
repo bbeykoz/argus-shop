@@ -1,6 +1,6 @@
 import { formatMoney } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
-import { cn } from '@argus/ui';
+import { Alert } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { serverEnv } from '../../env';
 import { Link } from '../../i18n/navigation';
@@ -35,8 +35,9 @@ export async function MapView({
     loadMap(mapScope(state)),
     loadPlaceFilter(state.placeId ?? interpreted?.placeId),
   ]);
+  if (!map.ok) return <Alert tone="danger">{map.error.message}</Alert>;
   const { mapStyleUrl } = serverEnv();
-  const places = map.ok ? map.data.places : [];
+  const { places, unplaced } = map.data;
   const inProvince = chosen.provinceId ? new Set(chosen.districts.map((d) => d.id)) : null;
   const listed = inProvince ? places.filter((place) => inProvince.has(place.id)) : places;
   const hrefOf = (placeId?: string) => hrefFor(placeLinkState(state, placeId, interpreted));
@@ -120,9 +121,7 @@ export async function MapView({
                 <li key={place.id}>
                   <a
                     href={hrefOf(place.id)}
-                    className={cn(
-                      'flex flex-col rounded-lg px-2 py-1.5 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                    )}
+                    className="flex flex-col rounded-lg px-2 py-1.5 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
                     <span className="font-medium">
                       {place.name}
@@ -145,7 +144,7 @@ export async function MapView({
       </div>
       <p className="text-xs text-muted-foreground">
         {t('approximate')}
-        {map.ok && map.data.unplaced > 0 ? ` ${t('unplaced', { count: map.data.unplaced })}` : null}
+        {unplaced > 0 ? ` ${t('unplaced', { count: unplaced })}` : null}
       </p>
     </div>
   );
