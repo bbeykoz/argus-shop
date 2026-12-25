@@ -363,6 +363,49 @@ describe('sepetten tek ödeme', () => {
     await get(id.replace('tr_', 'bg_')).expect(404);
   });
 
+  it('vazgeçme: ürünler hemen sepete döner; eski ödeme sayfası ödenirse para iade edilir', async () => {
+    const { boot, shoe, alice } = await filledCart();
+    const { totals } = await cart(alice);
+    const place = async (key: string) =>
+      (
+        await checkout(alice, key, {
+          address: await address(),
+          expectedTotalMinor: totals.total.amountMinor,
+        }).expect(201)
+      ).body as { group: { id: string }; checkout: { redirectUrl: string } };
+    const cancel = (id: string, session = alice) =>
+      http().post(`/v1/checkouts/${id}/cancel`).set('Host', TR).set(bearer(session));
+    const first = await place('cart-key-0021');
+    const stranger = await signedUp(h, TR, 'yabanci@example.com');
+    await cancel(first.group.id, stranger).expect(404);
+    for (let i = 0; i < 2; i += 1) {
+      const res = await cancel(first.group.id).expect(200);
+      expect(res.body).toMatchObject({ status: 'CANCELLED', refund: null });
+    }
+    expect([await statusOf(boot), await statusOf(shoe)]).toEqual(['ACTIVE', 'ACTIVE']);
+    const back = await cart(alice);
+    expect(back.pending).toEqual([]);
+    expect(back.totals.total).toEqual(totals.total);
+
+    await complete(first.checkout.redirectUrl);
+    expect((await cancel(first.group.id).expect(200)).body).toMatchObject({
+      status: 'REFUNDED',
+      refund: totals.total,
+    });
+    expect(await ledger.balance(db(), account.escrow)).toBe(0n);
+
+    // Para alındı ama siparişe henüz işlenmedi: vazgeçilemez, önce ödeme sonuçlanır.
+    const second = await place('cart-key-0022');
+    await db().groupPayment.updateMany({
+      where: { groupId: uuid(second.group.id) },
+      data: { status: 'SUCCEEDED' },
+    });
+    expect((await cancel(second.group.id).expect(409)).body.code).toBe(
+      'payment.errors.paymentProcessing',
+    );
+    expect(await statusOf(boot)).toBe('RESERVED');
+  });
+
   it('dolandırıcılık skoru sepetin bütününü görür: ürün sayısı ve toplam tutar', async () => {
     const a = await store('ayse-butik', 'Ayşe Butik');
     const alice = await buyer();

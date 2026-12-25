@@ -15,7 +15,7 @@ import {
 
 /**
  * Giydirme d2 (ADR-0100): iki mağazadan iki ürün sepete eklenir ve tek ödemeyle alınır; her ürün
- * ayrı sipariştir. Kart reddinden sonra aynı sepet yeniden ödenir. Mağaza olmayan satıcının
+ * ayrı sipariştir. Kart reddinden sonra aynı sepet yeniden ödenir ya da vazgeçilir. Mağaza olmayan satıcının
  * ilanında "Sepete Ekle" yoktur.
  */
 
@@ -45,7 +45,26 @@ async function addToCart(page: Page, url: string, count: number): Promise<void> 
   await expect(page.getByTestId('nav-cart-count')).toHaveText(String(count));
 }
 
-test('TR: iki mağaza, tek ödeme, iki sipariş; red sonrası yeniden ödeme', async ({ browser }) => {
+/** Sepeti onaylar, adresi doldurur ve ödeme kuruluşunun sayfasına geçer. */
+async function approveAndPay(buyer: Page, total: string): Promise<void> {
+  await buyer.getByTestId('cart-approve').click();
+  await expect(buyer.getByTestId('cart-checkout')).toBeVisible();
+  await buyer.getByLabel(t('orders.checkout.fullName'), { exact: true }).fill('Mehmet Demir');
+  await buyer.getByLabel(t('orders.checkout.phone'), { exact: true }).fill('0533 123 45 67');
+  await buyer.getByTestId('address-region').selectOption({ label: 'İstanbul' });
+  await expect(
+    buyer.getByTestId('address-place').locator('option', { hasText: 'Kadıköy' }),
+  ).toHaveCount(1);
+  await buyer.getByTestId('address-place').selectOption({ label: 'Kadıköy' });
+  await buyer.getByLabel(t('orders.checkout.line'), { exact: true }).fill('Bahariye Cad. No: 5');
+  await expect(buyer.getByTestId('cart-pay')).toContainText(total);
+  await buyer.getByTestId('cart-pay').click();
+  await expect(buyer.getByTestId('dev-payment-amount')).toHaveText(total);
+}
+
+test('TR: iki mağaza, tek ödeme, iki sipariş; red, vazgeçme ve yeniden ödeme', async ({
+  browser,
+}) => {
   test.setTimeout(420_000);
   const suffix = randomDigits(6);
   const names = [`Lale Butik ${suffix}`, `Can Spor ${suffix}`] as const;
@@ -100,27 +119,24 @@ test('TR: iki mağaza, tek ödeme, iki sipariş; red sonrası yeniden ödeme', a
   await buyer.getByTestId('live-chat-button').click({ trial: true });
   await buyer.getByTestId('cart-approve-mobile').click({ trial: true, timeout: 5_000 });
   await buyer.setViewportSize({ width: 1280, height: 720 });
-  await buyer.getByTestId('cart-approve').click();
-  await expect(buyer.getByTestId('cart-checkout')).toBeVisible();
-  await buyer.getByLabel(t('orders.checkout.fullName'), { exact: true }).fill('Mehmet Demir');
-  await buyer.getByLabel(t('orders.checkout.phone'), { exact: true }).fill('0533 123 45 67');
-  await buyer.getByTestId('address-region').selectOption({ label: 'İstanbul' });
-  await expect(
-    buyer.getByTestId('address-place').locator('option', { hasText: 'Kadıköy' }),
-  ).toHaveCount(1);
-  await buyer.getByTestId('address-place').selectOption({ label: 'Kadıköy' });
-  await buyer.getByLabel(t('orders.checkout.line'), { exact: true }).fill('Bahariye Cad. No: 5');
-  await expect(buyer.getByTestId('cart-pay')).toContainText(total);
-  await buyer.getByTestId('cart-pay').click();
+  await approveAndPay(buyer, total);
 
   // Kart reddi: siparişler bekler, ürünler sepette "ödeme bekliyor" altında.
-  await expect(buyer.getByTestId('dev-payment-amount')).toHaveText(total);
   await buyer.getByTestId('dev-pay-failure').click();
   await expect(buyer.getByTestId('group-status')).toHaveAttribute('data-status', 'PENDING');
   await expect(buyer.getByTestId('group-declined')).toBeVisible();
   await buyer.getByTestId('nav-cart').click();
   await expect(buyer.getByTestId('cart-pending')).toBeVisible();
   await expect(buyer.getByTestId('cart-line')).toHaveCount(0);
+
+  // Vazgeç: ürünler beklemeden sepete döner; sepet yeniden onaylanabilir.
+  await buyer.getByTestId('cart-pending-cancel').click();
+  await expect(buyer.getByTestId('cart-line')).toHaveCount(2);
+  await expect(buyer.getByTestId('cart-pending')).toHaveCount(0);
+  await approveAndPay(buyer, total);
+  await buyer.getByTestId('dev-pay-failure').click();
+  await expect(buyer.getByTestId('group-cancel')).toBeVisible();
+  await buyer.getByTestId('nav-cart').click();
 
   // Yeniden dene: tek ödeme iki siparişi de öder.
   await buyer.getByTestId('cart-pending-pay').click();

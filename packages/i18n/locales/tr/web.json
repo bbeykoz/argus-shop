@@ -1117,6 +1117,7 @@
       "created": "Sipariş oluşturuldu",
       "paid": "Ödeme alındı",
       "paymentExpired": "Ödeme süresi doldu",
+      "paymentAbandoned": "Ödemeden vazgeçildi",
       "shipped": "Kargoya verildi",
       "delivered": "Teslim edildi",
       "approved": "Alıcı onayladı",
@@ -2232,7 +2233,8 @@
     "pending": {
       "title": "{count, plural, one {# ürün ödeme bekliyor} other {# ürün ödeme bekliyor}}",
       "hint": "{date} tarihine kadar ödenmezse ürünler sepetinize döner.",
-      "cta": "Ödemeye devam et"
+      "cta": "Ödemeye devam et",
+      "cancel": "Vazgeç, sepete geri al"
     },
     "summary": "Sipariş özeti",
     "count": "{count, plural, one {# ürün} other {# ürün}}",
@@ -2253,6 +2255,7 @@
         "PAID": "Ödemeniz alındı",
         "PARTIAL": "Ödemenizin bir kısmı işlendi",
         "REFUNDED": "Ödemeniz geç ulaştı, iade ediliyor",
+        "CANCELLED": "Sepet siparişi iptal edildi",
         "EXPIRED": "Ödeme süresi doldu"
       },
       "hint": {
@@ -2260,7 +2263,8 @@
         "PROCESSING": "Ödemenizi aldık, siparişlerinize işliyoruz. Yeniden ödeme yapmayın; bu sayfa birkaç dakika içinde güncellenir.",
         "PAID": "Satıcılara haber verdik. Her siparişi ayrı takip eder, ayrı onaylarsınız.",
         "PARTIAL": "Alınamayan ürünler siparişinizden düştü. Yukarıdaki tutar yalnızca aldığınız ürünlerindir.",
-        "REFUNDED": "Ödeme, süre dolduktan sonra geldi. Tutarın tamamı kartınıza iade edilir; bankanıza göre birkaç gün sürebilir.",
+        "REFUNDED": "Ödeme, sipariş kapandıktan sonra geldi. Tutarın tamamı kartınıza iade edilir; bankanıza göre birkaç gün sürebilir.",
+        "CANCELLED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde.",
         "EXPIRED": "Kartınızdan para çekilmedi. Ürünler hâlâ satıştaysa sepetinizde sizi bekliyor."
       },
       "refund": "{amount} kartınıza iade ediliyor. Bankanıza göre birkaç gün sürebilir.",

@@ -254,6 +254,13 @@ export class CartService {
     return { redirectUrl };
   }
 
+  /** Ödenmemiş siparişlerden vazgeçer; ürünler sepete döner. Tekrarı zararsızdır. */
+  async cancel(auth: AuthUser, meta: RequestMeta, publicId: string, now = new Date()) {
+    const { group, orders } = await this.locate(auth, publicId);
+    await this.orders.abandonGroup(auth, group.id, orders, meta, now);
+    return this.group(auth, publicId, now);
+  }
+
   private async locate(auth: AuthUser, publicId: string) {
     const decoded = decodeId(publicId);
     if (!decoded || decoded.market !== auth.market) throw notFound();

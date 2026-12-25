@@ -3,7 +3,7 @@ import { Alert, Badge, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { PayGroupButton } from '../../../../../components/cart/pay-group-button';
+import { CancelGroupButton, PayGroupButton } from '../../../../../components/cart/pay-group-button';
 import { Link } from '../../../../../i18n/navigation';
 import { statusTone } from '../../../../../lib/orders';
 import { loadCheckoutGroup } from '../../../../../server/cart';
@@ -21,6 +21,7 @@ const TONE = {
   PAID: 'border-trust/40 bg-trust/10',
   PARTIAL: 'border-warning-foreground/40 bg-warning',
   REFUNDED: 'border-warning-foreground/40 bg-warning',
+  CANCELLED: 'border-border bg-muted',
   EXPIRED: 'border-border bg-muted',
 } as const;
 const GLYPH = {
@@ -29,9 +30,10 @@ const GLYPH = {
   PAID: '✓',
   PARTIAL: '½',
   REFUNDED: '↺',
+  CANCELLED: '×',
   EXPIRED: '×',
 } as const;
-const BACK_TO_CART: readonly string[] = ['EXPIRED', 'PARTIAL', 'REFUNDED'];
+const BACK_TO_CART: readonly string[] = ['CANCELLED', 'EXPIRED', 'PARTIAL', 'REFUNDED'];
 
 /** Birlikte ödenen siparişler (giydirme d2): sonuç, her sipariş kendi sayfasına bağlı. */
 export default async function CheckoutGroupPage({
@@ -78,7 +80,10 @@ export default async function CheckoutGroupPage({
         </Alert>
       ) : null}
       {group.status === 'PENDING' ? (
-        <PayGroupButton id={group.id} label={tOrders('checkout.pay', { amount: total })} />
+        <div className="flex flex-col gap-2">
+          <PayGroupButton id={group.id} label={tOrders('checkout.pay', { amount: total })} />
+          <CancelGroupButton id={group.id} testId="group-cancel" />
+        </div>
       ) : null}
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('group.orders')}</h2>

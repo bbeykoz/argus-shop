@@ -96,4 +96,11 @@ export class CheckoutsController {
   ) {
     return this.cart.pay(user, ctx.locale, meta, id);
   }
+
+  /** Askıdaki hesap da vazgeçebilir: yalnızca ayrılmış ürünleri bırakır. */
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  cancel(@CurrentUser() user: AuthUser, @Meta() meta: RequestMeta, @Param('id') id: string) {
+    return this.cart.cancel(user, meta, id);
+  }
 }

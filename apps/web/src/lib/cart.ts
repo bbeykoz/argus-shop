@@ -52,7 +52,8 @@ export interface CartCount {
 
 export interface CheckoutGroupView {
   readonly id: string;
-  readonly status: 'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'EXPIRED';
+  readonly status:
+    'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'CANCELLED' | 'EXPIRED';
   /** Son kart denemesi reddedildi. */
   readonly declined: boolean;
   readonly total: Money;

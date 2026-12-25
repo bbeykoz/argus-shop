@@ -12,6 +12,7 @@ import { addBusinessDays, addDays, addHours, addMinutes } from './deadlines.js';
 export const ORDER_EVENTS = [
   'paid',
   'paymentExpired',
+  'paymentAbandoned',
   'shipped',
   'delivered',
   'digitalDelivered',
@@ -276,6 +277,15 @@ export const ORDER_RULES: Record<OrderEvent, Rule> = {
     to: 'CANCELLED',
     actors: ['SYSTEM'],
     guard: (o, now) => due(o.paymentDeadline, now),
+    effects: (_o, { now }) => ({ cancelledAt: now }),
+    listing: 'release',
+    stock: 'release',
+  },
+  /** Alıcı ödemeden vazgeçti: sepetin siparişi (ADR-0100). Para yok, satıcıya bildirim gitmez. */
+  paymentAbandoned: {
+    from: ['PENDING_PAYMENT'],
+    to: 'CANCELLED',
+    actors: ['BUYER'],
     effects: (_o, { now }) => ({ cancelledAt: now }),
     listing: 'release',
     stock: 'release',

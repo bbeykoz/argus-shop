@@ -859,6 +859,39 @@ export class OrdersService {
     };
   }
 
+  /**
+   * Alıcı ödemediği sepetten vazgeçer: ilanlar ve kodlar hemen serbest kalır. O anda ödenen veya
+   * süresi dolan sipariş atlanır; açık kalan ödeme sayfası sonradan ödenirse para iade edilir.
+   */
+  async abandonGroup(
+    auth: AuthUser,
+    groupId: string,
+    orders: readonly Pick<Order, 'id' | 'status'>[],
+    meta: RequestMeta,
+    now: Date,
+  ): Promise<void> {
+    const waiting = orders.filter((order) => order.status === 'PENDING_PAYMENT');
+    await this.payments.assertNotCollected(
+      auth.market,
+      groupId,
+      waiting.map((order) => order.id),
+    );
+    for (const order of waiting) {
+      try {
+        await this.transitions.apply(auth.market, order.id, 'paymentAbandoned', {
+          actor: 'BUYER',
+          actorId: auth.userId,
+          meta,
+          now,
+        });
+      } catch (error) {
+        if (!(error instanceof AppException && error.getStatus() === HttpStatus.CONFLICT)) {
+          throw error;
+        }
+      }
+    }
+  }
+
   /** Sepetin ortak ödeme sayfasını açar. */
   async groupCheckout(
     market: Market,

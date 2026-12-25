@@ -42,6 +42,12 @@ describe('checkoutSummary', () => {
     }
   });
 
+  it('süre dolmadan kapanan grup: iptal edildi, para çekilmedi', () => {
+    const cancelled = { ...(order('CANCELLED', false) as object), cancelledAt: NOW } as never;
+    expect(summary([cancelled, cancelled])).toMatchObject({ status: 'CANCELLED', refundMinor: 0n });
+    expect(summary([cancelled], [], NOW).status).toBe('EXPIRED');
+  });
+
   it('ödenen siparişlerin toplamı; ödenip sonra iptal edilen de ödenmiştir', () => {
     expect(summary([order('REFUNDED', true, 100n), order('COMPLETED', true, 200n)])).toMatchObject({
       status: 'PAID',

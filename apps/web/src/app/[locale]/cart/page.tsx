@@ -4,6 +4,7 @@ import { Alert, Avatar, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CartIcon } from '../../../components/cart/cart-icon';
+import { CancelGroupButton } from '../../../components/cart/pay-group-button';
 import { CartLine } from '../../../components/cart/cart-line';
 import { CartTotals } from '../../../components/cart/cart-totals';
 import { Link } from '../../../i18n/navigation';
@@ -86,6 +87,7 @@ export default async function CartPage() {
           >
             {t('pending.cta')}
           </Link>
+          <CancelGroupButton id={group.id} testId="cart-pending-cancel" size="sm" />
         </section>
       ))}
 

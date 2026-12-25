@@ -1117,6 +1117,7 @@
       "created": "Order created",
       "paid": "Payment received",
       "paymentExpired": "Payment time expired",
+      "paymentAbandoned": "Payment abandoned",
       "shipped": "Shipped",
       "delivered": "Delivered",
       "approved": "Buyer approved",
@@ -2232,7 +2233,8 @@
     "pending": {
       "title": "{count, plural, one {# item is waiting for payment} other {# items are waiting for payment}}",
       "hint": "If not paid by {date}, the items return to your cart.",
-      "cta": "Continue to payment"
+      "cta": "Continue to payment",
+      "cancel": "Cancel and return to cart"
     },
     "summary": "Order summary",
     "count": "{count, plural, one {# item} other {# items}}",
@@ -2253,6 +2255,7 @@
         "PAID": "Your payment was received",
         "PARTIAL": "Part of your payment was processed",
         "REFUNDED": "Your payment arrived late and is being refunded",
+        "CANCELLED": "Cart order cancelled",
         "EXPIRED": "The payment window has closed"
       },
       "hint": {
@@ -2260,7 +2263,8 @@
         "PROCESSING": "We received your payment and are applying it to your orders. Do not pay again; this page updates within a few minutes.",
         "PAID": "We have notified the sellers. You track and approve each order separately.",
         "PARTIAL": "Items that could not be bought were dropped from your order. The amount above is only for the items you bought.",
-        "REFUNDED": "The payment arrived after the time ran out. The full amount is refunded to your card; depending on your bank this can take a few days.",
+        "REFUNDED": "The payment arrived after the order was closed. The full amount is refunded to your card; depending on your bank this can take a few days.",
+        "CANCELLED": "Your card was not charged. Items still on sale are in your cart.",
         "EXPIRED": "Your card was not charged. Items still on sale are waiting in your cart."
       },
       "refund": "{amount} is being refunded to your card. Depending on your bank this can take a few days.",

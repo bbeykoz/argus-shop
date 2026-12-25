@@ -2,7 +2,8 @@ import { encodeId, type Market } from '@argus/types';
 import type { CheckoutGroup, GroupPayment, Order, Payment } from '../generated/prisma/client.js';
 import { orderSummary } from '../orders/order-view.js';
 
-export type CheckoutStatus = 'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'EXPIRED';
+export type CheckoutStatus =
+  'PENDING' | 'PROCESSING' | 'PAID' | 'PARTIAL' | 'REFUNDED' | 'CANCELLED' | 'EXPIRED';
 
 /** Ödeme denemesi ve sipariş payları; en yenisi başta. */
 export type CheckoutAttempt = Pick<GroupPayment, 'status'> & {
@@ -22,7 +23,7 @@ export const pendingTotal = (orders: readonly Pick<Order, 'status' | 'buyerTotal
  */
 export function checkoutSummary(
   group: Pick<CheckoutGroup, 'paymentDeadline' | 'totalMinor'>,
-  orders: readonly Pick<Order, 'id' | 'status' | 'paidAt' | 'buyerTotalMinor'>[],
+  orders: readonly Pick<Order, 'id' | 'status' | 'paidAt' | 'cancelledAt' | 'buyerTotalMinor'>[],
   attempts: readonly CheckoutAttempt[],
   now: Date,
 ) {
@@ -48,7 +49,9 @@ export function checkoutSummary(
   }
   if (paid.length > 0) return view(paid.length === orders.length ? 'PAID' : 'PARTIAL', paidMinor);
   if (refundMinor > 0n) return view('REFUNDED', refundMinor);
-  return view('EXPIRED', group.totalMinor);
+  // Süre dolmadan kapandı: alıcı vazgeçti (veya satıcının hesabı kapandı).
+  const early = orders.every((o) => o.cancelledAt && o.cancelledAt < group.paymentDeadline);
+  return view(early ? 'CANCELLED' : 'EXPIRED', group.totalMinor);
 }
 
 export function checkoutView(

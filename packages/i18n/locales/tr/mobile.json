@@ -743,6 +743,7 @@
       "created": "Sipariş oluşturuldu",
       "paid": "Ödeme alındı",
       "paymentExpired": "Ödeme süresi doldu",
+      "paymentAbandoned": "Ödemeden vazgeçildi",
       "shipped": "Kargoya verildi",
       "delivered": "Teslim edildi",
       "approved": "Alıcı onayladı",

@@ -104,20 +104,11 @@ export class PaymentsService {
     if (orders.length === 0 || group.paymentDeadline <= (input.now ?? new Date())) {
       throw new AppException('payment.errors.notPayable', HttpStatus.CONFLICT);
     }
-    // Tahsilat oldu, siparişe henüz işlenmedi (kuruluş yeniden bildirecek): ikinci kez ödetilmez.
-    const paidBaskets = await db.groupPayment.findMany({
-      where: { groupId: group.id, status: 'SUCCEEDED' },
-      select: { id: true },
-    });
-    const collected = await db.payment.count({
-      where: {
-        groupPaymentId: { in: paidBaskets.map((p) => p.id) },
-        orderId: { in: orders.map((o) => o.id) },
-      },
-    });
-    if (collected > 0) {
-      throw new AppException('payment.errors.paymentProcessing', HttpStatus.CONFLICT);
-    }
+    await this.assertNotCollected(
+      market,
+      group.id,
+      orders.map((o) => o.id),
+    );
     const sellers = await db.subMerchant.findMany({
       where: { userId: { in: orders.map((o) => o.sellerId) }, status: 'ACTIVE' },
     });
@@ -174,6 +165,31 @@ export class PaymentsService {
       data: { sessionRef: session.sessionRef },
     });
     return { paymentId: payment.id, redirectUrl: session.redirectUrl };
+  }
+
+  /**
+   * Tahsilat oldu, siparişe henüz işlenmedi (kuruluş yeniden bildirecek): sepet ikinci kez
+   * ödetilmez ve siparişlerinden vazgeçilmez.
+   */
+  async assertNotCollected(
+    market: Market,
+    groupId: string,
+    orderIds: readonly string[],
+  ): Promise<void> {
+    const db = this.databases.db(market);
+    const baskets = await db.groupPayment.findMany({
+      where: { groupId, status: 'SUCCEEDED' },
+      select: { id: true },
+    });
+    const collected = await db.payment.count({
+      where: {
+        groupPaymentId: { in: baskets.map((basket) => basket.id) },
+        orderId: { in: [...orderIds] },
+      },
+    });
+    if (collected > 0) {
+      throw new AppException('payment.errors.paymentProcessing', HttpStatus.CONFLICT);
+    }
   }
 
   /** Satıcının kuruluş kaydı durumu. */

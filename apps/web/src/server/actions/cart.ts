@@ -94,3 +94,12 @@ export async function payCheckoutAction(id: string): Promise<FormState> {
   if (!target) return invalid();
   redirect(target);
 }
+
+/** Ödenmemiş sepetten vazgeçer ve ürünlerin döndüğü sepeti açar. */
+export async function cancelCheckoutAction(id: string): Promise<FormState> {
+  if (!PUBLIC_ID.test(id)) return invalid();
+  const result = await api(`/v1/checkouts/${id}/cancel`, { method: 'POST' });
+  refreshPages();
+  if (!result.ok) return failure(result.error);
+  redirect(getPathname({ href: '/cart', locale: (await getLocale()) as Locale }));
+}
