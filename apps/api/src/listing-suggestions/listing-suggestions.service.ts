@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { withoutStoreOnly } from '@argus/config';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Locale } from '@argus/types';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -76,7 +77,9 @@ export class ListingSuggestionsService {
         },
         SUGGESTION_LIMIT,
       );
-      const leaves = leafIndex(await this.catalog.tree(auth.market, locale));
+      // Fotoğraftan ilan bireysel satıcının yoludur: yalnızca mağaza kategorileri önerilmez.
+      const tree = withoutStoreOnly(await this.catalog.tree(auth.market, locale));
+      const leaves = leafIndex(tree);
       const categories: SuggestedCategory[] = [];
       for (const id of new Set(result.categoryIds)) {
         const leaf = leaves.get(id);

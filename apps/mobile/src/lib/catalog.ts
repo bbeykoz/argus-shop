@@ -45,6 +45,7 @@ export function findCategory(
 
 /** Katalogdaki simge adları (lucide) → Ionicons. Bilinmeyen ad genel simgeye düşer. */
 const ICONS = {
+  basket: 'basket-outline',
   book: 'book-outline',
   briefcase: 'briefcase-outline',
   car: 'car-outline',
@@ -52,6 +53,7 @@ const ICONS = {
   home: 'home-outline',
   paw: 'paw-outline',
   shirt: 'shirt-outline',
+  sparkles: 'sparkles-outline',
   'shopping-bag': 'bag-handle-outline',
   tool: 'hammer-outline',
   truck: 'bus-outline',

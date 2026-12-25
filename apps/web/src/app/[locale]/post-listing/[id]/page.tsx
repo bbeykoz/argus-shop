@@ -1,3 +1,4 @@
+import { withoutStoreOnly } from '@argus/config';
 import { Card } from '@argus/ui';
 import { EDITABLE_STATUSES } from '@argus/types';
 import type { Metadata } from 'next';
@@ -27,6 +28,7 @@ import {
 } from '../../../../server/listings';
 import { loadFeeTable } from '../../../../server/orders';
 import { requireUser } from '../../../../server/require-user';
+import { canListInStoreCategories } from '../../../../server/stores';
 
 export async function generateMetadata({
   params,
@@ -78,14 +80,16 @@ export default async function EditListingPage({
 
   const content = await (async () => {
     switch (step) {
-      case 'category':
+      case 'category': {
+        const all = await loadCategoryTree();
         return (
           <CategoryStep
-            tree={await loadCategoryTree()}
+            tree={(await canListInStoreCategories()) ? all : withoutStoreOnly(all)}
             context={context}
             currentId={listing.category.id}
           />
         );
+      }
       case 'photos':
         return (
           <PhotosStep

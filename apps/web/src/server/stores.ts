@@ -86,3 +86,14 @@ export const actingStore = cache(
     return { owner, membership: memberships.find((m) => m.owner === owner) ?? null };
   },
 );
+
+/**
+ * Yalnızca mağaza kategorilerinde ilan verebilir mi (giydirme d4): etkin mağazası var ya da bir
+ * mağaza adına çalışıyor. Yalnızca seçenekleri gizlemek içindir; kuralı API uygular.
+ */
+export async function canListInStoreCategories(): Promise<boolean> {
+  const acting = await actingStore();
+  if (acting) return acting.membership?.active ?? false;
+  const mine = await loadMyStore();
+  return Boolean(mine?.store) && (mine?.subscriptions ?? []).some((s) => s.active);
+}

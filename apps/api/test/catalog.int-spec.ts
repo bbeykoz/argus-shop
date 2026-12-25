@@ -89,6 +89,8 @@ describe('herkese açık katalog', () => {
       'lessons',
       'jobs',
       'digital',
+      'cosmetics',
+      'supermarket',
     ]);
     expect(find(tree, 'vehicles.cars')).toMatchObject({ name: 'Otomobil', slug: 'otomobil' });
     expect(find(tree, 'digital.epin')).toBeDefined();

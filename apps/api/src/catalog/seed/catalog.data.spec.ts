@@ -1,6 +1,7 @@
-import { BODY_PARTS, BODY_STATES } from '@argus/config';
+import { BODY_PARTS, BODY_STATES, STORE_ONLY_CATEGORIES } from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, type SeedCategory } from './catalog.data.js';
+import { STORE_ADDITIONS } from './catalog.store-data.js';
 
 function find(categories: readonly SeedCategory[], key: string): SeedCategory | undefined {
   for (const category of categories) {
@@ -87,5 +88,39 @@ describe('ikinci el ve moda ağacı (giydirme c2)', () => {
         expect(node.name[locale].trim().length, `${node.key}.${locale}`).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('mağazalar kataloğu (giydirme d4)', () => {
+  it('eklemeler var olan üst kategorilere bağlanır ve ağaçta sona gelir', () => {
+    for (const [parent, added] of Object.entries(STORE_ADDITIONS)) {
+      const children = find(CATALOG, parent)?.children ?? [];
+      expect(
+        children.slice(-added.length).map((c) => c.key),
+        parent,
+      ).toEqual(added.map((c) => c.key));
+      for (const child of added) expect(child.key.startsWith(`${parent}.`), child.key).toBe(true);
+    }
+  });
+
+  it('ilanı olabilecek eski yapraklar yaprak kalır', () => {
+    for (const key of [
+      'secondHand.electronics.phones',
+      'secondHand.electronics.audio',
+      'secondHand.home.furniture',
+      'secondHand.home.kitchen',
+      'secondHand.hobby.toys',
+      'secondHand.hobby.books',
+      'secondHand.hobby.sports',
+      'fashion.women.dresses.dresses',
+      'parts',
+    ]) {
+      expect(find(CATALOG, key)?.children ?? [], key).toHaveLength(0);
+    }
+  });
+
+  it('yalnızca mağaza kategorileri katalogda var; Kozmetik ve Süpermarket kök', () => {
+    for (const key of STORE_ONLY_CATEGORIES) expect(find(CATALOG, key), key).toBeDefined();
+    expect(CATALOG.map((c) => c.key).slice(-2)).toEqual(['cosmetics', 'supermarket']);
   });
 });

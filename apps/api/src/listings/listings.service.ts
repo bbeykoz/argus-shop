@@ -1,4 +1,9 @@
-import { getMarketConfig, isDepositCategory, type ListingRules } from '@argus/config';
+import {
+  getMarketConfig,
+  isDepositCategory,
+  isStoreOnlyCategoryKey,
+  type ListingRules,
+} from '@argus/config';
 import { slugify } from '@argus/i18n';
 import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
@@ -143,6 +148,7 @@ export class ListingsService {
         values: { max: maxDrafts },
       });
     }
+    await this.assertStoreCategory(market, auth.userId, input.categoryId);
     const data = await this.prepare(market, null, {
       originalLocale: locale,
       description: '',
@@ -168,6 +174,9 @@ export class ListingsService {
     const db = this.databases.db(market);
     const listing = await this.owned(auth, id);
     if (!EDITABLE.includes(listing.status)) throw invalidTransition();
+    if (input.categoryId !== undefined && input.categoryId !== listing.categoryId) {
+      await this.assertStoreCategory(market, auth.userId, input.categoryId);
+    }
     const data = await this.prepare(market, listing, input);
     const content = CONTENT_FIELDS.some((field) => input[field] !== undefined);
     // Yayındaki, pasif veya incelemedeki ilanın değişen metni taranır (taslak yayında taranır).
@@ -318,6 +327,16 @@ export class ListingsService {
     return data as Partial<Prisma.ListingUncheckedUpdateInput> & { priceMinor?: bigint | null };
   }
 
+  /** Kozmetik, süpermarket ve iç giyimde yalnızca etkin mağaza ilan verir (ADR-0102). */
+  private async assertStoreCategory(market: Market, sellerId: string, categoryId: string) {
+    const key = (await this.catalog.keysById(market, [categoryId])).get(categoryId);
+    if (!key || !isStoreOnlyCategoryKey(key)) return;
+    if (await hasActiveStore(this.databases.db(market), sellerId, new Date())) return;
+    throw new AppException('listing.errors.categoryStoreOnly', HttpStatus.CONFLICT, {
+      fields: [{ field: 'categoryId', code: 'invalid_value' }],
+    });
+  }
+
   /** Yayına çıkabilmek için tam kayıt. */
   private async assertComplete(
     market: Market,
@@ -384,6 +403,10 @@ export class ListingsService {
     const listing = await this.owned(auth, id);
     if (!(TRANSITIONS[action] as readonly ListingStatus[]).includes(listing.status)) {
       throw invalidTransition();
+    }
+    // Mağazası biten satıcının ilanı süresi dolana kadar kalır ama yeniden açılmaz (ADR-0102).
+    if (action === 'publish' || action === 'activate' || action === 'renew') {
+      await this.assertStoreCategory(market, listing.sellerId, listing.categoryId);
     }
     const now = new Date();
     const rules = this.rules(market);

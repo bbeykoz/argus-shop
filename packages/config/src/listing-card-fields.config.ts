@@ -8,6 +8,8 @@ export type CardField = 'brand' | 'condition' | 'size';
 export const CARD_FIELDS: Readonly<Record<string, readonly CardField[]>> = {
   secondHand: ['brand', 'condition'],
   fashion: ['brand', 'condition', 'size'],
+  cosmetics: ['brand'],
+  supermarket: ['brand'],
 };
 
 /** Kategori anahtarının (ör. `fashion.shoes`) kökündeki kart alanları; yoksa boş. */
