@@ -1,5 +1,6 @@
 import { cache } from 'react';
 import { isUuid, type CategoryNode, type PlaceView, type SearchResult } from '../lib/listing-api';
+import type { MapResult } from '../lib/map-search';
 import { apiQuery, type QueryInput, type QueryOutput, type SearchState } from '../lib/search-url';
 import { api, type ApiResult } from './api';
 import { loadCategoryTree, loadPlaces } from './listings';
@@ -52,6 +53,13 @@ const loadSearchByKey = cache((query: string): Promise<ApiResult<SearchResult>> 
 /** Arama (istek başına bir kez: sayfa ve üst bilgi aynı sonucu kullanır). */
 export function loadSearch(state: SearchState): Promise<ApiResult<SearchResult>> {
   return loadSearchByKey(searchKey(state));
+}
+
+/** Haritada arama: aynı süzgeçlerle ilçe başına sayılar (giydirme b4). */
+export function loadMap(state: SearchState): Promise<ApiResult<MapResult>> {
+  const query = apiQuery(state, SEARCH_PAGE_SIZE);
+  query.delete('size');
+  return api<MapResult>(`/v1/search/map?${query}`, { auth: false });
 }
 
 /** Seçili yerin il ve ilçesi; ilçe listesi seçici için. */

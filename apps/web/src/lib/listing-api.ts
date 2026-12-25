@@ -177,6 +177,8 @@ export interface ListingCard {
   readonly title: string;
   readonly status: ListingStatus;
   readonly price: MoneyView | null;
+  /** Metrekare fiyatı: yalnızca satılık emlakta (arama kartı; giydirme b4). */
+  readonly unitPrice?: MoneyView;
   readonly cover: string | null;
   /** En alttaki iki yer adı, alttan üste (ör. Kadıköy, İstanbul). */
   readonly place: readonly string[];

@@ -34,6 +34,17 @@ export function formatMoney(value: Money, locale: Locale): string {
   }).format(value.amountMinor / MINOR_UNIT_FACTOR);
 }
 
+/** Yuvarlanmış kısa tutar ("₺1,3 Mn"); yalnızca tam tutarın sığmadığı yerde (harita baloncuğu). */
+export function formatMoneyCompact(value: Money, locale: Locale): string {
+  return cachedNumberFormat(FORMAT_LOCALES[locale], {
+    style: 'currency',
+    currency: value.currency,
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(value.amountMinor / MINOR_UNIT_FACTOR);
+}
+
 /**
  * Sayıyı arayüz diline göre biçimlendirir. Binlik ayırıcı beş basamaktan itibaren kullanılır
  * (`min2`): yıl gibi dört basamaklı değerler `2.019` diye görünmez, `84.500 km` gruplanır.

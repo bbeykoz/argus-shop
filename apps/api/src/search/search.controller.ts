@@ -49,6 +49,12 @@ export class SearchController {
     return this.search.distribution(ctx.market, ctx.locale, query.attribute, query.search);
   }
 
+  /** Haritada arama (giydirme b4): ilçe başına ilan sayısı ve en düşük fiyat. */
+  @Get('map')
+  map(@Ctx() ctx: RequestContext, @Query(new ZodBodyPipe(searchQuerySchema)) query: SearchParams) {
+    return this.search.map(ctx.market, ctx.locale, query);
+  }
+
   @Get('suggest')
   suggest(
     @Ctx() ctx: RequestContext,

@@ -4,6 +4,7 @@ import {
   currencySymbol,
   formatAmountInput,
   formatCount,
+  formatMoneyCompact,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -39,6 +40,15 @@ describe('formatMoney (CLDR / Intl çıktısı)', () => {
 
   it('kuruşları doğru gösterir', () => {
     expect(plain(formatMoney(money(5, 'TRY'), 'tr'))).toBe('₺0,05');
+  });
+});
+
+describe('formatMoneyCompact', () => {
+  it('dar yerde kısa tutar: haritadaki baloncuk', () => {
+    expect(plain(formatMoneyCompact(money(125_000_000, 'TRY'), 'tr'))).toBe('₺1,3 Mn');
+    expect(plain(formatMoneyCompact(money(2_500_000, 'TRY'), 'tr'))).toBe('₺25 B');
+    expect(plain(formatMoneyCompact(money(45_000, 'EUR'), 'bg'))).toBe('450 €');
+    expect(plain(formatMoneyCompact(money(12_500_000, 'EUR'), 'en'))).toBe('€125k');
   });
 });
 

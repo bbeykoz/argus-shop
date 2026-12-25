@@ -743,7 +743,8 @@
       "label": "View",
       "gallery": "Gallery",
       "list": "List",
-      "table": "Table"
+      "table": "Table",
+      "map": "Map"
     },
     "table": {
       "caption": "Listings in table view",
@@ -752,7 +753,8 @@
       "price": "Price",
       "date": "Date",
       "place": "Location",
-      "missing": "Not specified"
+      "missing": "Not specified",
+      "unitPrice": "{price}/m²"
     },
     "apply": "Apply",
     "clear": "Clear filters",
@@ -840,6 +842,38 @@
       "showcaseNote": "Showcase listings are paid promotions by their sellers.",
       "fresh": "New in {name}",
       "related": "Related categories"
+    },
+    "property": {
+      "title": "Find your place",
+      "lead": "Pick a type and an area, and see matching listings right away.",
+      "kinds": "Property type",
+      "deal": "Offer",
+      "any": "Any",
+      "neighborhood": "Neighbourhood",
+      "price": "Price ({symbol})",
+      "min": "Min",
+      "max": "Max",
+      "from": "{name}, from",
+      "to": "{name}, to",
+      "more": "More options",
+      "search": "Search",
+      "map": "Search on the map"
+    },
+    "mapView": {
+      "label": "Map of listings by district",
+      "districts": "Districts",
+      "districtCount": "{count, plural, one {# listing} other {# listings}}",
+      "cheapest": "from {price}",
+      "unplaced": "{count, plural, one {# listing has no district and is not on the map.} other {# listings have no district and are not on the map.}}",
+      "failed": "The map could not be loaded. Pick a district from the list.",
+      "approximate": "Listings are shown at the district centre; the exact address is not shared.",
+      "all": "All districts",
+      "empty": "No listings match this search.",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "windowsHelp": "Use Ctrl + scroll to zoom",
+      "macHelp": "Use ⌘ + scroll to zoom",
+      "mobileHelp": "Use two fingers to move the map"
     }
   },
   "messages": {

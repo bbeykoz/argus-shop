@@ -568,6 +568,11 @@ const matching = (plan: QueryPlan): estypes.QueryDslQueryContainer => ({
   },
 });
 
+/** Bütün süzgeçleriyle arama (sayımı olmayan istekler: harita). */
+export const matchingAll = (plan: QueryPlan): estypes.QueryDslQueryContainer => ({
+  bool: { filter: [matching(plan), ...facetFilters(plan).values()] },
+});
+
 /**
  * Dağılımın ilk isteği: aynı aramanın toplamı ve alanın aralığı. Aralık kendi süzgeci hariç
  * hesaplanır (tutamaç dışarı da çekilebilsin); `high` uçuk değerleri ayırmak için.

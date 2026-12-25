@@ -24,6 +24,7 @@ export async function DenseGrid({
   readonly compare?: (card: ListingCard) => ReactNode;
 }) {
   const t = await getTranslations('web.listing');
+  const tTable = await getTranslations('web.search.table');
   return (
     <ul
       className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
@@ -68,6 +69,11 @@ export async function DenseGrid({
                 <span className="text-sm font-bold">
                   {card.price ? formatMoney(card.price, locale) : t('noPrice')}
                 </span>
+                {card.unitPrice ? (
+                  <span className="text-[11px] tabular-nums opacity-90">
+                    {tTable('unitPrice', { price: formatMoney(card.unitPrice, locale) })}
+                  </span>
+                ) : null}
                 {card.place.length > 0 ? (
                   <span className="truncate text-[11px] opacity-80">{card.place.join(', ')}</span>
                 ) : null}

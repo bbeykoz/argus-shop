@@ -71,6 +71,9 @@ export async function ListingTable({
               const highlights = card.highlights;
               const photos = card.photos ?? (card.cover ? [card.cover] : []);
               const price = card.price ? formatMoney(card.price, locale) : t('listing.noPrice');
+              const unitPrice = card.unitPrice
+                ? t('search.table.unitPrice', { price: formatMoney(card.unitPrice, locale) })
+                : null;
               const summary = columns
                 .map((column) => cellText(card.summary?.[column.key], column, locale))
                 .filter((text): text is string => text !== null);
@@ -146,7 +149,7 @@ export async function ListingTable({
                     </div>
                     {/* Dar ekran: sütunlar tek satır özet, fiyat ve yer altında. */}
                     <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">
-                      {summary.join(' · ')}
+                      {[...summary, ...(unitPrice ? [unitPrice] : [])].join(' · ')}
                     </p>
                     <p className="flex items-baseline justify-between gap-2 md:hidden">
                       <span
@@ -176,6 +179,14 @@ export async function ListingTable({
                     >
                       {price}
                     </span>
+                    {unitPrice ? (
+                      <span
+                        className="block text-xs tabular-nums text-muted-foreground"
+                        data-testid="unit-price"
+                      >
+                        {unitPrice}
+                      </span>
+                    ) : null}
                   </td>
                   {/* Yer ve tarih tek hücrede: geniş sütun takımı dar alana sığar. */}
                   <td className="max-w-36 p-2 align-middle text-xs text-muted-foreground max-md:hidden">

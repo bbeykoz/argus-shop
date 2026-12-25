@@ -21,8 +21,13 @@ export const LISTING_COLUMNS: Readonly<Record<string, readonly ListingColumn[]>>
     { key: 'color' },
   ],
   realEstate: [
+    { key: 'propertyType' },
     { key: 'area', better: 'higher' },
     { key: 'rooms' },
+    { key: 'zoning' },
+    { key: 'season' },
+    { key: 'floorCount' },
+    { key: 'roomCount', better: 'higher' },
     { key: 'buildingAge', better: 'lower' },
   ],
   parts: [{ key: 'condition' }],
