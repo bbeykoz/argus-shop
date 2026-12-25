@@ -248,4 +248,8 @@ test('TR: mağaza kartı, takip, mağaza sayfası sekmeleri, mağaza içi arama 
   await expect(guest.getByTestId('featured-store').first()).toBeVisible();
   await guest.goto(`${WEB.TR}/tr/magaza/${slug}`);
   await expect(guest.getByTestId('follow-login')).toBeVisible();
+  // Kolaj görselleri `href`li dış kaynak ön yüklemesi üretmez (ZAP 90003).
+  await expect(guest.getByTestId('store-collage').locator('img')).toHaveCount(2);
+  const html = await (await guest.request.get(`${WEB.TR}/tr/magaza/${slug}`)).text();
+  expect(html).not.toMatch(/<link rel="preload" as="image" href=/);
 });

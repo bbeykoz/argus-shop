@@ -45,6 +45,10 @@ export async function StoreHeader({
               <img
                 key={photo}
                 src={photo}
+                // 800 px görsel dört sütunda. `srcSet` verilince ön yükleme etiketi `href` taşımaz;
+                // güvenlik taraması onu bütünlük özeti eksik dış kaynak sanıyordu (ZAP 90003).
+                srcSet={`${photo} 800w`}
+                sizes="25vw"
                 alt=""
                 decoding="async"
                 className="h-full min-w-0 flex-1 object-cover"
