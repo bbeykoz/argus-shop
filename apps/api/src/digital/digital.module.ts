@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CatalogModule } from '../catalog/catalog.module.js';
 import { MessagingModule } from '../messaging/messaging.module.js';
 import { OrdersModule } from '../orders/orders.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
@@ -21,7 +22,7 @@ import { OrderChatService } from './order-chat.service.js';
  * (ADR-0041).
  */
 @Module({
-  imports: [OrdersModule, PaymentsModule, MessagingModule],
+  imports: [CatalogModule, OrdersModule, PaymentsModule, MessagingModule],
   controllers: [
     DigitalCodesController,
     DigitalStockController,

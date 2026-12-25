@@ -943,6 +943,15 @@ export const storesSchema = z.object({
     fastShippingHours: z.number().int().min(1).max(168),
     cacheMinutes: z.number().int().min(1).max(1440),
   }),
+  /**
+   * Mağaza ürününün stoğu (giydirme d3, ADR-0101): girilebilen en çok adet, bir siparişte en çok
+   * adet ve "Son N ürün" uyarısının başladığı adet.
+   */
+  stock: z.object({
+    max: z.number().int().min(1).max(1_000_000),
+    maxQuantityPerOrder: z.number().int().min(1).max(100),
+    lowAt: z.number().int().min(0).max(100),
+  }),
 });
 export type StoresConfig = z.infer<typeof storesSchema>;
 export type StorePlan = StoresConfig['plans'][number];

@@ -418,6 +418,7 @@ export const MARKETS_CONFIG = {
       renewLeadDays: 1,
       inviteDays: 7,
       signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
+      stock: { max: 10_000, maxQuantityPerOrder: 10, lowAt: 5 },
     },
     ads: {
       slots: {
@@ -860,6 +861,7 @@ export const MARKETS_CONFIG = {
       renewLeadDays: 1,
       inviteDays: 7,
       signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
+      stock: { max: 10_000, maxQuantityPerOrder: 10, lowAt: 5 },
     },
     ads: {
       slots: {

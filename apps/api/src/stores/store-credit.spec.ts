@@ -36,6 +36,7 @@ const config: StoresConfig = {
   renewLeadDays: 1,
   inviteDays: 7,
   signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
+  stock: { max: 1000, maxQuantityPerOrder: 10, lowAt: 5 },
 };
 
 const at = (iso: string) => new Date(iso);

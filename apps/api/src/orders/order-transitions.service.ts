@@ -3,7 +3,13 @@ import type { Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import { releaseStock, sellStock, settleListing } from '../digital/code-stock.js';
+import {
+  releaseStock,
+  releaseUnits,
+  sellStock,
+  sellUnits,
+  settleListing,
+} from '../digital/code-stock.js';
 import type { Order, OrderActor, Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { ledger } from '../ledger/ledger.js';
@@ -158,7 +164,13 @@ export class OrderTransitions {
         const command = await this.command(tx, order, rule.command);
         if (command) created.push(command);
       }
-      if (rule.listing) await settleListing(tx, order, rule.listing, now, context.actorId);
+      // Stoklu mağaza ürününde ilan rezerve değildir: adet sayaca döner veya satılmış sayılır.
+      if (order.stockReserved) {
+        if (rule.listing === 'release') await releaseUnits(tx, order);
+        if (rule.listing === 'sold') await sellUnits(tx, order, now, context.actorId ?? null);
+      } else if (rule.listing) {
+        await settleListing(tx, order, rule.listing, now, context.actorId);
+      }
       const digital = order.fulfillment === 'DIGITAL';
       if (digital && rule.stock === 'release') await releaseStock(tx, order, now, context.actorId);
       if (digital && rule.stock === 'sell') {

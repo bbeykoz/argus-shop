@@ -1,19 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, isDepositCategory } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import type { Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
-import { UUID } from '../catalog/catalog.service.js';
+import { CatalogService, UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import type { ListingStatus, Order } from '../generated/prisma/client.js';
+import type { Listing, ListingStatus, Order } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { orderSummary } from '../orders/order-view.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { StorageService } from '../storage/storage.service.js';
+import { hasActiveStore, stockableListing } from '../stores/store-stock.js';
 import { reopenListing } from './code-stock.js';
 import { digitalDeliveryOf } from './digital-codes.service.js';
 
@@ -56,13 +57,15 @@ export class DigitalDeliveryService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly orders: OrdersService,
+    private readonly catalog: CatalogService,
     private readonly transitions: OrderTransitions,
     private readonly storage: StorageService,
     private readonly pii: PiiCrypto,
   ) {}
 
   /**
-   * Elle teslimli ilanın stoku. Stoku bitip satılan ilan yeni stokla yeniden yayına girer.
+   * Satıcının girdiği stok: elle teslimli dijital ilan veya mağazanın kargolu ürünü (ADR-0101).
+   * Rezerve edilmiş tek ürüne girilemez. Stoku bitip satılan ilan yeni stokla yeniden yayına girer.
    * Açık siparişlerin ayırdığı adetler sayaçta değildir (sipariş açılınca düşmüştü).
    */
   async setStock(auth: AuthUser, listingId: string, stock: number) {
@@ -78,16 +81,35 @@ export class DigitalDeliveryService {
       where: { id: listing.categoryId },
       select: { listingType: true },
     });
-    if (digitalDeliveryOf(category?.listingType ?? '', listing.attributes) !== 'MANUAL') {
-      throw fail('digital.errors.notManual');
+    const config = getMarketConfig(market);
+    const delivery = digitalDeliveryOf(category?.listingType ?? '', listing.attributes);
+    if (delivery && delivery !== 'MANUAL') throw fail('digital.errors.notManual');
+    if (!delivery && !(await this.stockable(market, listing))) {
+      throw fail('listing.errors.stockStoreOnly');
     }
-    if (!STOCK_OPEN.includes(listing.status)) throw fail('digital.errors.listingClosed');
-    if (stock > getMarketConfig(market).digital.maxStock) throw invalid('stock', 'too_big');
+    if (!STOCK_OPEN.includes(listing.status)) throw fail('listing.errors.invalidTransition');
+    if (stock > (delivery ? config.digital.maxStock : config.stores.stock.max)) {
+      throw invalid('stock', 'too_big');
+    }
     await db.$transaction(async (tx) => {
-      await tx.listing.update({ where: { id: listing.id }, data: { stock } });
+      // Bu arada tek ürün olarak ayrıldıysa stok yazılmaz: açık siparişin rezervasyonu bozulmaz.
+      const { count } = await tx.listing.updateMany({
+        where: { id: listing.id, status: { in: [...STOCK_OPEN] } },
+        data: { stock },
+      });
+      if (count === 0) throw fail('listing.errors.invalidTransition');
       if (stock > 0 && listing.status === 'SOLD') await reopenListing(tx, listing, auth.userId);
     });
     return { stock };
+  }
+
+  /** Etkin mağazanın kargolu ve güvenli ödemeli fiziksel ürünü (kapora kategorileri hariç). */
+  private async stockable(market: Market, listing: Listing): Promise<boolean> {
+    const keys = await this.catalog.categoryKeys(market, listing.categoryId);
+    if (!stockableListing(listing, isDepositCategory(getMarketConfig(market).deposit, keys))) {
+      return false;
+    }
+    return hasActiveStore(this.databases.db(market), listing.sellerId, new Date());
   }
 
   /** Kanıt ekran görüntüsü için süreli, imzalı yükleme adresi (yalnızca teslim bekleyen satıcı). */

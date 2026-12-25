@@ -4,6 +4,7 @@
   "errors": {
     "notFound": "Listing not found.",
     "invalidTransition": "This action isn't possible while the listing is in its current state.",
+    "stockStoreOnly": "Stock can be set only for a store’s product that is shipped and sold with Safe Pay.",
     "categoryNotLeaf": "A listing must be in a category with no subcategories.",
     "priceRequired": "Enter a price.",
     "priceTooHigh": "The price is above the maximum allowed.",

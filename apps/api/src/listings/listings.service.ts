@@ -284,6 +284,8 @@ export class ListingsService {
       });
       if (!result.ok) throw validation(result.issues);
       data.attributes = result.values;
+      // Stok kategorinin ürününe girilmişti (ADR-0101): kategori değişince yeniden girilir.
+      if (categoryChanged && (current?.stock ?? null) !== null) data.stock = null;
     }
     if (current && COMPLETE_REQUIRED.includes(current.status)) {
       await this.assertComplete(

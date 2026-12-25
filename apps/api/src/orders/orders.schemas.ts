@@ -41,7 +41,7 @@ const orderTarget = {
    * araç ve emlak kategorilerinde tek seçenek (Faz 8h).
    */
   fulfillment: z.enum(['SHIPPING', 'PICKUP', 'CASH_ON_DELIVERY', 'DIGITAL', 'DEPOSIT']),
-  /** Adet: yalnızca dijital kodlarda 1'den fazla olabilir (üst sınır market ayarında). */
+  /** Adet: dijital kodda ve stoklu mağaza ürününde 1'den fazla olabilir (sınır market ayarında). */
   quantity: z.number().int().min(1).max(100).optional(),
 };
 
