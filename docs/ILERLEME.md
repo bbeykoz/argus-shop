@@ -29,7 +29,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
 | d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
-| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | PR'da |
+| d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Tamam |
 | d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | PR'da |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |

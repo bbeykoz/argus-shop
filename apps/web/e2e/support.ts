@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
+import { createHmac, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, type Browser, type Page } from '@playwright/test';
@@ -46,12 +46,12 @@ export async function untilIndexed(page: Page, visible: () => ReturnType<Page['g
 }
 
 export function uniqueEmail(prefix: string): string {
-  return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  return `${prefix}-${Date.now()}-${randomInt(1_000_000)}@example.com`;
 }
 
 /** Çakışmasın diye rastgele abone numarası. */
 export function randomDigits(length: number): string {
-  return Array.from({ length }, () => Math.floor(Math.random() * 10)).join('');
+  return Array.from({ length }, () => randomInt(10)).join('');
 }
 
 interface MailpitMessage {
@@ -234,9 +234,7 @@ export async function verifyPhone(page: Page, locale: 'tr' | 'bg', local: string
  * (dHash) önceki test koşularının ilanlarıyla eşleştirmez; düz bloklar OCR'a yazı vermez.
  */
 export function blockPng(width = 640, height = 480): Buffer {
-  const colors = Array.from({ length: 64 }, () =>
-    Array.from({ length: 3 }, () => Math.floor(Math.random() * 256)),
-  );
+  const colors = Array.from({ length: 64 }, () => Array.from({ length: 3 }, () => randomInt(256)));
   const row = width * 3 + 1;
   const raw = Buffer.alloc(row * height);
   for (let y = 0; y < height; y += 1) {
@@ -316,10 +314,7 @@ export const API = process.env.E2E_API ?? 'http://localhost:4000';
 
 /** Geçerli sağlama haneli rastgele T.C. kimlik numarası (kimlik hash'i tekil olmalı). */
 export function randomTckn(): string {
-  const d = [
-    1 + Math.floor(Math.random() * 9),
-    ...Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)),
-  ];
+  const d = [1 + randomInt(9), ...Array.from({ length: 8 }, () => randomInt(10))];
   const odd = d[0]! + d[2]! + d[4]! + d[6]! + d[8]!;
   const even = d[1]! + d[3]! + d[5]! + d[7]!;
   const d10 = (((odd * 7 - even) % 10) + 10) % 10;
@@ -329,7 +324,7 @@ export function randomTckn(): string {
 
 /** Geçerli sağlama haneli rastgele vergi kimlik numarası (GİB algoritması; özet tekil olmalı). */
 export function randomVkn(): string {
-  const d = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+  const d = Array.from({ length: 9 }, () => randomInt(10));
   let sum = 0;
   for (let i = 0; i < 9; i += 1) {
     const tmp = (d[i]! + 9 - i) % 10;
@@ -346,9 +341,9 @@ const weighted = (digits: string, weights: readonly number[]) =>
 /** Geçerli sağlama haneli rastgele ЕГН ve içindeki doğum tarihi (özet tekil olmalı). */
 export function randomEgn(): { readonly id: string; readonly birthDate: string } {
   const two = (n: number) => String(n).padStart(2, '0');
-  const year = two(60 + Math.floor(Math.random() * 40));
-  const month = two(1 + Math.floor(Math.random() * 12));
-  const day = two(1 + Math.floor(Math.random() * 28));
+  const year = two(60 + randomInt(40));
+  const month = two(1 + randomInt(12));
+  const day = two(1 + randomInt(28));
   const digits = `${year}${month}${day}${randomDigits(3)}`;
   const check = weighted(digits, [2, 4, 8, 5, 10, 9, 7, 3, 6]) % 10;
   return { id: `${digits}${check}`, birthDate: `19${year}-${month}-${day}` };
