@@ -47,7 +47,7 @@ export function ConsentBanner({ consent }: { readonly consent: Consent | null })
     <section
       role="region"
       aria-labelledby={titleId}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card shadow-lg"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card-solid shadow-lg"
       data-testid="consent-banner"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 text-sm">

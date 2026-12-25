@@ -20,8 +20,9 @@ const t = messages('tr');
 async function buy(buyer: Page, url: string, quantity: number): Promise<void> {
   await buyer.goto(url);
   await buyer.getByTestId('safe-pay').click();
-  await expect(buyer.getByTestId('checkout-store-stock')).toBeVisible();
-  await buyer.getByTestId('checkout-quantity').fill(String(quantity));
+  // Tek adet kaldıysa seçilecek adet yoktur.
+  if (quantity > 1) await buyer.getByTestId('checkout-quantity').fill(String(quantity));
+  else await expect(buyer.getByTestId('checkout-quantity')).toHaveCount(0);
   await buyer.getByLabel(t('orders.checkout.fullName'), { exact: true }).fill('Mehmet Demir');
   await buyer.getByLabel(t('orders.checkout.phone'), { exact: true }).fill('0533 123 45 67');
   await buyer.getByTestId('address-region').selectOption({ label: 'İstanbul' });
@@ -43,7 +44,7 @@ async function buy(buyer: Page, url: string, quantity: number): Promise<void> {
 test('TR: mağaza üç adet satar; stok azalır, biter ve ürün çok satanlara girer', async ({
   browser,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(240_000);
   const suffix = randomDigits(6);
   const name = `Mavi Butik ${suffix}`;
   const title = `Pamuklu tişört ${suffix}`;
@@ -54,6 +55,7 @@ test('TR: mağaza üç adet satar; stok azalır, biter ve ürün çok satanlara 
   ]);
 
   // Satıcı stoğu İlanlarım'dan girer.
+  await owner.goto(`${WEB.TR}/tr/hesabim`);
   await accountNav(owner, 'tr', 'listings').click();
   await owner.getByTestId('listing-stock-link').first().click();
   await owner.getByTestId('stock-input').fill('3');

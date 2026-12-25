@@ -32,7 +32,7 @@ export async function StoreChips({
   const t = await getTranslations('web.storefront.chips');
   return (
     <nav aria-label={t('label')} data-testid="store-chips">
-      <ul className="flex gap-2 overflow-x-auto py-1">
+      <ul className="flex gap-2 overflow-x-auto py-1 lg:flex-wrap">
         {storeChips(state).map((chip) => (
           <li key={chip.key}>
             <a
