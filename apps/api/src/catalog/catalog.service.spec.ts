@@ -9,7 +9,7 @@ const CARS = stableId('category:vehicles.cars');
 describe('CatalogSeeder', () => {
   it('tam katalog iki markete; tekrarı bir şey eklemez, denetim kaydı yazar', async () => {
     const { dbs, seeder, seeded } = await seededCatalog();
-    expect(seeded.BG.attributes).toBe(seeded.TR.attributes + 2);
+    expect(seeded.BG.attributes).toBe(seeded.TR.attributes + 3);
     await expect(seeder.seed('TR', testCatalog())).resolves.toEqual({
       categories: 0,
       attributes: 0,
