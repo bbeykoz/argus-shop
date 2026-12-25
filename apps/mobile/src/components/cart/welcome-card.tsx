@@ -10,9 +10,10 @@ export function WelcomeCard({ covers }: { readonly covers: readonly string[] }) 
   const { t } = useTranslation();
   const palette = usePalette();
   const { welcome, dismissWelcome } = useCart();
-  if (!welcome || welcome.merged + welcome.skipped === 0) return null;
+  if (!welcome || welcome.merged + welcome.skipped + welcome.full === 0) return null;
   // Birleştirilen ürünler sepetin sonundadır.
   const shown = welcome.merged > 0 ? covers.slice(-Math.min(4, welcome.merged)) : [];
+  const title = welcome.merged > 0 ? 'title' : welcome.full > 0 ? 'titleFull' : 'titleEmpty';
   return (
     <Card>
       {shown.length > 0 ? (
@@ -33,11 +34,12 @@ export function WelcomeCard({ covers }: { readonly covers: readonly string[] }) 
           ))}
         </View>
       ) : null}
-      <Heading>{t(welcome.merged > 0 ? 'cart.welcome.title' : 'cart.welcome.titleEmpty')}</Heading>
+      <Heading>{t(`cart.welcome.${title}`)}</Heading>
       <Body testID="cart-welcome">
         {[
           ...(welcome.merged > 0 ? [t('cart.welcome.merged', { count: welcome.merged })] : []),
           ...(welcome.skipped > 0 ? [t('cart.welcome.skipped', { count: welcome.skipped })] : []),
+          ...(welcome.full > 0 ? [t('cart.welcome.full', { count: welcome.full })] : []),
         ].join(' ')}
       </Body>
       <Button

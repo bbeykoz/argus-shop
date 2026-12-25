@@ -31,7 +31,7 @@ export default function CartCheckoutScreen() {
   const { t } = useTranslation();
   const { api, me } = useSession();
   const { locale } = usePreferences();
-  const { load, mode } = useCart();
+  const { load, mode, retry } = useCart();
   const [cart, setCart] = useState<CartView | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [address, setAddress] = useState<AddressDraft>(EMPTY_ADDRESS);
@@ -58,11 +58,16 @@ export default function CartCheckoutScreen() {
     if (mode === 'member') void refresh();
   }, [mode, refresh]);
 
-  if (mode === 'member' && failed && !cart) {
+  const unavailable = mode === 'unavailable';
+  if (unavailable || (mode === 'member' && failed && !cart)) {
     return (
       <Screen testID="cart-checkout">
-        <Notice tone="error">{failed}</Notice>
-        <Button label={t('states.retry')} variant="secondary" onPress={() => void refresh()} />
+        <Notice tone="error">{unavailable ? t('cart.unavailableNow') : failed}</Notice>
+        <Button
+          label={t('states.retry')}
+          variant="secondary"
+          onPress={() => void (unavailable ? retry() : refresh())}
+        />
       </Screen>
     );
   }

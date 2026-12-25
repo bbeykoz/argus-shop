@@ -27,6 +27,9 @@ export function CartLineView({
   const { locale } = usePreferences();
   const change = line.reason ? null : priceChange(line);
   const amounts = line.amounts;
+  const adjustable = line.reason
+    ? line.maxQuantity > 0 && line.quantity > line.maxQuantity
+    : line.maxQuantity > 1;
   return (
     <View style={styles.row} testID={`cart-line-${line.listingId}`}>
       <Pressable
@@ -84,7 +87,7 @@ export function CartLineView({
           </>
         )}
         <View style={styles.actions}>
-          {!line.reason && line.maxQuantity > 1 ? (
+          {adjustable ? (
             <Stepper
               value={line.quantity}
               max={line.maxQuantity}

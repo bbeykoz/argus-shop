@@ -23,7 +23,8 @@ export function Stepper({
   const { t } = useTranslation();
   const palette = usePalette();
   const side = (step: 1 | -1, off: boolean) => {
-    const next = value + step;
+    // Stok seçilen adedin altına düştüyse "eksi" kalan adede iner.
+    const next = step < 0 ? Math.min(value - 1, max) : value + 1;
     return (
       <Pressable
         accessibilityRole="button"

@@ -75,14 +75,18 @@ export default function CartScreen() {
       </Screen>
     );
   }
+  if (mode === 'unavailable') {
+    return (
+      <Screen testID="cart-screen">
+        <Failure message={t('cart.unavailableNow')} onRetry={() => void cart.retry()} />
+      </Screen>
+    );
+  }
   if (mode === 'loading' || (!view && !failed)) return <Loading />;
   if (!view) {
     return (
       <Screen testID="cart-screen">
-        <Notice tone="error" testID="cart-error">
-          {failed ?? t('cart.unavailableNow')}
-        </Notice>
-        <Button label={t('states.retry')} variant="secondary" onPress={() => void refresh()} />
+        <Failure message={failed ?? t('cart.unavailableNow')} onRetry={() => void refresh()} />
       </Screen>
     );
   }
@@ -101,9 +105,11 @@ export default function CartScreen() {
     <View style={styles.flex}>
       <Screen testID="cart-screen">
         <WelcomeCard covers={lines.flatMap((item) => (item.cover ? [item.cover] : []))} />
-        {view.dropped ? (
+        {/* Ekrandaki sepet eski olabilir: sessizce geçilmez. */}
+        {failed ? <Failure message={failed} onRetry={() => void refresh()} /> : null}
+        {view.dropped?.length ? (
           <Notice tone="info" testID="cart-dropped">
-            {t('cart.dropped', { count: view.dropped })}
+            {t('cart.dropped', { count: view.dropped.length })}
           </Notice>
         ) : null}
         {error ? (
@@ -157,6 +163,18 @@ export default function CartScreen() {
       ) : null}
       {lines.length > 0 ? <PayBar cart={view} guest={mode === 'guest'} busy={busy} /> : null}
     </View>
+  );
+}
+
+function Failure({ message, onRetry }: { readonly message: string; readonly onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Notice tone="error" testID="cart-error">
+        {message}
+      </Notice>
+      <Button label={t('states.retry')} variant="secondary" onPress={onRetry} testID="cart-retry" />
+    </>
   );
 }
 

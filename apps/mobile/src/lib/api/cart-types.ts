@@ -28,8 +28,8 @@ export interface CartView {
     readonly items: readonly CartLine[];
   }[];
   readonly unavailable: readonly CartLine[];
-  /** Girişsiz sepette artık yayında olmayan ürün sayısı. */
-  readonly dropped?: number;
+  /** Girişsiz sepette artık yayında olmayan ürünlerin kimlikleri. */
+  readonly dropped?: readonly string[];
   /** Ödemesi bekleyen sepetler. */
   readonly pending: readonly {
     readonly id: string;

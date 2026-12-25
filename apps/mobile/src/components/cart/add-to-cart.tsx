@@ -21,7 +21,8 @@ export function AddToCart({
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (cart.mode === 'loading' || cart.mode === 'other') return null;
+  // Üyenin sepeti bilinmiyorken düğme "zaten sepette" olabilir: gösterilmez.
+  if (cart.mode !== 'guest' && cart.mode !== 'member') return null;
   if (cart.has(listingId)) {
     return (
       <Button

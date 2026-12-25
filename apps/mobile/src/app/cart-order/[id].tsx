@@ -19,7 +19,7 @@ export default function CartOrderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { locale } = usePreferences();
   const timeZone = useMemo(deviceTimeZone, []);
-  const { group, error, busy, reload, pay, cancel } = useCheckoutGroup(String(id));
+  const { group, error, busy, reload, pay, cancel } = useCheckoutGroup(String(id), { watch: true });
 
   if (!group) {
     if (!error) return <Loading />;

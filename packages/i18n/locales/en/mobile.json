@@ -1030,11 +1030,14 @@
       "titleEmpty": "The items in your cart are gone",
       "merged": "{count, plural, one {# item was added to your account.} other {# items were added to your account.}}",
       "skipped": "{count, plural, one {# item can no longer be bought.} other {# items can no longer be bought.}}",
-      "close": "Close"
+      "close": "Close",
+      "titleFull": "Your cart is full",
+      "full": "{count, plural, one {# item was not added because your cart is full. It is} other {# items were not added because your cart is full. They are}} added when you make room and reopen the app."
     },
     "confirmCancel": "The items return to your cart. Your card was not charged.",
     "payAll": "Pay for the whole cart ({count, plural, one {# item} other {# items}}, {total})",
     "payAllHint": "This order is part of your cart and is paid together with it.",
-    "openCart": "Open the cart"
+    "openCart": "Open the cart",
+    "notSaved": "Your cart could not be saved on this device. Please try again."
   }
 }

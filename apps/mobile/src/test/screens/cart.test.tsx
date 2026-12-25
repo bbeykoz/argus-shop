@@ -2,7 +2,8 @@ import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { openBrowserAsync } from 'expo-web-browser';
-import { Alert } from 'react-native';
+import { useState } from 'react';
+import { Alert, AppState, Pressable, type AppStateStatus } from 'react-native';
 import CartScreen from '../../app/cart';
 import CartCheckoutScreen from '../../app/cart-checkout';
 import CartOrderScreen from '../../app/cart-order/[id]';
@@ -117,6 +118,31 @@ describe('Sepete Ekle', () => {
     expect(await SecureStore.getItemAsync(KEY)).toBeNull();
   });
 
+  it('cihaz deposu yazamazsa söyler, düğme yeniden denenebilir', async () => {
+    const { fetch } = routes({
+      'POST /v1/cart/preview': () => ({ status: 200, body: cartView([cartLine(1)]) }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<ListingScreen />, guest(fetch));
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('dolu'));
+    await user.press(await screen.findByTestId('add-to-cart'));
+    expect(await screen.findByTestId('add-to-cart-error')).toHaveTextContent(/kaydedilemedi/);
+    expect(screen.queryByTestId('add-to-cart-go')).not.toBeOnTheScreen();
+    await user.press(screen.getByTestId('add-to-cart'));
+    expect(await screen.findByTestId('add-to-cart-go')).toBeOnTheScreen();
+  });
+
+  it('üyenin sepeti bilinmiyorken gösterilmez', async () => {
+    const { fetch, calls } = routes({
+      'GET /v1/cart/count': () => ({ status: 503, body: { code: 'x', message: 'yok' } }),
+    });
+    await renderApp(<ListingScreen />, member(fetch));
+    await screen.findByTestId('listing-screen');
+    await waitFor(() => expect(calls.some((c) => c.url === '/v1/cart/count')).toBe(true));
+    await act(async () => undefined);
+    expect(screen.queryByTestId('add-to-cart')).not.toBeOnTheScreen();
+  });
+
   it('mağaza ürünü değilse ve kendi ilanındaysa gösterilmez', async () => {
     const plain = routes({
       [`GET /v1/listings/${PRODUCT.id}`]: () => ({
@@ -195,7 +221,7 @@ describe('Sepet ekranı', () => {
       'POST /v1/cart/preview': (call) => ({
         status: 200,
         body: (call.body as { items: unknown[] }).items.length
-          ? cartView([cartLine(1, { quantity: 2 })], { dropped: 1 })
+          ? cartView([cartLine(1, { quantity: 2 })], { dropped: [listingUuid(9)] })
           : cartView([]),
       }),
     });
@@ -219,7 +245,7 @@ describe('Sepet ekranı', () => {
     const { fetch, calls } = routes({
       'POST /v1/cart/merge': () => {
         merged = true;
-        return { status: 200, body: { count: 1, merged: [listingUuid(1)], skipped: 1 } };
+        return { status: 200, body: { count: 1, merged: [listingUuid(1)], skipped: 1, full: [] } };
       },
       'GET /v1/cart': () => ({ status: 200, body: cartView(merged ? [cartLine(1)] : []) }),
     });
@@ -250,6 +276,170 @@ describe('Sepet ekranı', () => {
     await renderApp(<CartScreen />, { ...member(other.fetch), prefs: testPreferences() });
     expect(await screen.findByTestId('cart-other-market')).toBeOnTheScreen();
     expect(other.calls.some((c) => c.url.startsWith('/v1/cart'))).toBe(false);
+  });
+});
+
+/** Sepet ekranını kapatıp yeniden açar. */
+function Reopenable() {
+  const [opened, setOpened] = useState(0);
+  return (
+    <>
+      <Pressable testID="reopen" onPress={() => setOpened(opened + 1)} />
+      <CartScreen key={opened} />
+    </>
+  );
+}
+
+describe('Sepet ekranı: kesintiler', () => {
+  const down = { status: 503, body: { code: 'x', message: 'Hizmet yok' } };
+
+  it('hesap bilgisi veya sayaç alınamazsa sonsuz beklemez; yeniden dene çalışır', async () => {
+    let me = true;
+    let count = true;
+    const { fetch } = routes({
+      'GET /v1/me': () => (me ? down : { status: 200, body: VERIFIED }),
+      'GET /v1/cart/count': () =>
+        count ? down : { status: 200, body: { count: 1, listingIds: [listingUuid(1)] } },
+      'GET /v1/cart': () => ({ status: 200, body: cartView([cartLine(1)]) }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<CartScreen />, member(fetch));
+    expect(await screen.findByTestId('cart-error')).toBeOnTheScreen();
+    me = false;
+    await user.press(screen.getByTestId('cart-retry'));
+    expect(await screen.findByTestId('cart-error')).toBeOnTheScreen();
+    count = false;
+    await user.press(screen.getByTestId('cart-retry'));
+    expect(await screen.findByText('Ürün 1')).toBeOnTheScreen();
+    expect(screen.queryByTestId('cart-error')).not.toBeOnTheScreen();
+  });
+
+  it('başarısız birleştirme sepet yeniden açılınca denenir', async () => {
+    await SecureStore.setItemAsync(KEY, `${listingUuid(1)}.2`);
+    let broken = true;
+    const { fetch } = routes({
+      'POST /v1/cart/merge': () => {
+        if (broken) return down;
+        return {
+          status: 200,
+          body: { count: 1, merged: [listingUuid(1)], skipped: 0, full: [] },
+        };
+      },
+      'GET /v1/cart': () => ({ status: 200, body: cartView(broken ? [] : [cartLine(1)]) }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<Reopenable />, member(fetch));
+    expect(await screen.findByTestId('cart-empty')).toBeOnTheScreen();
+    broken = false;
+    await user.press(screen.getByTestId('reopen'));
+    expect(await screen.findByText('Ürün 1')).toBeOnTheScreen();
+    expect(await SecureStore.getItemAsync(KEY)).toBeNull();
+  });
+
+  it('hesabın sepeti doluysa giremeyen ürün cihazda kalır ve söylenir', async () => {
+    await SecureStore.setItemAsync(KEY, `${listingUuid(1)}.1~${listingUuid(2)}.3`);
+    const { fetch } = routes({
+      'POST /v1/cart/merge': () => ({
+        status: 200,
+        body: { count: 20, merged: [listingUuid(1)], skipped: 0, full: [listingUuid(2)] },
+      }),
+      'GET /v1/cart': () => ({ status: 200, body: cartView([cartLine(1)]) }),
+    });
+    await renderApp(<CartScreen />, member(fetch));
+    expect(await screen.findByTestId('cart-welcome')).toHaveTextContent(/sepetiniz dolu/);
+    expect(await SecureStore.getItemAsync(KEY)).toBe(`${listingUuid(2)}.3`);
+  });
+
+  it('satıştan kalkan ürün cihazdan silinir, bilgi ekranda kalır', async () => {
+    await SecureStore.setItemAsync(KEY, `${listingUuid(1)}.1~${listingUuid(9)}.1`);
+    const { fetch } = routes({
+      'POST /v1/cart/preview': (call) => ({
+        status: 200,
+        body: cartView([cartLine(1)], {
+          dropped: (call.body as { items: { listingId: string }[] }).items
+            .map((item) => item.listingId)
+            .filter((id) => id === listingUuid(9)),
+        }),
+      }),
+    });
+    await renderApp(
+      <>
+        <CartButton />
+        <CartScreen />
+      </>,
+      guest(fetch),
+    );
+    expect(await screen.findByTestId('cart-dropped')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByTestId('header-cart-badge')).toHaveTextContent('1'));
+    expect(await SecureStore.getItemAsync(KEY)).toBe(`${listingUuid(1)}.1`);
+    expect(screen.getByTestId('cart-dropped')).toBeOnTheScreen();
+  });
+
+  it('işlemden sonra sepet okunamazsa eski sepetin üstünde söyler ve yeniden dener', async () => {
+    let broken = false;
+    let lines = [cartLine(1), cartLine(2)];
+    const { fetch } = routes({
+      'GET /v1/cart': () => (broken ? down : { status: 200, body: cartView(lines) }),
+      [`DELETE /v1/cart/items/${listingUuid(1)}`]: () => {
+        lines = lines.slice(1);
+        broken = true;
+        return { status: 204 };
+      },
+    });
+    const user = userEvent.setup();
+    await renderApp(<CartScreen />, member(fetch));
+    await user.press(await screen.findByTestId(`cart-remove-${listingUuid(1)}`));
+    expect(await screen.findByTestId('cart-error')).toHaveTextContent('Hizmet yok');
+    broken = false;
+    await user.press(screen.getByTestId('cart-retry'));
+    await waitFor(() => expect(screen.queryByText('Ürün 1')).not.toBeOnTheScreen());
+    expect(screen.queryByTestId('cart-error')).not.toBeOnTheScreen();
+  });
+
+  it('stok azaldıysa adet kalan adede düşürülür', async () => {
+    const { fetch, calls } = routes({
+      'GET /v1/cart': () => ({
+        status: 200,
+        body: cartView([], {
+          count: 1,
+          unavailable: [
+            cartLine(1, {
+              quantity: 5,
+              maxQuantity: 2,
+              reason: 'digital.errors.outOfStock',
+              amounts: null,
+            }),
+          ],
+        }),
+      }),
+      [`PUT /v1/cart/items/${listingUuid(1)}`]: () => ({ status: 204 }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<CartScreen />, member(fetch));
+    await user.press(await screen.findByTestId(`cart-less-${listingUuid(1)}`));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ quantity: 2 }),
+    );
+  });
+
+  it('sayaç ödeme bekleyen ürünleri de sayar', async () => {
+    const { fetch } = routes({
+      'GET /v1/cart/count': () => ({
+        status: 200,
+        body: { count: 2, listingIds: [listingUuid(1), listingUuid(2)] },
+      }),
+      'GET /v1/cart': () => ({ status: 200, body: cartView([cartLine(1)], { count: 2 }) }),
+    });
+    await renderApp(
+      <>
+        <CartButton />
+        <CartScreen />
+      </>,
+      member(fetch),
+    );
+    expect(await screen.findByText('Ürün 1')).toBeOnTheScreen();
+    await act(async () => undefined);
+    expect(screen.getByTestId('header-cart-badge')).toHaveTextContent('2');
   });
 });
 
@@ -367,6 +557,73 @@ describe('Birlikte ödenen siparişler', () => {
     expect(calls.some((c) => c.url === `/v1/checkouts/${GROUP}/cancel`)).toBe(true);
   });
 
+  it('ödeme sayfasından dönülünce durum ve sayaç yenilenir (Android)', async () => {
+    let paid = false;
+    const { fetch } = routes({
+      'GET /v1/cart/count': () => ({
+        status: 200,
+        body: paid ? { count: 0, listingIds: [] } : { count: 1, listingIds: [listingUuid(1)] },
+      }),
+      [`GET /v1/checkouts/${GROUP}`]: () => ({
+        status: 200,
+        body: groupView(paid ? { status: 'PAID' } : {}),
+      }),
+      [`POST /v1/checkouts/${GROUP}/pay`]: () => ({
+        status: 200,
+        body: { redirectUrl: 'https://pay.example/3ds/2' },
+      }),
+    });
+    const user = userEvent.setup();
+    await renderApp(
+      <>
+        <CartButton />
+        <CartOrderScreen />
+      </>,
+      member(fetch),
+    );
+    // Android'de tarayıcı açılır açılmaz döner: ödeme henüz yapılmamıştır.
+    await user.press(await screen.findByTestId('group-pay'));
+    expect(await screen.findByTestId('group-pay')).toBeOnTheScreen();
+    paid = true;
+    const resumed = jest
+      .mocked(AppState.addEventListener)
+      .mock.calls.map(([, listener]) => listener as (state: AppStateStatus) => void);
+    await act(async () => resumed.forEach((listener) => listener('active')));
+    expect(await screen.findByText('Ödemeniz alındı')).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByTestId('header-cart-badge')).not.toBeOnTheScreen());
+  });
+
+  it('kuruluşun bildirimi gecikirse sonuç kendiliğinden gelir', async () => {
+    let paid = false;
+    const { fetch } = routes({
+      [`GET /v1/checkouts/${GROUP}`]: () => ({
+        status: 200,
+        body: groupView({ status: paid ? 'PAID' : 'PROCESSING' }),
+      }),
+    });
+    await renderApp(<CartOrderScreen />, member(fetch));
+    expect(await screen.findByText('Ödemeniz işleniyor')).toBeOnTheScreen();
+    paid = true;
+    expect(await screen.findByText('Ödemeniz alındı', {}, { timeout: 6_000 })).toBeOnTheScreen();
+  }, 10_000);
+
+  it('yeniden deneme başarılıysa eski hata kalkar', async () => {
+    let broken = true;
+    const { fetch } = routes({
+      [`GET /v1/checkouts/${GROUP}`]: () =>
+        broken
+          ? { status: 503, body: { code: 'x', message: 'Hizmet yok' } }
+          : { status: 200, body: groupView() },
+    });
+    const user = userEvent.setup();
+    await renderApp(<CartOrderScreen />, member(fetch));
+    expect(await screen.findByTestId('group-error')).toBeOnTheScreen();
+    broken = false;
+    await user.press(screen.getByText('Tekrar dene'));
+    expect(await screen.findByTestId('group-pay')).toBeOnTheScreen();
+    expect(screen.queryByTestId('group-error')).not.toBeOnTheScreen();
+  });
+
   const ORDER = 'tr_00000000-0000-4000-8000-0000000000d1';
   const order = (overrides: object) => ({
     ...groupView().orders[0]!,
@@ -396,7 +653,14 @@ describe('Birlikte ödenen siparişler', () => {
         status: 200,
         body: order({ actions: ['pay'], checkoutGroupId: GROUP }),
       }),
-      [`GET /v1/checkouts/${GROUP}`]: () => ({ status: 200, body: groupView() }),
+      // Dördüncü ürün ödemeden önce ayrıldı: sayıya girmez.
+      [`GET /v1/checkouts/${GROUP}`]: () => ({
+        status: 200,
+        body: groupView({
+          removed: 1,
+          orders: [...groupView().orders, { ...groupView().orders[0]!, status: 'CANCELLED' }],
+        }),
+      }),
     });
     const user = userEvent.setup();
     await renderApp(<OrderScreen />, member(fetch));

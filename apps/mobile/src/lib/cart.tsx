@@ -12,6 +12,7 @@ import {
 } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { AppState } from 'react-native';
 import type { CartCount, CartView } from './api/cart-types';
 import { usePreferences } from './preferences';
 import { useSession } from './session';
@@ -25,19 +26,28 @@ export type CartLoad =
 
 export interface CartWelcome {
   readonly merged: number;
+  /** Artık alınamayan ürünler. */
   readonly skipped: number;
+  /** Hesabın sepeti dolduğu için cihazda kalan, hâlâ satıştaki ürünler. */
+  readonly full: number;
 }
 
 export interface Cart {
   readonly count: number;
-  /** `other`: hesap başka pazarda, burada sepet yok. */
-  readonly mode: 'loading' | 'guest' | 'member' | 'other';
+  /**
+   * `other`: hesap başka pazarda, burada sepet yok. `unavailable`: hesap veya sepet bilgisi
+   * alınamadı; `retry` ya da uygulamaya dönmek yeniden dener.
+   */
+  readonly mode: 'loading' | 'guest' | 'member' | 'other' | 'unavailable';
   has(listingId: string): boolean;
   add(listingId: string, quantity: number): Promise<CartError>;
   setQuantity(listingId: string, quantity: number): Promise<CartError>;
   remove(listingId: string): Promise<CartError>;
   /** Fiyatlı ve denetlenmiş sepet; ziyaretçide API önizlemesinden. */
   load(): Promise<CartLoad>;
+  /** Üyenin sayacını sunucudan yeniler (ödeme veya vazgeçme sepeti değiştirmiş olabilir). */
+  recount(): Promise<void>;
+  retry(): Promise<void>;
   /** Girişte hesaba geçen ürünler; kapatılınca `null`. */
   readonly welcome: CartWelcome | null;
   dismissWelcome(): void;
@@ -56,6 +66,8 @@ const EMPTY: Cart = {
   setQuantity: async () => null,
   remove: async () => null,
   load: async () => ({ ok: false, message: '' }),
+  recount: async () => undefined,
+  retry: async () => undefined,
   welcome: null,
   dismissWelcome: () => undefined,
 };
@@ -64,69 +76,130 @@ const CartContext = createContext<Cart | null>(null);
 
 /**
  * Sepet (giydirme d5, ADR-0103): üyede API'de, ziyaretçide cihazda (yalnızca ilan kimliği ve
- * adet, market başına). Girişte cihazdaki ürünler hesaba katılır; başarısız olursa cihazda kalır.
+ * adet, market başına). Girişte cihazdaki ürünler hesaba katılır; başarısız olursa cihazda kalır ve
+ * sepet açılınca yeniden denenir.
  */
 export function CartProvider({ children }: { readonly children: ReactNode }) {
   const { t } = useTranslation();
-  const { api, status, me } = useSession();
+  const { api, status, me, meFailed, restored, reloadMe } = useSession();
   const { market, suggestedMarket } = usePreferences();
   const current = market ?? suggestedMarket;
   const max = getMarketConfig(current).payments.cart.maxItems;
   // Üyenin pazarı `/v1/me` ile gelir; gelmeden birleştirme de yapılmaz.
-  const wanted =
-    status === 'signedOut' ? 'guest' : !me ? 'loading' : me.market === current ? 'member' : 'other';
+  const wanted: Cart['mode'] =
+    status === 'signedOut'
+      ? 'guest'
+      : me
+        ? me.market === current
+          ? 'member'
+          : 'other'
+        : meFailed
+          ? 'unavailable'
+          : 'loading';
   const key = `${wanted}:${current}:${me?.id ?? ''}`;
 
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
-  const [syncedKey, setSyncedKey] = useState('');
+  const [synced, setSynced] = useState({ key: '', ok: true });
+  const [attempt, setAttempt] = useState(0);
   const [welcome, setWelcome] = useState<CartWelcome | null>(null);
   const lines = useRef<readonly GuestLine[]>([]);
-  const mode = syncedKey === key ? wanted : 'loading';
+  const mergeFailed = useRef(false);
+  const latest = useRef(key);
+  latest.current = key;
+  let mode = wanted;
+  if (wanted !== 'unavailable') {
+    if (synced.key !== key) mode = 'loading';
+    else if (!synced.ok) mode = 'unavailable';
+  }
 
+  /** Önce cihaza yazar: yazılamayan ürün eklenmiş gibi görünmez. */
   const keepLines = useCallback(
-    async (next: readonly GuestLine[]) => {
+    async (next: readonly GuestLine[]): Promise<CartError> => {
+      try {
+        await guestCartStore.write(current, next);
+      } catch {
+        return t('cart.notSaved');
+      }
       lines.current = next;
       setIds(new Set(next.map((line) => line.listingId)));
-      await guestCartStore.write(current, next);
+      return null;
     },
-    [current],
+    [current, t],
   );
 
+  /** Sunucudaki sepetin ürünleri; ödeme bekleyenler dahil. */
+  const readCount = useCallback(async (): Promise<boolean> => {
+    const started = latest.current;
+    const count = await api.request<CartCount>('/v1/cart/count');
+    if (count.ok && latest.current === started) setIds(new Set(count.data.listingIds));
+    return count.ok;
+  }, [api]);
+
+  const mergeStored = useCallback(async () => {
+    const started = latest.current;
+    const stored = await guestCartStore.read(current, max).catch(() => []);
+    if (stored.length === 0 || latest.current !== started) return;
+    const result = await api.request<{
+      merged: readonly string[];
+      skipped: number;
+      full: readonly string[];
+    }>('/v1/cart/merge', { method: 'POST', body: { items: stored } });
+    mergeFailed.current = !result.ok;
+    if (!result.ok) return;
+    const { merged, skipped, full } = result.data;
+    // Yazılamazsa sonraki açılışta yeniden birleşir; tekrarı zararsızdır.
+    await guestCartStore
+      .write(
+        current,
+        stored.filter((line) => full.includes(line.listingId)),
+      )
+      .catch(() => undefined);
+    if (latest.current !== started) return;
+    // Uygulama her açıldığında "sepetiniz dolu" denmez: yalnızca girişte veya değişiklikte.
+    if (merged.length + skipped > 0 || !restored) {
+      setWelcome({ merged: merged.length, skipped, full: full.length });
+    }
+  }, [api, current, max, restored]);
+
   useEffect(() => {
-    if (wanted === 'loading') return;
+    if (wanted === 'loading' || wanted === 'unavailable') return;
     let stopped = false;
     void (async () => {
-      const stored = wanted === 'other' ? [] : await guestCartStore.read(current, max);
-      if (stopped) return;
-      let known = stored.map((line) => line.listingId);
+      let ok = true;
       if (wanted === 'member') {
-        if (stored.length > 0) {
-          const merged = await api.request<{ merged: readonly string[]; skipped: number }>(
-            '/v1/cart/merge',
-            { method: 'POST', body: { items: stored } },
-          );
-          if (merged.ok) {
-            await guestCartStore.write(current, []);
-            if (!stopped) {
-              setWelcome({ merged: merged.data.merged.length, skipped: merged.data.skipped });
-            }
-          }
-        }
-        const count = await api.request<CartCount>('/v1/cart/count');
-        known = count.ok ? [...count.data.listingIds] : [];
+        lines.current = [];
+        mergeFailed.current = false;
+        await mergeStored();
+        if (stopped) return;
+        ok = await readCount();
+      } else {
+        // Cihaz deposu okunamazsa sepet boş açılır.
+        const stored =
+          wanted === 'guest' ? await guestCartStore.read(current, max).catch(() => []) : [];
+        if (stopped) return;
+        lines.current = stored;
+        setIds(new Set(stored.map((line) => line.listingId)));
       }
-      if (stopped) return;
-      lines.current = wanted === 'guest' ? stored : [];
-      setIds(new Set(known));
-      setSyncedKey(key);
-    })().catch(() => {
-      // Cihaz deposu okunamadı: sepet boş açılır.
-      if (!stopped) setSyncedKey(key);
-    });
+      if (!stopped) setSynced({ key, ok });
+    })();
     return () => {
       stopped = true;
     };
-  }, [api, current, key, max, wanted]);
+  }, [attempt, current, key, max, mergeStored, readCount, wanted]);
+
+  const retry = useCallback(async () => {
+    if (!me) return reloadMe();
+    setSynced({ key: '', ok: true });
+    setAttempt((n) => n + 1);
+  }, [me, reloadMe]);
+
+  useEffect(() => {
+    if (mode !== 'unavailable') return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void retry();
+    });
+    return () => subscription.remove();
+  }, [mode, retry]);
 
   const preview = useCallback(
     (items: readonly GuestLine[]) =>
@@ -146,8 +219,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
         max,
       });
       if (!put.ok) return reasonText(t, put.reason, { max: put.max ?? 0 });
-      await keepLines(put.lines);
-      return null;
+      return keepLines(put.lines);
     },
     [keepLines, max, preview, t],
   );
@@ -180,10 +252,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
 
   const remove = useCallback(
     async (listingId: string): Promise<CartError> => {
-      if (mode === 'guest') {
-        await keepLines(putGuestLine(lines.current, listingId, 0));
-        return null;
-      }
+      if (mode === 'guest') return keepLines(putGuestLine(lines.current, listingId, 0));
       const result = await api.request(`/v1/cart/items/${listingId}`, { method: 'DELETE' });
       if (!result.ok) return result.error.message;
       setIds((now) => new Set([...now].filter((id) => id !== listingId)));
@@ -192,16 +261,25 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
     [api, keepLines, mode],
   );
 
+  const recount = useCallback(async () => {
+    if (mode === 'member') await readCount();
+  }, [mode, readCount]);
+
   const load = useCallback(async (): Promise<CartLoad> => {
-    const result =
-      mode === 'guest' ? await preview(lines.current) : await api.request<CartView>('/v1/cart');
+    if (mode === 'member' && mergeFailed.current) await mergeStored();
+    // Ödeme, süre dolması veya başka cihaz sepeti değiştirmiş olabilir: sayaç da yenilenir.
+    const [result] = await Promise.all([
+      mode === 'guest' ? preview(lines.current) : api.request<CartView>('/v1/cart'),
+      recount(),
+    ]);
     if (!result.ok) return { ok: false, message: result.error.message };
-    const view = result.data;
-    // Ödeme, süre dolması veya başka cihaz sepeti değiştirmiş olabilir: sayaç ekranla eşitlenir.
-    const shown = [...view.stores.flatMap((store) => store.items), ...view.unavailable];
-    if (mode === 'member') setIds(new Set(shown.map((line) => line.listingId)));
-    return { ok: true, view };
-  }, [api, mode, preview]);
+    const dropped = result.data.dropped ?? [];
+    if (mode === 'guest' && dropped.length > 0) {
+      // Satıştan kalkan ürün cihazda kalırsa sayaçta ve ürün sınırında sayılmaya devam eder.
+      await keepLines(lines.current.filter((line) => !dropped.includes(line.listingId)));
+    }
+    return { ok: true, view: result.data };
+  }, [api, keepLines, mergeStored, mode, preview, recount]);
 
   const dismissWelcome = useCallback(() => setWelcome(null), []);
   const value = useMemo<Cart>(
@@ -213,10 +291,12 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
       setQuantity,
       remove,
       load,
+      recount,
+      retry,
       welcome,
       dismissWelcome,
     }),
-    [add, dismissWelcome, ids, load, mode, remove, setQuantity, welcome],
+    [add, dismissWelcome, ids, load, mode, recount, remove, retry, setQuantity, welcome],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

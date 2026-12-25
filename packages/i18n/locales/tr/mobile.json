@@ -1030,11 +1030,14 @@
       "titleEmpty": "Sepetinizdeki ürünler kaçmış",
       "merged": "{count, plural, one {# ürün hesabınıza eklendi.} other {# ürün hesabınıza eklendi.}}",
       "skipped": "{count, plural, one {# ürün artık alınamıyor.} other {# ürün artık alınamıyor.}}",
-      "close": "Kapat"
+      "close": "Kapat",
+      "titleFull": "Sepetiniz dolu",
+      "full": "{count, plural, one {# ürün} other {# ürün}} sepetiniz dolu olduğu için eklenemedi. Yer açıp uygulamayı yeniden açtığınızda eklenir."
     },
     "confirmCancel": "Ürünler sepetinize döner. Kartınızdan para çekilmedi.",
     "payAll": "Sepetin tamamını öde ({count, plural, one {# ürün} other {# ürün}}, {total})",
     "payAllHint": "Bu sipariş sepetinizin parçası; hepsi tek ödemeyle alınır.",
-    "openCart": "Sepeti aç"
+    "openCart": "Sepeti aç",
+    "notSaved": "Sepetiniz bu cihaza kaydedilemedi. Lütfen yeniden deneyin."
   }
 }

@@ -19,7 +19,7 @@ export function PayGroup({ groupId }: { readonly groupId: string }) {
         label={
           group
             ? t('cart.payAll', {
-                count: group.orders.length,
+                count: group.orders.filter((order) => order.status === 'PENDING_PAYMENT').length,
                 total: formatMoney(group.total, locale),
               })
             : t('orders.actions.payTogether')
