@@ -35,7 +35,7 @@ export function DepartmentPanel({
   const t = useTranslations('web.departments');
   const titleId = `${idPrefix}-department`;
   return (
-    <div className="grid h-full grid-cols-[6rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
+    <div className="grid h-full grid-cols-[6.75rem_minmax(0,1fr)] lg:grid-cols-[13rem_minmax(0,1fr)]">
       <ul
         aria-label={t('list')}
         className="flex flex-col gap-0.5 overflow-y-auto border-r border-border bg-muted/40 p-1.5 lg:p-2.5"
@@ -52,7 +52,7 @@ export function DepartmentPanel({
                 onPointerEnter={(event) => onHover(department.id, event)}
                 onPointerLeave={onLeave}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2.5 text-center text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none max-lg:flex-col max-lg:gap-1 lg:px-3 lg:text-left lg:text-sm',
+                  'flex w-full items-center gap-2.5 rounded-lg px-1.5 py-2.5 text-center text-[0.6875rem] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none max-lg:flex-col max-lg:gap-1 lg:px-3 lg:text-left lg:text-sm',
                   on ? 'bg-accent-muted text-accent' : 'hover:bg-muted',
                 )}
                 data-testid={`departments-list-${department.id}`}
@@ -204,17 +204,17 @@ function Fresh({
       {products?.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <ul className="grid grid-cols-4 gap-2 xl:grid-cols-2">
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-2 max-sm:[&>li:nth-child(4)]:hidden">
           {products
             ? products.map((product) => (
                 <li key={product.id} className="min-w-0">
                   <a
                     href={product.href}
                     title={product.title}
-                    className="group block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group block rounded-lg sm:max-xl:flex sm:max-xl:items-center sm:max-xl:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     data-testid="department-fresh-item"
                   >
-                    <span className="block aspect-square overflow-hidden rounded-lg bg-muted">
+                    <span className="block aspect-square overflow-hidden rounded-lg bg-muted sm:max-xl:size-14 sm:max-xl:shrink-0">
                       {/* Depodaki 320 px küçük görsel. */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -225,14 +225,16 @@ function Fresh({
                         className="h-full w-full object-cover transition duration-300 motion-safe:group-hover:scale-110 motion-reduce:transition-none"
                       />
                     </span>
-                    <span className="mt-1 block truncate text-xs group-hover:text-accent max-sm:sr-only">
-                      {product.title}
-                    </span>
-                    {product.price ? (
-                      <span className="block truncate text-xs font-bold text-price">
-                        {product.price}
+                    <span className="mt-1 block min-w-0">
+                      <span className="block truncate text-xs group-hover:text-accent max-sm:sr-only">
+                        {product.title}
                       </span>
-                    ) : null}
+                      {product.price ? (
+                        <span className="block truncate text-xs font-bold text-price">
+                          {product.price}
+                        </span>
+                      ) : null}
+                    </span>
                   </a>
                 </li>
               ))
@@ -240,7 +242,7 @@ function Fresh({
                 <li
                   key={i}
                   aria-hidden
-                  className="aspect-square rounded-lg bg-muted motion-safe:animate-pulse"
+                  className="aspect-square rounded-lg bg-muted motion-safe:animate-pulse sm:max-xl:aspect-auto sm:max-xl:h-14"
                 />
               ))}
         </ul>

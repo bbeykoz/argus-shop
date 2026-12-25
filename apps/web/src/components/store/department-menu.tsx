@@ -39,6 +39,8 @@ export function DepartmentMenu({
   const [open, setOpen] = useState<DepartmentId | null>(null);
   const [selected, setSelected] = useState<DepartmentId>(active ?? departments[0]?.id ?? 'women');
   const [fresh, setFresh] = useState<Partial<Record<DepartmentId, readonly FreshProduct[]>>>({});
+  /** Tam ekran pencere açık; içeriği yalnızca o zaman çizilir. */
+  const [full, setFull] = useState(false);
   const asked = useRef(new Set<DepartmentId>());
   const nav = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -89,6 +91,7 @@ export function DepartmentMenu({
   function toggle(byKeyboard: boolean) {
     if (!window.matchMedia(WIDE).matches) {
       load(selected);
+      setFull(true);
       dialog.current?.showModal();
       return;
     }
@@ -129,9 +132,9 @@ export function DepartmentMenu({
 
   if (departments.length === 0) return null;
   const current = departments.find((d) => d.id === selected) ?? departments[0]!;
-  const panel = (full: boolean) => (
+  const panel = (fullScreen: boolean) => (
     <DepartmentPanel
-      idPrefix={full ? 'full' : 'wide'}
+      idPrefix={fullScreen ? 'full' : 'wide'}
       departments={departments}
       current={current}
       fresh={fresh[current.id] ?? null}
@@ -146,7 +149,7 @@ export function DepartmentMenu({
     />
   );
   const item =
-    'relative flex items-center whitespace-nowrap px-2.5 py-3 text-[0.8125rem] font-semibold transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-primary after:transition-transform motion-reduce:after:transition-none';
+    'relative flex items-center whitespace-nowrap px-2 py-3 2xl:px-2.5 text-[0.8125rem] font-semibold transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-primary after:transition-transform motion-reduce:after:transition-none';
   const mark = (on: boolean) => (on ? 'text-accent after:scale-x-100' : 'after:scale-x-0');
 
   return (
@@ -193,7 +196,7 @@ export function DepartmentMenu({
           {t('all')}
         </button>
         <ul
-          className="flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+          className="flex min-w-0 flex-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none]"
           data-testid="departments-bar"
         >
           {departments.map((department) => (
@@ -255,6 +258,7 @@ export function DepartmentMenu({
       <dialog
         ref={dialog}
         aria-labelledby="departments-title"
+        onClose={() => setFull(false)}
         data-fullscreen
         className="m-0 h-dvh max-h-none w-full max-w-none bg-card-solid p-0 text-foreground open:flex open:flex-col"
         data-testid="departments-dialog"
@@ -296,7 +300,7 @@ export function DepartmentMenu({
             </li>
           ))}
         </ul>
-        <div className="min-h-0 flex-1">{panel(true)}</div>
+        <div className="min-h-0 flex-1">{full ? panel(true) : null}</div>
       </dialog>
     </nav>
   );

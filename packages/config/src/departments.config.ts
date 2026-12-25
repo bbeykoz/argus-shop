@@ -43,6 +43,11 @@ const ACCESSORIES = 'fashion.bags.accessories';
 const ELECTRONICS = 'secondHand.electronics';
 const HOME = 'secondHand.home';
 const HOBBY = 'secondHand.hobby';
+/** Türler ve genel "Oyuncak" (d4'ten önceki ilanların kategorisi). */
+const TOYS = [
+  ...under(`${HOBBY}.toyTypes`, 'educational', 'vehicles', 'dolls', 'plush', 'building'),
+  `${HOBBY}.toys`,
+];
 
 export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
@@ -161,7 +166,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
       { id: 'girls', category: 'fashion.kids.girls' },
       { id: 'boys', category: 'fashion.kids.boys' },
       { id: 'babyCare', category: 'supermarket.babyCare' },
-      { id: 'toys', category: `${HOBBY}.toyTypes` },
+      { id: 'toys', category: `${HOBBY}.toyTypes`, options: TOYS },
       { id: 'feeding', category: 'fashion.kids.feeding' },
       { id: 'nursery', category: 'fashion.kids.nursery' },
       {
@@ -307,7 +312,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
         id: 'gifts',
         options: under(HOBBY, 'gifts', 'party', 'boardGames', 'collectibles', 'instruments'),
       },
-      { id: 'toys', category: `${HOBBY}.toyTypes` },
+      { id: 'toys', category: `${HOBBY}.toyTypes`, options: TOYS },
     ],
   },
 ];

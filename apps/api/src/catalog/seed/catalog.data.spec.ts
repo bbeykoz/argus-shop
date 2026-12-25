@@ -146,6 +146,24 @@ describe('mağaza bölümleri (giydirme d4)', () => {
     }
   });
 
+  it('mağazada satılabilen her yaprak en az bir bölümden açılır', () => {
+    const covered = new Set(
+      DEPARTMENTS.flatMap(({ groups }) =>
+        groups.flatMap((group) => group.options ?? (group.category ? [group.category] : [])),
+      ),
+    );
+    const missing: string[] = [];
+    const walk = (node: SeedCategory, open: boolean) => {
+      const inside = open || covered.has(node.key);
+      if (!node.children?.length && !inside) missing.push(node.key);
+      node.children?.forEach((child) => walk(child, inside));
+    };
+    for (const key of ['fashion', 'secondHand', 'cosmetics', 'supermarket']) {
+      walk(find(CATALOG, key)!, false);
+    }
+    expect(missing).toEqual([]);
+  });
+
   it('bir grupta aynı adlı iki seçenek yok (üç dilde)', () => {
     for (const department of resolveDepartments(full(CATALOG))) {
       for (const group of department.groups) {
