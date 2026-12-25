@@ -386,6 +386,11 @@ export class CatalogService {
     return result;
   }
 
+  /** Anahtarlarıyla verilen kategorilerin kimlikleri (markette görünmeyen atlanır). */
+  async idsByKeys(market: Market, keys: readonly string[]): Promise<string[]> {
+    return (await this.visible(market)).filter((r) => keys.includes(r.key)).map((r) => r.id);
+  }
+
   /** Kökten yaprağa kategori anahtarları (ücret istisnaları, ADR-0030). Bilinmeyen kategoride boş. */
   async categoryKeys(market: Market, categoryId: string): Promise<string[]> {
     const rows = await this.visible(market);

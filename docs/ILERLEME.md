@@ -152,10 +152,11 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Web: ürün sayfasında "Sepete Ekle" (fotoğraf üst şeritteki sepete uçar), sayaç, mağazaya göre gruplu sepet, "eklediğinizden beri … ucuzladı" işareti, alınamayan ürünün nedeni, tek adres ve tek ödeme, sonuç sayfası.
 - Kart reddedilirse sonuç sayfası bunu söyler; ürünler sepette "ödeme bekliyor" altında durur ve tek düğmeyle yeniden ödenir.
 - "Vazgeç, sepete geri al" (proje sahibinin kararı): ödenmemiş sepetin ürünleri beklemeden sepete döner ve başkaları da satın alabilir. Açık kalmış eski ödeme sayfası sonradan ödenirse para iade edilir.
+- Mağazalar dünyasından oyun ve e-pin çıktı (proje sahibinin isteği, ADR-0099): ürünler, kategoriler, sayaç, popüler ürünler ve öne çıkan mağazalar. Yalnızca oyun dünyasında, mağazanın kendi sayfasında ve metinle aramada görünür.
 
 ### d2 — doğrulama (25.12.2026)
 
-- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 202/202.
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API entegrasyon testleri 203/203.
 - E2E `cart` (yeni): iki mağaza, tek ödeme, iki sipariş; kart reddi, vazgeçme ve yeniden ödeme; mağaza olmayan satıcıda düğme yok; telefonda onay düğmesi.
 - Ekran kontrolü 1440 ve 390 px, uzay grisi ve gece, TR ve BG dilinde. Telefonda "Canlı destek" düğmesi sepetin onay düğmesini örtüyordu; düzeltildi.
 - Son inceleme (bağımsız): iki ödeme oturumu aynı anda kesinleşirse ikincisi iade edilmiyordu; geç gelen ödemede sonuç sayfası "para çekilmedi" diyordu; tahsil edilmiş ama işlenmemiş sepet yeniden ödenebiliyordu; dolandırıcılık skoru sepetteki ürünleri tek tek görüyordu; telefonu doğrulanmamış üye adres formunu boşuna dolduruyordu. Hepsi önce kırmızı testle düzeltildi.

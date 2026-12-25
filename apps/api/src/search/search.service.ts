@@ -3,6 +3,7 @@ import {
   cardFieldsForCategoryKey,
   columnsForCategoryKey,
   getMarketConfig,
+  STORES_EXCLUDED_ROOTS,
   type CardField,
 } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
@@ -131,6 +132,12 @@ export class SearchService {
     }
     const origin = params.near ?? (placeId ? await this.places.coordinates(market, placeId) : null);
     const sellerIds = await this.sellerScope(market, params);
+    // Mağazalara gözatınca oyun ve e-pin gelmez: kendi dünyaları var. Kategori seçen ya da adıyla
+    // arayan onu bulur.
+    const excludedCategories =
+      params.store && !params.category && !params.q
+        ? await this.catalog.idsByKeys(market, STORES_EXCLUDED_ROOTS)
+        : [];
 
     const plan: QueryPlan = {
       params,
@@ -141,6 +148,7 @@ export class SearchService {
       childCategories: children.map((c) => c.id),
       ...(options.publishedAfter ? { publishedAfter: options.publishedAfter } : {}),
       ...(sellerIds ? { sellerIds } : {}),
+      ...(excludedCategories.length > 0 ? { excludedCategories } : {}),
     };
     const built = this.build(plan);
     // Öne çıkanlar bandı yalnızca ilk sayfada (kayıtlı arama özetinde yok).

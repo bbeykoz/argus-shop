@@ -14,6 +14,8 @@ import { createHarness, type Harness } from './int/harness.js';
  */
 const TR = 'tr.localhost';
 const SHOES = stableId('category:fashion.shoes.women.sneakers');
+const EPIN = stableId('category:digital.epin');
+const DIGITAL = stableId('category:digital');
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -98,11 +100,16 @@ async function shop(input: Shop) {
   return { id, publicId: session.user.id };
 }
 
-async function listing(sellerId: string, title: string, shippingPayer: 'BUYER' | 'SELLER') {
+async function listing(
+  sellerId: string,
+  title: string,
+  shippingPayer: 'BUYER' | 'SELLER',
+  categoryId = SHOES,
+) {
   await db().listing.create({
     data: {
       sellerId,
-      categoryId: SHOES,
+      categoryId,
       title,
       description: 'Açıklama metni en az birkaç kelime içerir.',
       originalLocale: 'tr',
@@ -194,6 +201,39 @@ describe('mağaza sinyalleri', () => {
       listingCount: 2,
       collage: [],
     });
+  });
+
+  it('mağazalar dünyasında oyun ve e-pin yok; kendi dünyasında ve aramada var', async () => {
+    const plain = { kycLevel: 2, ratings: [], shipHours: null };
+    const mixed = await shop({ slug: 'karma', phone: '+905301120011', ...plain });
+    const epins = await shop({ slug: 'epin-dukkani', phone: '+905301120012', ...plain });
+    await listing(mixed.id, 'Mavi bot', 'BUYER');
+    await listing(mixed.id, 'Karma kod', 'BUYER', EPIN);
+    await listing(epins.id, 'Valorant kod', 'BUYER', EPIN);
+    await indexer.drain('TR', { refresh: true });
+    const search = async (query: string) => {
+      const { items, facets } = (await get(`/v1/search?${query}`)).body as {
+        items: { title: string }[];
+        facets: { categories: { id: string }[] };
+      };
+      return {
+        titles: items.map((item) => item.title).sort(),
+        categories: facets.categories.map((c) => c.id),
+      };
+    };
+    const browse = await search('store=true');
+    expect(browse.titles).toEqual(['Mavi bot']);
+    expect(browse.categories).not.toContain(DIGITAL);
+    // Oyun dünyasında "yalnızca mağazalar", metinle arama ve mağazanın kendi sayfası etkilenmez.
+    expect((await search(`store=true&category=${DIGITAL}`)).titles).toEqual([
+      'Karma kod',
+      'Valorant kod',
+    ]);
+    expect((await search('store=true&q=valorant')).titles).toEqual(['Valorant kod']);
+    expect((await search(`seller=${epins.publicId}`)).titles).toEqual(['Valorant kod']);
+
+    const featured = (await get('/v1/stores?size=5')).body.items as { slug: string }[];
+    expect(featured.map((s) => s.slug)).toEqual(['karma']);
   });
 
   it('önbellek doluyken açılan mağazanın sinyali beklemeden gelir', async () => {

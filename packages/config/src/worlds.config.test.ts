@@ -65,6 +65,7 @@ describe('WORLDS', () => {
     expect(worldById('stores')).toMatchObject({
       rootKeys: [],
       storesOnly: true,
+      excludedRootKeys: ['digital'],
       template: 'store',
       stripRoot: null,
       slugs: { tr: 'magazalar', bg: 'magazini', en: 'stores' },

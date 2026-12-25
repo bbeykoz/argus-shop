@@ -14,6 +14,7 @@ Mağaza dünyası trendyol düzenini izler: kartta mağaza adı ve mavi tik, pua
   - Puan `reviews.minCount` yorumdan az ise yoktur.
   - "Hızlı teslimat": son `storeStats.windowDays` günde ölçülen her kanalın (kargo, dijital) ortalama süresi `fastShippingHours` ve altındadır; en az `minOrders` sipariş gerekir.
 - **Arama süzgeçleri:** `freeShipping` belgedeki alandan. `topRated` ve `fast` için uygun satıcıların kimlikleri sorguya `terms` olarak eklenir; puan değişince ilanlar yeniden dizinlenmez. `seller` mağaza içi aramadır; başka marketin ya da bozuk kimlik boş sonuç verir.
+- **Oyun ve e-pin mağazalar dünyasında yoktur** (proje sahibinin kararı, 25.12.2026). `store=true` ile gözatmada `digital` kökü (`excludedRootKeys`) süzülür; kategori seçilince ya da metinle arayınca süzülmez. Mağazalar dünyasında ürünü olmayan mağaza öne çıkmaz. E-pin mağazasının kendi sayfası ve oyun dünyası değişmez.
 - **Takip:** `StoreFollow (userId, storeUserId)`. `PUT` ve `DELETE /v1/stores/:slug/follow` idempotent. Kendi mağazası takip edilemez. "Takip ediyor muyum" ayrı, kimlikli uçtadır: herkese açık mağaza yanıtı önbelleklenir ve kişiye özel veri içermez.
 - **Bildirim:** ilan başına değil, günde en fazla bir özet (`storeNewListings`, kategori `storeFollows`). Varsayılan kanallar uygulama içi ve push; e-posta isteğe bağlı. İş `stores` kuyruğunda, kayıtlı arama özetiyle aynı saatte çalışır.
 - **Web:**
