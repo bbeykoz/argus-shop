@@ -29,8 +29,11 @@ async function counted(): Promise<FormState<number>> {
 /** İlan sayfasından ekler. Sayfa yeniden çizilmez: düğme ve sayaç sonucu kendisi gösterir. */
 export async function addToCartAction(listingId: string, quantity = 1): Promise<FormState<number>> {
   if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
-  const result = await api(`/v1/cart/items/${listingId}`, { method: 'PUT', body: { quantity } });
-  return result.ok ? counted() : failure(result.error);
+  const result = await api<{ count: number }>(`/v1/cart/items/${listingId}`, {
+    method: 'POST',
+    body: { quantity },
+  });
+  return result.ok ? success(undefined, result.data.count) : failure(result.error);
 }
 
 export async function removeFromCartAction(listingId: string): Promise<FormState<number>> {

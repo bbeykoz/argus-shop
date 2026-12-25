@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
@@ -15,6 +16,10 @@ const TR = 'tr.localhost';
 const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const EPIN = stableId('category:digital.epin');
 const DAY = 86_400_000;
+/** Sorgu sayımı için sürücü (tip paketi kurulu değil; yalnızca `query` izlenir). */
+const { Client: PgClient } = createRequire(import.meta.url)('pg') as {
+  Client: { prototype: { query: (...args: unknown[]) => unknown } };
+};
 
 let h: Harness;
 const db = () => h.databases.db('TR');
@@ -191,6 +196,61 @@ describe('sepet', () => {
     const full = await put(alice, boot).set('Accept-Language', 'tr').expect(409);
     expect(full.body.code).toBe('payment.errors.cartFull');
     expect(full.body.message).toContain('20');
+  });
+
+  it('sepet sayfasının sorgu sayısı ürün sayısıyla artmaz', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const b = await store('can-spor', 'Can Spor');
+    const alice = await buyer();
+    const fill = async (count: number) => {
+      for (let i = 0; i < count; i += 1) {
+        const listingId = await listing(i % 2 ? a : b, `Ürün ${i}`, 50_000n, { stock: 3 });
+        await db().cartItem.create({
+          data: { userId: uuid(alice.user.id), listingId, addedPriceMinor: 50_000n, quantity: 2 },
+        });
+      }
+    };
+    const query = vi.spyOn(PgClient.prototype, 'query');
+    const queries = async () => {
+      query.mockClear();
+      const body = await cart(alice);
+      expect(body.unavailable).toEqual([]);
+      return query.mock.calls.length;
+    };
+    try {
+      await fill(2);
+      await queries(); // Kategori ve ücret önbelleği dolar.
+      const two = await queries();
+      await fill(18);
+      expect((await cart(alice)).count).toBe(20);
+      const twenty = await queries();
+      expect(two).toBeGreaterThan(0);
+      expect(twenty).toBe(two);
+    } finally {
+      query.mockRestore();
+    }
+  });
+
+  it('eski sekmeden ekleme adedi düşürmez, üstüne ekler ve sınırda durur', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const shirt = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 5 });
+    const boot = await listing(a, 'Siyah deri bot', 250_000n);
+    const alice = await buyer();
+    const add = (listingId: string, quantity = 1) =>
+      http()
+        .post(`/v1/cart/items/${listingId}`)
+        .set('Host', TR)
+        .set(bearer(alice))
+        .send({ quantity });
+    await put(alice, shirt, 3).expect(204);
+    expect((await add(shirt).expect(200)).body).toEqual({ count: 1, quantity: 4 });
+    expect((await add(shirt, 3).expect(200)).body).toEqual({ count: 1, quantity: 5 });
+    expect((await add(boot).expect(200)).body).toEqual({ count: 2, quantity: 1 });
+    expect((await add(boot).expect(200)).body).toEqual({ count: 2, quantity: 1 });
+    expect((await add(shirt, 6).expect(409)).body.code).toBe('digital.errors.outOfStock');
+    // Sepet sayfasında seçilen adet olduğu gibi yazılır.
+    await put(alice, shirt, 2).expect(204);
+    expect((await cart(alice)).stores[0].items[0].quantity).toBe(2);
   });
 
   it('fiyatı değişen ve satılan ürün: satır nedeni ve eski fiyatla görünür', async () => {

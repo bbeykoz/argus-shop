@@ -91,6 +91,28 @@ interface DigitalStock {
   readonly mediated: boolean;
 }
 
+/** Alıcı; girişsiz sepet önizlemesinde `userId` yoktur (giydirme d5). */
+export interface OrderBuyer {
+  readonly market: Market;
+  readonly userId: string | null;
+}
+
+type ContextListing = Listing & { category: { listingType: string } };
+
+/**
+ * Satın alma koşullarının verisi (giydirme d5): ilan kümesi için bir kez yüklenir. Sepet her
+ * satırı aynı kurallardan geçirir ama sorgu sayısı ürün sayısıyla artmaz.
+ */
+export interface OrderContext {
+  readonly listings: ReadonlyMap<string, ContextListing>;
+  /** Alıcıyla aralarında engel olan satıcılar. */
+  readonly blockedSellers: ReadonlySet<string>;
+  /** Kuruluş kaydı etkin satıcılar. */
+  readonly readySellers: ReadonlySet<string>;
+  /** Dijital ilanlarda dağıtılabilir kod sayısı. */
+  readonly codes: ReadonlyMap<string, number>;
+}
+
 export interface PreparedOrder {
   readonly listing: Listing;
   readonly offerId: string | null;
@@ -667,15 +689,61 @@ export class OrdersService {
     throw notFound();
   }
 
+  /** Koşulların verisi; `prepare` aynı bağlamla istendiği kadar çağrılır. */
+  async loadContext(buyer: OrderBuyer, listingIds: readonly string[]): Promise<OrderContext> {
+    const db = this.databases.db(buyer.market);
+    const rows = await db.listing.findMany({
+      where: { id: { in: [...new Set(listingIds)] } },
+      include: { category: { select: { listingType: true } } },
+    });
+    const sellers = [...new Set(rows.map((row) => row.sellerId))];
+    const digital = rows.filter((row) => row.delivery.includes('DIGITAL')).map((row) => row.id);
+    const pair = { market: buyer.market, id: buyer.userId };
+    const [blocks, refs, codes] = await Promise.all([
+      pair.id === null || sellers.length === 0
+        ? []
+        : db.userBlock.findMany({
+            where: {
+              OR: [
+                { blockerId: { in: sellers }, blockedMarket: pair.market, blockedId: pair.id },
+                { blockerId: pair.id, blockedMarket: pair.market, blockedId: { in: sellers } },
+              ],
+            },
+            select: { blockerId: true, blockedId: true },
+          }),
+      this.payments.sellerRefs(buyer.market, sellers),
+      digital.length === 0
+        ? []
+        : db.digitalCode.groupBy({
+            by: ['listingId'],
+            where: { listingId: { in: digital }, status: 'AVAILABLE' },
+            _count: { _all: true },
+          }),
+    ]);
+    return {
+      listings: new Map(rows.map((row) => [row.id, row])),
+      blockedSellers: new Set(
+        blocks.map((b) => (b.blockerId === buyer.userId ? b.blockedId : b.blockerId)),
+      ),
+      readySellers: new Set(refs.keys()),
+      codes: new Map(codes.map((row) => [row.listingId, row._count._all])),
+    };
+  }
+
   /**
    * Sipariş koşulları: güvenli ödeme açık, ilan yayında ve fiyatlı, alıcı satıcı değil ve
    * engelli değil, teslim şekli ilanda var; teklif varsa alıcının kabul edilmiş teklifi.
    */
-  async prepare(auth: AuthUser, input: QuoteInput): Promise<PreparedOrder> {
+  async prepare(
+    auth: OrderBuyer,
+    input: QuoteInput,
+    loaded?: OrderContext,
+  ): Promise<PreparedOrder> {
     const market = auth.market;
     if (!safePaymentEnabled(this.env, market)) throw conflict('payment.errors.disabled');
     const db = this.databases.db(market);
-    const listing = await db.listing.findUnique({ where: { id: input.listingId } });
+    const context = loaded ?? (await this.loadContext(auth, [input.listingId]));
+    const listing = context.listings.get(input.listingId);
     if (!listing || listing.status !== 'ACTIVE' || listing.priceMinor === null) {
       throw conflict('payment.errors.listingUnavailable');
     }
@@ -702,7 +770,9 @@ export class OrdersService {
     if (deposit) await this.assertDepositBuyer(auth, config.deposit.buyerKycLevel);
     const quantity = input.quantity ?? 1;
     const digital =
-      input.fulfillment === 'DIGITAL' ? await this.digitalStock(market, listing, quantity) : null;
+      input.fulfillment === 'DIGITAL'
+        ? this.digitalStock(market, listing, quantity, context)
+        : null;
     const stocked = !digital && listing.stock !== null;
     const unitMax = stocked ? config.stores.stock.maxQuantityPerOrder : 1;
     if (!digital && quantity > unitMax) {
@@ -715,15 +785,8 @@ export class OrdersService {
     if (input.offerId && quantity !== 1) {
       throw validation([{ field: 'quantity', code: 'invalid_value' }]);
     }
-    const blocked = await db.userBlock.findFirst({
-      where: {
-        OR: [
-          { blockerId: listing.sellerId, blockedMarket: market, blockedId: auth.userId },
-          { blockerId: auth.userId, blockedMarket: market, blockedId: listing.sellerId },
-        ],
-      },
-    });
-    if (blocked) throw conflict('payment.errors.listingUnavailable');
+    if (context.blockedSellers.has(listing.sellerId))
+      throw conflict('payment.errors.listingUnavailable');
 
     let itemMinor = listing.priceMinor;
     let offerId: string | null = null;
@@ -769,17 +832,18 @@ export class OrdersService {
       if (error instanceof QuoteError) throw conflict('payment.errors.amountTooLow');
       throw error;
     }
-    const seller = await db.subMerchant.findUnique({ where: { userId: listing.sellerId } });
     // Kapıda ödemede para kuruluştan geçmez: satıcının kuruluş kaydı gerekmez.
-    const sellerReady = cod || (seller?.status === 'ACTIVE' && seller.providerRef !== null);
+    const sellerReady = cod || context.readySellers.has(listing.sellerId);
     return { listing, offerId, quantity, digital, stocked, maxQuantity, quote, sellerReady };
   }
 
   /** Kapora ödeyen alıcı kimliğini doğrulamış olmalı (yüksek tutar, ek KYC; Faz 8h). */
-  private async assertDepositBuyer(auth: AuthUser, required: number): Promise<void> {
-    const user = await this.databases
-      .db(auth.market)
-      .user.findUnique({ where: { id: auth.userId }, select: { kycLevel: true } });
+  private async assertDepositBuyer(auth: OrderBuyer, required: number): Promise<void> {
+    const user = auth.userId
+      ? await this.databases
+          .db(auth.market)
+          .user.findUnique({ where: { id: auth.userId }, select: { kycLevel: true } })
+      : null;
     if (!user || user.kycLevel < required) {
       throw new AppException('kyc.errors.levelRequired', HttpStatus.FORBIDDEN, {
         values: { level: required },
@@ -792,17 +856,13 @@ export class OrdersService {
    * kullanılabilir kod sayısı (6b), elle teslimde satıcının girdiği sayaç (6c). Hesap satışı
    * 6d'de.
    */
-  private async digitalStock(
+  private digitalStock(
     market: Market,
-    listing: Listing,
+    listing: ContextListing,
     quantity: number,
-  ): Promise<DigitalStock> {
-    const db = this.databases.db(market);
-    const category = await db.category.findUnique({
-      where: { id: listing.categoryId },
-      select: { listingType: true },
-    });
-    const delivery = digitalDeliveryOf(category?.listingType ?? '', listing.attributes);
+    context: OrderContext,
+  ): DigitalStock {
+    const delivery = digitalDeliveryOf(listing.category.listingType, listing.attributes);
     if (!delivery) throw conflict('payment.errors.fulfillmentUnavailable');
     const digital = getMarketConfig(market).digital;
     // Hesap tektir: adet 1, ilan rezerve edilir; yasak listedeki oyunun hesabı satılamaz.
@@ -813,7 +873,7 @@ export class OrdersService {
     }
     const available =
       delivery === 'INSTANT'
-        ? await db.digitalCode.count({ where: { listingId: listing.id, status: 'AVAILABLE' } })
+        ? (context.codes.get(listing.id) ?? 0)
         : delivery === 'ACCOUNT'
           ? 1
           : (listing.stock ?? 0);

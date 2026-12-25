@@ -839,7 +839,7 @@ const prismaNulls = (data: Row): Row =>
  */
 type Relation = readonly [string, string] | readonly [string, string, 'reverse'];
 const RELATIONS: Record<string, Record<string, Relation>> = {
-  listing: { seller: ['user', 'sellerId'] },
+  listing: { seller: ['user', 'sellerId'], category: ['category', 'categoryId'] },
   message: { offer: ['offer', 'offerId'] },
   user: { profile: ['profile', 'userId', 'reverse'] },
   penalty: { appeal: ['penaltyAppeal', 'penaltyId', 'reverse'] },

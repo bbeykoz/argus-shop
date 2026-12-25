@@ -53,6 +53,18 @@ export class CartController {
     return this.cart.put(user, listingId, body.quantity);
   }
 
+  /** "Sepete Ekle": adet sepettekinin üstüne eklenir. */
+  @AllowSuspended(false)
+  @Post('items/:listingId')
+  @HttpCode(HttpStatus.OK)
+  add(
+    @CurrentUser() user: AuthUser,
+    @Param('listingId') listingId: string,
+    @Body(new ZodBodyPipe(cartItemSchema)) body: CartItemInput,
+  ) {
+    return this.cart.add(user, listingId, body.quantity);
+  }
+
   @Delete('items/:listingId')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@CurrentUser() user: AuthUser, @Param('listingId') listingId: string) {
