@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { CartIcon } from '../../../components/cart/cart-icon';
 import { CancelGroupButton } from '../../../components/cart/pay-group-button';
 import { CART_TITLE_ID } from '../../../components/cart/cart-events';
+import { CartDropped } from '../../../components/cart/cart-dropped';
 import { CartLine } from '../../../components/cart/cart-line';
 import { CartTotals } from '../../../components/cart/cart-totals';
 import { CartUndo } from '../../../components/cart/cart-undo';
@@ -82,11 +83,7 @@ export default async function CartPage() {
         ) : null}
       </h1>
 
-      {cart.dropped ? (
-        <Alert tone="info" role="status" data-testid="cart-dropped">
-          {t('dropped', { count: cart.dropped })}
-        </Alert>
-      ) : null}
+      <CartDropped ids={cart.dropped ?? []} />
 
       {cart.pending.map((group) => (
         <section

@@ -2359,7 +2359,9 @@
       "merged": "{count, plural, one {# ürün hesabınıza eklendi.} other {# ürün hesabınıza eklendi.}}",
       "skipped": "{count, plural, one {# ürün artık alınamıyor.} other {# ürün artık alınamıyor.}}",
       "cta": "Sepete git",
-      "close": "Kapat"
+      "close": "Kapat",
+      "titleFull": "Sepetiniz dolu",
+      "full": "{count, plural, one {# ürün} other {# ürün}} sepetiniz dolu olduğu için eklenemedi. Yer açıp yeniden giriş yaptığınızda eklenir."
     }
   }
 }

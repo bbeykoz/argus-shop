@@ -593,7 +593,8 @@ export async function adminLogin(
 
 /**
  * Siparişin defter kayıtlarının hesap türüne göre toplamı (alt birim). Compose yığınındaki
- * veritabanından okunur; kayıtlar değiştirilemez olduğundan test yalnızca okur.
+ * veritabanından okunur (yük testi yığınında `E2E_DB_PREFIX=argus_bench`); kayıtlar
+ * değiştirilemez olduğundan test yalnızca okur.
  */
 export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<string, number> {
   const uuid = orderId.replace(/^(tr|bg)_/, '');
@@ -612,7 +613,7 @@ export function ledgerByType(market: 'tr' | 'bg', orderId: string): Record<strin
       '-U',
       'argus',
       '-d',
-      `argus_${market}`,
+      `${process.env.E2E_DB_PREFIX ?? 'argus'}_${market}`,
       '-At',
       '-F',
       '=',

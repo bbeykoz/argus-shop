@@ -253,6 +253,24 @@ describe('sepet', () => {
     expect((await cart(alice)).stores[0].items[0].quantity).toBe(2);
   });
 
+  it('aynı anda gelen eklemelerin hepsi sayılır', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const shirt = await listing(a, 'Pamuklu tişört', 30_000n, { stock: 9 });
+    const alice = await buyer();
+    await put(alice, shirt).expect(204);
+    await Promise.all(
+      Array.from({ length: 5 }, () =>
+        http()
+          .post(`/v1/cart/items/${shirt}`)
+          .set('Host', TR)
+          .set(bearer(alice))
+          .send({ quantity: 1 })
+          .expect(200),
+      ),
+    );
+    expect((await cart(alice)).stores[0].items[0].quantity).toBe(6);
+  });
+
   it('girişsiz önizleme: hesaplı sepetle aynı toplam; hiçbir şey yazmaz, yayında olmayanı göstermez', async () => {
     const { a, boot, shoe, alice } = await filledCart();
     const hidden = await listing(a, 'Gizli taslak', 10_000n, { status: 'DRAFT' });
@@ -265,7 +283,12 @@ describe('sepet', () => {
     const mine = await cart(alice);
     expect(res.body.totals).toEqual(mine.totals);
     expect(res.body.stores).toEqual(mine.stores);
-    expect(res.body).toMatchObject({ count: 2, dropped: 2, pending: [], unavailable: [] });
+    expect(res.body).toMatchObject({
+      count: 2,
+      dropped: [hidden, gone],
+      pending: [],
+      unavailable: [],
+    });
     expect(JSON.stringify(res.body)).not.toContain('Gizli taslak');
     expect(res.headers['cache-control'] ?? '').not.toContain('public');
     expect(await db().cartItem.count()).toBe(before);
@@ -299,6 +322,7 @@ describe('sepet', () => {
         count: 3,
         merged: [shirt, socks, boot],
         skipped: 2,
+        full: [],
       });
     }
     const rows = await db().cartItem.findMany({ where: { userId: uuid(alice.user.id) } });
@@ -310,6 +334,29 @@ describe('sepet', () => {
       ]),
     );
     await http().post('/v1/cart/merge').set('Host', TR).send({ items: guest }).expect(401);
+  });
+
+  it('birleştirmede sepet dolarsa hâlâ satılan ürün ayrı söylenir, kaybolmaz', async () => {
+    const a = await store('ayse-butik', 'Ayşe Butik');
+    const alice = await buyer();
+    for (let i = 0; i < 19; i += 1) {
+      const id = await listing(a, `Ürün ${i}`, 50_000n);
+      await db().cartItem.create({
+        data: { userId: uuid(alice.user.id), listingId: id, addedPriceMinor: 50_000n },
+      });
+    }
+    const [boot, shoe] = [
+      await listing(a, 'Siyah deri bot', 250_000n),
+      await listing(a, 'Beyaz ayakkabı', 90_000n),
+    ];
+    const sold = await listing(a, 'Satılan ürün', 50_000n, { status: 'SOLD' });
+    const res = await http()
+      .post('/v1/cart/merge')
+      .set('Host', TR)
+      .set(bearer(alice))
+      .send({ items: [boot, shoe, sold].map((listingId) => ({ listingId, quantity: 1 })) })
+      .expect(200);
+    expect(res.body).toEqual({ count: 20, merged: [boot], skipped: 1, full: [shoe] });
   });
 
   it('fiyatı değişen ve satılan ürün: satır nedeni ve eski fiyatla görünür', async () => {

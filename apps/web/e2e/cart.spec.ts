@@ -217,6 +217,19 @@ test('TR: ziyaretçi sepeti; klavye odağı, geri alma ve girişte hesaba geçi�
   await visitor.goto(`${WEB.TR}/tr/sepet`);
   await expect(visitor.getByTestId('cart-total')).toHaveText(total);
 
+  // Satıştan kalkan ürün söylenir ve çerezden silinir: sayaçta kalmaz, bir daha söylenmez.
+  const cookie = (await guestCookie())!;
+  await visitor
+    .context()
+    .addCookies([{ ...cookie, value: `${cookie.value}~${crypto.randomUUID()}.1` }]);
+  await visitor.reload();
+  await expect(visitor.getByTestId('cart-dropped')).toBeVisible();
+  await expect(visitor.getByTestId('nav-cart-count')).toHaveText('2');
+  await expect.poll(async () => (await guestCookie())?.value).toBe(cookie.value);
+  await visitor.reload();
+  await expect(visitor.getByTestId('cart-line')).toHaveCount(2);
+  await expect(visitor.getByTestId('cart-dropped')).toHaveCount(0);
+
   // Ödeme giriş ister; dönüşte ürünler hesabın sepetindedir ve çerez silinmiştir.
   await expect(visitor.getByTestId('cart-approve')).toHaveText(t('cart.approveGuest'));
   await visitor.getByTestId('cart-approve').click();

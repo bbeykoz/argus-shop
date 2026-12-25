@@ -2,7 +2,7 @@
 
 import type { FormState } from '@argus/bff';
 import { getMarketConfig } from '@argus/config';
-import { guestPut, putGuestLine, type Locale } from '@argus/types';
+import { guestPut, putGuestLine, SessionUnavailableError, type Locale } from '@argus/types';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
@@ -14,7 +14,7 @@ import { api } from '../api';
 import { pageContext } from '../context';
 import { failure, refreshPages, success } from '../form';
 import { readGuestCart, writeGuestCart } from '../guest-cart';
-import { currentUser } from '../session';
+import { signedInUser } from '../session';
 
 /** Sepet işlemleri (giydirme d2, ADR-0100). Fiyat ve stok API'de denetlenir. */
 
@@ -23,6 +23,24 @@ const KEY = /^[A-Za-z0-9_-]{8,120}$/;
 async function invalid<T>(): Promise<FormState<T>> {
   const t = await getTranslations('common');
   return { status: 'error', message: t('errors.notFound') };
+}
+
+/**
+ * Sepet çerezde mi hesapta mı. Oturum bilgisi geçici olarak alınamazsa ikisi de değil: üyenin
+ * işlemi sessizce ziyaretçi çerezine yazılmaz, "tekrar deneyin" gösterilir.
+ */
+async function cartOwner(): Promise<'guest' | 'member' | 'unknown'> {
+  try {
+    return (await signedInUser()) ? 'member' : 'guest';
+  } catch (error) {
+    if (error instanceof SessionUnavailableError) return 'unknown';
+    throw error;
+  }
+}
+
+async function unavailable<T>(): Promise<FormState<T>> {
+  const t = await getTranslations('common');
+  return { status: 'error', message: t('errors.unavailable') };
 }
 
 async function counted(): Promise<FormState<number>> {
@@ -64,7 +82,9 @@ async function putAsGuest(
 /** İlan sayfasından ekler. Sayfa yeniden çizilmez: düğme ve sayaç sonucu kendisi gösterir. */
 export async function addToCartAction(listingId: string, quantity = 1): Promise<FormState<number>> {
   if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
-  if (!(await currentUser())) return putAsGuest(listingId, quantity, 'add');
+  const owner = await cartOwner();
+  if (owner === 'unknown') return unavailable();
+  if (owner === 'guest') return putAsGuest(listingId, quantity, 'add');
   const result = await api<{ count: number }>(`/v1/cart/items/${listingId}`, {
     method: 'POST',
     body: { quantity },
@@ -74,7 +94,9 @@ export async function addToCartAction(listingId: string, quantity = 1): Promise<
 
 export async function removeFromCartAction(listingId: string): Promise<FormState<number>> {
   if (!isUuid(listingId)) return invalid();
-  if (!(await currentUser())) {
+  const owner = await cartOwner();
+  if (owner === 'unknown') return unavailable();
+  if (owner === 'guest') {
     const next = putGuestLine(await readGuestCart(), listingId, 0);
     await writeGuestCart(next);
     refreshPages();
@@ -86,12 +108,25 @@ export async function removeFromCartAction(listingId: string): Promise<FormState
   return counted();
 }
 
+/**
+ * Ziyaretçinin satıştan kalkan ürünlerini çerezden siler; yoksa sayaçta ve ürün sınırında
+ * sayılmaya devam ederdi. Sepet sayfası açılınca bir kez çağrılır.
+ */
+export async function forgetDroppedAction(ids: readonly string[]): Promise<FormState<number>> {
+  const dropped = new Set(ids.filter(isUuid));
+  const next = (await readGuestCart()).filter((line) => !dropped.has(line.listingId));
+  await writeGuestCart(next);
+  return success(undefined, next.length);
+}
+
 export async function setCartQuantityAction(
   listingId: string,
   quantity: number,
 ): Promise<FormState<number>> {
   if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
-  if (!(await currentUser())) {
+  const owner = await cartOwner();
+  if (owner === 'unknown') return unavailable();
+  if (owner === 'guest') {
     const written = await putAsGuest(listingId, quantity, 'set');
     refreshPages();
     return written;

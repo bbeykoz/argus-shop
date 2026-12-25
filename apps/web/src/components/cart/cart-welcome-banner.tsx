@@ -19,6 +19,7 @@ export async function CartWelcomeBanner() {
     <CartWelcome
       merged={notice.merged}
       skipped={notice.skipped}
+      full={notice.full}
       photos={covers.slice(-Math.min(PHOTOS, Math.max(notice.merged, 1)))}
     />
   );

@@ -16,10 +16,12 @@ describe('girişsiz sepet çerezi', () => {
     });
   });
 
-  it('giriş sonrası bilgisi: yalnızca iki sayı', () => {
-    expect(parseMergeNotice(mergeNotice(3, 1))).toEqual({ merged: 3, skipped: 1 });
-    expect(parseMergeNotice('0.0')).toBeNull();
-    expect(parseMergeNotice('x.1')).toBeNull();
+  it('giriş sonrası bilgisi: yalnızca üç sayı', () => {
+    expect(parseMergeNotice(mergeNotice(3, 1, 2))).toEqual({ merged: 3, skipped: 1, full: 2 });
+    expect(parseMergeNotice(mergeNotice(0, 0, 2))).toEqual({ merged: 0, skipped: 0, full: 2 });
+    expect(parseMergeNotice('0.0.0')).toBeNull();
+    expect(parseMergeNotice('1.1')).toBeNull();
+    expect(parseMergeNotice('x.1.0')).toBeNull();
     expect(parseMergeNotice(undefined)).toBeNull();
   });
 });

@@ -13,10 +13,12 @@ import { MERGE_NOTICE_COOKIE } from '../../lib/guest-cart';
 export function CartWelcome({
   merged,
   skipped,
+  full,
   photos,
 }: {
   readonly merged: number;
   readonly skipped: number;
+  readonly full: number;
   readonly photos: readonly string[];
 }) {
   const t = useTranslations('web.cart.welcome');
@@ -50,15 +52,18 @@ export function CartWelcome({
           </div>
         ) : null}
         <div className="min-w-0 flex-1">
-          <p className="font-bold">{t(merged > 0 ? 'title' : 'titleEmpty')}</p>
+          <p className="font-bold">
+            {t(merged > 0 ? 'title' : full > 0 ? 'titleFull' : 'titleEmpty')}
+          </p>
           <p className="text-sm text-muted-foreground">
             {[
               ...(merged > 0 ? [t('merged', { count: merged })] : []),
               ...(skipped > 0 ? [t('skipped', { count: skipped })] : []),
+              ...(full > 0 ? [t('full', { count: full })] : []),
             ].join(' ')}
           </p>
         </div>
-        {merged > 0 ? (
+        {merged + full > 0 ? (
           <Link
             href="/cart"
             className={buttonVariants({ size: 'sm' })}

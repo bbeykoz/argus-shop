@@ -27,8 +27,9 @@ export async function writeGuestCart(lines: readonly GuestLine[]): Promise<void>
 }
 
 /**
- * Girişten hemen sonra: çerezdeki ürünler hesabın sepetine katılır ve çerez silinir. Girişi asla
- * durdurmaz: başka pazarın hesabında veya hata olunca çerez olduğu gibi kalır.
+ * Girişten hemen sonra: çerezdeki ürünler hesabın sepetine katılır ve çerezden silinir. Hesabın
+ * sepeti dolduğu için giremeyenler çerezde kalır. Girişi asla durdurmaz: başka pazarın hesabında
+ * veya hata olunca çerez olduğu gibi kalır.
  */
 export async function mergeGuestCart(): Promise<void> {
   const items = await readGuestCart();
@@ -36,16 +37,18 @@ export async function mergeGuestCart(): Promise<void> {
   const { market } = await pageContext();
   const me = await api<Me>('/v1/me');
   if (!me.ok || me.data.market !== market) return;
-  const result = await api<{ merged: readonly string[]; skipped: number }>('/v1/cart/merge', {
-    method: 'POST',
-    body: { items },
-  });
+  const result = await api<{
+    merged: readonly string[];
+    skipped: number;
+    full: readonly string[];
+  }>('/v1/cart/merge', { method: 'POST', body: { items } });
   if (!result.ok) return;
-  await writeGuestCart([]);
+  const { merged, skipped, full } = result.data;
+  await writeGuestCart(items.filter((line) => full.includes(line.listingId)));
   (await cookies()).set(
     MERGE_NOTICE_COOKIE,
-    mergeNotice(result.data.merged.length, result.data.skipped),
-    // Tarayıcı gösterdikten sonra siler; içinde yalnızca iki sayı var.
+    mergeNotice(merged.length, skipped, full.length),
+    // Tarayıcı gösterdikten sonra siler; içinde yalnızca üç sayı var.
     { secure: serverEnv().cookieSecure, sameSite: 'lax', path: '/', maxAge: MERGE_NOTICE_SECONDS },
   );
 }

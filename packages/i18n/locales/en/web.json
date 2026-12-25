@@ -2359,7 +2359,9 @@
       "merged": "{count, plural, one {# item was added to your account.} other {# items were added to your account.}}",
       "skipped": "{count, plural, one {# item can no longer be bought.} other {# items can no longer be bought.}}",
       "cta": "Go to cart",
-      "close": "Close"
+      "close": "Close",
+      "titleFull": "Your cart is full",
+      "full": "{count, plural, one {# item was not added because your cart is full. It is} other {# items were not added because your cart is full. They are}} added when you make room and sign in again."
     }
   }
 }

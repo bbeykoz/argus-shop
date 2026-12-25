@@ -3,7 +3,7 @@ import type { CartCount, CartView, CheckoutGroupView } from '../lib/cart';
 import { PUBLIC_ID } from '../lib/orders';
 import { api } from './api';
 import { readGuestCart } from './guest-cart';
-import { currentUser } from './session';
+import { signedInUser } from './session';
 
 /** Sepet okumaları (giydirme d2). Sepet kullanıcının kendi marketindedir. */
 
@@ -22,10 +22,15 @@ export const loadGuestCart = cache(async (): Promise<CartView | null> => {
   return result.ok ? result.data : null;
 });
 
-/** Üst şeritteki sayaç ve ilan sayfasındaki "sepette" bilgisi; girişsizde çerezden. */
+/**
+ * Üst şeritteki sayaç ve ilan sayfasındaki "sepette" bilgisi; girişsizde çerezden. Oturum bilgisi
+ * geçici olarak alınamazsa boş: üye ziyaretçi sayılmaz.
+ */
 export const loadCartCount = cache(async (): Promise<CartCount> => {
   const empty = { count: 0, listingIds: [] };
-  if (!(await currentUser())) {
+  const user = await signedInUser().catch(() => undefined);
+  if (user === undefined) return empty;
+  if (user === null) {
     const listingIds = (await readGuestCart()).map((line) => line.listingId);
     return { count: listingIds.length, listingIds };
   }

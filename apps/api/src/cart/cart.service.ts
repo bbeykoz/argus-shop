@@ -6,7 +6,12 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CatalogService, UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { CheckoutGroup, Listing, Order } from '../generated/prisma/client.js';
+import {
+  Prisma,
+  type CheckoutGroup,
+  type Listing,
+  type Order,
+} from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { variantKey } from '../listings/listing-photos.js';
 import { addMinutes } from '../orders/deadlines.js';
@@ -23,6 +28,8 @@ import { StoresService, VISIBLE_STATUSES } from '../stores/stores.service.js';
 import { cartFulfillment, type CartFulfillment } from './cartable.js';
 import type { CartCheckoutInput, GuestCartInput } from './cart.schemas.js';
 import { checkoutView, pendingTotal } from './checkout-view.js';
+
+const CART_FULL = 'payment.errors.cartFull' satisfies MessageKey;
 
 type CartListing = Listing & { category: { listingType: string } };
 
@@ -90,21 +97,17 @@ export class CartService {
    */
   async add(auth: AuthUser, listingId: string, quantity: number, now = new Date()) {
     const { listing, prepared } = await this.eligible(auth, listingId, quantity, now);
-    const db = this.databases.db(auth.market);
-    const current = await db.cartItem.findUnique({
-      where: { userId_listingId: { userId: auth.userId, listingId } },
-      select: { quantity: true },
-    });
-    const next = Math.min((current?.quantity ?? 0) + quantity, prepared.maxQuantity);
-    await this.write(auth, listing, next);
+    const written = await this.write(auth, listing, (current) =>
+      Math.min(current + quantity, prepared.maxQuantity),
+    );
     const { count } = await this.count(auth);
-    return { count, quantity: next };
+    return { count, quantity: written };
   }
 
   /** Sepet sayfasında seçilen adedi yazar. */
   async put(auth: AuthUser, listingId: string, quantity: number, now = new Date()): Promise<void> {
     const { listing } = await this.eligible(auth, listingId, quantity, now);
-    await this.write(auth, listing, quantity);
+    await this.write(auth, listing, () => quantity);
   }
 
   /** Ürün bu adetle sepete girebilir mi; giremiyorsa nedeniyle hata. */
@@ -128,20 +131,35 @@ export class CartService {
     return { listing, prepared };
   }
 
-  /** Satırı yazar. Eklendiği fiyat ilk eklemede yazılır; sepet doluysa yeni ürün girmez. */
-  private async write(auth: AuthUser, listing: Listing, quantity: number): Promise<void> {
-    const listingId = listing.id;
-    const db = this.databases.db(auth.market);
-    const key = { userId: auth.userId, listingId };
+  /**
+   * Satırı yazar, yazılan adedi döner. Eklendiği fiyat ilk eklemede yazılır; sepet doluysa yeni
+   * ürün girmez. Kullanıcı satırı kilitlenir: aynı anda gelen iki ekleme birbirini ezmez.
+   */
+  private async write(
+    auth: AuthUser,
+    listing: Listing,
+    next: (current: number) => number,
+  ): Promise<number> {
+    const key = { userId: auth.userId, listingId: listing.id };
     const max = getMarketConfig(auth.market).payments.cart.maxItems;
-    const others = await db.cartItem.count({
-      where: { userId: auth.userId, listingId: { not: listingId } },
-    });
-    if (others >= max) throw conflict('payment.errors.cartFull', { max });
-    await db.cartItem.upsert({
-      where: { userId_listingId: key },
-      create: { ...key, quantity, addedPriceMinor: listing.priceMinor! },
-      update: { quantity },
+    return this.databases.db(auth.market).$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${auth.userId}::uuid FOR NO KEY UPDATE`,
+      );
+      const current = await tx.cartItem.findUnique({
+        where: { userId_listingId: key },
+        select: { quantity: true },
+      });
+      if (!current && (await tx.cartItem.count({ where: { userId: auth.userId } })) >= max) {
+        throw conflict(CART_FULL, { max });
+      }
+      const quantity = next(current?.quantity ?? 0);
+      await tx.cartItem.upsert({
+        where: { userId_listingId: key },
+        create: { ...key, quantity, addedPriceMinor: listing.priceMinor! },
+        update: { quantity },
+      });
+      return quantity;
     });
   }
 
@@ -160,7 +178,8 @@ export class CartService {
 
   /**
    * Girişsiz sepet (giydirme d5): satırlar ziyaretçinin çerezinden veya cihazından gelir, sunucuda
-   * saklanmaz. Yayında olmayan ilanın adı ve fiyatı söylenmez, yalnızca sayısı döner.
+   * saklanmaz. Yayında olmayan ilanın adı ve fiyatı söylenmez, yalnızca kimliği döner: istemci onu
+   * kendi kaydından siler.
    */
   async preview(market: Market, items: GuestCartInput['items'], now = new Date()) {
     this.assertSize(market, items);
@@ -178,35 +197,34 @@ export class CartService {
     });
     return {
       ...(await this.render(buyer, rows, [], now, context)),
-      dropped: quantities.size - rows.length,
+      dropped: [...quantities.keys()].filter((id) => !rows.some((row) => row.listing.id === id)),
     };
   }
 
   /**
    * Girişsiz sepeti hesabınkine katar. Ürün iki yerde de varsa adetler toplanmaz, büyük olan
-   * kalır: istek tekrarlansa da sonuç aynıdır. Alınamayan ürün atlanır, girişi durdurmaz.
+   * kalır: istek tekrarlansa da sonuç aynıdır. Alınamayan ürün atlanır, girişi durdurmaz. Sepet
+   * dolduğu için giremeyen ürün hâlâ satıştadır: `full` ile ayrı döner, istemci onu saklar.
    */
   async merge(auth: AuthUser, items: GuestCartInput['items'], now = new Date()) {
     this.assertSize(auth.market, items);
-    const current = await this.databases.db(auth.market).cartItem.findMany({
-      where: { userId: auth.userId },
-      select: { listingId: true, quantity: true },
-    });
-    const existing = new Map(current.map((row) => [row.listingId, row.quantity]));
     const merged: string[] = [];
+    const full: string[] = [];
     let skipped = 0;
     for (const { listingId, quantity } of items) {
       try {
         const { listing, prepared } = await this.eligible(auth, listingId, 1, now);
-        const wanted = Math.max(existing.get(listingId) ?? 0, quantity);
-        await this.write(auth, listing, Math.min(wanted, prepared.maxQuantity));
+        await this.write(auth, listing, (current) =>
+          Math.min(Math.max(current, quantity), prepared.maxQuantity),
+        );
         merged.push(listingId);
       } catch (error) {
         if (!(error instanceof AppException)) throw error;
-        skipped += 1;
+        if (error.key === CART_FULL) full.push(listingId);
+        else skipped += 1;
       }
     }
-    return { count: (await this.count(auth)).count, merged, skipped };
+    return { count: (await this.count(auth)).count, merged, skipped, full };
   }
 
   private assertSize(market: Market, items: GuestCartInput['items']): void {

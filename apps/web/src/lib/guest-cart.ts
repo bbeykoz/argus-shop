@@ -25,17 +25,24 @@ export function guestCartCookie(lines: readonly GuestLine[], secure: boolean) {
   };
 }
 
-/** Girişten sonraki "sepetiniz sizi bekliyordu" bilgisi: iki sayı, bir dakika; gösterince silinir. */
+/** Girişten sonraki "sepetiniz sizi bekliyordu" bilgisi: üç sayı, bir dakika; gösterince silinir. */
 export const MERGE_NOTICE_COOKIE = 'argus_cart_merged';
 export const MERGE_NOTICE_SECONDS = 60;
 
-export const mergeNotice = (merged: number, skipped: number): string => `${merged}.${skipped}`;
+export interface MergeNotice {
+  readonly merged: number;
+  /** Artık alınamayan ürünler. */
+  readonly skipped: number;
+  /** Hesabın sepeti dolduğu için çerezde kalan, hâlâ satıştaki ürünler. */
+  readonly full: number;
+}
 
-export function parseMergeNotice(
-  value: string | undefined,
-): { readonly merged: number; readonly skipped: number } | null {
-  const match = /^(\d{1,2})\.(\d{1,2})$/.exec(value ?? '');
+export const mergeNotice = (merged: number, skipped: number, full: number): string =>
+  `${merged}.${skipped}.${full}`;
+
+export function parseMergeNotice(value: string | undefined): MergeNotice | null {
+  const match = /^(\d{1,2})\.(\d{1,2})\.(\d{1,2})$/.exec(value ?? '');
   if (!match) return null;
-  const [merged, skipped] = [Number(match[1]), Number(match[2])];
-  return merged + skipped > 0 ? { merged, skipped } : null;
+  const [merged, skipped, full] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  return merged + skipped + full > 0 ? { merged, skipped, full } : null;
 }
