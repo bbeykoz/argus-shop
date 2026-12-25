@@ -14,14 +14,10 @@ import { storesWorldSlug } from '../../../lib/worlds';
 import { isDigitalKey } from '../../../lib/ads';
 import { usesProductCard } from '../../../lib/product-card';
 import { alternateLanguages } from '../../../lib/listing-seo';
-import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/search-url';
+import { encodeSearch, type SearchState } from '../../../lib/search-url';
 import { loadPageAds } from '../../../server/ads';
 import { pageContext } from '../../../server/context';
-import {
-  categoryPathname,
-  loadCategorySearch,
-  type CategorySearch,
-} from '../../../server/search-pages';
+import { categoryPathname, loadCategorySearch } from '../../../server/search-pages';
 
 type Props = PageProps<'/[locale]/[...path]'>;
 
@@ -30,25 +26,8 @@ async function load({ params, searchParams }: Props) {
   return loadCategorySearch(path.join('/'), JSON.stringify(await searchParams));
 }
 
-type Loaded = Extract<CategorySearch, { kind: 'ok' }>;
-
-/** Yoldaki marka ve model etiketleri (sayım sonucundan; yoksa değer). */
-function pathLabels(data: Loaded): string[] {
-  const path = pathAttributes(data.attributes);
-  const count = data.path.length - data.basePath.length;
-  if (!path || count === 0) return [];
-  const facets = data.result.ok ? data.result.data.facets.attributes : [];
-  return path.slice(0, count).map((attribute) => {
-    const value = data.state.attributes[attribute.key]?.values?.[0] ?? '';
-    const facet = facets.find((f) => f.key === attribute.key);
-    const bucket =
-      facet && 'buckets' in facet ? facet.buckets.find((b) => b.value === value) : null;
-    return bucket?.label ?? value;
-  });
-}
-
 /**
- * Yalnızca kategori, marka, model ve sayfa numarası dizine girer; diğer süzgeçli adresler
+ * Yalnızca kategori, marka, seri, model ve sayfa numarası dizine girer; diğer süzgeçli adresler
  * `noindex, follow` (sonsuz süzgeç birleşimi dizini şişirmesin).
  */
 const indexable = (query: Record<string, unknown>) =>
@@ -60,7 +39,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { market, locale, config } = await pageContext();
   const t = await getTranslations('web.search');
   const base = serverEnv().siteUrls[market];
-  const labels = pathLabels(data);
+  const { labels } = data;
   const name = data.category.name;
   const title =
     labels.length > 0 ? t('filteredTitle', { filter: labels.join(' '), category: name }) : name;
@@ -84,7 +63,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 /**
- * Kategori sayfası (Faz 3c, ADR-0021): kökte kategori yolu, tek seçili marka ve model yolda.
+ * Kategori sayfası (Faz 3c, ADR-0021): kökte kategori yolu, tek seçili marka, seri ve model yolda.
  * İlanlar arama motorundan; süzgeçler kategorinin alanlarından.
  */
 export default async function CategorySearchPage(props: Props) {
@@ -93,8 +72,7 @@ export default async function CategorySearchPage(props: Props) {
   if (data.kind === 'redirect') redirect(data.href);
   const { locale, config } = await pageContext();
   const t = await getTranslations('web.search');
-  const { category, state, basePath, result, hrefFor } = data;
-  const labels = pathLabels(data);
+  const { category, state, labels, basePath, result, hrefFor } = data;
 
   // Alt kategoriye geçerken metin ve genel süzgeçler kalır; alan süzgeçleri ve sayfa düşer.
   const { page: _page, view: _view, categoryId: _category, ...generic } = state;

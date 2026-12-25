@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { ApiResult } from '../../server/api';
 import type { ListingCard as Card, SearchResult } from '../../lib/listing-api';
 import { defaultView, PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
+import { visibleColumns } from '../../lib/table-cells';
 import { CardGrid, ListingCard } from '../listing/listing-card';
 import { CompareToggle } from '../compare/compare-toggle';
 import { CompareTray } from '../compare/compare-tray';
@@ -152,7 +153,7 @@ export async function SearchResults({
       ) : view === 'table' ? (
         <ListingTable
           items={items}
-          columns={columns}
+          columns={visibleColumns(columns, state.attributes)}
           locale={locale}
           timeZone={timeZone}
           action={action}

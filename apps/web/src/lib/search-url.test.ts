@@ -25,6 +25,12 @@ const TR: readonly FilterAttribute[] = [
   { key: 'model', type: 'SELECT', name: 'Model', dependsOn: 'brand' },
   { key: 'extras', type: 'MULTISELECT', name: 'Donanım', dependsOn: null },
 ];
+const CARS: readonly FilterAttribute[] = [
+  { key: 'model', type: 'SELECT', name: 'Model', dependsOn: 'series' },
+  { key: 'series', type: 'SELECT', name: 'Seri', dependsOn: 'brand' },
+  { key: 'brand', type: 'SELECT', name: 'Marka', dependsOn: null },
+  { key: 'km', type: 'NUMBER', name: 'Kilometre', dependsOn: null },
+];
 const BG: readonly FilterAttribute[] = [
   { key: 'year', type: 'NUMBER', name: 'Година', dependsOn: null },
   { key: 'brand', type: 'SELECT', name: 'Марка', dependsOn: null },
@@ -61,8 +67,10 @@ describe('paramNames', () => {
   });
 
   it('yol alanları: bağımlısı olan seçimli alan', () => {
-    expect(pathAttributes(TR)?.map((a) => a.key)).toEqual(['brand', 'model']);
-    expect(pathAttributes(TR.filter((a) => a.key !== 'model'))).toBeNull();
+    expect(pathAttributes(TR).map((a) => a.key)).toEqual(['brand', 'model']);
+    expect(pathAttributes(TR.filter((a) => a.key !== 'model'))).toEqual([]);
+    // Marka → seri → model: alanların sırası önemli değil.
+    expect(pathAttributes(CARS).map((a) => a.key)).toEqual(['brand', 'series', 'model']);
   });
 });
 
@@ -166,6 +174,50 @@ describe('decodeSearch / encodeSearch', () => {
     expect(encodeSearch(odd!, { attributes: TR, ...tr })).toEqual({
       segments: ['renault'],
       query: { model: 'clio' },
+    });
+  });
+
+  it('marka, seri ve model yolda; eski marka/seri adresi aynı kalır', () => {
+    const open = (segments: string[], query = {}) =>
+      decodeSearch({ query, segments, attributes: CARS, ...tr });
+    const write = (state: SearchState | null) => encodeSearch(state!, { attributes: CARS, ...tr });
+
+    const model = open(['bmw', '3-series', '320i']);
+    expect(model!.attributes).toEqual({
+      brand: { values: ['bmw'] },
+      series: { values: ['bmw-3-series'] },
+      model: { values: ['bmw-3-series-320i'] },
+    });
+    expect(write(model)).toEqual({ segments: ['bmw', '3-series', '320i'], query: {} });
+
+    const old = open(['renault', 'clio']);
+    expect(old!.attributes).toEqual({
+      brand: { values: ['renault'] },
+      series: { values: ['renault-clio'] },
+    });
+    expect(write(old)).toEqual({ segments: ['renault', 'clio'], query: {} });
+    expect(open(['bmw', '3-series', '320i', 'x'])).toBeNull();
+  });
+
+  it('üstü seçili olmayan seri ve model düşer', () => {
+    const state = decodeSearch({
+      query: { seri: 'bmw-3-series', model: 'bmw-3-series-320i', kilometre_max: '10' },
+      attributes: CARS,
+      ...tr,
+    });
+    expect(state!.attributes).toEqual({ km: { max: 10 } });
+  });
+
+  it('ters aralık düzelir', () => {
+    const state = decodeSearch({
+      query: { min: '500.000', max: '100.000', kilometre_min: '90000', kilometre_max: '10' },
+      attributes: CARS,
+      ...tr,
+    });
+    expect(state).toEqual({
+      priceMin: 10_000_000,
+      priceMax: 50_000_000,
+      attributes: { km: { min: 10, max: 90_000 } },
     });
   });
 

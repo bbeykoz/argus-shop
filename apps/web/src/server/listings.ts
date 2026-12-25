@@ -6,6 +6,7 @@ import {
   type CategoryPage,
   type CategorySchema,
   type ListingCard,
+  type OptionView,
   type OwnListing,
   type PlaceView,
   type PublicListing,
@@ -33,6 +34,34 @@ export const loadCategorySchema = cache(async (id: string): Promise<CategorySche
   const result = await api<CategorySchema>(`/v1/categories/${id}/attributes`, { auth: false });
   return result.ok ? result.data : null;
 });
+
+/**
+ * Seçimli alanın seçenekleri: bağımsız alanınki şemada, bağımlınınki üst değerle istenir. Liste
+ * alınamazsa null (boş liste değildir).
+ */
+export async function loadAttributeOptions(
+  categoryId: string,
+  key: string,
+  parent: string | null,
+  schema: CategorySchema | null,
+): Promise<readonly OptionView[] | null> {
+  if (parent === null) return schema?.attributes.find((a) => a.key === key)?.options ?? null;
+  return loadDependentOptions(categoryId, key, parent);
+}
+
+const loadDependentOptions = cache(
+  async (
+    categoryId: string,
+    key: string,
+    parent: string,
+  ): Promise<readonly OptionView[] | null> => {
+    const result = await cachedPublic<OptionView[]>(
+      `/v1/categories/${categoryId}/attributes/${key}/options?parent=${encodeURIComponent(parent)}`,
+      PUBLIC_TTL.options,
+    );
+    return result.ok ? result.data : null;
+  },
+);
 
 export const loadPlaces = cache(async (parent?: string): Promise<readonly PlaceView[]> => {
   if (parent !== undefined && !isUuid(parent)) return [];

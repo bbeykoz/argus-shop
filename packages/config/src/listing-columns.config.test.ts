@@ -3,7 +3,7 @@ import { columnsForCategoryKey, LISTING_COLUMNS } from './listing-columns.config
 
 /** Katalog tohumundaki kök alanlar (apps/api/src/catalog/seed/catalog.data.ts). */
 const SEED_KEYS: Record<string, readonly string[]> = {
-  vehicles: ['brand', 'model', 'year', 'km', 'color', 'fuel', 'gear', 'body'],
+  vehicles: ['brand', 'series', 'model', 'year', 'km', 'color', 'fuel', 'gear', 'body'],
   realEstate: ['area', 'rooms', 'buildingAge', 'floor', 'heating'],
   parts: ['condition'],
   machinery: ['year', 'hours'],
@@ -13,6 +13,7 @@ describe('liste sütunları', () => {
   it('alt kategori kökünün sütunlarını alır', () => {
     expect(columnsForCategoryKey('vehicles.cars').map((c) => c.key)).toEqual([
       'brand',
+      'series',
       'model',
       'year',
       'km',

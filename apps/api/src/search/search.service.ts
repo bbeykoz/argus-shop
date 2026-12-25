@@ -20,9 +20,14 @@ import { PlaceMatcher } from './place-matcher.js';
 import { attrField } from './search-document.js';
 import { SearchIndexService } from './search-index.service.js';
 import {
+  buildBucketsQuery,
   buildPromotedQuery,
+  buildRangeStatsQuery,
   buildSearchQuery,
+  distributionEdges,
   InvalidCursorError,
+  readBuckets,
+  readRangeStats,
   readSearchResponse,
   type BuiltQuery,
   type CardSource,
@@ -125,54 +130,11 @@ export class SearchService {
     params: SearchParams,
     options: { readonly publishedAfter?: Date } = {},
   ) {
-    // Bölümde sayımlar kök kategorilerin değil, bölümün seçeneklerinindir (giydirme d4).
-    const department = params.department
-      ? await this.catalog.department(market, locale, params.department)
-      : null;
-    const [facets, children, categoryKeys] = await Promise.all([
-      params.category ? this.catalog.facetSchema(market, locale, params.category) : null,
-      department && !params.category
-        ? department
-        : this.catalog.children(market, locale, params.category ?? null),
+    const [{ plan, facets, children, interpreted }, categoryKeys] = await Promise.all([
+      this.plan(market, locale, params, options.publishedAfter),
       params.category ? this.catalog.categoryKeys(market, params.category) : [],
     ]);
     const columns = facets ? tableColumns(facets, categoryKeys[0] ?? '') : [];
-    if (params.place && !(await this.places.find(market, params.place))) {
-      throw new AppException('listing.errors.placeNotFound', HttpStatus.NOT_FOUND);
-    }
-
-    let text = params.q || null;
-    let placeId = params.place ?? null;
-    let interpreted: { readonly placeId: string; readonly text: string } | null = null;
-    if (text && !placeId && !params.near && params.interpret !== false) {
-      const match = (await this.matcher(market)).match(text);
-      if (match) {
-        placeId = match.placeId;
-        text = match.rest || null;
-        interpreted = { placeId, text: match.rest };
-      }
-    }
-    const origin = params.near ?? (placeId ? await this.places.coordinates(market, placeId) : null);
-    const sellerIds = await this.sellerScope(market, params);
-    // Mağazalara gözatınca oyun ve e-pin gelmez: kendi dünyaları var. Kategori seçen ya da adıyla
-    // arayan onu bulur.
-    const excludedCategories =
-      params.store && !params.category && !params.q
-        ? await this.catalog.idsByKeys(market, STORES_EXCLUDED_ROOTS)
-        : [];
-
-    const plan: QueryPlan = {
-      params,
-      text,
-      placeId,
-      origin,
-      attributes: facets?.attributes ?? [],
-      childCategories: children.map((c) => c.id),
-      ...(options.publishedAfter ? { publishedAfter: options.publishedAfter } : {}),
-      ...(sellerIds ? { sellerIds } : {}),
-      ...(excludedCategories.length > 0 ? { excludedCategories } : {}),
-      ...(department ? { includedCategories: department.map((c) => c.id) } : {}),
-    };
     const built = this.build(plan);
     // Öne çıkanlar bandı yalnızca ilk sayfada (kayıtlı arama özetinde yok).
     const firstPage = !params.cursor && (params.page ?? 1) === 1 && !options.publishedAfter;
@@ -215,7 +177,77 @@ export class SearchService {
     };
   }
 
-  /** Ana sayfa vitrini: vitrin dopingi süren ilanlar, rastgele sırayla. */
+  /**
+   * Aralık seçicinin dağılımı (giydirme b3): aynı aramanın toplamı, alanın aralığı ve çubuklar.
+   * Aralık ve çubuklar alanın kendi süzgecini saymaz.
+   */
+  async distribution(market: Market, locale: Locale, attribute: string, params: SearchParams) {
+    const { plan } = await this.plan(market, locale, params);
+    const request = buildRangeStatsQuery(plan, attribute);
+    if (!request) {
+      throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
+        fields: [{ field: 'attribute', code: 'invalidAttribute' }],
+      });
+    }
+    const response = await this.run(market, { request });
+    const { total, min, max, high } = readRangeStats(response);
+    if (min === null || max === null) return { total, min: null, max: null, buckets: [] };
+    const edges = distributionEdges({ min, max, high: high ?? max });
+    const counted = await this.run(market, { request: buildBucketsQuery(plan, attribute, edges) });
+    return { total, min, max, buckets: readBuckets(counted, edges) };
+  }
+
+  /** Sorgunun çözülmüş hâli: bölüm, kategori şeması, yer yorumu, satıcı kapsamı. */
+  private async plan(market: Market, locale: Locale, params: SearchParams, publishedAfter?: Date) {
+    // Bölümde sayımlar kök kategorilerin değil, bölümün seçeneklerinindir (giydirme d4).
+    const department = params.department
+      ? await this.catalog.department(market, locale, params.department)
+      : null;
+    const [facets, children] = await Promise.all([
+      params.category ? this.catalog.facetSchema(market, locale, params.category) : null,
+      department && !params.category
+        ? department
+        : this.catalog.children(market, locale, params.category ?? null),
+    ]);
+    if (params.place && !(await this.places.find(market, params.place))) {
+      throw new AppException('listing.errors.placeNotFound', HttpStatus.NOT_FOUND);
+    }
+
+    let text = params.q || null;
+    let placeId = params.place ?? null;
+    let interpreted: { readonly placeId: string; readonly text: string } | null = null;
+    if (text && !placeId && !params.near && params.interpret !== false) {
+      const match = (await this.matcher(market)).match(text);
+      if (match) {
+        placeId = match.placeId;
+        text = match.rest || null;
+        interpreted = { placeId, text: match.rest };
+      }
+    }
+    const origin = params.near ?? (placeId ? await this.places.coordinates(market, placeId) : null);
+    const sellerIds = await this.sellerScope(market, params);
+    // Mağazalara gözatınca oyun ve e-pin gelmez: kendi dünyaları var. Kategori seçen ya da adıyla
+    // arayan onu bulur.
+    const excludedCategories =
+      params.store && !params.category && !params.q
+        ? await this.catalog.idsByKeys(market, STORES_EXCLUDED_ROOTS)
+        : [];
+
+    const plan: QueryPlan = {
+      params,
+      text,
+      placeId,
+      origin,
+      attributes: facets?.attributes ?? [],
+      childCategories: children.map((c) => c.id),
+      ...(publishedAfter ? { publishedAfter } : {}),
+      ...(sellerIds ? { sellerIds } : {}),
+      ...(excludedCategories.length > 0 ? { excludedCategories } : {}),
+      ...(department ? { includedCategories: department.map((c) => c.id) } : {}),
+    };
+    return { plan, facets, children, interpreted };
+  }
+
   /** Vitrin: ana sayfada bütün market, bölüm sayfasında (ör. dijital) yalnızca o kategori ağacı. */
   async showcase(market: Market, locale: Locale, category?: string) {
     return {
@@ -283,7 +315,7 @@ export class SearchService {
     }
   }
 
-  private async run(market: Market, built: BuiltQuery) {
+  private async run(market: Market, built: Pick<BuiltQuery, 'request'>) {
     try {
       return await this.index.client.search<CardSource>({
         index: this.index.alias(market),

@@ -184,7 +184,7 @@ test('TR: otomobil ilanı (marka → seri → model, yıl, km, güç) yayında v
 
   // Marka → seri → model (giydirme b3): alttaki liste üstteki seçilince gelir.
   const series = page.getByLabel('Seri', { exact: true });
-  const optional = (name: string) => t('wizard.details.optional', { name });
+  const optional = (name: string) => t('wizard.details.optional').replace('{name}', name);
   const model = page.getByLabel(optional('Model'), { exact: true });
   await expect(series).toBeDisabled();
   await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });

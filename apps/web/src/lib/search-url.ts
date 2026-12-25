@@ -12,8 +12,8 @@ import { isUuid, type AttributeType } from './listing-api';
 /**
  * Arama ve kategori sayfası adresleri (ADR-0021).
  *
- * - Kategori yolu kökte: `/tr/vasita/otomobil`. Tek seçilen marka ve modeli yola eklenir:
- *   `/tr/vasita/otomobil/renault/clio`.
+ * - Kategori yolu kökte: `/tr/vasita/otomobil`. Tek seçilen marka, seri ve model yola eklenir:
+ *   `/tr/vasita/otomobil/bmw/3-series/320i`.
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
@@ -146,21 +146,38 @@ export function paramNames(attributes: readonly FilterAttribute[]): ReadonlyMap<
   return result;
 }
 
-/** Yola yazılan alanlar: bağımlısı olan ilk seçimli alan ve bağımlısı (marka → model). */
-export function pathAttributes(
-  attributes: readonly FilterAttribute[],
-): readonly [FilterAttribute, FilterAttribute] | null {
-  for (const parent of attributes) {
-    if (parent.type !== 'SELECT' || parent.dependsOn !== null) continue;
-    const child = attributes.find((a) => a.dependsOn === parent.key && a.type === 'SELECT');
-    if (child) return [parent, child];
+/** Yola yazılan en çok alan sayısı (marka, seri, model). */
+const PATH_DEPTH = 3;
+
+/**
+ * Yola yazılan alanlar: bağımlısı olan ilk seçimli alan ve sırayla bağımlıları (marka → seri →
+ * model). Bağımlısı olan alan yoksa boş.
+ */
+export function pathAttributes(attributes: readonly FilterAttribute[]): readonly FilterAttribute[] {
+  const childOf = (key: string) =>
+    attributes.find((a) => a.dependsOn === key && a.type === 'SELECT');
+  const root = attributes.find(
+    (a) => a.type === 'SELECT' && a.dependsOn === null && childOf(a.key) !== undefined,
+  );
+  const chain: FilterAttribute[] = [];
+  let next = root;
+  while (next && chain.length < PATH_DEPTH) {
+    chain.push(next);
+    next = childOf(next.key);
   }
-  return null;
+  return chain;
 }
+
+/** En az değer en çoktan büyükse yer değiştirir (yanlış sırayla yazılmış aralık). */
+const ordered = (
+  min: number | undefined,
+  max: number | undefined,
+): readonly [number | undefined, number | undefined] =>
+  min !== undefined && max !== undefined && min > max ? [max, min] : [min, max];
 
 interface DecodeInput {
   readonly query: QueryInput;
-  /** Kategori yolundan sonraki parçalar (marka, model). */
+  /** Kategori yolundan sonraki parçalar (marka, seri, model). */
   readonly segments?: readonly string[];
   readonly categoryId?: string;
   readonly attributes?: readonly FilterAttribute[];
@@ -195,8 +212,10 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
         filters[attribute.key] = { values: [value === '1' ? 'true' : 'false'] };
       }
     } else if (attribute.type === 'NUMBER') {
-      const min = number(one(query[`${name}_min`]));
-      const max = number(one(query[`${name}_max`]));
+      const [min, max] = ordered(
+        number(one(query[`${name}_min`])),
+        number(one(query[`${name}_max`])),
+      );
       if (min !== undefined || max !== undefined) {
         filters[attribute.key] = {
           ...(min !== undefined ? { min } : {}),
@@ -207,18 +226,22 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   }
 
   const segments = input.segments ?? [];
+  const chain = pathAttributes(attributes);
   if (segments.length > 0) {
-    const path = pathAttributes(attributes);
-    if (!path || segments.length > 2 || !segments.every((s) => VALUE.test(s))) return null;
-    const [parent, child] = path;
-    filters[parent.key] = { values: [segments[0]!] };
-    if (segments[1]) filters[child.key] = { values: [`${segments[0]}-${segments[1]}`] };
+    if (segments.length > chain.length || !segments.every((s) => VALUE.test(s))) return null;
+    // Her parça üstünün değerine eklenir: `bmw`, `bmw-3-series`, `bmw-3-series-320i`.
+    segments.forEach((_, depth) => {
+      filters[chain[depth]!.key] = { values: [segments.slice(0, depth + 1).join('-')] };
+    });
+  }
+  // Üstü seçili olmayan alan (ör. markasız seri) düşer.
+  for (const { key, dependsOn } of chain) {
+    if (dependsOn !== null && !filters[dependsOn]) delete filters[key];
   }
 
   const q = one(query.q)?.slice(0, 200);
   const place = one(query.place);
-  const priceMin = amount(one(query.min));
-  const priceMax = amount(one(query.max));
+  const [priceMin, priceMax] = ordered(amount(one(query.min)), amount(one(query.max)));
   const seller = one(query.seller);
   const since = one(query.since);
   const sort = one(query.sort);
@@ -256,7 +279,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   };
 }
 
-/** Durumdan adres: yol parçaları (marka, model) ve sorgu. */
+/** Durumdan adres: yol parçaları (marka, seri, model) ve sorgu. */
 export function encodeSearch(
   state: SearchState,
   options: {
@@ -270,20 +293,16 @@ export function encodeSearch(
   const names = paramNames(attributes);
   const segments: string[] = [];
   const inPath = new Set<string>();
-  const path = pathAttributes(attributes);
-  if (path) {
-    const [parent, child] = path;
-    const brands = state.attributes[parent.key]?.values ?? [];
-    const models = state.attributes[child.key]?.values ?? [];
-    if (brands.length === 1 && VALUE.test(brands[0]!)) {
-      segments.push(brands[0]!);
-      inPath.add(parent.key);
-      const prefix = `${brands[0]}-`;
-      if (models.length === 1 && models[0]!.startsWith(prefix)) {
-        segments.push(models[0]!.slice(prefix.length));
-        inPath.add(child.key);
-      }
-    }
+  let prefix = '';
+  for (const { key } of pathAttributes(attributes)) {
+    const values = state.attributes[key]?.values ?? [];
+    const value = values[0];
+    if (values.length !== 1 || !value?.startsWith(prefix)) break;
+    const segment = value.slice(prefix.length);
+    if (!VALUE.test(segment)) break;
+    segments.push(segment);
+    inPath.add(key);
+    prefix = `${value}-`;
   }
 
   const query: QueryOutput = {};

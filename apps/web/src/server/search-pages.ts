@@ -2,17 +2,19 @@ import type { Locale } from '@argus/types';
 import { cache } from 'react';
 import { getPathname } from '../i18n/navigation';
 import type { CategoryPage, SearchResult } from '../lib/listing-api';
+import { settleChain } from '../lib/attribute-chain';
 import {
   apiAttributeFilters,
   decodeSearch,
   encodeSearch,
+  pathAttributes,
   type FilterAttribute,
   type QueryInput,
   type SearchState,
 } from '../lib/search-url';
 import type { ApiResult } from './api';
 import { pageContext } from './context';
-import { loadCategoryPage, loadCategorySchema } from './listings';
+import { loadAttributeOptions, loadCategoryPage, loadCategorySchema } from './listings';
 import {
   categoryTrailById,
   filterAttributes,
@@ -46,7 +48,9 @@ export type CategorySearch =
       readonly category: CategoryPage;
       readonly attributes: readonly FilterAttribute[];
       readonly state: SearchState;
-      /** Kategorinin kendi yolu (marka ve model hariç). */
+      /** Yoldaki marka, seri ve model etiketleri. */
+      readonly labels: readonly string[];
+      /** Kategorinin kendi yolu (marka, seri ve model hariç). */
       readonly basePath: readonly string[];
       /** Sayfanın düzgün yolu ve sorgusu. */
       readonly path: readonly string[];
@@ -76,8 +80,9 @@ export const loadCategorySearch = cache(
     if (!resolved) return { kind: 'notFound' };
     const category = await loadCategoryPage(resolved.trail.at(-1)!.slug);
     if (!category) return { kind: 'notFound' };
-    const attributes = filterAttributes(await loadCategorySchema(category.id));
-    const state = decodeSearch({
+    const schema = await loadCategorySchema(category.id);
+    const attributes = filterAttributes(schema);
+    const decoded = decodeSearch({
       query: await normalizePlace(query),
       segments: resolved.rest,
       categoryId: category.id,
@@ -85,7 +90,15 @@ export const loadCategorySearch = cache(
       currency: config.currency,
       locale,
     });
-    if (!state) return { kind: 'notFound' };
+    if (!decoded) return { kind: 'notFound' };
+    const settled = await settleChain({
+      chain: pathAttributes(attributes),
+      filters: decoded.attributes,
+      inPath: resolved.rest.length,
+      optionsOf: (key, parent) => loadAttributeOptions(category.id, key, parent, schema),
+    });
+    if (!settled) return { kind: 'notFound' };
+    const state: SearchState = { ...decoded, attributes: settled.filters };
 
     const basePath = category.paths[locale] ?? resolved.trail.map((n) => n.slug);
     const hrefFor = (next: SearchState) => {
@@ -102,6 +115,7 @@ export const loadCategorySearch = cache(
       category,
       attributes,
       state,
+      labels: settled.labels,
       basePath,
       path,
       query: encoded.query,
