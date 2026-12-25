@@ -1,8 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
-  blockPng,
   messages,
   PASSWORD,
+  publishCar,
   randomDigits,
   registerAndLogin,
   uniqueEmail,
@@ -10,48 +10,6 @@ import {
   verifyPhone,
   WEB,
 } from './support';
-
-/** Otomobil ilanı: Renault Clio, verilen km; fotoğraflı, İstanbul Kadıköy. */
-async function publishCar(page: Page, title: string, km: string) {
-  const t = messages('tr');
-  const tListing = messages('tr', 'listing');
-  await page.getByTestId('nav-post-listing').click();
-  const levels = page.getByTestId('category-level');
-  await levels.getByRole('button', { name: 'Vasıta', exact: true }).click();
-  await levels.getByRole('button', { name: 'Otomobil', exact: true }).click();
-  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
-  await page
-    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
-    .fill('Bakımları yetkili serviste yapıldı, değişen parça yok. Takas düşünmüyorum.');
-  await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
-  await page.getByLabel('Seri', { exact: true }).selectOption({ label: 'Clio' });
-  await page.getByLabel('Yıl', { exact: true }).fill('2019');
-  await page.getByLabel('Kilometre', { exact: true }).fill(km);
-  await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });
-  await page.getByLabel('Vites', { exact: true }).selectOption({ label: 'Manuel' });
-  await page.getByTestId('step-next').click();
-  await expect(page).toHaveURL(/step=photos/);
-  await page
-    .getByTestId('photo-input')
-    .setInputFiles({ name: 'clio.png', mimeType: 'image/png', buffer: blockPng() });
-  await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
-    timeout: 30_000,
-  });
-  await page.getByTestId('step-next').click();
-  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('925.000');
-  await page.getByTestId('step-next').click();
-  await page.getByLabel(t('wizard.location.levels.TR.1'), { exact: true }).selectOption({
-    label: 'İstanbul',
-  });
-  const district = page.getByLabel(t('wizard.location.levels.TR.2'), { exact: true });
-  await expect(district.locator('option', { hasText: 'Kadıköy' })).toHaveCount(1);
-  await district.selectOption({ label: 'Kadıköy' });
-  await page.getByTestId('step-next').click();
-  await page.getByLabel(tListing('delivery.PICKUP'), { exact: true }).check();
-  await page.getByTestId('step-next').click();
-  await page.getByTestId('publish').click();
-  await expect(page.getByTestId('published-notice')).toBeVisible();
-}
 
 /** Karşılaştırma listesinde önceden duran ilan (tarayıcı deposu). */
 const stored = (id: string, km: number) => ({
@@ -80,7 +38,7 @@ test('TR: otomobil kategorisi tablo, sık ızgara ve karşılaştırma', async (
   await verifyPhone(page, 'tr', `0${subscriber}`, `+90${subscriber}`);
   const digits = randomDigits(6);
   const title = `Tablo testi Clio ${digits}`;
-  await publishCar(page, title, '84.500');
+  await publishCar(page, title, { km: '84.500' });
 
   // Varsayılan tablo: kategoriye göre sütunlar, satırda km değeri ve birimi.
   await page.goto(`${WEB.TR}/tr/vasita/otomobil?q=${digits}`);

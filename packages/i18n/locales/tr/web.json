@@ -441,7 +441,7 @@
       "descriptionLabel": "Açıklama",
       "descriptionHint": "{count} / {max} karakter. Durumunu, kusurlarını ve teslimat bilgisini yazın.",
       "languageLabel": "İlanın dili",
-      "languageHint": "Diğer dillerdeki kullanıcılar çeviriyi isteğe bağlı görür.",
+      "languageHint": "İlan her kullanıcıya yazıldığı dilde gösterilir, çevrilmez.",
       "attributesTitle": "Kategori bilgileri"
     },
     "photos": {

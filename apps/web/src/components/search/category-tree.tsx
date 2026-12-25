@@ -1,4 +1,4 @@
-import { formatNumber } from '@argus/i18n';
+import { formatCount } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Card, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -37,7 +37,7 @@ export async function CategoryTree({
       >
         <span className="truncate">{node.name}</span>
         <span className="text-xs tabular-nums text-muted-foreground">
-          {formatNumber(node.count, locale)}
+          {formatCount(node.count, locale)}
         </span>
       </a>
     </li>

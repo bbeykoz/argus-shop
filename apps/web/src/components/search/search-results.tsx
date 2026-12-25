@@ -1,4 +1,4 @@
-import { formatNumber } from '@argus/i18n';
+import { formatCount, formatNumber } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Alert, buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -84,7 +84,7 @@ export async function SearchResults({
         <p className="text-sm font-medium" data-testid="search-total">
           {total.exact
             ? t('total', { count: total.value })
-            : t('totalMore', { count: formatNumber(total.value, locale) })}
+            : t('totalMore', { count: formatCount(total.value, locale) })}
         </p>
         <nav aria-label={t('views.label')} className="flex gap-1">
           {views.map((option) => (

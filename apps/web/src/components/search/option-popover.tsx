@@ -1,6 +1,6 @@
 'use client';
 
-import { formatNumber } from '@argus/i18n/client';
+import { formatCount } from '@argus/i18n/client';
 import type { Locale } from '@argus/types';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -73,7 +73,7 @@ export function OptionPopover({
                 />
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 <span className="text-xs tabular-nums text-muted-foreground">
-                  {formatNumber(option.count, locale)}
+                  {formatCount(option.count, locale)}
                 </span>
               </label>
             </li>

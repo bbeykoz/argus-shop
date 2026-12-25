@@ -1,4 +1,4 @@
-import { formatNumber } from '@argus/i18n';
+import { formatCount } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Card, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -122,7 +122,7 @@ export async function SearchShell({
                     <a href={category.href} className="flex justify-between gap-2 hover:underline">
                       <span className="truncate">{category.name}</span>
                       <span className="text-muted-foreground">
-                        {formatNumber(category.count, locale as Locale)}
+                        {formatCount(category.count, locale as Locale)}
                       </span>
                     </a>
                   </li>

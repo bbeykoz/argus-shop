@@ -441,7 +441,7 @@
       "descriptionLabel": "Description",
       "descriptionHint": "{count} / {max} characters. Describe the condition, any defects and delivery.",
       "languageLabel": "Listing language",
-      "languageHint": "Users of other languages can view a translation on request.",
+      "languageHint": "Everyone sees the listing in the language you write it in; it is not translated.",
       "attributesTitle": "Category details"
     },
     "photos": {

@@ -9,6 +9,8 @@ import { matchesOption } from '../../lib/option-search';
 
 /** Kapalıyken görünen karo sayısı. */
 const VISIBLE = 18;
+/** İlanı olan bundan azsa sıra, katalogdaki ilansız seçeneklerle bu sayıya tamamlanır. */
+const FILL = 6;
 /** Bu sayıdan az seçenekte arama kutusu gerekmez. */
 const SEARCHABLE = 12;
 
@@ -34,9 +36,10 @@ export function BrandWall({
   const [all, setAll] = useState(false);
   const found = items.filter((item) => matchesOption(item, query));
   const open = all || query.trim() !== '';
-  const listed = items.filter((item) => item.count > 0).slice(0, VISIBLE);
-  // İlanı olan az ise duvar katalogdaki diğerleriyle dolar.
-  const shown = open ? found : listed.length >= VISIBLE ? listed : items.slice(0, VISIBLE);
+  // İlanı olanlar başta sıralı gelir; ilansızlar sonuçları aşağı itmesin diye tek sırada kalır.
+  const listed = items.filter((item) => item.count > 0).length;
+  const closed = Math.min(VISIBLE, Math.max(FILL, listed));
+  const shown = open ? found : items.slice(0, closed);
 
   return (
     <section
@@ -100,7 +103,7 @@ export function BrandWall({
           ))}
         </ul>
       )}
-      {items.length > VISIBLE && query.trim() === '' ? (
+      {items.length > closed && query.trim() === '' ? (
         <button
           type="button"
           aria-expanded={all}

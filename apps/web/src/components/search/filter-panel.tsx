@@ -1,4 +1,4 @@
-import { currencySymbol, formatAmountInput, formatNumber, formatNumberInput } from '@argus/i18n';
+import { currencySymbol, formatAmountInput, formatCount, formatNumberInput } from '@argus/i18n';
 import type { Currency, Locale } from '@argus/types';
 import { Button, buttonVariants, Card, Field, Input, Select } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -373,7 +373,7 @@ function OptionList({
         defaultChecked={selected.includes(o.value)}
       />
       <span className="min-w-0 flex-1 truncate">{o.label ?? o.value}</span>
-      <span className="text-xs text-muted-foreground">{formatNumber(o.count, locale)}</span>
+      <span className="text-xs text-muted-foreground">{formatCount(o.count, locale)}</span>
     </label>
   );
   const head = options.slice(0, VISIBLE_OPTIONS);

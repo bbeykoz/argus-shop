@@ -1,6 +1,6 @@
 'use client';
 
-import { formatNumber } from '@argus/i18n/client';
+import { formatCount } from '@argus/i18n/client';
 import type { Locale } from '@argus/types';
 import { buttonVariants, cn, Field, Select } from '@argus/ui';
 import { useTranslations } from 'next-intl';
@@ -214,7 +214,7 @@ function FinderForm({
     <form
       method="get"
       action={category.href}
-      className="grid gap-6 lg:grid-cols-[1fr_17rem] lg:items-end"
+      className="grid gap-6 lg:grid-cols-[1fr_17rem] lg:items-center"
     >
       <div className="grid gap-3 sm:grid-cols-2">
         {steps.map((step) => {
@@ -333,7 +333,7 @@ function Dial({
         <VehicleOutline vehicle={vehicle} className="h-8 text-muted-foreground" />
         <p aria-live="polite" className="text-center leading-tight">
           <span className="text-2xl font-extrabold tabular-nums" data-testid="finder-count">
-            {formatNumber(total.value, locale)}
+            {formatCount(total.value, locale)}
             {total.exact ? '' : '+'}
           </span>{' '}
           <span className="text-xs text-muted-foreground">

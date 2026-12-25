@@ -2,7 +2,7 @@
 
 import {
   formatAmountInput,
-  formatNumber,
+  formatCount,
   formatNumberInput,
   parseAmountInput,
   parseNumberInput,
@@ -259,7 +259,7 @@ export function RangePopover({
             fresh
               ? data.total.exact
                 ? t('show', { count: data.total.value })
-                : t('showMore', { count: formatNumber(data.total.value, locale) })
+                : t('showMore', { count: formatCount(data.total.value, locale) })
               : t('apply')
           }
         />
