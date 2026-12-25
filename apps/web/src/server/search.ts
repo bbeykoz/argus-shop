@@ -1,6 +1,13 @@
 import { cache } from 'react';
 import { isUuid, type CategoryNode, type PlaceView, type SearchResult } from '../lib/listing-api';
-import type { MapResult } from '../lib/map-search';
+import {
+  mapScope,
+  mapSide,
+  type ChosenPlace,
+  type MapPlace,
+  type MapResult,
+  type MapSide,
+} from '../lib/map-search';
 import { apiQuery, type QueryInput, type QueryOutput, type SearchState } from '../lib/search-url';
 import { api, type ApiResult } from './api';
 import { loadCategoryTree, loadPlaces } from './listings';
@@ -60,6 +67,31 @@ export function loadMap(state: SearchState): Promise<ApiResult<MapResult>> {
   const query = apiQuery(state, SEARCH_PAGE_SIZE);
   query.delete('size');
   return api<MapResult>(`/v1/search/map?${query}`, { auth: false });
+}
+
+export type MapData =
+  | {
+      readonly ok: true;
+      readonly places: readonly MapPlace[];
+      readonly unplaced: number;
+      readonly chosen: ChosenPlace;
+      readonly side: MapSide;
+    }
+  | { readonly ok: false; readonly message: string };
+
+/** Harita görünümünün verisi: ilçeler, seçili yer ve yandaki listenin ne göstereceği. */
+export async function loadMapView(
+  state: SearchState,
+  /** Arama metninden çıkarılan yer. */
+  interpretedPlaceId: string | undefined,
+): Promise<MapData> {
+  const [map, chosen] = await Promise.all([
+    loadMap(mapScope(state)),
+    loadPlaceFilter(state.placeId ?? interpretedPlaceId),
+  ]);
+  if (!map.ok) return { ok: false, message: map.error.message };
+  const { places, unplaced } = map.data;
+  return { ok: true, places, unplaced, chosen, side: mapSide(places, chosen) };
 }
 
 /** Seçili yerin il ve ilçesi; ilçe listesi seçici için. */

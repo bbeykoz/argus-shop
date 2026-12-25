@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { mapFeatures, mapScope, placeLinkState, type MapPlace, mapFont } from './map-search';
+import {
+  mapFeatures,
+  mapFont,
+  mapScope,
+  mapSide,
+  placeLinkState,
+  type MapPlace,
+} from './map-search';
 
 const place = (id: string, count = 1, minor: number | null = 2_500_000): MapPlace => ({
   id,
@@ -65,5 +72,48 @@ describe('mapFont', () => {
 
   it('ifade olan ya da yazılmamış yazı tipini atlar', () => {
     expect(mapFont([undefined, ['step', ['zoom'], 1], 'x'])).toBeNull();
+  });
+});
+
+describe('mapSide', () => {
+  const istanbul = { id: 'ist', name: 'İstanbul' };
+  const rize = { id: 'riz', name: 'Rize' };
+  const chosen = {
+    provinces: [istanbul, rize],
+    provinceId: null as string | null,
+    districtId: null as string | null,
+    districts: [] as { id: string; name: string }[],
+  };
+  const places = [place('kadikoy'), place('cankaya')];
+
+  it('yer seçilmemişken bütün ilçeler', () => {
+    expect(mapSide(places, chosen)).toEqual({ kind: 'districts', districts: places, name: null });
+  });
+
+  it('il seçiliyken yalnız o ilin ilçeleri; ilan ve sayfa numarası yok', () => {
+    const inIstanbul = {
+      ...chosen,
+      provinceId: 'ist',
+      districts: [{ id: 'kadikoy', name: 'Kadıköy' }],
+    };
+    expect(mapSide(places, inIstanbul)).toEqual({
+      kind: 'districts',
+      districts: [places[0]],
+      name: null,
+    });
+    expect(mapSide(places, { ...inIstanbul, districtId: 'kadikoy' })).toMatchObject({
+      kind: 'listings',
+      name: 'Kadıköy',
+    });
+  });
+
+  it('ildeki ilanların hiçbirinde ilçe yoksa boş liste yerine ilin ilanları', () => {
+    const inRize = {
+      ...chosen,
+      provinceId: 'riz',
+      districts: [{ id: 'ardesen', name: 'Ardeşen' }],
+    };
+    expect(mapSide(places, inRize)).toEqual({ kind: 'listings', districts: [], name: 'Rize' });
+    expect(mapSide([], chosen)).toEqual({ kind: 'listings', districts: [], name: null });
   });
 });

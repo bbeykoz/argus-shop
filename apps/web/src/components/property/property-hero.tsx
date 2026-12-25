@@ -33,8 +33,6 @@ export async function PropertyHero({
   if (!first) return null;
   return (
     <PropertyPanel
-      // Geri tuşu ya da bağlantıyla başka sekme açılınca panel oradan başlar.
-      key={first.id}
       tabs={panel}
       initialTab={first.id}
       tabHrefs={Object.fromEntries(panel.map((tab) => [tab.id, hrefOf(tab.id)]))}

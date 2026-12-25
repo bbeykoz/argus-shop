@@ -82,13 +82,26 @@ export function PropertyPanel({
   const setAttribute = (key: string, value: string) =>
     setValues((now) => ({ ...now, attributes: { ...now.attributes, [key]: value } }));
 
+  function show(next: PanelTab) {
+    setCurrent(next.id);
+    setSeen((known) => (known.includes(next.id) ? known : [...known, next.id]));
+    setValues((now) => carryOver(now, next));
+  }
+
+  // Adres başka sekmeyle gelirse (geri tuşu, bağlantı) o açılır. Kişinin kendi seçtiği sekme
+  // sayfa yenilenince aynı değerle gelir; yazdıkları silinmez.
+  const [requested, setRequested] = useState(initialTab);
+  if (initialTab !== requested) {
+    setRequested(initialTab);
+    const next = tabs.find((item) => item.id === initialTab);
+    if (next && next.id !== tab.id) show(next);
+  }
+
   function choose(event: MouseEvent, next: PanelTab) {
     // Yeni sekmede açma gibi hareketler bağlantı olarak kalır.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
-    setCurrent(next.id);
-    setSeen((known) => (known.includes(next.id) ? known : [...known, next.id]));
-    setValues((now) => carryOver(now, next));
+    show(next);
     window.history.replaceState(null, '', tabHrefs[next.id]);
   }
 
@@ -398,9 +411,12 @@ function useDistricts(province: string): readonly PlaceView[] {
     if (!province || asked.current.has(province)) return;
     asked.current.add(province);
     placeChildrenAction(province)
-      .then((places) => setLists((known) => ({ ...known, [province]: places })))
-      // Liste gelmezse il düzeyinde aranır; yeniden seçince bir daha istenir.
-      .catch(() => asked.current.delete(province));
+      .catch(() => [])
+      .then((places) => {
+        // Liste gelmezse (boş) il düzeyinde aranır; yeniden seçince bir daha istenir.
+        if (places.length === 0) asked.current.delete(province);
+        else setLists((known) => ({ ...known, [province]: places }));
+      });
   }, [province]);
   return lists[province] ?? [];
 }

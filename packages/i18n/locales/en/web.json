@@ -868,12 +868,12 @@
       "failed": "The map could not be loaded. Pick a district from the list.",
       "approximate": "Listings are shown at the district centre; the exact address is not shared.",
       "all": "All districts",
-      "empty": "No listings match this search.",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "windowsHelp": "Use Ctrl + scroll to zoom",
       "macHelp": "Use ⌘ + scroll to zoom",
-      "mobileHelp": "Use two fingers to move the map"
+      "mobileHelp": "Use two fingers to move the map",
+      "listings": "Listings"
     }
   },
   "messages": {

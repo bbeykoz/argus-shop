@@ -5,9 +5,9 @@ import { getTranslations } from 'next-intl/server';
 import { serverEnv } from '../../env';
 import { Link } from '../../i18n/navigation';
 import type { SearchResult } from '../../lib/listing-api';
-import { mapScope, placeLinkState } from '../../lib/map-search';
+import { placeLinkState } from '../../lib/map-search';
 import type { SearchState } from '../../lib/search-url';
-import { loadMap, loadPlaceFilter } from '../../server/search';
+import type { MapData } from '../../server/search';
 import { SearchMap } from './search-map';
 
 /** Adres kalıbındaki yer; istemcide baloncuğun kimliğiyle değişir. */
@@ -20,29 +20,24 @@ const PLACE_TOKEN = '00000000-0000-4000-8000-000000000000';
  */
 export async function MapView({
   result,
+  data,
   state,
   hrefFor,
   locale,
 }: {
   readonly result: SearchResult;
+  readonly data: MapData;
   readonly state: SearchState;
   readonly hrefFor: (state: SearchState) => string;
   readonly locale: Locale;
 }) {
   const t = await getTranslations('web.search.mapView');
   const { interpreted } = result;
-  const [map, chosen] = await Promise.all([
-    loadMap(mapScope(state)),
-    loadPlaceFilter(state.placeId ?? interpreted?.placeId),
-  ]);
-  if (!map.ok) return <Alert tone="danger">{map.error.message}</Alert>;
+  if (!data.ok) return <Alert tone="danger">{data.message}</Alert>;
+  const { places, unplaced, chosen, side } = data;
   const { mapStyleUrl } = serverEnv();
-  const { places, unplaced } = map.data;
-  const inProvince = chosen.provinceId ? new Set(chosen.districts.map((d) => d.id)) : null;
-  const listed = inProvince ? places.filter((place) => inProvince.has(place.id)) : places;
   const hrefOf = (placeId?: string) => hrefFor(placeLinkState(state, placeId, interpreted));
-  const { districtId } = chosen;
-  const selected = [...chosen.districts].find((place) => place.id === districtId);
+  const { provinceId, districtId } = chosen;
 
   return (
     <div className="flex flex-col gap-2" data-testid="search-map">
@@ -52,7 +47,7 @@ export async function MapView({
             <SearchMap
               places={places}
               selectedId={districtId}
-              focusIds={inProvince ? listed.map((place) => place.id) : null}
+              focusIds={provinceId ? side.districts.map((place) => place.id) : null}
               hrefPattern={hrefOf(PLACE_TOKEN)}
               placeToken={PLACE_TOKEN}
               styleUrl={mapStyleUrl}
@@ -66,11 +61,11 @@ export async function MapView({
         >
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="map-side-title" className="font-semibold">
-              {selected?.name ?? t('districts')}
+              {side.kind === 'districts' ? t('districts') : (side.name ?? t('listings'))}
             </h2>
-            {chosen.provinceId ? (
+            {provinceId ? (
               <a
-                href={hrefOf(districtId ? chosen.provinceId : undefined)}
+                href={hrefOf(districtId ? provinceId : undefined)}
                 className="rounded text-sm font-medium text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-testid="map-all"
               >
@@ -78,7 +73,7 @@ export async function MapView({
               </a>
             ) : null}
           </div>
-          {districtId ? (
+          {side.kind === 'listings' ? (
             <ul className="flex flex-col gap-2" data-testid="search-results">
               {result.items.map((card) => (
                 <li key={card.id}>
@@ -117,7 +112,7 @@ export async function MapView({
             </ul>
           ) : (
             <ul className="flex flex-col" data-testid="map-districts">
-              {listed.map((place) => (
+              {side.districts.map((place) => (
                 <li key={place.id}>
                   <a
                     href={hrefOf(place.id)}
@@ -125,7 +120,7 @@ export async function MapView({
                   >
                     <span className="font-medium">
                       {place.name}
-                      {place.province && !inProvince ? (
+                      {place.province && !provinceId ? (
                         <span className="font-normal text-muted-foreground">{`, ${place.province}`}</span>
                       ) : null}
                     </span>

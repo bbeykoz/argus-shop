@@ -868,12 +868,12 @@
       "failed": "Harita açılamadı. İlçeleri listeden seçebilirsin.",
       "approximate": "İlanlar ilçe merkezinde gösterilir; tam adres paylaşılmaz.",
       "all": "Bütün ilçeler",
-      "empty": "Bu aramaya uyan ilan yok.",
       "zoomIn": "Yakınlaştır",
       "zoomOut": "Uzaklaştır",
       "windowsHelp": "Yakınlaştırmak için Ctrl tuşuyla kaydır",
       "macHelp": "Yakınlaştırmak için ⌘ tuşuyla kaydır",
-      "mobileHelp": "Haritayı iki parmakla kaydır"
+      "mobileHelp": "Haritayı iki parmakla kaydır",
+      "listings": "İlanlar"
     }
   },
   "messages": {

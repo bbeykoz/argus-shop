@@ -55,6 +55,11 @@ test('TR: panelden konut araması, haritadan ilçe, satılıkta m² fiyatı', as
   await expect(page.getByTestId('search-results').getByText(title)).toBeVisible();
   await page.getByTestId('map-all').click();
   await expect(page.getByTestId('map-districts')).toBeVisible();
+
+  // Yan paneldeki süzgeç harita görünümünü kapatmaz.
+  await page.getByTestId('search-apply').click();
+  await expect(page).toHaveURL(/view=map/);
+  await expect(page.getByTestId('map-districts')).toBeVisible();
 });
 
 test('TR: arsa sekmesi kendi alanlarını getirir, ortak seçimler kalır', async ({ page }) => {
@@ -70,6 +75,16 @@ test('TR: arsa sekmesi kendi alanlarını getirir, ortak seçimler kalır', asyn
   await expect(panel.getByLabel('İmar durumu', { exact: true })).toBeVisible();
   await expect(panel.getByLabel('Oda sayısı', { exact: true })).toHaveCount(0);
   await panel.getByLabel('İmar durumu', { exact: true }).selectOption({ label: 'Tarla' });
+  // Tema değişince sayfa yeniden çizilir; panelde seçilenler silinmez.
+  const theme = page.locator('header select').filter({ has: page.locator('option[value="dark"]') });
+  await theme.selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(panel.getByLabel('İl', { exact: true }).locator('option:checked')).toHaveText(
+    'İzmir',
+  );
+  await expect(
+    panel.getByLabel('İmar durumu', { exact: true }).locator('option:checked'),
+  ).toHaveText('Tarla');
   await panel.getByTestId('property-submit').click();
   await expect(page).toHaveURL(/\/tr\/emlak\/arsa\/arsa-satilik.*\?/);
   await expect(page).not.toHaveURL(/rooms/);
