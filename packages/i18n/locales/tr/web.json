@@ -1384,6 +1384,7 @@
       "save": "Kaydet",
       "saved": "Stok güncellendi.",
       "storeTitle": "Stok",
+      "current": "Şu an satışta: {count, plural, one {# adet} other {# adet}}",
       "add": "Stok ekle",
       "storeHint": "Aynı üründen kaç adet sattığınızı girin (ör. 20). Her siparişte adet kadar düşer; ödenmeyen ve iptal edilen sipariş geri ekler. Stok bitince ürün “Tükendi” görünür."
     }

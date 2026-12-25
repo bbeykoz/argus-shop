@@ -429,6 +429,20 @@ describe('ListingsService: yayınlama ve inceleme', () => {
 });
 
 describe('ListingsService: yayındaki ilan', () => {
+  it('yayınlanmış ilanın fiyatı reddedilmişken de silinemez (fiyat geçmişi kopmaz)', async () => {
+    const { service, published, listing, dbs } = await setup('manual');
+    const id = await published();
+    await service.approve('TR', id, STAFF, meta);
+    await dbs.TR.listing.update({ where: { id }, data: { status: 'REJECTED' } });
+    const error = await rejection(service.update(ME, id, { priceMinor: null }));
+    expect(error.details.fields).toEqual([
+      expect.objectContaining({ field: 'priceMinor', code: 'invalid_type' }),
+    ]);
+    expect((await listing(id)).priceMinor).toBe(1_250_000n);
+    await service.update(ME, id, { priceMinor: 2_000_000 });
+    expect(await dbs.TR.listingPriceChange.findMany()).toHaveLength(1);
+  });
+
   it('içerik düzenlemesi elle incelemede yeniden onaya düşer, fiyat düşüşü rozet verir', async () => {
     const { service, published, listing, dbs, users } = await setup('manual');
     const id = await published();

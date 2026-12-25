@@ -203,6 +203,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       !isOwner &&
       sameMarket &&
       listing.status === 'ACTIVE' &&
+      !soldOut &&
       listing.price &&
       !closed.contact ? (
         <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />

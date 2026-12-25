@@ -25,13 +25,18 @@ export function StockForm({
 }) {
   const t = useTranslations('web.digital.stock');
   const [state, action] = useActionState(
-    setStockAction.bind(null, listingId, max),
+    setStockAction.bind(null, listingId, max, stock),
     IDLE as FormState,
   );
   return (
     <Card className="flex flex-col gap-3" data-testid="stock-form">
       <h2 className="font-semibold">{t('title')}</h2>
       <p className="text-sm text-muted-foreground">{store ? t('storeHint') : t('hint')}</p>
+      {stock !== null ? (
+        <p className="text-sm font-semibold" data-testid="stock-current">
+          {t('current', { count: stock })}
+        </p>
+      ) : null}
       <form action={action} className="flex flex-col gap-3">
         <TextField
           name="stock"

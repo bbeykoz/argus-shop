@@ -66,9 +66,11 @@ export class DigitalDeliveryService {
   /**
    * Satıcının girdiği stok: elle teslimli dijital ilan veya mağazanın kargolu ürünü (ADR-0101).
    * Rezerve edilmiş tek ürüne girilemez. Stoku bitip satılan ilan yeni stokla yeniden yayına girer.
-   * Açık siparişlerin ayırdığı adetler sayaçta değildir (sipariş açılınca düşmüştü).
+   * Açık siparişlerin ayırdığı adetler sayaçta değildir (sipariş açılınca düşmüştü). `expected`
+   * satıcının formda gördüğü sayıdır: bu arada satış olduysa üzerine yazılmaz (aşırı satış olmaz).
+   * Mağazası biten satıcı var olan stoğu yalnızca azaltabilir.
    */
-  async setStock(auth: AuthUser, listingId: string, stock: number) {
+  async setStock(auth: AuthUser, listingId: string, stock: number, expected?: number | null) {
     const market = auth.market;
     const db = this.databases.db(market);
     const listing = UUID.test(listingId)
@@ -84,7 +86,7 @@ export class DigitalDeliveryService {
     const config = getMarketConfig(market);
     const delivery = digitalDeliveryOf(category?.listingType ?? '', listing.attributes);
     if (delivery && delivery !== 'MANUAL') throw fail('digital.errors.notManual');
-    if (!delivery && !(await this.stockable(market, listing))) {
+    if (!delivery && !(await this.stockable(market, listing, stock))) {
       throw fail('listing.errors.stockStoreOnly');
     }
     if (!STOCK_OPEN.includes(listing.status)) throw fail('listing.errors.invalidTransition');
@@ -94,21 +96,36 @@ export class DigitalDeliveryService {
     await db.$transaction(async (tx) => {
       // Bu arada tek ürün olarak ayrıldıysa stok yazılmaz: açık siparişin rezervasyonu bozulmaz.
       const { count } = await tx.listing.updateMany({
-        where: { id: listing.id, status: { in: [...STOCK_OPEN] } },
+        where: {
+          id: listing.id,
+          status: { in: [...STOCK_OPEN] },
+          ...(expected === undefined ? {} : { stock: expected }),
+        },
         data: { stock },
       });
-      if (count === 0) throw fail('listing.errors.invalidTransition');
+      if (count === 0) {
+        const current = await tx.listing.findUnique({
+          where: { id: listing.id },
+          select: { status: true },
+        });
+        const open = current && STOCK_OPEN.includes(current.status);
+        throw fail(open ? 'listing.errors.stockChanged' : 'listing.errors.invalidTransition');
+      }
       if (stock > 0 && listing.status === 'SOLD') await reopenListing(tx, listing, auth.userId);
     });
     return { stock };
   }
 
-  /** Etkin mağazanın kargolu ve güvenli ödemeli fiziksel ürünü (kapora kategorileri hariç). */
-  private async stockable(market: Market, listing: Listing): Promise<boolean> {
+  /**
+   * Etkin mağazanın kargolu ve güvenli ödemeli fiziksel ürünü (kapora kategorileri hariç).
+   * Mağaza kapandıysa eldeki stok yalnızca azaltılır.
+   */
+  private async stockable(market: Market, listing: Listing, stock: number): Promise<boolean> {
     const keys = await this.catalog.categoryKeys(market, listing.categoryId);
     if (!stockableListing(listing, isDepositCategory(getMarketConfig(market).deposit, keys))) {
       return false;
     }
+    if (listing.stock !== null && stock < listing.stock) return true;
     return hasActiveStore(this.databases.db(market), listing.sellerId, new Date());
   }
 

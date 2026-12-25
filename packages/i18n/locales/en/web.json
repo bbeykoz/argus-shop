@@ -1384,6 +1384,7 @@
       "save": "Save",
       "saved": "Stock updated.",
       "storeTitle": "Stock",
+      "current": "On sale now: {count, plural, one {# unit} other {# units}}",
       "add": "Add stock",
       "storeHint": "Enter how many units of this product you sell (e.g. 20). Each order lowers it; unpaid and cancelled orders add it back. When stock runs out, the product shows as “Sold out”."
     }

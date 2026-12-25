@@ -1,4 +1,10 @@
-import type { Listing, ListingStatus, Order, OrderStatus } from '../generated/prisma/client.js';
+import {
+  Prisma,
+  type Listing,
+  type ListingStatus,
+  type Order,
+  type OrderStatus,
+} from '../generated/prisma/client.js';
 import type { Database } from '../infra/database-router.js';
 
 /** Prisma işlem istemcisi: kod stoku her zaman bir işlemin içinde değişir. */
@@ -239,6 +245,9 @@ export async function sellUnits(
   now: Date,
   actorId: string | null,
 ): Promise<void> {
+  // Son iki sipariş aynı anda tamamlanırsa ikisi de ötekini açık görmesin: ilan satırı kilitlenir.
+  await tx.$queryRaw(Prisma.sql`
+    SELECT "id" FROM "Listing" WHERE "id" = ${order.listingId}::uuid FOR UPDATE`);
   const listing = await tx.listing.findUnique({
     where: { id: order.listingId },
     select: { stock: true },

@@ -166,7 +166,9 @@ export class OrderTransitions {
       }
       // Stoklu mağaza ürününde ilan rezerve değildir: adet sayaca döner veya satılmış sayılır.
       if (order.stockReserved) {
-        if (rule.listing === 'release') await releaseUnits(tx, order);
+        // Dolandırıcılık retinde ilan ayrıca kaldırılır; kargolanmamış adet yine satıcıdadır.
+        const unshipped = event === 'riskRejected' && order.status === 'PAID';
+        if (rule.listing === 'release' || unshipped) await releaseUnits(tx, order);
         if (rule.listing === 'sold') await sellUnits(tx, order, now, context.actorId ?? null);
       } else if (rule.listing) {
         await settleListing(tx, order, rule.listing, now, context.actorId);

@@ -69,6 +69,14 @@ describe('ilan SEO', () => {
     expect(listingJsonLd({ ...listing, status: 'SOLD' }, [], 'u').offers).toMatchObject({
       availability: 'https://schema.org/SoldOut',
     });
+    // Stoğu biten mağaza ürünü yayında kalır ama satılmaz (giydirme d3).
+    const stock = (max: number) => ({ ...listing, stock: { max, left: max } });
+    expect(listingJsonLd(stock(0), [], 'u').offers).toMatchObject({
+      availability: 'https://schema.org/OutOfStock',
+    });
+    expect(listingJsonLd(stock(2), [], 'u').offers).toMatchObject({
+      availability: 'https://schema.org/InStock',
+    });
     const free = listingJsonLd({ ...listing, price: null }, [], 'u');
     expect(free).not.toHaveProperty('offers');
     expect(free).not.toHaveProperty('image');

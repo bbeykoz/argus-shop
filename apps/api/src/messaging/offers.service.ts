@@ -31,6 +31,10 @@ const conflict = (
  * taraf yeni tutar önerirse bekleyen teklif `COUNTERED` olur. Kabul edilen teklifin tutarı
  * kilitlenir; alıcı ödeme sayfasına gider (Güvenli Öde Faz 5). Pazarlar arası sohbette teklif yok.
  */
+/** Yayında ve stoğu bitmemiş (stoksuz ilan tek üründür; ADR-0101). */
+const purchasable = (listing: { readonly status: string; readonly stock?: number | null }) =>
+  listing.status === 'ACTIVE' && listing.stock !== 0;
+
 @Injectable()
 export class OffersService {
   constructor(
@@ -48,9 +52,9 @@ export class OffersService {
     const db = this.databases.db(located.market);
     const listing = await db.listing.findUniqueOrThrow({
       where: { id: located.conversation.listingId },
-      select: { status: true, currency: true },
+      select: { status: true, currency: true, stock: true },
     });
-    if (listing.status !== 'ACTIVE') throw conflict('listingUnavailable');
+    if (!purchasable(listing)) throw conflict('listingUnavailable');
     const config = getMarketConfig(located.market);
     if (amountMinor > config.listing.maxPriceMinor) {
       throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
@@ -126,9 +130,9 @@ export class OffersService {
       if (status === 'ACCEPTED') {
         const listing = await tx.listing.findUniqueOrThrow({
           where: { id: offer.listingId },
-          select: { status: true },
+          select: { status: true, stock: true },
         });
-        if (listing.status !== 'ACTIVE') throw conflict('listingUnavailable');
+        if (!purchasable(listing)) throw conflict('listingUnavailable');
       }
       const row = await tx.offer.update({
         where: { id: offer.id },
@@ -172,7 +176,7 @@ export class OffersService {
       conversationId: encodeId(located.market, located.conversation.id),
       listing: card ? { ...card, market: located.market } : null,
       seller,
-      listingAvailable: listing.status === 'ACTIVE',
+      listingAvailable: purchasable(listing),
       safePayEnabled: getMarketConfig(located.market).payments.enabled,
     };
   }

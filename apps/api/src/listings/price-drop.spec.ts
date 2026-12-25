@@ -21,7 +21,8 @@ function history(first: number, ...steps: [daysAgo: number, price: number][]) {
 }
 const drop = (publishedDaysAgo: number, first: number, ...steps: [number, number][]) => {
   const { changes, priceMinor } = history(first, ...steps);
-  return priceDrop(changes, { priceMinor, publishedAt: ago(publishedDaysAgo) }, rules, now);
+  const listing = { priceMinor, publishedAt: ago(publishedDaysAgo), events: [] };
+  return priceDrop(changes, listing, rules, now);
 };
 
 describe('priceDrop', () => {
@@ -62,9 +63,65 @@ describe('priceDrop', () => {
     expect(drop(60, 1000, [20, 900], [1, 800])?.from).toBe(900);
   });
 
+  it('yalnızca yayında geçen süre sayılır: gizliyken yükseltilen fiyat referans olmaz', () => {
+    const events = (...steps: [daysAgo: number, toStatus: string][]) =>
+      steps.map(([daysAgo, toStatus]) => ({ toStatus, createdAt: ago(daysAgo) }));
+    const at = (first: number, steps: [number, number][], ...status: [number, string][]) => {
+      const { changes, priceMinor } = history(first, ...steps);
+      const listing = { priceMinor, publishedAt: ago(90), events: events(...status) };
+      return priceDrop(changes, listing, rules, now);
+    };
+    const hidden: [number, string][] = [
+      [90, 'ACTIVE'],
+      [40, 'PASSIVE'],
+      [10, 'EXPIRED'],
+    ];
+    // 40 gün önce gizlendi, 200'e çıkarıldı, bugün yenilenip 100'e "indirildi".
+    expect(
+      at(
+        100,
+        [
+          [39, 200],
+          [1, 100],
+        ],
+        ...hidden,
+        [1, 'ACTIVE'],
+      ),
+    ).toBeNull();
+    // Yenilendikten sonra 9 gün 200'de kaldı: yayındaki son 30 günün en düşüğü yine 100.
+    expect(
+      at(
+        100,
+        [
+          [39, 200],
+          [1, 90],
+        ],
+        ...hidden,
+        [10, 'ACTIVE'],
+      )?.from,
+    ).toBe(100);
+    // Gizliyken denenip hiç görülmeyen düşük fiyat referansı düşürmez.
+    expect(
+      at(
+        100,
+        [
+          [39, 50],
+          [38, 100],
+          [1, 80],
+        ],
+        ...hidden,
+        [30, 'ACTIVE'],
+      )?.from,
+    ).toBe(100);
+  });
+
   it('fiyatsız ya da hiç yayınlanmamış ilan', () => {
     const { changes } = history(1000, [2, 800]);
-    expect(priceDrop(changes, { priceMinor: null, publishedAt: ago(60) }, rules, now)).toBeNull();
-    expect(priceDrop(changes, { priceMinor: 800n, publishedAt: null }, rules, now)).toBeNull();
+    expect(
+      priceDrop(changes, { priceMinor: null, publishedAt: ago(60), events: [] }, rules, now),
+    ).toBeNull();
+    expect(
+      priceDrop(changes, { priceMinor: 800n, publishedAt: null, events: [] }, rules, now),
+    ).toBeNull();
   });
 });

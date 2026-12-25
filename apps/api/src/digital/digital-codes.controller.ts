@@ -61,7 +61,11 @@ export class DigitalCodesController {
   }
 }
 
-const stockSchema = z.strictObject({ stock: z.number().int().min(0) });
+/** `expected`: satıcının formda gördüğü stok (hiç girilmemişse null). */
+const stockSchema = z.strictObject({
+  stock: z.number().int().min(0),
+  expected: z.number().int().min(0).nullable().optional(),
+});
 const proofUploadSchema = z.strictObject({
   contentType: z.enum(PROOF_CONTENT_TYPES),
   size: z.number().int().positive(),
@@ -100,7 +104,7 @@ export class DigitalStockController {
     @Param('id') id: string,
     @Body(new ZodBodyPipe(stockSchema)) body: z.output<typeof stockSchema>,
   ) {
-    return this.delivery.setStock(user, id, body.stock);
+    return this.delivery.setStock(user, id, body.stock, body.expected);
   }
 }
 

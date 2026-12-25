@@ -150,6 +150,14 @@ export class SearchSourceLoader {
       if (list) list.push(change);
       else changesOf.set(change.listingId, [change]);
     }
+    // Düşüşte yalnızca yayında geçen süre sayılır; geçmiş yalnızca fiyatı değişenlerde okunur.
+    const statusEvents = changesOf.size
+      ? await db.listingEvent.findMany({
+          where: { listingId: { in: [...changesOf.keys()] } },
+          orderBy: { createdAt: 'asc' },
+          select: { listingId: true, toStatus: true, createdAt: true },
+        })
+      : [];
     // Mağaza yalnızca etkin abonelikte; bitiş sorguda karşılaştırılır (ADR-0057).
     const storeOf = new Map(
       stores.flatMap((store) => {
@@ -251,7 +259,12 @@ export class SearchSourceLoader {
         photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
         favoriteCount: favoriteCount.get(listing.id) ?? 0,
         soldCount: soldCount.get(listing.id) ?? 0,
-        priceDrop: priceDrop(changesOf.get(listing.id) ?? [], listing, dropRules, now),
+        priceDrop: priceDrop(
+          changesOf.get(listing.id) ?? [],
+          { ...listing, events: statusEvents.filter((e) => e.listingId === listing.id) },
+          dropRules,
+          now,
+        ),
         promotions: latestEnds(
           promotions.filter((p) => p.listingId === listing.id),
           now,

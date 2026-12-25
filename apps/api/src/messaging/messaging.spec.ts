@@ -678,6 +678,26 @@ describe('OffersService', () => {
     });
   });
 
+  it('stoğu biten mağaza ürününde teklif ve kabul yok; ödeme sayfası satın alınamaz der', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    const offer = await s.offers.make(buyer, conversationId, amount(8000));
+    const stock = (count: number | null) =>
+      s.dbs.TR.listing.update({ where: { id: LISTING }, data: { stock: count } });
+    await stock(0);
+    expect((await rejection(s.offers.accept(seller, offer.id))).key).toBe(
+      'messaging.errors.listingUnavailable',
+    );
+    await stock(1);
+    await s.offers.accept(seller, offer.id);
+    expect((await s.offers.checkout(buyer, 'tr', offer.id)).listingAvailable).toBe(true);
+    await stock(0);
+    expect((await s.offers.checkout(buyer, 'tr', offer.id)).listingAvailable).toBe(false);
+    expect((await rejection(s.offers.make(buyer, conversationId, amount(8100)))).key).toBe(
+      'messaging.errors.listingUnavailable',
+    );
+  });
+
   it('ilan satıldıysa teklif ve kabul yok; üst sınır; pazarlar arası sohbette teklif yok', async () => {
     const s = await setup();
     const conversationId = await open(s);

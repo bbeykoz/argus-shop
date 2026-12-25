@@ -39,7 +39,7 @@ import {
   type DeliveryOption,
   type ListingStatus,
 } from './listing-rules.js';
-import { priceDrop } from './price-drop.js';
+import { priceDrop, type PriceChange } from './price-drop.js';
 import { RiskService } from '../risk/risk.service.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import { ListingModeration, type TextHit } from './listing-moderation.service.js';
@@ -288,6 +288,24 @@ export class ListingsService {
       data.attributes = result.values;
       // Stok kategorinin ürününe girilmişti (ADR-0101): kategori değişince yeniden girilir.
       if (categoryChanged && (current?.stock ?? null) !== null) data.stock = null;
+    }
+    // Stok kargolu ve güvenli ödemeli üründedir (ADR-0101): kapsamdan çıkan ürün yeniden tek olur.
+    if (
+      (current?.stock ?? null) !== null &&
+      !merged.delivery.includes('DIGITAL') &&
+      !stockableListing(merged, false)
+    ) {
+      data.stock = null;
+    }
+    // Yayınlanmış ilanın fiyatı değişir ama silinmez: silinip yeniden girilen fiyat geçmişe
+    // yazılmaz ve sahte indirime yol açar.
+    if (
+      input.priceMinor === null &&
+      current?.publishedAt &&
+      current.priceMinor !== null &&
+      priceRequired(category.listingType)
+    ) {
+      throw validation([{ field: 'priceMinor', code: 'invalid_type' }]);
     }
     if (current && COMPLETE_REQUIRED.includes(current.status)) {
       await this.assertComplete(
@@ -737,7 +755,8 @@ export class ListingsService {
 
   /**
    * Satıcının stok girebildiği mağaza ürünleri ve kalan adetleri (`count: null` henüz girilmedi).
-   * Satırların hepsi aynı satıcınındır.
+   * Mağazası biten satıcı yalnızca stoğu olan ürünlerini görür (azaltabilsin). Satırların hepsi
+   * aynı satıcınındır.
    */
   private async storeStock(
     market: Market,
@@ -745,11 +764,11 @@ export class ListingsService {
   ): Promise<ReadonlyMap<string, { readonly count: number | null }>> {
     const result = new Map<string, { readonly count: number | null }>();
     const seller = rows[0]?.sellerId;
-    if (!seller || !(await hasActiveStore(this.databases.db(market), seller, new Date()))) {
-      return result;
-    }
+    if (!seller) return result;
+    const active = await hasActiveStore(this.databases.db(market), seller, new Date());
     const { deposit } = getMarketConfig(market);
     for (const row of rows) {
+      if (!active && row.stock === null) continue;
       const keys = await this.catalog.categoryKeys(market, row.categoryId);
       if (stockableListing(row, isDepositCategory(deposit, keys))) {
         result.set(row.id, { count: row.stock });
@@ -901,7 +920,7 @@ export class ListingsService {
     // Mağaza ürününde kartla aynı kural: şişirilmiş fiyattan "indirim" gösterilmez (ADR-0101).
     const now = new Date();
     const previous = seller.store
-      ? (priceDrop(changes, listing, getMarketConfig(market).stores.priceDrop, now)?.from ?? null)
+      ? await this.storePriceDrop(market, listing, changes, now)
       : previousPrice(changes, this.rules(market), now);
     const depositCategory = isDepositCategory(
       getMarketConfig(market).deposit,
@@ -948,6 +967,23 @@ export class ListingsService {
       publishedAt: listing.publishedAt?.toISOString() ?? null,
       updatedAt: listing.updatedAt.toISOString(),
     };
+  }
+
+  /** Mağaza ürününün gerçek fiyat düşüşü (ADR-0101): yayın geçmişiyle birlikte. */
+  private async storePriceDrop(
+    market: Market,
+    listing: ListingRow,
+    changes: readonly PriceChange[],
+    now: Date,
+  ): Promise<number | null> {
+    if (changes.length === 0) return null;
+    const events = await this.databases.db(market).listingEvent.findMany({
+      where: { listingId: listing.id },
+      orderBy: { createdAt: 'asc' },
+      select: { toStatus: true, createdAt: true },
+    });
+    const rules = getMarketConfig(market).stores.priceDrop;
+    return priceDrop(changes, { ...listing, events }, rules, now)?.from ?? null;
   }
 
   /** Yaklaşık konum: seçilen birimin merkezi; tam adres tutulmaz (KVKK/GDPR). */

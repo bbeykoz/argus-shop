@@ -275,4 +275,91 @@ describe('mağaza stoğu', () => {
     expect(short.unavailable[0]).toMatchObject({ quantity: 5, maxQuantity: 3 });
     expect(short.unavailable[0].reason).toContain('outOfStock');
   });
+
+  it('mağazası biten satıcı stoğu azaltabilir ve görür, artıramaz', async () => {
+    const shop = await seller('butik');
+    const shoe = await listing(shop, 20);
+    const single = await listing(shop, null);
+    await db().storeSubscription.updateMany({ data: { endsAt: new Date(Date.now() - 1000) } });
+    const mine = (await http().get('/v1/me/listings').set('Host', TR).set(bearer(shop))).body
+      .items as { id: string; storeStock: unknown }[];
+    expect(mine.find((l) => l.id === shoe)!.storeStock).toEqual({ count: 20 });
+    expect(mine.find((l) => l.id === single)!.storeStock).toBeNull();
+    expect((await setStock(shop, shoe, 21)).text).toContain('stockStoreOnly');
+    expect((await setStock(shop, single, 1)).text).toContain('stockStoreOnly');
+    await setStock(shop, shoe, 0).expect(200);
+    expect((await order(await buyer(1), shoe)).text).toContain('outOfStock');
+  });
+
+  it('kargodan ya da Güvenli Öde kapsamından çıkan ürünün stoğu kalkar', async () => {
+    const shop = await seller('butik');
+    const pickup = await listing(shop, 5);
+    const kept = await listing(shop, 5);
+    const edit = (id: string, body: object) =>
+      http().patch(`/v1/me/listings/${id}`).set('Host', TR).set(bearer(shop)).send(body);
+    // Düzeltilmeyi bekleyen ilan: tam kayıt (fotoğraf, yer) aranmaz.
+    await db().listing.updateMany({ data: { status: 'REJECTED' } });
+    await edit(kept, { delivery: ['SHIPPING', 'PICKUP'] }).expect(200);
+    expect((await row(kept)).stock).toBe(5);
+    await edit(pickup, { delivery: ['PICKUP'] }).expect(200);
+    expect((await row(pickup)).stock).toBeNull();
+  });
+
+  it('form açıkken satış olduysa stok üzerine yazılmaz', async () => {
+    const shop = await seller('butik');
+    const shoe = await listing(shop, 5);
+    const save = (stock: number, expected: number | null) =>
+      http()
+        .put(`/v1/me/listings/${shoe}/stock`)
+        .set('Host', TR)
+        .set(bearer(shop))
+        .send({ stock, expected });
+    expect((await order(await buyer(1), shoe, 3)).status).toBe(201);
+    const stale = await save(6, 5);
+    expect(stale.status).toBe(409);
+    expect(stale.text).toContain('stockChanged');
+    expect((await row(shoe)).stock).toBe(2);
+    await save(6, 2).expect(200, { stock: 6 });
+  });
+
+  it('dolandırıcılık incelemesinde reddedilen, kargolanmamış sipariş adedini geri verir', async () => {
+    const shop = await seller('butik');
+    const shoe = await listing(shop, 10);
+    const placed = await order(await buyer(1), shoe, 5);
+    await complete(placed.body.checkout.redirectUrl);
+    await h.app.get(OrderTransitions).apply('TR', uuid(placed.body.order.id), 'riskRejected', {
+      actor: 'STAFF',
+      actorId: randomUUID(),
+    });
+    expect((await row(shoe)).stock).toBe(10);
+  });
+
+  it('son iki sipariş aynı anda tamamlanınca ilan satıldı olur', async () => {
+    const shop = await seller('butik');
+    const transitions = h.app.get(OrderTransitions);
+    const [a, b] = [await buyer(1), await buyer(2)];
+    for (let i = 0; i < 6; i += 1) {
+      const shoe = await listing(shop, 2);
+      const ids: string[] = [];
+      for (const session of [a, b]) {
+        const placed = await order(session, shoe);
+        await complete(placed.body.checkout.redirectUrl);
+        const id = uuid(placed.body.order.id);
+        await transitions.apply('TR', id, 'shipped', { actor: 'SYSTEM', now: new Date() });
+        await transitions.apply('TR', id, 'delivered', { actor: 'SYSTEM', now: new Date() });
+        ids.push(id);
+      }
+      const approve = (n: number) =>
+        transitions.apply('TR', ids[n]!, 'approved', {
+          actor: 'BUYER',
+          actorId: uuid([a, b][n]!.user.id),
+        });
+      // İlk turda defter hesapları açılır; sonraki turlar aynı anda tamamlanır.
+      if (i === 0) {
+        await approve(0);
+        await approve(1);
+      } else await Promise.all([approve(0), approve(1)]);
+      expect(await row(shoe)).toEqual({ status: 'SOLD', stock: 0 });
+    }
+  });
 });
