@@ -188,7 +188,7 @@ export async function dependentOptionsAction(
   categoryId: string,
   key: string,
   parent: string,
-): Promise<readonly OptionView[]> {
+): Promise<readonly OptionView[] | null> {
   if (!isUuid(categoryId) || !/^[A-Za-z][A-Za-z0-9_]{0,49}$/.test(key) || parent.length > 100) {
     return [];
   }
@@ -196,7 +196,8 @@ export async function dependentOptionsAction(
     `/v1/categories/${categoryId}/attributes/${key}/options?parent=${encodeURIComponent(parent)}`,
     { auth: false },
   );
-  return result.ok ? result.data : [];
+  // Liste alınamadı: form "yeniden dene" gösterir (boş liste değildir).
+  return result.ok ? result.data : null;
 }
 
 export async function categorySchemaAction(categoryId: string): Promise<CategorySchema | null> {

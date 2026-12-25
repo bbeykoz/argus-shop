@@ -24,7 +24,7 @@ async function publishCar(page: Page, title: string, km: string) {
     .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
     .fill('Bakımları yetkili serviste yapıldı, değişen parça yok. Takas düşünmüyorum.');
   await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
-  await page.getByLabel('Model', { exact: true }).selectOption({ label: 'Clio' });
+  await page.getByLabel('Seri', { exact: true }).selectOption({ label: 'Clio' });
   await page.getByLabel('Yıl', { exact: true }).fill('2019');
   await page.getByLabel('Kilometre', { exact: true }).fill(km);
   await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });

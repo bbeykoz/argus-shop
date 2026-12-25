@@ -4,6 +4,7 @@ import { Field, fieldAria, Input, Select } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import type { OptionView, PublicAttribute } from '../../lib/listing-api';
 import type { FormValue } from '../../lib/listing-wizard';
+import type { DependentOptions } from './use-dependent-options';
 
 /**
  * Kategori şemasındaki bir alan (ADR-0011). Tip başına denetim: metin, sayı (birimle), seçim,
@@ -15,6 +16,8 @@ export function AttributeField({
   options,
   error,
   disabled,
+  loading = 'idle',
+  onRetry,
   onChange,
 }: {
   readonly attribute: PublicAttribute;
@@ -23,6 +26,9 @@ export function AttributeField({
   readonly options: readonly OptionView[];
   readonly error?: string | undefined;
   readonly disabled?: boolean;
+  /** Bağımlı listenin durumu; `failed` ise yeniden deneme düğmesi görünür. */
+  readonly loading?: DependentOptions['status'];
+  readonly onRetry?: () => void;
   readonly onChange: (value: FormValue) => void;
 }) {
   const t = useTranslations('web.wizard.details');
@@ -40,15 +46,29 @@ export function AttributeField({
             {...aria}
             value={text}
             disabled={disabled || (attribute.dependsOn !== null && options.length === 0)}
+            aria-busy={loading === 'loading'}
             onChange={(event) => onChange(event.target.value)}
           >
-            <option value="">{t('choose')}</option>
+            <option value="">{loading === 'loading' ? t('loadingOptions') : t('choose')}</option>
             {options.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </Select>
+          {loading === 'failed' ? (
+            <p role="alert" className="flex items-center gap-2 text-xs text-danger">
+              {t('optionsFailed')}
+              <button
+                type="button"
+                className="font-medium underline"
+                onClick={onRetry}
+                data-testid={`${id}-retry`}
+              >
+                {t('retry')}
+              </button>
+            </p>
+          ) : null}
         </Field>
       );
     case 'MULTISELECT': {

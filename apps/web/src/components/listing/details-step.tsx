@@ -11,10 +11,10 @@ import {
 } from '@argus/types';
 import { Card, Field, fieldAria, Input, Select, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, useTransition, type FormEvent } from 'react';
+import { useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from '../../i18n/navigation';
 import type { FormState } from '@argus/bff';
-import type { CategorySchema, OptionView, OwnListing } from '../../lib/listing-api';
+import type { CategorySchema, OwnListing } from '../../lib/listing-api';
 import {
   attributeFormValues,
   attributePayload,
@@ -24,12 +24,12 @@ import {
 } from '../../lib/listing-wizard';
 import {
   createListingAction,
-  dependentOptionsAction,
   updateListingAction,
   type ListingResult,
 } from '../../server/actions/listings';
 import { AttributeField } from './attribute-field';
 import { BodyDiagramInput } from './body-diagram-input';
+import { useDependentOptions } from './use-dependent-options';
 import { StepFooter, useStepSave, type StepContext } from './step-nav';
 
 /** Başlık, açıklama, ilan dili ve kategorinin alanları. Yeni ilanda taslağı bu adım açar. */
@@ -54,35 +54,14 @@ export function DetailsStep({
   const [values, setValues] = useState<Record<string, FormValue>>(() =>
     attributeFormValues(schema.attributes, listing?.values ?? {}, locale),
   );
-  const [dependent, setDependent] = useState<Record<string, readonly OptionView[]>>({});
   const [local, setLocal] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState<FormState<ListingResult>>({ status: 'idle' });
   const [createPending, startCreate] = useTransition();
 
-  // Bağımlı alanların seçenekleri üst alanın değerine göre yüklenir (model ← marka).
-  const parents = schema.attributes
-    .filter((a) => a.dependsOn !== null)
-    .map((a) => `${a.key}=${String(values[a.dependsOn!] ?? '')}`)
-    .join('&');
-  useEffect(() => {
-    let cancelled = false;
-    for (const attribute of schema.attributes) {
-      if (attribute.dependsOn === null) continue;
-      const parent = values[attribute.dependsOn];
-      if (typeof parent !== 'string' || parent === '') {
-        setDependent((current) => ({ ...current, [attribute.key]: [] }));
-        continue;
-      }
-      void dependentOptionsAction(schema.categoryId, attribute.key, parent).then((options) => {
-        if (!cancelled) setDependent((current) => ({ ...current, [attribute.key]: options }));
-      });
-    }
-    return () => {
-      cancelled = true;
-    };
-    // Yalnızca üst değerler değişince yüklenir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [parents, schema]);
+  // Bağımlı alanların seçenekleri üst alanın değerine göre yüklenir (seri ← marka, model ← seri).
+  const dependent = useDependentOptions(schema.categoryId, schema.attributes, (key) =>
+    String(values[key] ?? ''),
+  );
 
   const state = creating.status === 'error' ? creating : step.state;
   const errors: Record<string, string | undefined> = { ...state.fields, ...local };
@@ -185,6 +164,11 @@ export function DetailsStep({
           <h2 className="text-lg font-semibold sm:col-span-2">{t('attributesTitle')}</h2>
           {schema.attributes
             .filter((a) => !isBodyPartKey(a.key))
+            // Seçeneği olmayan isteğe bağlı alan gösterilmez (modeli listelenmeyen seri).
+            .filter((a) => {
+              const list = a.dependsOn === null || a.required ? null : dependent.of(a.key);
+              return !(list?.status === 'ready' && list.options.length === 0);
+            })
             .map((attribute) => (
               <div
                 key={attribute.key}
@@ -196,8 +180,10 @@ export function DetailsStep({
                   options={
                     attribute.dependsOn === null
                       ? attribute.options
-                      : (dependent[attribute.key] ?? [])
+                      : dependent.of(attribute.key).options
                   }
+                  loading={dependent.of(attribute.key).status}
+                  onRetry={() => dependent.retry(attribute.key)}
                   error={errors[`attributes.${attribute.key}`]}
                   onChange={(value) => change(attribute.key, value)}
                 />

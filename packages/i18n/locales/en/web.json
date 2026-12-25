@@ -426,6 +426,9 @@
     },
     "details": {
       "unit": "Unit: {unit}",
+      "loadingOptions": "Loading…",
+      "optionsFailed": "The list could not be loaded.",
+      "retry": "Try again",
       "optional": "{name} (optional)",
       "choose": "Select",
       "yes": "Yes",

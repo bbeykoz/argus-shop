@@ -35,7 +35,7 @@ test('TR: otomobil ilanı şema, donanım, sekmeler, çipler ve fiyat geçmişi'
     .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
     .fill('Kaput lokal boyalı, tavan orijinal. Bakımları yetkili serviste yapıldı.');
   await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
-  await page.getByLabel('Model', { exact: true }).selectOption({ label: 'Clio' });
+  await page.getByLabel('Seri', { exact: true }).selectOption({ label: 'Clio' });
   await page.getByLabel('Yıl', { exact: true }).fill('2019');
   await page.getByLabel('Kilometre', { exact: true }).fill('84.500');
   await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });

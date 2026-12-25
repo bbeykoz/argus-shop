@@ -426,6 +426,9 @@
     },
     "details": {
       "unit": "Birim: {unit}",
+      "loadingOptions": "Yükleniyor…",
+      "optionsFailed": "Liste yüklenemedi.",
+      "retry": "Yeniden dene",
       "optional": "{name} (isteğe bağlı)",
       "choose": "Seçin",
       "yes": "Evet",

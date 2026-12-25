@@ -426,6 +426,9 @@
     },
     "details": {
       "unit": "Мерна единица: {unit}",
+      "loadingOptions": "Зареждане…",
+      "optionsFailed": "Списъкът не се зареди.",
+      "retry": "Опитай отново",
       "optional": "{name} (по избор)",
       "choose": "Изберете",
       "yes": "Да",
