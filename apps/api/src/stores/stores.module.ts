@@ -3,6 +3,7 @@ import { PaymentsModule } from '../payments/payments.module.js';
 import { SearchModule } from '../search/search.module.js';
 import { StoreFollowDigestService } from './store-follow-digest.service.js';
 import { StoreFollowsService } from './store-follows.service.js';
+import { StoreShelvesService } from './store-shelves.service.js';
 import { StoreSubscriptionsService } from './store-subscriptions.service.js';
 import { StoreMembersService } from './store-members.service.js';
 import {
@@ -35,6 +36,7 @@ import { StoresService } from './stores.service.js';
     StoreMembersService,
     StoreFollowsService,
     StoreFollowDigestService,
+    StoreShelvesService,
     StoresQueue,
   ],
   exports: [StoresService, StoreFollowDigestService],

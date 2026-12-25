@@ -62,6 +62,12 @@ describe('searchQuerySchema', () => {
     expect(codes({ foo: '1' })).toEqual(['foo:argus.unknownParameter']);
     expect(codes({ 'a.brand.avg': '1' })).toEqual(['a.brand.avg:argus.unknownParameter']);
     expect(codes({ sort: 'popular' })).toEqual([]);
+    // Çok satanlar ve fiyatı düşenler yalnızca mağaza ürünlerinde (giydirme d3).
+    expect(codes({ sort: 'bestselling' })).toEqual(['sort:argus.storeRequired']);
+    expect(codes({ sort: 'bestselling', store: 'true' })).toEqual([]);
+    expect(codes({ priceDrop: 'true' })).toEqual(['priceDrop:argus.storeRequired']);
+    expect(codes({ priceDrop: 'true', store: 'false' })).toEqual(['priceDrop:argus.storeRequired']);
+    expect(codes({ priceDrop: 'true', store: 'true' })).toEqual([]);
     expect(codes({ sort: 'nearest' })).toEqual(['sort:argus.locationRequired']);
     expect(codes({ sort: 'nearest', place: ID })).toEqual([]);
     expect(codes({ radiusKm: '10', place: ID })).toEqual(['radiusKm:argus.locationRequired']);

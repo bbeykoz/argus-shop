@@ -952,6 +952,19 @@ export const storesSchema = z.object({
     maxQuantityPerOrder: z.number().int().min(1).max(100),
     lowAt: z.number().int().min(0).max(100),
   }),
+  /** "Çok Satanlar" (giydirme d3): son bu kadar gündeki satış adedi sayılır. */
+  bestSellers: z.object({ windowDays: z.number().int().min(1).max(365) }),
+  /**
+   * "Fiyatı Düşenler" (giydirme d3): indirim `windowDays` gün görünür; önceki fiyat, indirimden
+   * önceki `referenceDays` günün en düşüğüdür ve indirilen fiyat en az `minHeldDays` gün sürmüş
+   * olmalıdır. `minPercent` altındaki fark gösterilmez.
+   */
+  priceDrop: z.object({
+    windowDays: z.number().int().min(1).max(90),
+    referenceDays: z.number().int().min(30).max(180),
+    minHeldDays: z.number().int().min(1).max(30),
+    minPercent: z.number().int().min(1).max(50),
+  }),
 });
 export type StoresConfig = z.infer<typeof storesSchema>;
 export type StorePlan = StoresConfig['plans'][number];

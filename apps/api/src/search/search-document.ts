@@ -1,5 +1,6 @@
 import { BODY_PARTS, BODY_STATES, type BodyState, type PromotionKind } from '@argus/config';
 import type { AttributeType } from '../catalog/attribute-schema.js';
+import type { PriceDrop } from '../listings/price-drop.js';
 
 /**
  * Bir ilanın arama dizinindeki belgesi (ADR-0019). Yalnızca arama, süzme, sıralama ve kart için
@@ -35,6 +36,12 @@ export interface ListingDocument {
   readonly photoCount: number;
   /** Favoriye ekleyen kullanıcı sayısı (popüler sıralaması, giydirme a). */
   readonly favoriteCount: number;
+  /** Mağaza rafları (giydirme d3): kalan stok (tek üründe ve dijitalde null), satış adedi. */
+  readonly stock: number | null;
+  readonly soldCount: number;
+  /** Gerçek fiyat düşüşü: önceki fiyat ve rozetin bitişi. */
+  readonly dropFromMinor: number | null;
+  readonly dropUntil: string | null;
   readonly coverKey: string | null;
   /** Liste satırındaki önizleme fotoğrafları (en fazla `PREVIEW_PHOTOS`). */
   readonly photoKeys: readonly string[];
@@ -85,6 +92,8 @@ export interface DocumentSource {
     /** Kargo ücretini kim öder (eski kaynakta yok). */
     readonly shippingPayer?: 'BUYER' | 'SELLER' | undefined;
     readonly safePayment: boolean;
+    /** Kalan stok (eski kaynakta yok). */
+    readonly stock?: number | null;
     readonly placeId: string | null;
     readonly neighborhood: string | null;
     readonly sellerId: string;
@@ -113,6 +122,9 @@ export interface DocumentSource {
   };
   /** Favori sayısı; verilmezse 0. */
   readonly favoriteCount?: number;
+  /** Penceredeki satış adedi; verilmezse 0. */
+  readonly soldCount?: number;
+  readonly priceDrop?: PriceDrop | null;
   /** Bitmemiş dopinglerin ürün başına en geç bitişi. */
   readonly promotions?: ReadonlyMap<PromotionKind, Date>;
   /** Satıcının mağazası ve etkin aboneliklerinin en geç bitişi. */
@@ -197,6 +209,10 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     sellerBusiness: source.sellerBusiness,
     photoCount: source.photos.count,
     favoriteCount: Math.max(0, source.favoriteCount ?? 0),
+    stock: listing.delivery.includes('DIGITAL') ? null : (listing.stock ?? null),
+    soldCount: source.soldCount ?? 0,
+    dropFromMinor: source.priceDrop?.from ?? null,
+    dropUntil: source.priceDrop?.until.toISOString() ?? null,
     coverKey: source.photos.coverKey,
     photoKeys: (
       source.photos.keys ?? (source.photos.coverKey ? [source.photos.coverKey] : [])

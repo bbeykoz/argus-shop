@@ -5,6 +5,7 @@ export const SEARCH_SORTS = [
   'recommended',
   'newest',
   'popular',
+  'bestselling',
   'priceAsc',
   'priceDesc',
   'nearest',
@@ -34,7 +35,7 @@ export interface AttributeFilter {
 
 /**
  * Sorgu dizesi: `?q=&category=&place=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
- * &business=true&store=true&freeShipping=true&topRated=true&fast=true&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
+ * &business=true&store=true&freeShipping=true&topRated=true&fast=true&priceDrop=true&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
  * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
  */
 export const searchQuerySchema = z
@@ -62,6 +63,8 @@ export const searchQuerySchema = z
     freeShipping: flag.optional(),
     topRated: flag.optional(),
     fast: flag.optional(),
+    /** Gerçek fiyat düşüşü süren mağaza ürünleri (giydirme d3); `store=true` ister. */
+    priceDrop: flag.optional(),
     /** Tek satıcının ilanları (mağaza içi arama); herkese açık kullanıcı kimliği. */
     seller: z.string().trim().min(1).max(64).optional(),
     photos: flag.optional(),
@@ -93,6 +96,12 @@ export const searchQuerySchema = z
       if (key in searchQueryKeys) continue;
       if (!ATTR_PARAM.test(key))
         ctx.addIssue({ code: 'custom', path: [key], message: 'argus.unknownParameter' });
+    }
+    if (value.sort === 'bestselling' && !value.store) {
+      ctx.addIssue({ code: 'custom', path: ['sort'], message: 'argus.storeRequired' });
+    }
+    if (value.priceDrop && !value.store) {
+      ctx.addIssue({ code: 'custom', path: ['priceDrop'], message: 'argus.storeRequired' });
     }
     if (value.sort === 'nearest' && !value.near && !value.place) {
       ctx.addIssue({ code: 'custom', path: ['sort'], message: 'argus.locationRequired' });
@@ -150,6 +159,7 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'freeShipping',
     'topRated',
     'fast',
+    'priceDrop',
     'seller',
     'photos',
     'noReplaced',
@@ -177,6 +187,7 @@ interface SearchParamsBase {
   readonly freeShipping?: boolean;
   readonly topRated?: boolean;
   readonly fast?: boolean;
+  readonly priceDrop?: boolean;
   readonly seller?: string;
   readonly photos?: boolean;
   readonly noReplaced?: boolean;

@@ -1014,17 +1014,21 @@ class Table {
   count = async (args: { where?: Where } = {}) =>
     this.rows.filter((r) => matches(r, args.where)).length;
 
-  groupBy = async (args: { by: string[]; where?: Where }) => {
-    const groups = new Map<string, { row: Row; count: number }>();
+  groupBy = async (args: { by: string[]; where?: Where; _sum?: Record<string, true> }) => {
+    const groups = new Map<string, { row: Row; count: number; sums: Record<string, number> }>();
     for (const row of this.rows.filter((r) => matches(r, args.where))) {
       const key = JSON.stringify(args.by.map((f) => row[f]));
-      const group = groups.get(key) ?? { row, count: 0 };
+      const group = groups.get(key) ?? { row, count: 0, sums: {} };
       group.count += 1;
+      for (const field of Object.keys(args._sum ?? {})) {
+        group.sums[field] = (group.sums[field] ?? 0) + (row[field] as number);
+      }
       groups.set(key, group);
     }
-    return [...groups.values()].map(({ row, count }) => ({
+    return [...groups.values()].map(({ row, count, sums }) => ({
       ...Object.fromEntries(args.by.map((f) => [f, row[f]])),
       _count: { _all: count },
+      ...(args._sum ? { _sum: sums } : {}),
     }));
   };
 

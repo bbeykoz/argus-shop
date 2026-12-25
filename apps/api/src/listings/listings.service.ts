@@ -39,6 +39,7 @@ import {
   type DeliveryOption,
   type ListingStatus,
 } from './listing-rules.js';
+import { priceDrop } from './price-drop.js';
 import { RiskService } from '../risk/risk.service.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import { ListingModeration, type TextHit } from './listing-moderation.service.js';
@@ -897,7 +898,11 @@ export class ListingsService {
         this.photos(market, listing.id, true),
         db.favorite.count({ where: { listingId: listing.id } }),
       ]);
-    const previous = previousPrice(changes, this.rules(market), new Date());
+    // Mağaza ürününde kartla aynı kural: şişirilmiş fiyattan "indirim" gösterilmez (ADR-0101).
+    const now = new Date();
+    const previous = seller.store
+      ? (priceDrop(changes, listing, getMarketConfig(market).stores.priceDrop, now)?.from ?? null)
+      : previousPrice(changes, this.rules(market), now);
     const depositCategory = isDepositCategory(
       getMarketConfig(market).deposit,
       category.path.map((node) => node.key),

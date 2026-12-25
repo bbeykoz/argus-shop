@@ -5,6 +5,7 @@ import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { SearchIndexService } from '../src/search/search-index.service.js';
 import { SearchIndexer } from '../src/search/search-indexer.service.js';
+import { StoreShelvesService } from '../src/stores/store-shelves.service.js';
 import { withPhone } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
@@ -234,6 +235,118 @@ describe('mağaza sinyalleri', () => {
 
     const featured = (await get('/v1/stores?size=5')).body.items as { slug: string }[];
     expect(featured.map((s) => s.slug)).toEqual(['karma']);
+  });
+
+  it('çok satanlar ve fiyatı düşenler: gerçek satış ve gerçek fiyat geçmişi', async () => {
+    const seller = await shop({
+      slug: 'butik',
+      phone: '+905301120021',
+      kycLevel: 2,
+      ratings: [],
+      shipHours: null,
+    });
+    const plain = await withPhone(h, TR, 'tekil@example.com', '+905301120022');
+    const plainId = plain.user.id.replace(/^[a-z]{2}_/, '');
+    for (const title of ['Az satan', 'Çok satan', 'Satmayan'])
+      await listing(seller.id, title, 'BUYER');
+    await listing(plainId, 'Bireysel satış', 'BUYER');
+    const idOf = async (title: string) =>
+      (await db().listing.findFirstOrThrow({ where: { title }, select: { id: true } })).id;
+    const sale = async (title: string, quantity: number, extra: object = {}) =>
+      db().order.create({
+        data: {
+          listingId: await idOf(title),
+          listingTitle: title,
+          sellerId: seller.id,
+          buyerId: randomUUID(),
+          fulfillment: 'SHIPPING',
+          status: 'COMPLETED',
+          currency: 'TRY',
+          quantity,
+          itemMinor: 10_000n,
+          shippingMinor: 0n,
+          buyerTotalMinor: 10_000n,
+          sellerCommissionMinor: 500n,
+          sellerNetMinor: 9_500n,
+          paymentDeadline: new Date(),
+          stockReserved: true,
+          ...extra,
+        },
+      });
+    await db().listing.updateMany({ where: { sellerId: seller.id }, data: { stock: 20 } });
+    await db().listing.updateMany({ where: { title: 'Az satan' }, data: { stock: 3 } });
+    await sale('Az satan', 2, { status: 'PAID' });
+    await sale('Çok satan', 3);
+    const second = await sale('Çok satan', 1, { status: 'SHIPPED' });
+    // Sayılmayanlar: ödenmemiş, iptal, iade, teslim edilmemiş kapıda ödeme, süresi geçmiş satış.
+    await sale('Satmayan', 9, { status: 'PENDING_PAYMENT' });
+    await sale('Satmayan', 9, { status: 'CANCELLED' });
+    await sale('Satmayan', 9, { status: 'REFUNDED' });
+    await sale('Satmayan', 9, { status: 'SHIPPED', fulfillment: 'CASH_ON_DELIVERY' });
+    const old = await sale('Satmayan', 9, { createdAt: new Date(Date.now() - 91 * DAY) });
+    await sale('Bireysel satış', 1, { sellerId: plainId, stockReserved: false });
+    await indexer.drain('TR', { refresh: true });
+
+    const cards = async (query: string) =>
+      (await get(`/v1/search?${query}`)).body.items as Record<string, unknown>[];
+    const best = await cards('store=true&sort=bestselling');
+    expect(best.map((c) => [c.title, c.soldCount, c.stock])).toEqual([
+      ['Çok satan', 4, { left: null }],
+      ['Az satan', 2, { left: 3 }],
+    ]);
+    // Bireysel satıcının kartında mağaza bilgisi yok.
+    const single = (await cards('q=bireysel')).find((c) => c.title === 'Bireysel satış')!;
+    expect(single).not.toHaveProperty('soldCount');
+
+    // İade edilen siparişin adedi kendiliğinden düşer.
+    await db().order.update({ where: { id: second.id }, data: { status: 'REFUNDED' } });
+    await indexer.drain('TR', { refresh: true });
+    expect((await cards('store=true&sort=bestselling')).map((c) => c.soldCount)).toEqual([3, 2]);
+
+    const dropped = async (title: string, daysAgo: number, from: bigint, to: bigint) => {
+      const listingId = await idOf(title);
+      await db().listing.update({
+        where: { id: listingId },
+        data: { priceMinor: to, publishedAt: new Date(Date.now() - 60 * DAY) },
+      });
+      await db().listingPriceChange.create({
+        data: {
+          listingId,
+          oldPriceMinor: from,
+          newPriceMinor: to,
+          createdAt: new Date(Date.now() - daysAgo * DAY),
+        },
+      });
+    };
+    await dropped('Az satan', 2, 150_000n, 120_000n);
+    await dropped('Çok satan', 20, 150_000n, 120_000n);
+    await dropped('Satmayan', 2, 150_000n, 160_000n);
+    await dropped('Bireysel satış', 2, 150_000n, 100_000n);
+    await indexer.drain('TR', { refresh: true });
+    const drops = await cards('store=true&priceDrop=true');
+    expect(drops.map((c) => [c.title, c.previousPrice])).toEqual([
+      ['Az satan', { amountMinor: 150_000, currency: 'TRY' }],
+    ]);
+    const detail = async (title: string) =>
+      (await get(`/v1/listings/${await idOf(title)}`)).body.previousPrice;
+    expect(await detail('Az satan')).toEqual({ amountMinor: 150_000, currency: 'TRY' });
+    expect(await detail('Çok satan')).toBeNull();
+
+    await request(h.app.getHttpServer())
+      .get('/v1/search?sort=bestselling')
+      .set('Host', TR)
+      .expect(400);
+
+    // Günlük tazeleme yalnızca penceresi yeni dolan ilanları kuyruğa koyar.
+    await indexer.drain('TR');
+    await h.app.get(StoreShelvesService).refresh('TR');
+    const queued = await db().searchOutbox.findMany({
+      where: { processedAt: null },
+      select: { entityId: true },
+    });
+    expect(queued.map((q) => q.entityId).sort()).toEqual(
+      [old.listingId, await idOf('Çok satan')].sort(),
+    );
   });
 
   it('önbellek doluyken açılan mağazanın sinyali beklemeden gelir', async () => {
