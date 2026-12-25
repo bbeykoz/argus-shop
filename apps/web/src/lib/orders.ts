@@ -148,6 +148,10 @@ export interface OrderPage {
 
 export interface QuoteResult {
   readonly amounts: OrderAmounts;
+  /** Seçilebilen en çok adet: dijital stok, mağaza stoğu veya 1. */
+  readonly maxQuantity: number;
+  /** Stoklu mağaza ürünü (giydirme d3): fiziksel üründe adet seçilir. */
+  readonly stocked: boolean;
   readonly sellerReady: boolean;
   readonly pointDelivery: { readonly enabled: boolean; readonly carriers: readonly Carrier[] };
   readonly postalCode: { readonly pattern: string; readonly required: boolean };

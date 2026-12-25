@@ -921,7 +921,8 @@
         "withdraw": "Siz vazgeçerseniz kapora satıcıya geçer.",
         "refund": "Satıcı vazgeçerse veya satış gerçekleşmezse kaporanız hizmet bedeliyle birlikte iade edilir.",
         "escrowNote": "Kaporanız lisanslı ödeme kuruluşunda bloke edilir. Satışı onaylayana veya süre dolana kadar satıcıya geçmez."
-      }
+      },
+      "oneParcel": "Kaç adet alırsanız alın tek paket gönderilir, kargo bir kez ödenir."
     },
     "fulfillment": {
       "SHIPPING": "Kargo ile",
@@ -1380,7 +1381,10 @@
       "hint": "Her siparişte adet kadar düşer. Stok bitince ilan satıldı görünür; stok eklerseniz yeniden yayına girer.",
       "label": "Stok",
       "save": "Kaydet",
-      "saved": "Stok güncellendi."
+      "saved": "Stok güncellendi.",
+      "storeTitle": "Stok",
+      "add": "Stok ekle",
+      "storeHint": "Aynı üründen kaç adet sattığınızı girin (ör. 20). Her siparişte adet kadar düşer; ödenmeyen ve iptal edilen sipariş geri ekler. Stok bitince ürün “Tükendi” görünür."
     }
   },
   "disputes": {
@@ -1891,6 +1895,10 @@
       "explore": "Mağazaları keşfet",
       "closed": "Mağaza şu an kapalı; yeni ürün özeti gelmez.",
       "since": "{date} tarihinden beri takip ediyorsunuz"
+    },
+    "stock": {
+      "soldOut": "Tükendi",
+      "left": "{count, plural, one {Son # ürün} other {Son # ürün}}"
     }
   },
   "ads": {

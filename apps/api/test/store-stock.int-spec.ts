@@ -237,6 +237,17 @@ describe('mağaza stoğu', () => {
     expect(refused.status).toBe(409);
     expect(refused.text).toContain('stockStoreOnly');
     await setStock(person, own, 1).expect(404);
+    // Alıcı bol stoğun sayısını görmez, azalınca kalan adedi görür.
+    const page = async () =>
+      (await http().get(`/v1/listings/${own}`).set('Host', TR).expect(200)).body.stock;
+    expect(await page()).toEqual({ max: 10, left: null });
+    await setStock(shop, own, 3).expect(200);
+    expect(await page()).toEqual({ max: 3, left: 3 });
+    const mine = async (session: Session) =>
+      (await http().get('/v1/me/listings').set('Host', TR).set(bearer(session)).expect(200)).body
+        .items[0].storeStock;
+    expect(await mine(shop)).toEqual({ count: 3 });
+    expect(await mine(person)).toBeNull();
     const pickup = await listing(shop, null, { delivery: ['PICKUP'] });
     await setStock(shop, pickup, 5).expect(409);
     await setStock(shop, own, 1_000_001).expect(400);

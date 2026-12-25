@@ -1,6 +1,6 @@
 'use client';
 
-import { buttonVariants, cn } from '@argus/ui';
+import { buttonVariants, cn, Select } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Link } from '../../i18n/navigation';
@@ -18,6 +18,7 @@ export function AddToCart({
   listingId,
   photo,
   initial,
+  maxQuantity = 1,
   loginHref,
   compact = false,
 }: {
@@ -25,6 +26,8 @@ export function AddToCart({
   readonly photo: string | null;
   /** Ürün zaten sepette. */
   readonly initial: boolean;
+  /** Mağaza stoğu (giydirme d3): 1'den çoksa adet seçilir. */
+  readonly maxQuantity?: number;
   readonly loginHref?: string | undefined;
   /** Sabit özet çubuğu: yalnızca simge. */
   readonly compact?: boolean;
@@ -32,6 +35,7 @@ export function AddToCart({
   const t = useTranslations('web.cart');
   const [inCart, setInCart] = useState(initial);
   const [added, setAdded] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const hydrated = useHydrated();
@@ -58,6 +62,24 @@ export function AddToCart({
   }
   return (
     <div className="flex flex-col gap-1.5">
+      {!compact && !inCart && maxQuantity > 1 ? (
+        <label className="flex items-center justify-between gap-3 text-sm font-medium">
+          {t('quantity')}
+          <Select
+            value={quantity}
+            disabled={pending || !hydrated}
+            onChange={(event) => setQuantity(Number(event.target.value))}
+            className="h-9 w-24"
+            data-testid="add-to-cart-quantity"
+          >
+            {Array.from({ length: maxQuantity }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </Select>
+        </label>
+      ) : null}
       {inCart ? (
         <Link
           href="/cart"
@@ -81,7 +103,7 @@ export function AddToCart({
             const from = button.current;
             setError(null);
             startTransition(async () => {
-              const result = await addToCartAction(listingId);
+              const result = await addToCartAction(listingId, quantity);
               if (result.status !== 'success' || result.data === undefined) {
                 setError(result.message ?? null);
                 return;

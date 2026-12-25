@@ -136,6 +136,11 @@ export interface ListingView {
   readonly safePayment: boolean;
   /** Mağaza ürünü sepete eklenebilir (giydirme d2). */
   readonly cartable: boolean;
+  /**
+   * Mağaza ürününün stoğu (giydirme d3): seçilebilen en çok adet; `left` yalnızca stok azalınca
+   * (0: tükendi). Tek üründe null.
+   */
+  readonly stock: { readonly max: number; readonly left: number | null } | null;
   readonly parcelSize: ParcelSize;
   readonly shippingPayer: ShippingPayer;
   /** Kapora (araç, emlak; Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde". */
@@ -313,6 +318,12 @@ export interface OwnListing extends Omit<ListingView, 'photos'> {
   readonly rejectCode: string | null;
   readonly rejectReason: string | null;
   readonly digital: DigitalListing | null;
+  readonly storeStock: StoreStock | null;
+}
+
+/** Mağaza ürününe girilen stok; `count: null` henüz girilmedi (ürün tek). */
+export interface StoreStock {
+  readonly count: number | null;
 }
 
 /** Dijital ilanın teslim türü; elle teslimde satıcının girdiği stok (Faz 6g). */
@@ -334,6 +345,7 @@ export interface ListingSummary {
   readonly rejectCode: string | null;
   readonly rejectReason: string | null;
   readonly digital: DigitalListing | null;
+  readonly storeStock: StoreStock | null;
 }
 
 export interface Page<T> {

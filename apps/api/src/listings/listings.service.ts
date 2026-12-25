@@ -8,6 +8,7 @@ import { cartFulfillment } from '../cart/cartable.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
+import { hasActiveStore, stockableListing, stockView } from '../stores/store-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { assertListingQuota } from './listing-quota.js';
@@ -690,7 +691,8 @@ export class ListingsService {
   private async page(market: Market, locale: Locale, rows: ListingRow[]) {
     const items = rows.slice(0, PAGE_SIZE);
     const categoryIds = [...new Set(items.map((r) => r.categoryId))];
-    const [names, covers, types] = await Promise.all([
+    const [stocks, names, covers, types] = await Promise.all([
+      this.storeStock(market, items),
       this.catalog.categoryNames(market, locale, categoryIds),
       this.covers(
         market,
@@ -716,6 +718,7 @@ export class ListingsService {
         rejectCode: r.rejectCode,
         rejectReason: r.rejectReason,
         digital: this.digitalSummary(listingTypes.get(r.categoryId), r),
+        storeStock: stocks.get(r.id) ?? null,
       })),
       nextCursor: rows.length > PAGE_SIZE ? (items.at(-1)?.id ?? null) : null,
     };
@@ -729,6 +732,29 @@ export class ListingsService {
     const delivery = digitalDeliveryOf(listingType ?? '', row.attributes);
     if (!delivery) return null;
     return { delivery, stock: delivery === 'MANUAL' ? row.stock : null };
+  }
+
+  /**
+   * Satıcının stok girebildiği mağaza ürünleri ve kalan adetleri (`count: null` henüz girilmedi).
+   * Satırların hepsi aynı satıcınındır.
+   */
+  private async storeStock(
+    market: Market,
+    rows: readonly ListingRow[],
+  ): Promise<ReadonlyMap<string, { readonly count: number | null }>> {
+    const result = new Map<string, { readonly count: number | null }>();
+    const seller = rows[0]?.sellerId;
+    if (!seller || !(await hasActiveStore(this.databases.db(market), seller, new Date()))) {
+      return result;
+    }
+    const { deposit } = getMarketConfig(market);
+    for (const row of rows) {
+      const keys = await this.catalog.categoryKeys(market, row.categoryId);
+      if (stockableListing(row, isDepositCategory(deposit, keys))) {
+        result.set(row.id, { count: row.stock });
+      }
+    }
+    return result;
   }
 
   /** Her ilanın vitrin küçük resmi (ilk sıradaki hazır fotoğraf). */
@@ -847,6 +873,7 @@ export class ListingsService {
       rejectCode: listing.rejectCode,
       rejectReason: listing.rejectReason,
       digital: this.digitalSummary(view.category.listingType, listing),
+      storeStock: (await this.storeStock(auth.market, [listing])).get(listing.id) ?? null,
     };
   }
 
@@ -900,6 +927,11 @@ export class ListingsService {
       cartable:
         seller.store !== null &&
         cartFulfillment(listing, category.listingType, depositCategory) !== null,
+      /** Mağaza ürününün stoğu (giydirme d3, ADR-0101); tek üründe ve dijitalde null. */
+      stock:
+        listing.stock === null || listing.delivery.includes('DIGITAL')
+          ? null
+          : stockView(listing.stock, getMarketConfig(market).stores.stock),
       parcelSize: listing.parcelSize,
       shippingPayer: listing.shippingPayer,
       /** Kapora (Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde" gösterilir. */

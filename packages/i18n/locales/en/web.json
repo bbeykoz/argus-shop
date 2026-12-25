@@ -921,7 +921,8 @@
         "withdraw": "If you withdraw, the deposit goes to the seller.",
         "refund": "If the seller withdraws or the sale does not go through, your deposit is refunded together with the service fee.",
         "escrowNote": "Your deposit is held by a licensed payment institution. It does not go to the seller until you confirm the sale or the period ends."
-      }
+      },
+      "oneParcel": "Any quantity ships in one parcel and shipping is paid once."
     },
     "fulfillment": {
       "SHIPPING": "Shipping",
@@ -1380,7 +1381,10 @@
       "hint": "Each order reduces stock by its quantity. When stock runs out the listing shows as sold; adding stock republishes it.",
       "label": "Stock",
       "save": "Save",
-      "saved": "Stock updated."
+      "saved": "Stock updated.",
+      "storeTitle": "Stock",
+      "add": "Add stock",
+      "storeHint": "Enter how many units of this product you sell (e.g. 20). Each order lowers it; unpaid and cancelled orders add it back. When stock runs out, the product shows as “Sold out”."
     }
   },
   "disputes": {
@@ -1891,6 +1895,10 @@
       "explore": "Explore stores",
       "closed": "This store is closed at the moment; you will not get new product updates.",
       "since": "Following since {date}"
+    },
+    "stock": {
+      "soldOut": "Sold out",
+      "left": "{count, plural, one {Last # item} other {Last # items}}"
     }
   },
   "ads": {

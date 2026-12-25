@@ -1,3 +1,4 @@
+import type { StoresConfig } from '@argus/config';
 import type { Listing } from '../generated/prisma/client.js';
 import type { Database } from '../infra/database-router.js';
 
@@ -31,4 +32,18 @@ export async function hasActiveStore(
     select: { userId: true },
   });
   return store !== null;
+}
+
+/**
+ * Alıcının gördüğü stok: seçebileceği en çok adet ve azaldıysa kalan sayı. Bol stoğun sayısı
+ * herkese gösterilmez.
+ */
+export function stockView(
+  stock: number,
+  rules: StoresConfig['stock'],
+): { readonly max: number; readonly left: number | null } {
+  return {
+    max: Math.min(stock, rules.maxQuantityPerOrder),
+    left: stock <= rules.lowAt ? stock : null,
+  };
 }

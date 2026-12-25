@@ -69,7 +69,7 @@ export async function quoteOrderAction(
       listingId,
       fulfillment,
       ...(offerId ? { offerId } : {}),
-      ...(fulfillment === 'DIGITAL' ? { quantity } : {}),
+      ...(quantity > 1 ? { quantity } : {}),
     },
   });
   return result.ok ? success(undefined, result.data) : failure(result.error);
@@ -94,7 +94,7 @@ export async function createOrderAction(
   const digital = fulfillment === 'DIGITAL';
   const quantity = quantityOf(text(form, 'quantity') || '1');
   const buyerNote = text(form, 'buyerNote');
-  if (digital && quantity === null) return invalid();
+  if (quantity === null) return invalid();
   values.buyerNote = buyerNote;
   const result = await api<CreatedOrder>('/v1/orders', {
     method: 'POST',
@@ -104,7 +104,7 @@ export async function createOrderAction(
       fulfillment,
       ...(offerId ? { offerId } : {}),
       ...(NO_ADDRESS.includes(fulfillment) ? {} : { address }),
-      ...(digital ? { quantity: quantity ?? 1 } : {}),
+      ...(quantity > 1 ? { quantity } : {}),
       ...(digital && buyerNote ? { buyerNote } : {}),
     },
   });

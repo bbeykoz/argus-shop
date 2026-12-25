@@ -155,6 +155,17 @@ export default async function MyListingsPage({
                     : tDigital('stock.manage', { stock: item.digital.stock ?? 0 })}
                 </Link>
               ) : null}
+              {!acting && !item.digital && item.storeStock ? (
+                <Link
+                  href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
+                  className="self-start text-sm text-primary hover:underline"
+                  data-testid="listing-stock-link"
+                >
+                  {item.storeStock.count === null
+                    ? tDigital('stock.add')
+                    : tDigital('stock.manage', { stock: item.storeStock.count })}
+                </Link>
+              ) : null}
               {!acting && item.status === 'ACTIVE' ? (
                 <Link
                   href={{ pathname: '/account/listings/[id]/promote', params: { id: item.id } }}
