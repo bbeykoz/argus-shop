@@ -266,6 +266,10 @@ test('TR: otomobil ilanı (marka → seri → model, yıl, km, güç) yayında v
   const card = () => page.getByTestId('search-results').getByText(title);
   await untilIndexed(page, card);
   const filters = page.getByTestId('search-filters');
+  // Marka ve seri asıl ağaçtan seçilir; paneldeki çoklu seçim kapalı gelir (giydirme b3).
+  const several = (name: string) =>
+    filters.getByText(t('search.tree.several').replace('{name}', name), { exact: true });
+  await several('Marka').click();
   await filters
     .getByTestId('facet-marka')
     .getByLabel(/^Renault/)
@@ -275,6 +279,7 @@ test('TR: otomobil ilanı (marka → seri → model, yıl, km, güç) yayında v
   await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil/renault?kilometre_max=100000`);
   await expect(page.getByTestId('category-title')).toHaveText('Renault');
   await expect(card()).toBeVisible();
+  await several('Seri').click();
   await filters.getByTestId('facet-seri').getByLabel(/^Clio/).check();
   await filters.getByRole('button', { name: t('search.apply') }).click();
   await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil/renault/clio?kilometre_max=100000`);
