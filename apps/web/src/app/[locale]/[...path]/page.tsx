@@ -33,7 +33,12 @@ import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/sea
 import { loadPageAds } from '../../../server/ads';
 import { pageContext } from '../../../server/context';
 import { loadCategorySchema, loadCategoryTree } from '../../../server/listings';
-import { categoryPathname, loadCategorySearch, loadChainStep } from '../../../server/search-pages';
+import {
+  categoryPathname,
+  loadCategorySearch,
+  loadChainStep,
+  loadOptionLabels,
+} from '../../../server/search-pages';
 
 type Props = PageProps<'/[locale]/[...path]'>;
 
@@ -155,9 +160,7 @@ export default async function CategorySearchPage(props: Props) {
       new Date(),
     ),
   );
-  const labelOf = new Map(
-    labels.map((label, i) => [state.attributes[chain[i]!.key]?.values?.[0] ?? '', label]),
-  );
+  const labelOf = toolbar ? await loadOptionLabels(data) : new Map<string, string>();
 
   // Kök kategorinin girişi (giydirme b3): araç seçicisi, vitrin ve ilgili kategoriler.
   const landing = !storeView && isLanding(state) ? categoryLanding(category.key) : null;
@@ -222,6 +225,8 @@ export default async function CategorySearchPage(props: Props) {
                 state={state}
                 attributes={attributes}
                 facets={result.data.facets}
+                total={result.data.total}
+                labels={labelOf}
                 hrefFor={hrefFor}
                 currency={config.currency}
                 locale={locale}

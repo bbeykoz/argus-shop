@@ -27,7 +27,7 @@ export async function CategoryShowcase({
     return result.ok ? result.data.items : [];
   };
   const [promoted, latest] = await Promise.all([
-    cards(`/v1/search/showcase?category=${category}`),
+    cards(`/v1/search/showcase?category=${category}&size=${size}`),
     // Vitrindekiler bu listede de olabilir; yer dolsun diye iki katı istenir.
     cards(`/v1/search?category=${category}&photos=true&sort=newest&size=${size * 2}`),
   ]);

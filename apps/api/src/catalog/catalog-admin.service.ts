@@ -371,12 +371,30 @@ export class CatalogAdminService {
     }
     if (input.dependsOn) {
       const parent = effective.find((a) => a.key === input.dependsOn);
-      if (type !== 'SELECT' || !parent || parent.type !== 'SELECT' || parent.key === selfKey) {
+      if (
+        type !== 'SELECT' ||
+        !parent ||
+        parent.type !== 'SELECT' ||
+        this.dependsOnKey(effective, parent, selfKey)
+      ) {
         throw new AppException('catalog.errors.invalidDependsOn', HttpStatus.BAD_REQUEST, {
           fields: [{ field: 'dependsOn', code: 'invalid_value' }],
         });
       }
     }
+  }
+
+  /** Alan, verilen anahtarın kendisi mi ya da ona (dolaylı) bağlı mı? Bağlıysa döngü olurdu. */
+  private dependsOnKey(effective: readonly AttributeDef[], from: AttributeDef, key: string) {
+    const seen = new Set<string>();
+    let current: AttributeDef | undefined = from;
+    while (current && !seen.has(current.key)) {
+      if (current.key === key) return true;
+      seen.add(current.key);
+      const next: string | null = current.dependsOn;
+      current = next ? effective.find((a) => a.key === next) : undefined;
+    }
+    return false;
   }
 
   async createAttribute(
@@ -410,6 +428,8 @@ export class CatalogAdminService {
         maxValue: input.max ?? null,
         maxLength: input.type === 'TEXT' ? (input.maxLength ?? null) : null,
         sortOrder: input.sortOrder ?? 0,
+        // Yeniden açılan alan kendi listesini tutar; ortak liste yalnızca tohumla kurulur.
+        optionsFromId: null,
         archivedAt: null,
       };
       const attributeId = existing?.id ?? id;
@@ -474,6 +494,14 @@ export class CatalogAdminService {
     const db = this.databases.db(market);
     await db.$transaction(async (tx) => {
       await this.activeAttribute(tx, id);
+      const borrowers = await tx.attributeDefinition.count({
+        where: { optionsFromId: id, archivedAt: null },
+      });
+      if (borrowers > 0) {
+        throw new AppException('catalog.errors.sharedOptions', HttpStatus.CONFLICT, {
+          values: { count: borrowers },
+        });
+      }
       await tx.attributeDefinition.update({ where: { id }, data: { archivedAt: new Date() } });
       await this.record(tx, market, AUDIT_ACTIONS.attributeArchived, actor, meta, id);
     });

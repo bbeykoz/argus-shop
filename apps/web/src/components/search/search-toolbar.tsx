@@ -35,6 +35,8 @@ export async function SearchToolbar({
   state,
   attributes,
   facets,
+  total,
+  labels,
   hrefFor,
   currency,
   locale,
@@ -44,6 +46,10 @@ export async function SearchToolbar({
   readonly state: SearchState;
   readonly attributes: readonly FilterAttribute[];
   readonly facets: SearchResult['facets'];
+  /** Sayfadaki aramanın ilan sayısı. */
+  readonly total: SearchResult['total'];
+  /** Seçili seçeneklerin adları (`optionLabels`). */
+  readonly labels: ReadonlyMap<string, string>;
   readonly hrefFor: (state: SearchState) => string;
   readonly currency: Currency;
   readonly locale: Locale;
@@ -127,7 +133,11 @@ export async function SearchToolbar({
       // Seçili ama bu sonuçlarda olmayan değer de kaldırılabilsin.
       ...selected
         .filter((v) => !facet.buckets.some((b) => b.value === v))
-        .map((value) => ({ value, label: value, count: 0 })),
+        .map((value) => ({
+          value,
+          label: labels.get(`${field.key}:${value}`) ?? value,
+          count: 0,
+        })),
       ...facet.buckets.map((b) => ({ ...b, label: b.label ?? b.value })),
     ];
     if (options.length === 0) return [];
@@ -140,6 +150,7 @@ export async function SearchToolbar({
         options={options}
         selected={selected}
         exclusive={attribute.type === 'SELECT'}
+        total={selected.length === 0 ? total : null}
         form={panelForm(hrefFor(without))}
         locale={locale}
       />,

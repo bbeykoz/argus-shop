@@ -15,8 +15,12 @@ export function withAttribute(
 ): SearchState {
   const { page: _page, ...first } = state;
   const next: Record<string, AttributeFilter> = { ...state.attributes };
+  // Katalogda döngü olsa da sayfa açılır.
+  const dropped = new Set([key]);
   const drop = (parent: string) => {
     for (const child of attributes.filter((a) => a.dependsOn === parent)) {
+      if (dropped.has(child.key)) continue;
+      dropped.add(child.key);
       delete next[child.key];
       drop(child.key);
     }

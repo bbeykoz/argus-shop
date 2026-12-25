@@ -45,6 +45,16 @@ describe('withAttribute', () => {
   });
 });
 
+describe('döngülü bağımlılık', () => {
+  it('sonsuza girmez', () => {
+    const loop = CARS.map((a) => (a.key === 'brand' ? { ...a, dependsOn: 'model' } : a));
+    expect(withAttribute(state, loop, 'brand', { values: ['fiat'] }).attributes).toEqual({
+      brand: { values: ['fiat'] },
+      km: { min: 10, max: 20 },
+    });
+  });
+});
+
 describe('activeFilters', () => {
   it('her süzgeç tek tek kaldırılır; sıralama ve sayfa süzgeç değildir', () => {
     const filters = activeFilters(state, CARS);

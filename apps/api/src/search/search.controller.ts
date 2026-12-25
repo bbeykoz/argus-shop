@@ -12,7 +12,11 @@ import {
 import { SearchService } from './search.service.js';
 import { CachePublic } from '../common/cache-control.js';
 
-const showcaseQuerySchema = z.strictObject({ category: z.uuid().optional() });
+const showcaseQuerySchema = z.strictObject({
+  category: z.uuid().optional(),
+  /** Sık ızgaralı sayfa ayarlanandan fazlasını ister; üst sınır ayardakiyle aynı. */
+  size: z.coerce.number().int().min(1).max(48).optional(),
+});
 
 /** Herkese açık arama: bulunulan marketin yayındaki ilanları (ADR-0020). */
 @Public()
@@ -32,7 +36,7 @@ export class SearchController {
     @Ctx() ctx: RequestContext,
     @Query(new ZodBodyPipe(showcaseQuerySchema)) query: z.output<typeof showcaseQuerySchema>,
   ) {
-    return this.search.showcase(ctx.market, ctx.locale, query.category);
+    return this.search.showcase(ctx.market, ctx.locale, query.category, query.size);
   }
 
   /** Aralık seçicinin çubukları ve canlı ilan sayısı (giydirme b3). */

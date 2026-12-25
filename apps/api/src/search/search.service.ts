@@ -249,12 +249,12 @@ export class SearchService {
   }
 
   /** Vitrin: ana sayfada bütün market, bölüm sayfasında (ör. dijital) yalnızca o kategori ağacı. */
-  async showcase(market: Market, locale: Locale, category?: string) {
+  async showcase(market: Market, locale: Locale, category?: string, size?: number) {
     return {
       items: await this.cards(
         market,
         locale,
-        await this.promoted(market, 'showcaseUntil', undefined, category),
+        await this.promoted(market, 'showcaseUntil', undefined, category, size),
       ),
     };
   }
@@ -268,6 +268,7 @@ export class SearchService {
     field: 'topUntil' | 'showcaseUntil',
     plan?: QueryPlan,
     category?: string,
+    size?: number,
   ): Promise<CardSource[]> {
     const { promotions } = getMarketConfig(market);
     const now = new Date();
@@ -277,7 +278,7 @@ export class SearchService {
         ...buildPromotedQuery(
           {
             field,
-            size: field === 'topUntil' ? promotions.topBandSize : promotions.showcaseSize,
+            size: size ?? (field === 'topUntil' ? promotions.topBandSize : promotions.showcaseSize),
             seed: rotationSeed(now, promotions.rotationMinutes),
             ...(plan ? { plan } : {}),
             ...(category ? { category } : {}),

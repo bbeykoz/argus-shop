@@ -357,6 +357,49 @@ describe('CatalogAdminService alanlar', () => {
       'catalog.errors.attributeNotFound',
     );
   });
+
+  it('bağımlılık döngüsü kurulamaz: marka, altındaki seriye bağlanamaz', async () => {
+    const { admin } = await setup();
+    const brand = attr('vehicles.cars', 'brand');
+    expect(
+      await keyOf(admin.updateAttribute('TR', brand, { dependsOn: 'series' }, actor, meta)),
+    ).toBe('catalog.errors.invalidDependsOn');
+    expect(
+      await keyOf(admin.updateAttribute('TR', brand, { dependsOn: 'model' }, actor, meta)),
+    ).toBe('catalog.errors.invalidDependsOn');
+  });
+
+  it('listesi başka kategorilerde kullanılan alan arşivlenmez', async () => {
+    const { admin, dbs } = await setup();
+    const gear = attr('vehicles.cars', 'gear');
+    expect(await keyOf(admin.archiveAttribute('TR', gear, actor, meta))).toBe(
+      'catalog.errors.sharedOptions',
+    );
+    // Kullananlar arşivlenince serbest kalır.
+    await dbs.TR.attributeDefinition.updateMany({
+      where: { optionsFromId: gear },
+      data: { archivedAt: new Date() },
+    });
+    await expect(admin.archiveAttribute('TR', gear, actor, meta)).resolves.toBeUndefined();
+  });
+
+  it('arşivden canlanan alan otomobilin listesine bağlı kalmaz, kendi listesini tutar', async () => {
+    const { admin, dbs } = await setup();
+    const suvGear = attr('vehicles.suv', 'gear');
+    await admin.archiveAttribute('TR', suvGear, actor, meta);
+    await admin.createAttribute(
+      'TR',
+      id('vehicles.suv'),
+      { key: 'gear', type: 'SELECT', names: names('Vites') },
+      actor,
+      meta,
+    );
+    expect(await dbs.TR.attributeDefinition.findUnique({ where: { id: suvGear } })).toMatchObject({
+      archivedAt: null,
+      optionsFromId: null,
+    });
+    expect(await admin.listOptions('TR', suvGear)).toEqual([]);
+  });
 });
 
 describe('CatalogAdminService seçenekler', () => {

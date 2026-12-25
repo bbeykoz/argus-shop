@@ -23,7 +23,7 @@ export async function ActiveFilters({
   readonly state: SearchState;
   readonly attributes: readonly FilterAttribute[];
   readonly facets: SearchResult['facets'] | null;
-  /** Yoldaki değerlerin etiketleri (sonuçta sayımı olmasa da). */
+  /** Seçili seçeneklerin adları (`optionLabels`). */
   readonly labels: ReadonlyMap<string, string>;
   readonly hrefFor: (state: SearchState) => string;
   readonly clearHref: string;
@@ -57,10 +57,7 @@ export async function ActiveFilters({
         if (attribute.type === 'BOOLEAN') {
           return `${attribute.name}: ${t(value === 'true' ? 'yes' : 'no')}`;
         }
-        const facet = facetOf(attribute.key);
-        const bucket =
-          facet && 'buckets' in facet ? facet.buckets.find((b) => b.value === value) : null;
-        return labels.get(value) ?? bucket?.label ?? value;
+        return labels.get(`${attribute.key}:${value}`) ?? value;
       }
       case 'flag':
         switch (filter.flag) {

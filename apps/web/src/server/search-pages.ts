@@ -6,6 +6,7 @@ import { withAttribute } from '../lib/active-filters';
 import { settleChain } from '../lib/attribute-chain';
 import { filterAttributes } from '../lib/filter-attributes';
 import { nextInChain, pickerItems, type PickerItem } from '../lib/chain-picker';
+import { optionLabels } from '../lib/option-labels';
 import {
   apiAttributeFilters,
   decodeSearch,
@@ -148,6 +149,18 @@ export async function loadChainStep(data: Extract<CategorySearch, { kind: 'ok' }
     hrefFor(withAttribute(state, attributes, attribute.key, { values: [value] })),
   );
   return { attribute, first: !attribute.dependsOn, items };
+}
+
+/** Seçili seçeneklerin adları; sonuçta ilanı olmayanlar için katalog listesine bakılır. */
+export async function loadOptionLabels(data: Extract<CategorySearch, { kind: 'ok' }>) {
+  const { attributes, state, category, result } = data;
+  const schema = await loadCategorySchema(category.id);
+  return optionLabels({
+    attributes,
+    filters: state.attributes,
+    facets: result.ok ? result.data.facets : null,
+    optionsOf: (key, parent) => loadAttributeOptions(category.id, key, parent, schema),
+  });
 }
 
 export type SearchPage =

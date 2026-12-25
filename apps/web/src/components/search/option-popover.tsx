@@ -4,6 +4,7 @@ import { formatCount } from '@argus/i18n/client';
 import type { Locale } from '@argus/types';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { optionTotal, type Total } from '../../lib/option-labels';
 import { PanelActions } from './range-popover';
 import { HiddenFields, ToolbarPopover, type PanelForm } from './toolbar-popover';
 
@@ -24,6 +25,7 @@ export function OptionPopover({
   options,
   selected,
   exclusive,
+  total,
   form,
   locale,
 }: {
@@ -34,16 +36,15 @@ export function OptionPopover({
   readonly selected: readonly string[];
   /** Her ilanda tek değer (SELECT). */
   readonly exclusive: boolean;
+  /** Bu alan süzülmeden kaç ilan var; süzgeç açıkken bilinmez. */
+  readonly total: Total | null;
   readonly form: PanelForm;
   readonly locale: Locale;
 }) {
   const t = useTranslations('web.search.toolbar');
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(selected));
   const labelOf = (value: string) => options.find((o) => o.value === value)?.label ?? value;
-  const count = options.reduce(
-    (sum, o) => (chosen.size === 0 || chosen.has(o.value) ? sum + o.count : sum),
-    0,
-  );
+  const count = exclusive || chosen.size === 0 ? optionTotal(options, chosen, total) : null;
   // Düğmede ilk seçim ve fazlası: "Dizel +1".
   const value =
     selected.length === 0
@@ -82,7 +83,13 @@ export function OptionPopover({
         <PanelActions
           form={form}
           resettable={selected.length > 0}
-          label={exclusive ? t('show', { count }) : t('apply')}
+          label={
+            !count
+              ? t('apply')
+              : count.exact
+                ? t('show', { count: count.value })
+                : t('showMore', { count: formatCount(count.value, locale) })
+          }
         />
       </form>
     </ToolbarPopover>
