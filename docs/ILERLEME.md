@@ -230,8 +230,18 @@ Gerçek ödeme kuruluşunda sepet tahsilatı (`chargeBasket`) d5'te değil, proj
 - Sepet sayfası sabit sayıda sorguyla açılır.
 - Mobil: sepet, adet seçimi, tek ödeme, birlikte ödenen siparişler, vazgeçme.
 
+### d5 — doğrulama (25.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API birim 1354/1354, API entegrasyon 235/235, web 179/179, mobil 311/311, yönetim paneli 95/95.
+- E2E'nin tamamı 73/73. Yeni senaryolar: ziyaretçi sepeti (klavye, geri alma, satıştan kalkan ürün, girişte hesaba geçiş), BG'de iki mağazadan avroyla sepet, mağaza paketinin fiyatını panelden değiştirme ve geri alma.
+- Yük testi yığınında defter okuyan testler için `E2E_DB_PREFIX=argus_bench` gerekir.
+- Ekran kontrolü 1440 ve 390 px, uzay grisi ve gece, TR ve BG; panelde paket tablosu. Mobil ekranlar yalnızca testlerle denendi, telefonda açılmadı.
+- BG satıcı doğrulama sayfasında vergi ve şirket formlarının şehir ve posta kodu alanları aynı kimliği taşıyordu; etiket yanlış alana gidiyordu. Düzeltildi.
+- Son inceleme 14 bulgu verdi, 13'ü düzeltildi: aynı anda gelen eklemelerden biri kayboluyordu; hesabın sepeti doluyken giremeyen ürün "artık alınamıyor" denip siliniyordu; satıştan kalkan ürün ziyaretçinin sayacında kalıyordu; oturum bilgisi alınamayınca üyenin işlemi ziyaretçi çerezine yazılıyordu; mobilde Android ödeme dönüşü, kesinti sonrası yeniden deneme, sayaç ve stok azalınca adet düşürme eksikti.
+
 ### d5 — açık kalanlar
 
+- Paketin tek bir dönemi panelden satıştan çekilemez, yalnızca paketin tamamı.
 - Perakende paketinin fiyatları başlangıç değeridir; proje sahibi panelden belirler.
 - Çerez metinlerine sepet eklendi; metinler hâlâ avukat onayı bekler. Yayımlanmış metni olan kurulumda yeni sürüm panelden yayımlanır.
 

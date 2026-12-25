@@ -29,12 +29,16 @@ d2 (ADR-0100) sepeti getirdi ve on maddeyi sonraya bıraktı. Proje sahibi bu ma
 - **Yalnızca ilan kimliği ve adet** saklanır: web'de `argus_cart` çerezinde (httpOnly, `SameSite=Lax`, 30 gün), uygulamada cihazın güvenli deposunda, market başına. Sunucuda kayıt, ziyaretçi kimliği ve fiyat yoktur. Kullanıcının kendi istediği hizmet için zorunlu çerez sayılır; çerez metinlerine eklendi.
 - Görünüm `POST /v1/cart/preview` ile gelir: hesaplı sepetle aynı denetim ve aynı toplam, veritabanına yazmaz. Ekleme sırasında ürün aynı uçtan geçer; alınamayan ürün çereze hiç girmez.
 - **Girişte birleşme** (`POST /v1/cart/merge`): aynı üründe büyük adet kalır, alınamayan ürün atlanır ve sayısı söylenir. Birleştirme girişi asla durdurmaz; başarısız olursa çerez kalır ve sonraki girişte yeniden denenir. Başka pazarın hesabında birleştirme yapılmaz.
+- **Hesabın sepeti doluysa** giremeyen ürün hâlâ satıştadır: ayrı söylenir, çerezde (uygulamada cihazda) kalır ve sonraki girişte denenir. Yer açılınca kendiliğinden doldurulmaz; "Geri al" ile çakışırdı.
+- **Satıştan kalkan ürün** önizlemede yalnızca kimliğiyle döner; istemci onu kendi kaydından siler. Adı ve fiyatı söylenmez.
+- Oturum bilgisi geçici olarak alınamazsa sepet işlemi yapılmaz, "tekrar deneyin" denir. Üyenin işlemi sessizce ziyaretçi çerezine yazılmaz.
 - Satır kuralları (okuma, yazma, en çok ürün ve adet) `@argus/types` içindedir; web ve mobil aynı kodu kullanır.
 
 ### Sepetin hızı ve doğruluğu
 
 - Sepet ürünleri sabit sayıda sorguyla yüklenir; ürün sayısı sorgu sayısını artırmaz.
 - "Sepete Ekle" ayrı uçtur (`POST /v1/cart/items/:id`) ve sepettekinin üstüne ekler. Bayat sekme adedi düşüremez.
+- Sepete yazarken kullanıcı satırı kilitlenir: aynı anda gelen eklemeler birbirini ezmez, ürün sınırı aşılmaz.
 
 ### Erişilebilirlik
 
@@ -45,9 +49,12 @@ d2 (ADR-0100) sepeti getirdi ve on maddeyi sonraya bıraktı. Proje sahibi bu ma
 
 - Sepet simgesi ana sayfa, ilan ve mağaza başlığındadır; alt sekme sayısı değişmez. Adres formu tek ürünlü ödemeyle ortaktır.
 - Sepetle açılan siparişte "Öde" yerine "Sepetin tamamını öde (n ürün, toplam)" yazar.
+- Android'de ödeme sayfası açılır açılmaz denetim uygulamaya döner, kapandığı bildirilmez. Sepet siparişi ekranı bu yüzden uygulama öne gelince yenilenir ve sonuç belli olana kadar 40 saniye yeniden sorar.
+- Hesap veya sepet bilgisi alınamazsa ekran "Tekrar dene" gösterir; sepeti bilinmeyen üyeye "Sepete Ekle" gösterilmez.
 
 ## Sonuçlar
 
+- Paketin tek bir dönemi satıştan çekilemez, yalnızca paketin tamamı.
 - Panelden yepyeni bir paket açmak kod değişikliği ister (ad ve kapsam).
 - Ziyaretçinin sepeti cihazlar arasında taşınmaz; giriş yapınca taşınır.
 - Çerezi silen ziyaretçinin sepeti gider; bilinçli tercihtir.
