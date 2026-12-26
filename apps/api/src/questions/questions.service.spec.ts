@@ -247,7 +247,7 @@ describe('Soru sorma', () => {
 });
 
 describe('Cevap', () => {
-  const answer = (user = auth(SELLER), id = questionId) =>
+  const answer = (user = auth(SELLER), id: string = questionId) =>
     t.service.answer(user, 'tr', id, 'Tam kalıp.', now);
 
   it('satıcı cevaplar, sorana bildirim gider', async () => {
