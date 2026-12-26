@@ -1295,3 +1295,25 @@ a:focus-visible .game-poster-shine {
     outline-color: transparent;
   }
 }
+
+/* Arama önerileri (ADR-0110): bölümler sırayla belirir. */
+@media (prefers-reduced-motion: no-preference) {
+  .search-start > * {
+    animation: search-start-in 0.24s ease-out backwards;
+  }
+
+  .search-start > :nth-child(2) {
+    animation-delay: 0.05s;
+  }
+
+  .search-start > :nth-child(n + 3) {
+    animation-delay: 0.1s;
+  }
+}
+
+@keyframes search-start-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}

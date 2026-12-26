@@ -23,6 +23,18 @@
       "label": "Arama önerileri",
       "query": "Aramalar",
       "category": "Kategoriler"
+    },
+    "start": {
+      "label": "Arama önerileri",
+      "recent": "Son aramaların",
+      "forget": "Temizle",
+      "stores": "Mağazalar",
+      "popular": "Önerilen ürünler",
+      "drops": "İndirimdekiler",
+      "verified": "Doğrulanmış mağaza",
+      "before": "Önceki fiyat:",
+      "discount": "−%{percent}",
+      "all": "{count, plural, other {# ilan}}"
     }
   },
   "footer": {
@@ -33,7 +45,6 @@
     "legal": "Yasal metinler"
   },
   "home": {
-    "heroTitle": "Al, sat, Güvenli Öde ile rahat et.",
     "heroBody": "Araçtan emlağa, ikinci elden e-pine kadar her şey tek yerde. Paran, ürün eline ulaşıp onaylayana kadar lisanslı ödeme kuruluşunda güvende bekler.",
     "ctaRegister": "Ücretsiz üye ol",
     "ctaLogin": "Giriş yap",
@@ -55,7 +66,6 @@
     "categoriesTitle": "Kategoriler",
     "searchLabel": "İlanlarda ara",
     "searchPlaceholder": "Ne arıyorsun? Ör. Clio Kadıköy",
-    "searchSubmit": "Ara",
     "latestTitle": "Son eklenen ilanlar",
     "latestAll": "Tümünü gör",
     "latestEmpty": "Henüz yayında ilan yok.",

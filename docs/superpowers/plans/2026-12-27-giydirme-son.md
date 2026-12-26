@@ -36,6 +36,21 @@
 
 ## son1 — Web
 
+### Task A: Reklam yerlerinin işareti (proje sahibinin eki, 27.12.2026)
+
+**Files:** Create `apps/web/src/components/ads/ad-place.tsx`; Modify `lib/ads.ts`, `server/ads.ts`, `ad-area.tsx`, `env.ts`, `globals.css`, `infra/vps/compose.yaml`; Test `lib/ads.test.ts`.
+
+- [ ] `AD_PLACEHOLDERS=true` iken boş yer sınırları, adı ve boyutuyla çizilir: turuncu "Reklam alanı", mavi "Google reklam alanı". Kapalıyken boş yer yine çizilmez.
+- [ ] Köşedeki düğme sayfadaki yerleri listeler; satıra basınca sayfa yere kayar. Açılır pencere yeri listede durur.
+- [ ] Gösterim sayılmaz, reklam ağının betiği yüklenmez. Yalnızca deneme sunucusunda açıktır.
+
+### Task B: Boş arama kutusunun önerileri (proje sahibinin eki, 27.12.2026)
+
+**Files:** Create `lib/search-start.ts`, `server/search-start.ts`, `app/api/suggest/start/route.ts`, `components/search-start.tsx`; Modify `search-box.tsx`, ana sayfa; Test `lib/search-start.test.ts`, `e2e/search-start.spec.ts`.
+
+- [ ] Başlık araması: mağazalar, önerilen ürünler, indirimdekiler. Ana sayfa araması: dört kategoriden ikişer gerçek ilan.
+- [ ] İkisinde de son aramalar; yalnızca tarayıcıda tutulur, silinebilir.
+
 ### Task 1: Görsel geçişler
 
 **Files:** Create `apps/web/src/components/transition/{morph.tsx,morph-store.ts}` (+ test); Modify kart bileşenleri (`listing-card-view`, `product-card`, `game-card`, `dense-grid`, `listing-table`), `listing-gallery.tsx`, `game-poster.tsx`, `game-hub.tsx`, `globals.css`; Test `apps/web/e2e/transitions.spec.ts`.

@@ -1,5 +1,5 @@
 import { WORLD_COOKIE, worldFromCookie, WORLDS, type WorldConfig } from '@argus/config';
-import { Button, buttonVariants, Card, Input } from '@argus/ui';
+import { buttonVariants, Card } from '@argus/ui';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
@@ -7,6 +7,7 @@ import { notFound, redirect } from 'next/navigation';
 import { AdArea, AdPopupArea } from '../../components/ads/ad-area';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
+import { SearchBox } from '../../components/search-box';
 import { Glyph } from '../../components/world/glyph';
 import { WorldChooser, type WorldChoice } from '../../components/world/world-chooser';
 import { getPathname, Link } from '../../i18n/navigation';
@@ -112,29 +113,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             </h1>
             <p className="text-muted-foreground">{t('choose.body')}</p>
           </div>
-          <form
-            method="get"
-            action={searchPath}
-            role="search"
-            className="flex w-full max-w-xl gap-2 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-border focus-within:ring-2 focus-within:ring-ring"
-            data-testid="home-search"
-          >
-            <label htmlFor="home-q" className="sr-only">
-              {t('searchLabel')}
-            </label>
-            <Input
-              id="home-q"
-              name="q"
-              type="search"
-              maxLength={200}
-              required
-              placeholder={t('searchPlaceholder')}
-              className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0"
-            />
-            <Button type="submit" size="lg">
-              {t('searchSubmit')}
-            </Button>
-          </form>
+          <SearchBox action={searchPath} place="home" className="w-full max-w-xl" />
         </div>
         <WorldChooser worlds={choices} label={t('choose.label')} />
       </section>

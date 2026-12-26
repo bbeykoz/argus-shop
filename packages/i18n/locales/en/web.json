@@ -23,6 +23,18 @@
       "label": "Search suggestions",
       "query": "Searches",
       "category": "Categories"
+    },
+    "start": {
+      "label": "Search suggestions",
+      "recent": "Your recent searches",
+      "forget": "Clear",
+      "stores": "Stores",
+      "popular": "Recommended products",
+      "drops": "On sale",
+      "verified": "Verified store",
+      "before": "Previous price:",
+      "discount": "−{percent}%",
+      "all": "{count, plural, one {# listing} other {# listings}}"
     }
   },
   "footer": {
@@ -33,7 +45,6 @@
     "legal": "Legal"
   },
   "home": {
-    "heroTitle": "Buy, sell and relax with Safe Pay.",
     "heroBody": "From cars and homes to second-hand items and game codes, everything in one place. Your money waits safely with a licensed payment institution until you receive and approve the item.",
     "ctaRegister": "Sign up for free",
     "ctaLogin": "Sign in",
@@ -55,7 +66,6 @@
     "categoriesTitle": "Categories",
     "searchLabel": "Search listings",
     "searchPlaceholder": "What are you looking for? E.g. Clio Istanbul",
-    "searchSubmit": "Search",
     "latestTitle": "Latest listings",
     "latestAll": "See all",
     "latestEmpty": "No listings published yet.",

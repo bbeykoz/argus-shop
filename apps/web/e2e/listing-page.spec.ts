@@ -119,7 +119,7 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   await buyer.goto(`${WEB.BG}/bg`);
   await expect(buyer.getByTestId('recently-viewed').getByText(title)).toBeVisible();
   await expect(buyer.getByTestId('home-latest')).toBeVisible();
-  await buyer.getByTestId('home-search').getByRole('searchbox').fill(title);
+  await buyer.getByTestId('home-search').getByRole('combobox').fill(title);
   await buyer.getByTestId('home-search').getByRole('button').click();
   await expect(buyer.getByTestId('search-results').getByText(title)).toBeVisible();
   await buyer.goto(`${WEB.BG}/bg`);

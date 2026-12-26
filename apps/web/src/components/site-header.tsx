@@ -40,7 +40,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
             {tCommon('appName')}
           </span>
         </Link>
-        <SearchBox action={searchAction} />
+        <SearchBox action={searchAction} className="ml-2 hidden max-w-xl flex-1 md:block" />
         <nav
           aria-label={t('main')}
           className="ml-auto flex flex-wrap items-center justify-end gap-2"
