@@ -10,10 +10,18 @@ import { loadNotificationUnread } from '../server/notifications';
 import { currentUser } from '../server/session';
 import { CartLink } from './cart/cart-link';
 import { LocaleSelect } from './locale-select';
+import { MobileMenu } from './mobile-menu';
 import { NotificationBell } from './notifications/notification-bell';
 import { SearchBox } from './search-box';
 import { ThemeSelect } from './theme-select';
 
+/** Telefonda menüde duran öğeler. */
+const WIDE_ONLY = 'max-md:hidden';
+
+/**
+ * Başlık. Telefonda iki satır: logo, sepet, bildirim, "İlan ver" ve menü; altında tam genişlikte
+ * arama (giydirme son). Geniş ekranda her şey tek satırda.
+ */
 export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const t = await getTranslations('web.nav');
   const tCommon = await getTranslations('common');
@@ -26,9 +34,18 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   ]);
   const publishClosed = isBlocked(me?.status, 'publish');
   const searchAction = getPathname({ href: '/search', locale: await getLocale() });
+  const postListing = (
+    <>
+      <span className="max-md:hidden">{t('postListing')}</span>
+      <span className="md:hidden">{t('postListingShort')}</span>
+    </>
+  );
   return (
     <header className="border-b border-border bg-[image:var(--argus-band-gradient)] text-band-foreground shadow-lg shadow-black/20">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
+      <div
+        className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-2.5 md:gap-3 md:py-3"
+        data-testid="site-header"
+      >
         {/* Logo seçim ekranına döner: kayıtlı dünya yönlendirmesi atlanır (ADR-0094). */}
         <Link
           href={{ pathname: '/', query: { sec: '1' } }}
@@ -36,14 +53,18 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           data-testid="nav-logo"
         >
           <LogoMark size={30} title={tCommon('appName')} />
-          <span aria-hidden className="text-xl">
+          {/* 360 pikselin altında yalnızca amblem: birinci satır taşmasın. */}
+          <span aria-hidden className="text-xl max-[359px]:hidden">
             {tCommon('appName')}
           </span>
         </Link>
-        <SearchBox action={searchAction} className="ml-2 hidden max-w-xl flex-1 md:block" />
+        <SearchBox
+          action={searchAction}
+          className="order-last w-full md:order-none md:ml-2 md:w-auto md:max-w-xl md:flex-1"
+        />
         <nav
           aria-label={t('main')}
-          className="ml-auto flex flex-wrap items-center justify-end gap-2"
+          className="ml-auto flex items-center justify-end gap-1 md:flex-wrap md:gap-2"
         >
           {publishClosed ? (
             // Yaptırım altındaki hesap: düğme kapalı, nedeni sayfa üstündeki bantta (Faz 7h).
@@ -55,7 +76,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
               title={tStanding('postListingClosed')}
               data-testid="nav-post-listing"
             >
-              {t('postListing')}
+              {postListing}
             </Button>
           ) : (
             <Link
@@ -63,18 +84,20 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
               className={buttonVariants({ size: 'sm', className: 'shadow-md shadow-primary/20' })}
               data-testid="nav-post-listing"
             >
-              {t('postListing')}
+              {postListing}
             </Link>
           )}
-          <LocaleSelect />
-          <ThemeSelect initial={theme} />
+          <div className="contents max-md:hidden">
+            <LocaleSelect />
+            <ThemeSelect initial={theme} />
+          </div>
           <CartLink initial={cart.count} />
           {me ? (
             <>
               <NotificationBell initialUnread={notificationsUnread} />
               <Link
                 href="/messages"
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                className={buttonVariants({ variant: 'ghost', size: 'sm', className: WIDE_ONLY })}
                 data-testid="nav-messages"
               >
                 <span>{t('messages')}</span>
@@ -90,13 +113,13 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
               </Link>
               <Link
                 href="/account"
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                className={buttonVariants({ variant: 'ghost', size: 'sm', className: WIDE_ONLY })}
                 data-testid="nav-account"
               >
                 <Avatar name={me.displayName ?? me.email} src={me.avatarUrl} size={24} decorative />
-                <span className="hidden sm:inline">{t('account')}</span>
+                <span>{t('account')}</span>
               </Link>
-              <form action={logoutAction}>
+              <form action={logoutAction} className={WIDE_ONLY}>
                 <Button type="submit" variant="outline" size="sm">
                   {t('logout')}
                 </Button>
@@ -109,16 +132,25 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
                 className={buttonVariants({
                   variant: 'outline',
                   size: 'sm',
-                  className: 'border-primary/60 bg-transparent text-primary hover:bg-primary/10',
+                  className:
+                    'border-primary/60 bg-transparent text-primary hover:bg-primary/10 max-md:hidden',
                 })}
               >
                 {t('login')}
               </Link>
-              <Link href="/register" className={buttonVariants({ size: 'sm' })}>
+              <Link
+                href="/register"
+                className={buttonVariants({ size: 'sm', className: WIDE_ONLY })}
+              >
                 {t('register')}
               </Link>
             </>
           )}
+          <MobileMenu
+            user={me ? { name: me.displayName ?? me.email, avatarUrl: me.avatarUrl } : null}
+            unread={unread}
+            theme={theme}
+          />
         </nav>
       </div>
     </header>

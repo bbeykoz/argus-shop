@@ -1317,3 +1317,74 @@ a:focus-visible .game-poster-shine {
     translate: 0 0.5rem;
   }
 }
+
+/* Telefon menüsü (ADR-0110): sağdan kayan panel, dünyalar kendi rengiyle. */
+.site-menu {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(21rem, 90vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-left: 1px solid var(--argus-border);
+  background: var(--argus-card);
+  color: var(--argus-foreground);
+  box-shadow: 0 0 48px rgb(0 0 0 / 50%);
+}
+
+.site-menu:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.site-menu::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.site-menu-world {
+  display: flex;
+  min-height: 5.5rem;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--tint) 60%, var(--argus-border));
+  border-radius: 1rem;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--tint) 34%, var(--argus-card)),
+    color-mix(in srgb, var(--tint) 8%, var(--argus-card))
+  );
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.site-menu-world:focus-visible {
+  outline: 2px solid var(--argus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-menu {
+    translate: 100% 0;
+    transition:
+      translate 0.26s cubic-bezier(0.2, 0.7, 0.2, 1),
+      overlay 0.26s allow-discrete,
+      display 0.26s allow-discrete;
+  }
+
+  .site-menu:popover-open {
+    translate: 0 0;
+  }
+
+  @starting-style {
+    .site-menu:popover-open {
+      translate: 100% 0;
+    }
+  }
+}

@@ -35,7 +35,11 @@
       "before": "Предишна цена:",
       "discount": "−{percent}%",
       "all": "{count, plural, one {# обява} other {# обяви}}"
-    }
+    },
+    "postListingShort": "Обява",
+    "menu": "Меню",
+    "menuClose": "Затвори менюто",
+    "menuWorlds": "Раздели"
   },
   "footer": {
     "rights": "© {year} Argus",

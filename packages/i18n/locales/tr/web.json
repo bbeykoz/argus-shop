@@ -35,7 +35,11 @@
       "before": "Önceki fiyat:",
       "discount": "−%{percent}",
       "all": "{count, plural, other {# ilan}}"
-    }
+    },
+    "postListingShort": "İlan ver",
+    "menu": "Menü",
+    "menuClose": "Menüyü kapat",
+    "menuWorlds": "Bölümler"
   },
   "footer": {
     "rights": "© {year} Argus",

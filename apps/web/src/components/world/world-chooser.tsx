@@ -1,7 +1,7 @@
-import type { WorldConfig, WorldId } from '@argus/config';
+import type { WorldConfig } from '@argus/config';
 import type { CSSProperties } from 'react';
 import { Link } from '../../i18n/navigation';
-import { Glyph } from './glyph';
+import { Glyph, WORLD_GLYPHS } from './glyph';
 
 export interface WorldChoice {
   readonly config: WorldConfig;
@@ -14,13 +14,6 @@ export interface WorldChoice {
   /** Dünyanın en yeni ilanlarından kapak görselleri. */
   readonly covers: readonly string[];
 }
-
-const GLYPH: Record<WorldId, string> = {
-  classifieds: 'car',
-  secondhand: 'tag',
-  stores: 'store',
-  games: 'gamepad',
-};
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -67,7 +60,7 @@ export function WorldChooser({
               data-testid={`world-panel-${world.config.id}`}
             >
               <Glyph
-                name={GLYPH[world.config.id]}
+                name={WORLD_GLYPHS[world.config.id]}
                 strokeWidth={1.25}
                 className="world-panel-glyph pointer-events-none absolute -right-6 -top-6 h-32 w-32 opacity-20 md:h-56 md:w-56"
               />

@@ -1,0 +1,108 @@
+import { expect, test, type Page } from '@playwright/test';
+import { messages, PASSWORD, registerAndLogin, uniqueEmail, WEB } from './support';
+
+/** Birinci satırdaki öğeler: logo, sepet, "İlan ver" ve menü aynı yükseklikte durur. */
+async function firstRow(page: Page, extra: readonly string[] = []) {
+  const centers: number[] = [];
+  for (const id of ['nav-logo', 'nav-cart', 'nav-post-listing', 'menu-open', ...extra]) {
+    const box = (await page.getByTestId(id).boundingBox())!;
+    centers.push(box.y + box.height / 2);
+    expect(box.x, `${id} soldan taşıyor`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `${id} sağdan taşıyor`).toBeLessThanOrEqual(
+      page.viewportSize()!.width,
+    );
+  }
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(8);
+  const search = (await page.getByTestId('header-search').boundingBox())!;
+  expect(search.y).toBeGreaterThan(Math.max(...centers));
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, `sayfa ${overflow}px taşıyor`).toBeLessThanOrEqual(0);
+}
+
+for (const [market, locale] of [
+  ['TR', 'tr'],
+  ['BG', 'bg'],
+] as const) {
+  for (const width of [320, 360, 390]) {
+    test(`${market} ${width}px: başlık tek satır ve altında arama`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto(`${WEB[market]}/${locale}`);
+      await firstRow(page);
+    });
+  }
+}
+
+test('BG 320px, girişli: bildirim de aynı satırda; menüde hesap ve çıkış', async ({ page }) => {
+  const t = messages('bg');
+  await registerAndLogin(page, WEB.BG, 'bg', {
+    email: uniqueEmail('menu'),
+    password: PASSWORD,
+    displayName: 'Меню Тест',
+  });
+  await page.setViewportSize({ width: 320, height: 740 });
+  await firstRow(page, ['nav-notifications']);
+  await page.getByTestId('menu-open').click();
+  const menu = page.getByTestId('menu-panel');
+  await expect(menu.getByTestId('menu-account')).toBeVisible();
+  await menu.getByTestId('menu-favorites').click();
+  await expect(page).toHaveURL(/\/bg\/profil\/lyubimi$/);
+  await expect(menu).toBeHidden();
+  await page.getByTestId('menu-open').click();
+  await menu.getByRole('button', { name: t('nav.logout') }).click();
+  await expect(menu).toBeHidden();
+  await page.getByTestId('menu-open').click();
+  await expect(menu.getByTestId('menu-login')).toBeVisible();
+});
+
+test('menü: dünyalar, Esc ve odak, dil ve tema', async ({ page }) => {
+  const t = messages('tr');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${WEB.TR}/tr`);
+  const open = page.getByTestId('menu-open');
+  const menu = page.getByTestId('menu-panel');
+  await expect(menu).toBeHidden();
+  await open.click();
+  await expect(menu).toBeVisible();
+  for (const id of ['classifieds', 'secondhand', 'stores', 'games']) {
+    await expect(menu.getByTestId(`menu-world-${id}`)).toContainText(t(`worlds.${id}.name`));
+  }
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(open).toBeFocused();
+
+  await open.click();
+  await menu.getByTestId('menu-theme-dark').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await menu.getByTestId('menu-locale-bg').click();
+  await expect(page).toHaveURL(/\/bg(\?.*)?$/);
+  await expect(menu).toBeHidden();
+  await open.click();
+  await expect(menu.getByTestId('menu-register')).toHaveText(messages('bg')('nav.register'));
+  await menu.getByTestId('menu-world-stores').click();
+  await expect(page).toHaveURL(/\/bg\/razgledai\/magazini$/);
+});
+
+test('JavaScript kapalıyken menü açılır ve dil bağlantısı çalışır', async ({ browser }) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 360, height: 740 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${WEB.TR}/tr`);
+  await page.getByTestId('menu-open').click();
+  await expect(page.getByTestId('menu-panel')).toBeVisible();
+  await page.getByTestId('menu-locale-en').click();
+  await expect(page).toHaveURL(/\/en(\?.*)?$/);
+  await context.close();
+});
+
+test('geniş ekranda menü düğmesi yok, dil ve tema başlıkta', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto(`${WEB.TR}/tr`);
+  await expect(page.getByTestId('menu-open')).toBeHidden();
+  await expect(
+    page.getByRole('combobox', { name: messages('tr')('nav.theme.label') }),
+  ).toBeVisible();
+});

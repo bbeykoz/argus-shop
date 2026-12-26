@@ -38,7 +38,7 @@ export function CartLink({ initial }: { readonly initial: number }) {
   return (
     <Link
       href="/cart"
-      className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+      className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'max-md:px-2.5' })}
       aria-label={t('navLabel', { count })}
       data-testid="nav-cart"
     >

@@ -1,3 +1,13 @@
+import type { WorldId } from '@argus/config';
+
+/** Dünyaların simgesi: seçim panelleri ve telefon menüsü. */
+export const WORLD_GLYPHS: Record<WorldId, string> = {
+  classifieds: 'car',
+  secondhand: 'tag',
+  stores: 'store',
+  games: 'gamepad',
+};
+
 /**
  * Kategori ve dünya simgeleri (giydirme a): kategori ağacındaki `icon` adlarına karşılık gelen
  * çizgi simgeler. Bilinmeyen ad boş bir yuvarlak gösterir; dış simge kütüphanesi kullanılmaz.

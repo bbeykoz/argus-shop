@@ -35,7 +35,11 @@
       "before": "Previous price:",
       "discount": "−{percent}%",
       "all": "{count, plural, one {# listing} other {# listings}}"
-    }
+    },
+    "postListingShort": "Sell",
+    "menu": "Menu",
+    "menuClose": "Close menu",
+    "menuWorlds": "Sections"
   },
   "footer": {
     "rights": "© {year} Argus",

@@ -17,7 +17,11 @@ export function NotificationBell({ initialUnread }: { readonly initialUnread: nu
   return (
     <Link
       href="/notifications"
-      className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+      className={buttonVariants({
+        variant: 'ghost',
+        size: 'sm',
+        className: 'relative max-md:px-2.5',
+      })}
       aria-label={t('bell', { count: unread })}
       data-testid="nav-notifications"
     >
@@ -38,7 +42,7 @@ export function NotificationBell({ initialUnread }: { readonly initialUnread: nu
       {unread > 0 ? (
         <span
           aria-hidden
-          className="rounded-full bg-danger px-1.5 text-xs font-bold text-danger-foreground"
+          className="rounded-full bg-danger px-1.5 text-xs font-bold text-danger-foreground max-md:absolute max-md:-right-1 max-md:-top-1"
           data-testid="nav-notification-unread"
         >
           {unread > 99 ? '99+' : unread}
