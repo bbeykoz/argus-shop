@@ -25,7 +25,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                    | Tamam |
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
-| b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | PR'da |
+| b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | Tamam |
 | b4    | Emlak: arama paneli, yeni türler, harita görünümü ve m² fiyatı                                                              | PR'da |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
