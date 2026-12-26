@@ -114,4 +114,5 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0105](0105-giydirme-b4-emlak-paneli-ve-harita.md)                            | Arayüz giydirme b4: emlak türleri, arama paneli ve harita                              | Kabul edildi |
 | [0106](0106-giydirme-e1-oyun-katalogu-ve-afisler.md)                          | Arayüz giydirme e1: oyun kataloğu, afişler ve Tüm Oyunlar                              | Kabul edildi |
 | [0107](0107-giydirme-e2-oyun-karti-ve-oyun-sayfasi.md)                        | Arayüz giydirme e2: teslim süresi, oyun kartı ve oyun sayfası                          | Kabul edildi |
+| [0108](0108-giydirme-e3-oyun-ilani-ve-soru-cevap.md)                          | Arayüz giydirme e3: oyun ilanı sayfası ve herkese açık Soru-Cevap                      | Kabul edildi |
 | [0109](0109-deneme-sunucusu.md)                                               | Deneme sunucusu ve GitHub'da derlenen imajlar                                          | Kabul edildi |

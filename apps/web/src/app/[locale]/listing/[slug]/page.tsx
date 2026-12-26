@@ -216,7 +216,7 @@ export default async function ListingPage({
         })}
         isOwner={isOwner}
         canAnswer={!closed.contact}
-        canReport={me !== null && sameMarket && !isOwner && !closed.report}
+        canReport={me !== null && sameMarket && !closed.report}
         loginHref={login}
         limits={config.questions}
         date={date}

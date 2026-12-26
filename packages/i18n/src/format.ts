@@ -196,3 +196,15 @@ export function parseNumberInput(text: string, locale: Locale): number | null {
   if (!Number.isFinite(value)) return null;
   return negative ? -value : value;
 }
+
+export type DeliveryUnit = 'seconds' | 'minutes' | 'hours' | 'days';
+
+/** Teslim süresi okunur birimle: 90 saniyeye, 90 dakikaya ve 48 saate kadar alt birim. */
+export function deliveryParts(seconds: number): { unit: DeliveryUnit; value: number } {
+  if (seconds < 90) return { unit: 'seconds', value: Math.max(1, Math.round(seconds)) };
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 90) return { unit: 'minutes', value: minutes };
+  const hours = Math.round(seconds / 3600);
+  if (hours < 48) return { unit: 'hours', value: hours };
+  return { unit: 'days', value: Math.round(seconds / 86_400) };
+}

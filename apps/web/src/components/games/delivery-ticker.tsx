@@ -1,5 +1,6 @@
+import { deliveryParts } from '@argus/i18n';
 import { getFormatter, getNow, getTranslations } from 'next-intl/server';
-import { deliveryParts, type RecentDelivery } from '../../lib/game-page';
+import type { RecentDelivery } from '../../lib/game-page';
 import { Glyph } from '../world/glyph';
 
 /** Bandın bir turundaki en az satır: az teslimatta da boşluk kalmaz. */

@@ -1,4 +1,5 @@
 import { getMarketConfig } from '@argus/config';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { openBrowserAsync } from 'expo-web-browser';
@@ -16,8 +17,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddToCart } from '../../components/cart/add-to-cart';
+import { DeliveryBadge } from '../../components/delivery-badge';
 import { FavoriteButton } from '../../components/favorite-button';
 import { ImageViewer } from '../../components/image-viewer';
+import { ListingQuestions } from '../../components/listing-questions';
 import { canContact, ContactSeller } from '../../components/messaging/contact-seller';
 import { ListingCardView } from '../../components/listing-card';
 import { Body, Button, Card, Heading, Loading, Notice, Title } from '../../components/ui';
@@ -25,6 +28,7 @@ import type { Market } from '@argus/types';
 import type { ListingCard, PhotoView, PublicListing } from '../../lib/api/listing-types';
 import type { Me } from '../../lib/api/types';
 import { canSafePay, listingFulfillments } from '../../lib/checkout';
+import { detailTiles } from '../../lib/digital';
 import { env, listingUrl } from '../../lib/env';
 import { useFavorites } from '../../lib/favorites';
 import { attributeText, dateText, droppedFrom, priceText, ratingText } from '../../lib/format';
@@ -154,12 +158,26 @@ function ListingDetail({
             {listing.negotiable ? <Badge label={t('listing.negotiable')} tone="muted" /> : null}
             {listing.swap ? <Badge label={t('listing.swap')} tone="muted" /> : null}
           </View>
+          {listing.deliveryTime ? <DeliveryBadge time={listing.deliveryTime} /> : null}
+          {listing.status === 'ACTIVE' && typeof listing.digitalStock === 'number' ? (
+            <Text
+              style={[
+                TYPE.label,
+                { color: listing.digitalStock > 0 ? palette.trust : palette.danger },
+              ]}
+              testID="listing-digital-stock"
+            >
+              {t('listing.stock', { count: listing.digitalStock })}
+            </Text>
+          ) : null}
           {place ? (
             <Body muted testID="listing-place">
               {place}
             </Body>
           ) : null}
-          {listing.attributes.length > 0 ? (
+          {listing.category.listingType === 'DIGITAL' ? (
+            <DetailTiles attributes={listing.attributes} />
+          ) : listing.attributes.length > 0 ? (
             <Card>
               <Heading>{t('listing.details')}</Heading>
               {listing.attributes.map((attribute) => (
@@ -243,6 +261,7 @@ function ListingDetail({
               testID="listing-open-site"
             />
           ) : null}
+          {status === 'loading' ? null : <ListingQuestions listing={listing} market={current} />}
           {similar.length > 0 ? (
             <View style={styles.section}>
               <Heading>{t('listing.similar')}</Heading>
@@ -390,6 +409,34 @@ function Gallery({
   );
 }
 
+/** Dijital ilanın simgeli bilgi kutucukları (giydirme e3). */
+function DetailTiles({ attributes }: { readonly attributes: PublicListing['attributes'] }) {
+  const { t } = useTranslation();
+  const palette = usePalette();
+  const { locale } = usePreferences();
+  const tiles = detailTiles(attributes);
+  if (tiles.length === 0) return null;
+  return (
+    <View style={styles.tiles} testID="listing-tiles">
+      {tiles.map(({ icon, attribute }) => (
+        <View
+          key={attribute.key}
+          style={[styles.tile, { backgroundColor: palette.card, borderColor: palette.border }]}
+          testID={`listing-tile-${attribute.key}`}
+        >
+          <Ionicons name={icon} size={20} color={palette.primary} />
+          <View style={styles.flex}>
+            <Text style={[TYPE.small, { color: palette.mutedForeground }]}>{attribute.name}</Text>
+            <Text style={[TYPE.label, { color: palette.foreground }]}>
+              {attributeText(attribute, locale, t)}
+            </Text>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Badge({
   label,
   tone,
@@ -433,6 +480,17 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADIUS.sm,
     overflow: 'hidden',
+  },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  tile: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    padding: SPACE.md,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
   },
   attribute: { flexDirection: 'row', gap: SPACE.md },
   value: { flex: 1, textAlign: 'right', fontWeight: '600' },

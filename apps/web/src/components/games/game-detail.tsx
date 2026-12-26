@@ -1,9 +1,8 @@
-import { formatMoney, formatNumber } from '@argus/i18n';
+import { deliveryParts, formatMoney, formatNumber } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Badge, Card } from '@argus/ui';
 import { getNow, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { deliveryParts } from '../../lib/game-page';
 import { daysLeft, detailTiles } from '../../lib/game-detail';
 import type { GameTile } from '../../lib/games';
 import type { PublicListing } from '../../lib/listing-api';
