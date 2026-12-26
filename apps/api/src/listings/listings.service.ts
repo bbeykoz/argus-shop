@@ -351,7 +351,8 @@ export class ListingsService {
     const attributes = await this.catalog.validate(market, listing.categoryId, listing.attributes);
     if (!attributes.ok) issues.push(...attributes.issues);
     // Hesap satışı yasak oyun (market ayarı, ADR-0040): ilan yayına çıkamaz.
-    if (accountSaleBanned(getMarketConfig(market).digital, listing.attributes)) {
+    const categoryKeys = await this.catalog.categoryKeys(market, listing.categoryId);
+    if (accountSaleBanned(getMarketConfig(market).digital, listing.attributes, categoryKeys)) {
       throw new AppException('digital.errors.gameBanned', HttpStatus.UNPROCESSABLE_ENTITY, {
         fields: [{ field: 'attributes.game', code: 'invalid_value' }],
       });
@@ -359,7 +360,7 @@ export class ListingsService {
     issues.push(...deliveryIssues(type, listing.delivery, listing.safePayment));
     issues.push(
       ...depositIssues(getMarketConfig(market).deposit, {
-        categoryKeys: await this.catalog.categoryKeys(market, listing.categoryId),
+        categoryKeys,
         priceMinor: listing.priceMinor,
         currency: listing.currency,
         safePayment: listing.safePayment,

@@ -771,7 +771,7 @@ export class OrdersService {
     const quantity = input.quantity ?? 1;
     const digital =
       input.fulfillment === 'DIGITAL'
-        ? this.digitalStock(market, listing, quantity, context)
+        ? this.digitalStock(market, listing, quantity, context, categoryKeys)
         : null;
     const stocked = !digital && listing.stock !== null;
     const unitMax = stocked ? config.stores.stock.maxQuantityPerOrder : 1;
@@ -861,6 +861,7 @@ export class OrdersService {
     listing: ContextListing,
     quantity: number,
     context: OrderContext,
+    categoryKeys: readonly string[],
   ): DigitalStock {
     const delivery = digitalDeliveryOf(listing.category.listingType, listing.attributes);
     if (!delivery) throw conflict('payment.errors.fulfillmentUnavailable');
@@ -868,7 +869,7 @@ export class OrdersService {
     // Hesap tektir: adet 1, ilan rezerve edilir; yasak listedeki oyunun hesabı satılamaz.
     const max = delivery === 'ACCOUNT' ? 1 : digital.maxQuantityPerOrder;
     if (quantity > max) throw validation([{ field: 'quantity', code: 'too_big' }]);
-    if (delivery === 'ACCOUNT' && accountSaleBanned(digital, listing.attributes)) {
+    if (accountSaleBanned(digital, listing.attributes, categoryKeys)) {
       throw conflict('digital.errors.gameBanned');
     }
     const available =

@@ -75,11 +75,21 @@ export function digitalDeliveryOf(
   return type === 'account' ? 'ACCOUNT' : null;
 }
 
-/** Hesap satışı yasak oyun (market ayarı `digital.accountBannedGames`). */
-export function accountSaleBanned(digital: DigitalConfig, attributes: unknown): boolean {
+/** Hesabın kodla (kullanıcı adı ve parola listesi) satıldığı tür. */
+const RANDOM_ACCOUNTS = 'digital.randomAccounts';
+
+/**
+ * Hesap satışı yasak oyun (market ayarı `digital.accountBannedGames`). `categoryKeys`: ilanın
+ * kökten kategorisine anahtarlar.
+ */
+export function accountSaleBanned(
+  digital: DigitalConfig,
+  attributes: unknown,
+  categoryKeys: readonly string[] = [],
+): boolean {
   const values = attributes as Record<string, unknown> | null;
-  if (values?.deliveryType !== 'account') return false;
-  const game = values.game;
+  if (values?.deliveryType !== 'account' && !categoryKeys.includes(RANDOM_ACCOUNTS)) return false;
+  const game = values?.game;
   return typeof game === 'string' && digital.accountBannedGames.includes(game);
 }
 
