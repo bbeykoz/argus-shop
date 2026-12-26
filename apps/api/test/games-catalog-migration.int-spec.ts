@@ -85,6 +85,22 @@ it('oyun ve platform tek listeye taşınır; ilan ve kayıtlı arama birlikte ç
   const epin = await oldAttribute('epin', 'game', ['valorant', 'other']);
   const items = await oldAttribute('items', 'game', ['valorant', 'panelden-eklenen']);
   const cards = await oldAttribute('giftCards', 'platform', ['steam', 'other']);
+  // Personelin eklediği alanlar: silinen seçeneğe ve eski `platform` alanına bağlı.
+  const dependent = async (category: string, key: string, dependsOn: string, parent: string) => {
+    const field = await oldAttribute(category, key, [`${key}-1`]);
+    await db().attributeDefinition.update({
+      where: { id: field.attributeId },
+      data: { dependsOn },
+    });
+    const optionId = field.ids.get(`${key}-1`)!;
+    await db().attributeOption.update({
+      where: { id: optionId },
+      data: { parentOptionId: parent },
+    });
+    return { attributeId: field.attributeId, optionId };
+  };
+  const rank = await dependent('items', 'rank', 'game', items.ids.get('valorant')!);
+  const region = await dependent('giftCards', 'region', 'platform', cards.ids.get('other')!);
   await db().category.update({
     where: { key: 'digital.items' },
     data: { sortOrder: 4 },
@@ -139,6 +155,13 @@ it('oyun ve platform tek listeye taşınır; ilan ve kayıtlı arama birlikte ç
   expect((await option('valorant')).id).toBe(epin.ids.get('valorant'));
   expect((await option('panelden-eklenen')).id).toBe(items.ids.get('panelden-eklenen'));
   expect((await option('steam')).id).toBe(cards.ids.get('steam'));
+  const parentOf = async (id: string) =>
+    (await db().attributeOption.findUniqueOrThrow({ where: { id } })).parentOptionId;
+  expect(await parentOf(rank.optionId)).toBe(epin.ids.get('valorant'));
+  expect(await parentOf(region.optionId)).toBe((await option('other')).id);
+  expect(
+    await db().attributeDefinition.findUniqueOrThrow({ where: { id: region.attributeId } }),
+  ).toMatchObject({ dependsOn: 'game' });
   const gone = [items.ids.get('valorant')!, cards.ids.get('other')!];
   expect(await db().attributeOption.count({ where: { id: { in: gone } } })).toBe(0);
   expect(

@@ -94,6 +94,31 @@ test.describe('JavaScript kapalı', () => {
   });
 });
 
+for (const width of [320, 360, 1024, 1280]) {
+  test(`TR ${width}px: yelpaze sayfayı yana kaydırmaz, aramanın üstüne binmez`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${WEB.TR}/tr/kesfet/oyun`);
+    const rects = await page
+      .getByTestId('game-fan')
+      .locator('li')
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const { left, right, top } = item.getBoundingClientRect();
+          return { left, right, top };
+        }),
+      );
+    const form = (await page.getByTestId('game-search').boundingBox())!;
+    expect(Math.min(...rects.map((r) => r.left))).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...rects.map((r) => r.right))).toBeLessThanOrEqual(width);
+    // Geniş ekranda yanında, dar ekranda altında.
+    const beside = Math.min(...rects.map((r) => r.left)) >= form.x + form.width;
+    const below = Math.min(...rects.map((r) => r.top)) >= form.y + form.height;
+    expect(beside || below).toBe(true);
+  });
+}
+
 for (const [market, locale, path, width] of [
   ['TR', 'tr', 'kesfet/oyun', 390],
   ['BG', 'bg', 'razgledai/igri', 390],

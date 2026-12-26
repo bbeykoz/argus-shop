@@ -6,6 +6,7 @@ import {
   posterStyle,
   posterTitle,
   TITLE_WIDTH,
+  wallState,
   type GameTile,
 } from './games';
 
@@ -130,5 +131,13 @@ describe('bestGame', () => {
     expect(bestGame(games, 'tarkov')).toBe('escape-from-tarkov');
     expect(bestGame(games, 'zula')).toBeNull();
     expect(bestGame(games, '  ')).toBeNull();
+  });
+});
+
+describe('wallState (giydirme e1)', () => {
+  it('liste alınamadıysa aramada bulunamadı denmez', () => {
+    expect(wallState(0, 0)).toBe('unavailable');
+    expect(wallState(110, 0)).toBe('none');
+    expect(wallState(110, 3)).toBe('tiles');
   });
 });

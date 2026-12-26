@@ -86,6 +86,18 @@ describe('GamesService (giydirme e1)', () => {
     expect(popular).not.toContain('other');
   });
 
+  it('popüler: ilanı olmayan yeni oyun, ilanı olmayan katalog oyunlarının önüne geçmez', async () => {
+    const { games, dbs, catalog } = await setup();
+    await dbs.TR.attributeOption.update({
+      where: { id: option('zula') },
+      data: { sortOrder: -1, addedAt: new Date() },
+    });
+    catalog.invalidate('TR');
+    const list = await games.list('TR', 'tr');
+    expect(list[0]).toMatchObject({ value: 'zula', isNew: true, isPopular: false });
+    expect(list.find((g) => g.value === 'valorant')!.isPopular).toBe(true);
+  });
+
   it('yeni: panelden son 30 günde eklenen; afiş yüklüyse adresleri gelir', async () => {
     const { games, dbs } = await setup();
     const set = (value: string, data: Record<string, unknown>) =>

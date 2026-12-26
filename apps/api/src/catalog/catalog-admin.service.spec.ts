@@ -805,6 +805,56 @@ describe('oyunlar için seçenek bilgileri (giydirme e1)', () => {
     expect((await game(ctx, 'valorant'))!.addedAt ?? null).toBeNull();
   });
 
+  it('markete kopyalama: aynı oyunun kimliği farklıysa hedefteki satır güncellenir', async () => {
+    const ctx = await setup();
+    await ctx.admin.createOption('TR', GAME, { value: 'aion', labels: names('Aion') }, actor, meta);
+    const target = '0193a5b2-7c1e-7f00-8a00-0000000000a1';
+    await ctx.dbs.BG.attributeOption.create({
+      data: { id: target, attributeId: GAME, value: 'aion' },
+    });
+    await ctx.dbs.BG.translation.create({
+      data: { entity: 'OPTION', entityId: target, locale: 'bg', field: 'name', value: 'Eski ad' },
+    });
+    await ctx.admin.createOption(
+      'TR',
+      attr('digital', 'gameServer'),
+      { value: 'aion-1', labels: names('Aion 1'), parentValue: 'aion' },
+      actor,
+      meta,
+    );
+    await ctx.admin.syncToMarket('TR', id('digital'), 'BG', actor, meta);
+    const inBg = (value: string, attributeId: string) =>
+      ctx.dbs.BG.attributeOption.findUnique({
+        where: { attributeId_value: { attributeId, value } },
+      });
+    expect((await inBg('aion', GAME))!.id).toBe(target);
+    expect((await inBg('aion-1', attr('digital', 'gameServer')))!.parentOptionId).toBe(target);
+    const texts = await ctx.dbs.BG.translation.findMany({ where: { entityId: target } });
+    expect(texts.find((t: { locale: string }) => t.locale === 'bg')).toMatchObject({
+      value: 'Aion',
+    });
+  });
+
+  it('markete kopyalama: kaynakta afiş yoksa hedefin afişi kalır', async () => {
+    const ctx = await setup();
+    const valorant = (await game(ctx, 'valorant'))!.id as string;
+    const zula = (await game(ctx, 'zula'))!.id as string;
+    const EPIN = id('digital.epin');
+    const image = (key: string) => ({ data: { imageKey: `public/catalog/${key}` } });
+    await ctx.dbs.BG.attributeOption.update({ where: { id: valorant }, ...image('bg') });
+    await ctx.dbs.BG.attributeOption.update({ where: { id: zula }, ...image('bg') });
+    await ctx.dbs.TR.attributeOption.update({ where: { id: zula }, ...image('tr') });
+    await ctx.dbs.BG.category.update({ where: { id: EPIN }, ...image('bg') });
+    await ctx.admin.syncToMarket('TR', id('digital'), 'BG', actor, meta);
+    const imageOf = async (option: string) =>
+      (await ctx.dbs.BG.attributeOption.findUnique({ where: { id: option } }))!.imageKey;
+    expect(await imageOf(valorant)).toBe('public/catalog/bg');
+    expect(await imageOf(zula)).toBe('public/catalog/tr');
+    expect((await ctx.dbs.BG.category.findUnique({ where: { id: EPIN } }))!.imageKey).toBe(
+      'public/catalog/bg',
+    );
+  });
+
   it('açıklama üç dilde yazılır, boş metin kaldırır; listede görünür', async () => {
     const ctx = await setup();
     const option = (await game(ctx, 'valorant'))!.id as string;
