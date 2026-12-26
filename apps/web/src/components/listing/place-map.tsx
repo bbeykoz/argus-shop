@@ -1,11 +1,9 @@
 'use client';
 
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'react';
 import { circleRing } from '../../lib/geo';
-
-const WORKER_URL = new URL('maplibre-gl/dist/maplibre-gl-worker.mjs', import.meta.url).href;
+import { loadMapLibre, useMapTexts } from '../map/maplibre';
 
 /** Yaklaşık konum dairesinin yarıçapı: kesin adres gösterilmez (KVKK/GDPR). */
 const RADIUS_METERS = 1500;
@@ -29,14 +27,13 @@ export default function PlaceMap({
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const [failed, setFailed] = useState(false);
+  const texts = useMapTexts();
 
   useEffect(() => {
     let cancelled = false;
-    void import('maplibre-gl')
+    void loadMapLibre()
       .then((maplibregl) => {
         if (cancelled || !container.current) return;
-        // MapLibre 6 işçisini ana dosyanın yanında arar; paketleyicide yolu ayrıca verilir.
-        maplibregl.setWorkerUrl(WORKER_URL);
         const instance = new maplibregl.Map({
           container: container.current,
           style: styleUrl,
@@ -44,6 +41,7 @@ export default function PlaceMap({
           zoom: 11,
           cooperativeGestures: true,
           attributionControl: { compact: true },
+          locale: texts,
         });
         map.current = instance;
         instance.on('load', () => {
@@ -75,7 +73,7 @@ export default function PlaceMap({
       map.current?.remove();
       map.current = null;
     };
-  }, [lat, lng, styleUrl]);
+  }, [lat, lng, styleUrl, texts]);
 
   if (failed) return null;
   return (

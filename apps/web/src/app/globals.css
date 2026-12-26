@@ -220,3 +220,236 @@ html:has(dialog[data-fullscreen][open]) {
     animation: none;
   }
 }
+
+/*
+ * Emlak sahneleri (giydirme b4, `components/property/scene`). Gündüz renkleri varsayılan; gece
+ * temasında gökyüzü kararır, yıldızlar çıkar, pencere ve lambalar yanar.
+ */
+.property-scene {
+  --scene-sky-top: #4f8fd0;
+  --scene-sky-low: #cfe6f5;
+  --scene-sun: #ffd873;
+  --scene-cloud: #ffffff;
+  --scene-hill: #8fb98a;
+  --scene-grass: #6fa35f;
+  --scene-mountain: #8aa0bd;
+  --scene-snow: #f7fafc;
+  --scene-field: #d8b765;
+  --scene-field-line: #b99343;
+  --scene-leaf: #4f8a4b;
+  --scene-leaf-dark: #3c6f3f;
+  --scene-leaf-light: #6ba55f;
+  --scene-trunk: #8a6244;
+  --scene-tower: #7f93ab;
+  --scene-tower-far: #9db0c4;
+  --scene-window: #cfe3f1;
+  --scene-window-lit: #e6f1f8;
+  --scene-facade: #f1e8da;
+  --scene-room: #ecdcc3;
+  --scene-frame: #fbf7f0;
+  --scene-cloth: #7fa3b8;
+  --scene-floor: #b98d5f;
+  --scene-floor-line: #a47a4f;
+  --scene-lamp: #ffe9b0;
+  --scene-accent: #e8743b;
+  --scene-ink: #39424f;
+  --scene-sea: #3f9dbb;
+  --scene-pool: #55bcd6;
+  --scene-sand: #ecd9ac;
+  --scene-night: 0;
+}
+
+[data-theme='dark'] .property-scene {
+  --scene-sky-top: #0b1026;
+  --scene-sky-low: #2c3963;
+  --scene-sun: #f2ecd2;
+  --scene-cloud: #4a5680;
+  --scene-hill: #223a3a;
+  --scene-grass: #1b302b;
+  --scene-mountain: #28345a;
+  --scene-snow: #b9c6e2;
+  --scene-field: #4c4530;
+  --scene-field-line: #373222;
+  --scene-leaf: #21433a;
+  --scene-leaf-dark: #18332e;
+  --scene-leaf-light: #2b5346;
+  --scene-trunk: #45342c;
+  --scene-tower: #1c2644;
+  --scene-tower-far: #273357;
+  --scene-window: #34416b;
+  --scene-window-lit: #ffd27a;
+  --scene-facade: #3d4058;
+  --scene-room: #453c45;
+  --scene-frame: #6a6270;
+  --scene-cloth: #35506a;
+  --scene-floor: #3b2d2b;
+  --scene-floor-line: #2e2322;
+  --scene-lamp: #ffd994;
+  --scene-accent: #b9552c;
+  --scene-ink: #10141f;
+  --scene-sea: #17395a;
+  --scene-pool: #2596b8;
+  --scene-sand: #4b4540;
+  --scene-night: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] .property-scene {
+    --scene-sky-top: #0b1026;
+    --scene-sky-low: #2c3963;
+    --scene-sun: #f2ecd2;
+    --scene-cloud: #4a5680;
+    --scene-hill: #223a3a;
+    --scene-grass: #1b302b;
+    --scene-mountain: #28345a;
+    --scene-snow: #b9c6e2;
+    --scene-field: #4c4530;
+    --scene-field-line: #373222;
+    --scene-leaf: #21433a;
+    --scene-leaf-dark: #18332e;
+    --scene-leaf-light: #2b5346;
+    --scene-trunk: #45342c;
+    --scene-tower: #1c2644;
+    --scene-tower-far: #273357;
+    --scene-window: #34416b;
+    --scene-window-lit: #ffd27a;
+    --scene-facade: #3d4058;
+    --scene-room: #453c45;
+    --scene-frame: #6a6270;
+    --scene-cloth: #35506a;
+    --scene-floor: #3b2d2b;
+    --scene-floor-line: #2e2322;
+    --scene-lamp: #ffd994;
+    --scene-accent: #b9552c;
+    --scene-ink: #10141f;
+    --scene-sea: #17395a;
+    --scene-pool: #2596b8;
+    --scene-sand: #4b4540;
+    --scene-night: 1;
+  }
+}
+
+.property-scene {
+  transition: opacity 600ms ease;
+}
+
+.scene-stars {
+  opacity: var(--scene-night);
+}
+
+.scene-moon {
+  fill: var(--scene-sky-top);
+  opacity: var(--scene-night);
+}
+
+.scene-glow {
+  opacity: calc(0.2 + var(--scene-night) * 0.5);
+}
+
+.scene-plot {
+  fill: color-mix(in srgb, var(--scene-accent) 28%, transparent);
+  stroke: var(--scene-accent);
+  stroke-width: 5;
+  stroke-dasharray: 16 10;
+}
+
+.scene-rise {
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.property-sign {
+  transform-origin: 50% -1.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .property-scene {
+    animation: scene-in 600ms ease;
+  }
+
+  .scene-cloud {
+    animation: scene-drift 24s ease-in-out infinite alternate;
+  }
+
+  .scene-sway {
+    animation: scene-sway 6s ease-in-out infinite alternate;
+  }
+
+  .scene-shimmer,
+  .scene-sail {
+    animation: scene-shimmer 5s ease-in-out infinite alternate;
+  }
+
+  .scene-pin {
+    animation: scene-pin 700ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+
+  .scene-plot {
+    animation: scene-plot 30s linear infinite;
+  }
+
+  .property-sign {
+    animation: property-sign 900ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .property-scene,
+  .scene-rise {
+    transition: none;
+  }
+}
+
+@keyframes scene-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scene-drift {
+  to {
+    transform: translateX(3.5rem);
+  }
+}
+
+@keyframes scene-sway {
+  from {
+    transform: rotate(-2deg);
+  }
+
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes scene-shimmer {
+  to {
+    transform: translateX(1.25rem);
+  }
+}
+
+@keyframes scene-pin {
+  from {
+    transform: translateY(-6rem);
+    opacity: 0;
+  }
+}
+
+@keyframes scene-plot {
+  to {
+    stroke-dashoffset: -260;
+  }
+}
+
+@keyframes property-sign {
+  0% {
+    transform: rotate(-16deg);
+  }
+
+  45% {
+    transform: rotate(9deg);
+  }
+
+  75% {
+    transform: rotate(-4deg);
+  }
+}

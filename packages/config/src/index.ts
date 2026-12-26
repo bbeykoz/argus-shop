@@ -83,3 +83,5 @@ export * from './body-parts.config.js';
 export * from './listing-card-fields.config.js';
 export * from './search-toolbar.config.js';
 export * from './category-landing.config.js';
+export * from './property-panel.config.js';
+export * from './unit-price.config.js';

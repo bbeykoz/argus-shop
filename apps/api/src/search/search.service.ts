@@ -4,6 +4,8 @@ import {
   columnsForCategoryKey,
   getMarketConfig,
   STORES_EXCLUDED_ROOTS,
+  UNIT_PRICE,
+  unitPriceMinor,
   type CardField,
 } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
@@ -33,6 +35,7 @@ import {
   type CardSource,
   type QueryPlan,
 } from './search-query.js';
+import { buildMapQuery, mapDistricts, mapPlaces, readMapCounts } from './search-map.js';
 import type { SearchParams } from './search.schemas.js';
 
 const SUGGEST_CATEGORIES = 5;
@@ -102,6 +105,13 @@ function shelfFacts(hit: CardSource, lowAt: number, now: Date) {
         : null,
     stock: stock === null ? null : { left: stock <= lowAt ? stock : null },
   };
+}
+
+/** Satılık emlakta metrekare fiyatı (giydirme b4); diğer ilanda alan hiç yok. */
+function unitPrice(hit: CardSource, categoryKey = '') {
+  const area = hit.attrs?.[attrField(UNIT_PRICE.attribute, 'NUMBER')!];
+  const amountMinor = unitPriceMinor(categoryKey, hit.priceMinor, area);
+  return amountMinor === null ? {} : { unitPrice: { amountMinor, currency: hit.currency } };
 }
 
 @Injectable()
@@ -195,6 +205,22 @@ export class SearchService {
     const edges = distributionEdges({ min, max, high: high ?? max });
     const counted = await this.run(market, { request: buildBucketsQuery(plan, attribute, edges) });
     return { total, min, max, missing, buckets: readBuckets(counted, edges) };
+  }
+
+  /**
+   * Haritada arama (giydirme b4, ADR-0105): aynı aramanın ilçe başına ilan sayısı ve en düşük
+   * fiyatı. İlan kimliği ya da kesin konum dönmez.
+   */
+  async map(market: Market, locale: Locale, params: SearchParams) {
+    const [{ plan }, rows] = await Promise.all([
+      this.plan(market, locale, params),
+      this.places.list(market),
+    ]);
+    const districts = mapDistricts(rows).map((row) => row.id);
+    const response = await this.run(market, { request: buildMapQuery(plan, districts) });
+    const { total, unplaced, places } = readMapCounts(response);
+    const { currency } = getMarketConfig(market);
+    return { total, unplaced, places: mapPlaces(rows, places, currency, locale) };
   }
 
   /** Sorgunun çözülmüş hâli: bölüm, kategori şeması, yer yorumu, satıcı kapsamı. */
@@ -368,8 +394,12 @@ export class SearchService {
     const { lowAt } = getMarketConfig(market).stores.stock;
     const storeActive = (hit: CardSource) =>
       Boolean(hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now);
-    const [factsOf, signals] = await Promise.all([
+    const [factsOf, keys, signals] = await Promise.all([
       this.cardFacts(market, locale, hits),
+      this.catalog.keysById(
+        market,
+        hits.map((hit) => hit.categoryId),
+      ),
       this.signals.forSellers(market, [
         ...new Set(hits.filter(storeActive).map((hit) => hit.sellerId)),
       ]),
@@ -382,6 +412,7 @@ export class SearchService {
         status: 'ACTIVE' as const,
         price:
           hit.priceMinor === null ? null : { amountMinor: hit.priceMinor, currency: hit.currency },
+        ...unitPrice(hit, keys.get(hit.categoryId)),
         cover: hit.coverKey ? this.storage.publicUrl(variantKey(hit.coverKey, 320)) : null,
         place: hit.placeId ? await this.places.shortName(market, locale, hit.placeId) : [],
         safePayment: hit.safePayment,

@@ -743,7 +743,8 @@
       "label": "Görünüm",
       "gallery": "Galeri",
       "list": "Liste",
-      "table": "Tablo"
+      "table": "Tablo",
+      "map": "Harita"
     },
     "table": {
       "caption": "İlanlar tablo görünümünde",
@@ -752,7 +753,8 @@
       "price": "Fiyat",
       "date": "İlan tarihi",
       "place": "Konum",
-      "missing": "Belirtilmemiş"
+      "missing": "Belirtilmemiş",
+      "unitPrice": "{price}/m²"
     },
     "apply": "Uygula",
     "clear": "Filtreleri temizle",
@@ -840,6 +842,38 @@
       "showcaseNote": "Vitrin ilanları satıcıları tarafından ücretli olarak öne çıkarılmıştır.",
       "fresh": "Yeni {name} ilanları",
       "related": "İlgili kategoriler"
+    },
+    "property": {
+      "title": "Aradığın yer burada",
+      "lead": "Türünü ve yerini seç; uyan ilanları hemen gör.",
+      "kinds": "Emlak türü",
+      "deal": "İşlem",
+      "any": "Hepsi",
+      "neighborhood": "Mahalle ya da semt",
+      "price": "Fiyat ({symbol})",
+      "min": "En az",
+      "max": "En çok",
+      "from": "{name}, en az",
+      "to": "{name}, en çok",
+      "more": "Daha fazla seçenek",
+      "search": "Ara",
+      "map": "Haritada ara"
+    },
+    "mapView": {
+      "label": "İlçelere göre ilan haritası",
+      "districts": "İlçeler",
+      "districtCount": "{count, plural, one {# ilan} other {# ilan}}",
+      "cheapest": "en düşük {price}",
+      "unplaced": "{count, plural, one {# ilanın ilçesi yazılmamış; haritada görünmez.} other {# ilanın ilçesi yazılmamış; haritada görünmez.}}",
+      "failed": "Harita açılamadı. İlçeleri listeden seçebilirsin.",
+      "approximate": "İlanlar ilçe merkezinde gösterilir; tam adres paylaşılmaz.",
+      "all": "Bütün ilçeler",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "windowsHelp": "Yakınlaştırmak için Ctrl tuşuyla kaydır",
+      "macHelp": "Yakınlaştırmak için ⌘ tuşuyla kaydır",
+      "mobileHelp": "Haritayı iki parmakla kaydır",
+      "listings": "İlanlar"
     }
   },
   "messages": {

@@ -27,10 +27,27 @@ function cachedNumberFormat(locale: string, options: Intl.NumberFormatOptions): 
  * Tutarı arayüz diline göre biçimlendirir. Para birimi tutarın kendisinden gelir (market'ten),
  * dil yalnızca ayırıcıları ve sembol konumunu belirler. Hesaplama yapılmaz; sadece gösterim.
  */
-export function formatMoney(value: Money, locale: Locale): string {
+export function formatMoney(
+  value: Money,
+  locale: Locale,
+  /** `trimZeros`: tam tutarda ",00" yazılmaz (m² fiyatı gibi yan bilgilerde). */
+  { trimZeros = false }: { readonly trimZeros?: boolean } = {},
+): string {
   return cachedNumberFormat(FORMAT_LOCALES[locale], {
     style: 'currency',
     currency: value.currency,
+    ...(trimZeros ? { trailingZeroDisplay: 'stripIfInteger' } : {}),
+  }).format(value.amountMinor / MINOR_UNIT_FACTOR);
+}
+
+/** Yuvarlanmış kısa tutar ("₺1,3 Mn"); yalnızca tam tutarın sığmadığı yerde (harita baloncuğu). */
+export function formatMoneyCompact(value: Money, locale: Locale): string {
+  return cachedNumberFormat(FORMAT_LOCALES[locale], {
+    style: 'currency',
+    currency: value.currency,
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
   }).format(value.amountMinor / MINOR_UNIT_FACTOR);
 }
 

@@ -1,4 +1,9 @@
-import { isDepartmentId, type DepartmentId } from '@argus/config';
+import {
+  isDepartmentId,
+  isPropertyTabId,
+  type DepartmentId,
+  type PropertyTabId,
+} from '@argus/config';
 import type { Currency, Locale } from '@argus/types';
 import {
   formatAmountInput,
@@ -17,7 +22,7 @@ import { isUuid, type AttributeType } from './listing-api';
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
  * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
- *   `store`, `dept`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `interpret`.
+ *   `store`, `dept`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `tab`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
 
@@ -32,7 +37,7 @@ export const SORTS = [
 export type Sort = (typeof SORTS)[number];
 export const SINCE = ['24h', '7d', '30d'] as const;
 export type Since = (typeof SINCE)[number];
-export const VIEWS = ['gallery', 'list', 'table'] as const;
+export const VIEWS = ['gallery', 'list', 'table', 'map'] as const;
 export type View = (typeof VIEWS)[number];
 
 /** Seçilmemiş görünüm: tablo sütunu olan kategoride tablo (giydirme b1), değilse galeri. */
@@ -76,6 +81,8 @@ export interface SearchState {
   readonly sort?: Sort;
   readonly page?: number;
   readonly view?: View;
+  /** Emlak girişinde açık sekme (giydirme b4); aramayı değiştirmez. */
+  readonly tab?: PropertyTabId;
   /** `false`: sorgudaki yer adı süzgece çevrilmez. */
   readonly interpret?: false;
   readonly attributes: Readonly<Record<string, AttributeFilter>>;
@@ -113,6 +120,7 @@ const GENERIC = [
   'sort',
   'page',
   'view',
+  'tab',
   'interpret',
   'category',
 ] as const;
@@ -247,6 +255,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   const sort = one(query.sort);
   const page = Number(one(query.page));
   const view = one(query.view);
+  const tab = one(query.tab);
   const store = one(query.store) === '1';
   const department = one(query.dept);
   return {
@@ -274,6 +283,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
       : {}),
     ...(Number.isInteger(page) && page > 1 && page <= PAGE_MAX ? { page } : {}),
     ...((VIEWS as readonly unknown[]).includes(view) ? { view: view as View } : {}),
+    ...(isPropertyTabId(tab) ? { tab } : {}),
     ...(one(query.interpret) === '0' ? { interpret: false as const } : {}),
     attributes: filters,
   };
@@ -338,6 +348,7 @@ export function encodeSearch(
   if (state.sort) query.sort = state.sort;
   // Varsayılan kategoriye göre değiştiği için seçilen her görünüm yazılır.
   if (state.view) query.view = state.view;
+  if (state.tab) query.tab = state.tab;
   if (state.interpret === false) query.interpret = '0';
   if (state.page && state.page > 1) query.page = String(state.page);
   return { segments, query };

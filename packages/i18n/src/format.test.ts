@@ -4,6 +4,7 @@ import {
   currencySymbol,
   formatAmountInput,
   formatCount,
+  formatMoneyCompact,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -39,6 +40,31 @@ describe('formatMoney (CLDR / Intl çıktısı)', () => {
 
   it('kuruşları doğru gösterir', () => {
     expect(plain(formatMoney(money(5, 'TRY'), 'tr'))).toBe('₺0,05');
+  });
+});
+
+describe('formatMoney tam tutarda', () => {
+  const plain = (text: string) => text.replace(/\s/g, ' ');
+
+  it('istenirse sıfır kuruşu yazmaz, kuruş varsa yazar', () => {
+    const whole = { amountMinor: 5_960_000, currency: 'TRY' } as const;
+    expect(formatMoney(whole, 'tr')).toBe('₺59.600,00');
+    expect(formatMoney(whole, 'tr', { trimZeros: true })).toBe('₺59.600');
+    expect(formatMoney({ amountMinor: 1_250, currency: 'TRY' }, 'tr', { trimZeros: true })).toBe(
+      '₺12,50',
+    );
+    expect(
+      plain(formatMoney({ amountMinor: 125_000, currency: 'EUR' }, 'bg', { trimZeros: true })),
+    ).not.toContain(',00');
+  });
+});
+
+describe('formatMoneyCompact', () => {
+  it('dar yerde kısa tutar: haritadaki baloncuk', () => {
+    expect(plain(formatMoneyCompact(money(125_000_000, 'TRY'), 'tr'))).toBe('₺1,3 Mn');
+    expect(plain(formatMoneyCompact(money(2_500_000, 'TRY'), 'tr'))).toBe('₺25 B');
+    expect(plain(formatMoneyCompact(money(45_000, 'EUR'), 'bg'))).toBe('450 €');
+    expect(plain(formatMoneyCompact(money(12_500_000, 'EUR'), 'en'))).toBe('€125k');
   });
 });
 

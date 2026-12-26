@@ -11,6 +11,8 @@ import { CardGrid, ListingCard } from '../listing/listing-card';
 import { CompareToggle } from '../compare/compare-toggle';
 import { CompareTray } from '../compare/compare-tray';
 import { DenseGrid } from './dense-grid';
+import { loadMapView } from '../../server/search';
+import { MapView } from './map-view';
 import { ListingTable } from './listing-table';
 import { ProductCard } from '../secondhand/product-card';
 
@@ -52,8 +54,10 @@ export async function SearchResults({
   const { total, items, interpreted } = result.data;
   const promoted = result.data.promoted ?? [];
   const columns = result.data.columns ?? [];
-  // Tablo yalnızca sütunu olan kategoride; başka yerde seçilmişse galeriye düşer.
-  const views = VIEWS.filter((option) => option !== 'table' || columns.length > 0);
+  // Tablo ve harita yalnızca sütunu olan kategoride (vasıta, emlak); başka yerde galeriye düşer.
+  const views = VIEWS.filter(
+    (option) => (option !== 'table' && option !== 'map') || columns.length > 0,
+  );
   const view = state.view && views.includes(state.view) ? state.view : defaultView(columns);
   const compare =
     columns.length > 0
@@ -76,6 +80,10 @@ export async function SearchResults({
   const { page: _page, ...firstPage } = state;
   const page = state.page ?? 1;
   const lastPage = Math.min(PAGE_MAX, Math.max(1, Math.ceil(total.value / result.data.size)));
+  const map =
+    view === 'map' && items.length > 0 ? await loadMapView(state, interpreted?.placeId) : null;
+  // Harita ilan yerine ilçe listelerken sayfa numarası olmaz.
+  const paged = !map || (map.ok && map.side.kind === 'listings');
   const hasNext = page < lastPage || (!total.exact && page < PAGE_MAX);
 
   return (
@@ -150,6 +158,8 @@ export async function SearchResults({
           <p className="font-medium">{t('empty')}</p>
           <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
         </div>
+      ) : map ? (
+        <MapView result={result.data} data={map} state={state} hrefFor={hrefFor} locale={locale} />
       ) : view === 'table' ? (
         <ListingTable
           items={items}
@@ -188,7 +198,7 @@ export async function SearchResults({
         </CardGrid>
       )}
 
-      {page > 1 || hasNext ? (
+      {paged && (page > 1 || hasNext) ? (
         <nav
           aria-label={t('pagination')}
           className="flex flex-wrap items-center justify-center gap-1"

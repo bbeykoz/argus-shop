@@ -63,7 +63,7 @@ describe('katalog tohumu', () => {
     expect(seeded.tr.categories).toBeGreaterThan(30);
     expect(seeded.tr.options).toBeGreaterThan(100);
     // Markete özgü alanlar: TR'de tapu durumu, BG'de vinyet, tescil, Akt 16.
-    expect(seeded.bg.attributes).toBe(seeded.tr.attributes + 2);
+    expect(seeded.bg.attributes).toBe(seeded.tr.attributes + 3);
     const again = await h.app.get(CatalogSeeder).seed('TR');
     expect(again).toEqual({ categories: 0, attributes: 0, options: 0 });
     for (const market of ['TR', 'BG'] as const) {

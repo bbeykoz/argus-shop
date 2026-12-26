@@ -2,6 +2,8 @@ import type { Locale, Market } from '@argus/types';
 import type { AttributeType } from '../attribute-schema.js';
 import type { ListingType } from '../catalog-admin.service.js';
 import { withStoreCatalog } from './catalog.store-data.js';
+import { REAL_ESTATE } from './real-estate.data.js';
+import { option, same, t } from './seed-text.js';
 import { VEHICLE_BRANDS, VEHICLE_MODELS, VEHICLE_SERIES } from './vehicles.data.js';
 
 /**
@@ -46,12 +48,6 @@ export interface SeedCategory {
   /** Başlangıçta kapalı (ör. hukuki inceleme bekleyen kategori) */
   readonly disabled?: boolean;
 }
-
-const t = (tr: string, bg: string, en: string): Text => ({ tr, bg, en });
-/** Her dilde aynı yazılan etiket (marka adı, ölçü). */
-const same = (label: string): Text => ({ tr: label, bg: label, en: label });
-const option = (value: string, label: Text, parent?: string): SeedOption =>
-  parent ? { value, label, parent } : { value, label };
 
 /** Boya/değişen parça durumları (giydirme b2; sıra `BODY_STATES` ile aynı). */
 const BODY_STATE_OPTIONS: SeedOption[] = [
@@ -733,132 +729,7 @@ const BASE_CATALOG: readonly SeedCategory[] = [
       { key: 'vehicles.utv', name: t('UTV', 'UTV', 'UTVs'), attributes: OFFROAD_ATTRIBUTES },
     ],
   },
-  {
-    key: 'realEstate',
-    name: t('Emlak', 'Имоти', 'Real estate'),
-    listingType: 'REAL_ESTATE',
-    icon: 'home',
-    attributes: [
-      {
-        key: 'area',
-        type: 'NUMBER',
-        name: t('Alan', 'Площ', 'Area'),
-        required: true,
-        filterable: true,
-        min: 1,
-        max: 1_000_000,
-        unit: same('m²'),
-      },
-      {
-        key: 'titleStatus',
-        type: 'SELECT',
-        name: t('Tapu durumu', 'Вид собственост', 'Title deed'),
-        filterable: true,
-        markets: ['TR'],
-        options: [
-          option('condominium', t('Kat mülkiyetli', 'Етажна собственост', 'Condominium')),
-          option(
-            'construction-servitude',
-            t('Kat irtifaklı', 'Право на строеж', 'Construction servitude'),
-          ),
-          option('shared', t('Hisseli tapu', 'Дялова собственост', 'Shared title')),
-          option('detached', t('Müstakil tapulu', 'Самостоятелен акт', 'Detached title')),
-        ],
-      },
-    ],
-    children: [
-      {
-        key: 'realEstate.housing',
-        name: t('Konut', 'Жилищни имоти', 'Housing'),
-        attributes: [
-          {
-            key: 'rooms',
-            type: 'SELECT',
-            name: t('Oda sayısı', 'Брой стаи', 'Rooms'),
-            required: true,
-            filterable: true,
-            options: [
-              option('1-0', t('1+0', 'Едностаен', 'Studio')),
-              option('1-1', t('1+1', 'Двустаен', '1 bedroom')),
-              option('2-1', t('2+1', 'Тристаен', '2 bedrooms')),
-              option('3-1', t('3+1', 'Четиристаен', '3 bedrooms')),
-              option('4-1', t('4+1', 'Многостаен', '4 bedrooms')),
-              option('5-plus', t('5+1 ve üzeri', 'Многостаен (5+ спални)', '5+ bedrooms')),
-            ],
-          },
-          {
-            key: 'buildingAge',
-            type: 'NUMBER',
-            name: t('Bina yaşı', 'Възраст на сградата', 'Building age'),
-            min: 0,
-            max: 300,
-            unit: t('yıl', 'г.', 'years'),
-            filterable: true,
-          },
-          {
-            key: 'floor',
-            type: 'NUMBER',
-            name: t('Bulunduğu kat', 'Етаж', 'Floor'),
-            min: -5,
-            max: 200,
-          },
-          {
-            key: 'heating',
-            type: 'SELECT',
-            name: t('Isıtma', 'Отопление', 'Heating'),
-            filterable: true,
-            options: [
-              option('natural-gas', t('Doğalgaz (kombi)', 'Газ', 'Natural gas')),
-              option('central', t('Merkezi', 'Централно (ТЕЦ)', 'Central heating')),
-              option('electric', t('Elektrik', 'Електричество', 'Electric')),
-              option('air-conditioning', t('Klima', 'Климатик', 'Air conditioning')),
-              option('stove', t('Soba', 'Печка', 'Stove')),
-              option('none', t('Yok', 'Без отопление', 'None')),
-            ],
-          },
-          {
-            key: 'duesMonthly',
-            type: 'NUMBER',
-            name: t('Aidat (aylık)', 'Месечна такса поддръжка', 'Monthly service charge'),
-            min: 0,
-            max: 1_000_000,
-          },
-          {
-            key: 'act16',
-            type: 'BOOLEAN',
-            name: t('İskân (Акт 16)', 'Акт 16', 'Occupancy permit (Act 16)'),
-            filterable: true,
-            markets: ['BG'],
-          },
-        ],
-        children: [
-          { key: 'realEstate.housing.sale', name: t('Satılık', 'Продажби', 'For sale') },
-          { key: 'realEstate.housing.rent', name: t('Kiralık', 'Наеми', 'For rent') },
-        ],
-      },
-      {
-        key: 'realEstate.land',
-        name: t('Arsa', 'Парцели и земя', 'Land'),
-        attributes: [
-          {
-            key: 'zoning',
-            type: 'SELECT',
-            name: t('İmar durumu', 'Предназначение', 'Zoning'),
-            filterable: true,
-            options: [
-              option('residential', t('Konut imarlı', 'Жилищно застрояване', 'Residential')),
-              option('commercial', t('Ticari', 'Търговско', 'Commercial')),
-              option('agricultural', t('Tarla', 'Земеделска земя', 'Agricultural')),
-            ],
-          },
-        ],
-      },
-      {
-        key: 'realEstate.commercial',
-        name: t('İşyeri', 'Търговски имоти', 'Commercial property'),
-      },
-    ],
-  },
+  REAL_ESTATE,
   {
     key: 'secondHand',
     name: t('İkinci El', 'Втора употреба', 'Second-hand'),
