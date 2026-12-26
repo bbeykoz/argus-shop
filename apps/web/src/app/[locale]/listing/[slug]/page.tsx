@@ -420,7 +420,9 @@ export default async function ListingPage({
           }
           locale={locale}
           date={date}
-          gallery={<ListingGallery photos={listing.photos} title={listing.title} />}
+          gallery={
+            <ListingGallery listingId={listing.id} photos={listing.photos} title={listing.title} />
+          }
           actions={actions}
           seller={seller}
           reviews={
@@ -460,7 +462,9 @@ export default async function ListingPage({
           locale={locale}
           timeZone={config.timeZone}
           date={date}
-          gallery={<ListingGallery photos={listing.photos} title={listing.title} />}
+          gallery={
+            <ListingGallery listingId={listing.id} photos={listing.photos} title={listing.title} />
+          }
           actions={actions}
           seller={seller}
           map={
@@ -478,7 +482,14 @@ export default async function ListingPage({
           listing={listing}
           locale={locale}
           date={date}
-          gallery={<ListingGallery photos={listing.photos} title={listing.title} counter />}
+          gallery={
+            <ListingGallery
+              listingId={listing.id}
+              photos={listing.photos}
+              title={listing.title}
+              counter
+            />
+          }
           actions={actions}
           seller={seller}
           store={storeBox}
@@ -513,7 +524,13 @@ export default async function ListingPage({
             photos={listing.photos}
             date={date}
             page
-            media={<ListingGallery photos={listing.photos} title={listing.title} />}
+            media={
+              <ListingGallery
+                listingId={listing.id}
+                photos={listing.photos}
+                title={listing.title}
+              />
+            }
           />
           <aside className="flex flex-col gap-4">
             {actions}

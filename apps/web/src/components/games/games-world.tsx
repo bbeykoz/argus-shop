@@ -9,6 +9,7 @@ import { AdArea, AdPopupArea, hasAd } from '../ads/ad-area';
 import { Glyph } from '../world/glyph';
 import { GameFilter, GameSearch, GameWallEmpty } from './game-filter';
 import { GamePoster } from './game-poster';
+import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 import { TiltArea } from './tilt-area';
 
 /** Başlığın yanında süzülen afiş sayısı. */
@@ -38,21 +39,27 @@ function Tile({
 }) {
   const badge = game.isNew ? t('new') : null;
   return (
-    <Link href={hrefOf(root, game.value)} prefetch={false} className="game-tile group">
-      <span className="relative block">
-        <GamePoster game={game} locale={locale} eager={eager ?? false} />
-        {badge ? <span className="game-badge">{badge}</span> : null}
-      </span>
-      <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
-        <span className="truncate text-sm font-semibold group-hover:text-primary">{game.name}</span>
-        {game.count === null ? null : (
-          <span className="truncate text-xs text-muted-foreground">
-            {t('count', { count: game.count })}
-            {game.categories.length > 0 ? ` · ${game.categories.slice(0, 2).join(', ')}` : ''}
+    <MorphScope kind="game" id={game.value}>
+      <MorphLink href={hrefOf(root, game.value)} prefetch={false} className="game-tile group">
+        <span className="relative block">
+          <MorphSource>
+            <GamePoster game={game} locale={locale} eager={eager ?? false} />
+          </MorphSource>
+          {badge ? <span className="game-badge">{badge}</span> : null}
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
+          <span className="truncate text-sm font-semibold group-hover:text-primary">
+            {game.name}
           </span>
-        )}
-      </span>
-    </Link>
+          {game.count === null ? null : (
+            <span className="truncate text-xs text-muted-foreground">
+              {t('count', { count: game.count })}
+              {game.categories.length > 0 ? ` · ${game.categories.slice(0, 2).join(', ')}` : ''}
+            </span>
+          )}
+        </span>
+      </MorphLink>
+    </MorphScope>
   );
 }
 
@@ -150,14 +157,18 @@ export async function GamesWorld({
                 <ul className="game-fan" data-testid="game-fan">
                   {popular.slice(0, FLOATING).map((game) => (
                     <li key={game.value}>
-                      <Link
-                        href={hrefOf(root, game.value)}
-                        prefetch={false}
-                        aria-label={game.name}
-                        className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                      >
-                        <GamePoster game={game} locale={locale} eager />
-                      </Link>
+                      <MorphScope kind="game" id={game.value}>
+                        <MorphLink
+                          href={hrefOf(root, game.value)}
+                          prefetch={false}
+                          aria-label={game.name}
+                          className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                        >
+                          <MorphSource>
+                            <GamePoster game={game} locale={locale} eager />
+                          </MorphSource>
+                        </MorphLink>
+                      </MorphScope>
                     </li>
                   ))}
                 </ul>

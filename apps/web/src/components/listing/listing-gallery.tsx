@@ -4,15 +4,19 @@ import { cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { PhotoView } from '../../lib/listing-api';
+import { MorphTarget } from '../transition/morph';
 
 const THUMB = 'h-16 w-16 shrink-0 overflow-hidden rounded-md border-2';
 
 /** İlan galerisi: büyük görsel ve küçük resimler; ok tuşlarıyla gezinilir. */
 export function ListingGallery({
+  listingId,
   photos,
   title,
   counter = false,
 }: {
+  /** Kartın kapağı bu ilanın büyük görseline uçar. */
+  readonly listingId: string;
   readonly photos: readonly PhotoView[];
   readonly title: string;
   /** Görselin köşesinde "3 / 12" sayacı (ürün sayfası; giydirme c). */
@@ -45,17 +49,19 @@ export function ListingGallery({
     >
       {/* Depodaki işlenmiş görseller (WebP, boyutlu); next/image optimizasyonu gerekmez. */}
       <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={current.medium}
-          srcSet={`${current.thumb} 320w, ${current.medium} 800w, ${current.large} 1600w`}
-          sizes="(min-width: 1024px) 800px, 100vw"
-          width={current.width}
-          height={current.height}
-          alt={t('photoAlt', { title, index: index + 1 })}
-          fetchPriority={index === 0 ? 'high' : undefined}
-          className="max-h-[32rem] w-full rounded-lg bg-muted object-contain"
-        />
+        <MorphTarget kind="listing" id={listingId}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={current.medium}
+            srcSet={`${current.thumb} 320w, ${current.medium} 800w, ${current.large} 1600w`}
+            sizes="(min-width: 1024px) 800px, 100vw"
+            width={current.width}
+            height={current.height}
+            alt={t('photoAlt', { title, index: index + 1 })}
+            fetchPriority={index === 0 ? 'high' : undefined}
+            className="max-h-[32rem] w-full rounded-lg bg-muted object-contain"
+          />
+        </MorphTarget>
         {counter && photos.length > 1 ? (
           <p
             className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"

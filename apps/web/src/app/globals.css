@@ -1388,3 +1388,17 @@ a:focus-visible .game-poster-shine {
     }
   }
 }
+
+/* Kapaktan sayfaya geçiş (ADR-0110): küçük görsel büyüğünün yerine uçar, kırpması bozulmaz. */
+::view-transition-group(.morph) {
+  z-index: 1;
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
