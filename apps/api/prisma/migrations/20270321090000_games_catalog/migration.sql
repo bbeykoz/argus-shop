@@ -30,6 +30,25 @@ FROM (
 ) pick
 WHERE o."id" = pick."id";
 
+-- Panelden eklenen bağımlı alanlar silinecek seçeneğe ya da eski alan adına bakmasın.
+UPDATE "AttributeOption" child
+SET "parentOptionId" = kept."id"
+FROM "AttributeOption" o
+JOIN "AttributeDefinition" d ON d."id" = o."attributeId"
+JOIN "Category" c ON c."id" = d."categoryId"
+JOIN "AttributeOption" kept
+  ON kept."attributeId" = '20e3594c-8be0-5e3e-9e7c-f3a1299cc21e' AND kept."value" = o."value"
+WHERE child."parentOptionId" = o."id"
+  AND c."path" LIKE '/5320c190-52a6-56dd-9001-b628d83e4912/%/'
+  AND d."key" IN ('game', 'platform') AND d."type" = 'SELECT'
+  AND d."id" <> '20e3594c-8be0-5e3e-9e7c-f3a1299cc21e';
+
+UPDATE "AttributeDefinition" d
+SET "dependsOn" = 'game'
+FROM "Category" c
+WHERE c."id" = d."categoryId" AND c."path" LIKE '/5320c190-52a6-56dd-9001-b628d83e4912/%'
+  AND d."dependsOn" = 'platform';
+
 -- Kalan yinelenen seçenekler ve eski alanlar, çevirileriyle birlikte.
 DELETE FROM "Translation" t
 USING "AttributeOption" o, "AttributeDefinition" d, "Category" c

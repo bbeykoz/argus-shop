@@ -2300,6 +2300,7 @@
     "all": "Tüm Oyunlar",
     "letters": "Harfe göre git",
     "none": "“{query}” adında bir oyun ya da platform yok.",
+    "unavailable": "Oyun listesi şu anda açılamıyor.",
     "searchListings": "İlanlarda ara"
   },
   "compare": {

@@ -58,11 +58,15 @@ export class GamesService {
     ]);
     const counts = await this.counts(market, root, options.length);
     const countOf = (value: string) => counts?.get(value)?.count ?? 0;
-    // Sıralama kararlıdır: eşitlikte kataloğun sırası (çok arananlar başta) geçerlidir.
+    // Eşitlikte kataloğun sırası (çok arananlar başta) geçerlidir; panelden eklenen oyun ilk
+    // katalogdakilerin arkasındadır.
     const popular = new Set(
       options
         .filter((o) => o.value !== OTHER)
-        .toSorted((a, b) => countOf(b.value) - countOf(a.value))
+        .toSorted(
+          (a, b) =>
+            countOf(b.value) - countOf(a.value) || Number(!!a.addedAt) - Number(!!b.addedAt),
+        )
         .slice(0, rules.popularCount)
         .map((o) => o.value),
     );

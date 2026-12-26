@@ -213,7 +213,7 @@ export async function GamesWorld({
                 </li>
               ))}
             </ul>
-            <GameWallEmpty action={searchAction} categoryId={root.id} />
+            <GameWallEmpty action={searchAction} categoryId={root.id} total={games.length} />
           </section>
         </div>
       </GameFilter>

@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { bestGame, matchesGame, type GameTile } from '../../lib/games';
+import { bestGame, matchesGame, wallState, type GameTile } from '../../lib/games';
 
 type GameName = Pick<GameTile, 'value' | 'name'>;
 
@@ -129,7 +129,7 @@ export function GameSearch({
           type="search"
           autoComplete="off"
           maxLength={100}
-          placeholder={t('placeholder', { count: total })}
+          placeholder={total > 0 ? t('placeholder', { count: total }) : t('search')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
@@ -142,30 +142,34 @@ export function GameSearch({
         </button>
       </div>
       <p aria-live="polite" className="min-h-5 text-sm text-muted-foreground">
-        {query.trim() ? t('found', { count: found }) : t('hint')}
+        {total === 0 ? null : query.trim() ? t('found', { count: found }) : t('hint')}
       </p>
     </form>
   );
 }
 
-/** Süzgeçte oyun kalmayınca: yazılanı bölümün ilanlarında arama bağlantısı. */
+/** Süzgeçte oyun kalmayınca ya da liste alınamayınca: bölümün ilanlarında arama bağlantısı. */
 export function GameWallEmpty({
   action,
   categoryId,
+  total,
 }: {
   readonly action: string;
   readonly categoryId: string;
+  readonly total: number;
 }) {
   const t = useTranslations('web.games');
   const { query, found } = useFilter();
-  if (found > 0) return null;
-  const params = new URLSearchParams({ category: categoryId, q: query.trim() });
+  const state = wallState(total, found);
+  if (state === 'tiles') return null;
+  const text = query.trim();
+  const params = new URLSearchParams({ category: categoryId, ...(text ? { q: text } : {}) });
   return (
     <p
       className="rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground"
       data-testid="games-none"
     >
-      {t('none', { query: query.trim() })}{' '}
+      {state === 'none' ? t('none', { query: query.trim() }) : t('unavailable')}{' '}
       <a
         href={`${action}?${params.toString()}`}
         className="font-semibold text-primary hover:underline"

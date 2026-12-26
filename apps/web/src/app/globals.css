@@ -658,7 +658,8 @@ a:focus-visible .game-poster-shine {
   position: absolute;
   top: 0.5rem;
   left: 50%;
-  width: 7.5rem;
+  /* Yelpaze iki yana kartın 1,6 katı kadar açılır: yüzde, sütundan taşmasını önler. */
+  width: min(7.5rem, 30%);
   transform: translate(calc(-50% + var(--fan-x)), var(--fan-drop)) rotate(var(--fan-turn));
   transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -708,7 +709,7 @@ a:focus-visible .game-poster-shine {
   }
 
   .game-fan > li {
-    width: 12.5rem;
+    width: min(12.5rem, 30%);
   }
 }
 

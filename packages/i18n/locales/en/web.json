@@ -2300,6 +2300,7 @@
     "all": "All games",
     "letters": "Jump to a letter",
     "none": "There is no game or platform called “{query}”.",
+    "unavailable": "The list of games cannot be loaded right now.",
     "searchListings": "Search listings"
   },
   "compare": {

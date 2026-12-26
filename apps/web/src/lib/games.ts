@@ -174,3 +174,9 @@ export function bestGame(
     found[0];
   return best?.value ?? null;
 }
+
+/** Duvarın durumu: süzgece uyan yoksa `none`; oyun listesi hiç gelmediyse `unavailable`. */
+export function wallState(total: number, found: number): 'tiles' | 'none' | 'unavailable' {
+  if (total === 0) return 'unavailable';
+  return found > 0 ? 'tiles' : 'none';
+}
