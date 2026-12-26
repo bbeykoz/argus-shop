@@ -90,6 +90,7 @@ export const CARD_SOURCE = [
   'photoKeys',
   'attrs',
   'categoryPath',
+  'listingType',
   'brand',
   'freeShipping',
   'favoriteCount',
@@ -122,6 +123,7 @@ export type CardSource = Pick<
     attrs?: Readonly<Record<string, number | string | boolean | readonly string[]>>;
     /** Kökten yaprağa kategori kimlikleri. */
     categoryPath?: readonly string[];
+    listingType?: string;
     /** Eşleme 7 öncesi belgelerde yok (giydirme c). */
     brand?: string | null;
     freeShipping?: boolean;

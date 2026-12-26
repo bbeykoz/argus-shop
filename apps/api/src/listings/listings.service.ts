@@ -7,6 +7,7 @@ import { AUDIT_ACTIONS, type AuthUser, actorOf } from '../auth/auth.types.js';
 import { cartFulfillment } from '../cart/cartable.js';
 import { CatalogService, UUID, type ListingType } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
+import { DeliveryStatsService } from '../digital/delivery-stats.service.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import { hasActiveStore, stockableListing, stockView } from '../stores/store-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
@@ -125,6 +126,7 @@ export class ListingsService {
     private readonly processor: PhotoProcessor,
     private readonly moderation: ListingModeration,
     private readonly risk: RiskService,
+    private readonly deliveries: DeliveryStatsService,
   ) {}
 
   private rules(market: Market) {
@@ -976,6 +978,7 @@ export class ListingsService {
         listing.stock === null || listing.delivery.includes('DIGITAL')
           ? null
           : stockView(listing.stock, getMarketConfig(market).stores.stock),
+      deliveryTime: await this.deliveryTime(market, listing, category.listingType),
       parcelSize: listing.parcelSize,
       shippingPayer: listing.shippingPayer,
       /** Kapora (Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde" gösterilir. */
@@ -987,6 +990,17 @@ export class ListingsService {
       publishedAt: listing.publishedAt?.toISOString() ?? null,
       updatedAt: listing.updatedAt.toISOString(),
     };
+  }
+
+  /** Dijital ilanın gerçek siparişlerden teslim süresi (giydirme e2); diğer ilanda null. */
+  private async deliveryTime(market: Market, listing: ListingRow, listingType: string) {
+    const delivery = digitalDeliveryOf(listingType, listing.attributes);
+    if (!delivery) return null;
+    const { id, sellerId, categoryId } = listing;
+    const times = await this.deliveries.forListings(market, [
+      { id, sellerId, categoryId, delivery },
+    ]);
+    return times.get(id) ?? null;
   }
 
   /** Mağaza ürününün gerçek fiyat düşüşü (ADR-0101): yayın geçmişiyle birlikte. */

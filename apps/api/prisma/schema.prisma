@@ -1343,6 +1343,8 @@ model Order {
   /// Analitik: günlük ödenen sipariş ve GMV (Faz 8k)
   @@index([paidAt])
   @@index([fulfillment, completedAt])
+  /// "Son teslimatlar" bandı (giydirme e2)
+  @@index([fulfillment, deliveredAt])
 }
 
 enum DisputeReason {

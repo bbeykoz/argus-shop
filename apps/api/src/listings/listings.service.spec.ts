@@ -2,6 +2,7 @@ import { getMarketConfig } from '@argus/config';
 import { seededCatalog } from '../../test/catalog-helpers.js';
 import { OTHER_ID, USER_ID, authFor, meta, rejection } from '../../test/kyc-helpers.js';
 import type { SeedCategory } from '../catalog/seed/catalog.data.js';
+import type { DeliveryStatsService } from '../digital/delivery-stats.service.js';
 import { testEnv } from '../test-env.js';
 import { PlacesService, placeId } from '../places/places.service.js';
 import type { UsersService } from '../users/users.service.js';
@@ -102,6 +103,7 @@ async function setup(mode: 'manual' | 'auto' | 'market' = 'manual') {
     parts.processor,
     parts.moderation,
     {} as RiskService,
+    { forListings: async () => new Map() } as unknown as DeliveryStatsService,
   );
   const category = async (key: string) =>
     ((await dbs.TR.category.findUnique({ where: { key } })) as { id: string }).id;

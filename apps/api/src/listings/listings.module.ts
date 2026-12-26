@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { RiskModule } from '../risk/risk.module.js';
 import { CatalogModule } from '../catalog/catalog.module.js';
+import { DeliveryStatsService } from '../digital/delivery-stats.service.js';
 import { ModerationModule } from '../moderation/moderation.module.js';
 import { PlacesModule } from '../places/places.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -34,6 +35,7 @@ import { ListingsService } from './listings.service.js';
     PhotoQueue,
     ListingModeration,
     DuplicatePhotoFinder,
+    DeliveryStatsService,
   ],
   exports: [ListingsService, PhotoProcessor],
 })
