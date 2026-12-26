@@ -123,7 +123,7 @@ test('BG: е-пин без снимки; публикуване след пот�
   await page
     .getByLabel('Доставка', { exact: true })
     .selectOption({ label: 'Моментална автоматична доставка' });
-  await page.getByLabel('Игра', { exact: true }).selectOption({ label: 'Valorant' });
+  await page.getByLabel('Игра / платформа', { exact: true }).selectOption({ label: 'Valorant' });
   await page.getByLabel('Пакет / стойност', { exact: true }).fill('1000 VP');
   await page.getByTestId('step-next').click();
 

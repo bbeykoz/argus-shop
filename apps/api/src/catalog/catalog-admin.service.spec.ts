@@ -830,7 +830,7 @@ describe('oyunlar için seçenek bilgileri (giydirme e1)', () => {
     expect((await inBg('aion', GAME))!.id).toBe(target);
     expect((await inBg('aion-1', attr('digital', 'gameServer')))!.parentOptionId).toBe(target);
     const texts = await ctx.dbs.BG.translation.findMany({ where: { entityId: target } });
-    expect(texts.find((t: { locale: string }) => t.locale === 'bg')).toMatchObject({
+    expect(texts.find((text) => text.locale === 'bg')).toMatchObject({
       value: 'Aion',
     });
   });

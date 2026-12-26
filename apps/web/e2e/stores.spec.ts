@@ -35,7 +35,7 @@ async function publishEpinTr(page: Page, title: string): Promise<void> {
   await page
     .getByLabel('Teslimat', { exact: true })
     .selectOption({ label: 'Anında otomatik teslim' });
-  await page.getByLabel('Oyun', { exact: true }).selectOption({ label: 'Valorant' });
+  await page.getByLabel('Oyun / platform', { exact: true }).selectOption({ label: 'Valorant' });
   await page.getByLabel('Paket / tutar', { exact: true }).fill('1000 VP');
   await page.getByTestId('step-next').click();
   await expect(page).toHaveURL(/step=photos/);
