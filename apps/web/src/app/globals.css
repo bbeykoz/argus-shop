@@ -646,7 +646,7 @@ a:focus-visible .game-poster-shine {
 /* Süzülen afişler: beş kart yelpaze gibi açılır, ortadaki en öndedir. */
 .game-fan {
   position: relative;
-  height: 15rem;
+  height: 12.5rem;
   perspective: 1200px;
 }
 
@@ -658,7 +658,7 @@ a:focus-visible .game-poster-shine {
   position: absolute;
   top: 0.5rem;
   left: 50%;
-  width: 9.5rem;
+  width: 7.5rem;
   transform: translate(calc(-50% + var(--fan-x)), var(--fan-drop)) rotate(var(--fan-turn));
   transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -669,28 +669,28 @@ a:focus-visible .game-poster-shine {
 
 .game-fan > li:nth-child(2) {
   z-index: 4;
-  --fan-x: -58%;
+  --fan-x: -50%;
   --fan-turn: -8deg;
   --fan-drop: 5%;
 }
 
 .game-fan > li:nth-child(3) {
   z-index: 4;
-  --fan-x: 58%;
+  --fan-x: 50%;
   --fan-turn: 8deg;
   --fan-drop: 5%;
 }
 
 .game-fan > li:nth-child(4) {
   z-index: 3;
-  --fan-x: -108%;
+  --fan-x: -92%;
   --fan-turn: -16deg;
   --fan-drop: 16%;
 }
 
 .game-fan > li:nth-child(5) {
   z-index: 3;
-  --fan-x: 108%;
+  --fan-x: 92%;
   --fan-turn: 16deg;
   --fan-drop: 16%;
 }
@@ -704,11 +704,11 @@ a:focus-visible .game-poster-shine {
 
 @media (min-width: 1024px) {
   .game-fan {
-    height: 23rem;
+    height: 20rem;
   }
 
   .game-fan > li {
-    width: 14.5rem;
+    width: 12.5rem;
   }
 }
 

@@ -178,6 +178,55 @@ describe('createGenerator', () => {
     expect(Math.max(...sale)).toBeLessThanOrEqual(100_000);
   });
 
+  it('dijital ilan: oyun başlıkta, çok aranan oyunlar ağırlıkta, fiyat 10 ile 5.000 arası', () => {
+    const games = Array.from({ length: 40 }, (_, i) => ({
+      id: `g${i}`,
+      value: `oyun-${i}`,
+      parentId: null,
+      labels: [`Oyun ${i}`],
+    }));
+    const generator = createGenerator(
+      {
+        ...corpus,
+        categories: [
+          {
+            ...corpus.categories[0]!,
+            id: 'digital.epin',
+            key: 'digital.epin',
+            ownNames: ['E-pin'],
+            attributes: [
+              {
+                id: 'g',
+                key: 'game',
+                type: 'SELECT' as const,
+                min: null,
+                max: null,
+                dependsOn: null,
+                options: games,
+              },
+            ],
+          },
+        ],
+      },
+      'TR',
+      'TRY',
+      options,
+    );
+    let popular = 0;
+    for (let n = 0; n < 400; n += 1) {
+      const { attributes, priceMinor, title } = generator.listing(n);
+      const index = Number((attributes as { game: string }).game.slice('oyun-'.length));
+      expect(title.startsWith(`Oyun ${index} E-pin `)).toBe(true);
+      const price = Number(priceMinor) / 100;
+      expect(price).toBeGreaterThanOrEqual(10);
+      expect(price).toBeLessThanOrEqual(5_000);
+      if (index < 12) popular += 1;
+    }
+    // Eşit dağılımda 120 olurdu.
+    expect(popular).toBeGreaterThan(240);
+    expect(popular).toBeLessThan(400);
+  });
+
   it('katalog veya adres yoksa hata', () => {
     expect(() => createGenerator({ categories: [], places: [] }, 'BG', 'EUR', options)).toThrow(
       'BG: katalog veya adres verisi yok',

@@ -98,6 +98,8 @@ export async function loadBenchCategories(db: Database): Promise<BenchCategory[]
   const options = await db.attributeOption.findMany({
     where: { attributeId: { in: definitions.map((d) => d.id) }, archivedAt: null },
     select: { id: true, attributeId: true, value: true, parentOptionId: true },
+    // Çok aranan oyunlar listenin başındadır (`createGenerator` ağırlığı buna bakar).
+    orderBy: [{ sortOrder: 'asc' }, { value: 'asc' }],
   });
   const optionNames = await loadTranslations(
     db,

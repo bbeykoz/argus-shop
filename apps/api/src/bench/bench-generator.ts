@@ -29,7 +29,7 @@ export const CATEGORY_WEIGHTS: Readonly<Record<string, number>> = {
 };
 
 /** İlan başlığına giren alanlar. */
-const TITLE_KEYS: ReadonlySet<string> = new Set(['brand', 'series', 'model', 'rooms']);
+const TITLE_KEYS: ReadonlySet<string> = new Set(['brand', 'series', 'model', 'rooms', 'game']);
 
 /** Alan sınırlarından dar, gerçeğe yakın aralıklar (2.000 beygirlik araç üretilmesin). */
 const REALISTIC: Readonly<Record<string, readonly [number, number]>> = {
@@ -89,6 +89,21 @@ const WORDS = [
   'спешно',
   'excellent',
 ];
+
+const DIGITAL = 'digital.';
+const DIGITAL_WORDS = [
+  'anında teslim',
+  'hızlı teslim',
+  'uygun fiyat',
+  'güvenilir satıcı',
+  'yeni sezon',
+  'indirimli',
+  'моментална доставка',
+  'изгодно',
+  'instant delivery',
+];
+/** Katalogda çok aranan oyunlar başta sıralıdır; ilanların çoğu onlardadır. */
+const POPULAR_GAMES = 12;
 
 const ID_PREFIX = 'b0000000-0000-7000-8000-';
 
@@ -156,6 +171,9 @@ export function createGenerator(
           const popular = candidates.filter((o) => POPULAR_BRANDS.has(o.value));
           if (popular.length > 0) candidates = popular;
         }
+        if (attribute.key === 'game' && random() < 0.7) {
+          candidates = candidates.slice(0, POPULAR_GAMES);
+        }
         if (candidates.length === 0) return undefined;
         return attribute.type === 'SELECT' ? pick(candidates).value : [pick(candidates).value];
       }
@@ -166,8 +184,12 @@ export function createGenerator(
     }
   };
 
-  /** Fiyat (tam birim): emlakta alana göre, diğerlerinde log-düzgün, 10 ile 10 milyon arası. */
+  /**
+   * Fiyat (tam birim): emlakta alana göre; diğerlerinde log-düzgün, dijitalde 10 ile 5.000,
+   * kalanında 10 ile 10 milyon arası.
+   */
   const priceFor = (category: BenchCategory, area: unknown): number => {
+    if (category.key.startsWith(DIGITAL)) return Math.round(10 * 500 ** random());
     if (!category.key.startsWith('realEstate.') || typeof area !== 'number') {
       return Math.round(10 ** (1 + random() * 6));
     }
@@ -197,7 +219,8 @@ export function createGenerator(
       }
     }
     const name = category.ownNames[0] ?? category.key;
-    const title = [...titleParts, name, pick(WORDS)].join(' ').slice(0, 100);
+    const words = category.key.startsWith(DIGITAL) ? DIGITAL_WORDS : WORDS;
+    const title = [...titleParts, name, pick(words)].join(' ').slice(0, 100);
     const published = new Date(options.now.getTime() - random() * options.days * 86_400_000);
     const hasPrice = category.listingType !== 'JOB' || random() < 0.5;
     const photoCount = random() < 0.85 ? 1 + pickIndex(10) : 0;
@@ -207,7 +230,7 @@ export function createGenerator(
     const listing = {
       id: benchId(n),
       title,
-      description: `${title}. ${pick(WORDS)} ${pick(WORDS)} ${pick(WORDS)}.`,
+      description: `${title}. ${pick(words)} ${pick(words)} ${pick(words)}.`,
       originalLocale: market === 'BG' ? 'bg' : 'tr',
       categoryId: category.id,
       attributes: values,

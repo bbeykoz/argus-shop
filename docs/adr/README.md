@@ -112,3 +112,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0103](0103-giydirme-d5-ziyaretci-sepeti-ve-perakende.md)                     | Arayüz giydirme d5: ziyaretçi sepeti, mobil sepet ve perakende mağaza paketi           | Kabul edildi |
 | [0104](0104-giydirme-b3-vasita-secim-ve-arac-cubugu.md)                       | Arayüz giydirme b3: vasıta listesi, marka/seri/model seçimi ve araç çubuğu             | Kabul edildi |
 | [0105](0105-giydirme-b4-emlak-paneli-ve-harita.md)                            | Arayüz giydirme b4: emlak türleri, arama paneli ve harita                              | Kabul edildi |
+| [0106](0106-giydirme-e1-oyun-katalogu-ve-afisler.md)                          | Arayüz giydirme e1: oyun kataloğu, afişler ve Tüm Oyunlar                              | Kabul edildi |
