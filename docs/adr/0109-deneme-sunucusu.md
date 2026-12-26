@@ -12,7 +12,7 @@ Yerel yığın, imaj derlemesi ve tarayıcı testleri geliştirme bilgisayarın�
 
 - **Derleme ve testler GitHub Actions'ta.** `images.yml` altı imajı derler ve `ghcr.io/bbeykoz/argus-shop:<servis>-<commit>` etiketiyle gönderir. Sunucu yalnızca hazır imaj çeker. Next.js derlemesi sunucunun belleğini doldurup komşu projeyi düşürebilirdi.
 - **Komşudan ayrı kurulum.** `/opt/argus-shop`, `argus-shop` compose projesi, kendi ağı ve birimleri, yalnızca `127.0.0.1`'e açık 43xx portları, ayrı nginx dosyası ve ayrı sertifika. Her sürekli serviste bellek sınırı ve `oom_score_adj` vardır: bellek biterse önce Argus kapanır.
-- **Beş alan adı.** `tr.`, `bg.`, `yonetim.`, ana adres ve `www.`. Görsel deposu, gerçek zamanlı kanal ve deneme posta kutusu ana adresin altındadır (`/argus-media/`, `/v1/realtime/socket`, `/posta/`). API dışarı açılmaz; mobil uygulama bu sunucuya bağlanamaz.
+- **Altı alan adı.** `tr.`, `bg.`, `en.` (TR sitesinin İngilizce sayfalarına yönlendirir), `yonetim.`, ana adres ve `www.`. Görsel deposu, gerçek zamanlı kanal ve deneme posta kutusu ana adresin altındadır (`/argus-media/`, `/v1/realtime/socket`, `/posta/`). API dışarı açılmaz; mobil uygulama bu sunucuya bağlanamaz.
 - **Site kapalı.** Site, panel ve posta kutusu nginx parolası ister ve arama motorlarına kapalıdır. Ödeme, SMS ve kimlik doğrulama deneme sağlayıcılarıyla çalışır.
 - **Sırlar sunucuda üretilir** (`infra/vps/init-env.sh`), depoya ve imaja girmez.
 

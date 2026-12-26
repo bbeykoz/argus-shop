@@ -4,7 +4,7 @@ Karar: [ADR-0109](../adr/0109-deneme-sunucusu.md). Aynı makinede başka bir can
 
 ## İlk kurulum
 
-1. DNS: `@`, `www`, `tr`, `bg` ve `yonetim` için A kaydı.
+1. DNS: `@`, `www`, `tr`, `bg`, `en` ve `yonetim` için A kaydı.
 2. `git clone https://github.com/bbeykoz/argus-shop /opt/argus-shop`
 3. `infra/vps/init-env.sh <alan adı>`: sırları `.env` dosyasına bir kez yazar.
 4. `/etc/nginx/argus-shop.htpasswd`: giriş parolası (`openssl passwd -apr1`).
