@@ -21,6 +21,7 @@ import { ContactSeller, MakeOffer } from '../../../../components/messaging/conta
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { ProductDetail } from '../../../../components/secondhand/product-detail';
 import { RecentlyViewedTracker } from '../../../../components/listing/recently-viewed';
+import { Questions } from '../../../../components/listing/questions';
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
@@ -41,6 +42,7 @@ import {
 } from '../../../../lib/listing-seo';
 import { checkoutFulfillments } from '../../../../lib/orders';
 import { gameOfListing } from '../../../../lib/game-detail';
+import { askState, questionCursor } from '../../../../lib/questions';
 import { posterStyle, type GameTile } from '../../../../lib/games';
 import { usesProductCard } from '../../../../lib/product-card';
 import { loadCartCount } from '../../../../server/cart';
@@ -53,6 +55,7 @@ import {
   loadSimilarGame,
 } from '../../../../server/listings';
 import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
+import { loadQuestions } from '../../../../server/questions';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { categoryPathname } from '../../../../server/search-pages';
 import { currentUser } from '../../../../server/session';
@@ -105,7 +108,10 @@ export async function generateMetadata({
  * İlan sayfası (SSR): galeri, bilgiler, satıcı, yaklaşık konum, benzer ilanlar; favori, paylaş,
  * şikâyet. "Güvenli Öde ile Satın Al" yalnızca aynı markette ve ödeme altyapısı açıkken.
  */
-export default async function ListingPage({ params }: PageProps<'/[locale]/listing/[slug]'>) {
+export default async function ListingPage({
+  params,
+  searchParams,
+}: PageProps<'/[locale]/listing/[slug]'>) {
   const { slug } = await params;
   const listing = await load(slug);
   if (!listing) notFound();
@@ -116,6 +122,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     permanentRedirect(getPathname({ href: listingHref(canonicalSlug), locale }));
   }
 
+  const cursor = questionCursor((await searchParams).questions);
   const t = await getTranslations('web.listingPage');
   const me = await currentUser();
   // Dijital bölümün ilanında bölümün reklam yerleri (ADR-0059).
@@ -125,10 +132,11 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   // İkinci el ve modada ürün sayfası (giydirme c): dünyanın şablonu yapılandırmadan.
   const product = usesProductCard(listing.category.path[0]?.key);
   const tProduct = await getTranslations('web.product');
+  const tQuestions = await getTranslations('web.questions');
   const storeSlug = listing.seller.store?.slug;
   // Oyun ve e-pin ilanı (giydirme e3): oyunun afişi, yorumlar ve aynı oyunun ilanları.
   const listingGame = digital ? gameOfListing(listing.attributes) : null;
-  const [similar, favorites, ads, others, store, following, cart, games, reviews] =
+  const [similar, favorites, ads, others, store, following, cart, games, reviews, questionPage] =
     await Promise.all([
       digital
         ? loadSimilarGame(listing.category.id, listingGame?.value ?? null, listing.id)
@@ -143,6 +151,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         ? cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery)
         : null,
       digital ? loadSellerReviews(listing.seller.id, undefined, undefined) : null,
+      loadQuestions(listing.id, cursor),
     ]);
   const game = listingGame && {
     imageUrl: null,
@@ -189,6 +198,30 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     contact: isBlocked(me?.status, 'startConversation'),
     favorite: isBlocked(me?.status, 'favorite'),
     report: isBlocked(me?.status, 'report'),
+  };
+
+  // Soru-Cevap (giydirme e3): dijital ilanda sekme, diğerlerinde kendi bölümü.
+  const questions = questionPage && {
+    count: questionPage.count,
+    content: (
+      <Questions
+        page={questionPage}
+        listing={{ id: listing.id, slugParam: canonicalSlug }}
+        ask={askState({
+          signedIn: me !== null,
+          sameMarket,
+          isOwner,
+          active: listing.status === 'ACTIVE',
+          blocked: closed.contact,
+        })}
+        isOwner={isOwner}
+        canAnswer={!closed.contact}
+        canReport={me !== null && sameMarket && !isOwner && !closed.report}
+        loginHref={login}
+        limits={config.questions}
+        date={date}
+      />
+    ),
   };
 
   // Sepete Ekle (giydirme d2): yalnızca mağaza ürününde; satın alma koşulları "Satın Al" ile aynı.
@@ -406,7 +439,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
               />
             ) : null
           }
-          questions={null}
+          questions={questions}
           aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
           summaryAction={
             safePay && !closed.buy ? (
@@ -494,6 +527,19 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           </aside>
         </div>
       )}
+
+      {questions && !digital ? (
+        <section
+          id="tab-questions"
+          aria-labelledby="questions-title"
+          className="flex scroll-mt-24 flex-col gap-3 print:hidden"
+        >
+          <h2 id="questions-title" className="text-xl font-bold">
+            {tQuestions('title')}
+          </h2>
+          <Card>{questions.content}</Card>
+        </section>
+      ) : null}
 
       {similar.length > 0 ? (
         <section aria-labelledby="similar" className="flex flex-col gap-3">

@@ -48,6 +48,7 @@ import { AccountStandingGuard } from './penalties/account-standing.guard.js';
 import { PenaltiesModule } from './penalties/penalties.module.js';
 import { StandingModule } from './penalties/standing.module.js';
 import { DsaModule } from './dsa/dsa.module.js';
+import { QuestionsModule } from './questions/questions.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { SupportModule } from './support/support.module.js';
 import { PhishingModule } from './phishing/phishing.module.js';
@@ -156,6 +157,7 @@ export class AppModule implements NestModule {
         StoresModule,
         AdsModule,
         ReviewsModule,
+        QuestionsModule,
         SupportModule,
         AnalyticsModule,
         MarketSettingsModule,

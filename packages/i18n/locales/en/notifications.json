@@ -20,6 +20,14 @@
       "title": "Offer declined",
       "body": "The offer of {amount} for \"{listingTitle}\" was declined."
     },
+    "questionReceived": {
+      "title": "New question on your listing",
+      "body": "There is a new question on \"{listingTitle}\". Your answer is visible to everyone on the listing page."
+    },
+    "questionAnswered": {
+      "title": "The seller answered your question",
+      "body": "Your question on \"{listingTitle}\" has an answer."
+    },
     "priceDrop": {
       "title": "Price drop in your favourites",
       "body": "{count, plural, one {One of your favourite listings is} other {# of your favourite listings are}} now cheaper."
@@ -172,6 +180,10 @@
       "title": "Your review was hidden",
       "body": "Your review of the order for \"{listingTitle}\" was hidden because it breaks our rules. Reasons: {note}"
     },
+    "questionHidden": {
+      "title": "Your question was hidden",
+      "body": "Your question on \"{listingTitle}\" was hidden because it breaks our rules. Reason: {note}"
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."
@@ -244,6 +256,10 @@
     "offers": {
       "label": "Offers",
       "hint": "New offers, counter-offers, acceptances and declines."
+    },
+    "questions": {
+      "label": "Questions and answers",
+      "hint": "Questions on your listings and answers to your questions."
     },
     "priceDrops": {
       "label": "Price drops",

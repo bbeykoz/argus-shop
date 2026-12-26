@@ -338,6 +338,7 @@ describe('şeffaflık raporu (ADR-0065)', () => {
       // Yorum sorguları (dizi alanı `isEmpty`) gerçek veritabanında çalışır; sayılar birim testte.
       reviewsHeld: 0,
       reviewsHidden: 0,
+      questionsHidden: 0,
     });
     expect(report.body.penalties).toMatchObject({
       total: 1,

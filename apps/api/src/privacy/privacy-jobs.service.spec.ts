@@ -240,6 +240,31 @@ function setup(
         ),
       },
       reviewReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
+      questionReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
+      listingQuestion: {
+        deleteMany: vi.fn(),
+        updateMany: vi.fn(),
+        findMany: vi.fn(async () => [
+          {
+            listingId: 'l5',
+            askerId: USER_ID,
+            text: 'Kutusu var mı?',
+            answer: 'Var.',
+            status: 'PUBLISHED',
+            createdAt: new Date(),
+            answeredAt: new Date(),
+          },
+          {
+            listingId: 'l1',
+            askerId: 'başkası',
+            text: 'Takas olur mu?',
+            answer: 'Hayır.',
+            status: 'PUBLISHED',
+            createdAt: new Date(),
+            answeredAt: new Date(),
+          },
+        ]),
+      },
       dispute: {
         findMany: vi.fn(async () =>
           user
@@ -368,6 +393,11 @@ describe('PrivacyJobs.processExport', () => {
       expect.objectContaining({ role: 'AUTHOR', rating: 5, comment: 'Hızlı kargo' }),
     ]);
     expect(file.reviewReports).toEqual([]);
+    // Karşı tarafın yazdığı verilmez (giydirme e3).
+    expect(file.questions).toEqual([
+      expect.objectContaining({ role: 'ASKER', text: 'Kutusu var mı?', answer: null }),
+      expect.objectContaining({ role: 'SELLER', text: null, answer: 'Hayır.' }),
+    ]);
     // Destek talepleri (Faz 8j): görevli iç notları sorguda dışarıda bırakılır.
     expect(file.supportTickets).toEqual([
       expect.objectContaining({
@@ -508,6 +538,15 @@ describe('PrivacyJobs.anonymize', () => {
       where: { sellerId: USER_ID },
       data: { reply: null, repliedAt: null },
     });
+    // Cevapsız sorular silinir, cevaplılar kimliksiz kalır (giydirme e3).
+    expect(db.listingQuestion.deleteMany).toHaveBeenCalledWith({
+      where: { askerId: USER_ID, answer: null },
+    });
+    expect(db.listingQuestion.updateMany).toHaveBeenCalledWith({
+      where: { askerId: USER_ID },
+      data: { askerId: null },
+    });
+    expect(db.questionReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
     // Destek talepleri ve ekleri silinir (Faz 8j).
     expect(db.supportTicket.deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     for (const market of ['TR', 'BG'] as const) {

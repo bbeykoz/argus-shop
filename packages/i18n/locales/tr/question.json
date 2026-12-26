@@ -1,0 +1,19 @@
+{
+  "errors": {
+    "disabled": "Bu pazarda Soru-Cevap kapalı.",
+    "ownListing": "Kendi ilanınıza soru soramazsınız.",
+    "notActive": "İlan yayında değil; yeni soru sorulamaz.",
+    "phoneRequired": "Soru sormak için önce telefon numaranızı doğrulayın.",
+    "blocked": "Bu satıcıya soru soramazsınız.",
+    "tooMany": "Kısa sürede çok soru sordunuz. Biraz sonra yeniden deneyin.",
+    "tooManyOpen": "Bu ilanda cevap bekleyen sorularınız var. Satıcı cevapladıktan sonra yenisini sorabilirsiniz.",
+    "alreadyAnswered": "Bu soruyu zaten cevapladınız.",
+    "contactInfo": "{kind, select, phone {Telefon numarası} iban {IBAN} email {E-posta adresi} link {Bağlantı} social {Sosyal medya hesabı} other {İletişim bilgisi}} burada paylaşılamaz: sorular herkese açıktır. Ödemeyi ve teslimi Argus üzerinden yapın.",
+    "prohibited": "Metin platform kurallarına aykırı bir ifade içeriyor. Metni düzeltin.",
+    "ownQuestion": "Kendi sorunuzu şikâyet edemezsiniz.",
+    "alreadyReported": "Bu soruyu zaten şikâyet ettiniz.",
+    "reportNoteRequired": "\"Diğer\" nedeninde kısa bir açıklama yazın.",
+    "noAnswer": "Bu sorunun kaldırılacak cevabı yok.",
+    "nothingToReview": "Bu soruda bekleyen inceleme yok."
+  }
+}

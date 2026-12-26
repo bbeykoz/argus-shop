@@ -19,6 +19,9 @@ describe('notificationHref', () => {
       pathname: '/messages/[id]',
       params: { id: 'tr_1' },
     });
+    expect(
+      notificationHref({ page: 'listing', params: { slug: 'bot-1' }, hash: 'tab-questions' }),
+    ).toEqual({ pathname: '/listing/[slug]', params: { slug: 'bot-1' }, hash: 'tab-questions' });
     expect(notificationHref({ page: 'accountFavorites' })).toBe('/account/favorites');
     expect(notificationHref({ page: 'order', params: { id: 'tr_2' } })).toEqual({
       pathname: '/account/orders/[id]',

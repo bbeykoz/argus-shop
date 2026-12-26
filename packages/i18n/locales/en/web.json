@@ -2153,6 +2153,30 @@
       "editHint": "You can't edit the review after the seller replies."
     }
   },
+  "questions": {
+    "title": "Questions and answers",
+    "empty": "No questions yet. Ask the first one.",
+    "emptyOwner": "No questions yet.",
+    "removed": "Deleted user",
+    "answer": "Seller's answer",
+    "waiting": "Waiting for an answer",
+    "more": "Older questions",
+    "login": "Sign in to ask a question",
+    "otherMarket": "Only accounts in the listing's market can ask questions. You can send the seller a message.",
+    "form": {
+      "label": "Your question",
+      "hint": "Questions and answers are public; your name is shortened. Do not write a phone number, IBAN or link. Up to {max, number} characters.",
+      "submit": "Send question",
+      "sent": "Your question is published. You will be notified when the seller answers."
+    },
+    "reply": {
+      "open": "Answer",
+      "label": "Your answer",
+      "hint": "You can answer once; your answer is visible to everyone. Up to {max, number} characters.",
+      "submit": "Send answer",
+      "sent": "Your answer is published."
+    }
+  },
   "support": {
     "title": "Support requests",
     "description": "Write to our team about your account, an order, a payment or a technical problem. Replies arrive here and as notifications.",

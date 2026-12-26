@@ -625,6 +625,7 @@ model Listing {
   promotions     ListingPromotion[]
   supportTickets SupportTicket[]
   cartItems      CartItem[]
+  questions      ListingQuestion[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -2802,6 +2803,59 @@ model ReviewReport {
   @@unique([reviewId, reporterMarket, reporterId])
   @@index([status, createdAt])
   @@index([reporterMarket, reporterId])
+}
+
+// --- Soru-Cevap (giydirme e3, ADR-0108) --------------------------------------------------------
+
+enum QuestionStatus {
+  PUBLISHED
+  /// Moderatör gizledi
+  HIDDEN
+}
+
+/// İlan sayfasındaki herkese açık soru ve satıcının tek cevabı. Yalnızca ilanın marketindeki
+/// hesap sorar; hesap silinince cevaplı soru kalır, soranın kimliği boşaltılır.
+model ListingQuestion {
+  id                String         @id @default(uuid(7)) @db.Uuid
+  listingId         String         @db.Uuid
+  listing           Listing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  askerId           String?        @db.Uuid
+  text              String         @db.VarChar(500)
+  /// Sorunun yazıldığı dil (makine çevirisi yok)
+  locale            Locale
+  status            QuestionStatus @default(PUBLISHED)
+  answer            String?        @db.VarChar(1000)
+  answeredAt        DateTime?
+  moderatedAt       DateTime?
+  moderatedById     String?        @db.Uuid
+  moderatedByMarket Market?
+  /// Gizleme gerekçesi (sorana gider)
+  moderationNote    String?        @db.VarChar(500)
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  reports QuestionReport[]
+
+  @@index([listingId, status, createdAt])
+  @@index([askerId, createdAt])
+}
+
+/// Soru veya cevap şikâyeti: kullanıcı başına soruda bir şikâyet
+model QuestionReport {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  questionId  String             @db.Uuid
+  question    ListingQuestion    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reporterId  String             @db.Uuid
+  reason      ReviewReportReason
+  note        String?            @db.VarChar(500)
+  status      ReviewReportStatus @default(OPEN)
+  handledById String?            @db.Uuid
+  handledAt   DateTime?
+  createdAt   DateTime           @default(now())
+
+  @@unique([questionId, reporterId])
+  @@index([status, createdAt])
+  @@index([reporterId])
 }
 
 // --- Destek talepleri (Faz 8j, ADR-0062) -----------------------------------------------------

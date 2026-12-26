@@ -963,6 +963,35 @@ a:focus-visible .game-poster-shine {
   color: hsl(var(--ambient-hue) 90% 75%);
 }
 
+/* Soru-Cevap (giydirme e3): soran solda, satıcının cevabı içeride. */
+.question {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.question-avatar {
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--argus-primary) 15%, transparent);
+  color: var(--argus-primary);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.question-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-left: 3px solid var(--argus-trust);
+  border-radius: 0 0.75rem 0.75rem 0;
+  background: color-mix(in srgb, var(--argus-muted) 60%, transparent);
+  padding: 0.75rem 1rem;
+}
+
 .game-step {
   display: flex;
   flex-direction: column;

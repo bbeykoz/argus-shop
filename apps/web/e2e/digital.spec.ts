@@ -161,6 +161,33 @@ test('TR: e-pin kod yükleme → 2 adet satın alma → kodlar 5 sn içinde alı
   );
   await shopper.getByTestId('tab-safe').click();
   await expect(shopper.getByTestId('safe-trade')).toBeVisible();
+
+  // Soru-Cevap: telefon numarası reddedilir; soru yayınlanır, satıcı ilanda cevaplar.
+  const question = `Kod Türkiye bölgesinde çalışır mı ${randomDigits(4)}?`;
+  const label = { exact: true };
+  await shopper.getByTestId('tab-questions').click();
+  await shopper.getByLabel(t('questions.form.label'), label).fill('Beni 0532 123 45 67 arayın');
+  await shopper.getByTestId('question-form-submit').click();
+  await expect(shopper.getByLabel(t('questions.form.label'), label)).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(shopper.getByTestId('question-item')).toHaveCount(0);
+  await shopper.getByLabel(t('questions.form.label'), label).fill(question);
+  await shopper.getByTestId('question-form-submit').click();
+  await expect(shopper.getByTestId('question-text')).toHaveText(question);
+  await expect(shopper.getByTestId('question-author')).toHaveText('D***');
+  await page.goto(`${listingUrl}#tab-questions`);
+  await expect(page.getByTestId('panel-questions')).toBeVisible();
+  // Satıcı kendi ilanına soru soramaz.
+  await expect(page.getByTestId('question-form')).toHaveCount(0);
+  await page.getByTestId('question-answer-open').click();
+  await page.getByLabel(t('questions.reply.label'), label).fill('Evet, bütün bölgelerde çalışır.');
+  await page.getByTestId('question-reply-submit').click();
+  await expect(page.getByTestId('question-answer')).toContainText('bütün bölgelerde');
+  await shopper.goto(listingUrl);
+  await expect(shopper.getByTestId('question-answer')).toContainText('bütün bölgelerde');
+  await expect(shopper.getByTestId('tab-questions')).toContainText('1');
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('checkout-digital')).toBeVisible();
   await expect(shopper.getByTestId('checkout-address')).toHaveCount(0);
@@ -221,7 +248,7 @@ test('TR: e-pin kod yükleme → 2 adet satın alma → kodlar 5 sn içinde alı
   await approve(shopper);
 
   // Satıcının deposu: 2 satıldı, 1 satışta.
-  await page.reload();
+  await openStock(page, title);
   await expect(page.getByTestId('code-stock-SOLD')).toHaveText('2');
   await expect(page.getByTestId('code-stock-AVAILABLE')).toHaveText('1');
 });

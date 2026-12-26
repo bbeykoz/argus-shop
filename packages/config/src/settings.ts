@@ -13,6 +13,7 @@ export const SETTING_SECTIONS = [
   'cashOnDelivery',
   'deposit',
   'reviews',
+  'questions',
   'support',
   'messaging',
   'notifications',

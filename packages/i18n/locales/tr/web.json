@@ -2153,6 +2153,30 @@
       "editHint": "Satıcı yanıt verdikten sonra değerlendirme düzenlenemez."
     }
   },
+  "questions": {
+    "title": "Soru-Cevap",
+    "empty": "Henüz soru yok. İlk soruyu siz sorun.",
+    "emptyOwner": "Henüz soru yok.",
+    "removed": "Silinen kullanıcı",
+    "answer": "Satıcının cevabı",
+    "waiting": "Cevap bekliyor",
+    "more": "Daha eski sorular",
+    "login": "Soru sormak için giriş yapın",
+    "otherMarket": "Soruyu yalnızca ilanın pazarındaki hesaplar sorabilir. Satıcıya mesaj gönderebilirsiniz.",
+    "form": {
+      "label": "Sorunuz",
+      "hint": "Soru ve cevap herkese açıktır; adınız kısaltılır. Telefon, IBAN ve bağlantı yazmayın. En fazla {max, number} karakter.",
+      "submit": "Soruyu gönder",
+      "sent": "Sorunuz yayınlandı. Satıcı cevaplayınca bildirim alırsınız."
+    },
+    "reply": {
+      "open": "Cevapla",
+      "label": "Cevabınız",
+      "hint": "Bir kez cevaplayabilirsiniz; cevabınız herkese görünür. En fazla {max, number} karakter.",
+      "submit": "Cevabı gönder",
+      "sent": "Cevabınız yayınlandı."
+    }
+  },
   "support": {
     "title": "Destek talepleri",
     "description": "Hesap, sipariş, ödeme veya teknik sorunlarınız için destek ekibimize yazın. Yanıtlar burada ve bildirim olarak gelir.",
