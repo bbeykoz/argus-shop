@@ -66,7 +66,7 @@ describe('örnek veri', () => {
     const row = await h.databases.db('TR').listing.findFirstOrThrow({
       where: { status: 'ACTIVE', category: { key: 'vehicles.cars' } },
     });
-    const detail = await http().get(`/v1/listings/tr_${row.id}`).set('Host', TR).expect(200);
+    const detail = await http().get(`/v1/listings/${row.id}`).set('Host', TR).expect(200);
     expect(detail.body.title).toBe(row.title);
     expect(detail.body.photos.length).toBeGreaterThan(0);
 
