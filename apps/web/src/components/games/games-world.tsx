@@ -128,7 +128,7 @@ export async function GamesWorld({
     <TiltArea className="games-world">
       <GameFilter games={all.map(({ value, name }) => ({ value, name }))}>
         <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 pb-4 pt-8">
-          <header className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <header className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-2">
                 <h1
