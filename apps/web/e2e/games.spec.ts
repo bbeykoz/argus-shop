@@ -164,6 +164,17 @@ test('TR: ilanı olmayan oyunun sayfası açılır ama dizine girmez', async ({ 
   expect(sitemap).not.toContain(`/tr/e-pin-ve-oyun/${empty.value}<`);
 });
 
+test('TR: sunucu sayfası sunucunun adını başlıkta ve yolda taşır', async ({ page }) => {
+  await page.goto(`${WEB.TR}/tr/e-pin-ve-oyun/metin2-pvp/ahir2`);
+  await expect(page.getByTestId('category-title')).toHaveText('Metin2 PvP Ahir2');
+  await expect(page).toHaveTitle(/Metin2 PvP Ahir2/);
+  const crumbs = page.getByRole('navigation', { name: messages('tr')('search.breadcrumb') });
+  await expect(crumbs.getByRole('link', { name: 'Metin2 PvP', exact: true })).toHaveAttribute(
+    'href',
+    /\/tr\/e-pin-ve-oyun\/metin2-pvp$/,
+  );
+});
+
 for (const [market, path, width] of [
   ['TR', 'tr/e-pin-ve-oyun/valorant', 390],
   ['TR', 'tr/e-pin-ve-oyun/valorant', 1440],

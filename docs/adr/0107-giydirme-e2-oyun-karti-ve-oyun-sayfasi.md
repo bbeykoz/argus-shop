@@ -13,7 +13,7 @@ Oyun ilanında alıcının ilk sorusu "ne zaman gelir?"dir. Referans siteler sat
 ### Teslim süresi
 
 - Süre gerçek siparişlerden hesaplanır: ödemeden teslime geçen sürenin ortancası, son 30 gün. İlanın kendi teslimleri azsa satıcının aynı tür ve teslimattaki teslimleri kullanılır. O da azsa süre yazılmaz.
-- İade edilen, uyuşmazlığa düşen ve destek aracılı siparişler sayılmaz.
+- İade edilen, uyuşmazlığa düşen (sonradan kapanmış olsa da) ve destek aracılı siparişler sayılmaz.
 - Pencere, en az sipariş sayısı ve önbellek süresi market ayarıdır (`digital.deliveryStats`).
 - Süre arama dizinine yazılmaz. Okurken veritabanından hesaplanır ve Redis'te kısa süre tutulur. Böylece zaman penceresi hep doğrudur ve her siparişte dizin yenilenmez. Bunun karşılığı: süreye göre sıralama ve süzme yoktur.
 - Metin "Genelde teslim: 4 dk" biçimindedir. Değer ortanca olduğu için "ortalama" denmez.

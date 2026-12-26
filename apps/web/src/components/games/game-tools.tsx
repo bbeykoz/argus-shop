@@ -6,6 +6,9 @@ import { gameChips, gameSorts } from '../../lib/game-page';
 import type { SearchResult } from '../../lib/listing-api';
 import type { FilterAttribute, SearchState } from '../../lib/search-url';
 
+type FlagLabel =
+  'instant' | 'safePay' | 'store' | 'freeShipping' | 'topRated' | 'fast' | 'priceDrop';
+
 const PILL =
   'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[0.8125rem] font-semibold transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none';
 
@@ -42,9 +45,7 @@ export async function GameTools({
                 )}
                 data-chip={chip.id}
               >
-                {chip.kind === 'flag'
-                  ? t(`flags.${chip.label as 'instant' | 'safePay' | 'store'}`)
-                  : chip.label}
+                {chip.kind === 'flag' ? t(`flags.${chip.label as FlagLabel}`) : chip.label}
                 {chip.count === null ? null : (
                   <span className="font-normal text-muted-foreground">
                     {formatCount(chip.count, locale)}

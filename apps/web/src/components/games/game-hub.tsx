@@ -82,7 +82,14 @@ export async function GameHub({ page, locale }: { page: GamePage; locale: Locale
     getTranslations('web.games.page'),
     getTranslations('web'),
   ]);
-  const { game, type } = page;
+  const { game, type, within } = page;
+  const named = within ? `${game.name} ${within}` : game.name;
+  // Oyun, tür, sunucu; sonuncusu bu sayfadır.
+  const crumbs = [
+    { name: game.name, href: page.allHref },
+    ...(type ? [{ name: type.name, href: type.href }] : []),
+    ...(within ? [{ name: within, href: null }] : []),
+  ];
   return (
     <header className="game-hub" data-testid="game-hub">
       <div aria-hidden className="game-hub-back">
@@ -96,18 +103,21 @@ export async function GameHub({ page, locale }: { page: GamePage; locale: Locale
                 {page.rootName}
               </a>
             </li>
-            {type ? (
-              <li className="flex gap-1">
-                <span aria-hidden>›</span>
-                <a href={page.allHref} className="hover:underline">
-                  {game.name}
-                </a>
-              </li>
-            ) : null}
-            <li className="flex gap-1" aria-current="page">
-              <span aria-hidden>›</span>
-              {type ? type.name : game.name}
-            </li>
+            {crumbs.map(({ name, href }, index) => {
+              const here = index === crumbs.length - 1;
+              return (
+                <li key={index} className="flex gap-1" aria-current={here ? 'page' : undefined}>
+                  <span aria-hidden>›</span>
+                  {here || !href ? (
+                    name
+                  ) : (
+                    <a href={href} className="hover:underline">
+                      {name}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </nav>
 
@@ -118,9 +128,10 @@ export async function GameHub({ page, locale }: { page: GamePage; locale: Locale
               className="text-3xl font-black tracking-tight [overflow-wrap:anywhere] sm:text-5xl"
               data-testid="category-title"
             >
-              {type ? t('typeTitle', { game: game.name, type: type.name }) : game.name}
+              {type ? t('typeTitle', { game: named, type: type.name }) : named}
             </h1>
-            {page.total === null ? null : (
+            {/* Sayı oyunun tamamınındır: sunucu sayfasında yazılmaz. */}
+            {page.total === null || within ? null : (
               <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
                 {t('description', { game: game.name, count: page.total })}
               </p>

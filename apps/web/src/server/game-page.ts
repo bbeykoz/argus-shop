@@ -2,16 +2,19 @@ import type { MarketConfig } from '@argus/config';
 import type { Locale } from '@argus/types';
 import { isDigitalKey } from '../lib/ads';
 import {
+  DELIVERY,
+  GAME,
   gameInPath,
-  toggleInstant,
+  INSTANT,
   typeTiles,
   type RecentDelivery,
   type TypeTile,
 } from '../lib/game-page';
+import { filterAttributes } from '../lib/filter-attributes';
 import type { GameTile } from '../lib/games';
 import type { SearchResult } from '../lib/listing-api';
-import { encodeSearch, pathAttributes, type SearchState } from '../lib/search-url';
-import { loadCategoryTree } from './listings';
+import { encodeSearch, pathAttributes } from '../lib/search-url';
+import { loadCategorySchema, loadCategoryTree } from './listings';
 import { cachedPublic, PUBLIC_TTL } from './public-cache';
 import { categoryPathname, type CategorySearch } from './search-pages';
 
@@ -23,7 +26,9 @@ export interface GamePage {
   readonly rootName: string;
   readonly rootHref: string;
   /** Açık tür; oyunun bütün ilanları görünüyorsa null. */
-  readonly type: { readonly id: string; readonly name: string } | null;
+  readonly type: { readonly id: string; readonly name: string; readonly href: string } | null;
+  /** Oyunun altındaki seçim (PvP sunucusu); yoksa boş. */
+  readonly within: string;
   /** Oyunun süzgeçsiz ilan sayısı; arama kapalıysa null (sayı yazılmaz). */
   readonly total: number | null;
   readonly allHref: string;
@@ -53,10 +58,11 @@ export async function loadGamePage(
   locale: Locale,
   config: MarketConfig,
 ): Promise<GamePage | null> {
-  const { category, attributes, state, labels, basePath, hrefFor } = data;
+  const { category, state, labels, basePath, hrefFor } = data;
   const root = (await loadCategoryTree()).find((node) => node.key === config.ads.digitalRoot);
   if (!root) return null;
-  const [games, summary, deliveries] = await Promise.all([
+  const [schema, games, summary, deliveries] = await Promise.all([
+    loadCategorySchema(root.id),
     cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery),
     // Karolar süzgeçten etkilenmez: oyunun bütün ilanlarının sayıları.
     cachedPublic<SearchResult>(
@@ -69,10 +75,10 @@ export async function loadGamePage(
     ),
   ]);
   const facets = summary.ok ? summary.data.facets : null;
-  const delivery = facets?.attributes.find((facet) => facet.key === 'deliveryType');
+  const delivery = facets?.attributes.find((facet) => facet.key === DELIVERY);
   const instantCount =
     delivery && 'buckets' in delivery
-      ? (delivery.buckets.find((bucket) => bucket.value === 'instant')?.count ?? 0)
+      ? (delivery.buckets.find((bucket) => bucket.value === INSTANT)?.count ?? 0)
       : 0;
 
   // Tür değişince metin ve genel süzgeçler kalır; türün kendi alanları ve sayfa düşer.
@@ -83,6 +89,12 @@ export async function loadGamePage(
   ).query;
   const rootPath = basePath.slice(0, 1);
   const hrefOf = (...rest: string[]) => categoryPathname(locale, [...rootPath, ...rest], keep);
+
+  // "Anında Teslimat" kutusu sayısıyla aynı yere gider: oyunun bütün türleri, tek süzgeç.
+  const instant = encodeSearch(
+    { attributes: { [GAME]: { values: [value] }, [DELIVERY]: { values: [INSTANT] } } },
+    { attributes: filterAttributes(schema), currency: config.currency, locale },
+  );
 
   const { q, page: _first, ...searching } = state;
   const form = new URL(hrefFor(searching), 'http://argus.invalid');
@@ -95,7 +107,10 @@ export async function loadGamePage(
     },
     rootName: category.breadcrumb[0]?.name ?? root.name,
     rootHref: categoryPathname(locale, rootPath),
-    type: isRoot ? null : { id: category.id, name: category.name },
+    type: isRoot
+      ? null
+      : { id: category.id, name: category.name, href: hrefOf(...basePath.slice(1), value) },
+    within: labels.slice(1).join(' '),
     total: summary.ok ? summary.data.total.value : null,
     allHref: hrefOf(value),
     tiles: typeTiles(root, new Map(facets?.categories.map((c) => [c.id, c.count]) ?? []), {
@@ -103,16 +118,8 @@ export async function loadGamePage(
       activeId: category.id,
     }).map((tile) => ({ ...tile, href: hrefOf(tile.slug, value) })),
     instantCount,
-    instantHref: hrefFor(
-      toggleInstant({ ...state, attributes: withoutInstant(state) }, attributes),
-    ),
+    instantHref: categoryPathname(locale, [...rootPath, ...instant.segments], instant.query),
     search: { action: form.pathname, hidden: [...form.searchParams], q: q ?? '' },
     deliveries: deliveries.ok ? deliveries.data.items : [],
   };
-}
-
-/** "Anında Teslimat" kutusu her zaman süzgeci açar, kapatmaz. */
-function withoutInstant({ attributes }: SearchState): SearchState['attributes'] {
-  const { deliveryType: _delivery, ...rest } = attributes;
-  return rest;
 }

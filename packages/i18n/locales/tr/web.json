@@ -2320,19 +2320,23 @@
     "page": {
       "metaTitle": "{game}: hesap, e-pin ve item ilanları",
       "typeTitle": "{game} {type}",
-      "description": "{count, plural, =0 {{game} için henüz ilan yok. İlk ilanı sen ver.} other {{game} için # ilan. Paran, teslimatı onaylayana kadar güvende bekler.}}",
+      "description": "{count, plural, =0 {{game} için henüz ilan yok. İlk ilanı sen ver.} other {{game} için # ilan. Güvenli ödemeli ilanlarda paran, teslimatı onaylayana kadar bekler.}}",
       "search": "{game} ilanlarında ara",
       "types": "Türler",
       "allTypes": "Tümü",
       "safeTitle": "Güvenli İşlem",
-      "safeText": "Ödemen lisanslı kuruluşta bekler, sen onaylayınca satıcıya geçer.",
+      "safeText": "Güvenli ödemeli ilanda ödemen lisanslı kuruluşta bekler, sen onaylayınca satıcıya geçer.",
       "instantTitle": "Anında Teslimat",
       "instantText": "{count, plural, other {# ilanda kod, ödemeden hemen sonra ekranında.}}",
       "chips": "Hızlı süzgeçler",
       "flags": {
         "instant": "Anında teslim",
         "safePay": "Güvenli ödeme",
-        "store": "Mağazalar"
+        "store": "Mağazalar",
+        "freeShipping": "Kargo bedava",
+        "topRated": "Yüksek puanlı satıcılar",
+        "fast": "Hızlı teslimat",
+        "priceDrop": "Fiyatı düşenler"
       }
     }
   },

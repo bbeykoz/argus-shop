@@ -5,7 +5,7 @@ import {
   gameChips,
   gameInPath,
   gameSorts,
-  toggleInstant,
+  toggleValue,
   typeTiles,
 } from './game-page';
 import type { CategoryNode, SearchResult } from './listing-api';
@@ -125,7 +125,10 @@ describe('hızlı süzgeçler ve sıralama', () => {
       priceMax: 5000,
       attributes: { ...VALORANT.attributes, deliveryType: { values: ['instant'] } },
     });
-    expect(toggleInstant(instant.next, ATTRIBUTES)).toEqual({ ...VALORANT, priceMax: 5000 });
+    expect(toggleValue(instant.next, ATTRIBUTES, 'deliveryType', 'instant')).toEqual({
+      ...VALORANT,
+      priceMax: 5000,
+    });
     const [, safe] = gameChips({ ...VALORANT, safePay: true }, ATTRIBUTES, facets);
     expect(safe).toMatchObject({ id: 'safePay', active: true, next: VALORANT });
   });
@@ -138,6 +141,41 @@ describe('hızlı süzgeçler ve sıralama', () => {
       'accountType:ranked',
     );
     expect(ids(null)).toEqual(['instant', 'safePay', 'store']);
+  });
+
+  it('çip aynı alanın diğer seçimlerine dokunmaz', () => {
+    const state: SearchState = {
+      attributes: { ...VALORANT.attributes, accountType: { values: ['ranked', 'smurf'] } },
+    };
+    const own = {
+      ...facets,
+      attributes: [facet('accountType', ['ranked', 'fresh'])],
+    } as unknown as SearchResult['facets'];
+    const chip = (id: string) => gameChips(state, ATTRIBUTES, own).find((item) => item.id === id)!;
+    expect(chip('accountType:ranked').next.attributes.accountType).toEqual({ values: ['smurf'] });
+    expect(chip('accountType:fresh').next.attributes.accountType).toEqual({
+      values: ['ranked', 'smurf', 'fresh'],
+    });
+  });
+
+  it('oyun seçilmeden sunucu çipi yok: türün kendi alanı görünür', () => {
+    const ids = gameChips({ attributes: {} }, ATTRIBUTES, facets).map((chip) => chip.id);
+    expect(ids).toEqual(['instant', 'safePay', 'store', 'accountType:ranked']);
+  });
+
+  it('başka aramadan gelen mağaza süzgeci görünür ve kapatılabilir', () => {
+    const state: SearchState = { ...VALORANT, store: true, topRated: true, priceDrop: true };
+    const chips = gameChips(state, ATTRIBUTES, null);
+    expect(chips.map((chip) => chip.id)).toEqual([
+      'instant',
+      'safePay',
+      'store',
+      'topRated',
+      'priceDrop',
+    ]);
+    expect(chips[3]!.next).toEqual({ ...VALORANT, store: true, priceDrop: true });
+    // Mağaza kapanınca ona bağlı "fiyatı düşenler" de düşer.
+    expect(chips[2]!.next).toEqual({ ...VALORANT, topRated: true });
   });
 
   it('varsayılan sıra adrese yazılmaz; metin varken önerilen önce', () => {

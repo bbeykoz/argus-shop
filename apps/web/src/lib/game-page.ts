@@ -5,9 +5,11 @@ import type { FilterAttribute, SearchState, Sort } from './search-url';
 /** Oyunun alan anahtarı (dijital kökün ortak listesi; giydirme e1). */
 export const GAME = 'game';
 const SERVER = 'gameServer';
-const DELIVERY = 'deliveryType';
-const INSTANT = 'instant';
+export const DELIVERY = 'deliveryType';
+export const INSTANT = 'instant';
 const ACCOUNT_TYPES: readonly string[] = ['digital.gameAccount', 'digital.randomAccounts'];
+/** Dijital bölümde çipi olmayan ama başka aramadan taşınabilen süzgeçler. */
+const CARRIED = ['freeShipping', 'topRated', 'fast', 'priceDrop'] as const;
 /** Süzgeç çiplerinde bir alandan en çok bu kadar değer. */
 const MAX_CHIPS = 10;
 
@@ -78,18 +80,24 @@ export interface GameChip {
   readonly next: SearchState;
 }
 
-/** Anında teslim süzgeci açık/kapalı. */
-export function toggleInstant(
+/** Alanda yalnızca bu değeri açar ya da kapatır; alanın diğer seçimleri kalır. */
+export function toggleValue(
   state: SearchState,
   attributes: readonly FilterAttribute[],
+  key: string,
+  value: string,
 ): SearchState {
-  const active = state.attributes[DELIVERY]?.values?.includes(INSTANT) ?? false;
-  return withAttribute(state, attributes, DELIVERY, active ? {} : { values: [INSTANT] });
+  const selected = state.attributes[key]?.values ?? [];
+  const values = selected.includes(value)
+    ? selected.filter((other) => other !== value)
+    : [...selected, value];
+  return withAttribute(state, attributes, key, values.length > 0 ? { values } : {});
 }
 
 /**
  * Hızlı süzgeçler: anında teslim, güvenli ödeme, mağaza; ardından türün kendi alanı (PvP
- * sunucusu, hesap türü…) ilan sayılarıyla. Her çip bağlantıdır, diğer süzgeçler kalır.
+ * sunucusu, hesap türü…) ilan sayılarıyla. Başka sayfadan gelen mağaza süzgeçleri yalnızca açıkken
+ * görünür ve kapatılabilir. Her çip bağlantıdır, diğer süzgeçler kalır.
  */
 export function gameChips(
   state: SearchState,
@@ -105,26 +113,40 @@ export function gameChips(
       label: INSTANT,
       count: null,
       active: state.attributes[DELIVERY]?.values?.includes(INSTANT) ?? false,
-      next: toggleInstant(state, attributes),
+      next: toggleValue(state, attributes, DELIVERY, INSTANT),
     });
   }
   for (const flag of ['safePay', 'store'] as const) {
     const { [flag]: on, ...without } = first;
+    // Fiyatı düşenler yalnızca mağaza süzgeciyle geçerlidir.
+    const { priceDrop: _drop, ...storeless } = without;
     chips.push({
       id: flag,
       kind: 'flag',
       label: flag,
       count: null,
       active: on === true,
-      next: on ? without : { ...first, [flag]: true },
+      next: on ? (flag === 'store' ? storeless : without) : { ...first, [flag]: true },
     });
   }
+  for (const flag of CARRIED) {
+    const { [flag]: on, ...without } = first;
+    if (on) {
+      chips.push({ id: flag, kind: 'flag', label: flag, count: null, active: true, next: without });
+    }
+  }
+  const open = (key: string) => {
+    const parent = attributes.find((a) => a.key === key)?.dependsOn;
+    return !parent || Boolean(state.attributes[parent]?.values?.length);
+  };
   const own = (facets?.attributes ?? [])
     .flatMap((facet) =>
       'buckets' in facet &&
       facet.type !== 'BOOLEAN' &&
       facet.key !== GAME &&
       facet.key !== DELIVERY &&
+      // Üst alanı seçilmemiş alan süzmez (oyun seçilmeden sunucu).
+      open(facet.key) &&
       facet.buckets.length > 0
         ? [facet]
         : [],
@@ -141,7 +163,7 @@ export function gameChips(
         label: bucket.label ?? bucket.value,
         count: bucket.count,
         active,
-        next: withAttribute(state, attributes, own.key, active ? {} : { values: [bucket.value] }),
+        next: toggleValue(state, attributes, own.key, bucket.value),
       });
     }
   }

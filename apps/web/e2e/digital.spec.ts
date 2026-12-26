@@ -171,6 +171,7 @@ test('TR: e-pin kod yükleme → 2 adet satın alma → kodlar 5 sn içinde alı
     .locator('[data-game-card="valorant"]')
     .filter({ hasText: title });
   await expect(card.getByTestId('delivery-time')).toContainText(t('games.delivery.instant'));
+  await expect(card.getByTestId('game-card-safe')).toHaveText(t('listing.safePayment'));
   await expect(card.getByTestId('game-card-seller')).toContainText('Kerem');
   await expect(async () => {
     await shopper.reload();

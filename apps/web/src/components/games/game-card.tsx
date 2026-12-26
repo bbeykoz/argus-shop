@@ -6,12 +6,14 @@ import { Link } from '../../i18n/navigation';
 import { posterStyle } from '../../lib/games';
 import type { ListingCard } from '../../lib/listing-api';
 import { VerifiedTick } from '../store/verified-tick';
+import { Glyph } from '../world/glyph';
 import { DeliveryBadge } from './delivery-badge';
 import { GamePoster } from './game-poster';
 
 /** Süsleme karakteri: puanın anlamını ekran okuyucu metni taşır. */
 const STAR = '★';
 const OTHER = 'other';
+const NARROW = 'narrow';
 
 /**
  * Oyun ilanı kartı (giydirme e2, ADR-0107): kapak ya da oyunun afişi, oyun etiketi, fiyat, teslim
@@ -120,6 +122,15 @@ export async function GameCard({
           ) : (
             <p className="text-sm text-muted-foreground">{t('noPrice')}</p>
           )}
+          {card.safePayment ? (
+            <p
+              className="flex items-center gap-1 text-xs font-semibold text-trust"
+              data-testid="game-card-safe"
+            >
+              <Glyph name="shield" className="size-3.5" strokeWidth={2.25} />
+              {t('safePayment')}
+            </p>
+          ) : null}
           {card.deliveryTime ? <DeliveryBadge time={card.deliveryTime} /> : null}
           <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-2 text-xs text-muted-foreground">
             {seller ? (
@@ -146,7 +157,7 @@ export async function GameCard({
             )}
             {card.publishedAt ? (
               <time dateTime={card.publishedAt} className="shrink-0 whitespace-nowrap">
-                {format.relativeTime(new Date(card.publishedAt), { now, style: 'narrow' })}
+                {format.relativeTime(new Date(card.publishedAt), { now, style: NARROW })}
               </time>
             ) : null}
           </div>

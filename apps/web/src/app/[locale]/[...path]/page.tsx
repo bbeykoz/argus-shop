@@ -74,10 +74,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const tGame = await getTranslations('web.games.page');
   const title =
     game && data.basePath.length === 1
-      ? tGame('metaTitle', { game: labels[0]! })
+      ? tGame('metaTitle', { game: labels.join(' ') })
       : labels.length > 0
         ? t('filteredTitle', { filter: labels.join(' '), category: name })
         : name;
+  // Oyun başlığı zaten cümledir; açıklamaya yalnızca oyunun adı girer.
+  const subject = game && data.basePath.length === 1 ? labels.join(' ') : title;
   const index =
     indexable(data.query) && !(game && data.result.ok && data.result.data.total.value === 0);
   const page = typeof data.query.page === 'string' ? { page: data.query.page } : undefined;
@@ -88,7 +90,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   };
   return {
     title,
-    description: t('metaDescription', { name: labels.length > 0 ? title : name }),
+    description: t('metaDescription', { name: subject }),
     alternates: {
       canonical: `${base}${categoryPathname(locale, data.path, page)}`,
       ...(index ? { languages: alternateLanguages(base, config.defaultLocale, pathFor) } : {}),

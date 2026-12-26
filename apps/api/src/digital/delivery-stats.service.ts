@@ -54,11 +54,13 @@ export interface RecentDelivery {
 }
 
 /**
- * Sayılan teslimler: ödenmiş ve teslim edilmiş dijital siparişler. İptal, iade ve uyuşmazlıktaki
- * sipariş ile destek görevlisinin beklendiği aracılı devir satıcının hızını göstermez.
+ * Sayılan teslimler: ödenmiş ve teslim edilmiş dijital siparişler. İptal, iade, uyuşmazlık
+ * (sonradan kapanmış olsa da) ve destek görevlisinin beklendiği aracılı devir satıcının hızını
+ * göstermez.
  */
 const DELIVERED = Prisma.sql`o."fulfillment" = 'DIGITAL' AND o."status" IN ('DELIVERED', 'COMPLETED')
-  AND NOT o."mediated" AND o."paidAt" IS NOT NULL AND o."deliveredAt" IS NOT NULL`;
+  AND NOT o."mediated" AND o."paidAt" IS NOT NULL AND o."deliveredAt" IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM "Dispute" x WHERE x."orderId" = o."id")`;
 const SECONDS = Prisma.sql`extract(epoch FROM o."deliveredAt" - o."paidAt")::float8`;
 
 const cacheKey = (market: Market, target: DeliveryTarget) =>
@@ -130,7 +132,8 @@ export class DeliveryStatsService {
       WHERE ${DELIVERED} AND o."deliveredAt" >= ${since}
         ${game ? Prisma.sql`AND l."attributes"->>'game' = ${game}` : Prisma.empty}
       ORDER BY o."deliveredAt" DESC
-      LIMIT ${RECENT_DELIVERIES}`;
+      LIMIT ${Math.max(RECENT_DELIVERIES, rules.minOrders)}`;
+    if (rows.length < rules.minOrders) return [];
     const [names, labels] = await Promise.all([
       this.catalog.categoryNames(
         market,
@@ -143,7 +146,7 @@ export class DeliveryStatsService {
         new Map([['game', rows.flatMap((row) => row.game ?? [])]]),
       ),
     ]);
-    const items = rows.flatMap((row): RecentDelivery[] => {
+    return rows.slice(0, RECENT_DELIVERIES).flatMap((row): RecentDelivery[] => {
       const category = names.get(row.categoryId);
       if (!category) return [];
       return [
@@ -155,7 +158,6 @@ export class DeliveryStatsService {
         },
       ];
     });
-    return items.length >= rules.minOrders ? items : [];
   }
 
   private async compute(market: Market, targets: readonly DeliveryTarget[], now: Date) {

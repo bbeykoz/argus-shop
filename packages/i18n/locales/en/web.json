@@ -2320,19 +2320,23 @@
     "page": {
       "metaTitle": "{game}: accounts, e-pins and items",
       "typeTitle": "{game} {type}",
-      "description": "{count, plural, =0 {No listings for {game} yet. Post the first one.} one {# listing for {game}. Your money is protected until you confirm the delivery.} other {# listings for {game}. Your money is protected until you confirm the delivery.}}",
+      "description": "{count, plural, =0 {No listings for {game} yet. Post the first one.} one {# listing for {game}. With safe payment your money waits until you confirm the delivery.} other {# listings for {game}. With safe payment your money waits until you confirm the delivery.}}",
       "search": "Search {game} listings",
       "types": "Types",
       "allTypes": "All",
       "safeTitle": "Safe deal",
-      "safeText": "A licensed institution holds your payment until you confirm the delivery.",
+      "safeText": "On listings with safe payment, a licensed institution holds your money until you confirm the delivery.",
       "instantTitle": "Instant delivery",
       "instantText": "{count, plural, one {# listing shows the code right after payment.} other {# listings show the code right after payment.}}",
       "chips": "Quick filters",
       "flags": {
         "instant": "Instant delivery",
         "safePay": "Safe payment",
-        "store": "Stores"
+        "store": "Stores",
+        "freeShipping": "Free shipping",
+        "topRated": "Top-rated sellers",
+        "fast": "Fast delivery",
+        "priceDrop": "Price drops"
       }
     }
   },

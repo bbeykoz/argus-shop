@@ -6,6 +6,7 @@ import { Glyph } from '../world/glyph';
 const MIN_ROW = 10;
 /** Satır başına kayma süresi (saniye). */
 const SECONDS_PER_ITEM = 5;
+const NARROW = 'narrow';
 
 /**
  * "Son teslimatlar" bandı (giydirme e2, ADR-0107): gerçek siparişlerden oyun, tür ve teslim
@@ -40,7 +41,7 @@ export async function DeliveryTicker({ items }: { readonly items: readonly Recen
             {t('delivered', { time: tDelivery('time', deliveryParts(item.seconds)) })}
           </span>
           <time dateTime={item.deliveredAt} className="text-xs text-muted-foreground">
-            {format.relativeTime(new Date(item.deliveredAt), { now, style: 'narrow' })}
+            {format.relativeTime(new Date(item.deliveredAt), { now, style: NARROW })}
           </time>
         </li>
       ))}

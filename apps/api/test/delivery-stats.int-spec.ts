@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Client } from '@elastic/elasticsearch';
 import request from 'supertest';
+import { applyMarketOverrides, getMarketConfig } from '@argus/config';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { SearchIndexService } from '../src/search/search-index.service.js';
@@ -138,6 +139,20 @@ describe('teslim süresi', () => {
     await delivered(shop, busy, 1, { status: 'DISPUTED' });
     await delivered(shop, busy, 1, { mediated: true });
     await delivered(shop, busy, 1, { ago: 31 * 86_400 });
+    // Kısmi iadeyle kapanan uyuşmazlıklar: sipariş "tamamlandı" olsa da sayılmaz.
+    for (let i = 0; i < 3; i += 1) {
+      await db().dispute.create({
+        data: {
+          orderId: (await delivered(shop, busy, 1)).id,
+          buyerId: randomUUID(),
+          sellerId: shop,
+          reason: 'NOT_WORKING',
+          description: 'Kod çalışmadı.',
+          status: 'RESOLVED',
+          responseDeadline: new Date(),
+        },
+      });
+    }
     await db().review.create({
       data: {
         orderId: (await delivered(shop, busy, 40)).id,
@@ -205,5 +220,25 @@ describe('teslim süresi', () => {
 
     await delivered(shop, vp, 12, { ago: 5000 });
     expect((await recent('?game=valorant')).map((item) => item.seconds)).toEqual([38, 90, 12]);
+  });
+
+  it('en az teslimat ayarı banttaki satır sayısından büyükken de bant görünür', async () => {
+    const { digital } = getMarketConfig('TR');
+    const raised = applyMarketOverrides('TR', {
+      digital: { deliveryStats: { ...digital.deliveryStats, minOrders: 15 } },
+    });
+    expect(raised.ok).toBe(true);
+    try {
+      const shop = await seller('hizli@example.com', '+905301120031');
+      const vp = await listing(shop, 'Kod', VALORANT);
+      for (let i = 0; i < 14; i += 1) await delivered(shop, vp, 30);
+      const recent = async () =>
+        (await get('/v1/digital/recent-deliveries')).body.items as unknown[];
+      expect(await recent()).toEqual([]);
+      await delivered(shop, vp, 30);
+      expect(await recent()).toHaveLength(12);
+    } finally {
+      applyMarketOverrides('TR', {});
+    }
   });
 });
