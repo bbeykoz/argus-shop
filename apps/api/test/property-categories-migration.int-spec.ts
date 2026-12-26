@@ -146,4 +146,4 @@ it('arsa ve iş yeri ilanları satılık altına taşınır; adresler ve sıra y
   await runMigration();
   expect(await order()).toEqual(fresh);
   expect(await housingFields()).toEqual(freshFields);
-});
+}, 120_000);

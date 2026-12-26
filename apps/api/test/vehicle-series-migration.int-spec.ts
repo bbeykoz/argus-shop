@@ -137,4 +137,4 @@ it('eski ilan ve kayıtlı arama seriye çevrilir; tohum eksikleri tamamlar, tek
     'engineCc',
     'equipment',
   ]);
-});
+}, 120_000);

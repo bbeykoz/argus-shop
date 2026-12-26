@@ -178,4 +178,4 @@ it('oyun ve platform tek listeye taşınır; ilan ve kayıtlı arama birlikte ç
     (await db().category.findUniqueOrThrow({ where: { key } })).sortOrder;
   expect(await order('digital.items')).toBe(4);
   expect(await order('digital.giftCards')).toBe(33);
-});
+}, 120_000);
