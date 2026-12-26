@@ -8,8 +8,12 @@ import { Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
+import type { CSSProperties } from 'react';
 import { AdArea, AdPopupArea, AdRails } from '../../../components/ads/ad-area';
 import { DigitalShowcase } from '../../../components/ads/digital-showcase';
+import { GameHub } from '../../../components/games/game-hub';
+import { GameTools } from '../../../components/games/game-tools';
+import { TiltArea } from '../../../components/games/tilt-area';
 import { PropertyHero } from '../../../components/property/property-hero';
 import { ActiveFilters } from '../../../components/search/active-filters';
 import { BrandWall } from '../../../components/search/brand-wall';
@@ -28,11 +32,13 @@ import { storeBreadcrumb } from '../../../lib/departments';
 import { isStoreSearch } from '../../../lib/store-card';
 import { storesWorldSlug } from '../../../lib/worlds';
 import { isDigitalKey } from '../../../lib/ads';
+import { posterStyle } from '../../../lib/games';
 import { usesProductCard } from '../../../lib/product-card';
 import { alternateLanguages } from '../../../lib/listing-seo';
 import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/search-url';
 import { loadPageAds } from '../../../server/ads';
 import { pageContext } from '../../../server/context';
+import { gameOfPage, loadGamePage } from '../../../server/game-page';
 import { loadCategorySchema, loadCategoryTree } from '../../../server/listings';
 import {
   categoryPathname,
@@ -63,8 +69,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const base = serverEnv().siteUrls[market];
   const { labels } = data;
   const name = data.category.name;
+  // Oyun sayfası (giydirme e2): kendi başlığı; ilanı olmayan oyun dizine girmez.
+  const game = gameOfPage(data, config);
+  const tGame = await getTranslations('web.games.page');
   const title =
-    labels.length > 0 ? t('filteredTitle', { filter: labels.join(' '), category: name }) : name;
+    game && data.basePath.length === 1
+      ? tGame('metaTitle', { game: labels[0]! })
+      : labels.length > 0
+        ? t('filteredTitle', { filter: labels.join(' '), category: name })
+        : name;
+  const index =
+    indexable(data.query) && !(game && data.result.ok && data.result.data.total.value === 0);
   const page = typeof data.query.page === 'string' ? { page: data.query.page } : undefined;
   const extra = data.path.slice(data.basePath.length);
   const pathFor = (l: typeof locale) => {
@@ -76,11 +91,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description: t('metaDescription', { name: labels.length > 0 ? title : name }),
     alternates: {
       canonical: `${base}${categoryPathname(locale, data.path, page)}`,
-      ...(indexable(data.query)
-        ? { languages: alternateLanguages(base, config.defaultLocale, pathFor) }
-        : {}),
+      ...(index ? { languages: alternateLanguages(base, config.defaultLocale, pathFor) } : {}),
     },
-    ...(indexable(data.query) ? {} : { robots: { index: false, follow: true } }),
+    ...(index ? {} : { robots: { index: false, follow: true } }),
   };
 }
 
@@ -100,11 +113,18 @@ export default async function CategorySearchPage(props: Props) {
   const { page: _page, view: _view, categoryId: _category, ...generic } = state;
   const keep: SearchState = { ...generic, attributes: {} };
   const keepQuery = encodeSearch(keep, { currency: config.currency, locale }).query;
+  // Oyun sayfası (giydirme e2, ADR-0107): tür değişirken oyun yolda kalır.
+  const game = gameOfPage(data, config);
+  const gamePage = game ? await loadGamePage(data, game, locale, config) : null;
   const categories = (result.ok ? result.data.facets.categories : []).map((child) => ({
     id: child.id,
     name: child.name,
     count: child.count,
-    href: categoryPathname(locale, [...basePath, child.slug], keepQuery),
+    href: categoryPathname(
+      locale,
+      [...basePath, child.slug, ...(gamePage ? [gamePage.game.value] : [])],
+      keepQuery,
+    ),
   }));
   const breadcrumbPath = (index: number) => basePath.slice(0, index + 1);
   // Dijital bölümün (e-pin/oyun) kendi reklam yerleri ve vitrini var (ADR-0059).
@@ -176,11 +196,22 @@ export default async function CategorySearchPage(props: Props) {
   const finderSchema = finder[0] ? await loadCategorySchema(finder[0].id) : null;
   const related = (landing?.related ?? []).flatMap((key) => roots.find((n) => n.key === key) ?? []);
 
+  // Dijital bölümün bağlantılı süzgeç ve sıralama satırları (giydirme e2).
+  const gameTools = digital ? (
+    <GameTools
+      state={state}
+      attributes={attributes}
+      facets={result.ok ? result.data.facets : null}
+      hrefFor={hrefFor}
+      locale={locale}
+    />
+  ) : null;
   const shell = (
     <SearchShell
       bodyChips={hasBodyParts(category.key)}
       productCards={usesProductCard(category.key)}
       storeView={storeView}
+      gameCards={digital}
       top={
         digital ? <AdArea ads={ads} slot="DIGITAL_TOP" /> : <AdArea ads={ads} slot="CATEGORY_TOP" />
       }
@@ -188,9 +219,12 @@ export default async function CategorySearchPage(props: Props) {
         digital && firstPage ? (
           <>
             <AdArea ads={ads} slot="DIGITAL_SQUARE_ABOVE" />
-            <DigitalShowcase categoryId={category.id} />
+            {gamePage ? null : <DigitalShowcase categoryId={category.id} />}
             <AdArea ads={ads} slot="DIGITAL_SQUARE_BELOW" />
+            {gameTools}
           </>
+        ) : gameTools ? (
+          gameTools
         ) : toolbar ? (
           <div className="contents">
             {landing?.panel && node ? (
@@ -280,47 +314,49 @@ export default async function CategorySearchPage(props: Props) {
       chainKeys={toolbar ? new Set(chain.map((a) => a.key)) : undefined}
       resultsFirst={toolbar !== null}
       heading={
-        <div className="flex flex-col gap-2">
-          <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground">
-            <ol className="flex flex-wrap gap-1">
-              {storeView ? (
-                <li>
-                  <Link
-                    href={{
-                      pathname: '/explore/[world]',
-                      params: { world: storesWorldSlug(locale) },
-                    }}
-                    className="hover:underline"
-                  >
-                    {tWeb('worlds.stores.name')}
-                  </Link>
-                </li>
-              ) : null}
-              {crumbs.map(({ crumb, depth }, index) => (
-                <li key={crumb.id} className="flex gap-1">
-                  {index > 0 || storeView ? <span aria-hidden>›</span> : null}
-                  <a
-                    href={categoryPathname(locale, breadcrumbPath(depth), storeQuery)}
-                    className="hover:underline"
-                  >
-                    {crumb.name}
-                  </a>
-                </li>
-              ))}
-              {steps.map((item) => (
-                <li key={item.id} className="flex gap-1">
-                  <span aria-hidden>›</span>
-                  <a href={item.href} className="hover:underline">
-                    {item.name}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <h1 className="text-3xl font-bold" data-testid="category-title">
-            {labels.length > 0 ? labels.join(' ') : category.name}
-          </h1>
-        </div>
+        gamePage ? null : (
+          <div className="flex flex-col gap-2">
+            <nav aria-label={t('breadcrumb')} className="text-sm text-muted-foreground">
+              <ol className="flex flex-wrap gap-1">
+                {storeView ? (
+                  <li>
+                    <Link
+                      href={{
+                        pathname: '/explore/[world]',
+                        params: { world: storesWorldSlug(locale) },
+                      }}
+                      className="hover:underline"
+                    >
+                      {tWeb('worlds.stores.name')}
+                    </Link>
+                  </li>
+                ) : null}
+                {crumbs.map(({ crumb, depth }, index) => (
+                  <li key={crumb.id} className="flex gap-1">
+                    {index > 0 || storeView ? <span aria-hidden>›</span> : null}
+                    <a
+                      href={categoryPathname(locale, breadcrumbPath(depth), storeQuery)}
+                      className="hover:underline"
+                    >
+                      {crumb.name}
+                    </a>
+                  </li>
+                ))}
+                {steps.map((item) => (
+                  <li key={item.id} className="flex gap-1">
+                    <span aria-hidden>›</span>
+                    <a href={item.href} className="hover:underline">
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <h1 className="text-3xl font-bold" data-testid="category-title">
+              {labels.length > 0 ? labels.join(' ') : category.name}
+            </h1>
+          </div>
+        )
       }
       categories={categories}
       state={state}
@@ -333,6 +369,24 @@ export default async function CategorySearchPage(props: Props) {
       saveName={labels.length > 0 ? `${labels.join(' ')} – ${category.name}` : category.name}
     />
   );
+  if (gamePage) {
+    // Zemin oyunun renginde (giydirme e2): dünya sayfası gibi koyu temayla açılır.
+    const ambient = { '--ambient-hue': posterStyle(gamePage.game.value).vars['--gp-hue'] };
+    return (
+      <div
+        data-theme="dark"
+        data-world="games"
+        className="min-h-full bg-transparent"
+        style={ambient as CSSProperties}
+      >
+        <TiltArea className="games-world">
+          <GameHub page={gamePage} locale={locale} />
+          <AdRails ads={ads}>{shell}</AdRails>
+        </TiltArea>
+        <AdPopupArea ads={ads} />
+      </div>
+    );
+  }
   return (
     <>
       {storeView ? <StoreToolbar state={state} /> : null}

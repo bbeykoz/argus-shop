@@ -47,6 +47,7 @@ export async function SearchShell({
   bodyChips,
   productCards,
   storeView,
+  gameCards,
   tree,
   chainKeys,
   resultsFirst = false,
@@ -73,6 +74,8 @@ export async function SearchShell({
   readonly productCards?: boolean;
   /** Mağaza süzgeci olmadan da mağaza görünümü (yalnızca mağazaların kategorisi; giydirme d4). */
   readonly storeView?: boolean;
+  /** Oyun kartı ızgarası (dijital bölüm; giydirme e2). */
+  readonly gameCards?: boolean;
   /** Kategori listesinin yerine geçen ağaç (marka, seri, model basamaklarıyla; giydirme b3). */
   readonly tree?: ReactNode;
   /** Ağaçta seçilen alanlar: süzgeç panelinde kapalı durur, birden çok seçim için açılır. */
@@ -153,7 +156,9 @@ export async function SearchShell({
         </aside>
         <section aria-label={t('results')} className="flex min-w-0 flex-col gap-6">
           {beforeResults}
-          {productCards || storeCards ? <StoreChips state={state} hrefFor={hrefFor} /> : null}
+          {!gameCards && (productCards || storeCards) ? (
+            <StoreChips state={state} hrefFor={hrefFor} />
+          ) : null}
           <SearchResults
             result={result}
             state={state}
@@ -163,6 +168,7 @@ export async function SearchShell({
             timeZone={config.timeZone}
             productCards={productCards || storeCards}
             storeCards={storeCards}
+            gameCards={gameCards}
             action={(card) =>
               canFavorite ? (
                 <FavoriteButton

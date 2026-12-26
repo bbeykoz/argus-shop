@@ -14,6 +14,7 @@ import { DenseGrid } from './dense-grid';
 import { loadMapView } from '../../server/search';
 import { MapView } from './map-view';
 import { ListingTable } from './listing-table';
+import { GameCard } from '../games/game-card';
 import { ProductCard } from '../secondhand/product-card';
 
 /** Sayfa numaralarında geçerli sayfanın iki yanında bu kadar numara. */
@@ -33,6 +34,7 @@ export async function SearchResults({
   action,
   productCards = false,
   storeCards = false,
+  gameCards = false,
 }: {
   readonly result: ApiResult<SearchResult>;
   readonly state: SearchState;
@@ -48,6 +50,8 @@ export async function SearchResults({
   readonly productCards?: boolean;
   /** Mağaza aramasında mağaza kartı (giydirme d1); `productCards` ile birlikte. */
   readonly storeCards?: boolean;
+  /** Dijital bölümde oyun kartı (giydirme e2). */
+  readonly gameCards?: boolean;
 }) {
   const t = await getTranslations('web.search');
   if (!result.ok) return <Alert tone="danger">{result.error.message}</Alert>;
@@ -136,7 +140,9 @@ export async function SearchResults({
           <CardGrid>
             {promoted.map((card) => (
               <li key={card.id}>
-                {productCards ? (
+                {gameCards ? (
+                  <GameCard card={card} locale={locale} promoted="top" action={action?.(card)} />
+                ) : productCards ? (
                   <ProductCard
                     card={card}
                     locale={locale}
@@ -183,7 +189,9 @@ export async function SearchResults({
         <CardGrid testId="search-results">
           {items.map((card) => (
             <li key={card.id}>
-              {productCards ? (
+              {gameCards ? (
+                <GameCard card={card} locale={locale} action={action?.(card)} />
+              ) : productCards ? (
                 <ProductCard
                   card={card}
                   locale={locale}

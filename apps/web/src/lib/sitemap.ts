@@ -4,6 +4,7 @@ import { LEGAL_SLUGS, listingSlugParam, type LegalDocumentType, type Locale } fr
 /** API `GET /v1/sitemap/categories` öğesi. */
 export interface SitemapCategory {
   readonly id: string;
+  readonly key?: string;
   readonly paths: Partial<Record<Locale, string[]>>;
 }
 
@@ -128,6 +129,31 @@ export function categoryEntries(
     }
     return { urls };
   });
+}
+
+/**
+ * Oyun sayfaları (giydirme e2): dijital kökün altında oyunun değeri, her dilde aynı. İlanı
+ * olmayan oyun `noindex` olduğundan site haritasına girmez.
+ */
+export function gameEntries(
+  baseUrl: string,
+  locales: readonly Locale[],
+  root: SitemapCategory | undefined,
+  games: readonly { readonly value: string; readonly count: number | null }[],
+): SitemapEntry[] {
+  if (!root) return [];
+  return categoryEntries(
+    baseUrl,
+    locales,
+    games
+      .filter((game) => (game.count ?? 0) > 0)
+      .map((game) => ({
+        id: game.value,
+        paths: Object.fromEntries(
+          Object.entries(root.paths).map(([locale, path]) => [locale, [...path, game.value]]),
+        ),
+      })),
+  );
 }
 
 /** İlan sayfası adresleri: adres parçası başlıktan, her dilde aynı. */

@@ -11,6 +11,7 @@ import {
   registerAndLogin,
   totp,
   uniqueEmail,
+  untilIndexed,
   verifyPhone,
   WEB,
 } from './support';
@@ -158,6 +159,42 @@ test('TR: e-pin kod yükleme → 2 adet satın alma → kodlar 5 sn içinde alı
   const single = await shopper.getByTestId('checkout-total').textContent();
   await shopper.getByTestId('checkout-quantity').fill('2');
   await expect(shopper.getByTestId('checkout-total')).not.toHaveText(single ?? '');
+  await expect(shopper.getByTestId('checkout-total')).toContainText('250');
+
+  // Oyunun sayfası (giydirme e2): sayılı tür karosu, "Anında teslim" kartı, oyunun içinde arama.
+  const checkoutUrl = shopper.url();
+  await shopper.goto(`${WEB.TR}/tr/e-pin-ve-oyun/valorant`);
+  await expect(shopper.getByTestId('game-hub')).toBeVisible();
+  await untilIndexed(shopper, () => shopper.getByTestId('search-results').getByText(title));
+  const card = shopper
+    .getByTestId('search-results')
+    .locator('[data-game-card="valorant"]')
+    .filter({ hasText: title });
+  await expect(card.getByTestId('delivery-time')).toContainText(t('games.delivery.instant'));
+  await expect(card.getByTestId('game-card-seller')).toContainText('Kerem');
+  await expect(async () => {
+    await shopper.reload();
+    // Karoların sayısı 30 sn önbelleklidir.
+    await expect(
+      shopper.getByTestId('game-tiles').getByRole('link', { name: 'E-pin' }),
+    ).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 45_000 });
+  await shopper.getByTestId('game-tiles').getByRole('link', { name: 'E-pin' }).click();
+  await expect(shopper).toHaveURL(/\/tr\/e-pin-ve-oyun\/e-pin\/valorant$/);
+  await expect(shopper.getByTestId('category-title')).toHaveText('Valorant E-pin');
+  await shopper.getByTestId('game-listing-search').getByRole('searchbox').fill(title);
+  await shopper.getByTestId('game-listing-search').getByRole('button').click();
+  await expect(shopper).toHaveURL(/\/tr\/e-pin-ve-oyun\/e-pin\/valorant\?q=/);
+  await expect(shopper.getByTestId('search-results').getByText(title)).toBeVisible();
+  await shopper.getByTestId('game-chips').locator('[data-chip="instant"]').click();
+  await expect(shopper).toHaveURL(/[?&]q=/);
+  await expect(shopper.getByTestId('game-chips').locator('[data-chip="instant"]')).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(shopper.getByTestId('search-results').getByText(title)).toBeVisible();
+  await shopper.goto(checkoutUrl);
+  await shopper.getByTestId('checkout-quantity').fill('2');
   await expect(shopper.getByTestId('checkout-total')).toContainText('250');
 
   // Ödeme kaydedilir kaydedilmez kodlar teslim edilir (kabul kriteri: 5 sn).

@@ -2301,7 +2301,40 @@
     "letters": "Jump to a letter",
     "none": "There is no game or platform called “{query}”.",
     "unavailable": "The list of games cannot be loaded right now.",
-    "searchListings": "Search listings"
+    "searchListings": "Search listings",
+    "delivery": {
+      "instant": "Instant delivery",
+      "median": "Usually delivered in {time}",
+      "time": "{unit, select, seconds {{value, number} sec} minutes {{value, number} min} hours {{value, plural, one {# hour} other {# hours}}} other {{value, plural, one {# day} other {# days}}}}"
+    },
+    "card": {
+      "showcase": "Showcase",
+      "verified": "Verified store",
+      "rating": "Rated {value, number} out of 5"
+    },
+    "ticker": {
+      "title": "Latest deliveries",
+      "delivered": "delivered in {time}",
+      "pause": "Pause"
+    },
+    "page": {
+      "metaTitle": "{game}: accounts, e-pins and items",
+      "typeTitle": "{game} {type}",
+      "description": "{count, plural, =0 {No listings for {game} yet. Post the first one.} one {# listing for {game}. Your money is protected until you confirm the delivery.} other {# listings for {game}. Your money is protected until you confirm the delivery.}}",
+      "search": "Search {game} listings",
+      "types": "Types",
+      "allTypes": "All",
+      "safeTitle": "Safe deal",
+      "safeText": "A licensed institution holds your payment until you confirm the delivery.",
+      "instantTitle": "Instant delivery",
+      "instantText": "{count, plural, one {# listing shows the code right after payment.} other {# listings show the code right after payment.}}",
+      "chips": "Quick filters",
+      "flags": {
+        "instant": "Instant delivery",
+        "safePay": "Safe payment",
+        "store": "Stores"
+      }
+    }
   },
   "compare": {
     "toggle": "Compare",

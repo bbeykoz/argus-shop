@@ -245,7 +245,7 @@ export class CatalogService {
   /** Site haritası: görünür her kategorinin dillere göre kökten adres yolu (Faz 3d). */
   async sitemap(
     market: Market,
-  ): Promise<{ id: string; paths: Partial<Record<Locale, string[]>> }[]> {
+  ): Promise<{ id: string; key: string; paths: Partial<Record<Locale, string[]>> }[]> {
     const rows = await this.visible(market);
     const slugs = await this.databases.db(market).categorySlug.findMany({
       where: { categoryId: { in: rows.map((r) => r.id) } },
@@ -253,6 +253,7 @@ export class CatalogService {
     });
     return rows.map((row) => ({
       id: row.id,
+      key: row.key,
       paths: chainPaths(row.path.split('/').filter(Boolean), slugs),
     }));
   }

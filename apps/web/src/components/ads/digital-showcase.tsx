@@ -2,7 +2,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { Locale } from '@argus/types';
 import type { ListingCard as ListingCardData } from '../../lib/listing-api';
 import { api } from '../../server/api';
-import { CardGrid, ListingCard } from '../listing/listing-card';
+import { GameCard } from '../games/game-card';
+import { CardGrid } from '../listing/listing-card';
 
 /**
  * Bölüm vitrini (Faz 8g): dijital bölümde yalnızca bu kategori ağacının vitrin ilanları. Üstünde
@@ -27,7 +28,7 @@ export async function DigitalShowcase({ categoryId }: { readonly categoryId: str
       <CardGrid testId="section-showcase">
         {result.data.items.map((card) => (
           <li key={card.id}>
-            <ListingCard card={card} locale={locale} promoted />
+            <GameCard card={card} locale={locale} promoted="showcase" />
           </li>
         ))}
       </CardGrid>

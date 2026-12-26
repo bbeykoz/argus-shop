@@ -2301,7 +2301,40 @@
     "letters": "Към буква",
     "none": "Няма игра или платформа с име „{query}“.",
     "unavailable": "Списъкът с игри не може да се зареди в момента.",
-    "searchListings": "Търсене в обявите"
+    "searchListings": "Търсене в обявите",
+    "delivery": {
+      "instant": "Моментална доставка",
+      "median": "Обичайна доставка: {time}",
+      "time": "{unit, select, seconds {{value, number} сек} minutes {{value, number} мин} hours {{value, number} ч} other {{value, plural, one {# ден} other {# дни}}}}"
+    },
+    "card": {
+      "showcase": "Витрина",
+      "verified": "Проверен магазин",
+      "rating": "Оценка {value, number} от 5"
+    },
+    "ticker": {
+      "title": "Последни доставки",
+      "delivered": "доставено за {time}",
+      "pause": "Спри"
+    },
+    "page": {
+      "metaTitle": "{game}: акаунти, е-пин кодове и предмети",
+      "typeTitle": "{game} – {type}",
+      "description": "{count, plural, =0 {Все още няма обяви за {game}. Публикувайте първата.} one {# обява за {game}. Парите ви са защитени, докато потвърдите доставката.} other {# обяви за {game}. Парите ви са защитени, докато потвърдите доставката.}}",
+      "search": "Търсене в обявите за {game}",
+      "types": "Видове",
+      "allTypes": "Всички",
+      "safeTitle": "Сигурна сделка",
+      "safeText": "Плащането се пази от лицензирана институция, докато потвърдите доставката.",
+      "instantTitle": "Моментална доставка",
+      "instantText": "{count, plural, one {# обява с код веднага след плащането.} other {# обяви с код веднага след плащането.}}",
+      "chips": "Бързи филтри",
+      "flags": {
+        "instant": "Моментална доставка",
+        "safePay": "Сигурно плащане",
+        "store": "Магазини"
+      }
+    }
   },
   "compare": {
     "toggle": "Сравни",

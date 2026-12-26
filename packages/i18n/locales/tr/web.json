@@ -2301,7 +2301,40 @@
     "letters": "Harfe göre git",
     "none": "“{query}” adında bir oyun ya da platform yok.",
     "unavailable": "Oyun listesi şu anda açılamıyor.",
-    "searchListings": "İlanlarda ara"
+    "searchListings": "İlanlarda ara",
+    "delivery": {
+      "instant": "Anında teslim",
+      "median": "Genelde teslim: {time}",
+      "time": "{unit, select, seconds {{value, number} sn} minutes {{value, number} dk} hours {{value, number} saat} other {{value, number} gün}}"
+    },
+    "card": {
+      "showcase": "Vitrin",
+      "verified": "Doğrulanmış mağaza",
+      "rating": "5 üzerinden {value, number} puan"
+    },
+    "ticker": {
+      "title": "Son teslimatlar",
+      "delivered": "{time} içinde teslim edildi",
+      "pause": "Durdur"
+    },
+    "page": {
+      "metaTitle": "{game}: hesap, e-pin ve item ilanları",
+      "typeTitle": "{game} {type}",
+      "description": "{count, plural, =0 {{game} için henüz ilan yok. İlk ilanı sen ver.} other {{game} için # ilan. Paran, teslimatı onaylayana kadar güvende bekler.}}",
+      "search": "{game} ilanlarında ara",
+      "types": "Türler",
+      "allTypes": "Tümü",
+      "safeTitle": "Güvenli İşlem",
+      "safeText": "Ödemen lisanslı kuruluşta bekler, sen onaylayınca satıcıya geçer.",
+      "instantTitle": "Anında Teslimat",
+      "instantText": "{count, plural, other {# ilanda kod, ödemeden hemen sonra ekranında.}}",
+      "chips": "Hızlı süzgeçler",
+      "flags": {
+        "instant": "Anında teslim",
+        "safePay": "Güvenli ödeme",
+        "store": "Mağazalar"
+      }
+    }
   },
   "compare": {
     "toggle": "Karşılaştır",

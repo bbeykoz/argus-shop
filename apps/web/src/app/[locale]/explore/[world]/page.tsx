@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { DeliveryTicker } from '../../../../components/games/delivery-ticker';
+import { GameCard } from '../../../../components/games/game-card';
 import { GamesWorld } from '../../../../components/games/games-world';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ProductCard } from '../../../../components/secondhand/product-card';
@@ -15,12 +17,14 @@ import { WorldStrip } from '../../../../components/world/world-strip';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import { routing } from '../../../../i18n/routing';
+import type { RecentDelivery } from '../../../../lib/game-page';
 import type { GameTile } from '../../../../lib/games';
 import type { CategoryNode, SearchResult } from '../../../../lib/listing-api';
 import { alternateLanguages } from '../../../../lib/listing-seo';
 import { interleave, worldRoots } from '../../../../lib/worlds';
 import { loadPageAds } from '../../../../server/ads';
 import { pageContext } from '../../../../server/context';
+import { recentDeliveriesPath } from '../../../../server/game-page';
 import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
 import { loadCategoryTree } from '../../../../server/listings';
 import { searchPathname } from '../../../../server/search-pages';
@@ -83,12 +87,16 @@ export default async function WorldPage(props: Props) {
   const roots = worldRoots(world, tree);
   // Oyun dünyası tek kökten oluşur: başlık, tür şeridi ve afiş duvarı onun oyunlarıdır.
   const gameRoot = world.template === 'game' ? roots[0] : undefined;
-  const [games, ads] = gameRoot
+  const [games, ads, deliveries] = gameRoot
     ? await Promise.all([
         cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery),
         loadPageAds('games', { digital: true, categoryId: gameRoot.id }),
+        cachedPublic<{ items: readonly RecentDelivery[] }>(
+          recentDeliveriesPath(),
+          PUBLIC_TTL.discovery,
+        ),
       ])
-    : [null, null];
+    : [null, null, null];
   const [counts, ...rows] = await Promise.all([
     cachedPublic<SearchResult>('/v1/search?size=1', PUBLIC_TTL.discovery),
     ...(world.storesOnly
@@ -142,6 +150,7 @@ export default async function WorldPage(props: Props) {
             new Map((sections[0]?.result?.facets.categories ?? []).map((c) => [c.id, c.count]))
           }
           ads={ads}
+          ticker={<DeliveryTicker items={deliveries?.ok ? deliveries.data.items : []} />}
           locale={locale}
           searchAction={searchPathname(locale)}
           title={t(`${world.id}.name`)}
@@ -235,7 +244,11 @@ export default async function WorldPage(props: Props) {
                 <CardGrid>
                   {result.items.map((card) => (
                     <li key={card.id}>
-                      <ListingCard card={card} locale={locale} />
+                      {gameRoot ? (
+                        <GameCard card={card} locale={locale} />
+                      ) : (
+                        <ListingCard card={card} locale={locale} />
+                      )}
                     </li>
                   ))}
                 </CardGrid>

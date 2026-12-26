@@ -158,6 +158,20 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Sponsorlu afiş için yeni reklam yeri (`GAMES_SPONSORED`).
 - Yük testi verisi: oyun ilanlarında gerçek oyun adları ve fiyatlar.
 
+### e2 — yapılanlar (ADR-0107)
+
+- Teslim süresi: gerçek siparişlerin ortancası (ilan, yoksa satıcının aynı türü). Az veride hiçbir süre yazılmaz. Ayarlar market bazında ve panelde.
+- Oyun kartı: kapak ya da oyunun afişi, tür, fiyat, "Anında teslim" ve teslim süresi, satıcı ve puanı. Ücretli yerde altın çerçeve.
+- Oyun sayfası: afişli giriş, oyunun içinde arama, sayılı tür karoları, güven kutuları, hızlı süzgeçler ve bağlantılı sıralama.
+- "Son teslimatlar" bandı: gerçek teslimatlar; kişi bilgisi yok, durdurulabilir.
+- Site haritasında ilanı olan oyunlar; ilansız oyun sayfası `noindex`.
+
+### e2 — açık kalanlar
+
+- İlan sayfasında teslim süresi (e3).
+- Teslim süresine göre sıralama ve süzme yok.
+- Deneme sunucusunda dijital sipariş örneği yok; süre ve bant orada boş görünür.
+
 ### Deneme sunucusu — yapılanlar (ADR-0109)
 
 - Çalışma geliştirme bilgisayarından sunucuya ve GitHub'a taşındı (proje sahibinin kararı, 26.12.2026). İmajlar ve testler GitHub'da, site deneme sunucusunda. Kurulum: `docs/runbook/deneme-sunucusu.md`.

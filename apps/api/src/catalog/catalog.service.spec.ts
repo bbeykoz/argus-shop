@@ -176,7 +176,10 @@ describe('CatalogService', () => {
       en: ['vehicles', 'cars'],
     });
     const vehicles = (await catalog.tree('TR', 'tr')).find((n) => n.key === 'vehicles')!;
-    expect(entries.find((e) => e.id === vehicles.id)?.paths.tr).toEqual(['vasita']);
+    const root = entries.find((e) => e.id === vehicles.id);
+    expect(root?.paths.tr).toEqual(['vasita']);
+    // Oyun sayfalarının kökü anahtarıyla bulunur (giydirme e2).
+    expect(root?.key).toBe('vehicles');
     expect(entries.length).toBeGreaterThan(10);
   });
 
