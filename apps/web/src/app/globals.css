@@ -923,6 +923,67 @@ a:focus-visible .game-poster-shine {
   background: hsl(var(--ambient-hue) 65% 28% / 0.75);
 }
 
+/* Oyun ilanı sayfası (giydirme e3, ADR-0108): simgeli bilgi kutucukları ve güvenli ticaret. */
+.game-detail-tag {
+  display: inline-block;
+  border: 1px solid hsl(var(--ambient-hue) 85% 65% / 0.6);
+  border-radius: 999px;
+  background: hsl(var(--ambient-hue) 65% 28% / 0.55);
+  color: #fff;
+  padding: 0.15rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.game-detail-tag:hover {
+  border-color: hsl(var(--ambient-hue) 90% 75%);
+}
+
+.game-facts {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+.game-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border: 1px solid var(--argus-border);
+  border-radius: 1rem;
+  background: linear-gradient(
+    160deg,
+    hsl(var(--ambient-hue) 60% 40% / 0.18),
+    color-mix(in srgb, var(--argus-card) 80%, transparent) 60%
+  );
+  padding: 0.75rem;
+}
+
+.game-fact-icon {
+  color: hsl(var(--ambient-hue) 90% 75%);
+}
+
+.game-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  border: 1px solid var(--argus-border);
+  border-radius: 1rem;
+  padding: 0.9rem;
+}
+
+.game-step-number {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--argus-trust);
+  color: var(--argus-trust-foreground);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
 /* Son teslimatlar bandı: iki eş yarı yan yana kayar, yarısına gelince başa döner. */
 .game-ticker {
   display: flex;

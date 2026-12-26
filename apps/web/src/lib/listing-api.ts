@@ -153,8 +153,11 @@ export interface ListingView {
   readonly seller: SellerView;
   /** Dijital ilanın gerçek siparişlerden teslim süresi (giydirme e2); diğer ilanda null. */
   readonly deliveryTime?: DeliveryTime | null;
+  /** Dijital ilanda satılabilir adet (giydirme e3); hesapta ve diğer ilanda null. */
+  readonly digitalStock?: number | null;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
+  readonly expiresAt?: string | null;
 }
 
 /** Herkese açık ilan sayfası: yalnızca hazır fotoğraflar. */

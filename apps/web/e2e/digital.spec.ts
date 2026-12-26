@@ -153,6 +153,14 @@ test('TR: e-pin kod yükleme → 2 adet satın alma → kodlar 5 sn içinde alı
   // Alıcı: adres yok; adet seçilir, tutar API'den yeniden alınır.
   const shopper = await buyer(browser);
   await shopper.goto(listingUrl);
+  // Oyun ilanı sayfası (giydirme e3): stok, oyuna bağlantı, sekmeler.
+  await expect(shopper.getByTestId('game-stock')).toHaveAttribute('data-stock', '3');
+  await expect(shopper.getByTestId('game-link')).toHaveAttribute(
+    'href',
+    /\/tr\/e-pin-ve-oyun\/e-pin\/valorant$/,
+  );
+  await shopper.getByTestId('tab-safe').click();
+  await expect(shopper.getByTestId('safe-trade')).toBeVisible();
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('checkout-digital')).toBeVisible();
   await expect(shopper.getByTestId('checkout-address')).toHaveCount(0);
@@ -282,6 +290,9 @@ test('TR: aracılı hesap devri → destek doğrular → sohbet → kontrol list
 
   const shopper = await buyer(browser);
   await shopper.goto(listingUrl);
+  await expect(shopper.getByTestId('game-facts').locator('[data-fact="mediation"]')).toContainText(
+    'Destek görevlisi aracılığıyla',
+  );
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('checkout-digital')).toContainText(
     to('checkout.digital.hint.MEDIATED'),

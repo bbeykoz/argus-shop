@@ -10,6 +10,7 @@ import {
   type OwnListing,
   type PlaceView,
   type PublicListing,
+  type SearchResult,
 } from '../lib/listing-api';
 import { otherListings } from '../lib/product-card';
 import { api } from './api';
@@ -82,6 +83,22 @@ export const loadSimilar = cache(async (id: string): Promise<readonly ListingCar
   const result = await api<ListingCard[]>(`/v1/listings/${id}/similar`, { auth: false });
   return result.ok ? result.data : [];
 });
+
+/** Oyun ilanının benzerleri (giydirme e3): aynı tür ve oyun, arama kartlarıyla. */
+export const loadSimilarGame = cache(
+  async (
+    categoryId: string,
+    game: string | null,
+    exceptId: string,
+  ): Promise<readonly ListingCard[]> => {
+    const filter = game ? `&a.game=${encodeURIComponent(game)}` : '';
+    const result = await api<SearchResult>(
+      `/v1/search?category=${categoryId}${filter}&size=${SELLER_OTHERS + 1}`,
+      { auth: false },
+    );
+    return result.ok ? otherListings(result.data.items, exceptId, SELLER_OTHERS) : [];
+  },
+);
 
 /** Ürün sayfasındaki "Satıcının diğer ürünleri" en fazla bu kadar kart. */
 const SELLER_OTHERS = 8;
