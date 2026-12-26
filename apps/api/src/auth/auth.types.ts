@@ -72,6 +72,7 @@ export const AUDIT_ACTIONS = {
   attributeUpdated: 'catalog.attribute_updated',
   attributeArchived: 'catalog.attribute_archived',
   optionsChanged: 'catalog.options_changed',
+  catalogImageChanged: 'catalog.image_changed',
   catalogSynced: 'catalog.synced',
   catalogSeeded: 'catalog.seeded',
   staffRoleGranted: 'staff.role_granted',

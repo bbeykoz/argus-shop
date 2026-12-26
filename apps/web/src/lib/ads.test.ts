@@ -34,6 +34,7 @@ describe('sayfa yerleri', () => {
       popup: 'DIGITAL_POPUP',
     });
     expect(pageSlots('listing', false).popup).toBe('SITE_POPUP');
+    expect(pageSlots('games', true)).toEqual({ banners: ['GAMES_SPONSORED'], popup: null });
   });
 
   it('dijital bölüm anahtarı ve yer kaynağı yapılandırmadan', () => {

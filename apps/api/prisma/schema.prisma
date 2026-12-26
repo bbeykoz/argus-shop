@@ -2640,10 +2640,12 @@ enum AdSlot {
   DIGITAL_POPUP
   DIGITAL_SQUARE_ABOVE
   DIGITAL_SQUARE_BELOW
+  GAMES_SPONSORED
 }
 
 /// Görsel biçimleri `@argus/config` `AD_FORMATS` ile aynı.
 enum AdFormat {
+  GAME_POSTER
   BILLBOARD
   LEADERBOARD
   MOBILE_BANNER

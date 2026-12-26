@@ -447,6 +447,7 @@ export const MARKETS_CONFIG = {
         DIGITAL_POPUP: 'DIRECT',
         DIGITAL_SQUARE_ABOVE: 'DIRECT',
         DIGITAL_SQUARE_BELOW: 'DIRECT',
+        GAMES_SPONSORED: 'DIRECT',
       },
       digitalRoot: 'digital',
       popupHours: 24,
@@ -455,6 +456,7 @@ export const MARKETS_CONFIG = {
       impressionDedupeMinutes: 60,
       cacheSeconds: 60,
     },
+    games: { popularCount: 12, newDays: 30 },
   },
   BG: {
     code: 'BG',
@@ -905,6 +907,7 @@ export const MARKETS_CONFIG = {
         DIGITAL_POPUP: 'DIRECT',
         DIGITAL_SQUARE_ABOVE: 'DIRECT',
         DIGITAL_SQUARE_BELOW: 'DIRECT',
+        GAMES_SPONSORED: 'DIRECT',
       },
       digitalRoot: 'digital',
       popupHours: 24,
@@ -913,5 +916,6 @@ export const MARKETS_CONFIG = {
       impressionDedupeMinutes: 60,
       cacheSeconds: 60,
     },
+    games: { popularCount: 12, newDays: 30 },
   },
 } as const satisfies Record<string, MarketConfigInput>;

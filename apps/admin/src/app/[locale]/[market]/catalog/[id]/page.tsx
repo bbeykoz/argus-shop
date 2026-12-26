@@ -7,6 +7,7 @@ import { AttributeForm } from '../../../../../components/catalog/attribute-form'
 import { AttributeTable } from '../../../../../components/catalog/attribute-table';
 import { CategoryForm } from '../../../../../components/catalog/category-form';
 import { FormPreview } from '../../../../../components/catalog/form-preview';
+import { ImageForm } from '../../../../../components/catalog/image-form';
 import { SyncForm } from '../../../../../components/catalog/sync-form';
 import { NoAccess } from '../../../../../components/shell';
 import { Link } from '../../../../../i18n/navigation';
@@ -76,6 +77,11 @@ export default async function CategoryPage({
       <Card className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t('catalog.details')}</h2>
         <CategoryForm market={segment} category={category} parents={parents} />
+        {category.listingType === 'DIGITAL' ? (
+          <div className="border-t border-border pt-4">
+            <ImageForm market={segment} kind="categories" id={id} imageUrl={category.imageUrl} />
+          </div>
+        ) : null}
       </Card>
 
       <Card className="flex flex-col gap-3">

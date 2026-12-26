@@ -1,0 +1,3 @@
+-- Tüm Oyunlar duvarındaki sponsorlu afiş (giydirme e1, ADR-0106).
+ALTER TYPE "AdSlot" ADD VALUE IF NOT EXISTS 'GAMES_SPONSORED';
+ALTER TYPE "AdFormat" ADD VALUE IF NOT EXISTS 'GAME_POSTER' BEFORE 'BILLBOARD';

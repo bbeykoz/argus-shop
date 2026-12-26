@@ -84,7 +84,12 @@ export default async function AttributePage({
             </form>
           ) : null}
           {options.ok ? (
-            <OptionList market={segment} options={options.data} locale={locale} />
+            <OptionList
+              market={segment}
+              options={options.data}
+              locale={locale}
+              withArt={attribute.key === 'game'}
+            />
           ) : (
             <Alert tone="danger">{options.error.message}</Alert>
           )}

@@ -122,6 +122,16 @@
       "target": "Target market",
       "submit": "Copy",
       "done": "Copied {categories} categories, {attributes} fields and {options} options."
+    },
+    "image": {
+      "title": "Poster",
+      "hint": "Portrait (3:4), at least 600×800 pixels. JPEG, PNG or WebP, up to 5 MB. Only upload an image you have the right to use.",
+      "current": "Uploaded poster",
+      "none": "Our own artwork",
+      "upload": "Upload poster",
+      "remove": "Remove poster",
+      "saved": "The poster has been uploaded.",
+      "removed": "The poster has been removed."
     }
   },
   "attributes": {
@@ -191,7 +201,8 @@
       "text": "CSV content",
       "submit": "Import",
       "done": "{created} options added, {updated} updated."
-    }
+    },
+    "description": "Short description ({language})"
   },
   "preview": {
     "title": "Form preview",
@@ -1568,7 +1579,8 @@
       "DIGITAL_RIGHT": "E-pin/games right banner",
       "DIGITAL_POPUP": "E-pin/games pop-up",
       "DIGITAL_SQUARE_ABOVE": "E-pin/games squares above showcase",
-      "DIGITAL_SQUARE_BELOW": "E-pin/games squares below showcase"
+      "DIGITAL_SQUARE_BELOW": "E-pin/games squares below showcase",
+      "GAMES_SPONSORED": "All games sponsored poster"
     },
     "title": "Ad placements",
     "body": "Directly sold ad campaigns. Payment is collected by contract and invoice; the system only counts impressions and clicks. Campaigns never use placements reserved for the ad network.",
@@ -1604,7 +1616,8 @@
       "MOBILE_BANNER": "Mobile banner",
       "MEDIUM_RECTANGLE": "Square (medium rectangle)",
       "SKYSCRAPER": "Skyscraper",
-      "POPUP": "Pop-up"
+      "POPUP": "Pop-up",
+      "GAME_POSTER": "Game poster"
     },
     "form": {
       "name": "Campaign name",

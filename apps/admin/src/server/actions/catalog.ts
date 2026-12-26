@@ -18,13 +18,15 @@ import { marketFromSegment, marketSegment } from '../../lib/staff';
 import { api } from '../api';
 import { catalogPath } from '../catalog';
 import { failure, success } from '../form';
+import { fileField, uploadFile } from '../upload';
 
 /**
  * Katalog düzenleme eylemleri. Market ve kimlikler istemciden gelir: burada biçim denetlenir,
  * yetki API'de (StaffGuard: rol, 2FA, market) denetlenir.
  */
 
-type Message = 'saved' | 'attributeCreated' | 'optionAdded' | 'optionArchived';
+type Message =
+  'saved' | 'imageSaved' | 'imageRemoved' | 'attributeCreated' | 'optionAdded' | 'optionArchived';
 
 async function invalid<T = undefined>(): Promise<FormState<T>> {
   const t = await getTranslations('catalog.errors');
@@ -52,6 +54,10 @@ async function message(key: Message): Promise<string> {
       return t('options.added');
     case 'optionArchived':
       return t('options.archived');
+    case 'imageSaved':
+      return t('catalog.image.saved');
+    case 'imageRemoved':
+      return t('catalog.image.removed');
     default:
       return t('catalog.saved');
   }
@@ -249,4 +255,50 @@ export async function importOptionsAction(
   refresh();
   const t = await getTranslations('admin.options.import');
   return success(t('done', result.data));
+}
+
+// --- Afişler ----------------------------------------------------------------------------------
+
+type ImageKind = 'options' | 'categories';
+
+/** Yol parçası istemciden gelir: yalnızca bilinen iki tür. */
+function imagePath(segment: string, kind: ImageKind, id: string): string | undefined {
+  const market = marketOf(segment);
+  if (!market || !isUuid(id) || (kind !== 'options' && kind !== 'categories')) return undefined;
+  return catalogPath(market, `/${kind}/${id}/image`);
+}
+
+export async function setImageAction(
+  segment: string,
+  kind: ImageKind,
+  id: string,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const path = imagePath(segment, kind, id);
+  if (!path) return invalid();
+  const file = fileField(form, 'file');
+  if (!file) {
+    const t = await getTranslations('catalog.errors');
+    return { status: 'error', message: t('image') };
+  }
+  const upload = await uploadFile(`${path}/upload-url`, file);
+  if (!upload.ok) return failure(upload.error);
+  const result = await api(path, { method: 'PUT', body: { key: upload.data.key } });
+  if (!result.ok) return failure(result.error);
+  refresh();
+  return success(await message('imageSaved'));
+}
+
+export async function removeImageAction(
+  segment: string,
+  kind: ImageKind,
+  id: string,
+): Promise<FormState> {
+  const path = imagePath(segment, kind, id);
+  if (!path) return invalid();
+  const result = await api(path, { method: 'DELETE' });
+  if (!result.ok) return failure(result.error);
+  refresh();
+  return success(await message('imageRemoved'));
 }

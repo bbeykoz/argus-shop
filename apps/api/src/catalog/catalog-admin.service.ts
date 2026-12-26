@@ -15,7 +15,9 @@ import {
   type AttributeDef,
   type AttributeType,
 } from './attribute-schema.js';
+import { StorageService } from '../storage/storage.service.js';
 import { batches } from './batches.js';
+import { catalogImageUrls } from './catalog-images.service.js';
 import { CatalogService, UUID, type ListingType } from './catalog.service.js';
 import { CsvError, parseCsv } from './csv.js';
 import { loadTranslations, writeTranslations, type LocalizedText } from './translations.js';
@@ -105,6 +107,7 @@ export class CatalogAdminService {
     private readonly databases: DatabaseRouter,
     private readonly catalog: CatalogService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   // --- Kategoriler ------------------------------------------------------------------------
@@ -136,6 +139,7 @@ export class CatalogAdminService {
       names: names.get(row.id)?.get('name') ?? {},
       slugs: Object.fromEntries(row.slugs.map((s) => [s.locale, s.slug])),
       attributeCount: row._count.attributes,
+      imageUrl: catalogImageUrls(this.storage, row.imageKey).imageUrl,
     }));
   }
 
@@ -564,6 +568,8 @@ export class CatalogAdminService {
       parentOptionId: row.parentOptionId,
       sortOrder: row.sortOrder,
       labels: labels.get(row.id)?.get('name') ?? {},
+      descriptions: labels.get(row.id)?.get('description') ?? {},
+      imageUrl: catalogImageUrls(this.storage, row.imageKey).imageUrl,
     }));
   }
 
@@ -617,7 +623,7 @@ export class CatalogAdminService {
     if (existing) await tx.attributeOption.update({ where: { id }, data });
     else
       await tx.attributeOption.create({
-        data: { id, attributeId: attribute.id, value: input.value, ...data },
+        data: { id, attributeId: attribute.id, value: input.value, addedAt: new Date(), ...data },
       });
     await writeTranslations(tx, 'OPTION', id, 'name', input.labels);
     return existing ? 'updated' : 'created';
@@ -650,6 +656,7 @@ export class CatalogAdminService {
     id: string,
     input: {
       labels?: LocalizedText | undefined;
+      descriptions?: LocalizedText | undefined;
       sortOrder?: number | undefined;
       archived?: boolean | undefined;
     },
@@ -670,6 +677,9 @@ export class CatalogAdminService {
         },
       });
       if (input.labels) await writeTranslations(tx, 'OPTION', id, 'name', input.labels);
+      if (input.descriptions) {
+        await writeTranslations(tx, 'OPTION', id, 'description', input.descriptions);
+      }
       await this.record(tx, market, AUDIT_ACTIONS.optionsChanged, actor, meta, option.attributeId, {
         updated: 1,
       });
@@ -827,6 +837,7 @@ export class CatalogAdminService {
             depth: category.depth + depthDelta,
             listingType: category.listingType,
             icon: category.icon,
+            imageKey: category.imageKey,
             sortOrder: category.sortOrder,
             archivedAt: category.archivedAt,
           };
@@ -902,6 +913,7 @@ export class CatalogAdminService {
         now.value === data.value &&
         now.parentOptionId === data.parentOptionId &&
         now.sortOrder === data.sortOrder &&
+        now.imageKey === data.imageKey &&
         now.archivedAt?.getTime() === data.archivedAt?.getTime();
       if (now && !same) await tx.attributeOption.update({ where: { id }, data });
     }

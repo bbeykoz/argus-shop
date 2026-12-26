@@ -1,6 +1,9 @@
 import { seededCatalog } from '../../test/catalog-helpers.js';
 import { authFor, meta, rejection, USER_ID } from '../../test/kyc-helpers.js';
+import { MemoryStorage } from '../../test/memory-storage.js';
+import type { StorageService } from '../storage/storage.service.js';
 import { CatalogAdminService, MAX_IMPORT_ROWS, pathIds } from './catalog-admin.service.js';
+import { optionUpdateSchema } from './catalog.schemas.js';
 import { stableId } from './seed/stable-id.js';
 
 const id = (key: string) => stableId(`category:${key}`);
@@ -14,7 +17,12 @@ const MISSING = '0193a5b2-7c1e-7f00-8a00-000000000000';
 async function setup(staffMarkets: ('TR' | 'BG')[] = ['TR', 'BG']) {
   const ctx = await seededCatalog();
   await ctx.dbs.TR.user.create({ data: { id: USER_ID, staffMarkets } });
-  const admin = new CatalogAdminService(ctx.databases, ctx.catalog, ctx.audit);
+  const admin = new CatalogAdminService(
+    ctx.databases,
+    ctx.catalog,
+    ctx.audit,
+    new MemoryStorage() as unknown as StorageService,
+  );
   return { ...ctx, admin };
 }
 
@@ -766,5 +774,60 @@ describe('CatalogAdminService markete kopyalama', () => {
     expect(await keyOf(admin.syncToMarket('TR', CARS, 'BG', actor, meta))).toBe(
       'staff.errors.marketForbidden',
     );
+  });
+});
+
+describe('oyunlar için seçenek bilgileri (giydirme e1)', () => {
+  const GAME = attr('digital', 'game');
+  const game = async (ctx: Awaited<ReturnType<typeof setup>>, value: string) =>
+    ctx.dbs.TR.attributeOption.findUnique({
+      where: { attributeId_value: { attributeId: GAME, value } },
+    });
+
+  it('panelden ve CSV ile yeni açılan seçeneğin ekleme günü yazılır; tohumda ve güncellemede yazılmaz', async () => {
+    const ctx = await setup();
+    await ctx.admin.createOption(
+      'TR',
+      GAME,
+      { value: 'yeni-oyun', labels: names('Yeni Oyun') },
+      actor,
+      meta,
+    );
+    expect((await game(ctx, 'yeni-oyun'))!.addedAt).toBeInstanceOf(Date);
+    await ctx.admin.importOptions(
+      'TR',
+      GAME,
+      'value,parent,tr,bg,en\nvalorant,,Valorant,Valorant,Valorant\ncsv-oyun,,Csv,Csv,Csv',
+      actor,
+      meta,
+    );
+    expect((await game(ctx, 'csv-oyun'))!.addedAt).toBeInstanceOf(Date);
+    expect((await game(ctx, 'valorant'))!.addedAt ?? null).toBeNull();
+  });
+
+  it('açıklama üç dilde yazılır, boş metin kaldırır; listede görünür', async () => {
+    const ctx = await setup();
+    const option = (await game(ctx, 'valorant'))!.id as string;
+    const listed = async () =>
+      (await ctx.admin.listOptions('TR', GAME)).find((o) => o.id === option)!.descriptions;
+    expect(await listed()).toEqual({});
+    await ctx.admin.updateOption(
+      'TR',
+      option,
+      { descriptions: { tr: 'Taktik nişancı', bg: 'Тактически шутър', en: 'Tactical shooter' } },
+      actor,
+      meta,
+    );
+    expect(await listed()).toEqual({
+      tr: 'Taktik nişancı',
+      bg: 'Тактически шутър',
+      en: 'Tactical shooter',
+    });
+    await ctx.admin.updateOption('TR', option, { descriptions: { en: '' } }, actor, meta);
+    expect((await listed()).en).toBe('');
+    expect(optionUpdateSchema.safeParse({ descriptions: { tr: 'x'.repeat(301) } }).success).toBe(
+      false,
+    );
+    expect(optionUpdateSchema.safeParse({ descriptions: { tr: '' } }).success).toBe(true);
   });
 });

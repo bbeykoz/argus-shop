@@ -15,10 +15,10 @@ const nextConfig: NextConfig = {
     },
   },
   experimental: {
-    // Reklam görseli (en fazla 2 MB, ADR-0059) Server Action üzerinden gider; çok parçalı gövdenin
+    // Afiş (en fazla 5 MB, ADR-0106) ve reklam görseli (2 MB, ADR-0059) Server Action üzerinden gider; çok parçalı gövdenin
     // ve form alanlarının payıyla birlikte sınır.
-    serverActions: { bodySizeLimit: '3mb' },
-    proxyClientMaxBodySize: '3mb',
+    serverActions: { bodySizeLimit: '6mb' },
+    proxyClientMaxBodySize: '6mb',
   },
   async headers() {
     return [

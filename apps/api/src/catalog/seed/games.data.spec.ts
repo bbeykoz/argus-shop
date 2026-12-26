@@ -1,3 +1,4 @@
+import { gameArt } from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import { CATALOG, type SeedCategory } from './catalog.data.js';
 import { GAME_SERVERS, GAMES } from './games.data.js';
@@ -33,6 +34,10 @@ describe('oyun listesi (giydirme e1)', () => {
     expect(new Set(values).size).toBe(values.length);
     expect(values.filter((v) => !/^[a-z0-9][a-z0-9-]{0,99}$/.test(v))).toEqual([]);
     expect(values.at(-1)).toBe('other');
+  });
+
+  it('her oyunun afişinde kendi türünün sahnesi var; genel sahne yalnızca “Diğer” için', () => {
+    expect(values.filter((value) => gameArt(value).genre === 'other')).toEqual(['other']);
   });
 
   it('Metin2 PvP altında 14 sunucu; değer oyununkiyle başlar', () => {

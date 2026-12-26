@@ -122,6 +122,16 @@
       "target": "Hedef market",
       "submit": "Kopyala",
       "done": "{categories} kategori, {attributes} alan ve {options} seçenek kopyalandı."
+    },
+    "image": {
+      "title": "Afiş",
+      "hint": "Dikey (3:4), en az 600×800 piksel. JPEG, PNG ya da WebP, en çok 5 MB. Yalnızca kullanım hakkı sizde olan görseli yükleyin.",
+      "current": "Yüklü afiş",
+      "none": "Kendi çizimimiz",
+      "upload": "Afişi yükle",
+      "remove": "Afişi kaldır",
+      "saved": "Afiş yüklendi.",
+      "removed": "Afiş kaldırıldı."
     }
   },
   "attributes": {
@@ -191,7 +201,8 @@
       "text": "CSV içeriği",
       "submit": "İçe aktar",
       "done": "{created} yeni seçenek eklendi, {updated} seçenek güncellendi."
-    }
+    },
+    "description": "Kısa tanıtım ({language})"
   },
   "preview": {
     "title": "Form önizlemesi",
@@ -1568,7 +1579,8 @@
       "DIGITAL_RIGHT": "E-pin/oyun sağ banner",
       "DIGITAL_POPUP": "E-pin/oyun pop-up",
       "DIGITAL_SQUARE_ABOVE": "E-pin/oyun vitrin üstü kareler",
-      "DIGITAL_SQUARE_BELOW": "E-pin/oyun vitrin altı kareler"
+      "DIGITAL_SQUARE_BELOW": "E-pin/oyun vitrin altı kareler",
+      "GAMES_SPONSORED": "Tüm Oyunlar sponsorlu afiş"
     },
     "title": "Reklam alanları",
     "body": "Doğrudan satılan reklam kampanyaları. Ödeme sözleşme ve faturayla alınır; sistem yalnızca gösterim ve tıklamaları sayar. Kampanyalar reklam ağına ayrılan yerleri hiçbir zaman kullanmaz.",
@@ -1604,7 +1616,8 @@
       "MOBILE_BANNER": "Mobil banner",
       "MEDIUM_RECTANGLE": "Kare (orta dikdörtgen)",
       "SKYSCRAPER": "Dikey banner",
-      "POPUP": "Pop-up"
+      "POPUP": "Pop-up",
+      "GAME_POSTER": "Oyun afişi"
     },
     "form": {
       "name": "Kampanya adı",

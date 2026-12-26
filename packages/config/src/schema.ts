@@ -990,6 +990,7 @@ export const AD_SLOTS = [
   'DIGITAL_POPUP',
   'DIGITAL_SQUARE_ABOVE',
   'DIGITAL_SQUARE_BELOW',
+  'GAMES_SPONSORED',
 ] as const;
 export type AdSlot = (typeof AD_SLOTS)[number];
 
@@ -1004,6 +1005,8 @@ export const AD_FORMATS = {
   MEDIUM_RECTANGLE: { width: 300, height: 250 },
   SKYSCRAPER: { width: 160, height: 600 },
   POPUP: { width: 600, height: 500 },
+  /** Tüm Oyunlar duvarında oyun afişi boyunda (giydirme e1). */
+  GAME_POSTER: { width: 600, height: 800 },
 } as const;
 export type AdFormat = keyof typeof AD_FORMATS;
 export const AD_FORMAT_NAMES = Object.keys(AD_FORMATS) as AdFormat[];
@@ -1022,6 +1025,7 @@ export const AD_SLOT_FORMATS: Readonly<
   DIGITAL_POPUP: { desktop: 'POPUP', mobile: 'MEDIUM_RECTANGLE' },
   DIGITAL_SQUARE_ABOVE: { desktop: 'MEDIUM_RECTANGLE' },
   DIGITAL_SQUARE_BELOW: { desktop: 'MEDIUM_RECTANGLE' },
+  GAMES_SPONSORED: { desktop: 'GAME_POSTER' },
 };
 
 export const AD_SOURCES = ['DIRECT', 'NETWORK'] as const;
@@ -1048,6 +1052,16 @@ export const adsSchema = z.object({
   cacheSeconds: z.number().int().min(5).max(600),
 });
 export type AdsConfig = z.infer<typeof adsSchema>;
+
+/**
+ * Tüm Oyunlar sayfası (giydirme e1, ADR-0106): en çok ilanı olan `popularCount` oyun "Popüler",
+ * panelden son `newDays` günde eklenen oyun "Yeni" etiketi alır.
+ */
+export const gamesSchema = z.object({
+  popularCount: z.number().int().min(1).max(48),
+  newDays: z.number().int().min(1).max(180),
+});
+export type GamesConfig = z.infer<typeof gamesSchema>;
 
 export const marketConfigSchema = z
   .object({
@@ -1124,6 +1138,7 @@ export const marketConfigSchema = z
     promotions: promotionsSchema,
     stores: storesSchema,
     ads: adsSchema,
+    games: gamesSchema,
   })
   .refine(
     (c) =>

@@ -14,6 +14,8 @@
     "invalidCsv": "CSV dosyası okunamadı (satır {line}).",
     "tooManyRows": "Tek seferde en fazla {max} satır içe aktarılabilir.",
     "parentMissingInTarget": "Üst kategori hedef markette yok. Önce üst kategoriyi kopyalayın.",
-    "sameMarket": "Kaynak ve hedef market aynı olamaz."
+    "sameMarket": "Kaynak ve hedef market aynı olamaz.",
+    "image": "Görsel JPEG, PNG ya da WebP ve en çok 5 MB olmalı.",
+    "imageSize": "Görsel en az 600×800 piksel olmalı."
   }
 }
