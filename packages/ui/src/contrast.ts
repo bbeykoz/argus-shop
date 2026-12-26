@@ -24,6 +24,15 @@ export function contrastRatio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Saydam rengin altındakiyle karışımı; `share` üstteki rengin payıdır (0–1). */
+export function mixColors(top: string, bottom: string, share: number): string {
+  const under = channels(bottom);
+  const mixed = channels(top).map((c, i) =>
+    Math.round((c * share + under[i]! * (1 - share)) * 255),
+  );
+  return `#${mixed.map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+}
+
 const BLOCK_START = {
   light: "[data-theme='light'] {",
   dark: "\n[data-theme='dark'],",

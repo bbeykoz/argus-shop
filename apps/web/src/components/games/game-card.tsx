@@ -149,7 +149,7 @@ export async function GameCard({
                   {store?.verified ? <VerifiedTick label={tCard('verified')} /> : null}
                   {seller.rating === null ? null : (
                     <span className="shrink-0 whitespace-nowrap">
-                      <span aria-hidden className="text-warning">
+                      <span aria-hidden className="text-warning-foreground">
                         {STAR}
                       </span>{' '}
                       <span aria-hidden>{format.number(seller.rating)}</span>

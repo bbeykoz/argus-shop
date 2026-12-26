@@ -107,7 +107,7 @@ export function PreferenceMatrixForm({ matrix }: { readonly matrix: PreferenceMa
       </ul>
       <p
         role="status"
-        className={message?.ok === false ? 'text-sm text-danger' : 'text-sm text-success'}
+        className={message?.ok === false ? 'text-sm text-danger' : 'text-sm text-trust'}
       >
         {message?.text ?? ''}
       </p>

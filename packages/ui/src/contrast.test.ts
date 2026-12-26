@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, readThemeTokens } from './contrast.js';
+import { contrastRatio, mixColors, readThemeTokens } from './contrast.js';
 
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 
@@ -22,6 +22,14 @@ describe('contrastRatio', () => {
   });
 });
 
+describe('mixColors', () => {
+  it('payı kadar karıştırır', () => {
+    expect(mixColors('#ffffff', '#000000', 1)).toBe('#ffffff');
+    expect(mixColors('#ffffff', '#000000', 0)).toBe('#000000');
+    expect(mixColors('#ff0000', '#0000ff', 0.5)).toBe('#800080');
+  });
+});
+
 /** Metin çiftleri 4.5:1, arayüz öğeleri 3:1 (WCAG AA). */
 const TEXT_PAIRS = [
   ['primary-foreground', 'primary'],
@@ -36,8 +44,36 @@ const TEXT_PAIRS = [
   ['danger-foreground', 'danger'],
   ['danger', 'card'],
   ['primary', 'card'],
+  ['primary', 'muted'],
+  ['foreground', 'muted'],
+  ['muted-foreground', 'muted'],
+  ['muted-foreground', 'band'],
+  ['danger', 'muted'],
+  ['danger', 'danger-muted'],
+  ['trust', 'card'],
+  ['trust', 'trust-muted'],
+  ['accent', 'card'],
+  ['accent', 'accent-muted'],
+  ['accent-foreground', 'accent'],
+  // Yıldızlar ve uyarı simgeleri kartta bu renkle durur.
+  ['warning-foreground', 'card'],
+  ['warning-foreground', 'warning'],
 ] as const;
-const UI_PAIRS = [['trust', 'card']] as const;
+const UI_PAIRS = [
+  ['chart', 'card'],
+  ['ring', 'background'],
+  ['ring', 'card'],
+  ['ring', 'muted'],
+] as const;
+/** Saydam kartın üstündeki yazılar. */
+const CARD_TEXTS = ['foreground', 'muted-foreground', 'primary', 'trust', 'price', 'danger'];
+/** Kartın altından görünebilen zeminler: sayfa, üstteki parlama ve baloncuk. */
+const BEHIND_CARD = ['background', 'background-glow', 'bubble'];
+/** Rengin kendi soluk zeminindeki simge ya da çip: simge 3:1, çip yazısı 4.5:1. */
+const TINTS = [
+  ['primary', 0.15, 3],
+  ['trust', 0.15, 4.5],
+] as const;
 
 describe.each(['light', 'dark'] as const)('%s tema belirteçleri', (theme) => {
   const tokens = readThemeTokens(css, theme);
@@ -49,6 +85,23 @@ describe.each(['light', 'dark'] as const)('%s tema belirteçleri', (theme) => {
   it.each(UI_PAIRS)('%s / %s ≥ 3', (fg, bg) => {
     expect(contrastRatio(tokens[fg]!, tokens[bg]!)).toBeGreaterThanOrEqual(3);
   });
+
+  it('saydam kart, arkasındaki her zeminde yazıyı okutur', () => {
+    const opacity = Number.parseFloat(tokens['card-opacity']!) / 100;
+    for (const behind of BEHIND_CARD) {
+      const card = mixColors(tokens.card!, tokens[behind]!, opacity);
+      for (const text of CARD_TEXTS) {
+        expect(contrastRatio(tokens[text]!, card), `${text} / ${behind}`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    }
+  });
+
+  it.each(TINTS)('%s kendi soluk zemininde (%s) ≥ %s', (name, share, least) => {
+    const tint = mixColors(tokens[name]!, tokens.card!, share);
+    expect(contrastRatio(tokens[name]!, tint)).toBeGreaterThanOrEqual(least);
+  });
 });
 
 describe('readThemeTokens', () => {
@@ -58,7 +111,7 @@ describe('readThemeTokens', () => {
 
   it('uzay grisi: şerit zeminden açık, baloncuk ve fiyat belirteçleri var', () => {
     const light = readThemeTokens(css, 'light');
-    expect(light).toMatchObject({ band: '#2e3038', background: '#1f2127', primary: '#f97316' });
+    expect(light).toMatchObject({ band: '#2e3038', background: '#1f2127', primary: '#fa7a1f' });
     expect(light.bubble).toBeDefined();
     expect(light.price).toBeDefined();
   });
