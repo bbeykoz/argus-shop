@@ -184,6 +184,10 @@
       "title": "Sorunuz gizlendi",
       "body": "\"{listingTitle}\" ilanındaki sorunuz kurallarımıza aykırı bulunduğu için gizlendi. Gerekçe: {note}"
     },
+    "questionAnswerRemoved": {
+      "title": "Cevabınız kaldırıldı",
+      "body": "\"{listingTitle}\" ilanındaki cevabınız moderasyon kararıyla kaldırıldı. Gerekçe: {note}"
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."

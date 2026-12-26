@@ -6,7 +6,7 @@ import { NoAccess } from '../../../../components/shell';
 import { Link } from '../../../../i18n/navigation';
 import { questionDecisions } from '../../../../lib/questions';
 import { marketSegment } from '../../../../lib/staff';
-import { decideQuestionAction, hideQuestionAction } from '../../../../server/actions/questions';
+import { keepQuestionAction, removeQuestionAction } from '../../../../server/actions/questions';
 import { formatters } from '../../../../server/format';
 import { staffAccess } from '../../../../server/guard';
 import { loadQuestionQueue } from '../../../../server/questions';
@@ -90,24 +90,32 @@ export default async function QuestionsQueuePage({
                 </div>
                 <div className="flex flex-wrap gap-3">
                   {questionDecisions(item).map((decision) =>
-                    decision === 'HIDE' ? (
-                      <ReasonAction
-                        key={decision}
-                        action={hideQuestionAction.bind(null, segment, item.id)}
-                        label={t('admin.questions.decision.HIDE')}
-                        variant="danger"
-                        field="note"
-                        fieldLabel={t('admin.questions.hideNote')}
-                        fieldHint={t('admin.questions.hideNoteHint')}
-                        testId="question-decide-HIDE"
-                      />
-                    ) : (
+                    decision === 'PUBLISH' ? (
                       <ActionButton
                         key={decision}
-                        action={decideQuestionAction.bind(null, segment, item.id, decision)}
-                        label={t(`admin.questions.decision.${decision}`)}
-                        variant={decision === 'PUBLISH' ? 'outline' : 'danger'}
+                        action={keepQuestionAction.bind(null, segment, item.id)}
+                        label={t('admin.questions.decision.PUBLISH')}
+                        variant="outline"
                         size="sm"
+                        testId="question-decide-PUBLISH"
+                      />
+                    ) : (
+                      <ReasonAction
+                        key={decision}
+                        action={removeQuestionAction.bind(null, segment, item.id, decision)}
+                        label={t(`admin.questions.decision.${decision}`)}
+                        variant="danger"
+                        field="note"
+                        fieldLabel={t(
+                          decision === 'HIDE'
+                            ? 'admin.questions.hideNote'
+                            : 'admin.questions.removeNote',
+                        )}
+                        fieldHint={t(
+                          decision === 'HIDE'
+                            ? 'admin.questions.hideNoteHint'
+                            : 'admin.questions.removeNoteHint',
+                        )}
                         testId={`question-decide-${decision}`}
                       />
                     ),

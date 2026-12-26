@@ -10,24 +10,21 @@ import { api } from '../api';
 import { failure, success } from '../form';
 import { adminPath } from '../moderation';
 
-/** Soru moderasyonu kararı (MODERATOR, giydirme e3, ADR-0108); denetim kaydını API yazar. */
-export async function decideQuestionAction(
-  segment: string,
-  id: string,
-  decision: QuestionDecision,
-): Promise<FormState> {
-  return decide(segment, id, decision);
+/** Soru yayında kalır (MODERATOR, giydirme e3, ADR-0108); denetim kaydını API yazar. */
+export async function keepQuestionAction(segment: string, id: string): Promise<FormState> {
+  return decide(segment, id, 'PUBLISH');
 }
 
-/** Gizleme: not zorunlu, sorana gerekçe olarak gider (DSA md. 17). */
-export async function hideQuestionAction(
+/** Gizleme ve cevabı kaldırma: not zorunlu, içeriğin sahibine gerekçe olarak gider (DSA md. 17). */
+export async function removeQuestionAction(
   segment: string,
   id: string,
+  decision: Exclude<QuestionDecision, 'PUBLISH'>,
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
   const note = form.get('note');
-  return decide(segment, id, 'HIDE', typeof note === 'string' ? note : '');
+  return decide(segment, id, decision, typeof note === 'string' ? note : '');
 }
 
 async function decide(

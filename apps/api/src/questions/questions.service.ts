@@ -6,7 +6,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { ListingQuestion } from '../generated/prisma/client.js';
+import { Prisma, type ListingQuestion } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { normalizeLine, normalizeText, PUBLIC_STATUSES } from '../listings/listing-rules.js';
 import { BlocksService } from '../messaging/blocks.service.js';
@@ -113,9 +113,14 @@ export class QuestionsService {
     );
     if (byA || byB) throw new AppException('question.errors.blocked', HttpStatus.FORBIDDEN);
     const text = await this.checked(market, locale, raw, config.textMax);
-    await this.assertRate(market, userId, listing.id, now);
-    const question = await db.listingQuestion.create({
-      data: { listingId: listing.id, askerId: userId, text, locale, createdAt: now },
+    const question = await db.$transaction(async (tx) => {
+      // Aynı anda gelen istekler sınırı birlikte geçmesin (ilan kotasıyla aynı kilit).
+      await tx.$queryRaw(Prisma.sql`
+        SELECT "id" FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`);
+      await this.assertRate(tx, market, userId, listing.id, now);
+      return tx.listingQuestion.create({
+        data: { listingId: listing.id, askerId: userId, text, locale, createdAt: now },
+      });
     });
     await this.notifications.notifySafely(
       { market, userId: listing.sellerId },
@@ -152,8 +157,16 @@ export class QuestionsService {
     );
   }
 
-  /** Soru veya cevap şikâyeti: marketin oturum açmış kullanıcısı, soru başına bir kez. */
-  async report(auth: AuthUser, publicId: string, input: ReviewReportInput): Promise<void> {
+  /**
+   * Soru veya cevap şikâyeti: marketin oturum açmış kullanıcısı. Aynı anda tek açık şikâyet;
+   * karara bağlanmış olan yeniden açılır (satıcı kaldırılan cevabın yerine yenisini yazabilir).
+   */
+  async report(
+    auth: AuthUser,
+    publicId: string,
+    input: ReviewReportInput,
+    now = new Date(),
+  ): Promise<void> {
     const question = await this.find(auth.market, publicId);
     if (question.status !== 'PUBLISHED') throw notFound();
     // Soran, satıcının cevabını şikâyet edebilir; kendi cevapsız sorusunu edemez.
@@ -167,15 +180,16 @@ export class QuestionsService {
         fields: [{ field: 'note', code: 'too_small' }],
       });
     }
+    const db = this.databases.db(auth.market);
+    const key = { questionId: question.id, reporterId: auth.userId };
+    const content = { reason: input.reason, note: note || null };
+    const { count } = await db.questionReport.updateMany({
+      where: { ...key, status: { not: 'OPEN' } },
+      data: { ...content, status: 'OPEN', handledById: null, handledAt: null, createdAt: now },
+    });
+    if (count > 0) return;
     try {
-      await this.databases.db(auth.market).questionReport.create({
-        data: {
-          questionId: question.id,
-          reporterId: auth.userId,
-          reason: input.reason,
-          note: note || null,
-        },
-      });
+      await db.questionReport.create({ data: { ...key, ...content, createdAt: now } });
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code === 'P2002') {
         throw new AppException('question.errors.alreadyReported', HttpStatus.CONFLICT);
@@ -232,9 +246,10 @@ export class QuestionsService {
   }
 
   /**
-   * Moderatör kararı. PUBLISH: soru yayında kalır (gizliyse geri gelir), şikâyetler reddedilir.
-   * HIDE: soru cevabıyla gizlenir; not zorunludur ve sorana gerekçe olarak gider (DSA md. 17).
-   * REMOVE_ANSWER: yalnızca cevap silinir. Her karar denetim kaydına yazılır.
+   * Moderatör kararı. PUBLISH: soru yayında kalır, şikâyetler reddedilir. HIDE: soru cevabıyla
+   * gizlenir. REMOVE_ANSWER: yalnızca cevap silinir. Kaldıran kararda not zorunludur ve içeriği
+   * kaldırılana gerekçe olarak gider (DSA md. 17): soran, cevap varsa satıcı da. Eski ekrandan
+   * gelen karar (soru gizlenmiş, cevap değişmiş) reddedilir. Her karar denetim kaydına yazılır.
    */
   async decide(
     market: Market,
@@ -253,11 +268,12 @@ export class QuestionsService {
     if (decision === 'REMOVE_ANSWER' && question.answer === null) {
       throw new AppException('question.errors.noAnswer', HttpStatus.CONFLICT);
     }
-    if (decision === 'PUBLISH' && question.status === 'PUBLISHED' && openReports === 0) {
-      throw new AppException('question.errors.nothingToReview', HttpStatus.CONFLICT);
+    const stale = () => new AppException('question.errors.nothingToReview', HttpStatus.CONFLICT);
+    if (question.status === 'HIDDEN' || (decision === 'PUBLISH' && openReports === 0)) {
+      throw stale();
     }
     const note = rawNote ? normalizeLine(rawNote).slice(0, 500) || null : null;
-    if (decision === 'HIDE' && (note?.length ?? 0) < HIDE_NOTE_MIN) {
+    if (decision !== 'PUBLISH' && (note?.length ?? 0) < HIDE_NOTE_MIN) {
       throw invalid('note', 'too_small');
     }
     const moderation = {
@@ -266,14 +282,16 @@ export class QuestionsService {
       moderatedByMarket: actor.market,
       moderationNote: note,
     };
-    const updated = await db.$transaction(async (tx) => {
-      const next = await tx.listingQuestion.update({
-        where: { id: question.id },
+    const status = decision === 'HIDE' ? ('HIDDEN' as const) : ('PUBLISHED' as const);
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.listingQuestion.updateMany({
+        where: { id: question.id, status: 'PUBLISHED', answer: question.answer },
         data:
           decision === 'REMOVE_ANSWER'
             ? { ...moderation, answer: null, answeredAt: null }
-            : { ...moderation, status: decision === 'HIDE' ? 'HIDDEN' : 'PUBLISHED' },
+            : { ...moderation, status },
       });
+      if (count === 0) throw stale();
       await tx.questionReport.updateMany({
         where: { questionId: question.id, status: 'OPEN' },
         data: {
@@ -294,15 +312,23 @@ export class QuestionsService {
           ...(actor.market !== market ? { actorMarket: actor.market } : {}),
         },
       });
-      return next;
     });
-    if (decision === 'HIDE' && question.status !== 'HIDDEN' && question.askerId && note) {
-      await this.notifications.notifySafely(
-        { market, userId: question.askerId },
-        { type: 'questionHidden', data: { ...this.notificationData(question.listing), note }, now },
-      );
+    if (decision !== 'PUBLISH' && note) {
+      const data = { ...this.notificationData(question.listing), note };
+      if (decision === 'HIDE' && question.askerId) {
+        await this.notifications.notifySafely(
+          { market, userId: question.askerId },
+          { type: 'questionHidden', data, now },
+        );
+      }
+      if (question.answer !== null) {
+        await this.notifications.notifySafely(
+          { market, userId: question.listing.sellerId },
+          { type: 'questionAnswerRemoved', data, now },
+        );
+      }
     }
-    return { status: updated.status, answer: updated.answer };
+    return { status, answer: decision === 'REMOVE_ANSWER' ? null : question.answer };
   }
 
   // --- Yardımcılar ---------------------------------------------------------------------------
@@ -344,16 +370,21 @@ export class QuestionsService {
   }
 
   /** Dakikalık ve günlük soru sınırı; aynı ilanda cevap bekleyen soru sınırı. */
-  private async assertRate(market: Market, askerId: string, listingId: string, now: Date) {
+  private async assertRate(
+    tx: Prisma.TransactionClient,
+    market: Market,
+    askerId: string,
+    listingId: string,
+    now: Date,
+  ) {
     const config = getMarketConfig(market).questions;
-    const db = this.databases.db(market);
     const since = (ms: number) => ({
       where: { askerId, createdAt: { gte: new Date(now.getTime() - ms) } },
     });
     const [minute, day, open] = await Promise.all([
-      db.listingQuestion.count(since(MINUTE_MS)),
-      db.listingQuestion.count(since(DAY_MS)),
-      db.listingQuestion.count({
+      tx.listingQuestion.count(since(MINUTE_MS)),
+      tx.listingQuestion.count(since(DAY_MS)),
+      tx.listingQuestion.count({
         where: { askerId, listingId, answer: null, status: 'PUBLISHED' },
       }),
     ]);

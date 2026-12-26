@@ -177,8 +177,9 @@ export default async function ListingPage({
   const purchasable = fulfillments.length > 0;
   // Araç ve emlakta kapora (Faz 8h): düğme "Kapora öde", tutarı ilanda.
   const deposit = fulfillments.includes('DEPOSIT') ? listing.deposit : null;
-  // Mağaza stoğu bitti (giydirme d3): ilan durur, satın alma düğmeleri yerine "Tükendi".
-  const soldOut = listing.status === 'ACTIVE' && listing.stock?.max === 0;
+  // Mağaza stoğu (giydirme d3) ya da dijital stok (e3) bitti: ilan durur, satın alma düğmesi yok.
+  const soldOut =
+    listing.status === 'ACTIVE' && (listing.stock?.max === 0 || listing.digitalStock === 0);
   const safePay =
     purchasable &&
     !soldOut &&

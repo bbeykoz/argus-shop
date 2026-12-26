@@ -392,7 +392,9 @@
     "answer": "Satıcının cevabı",
     "reports": "{count, plural, one {# şikâyet} other {# şikâyet}}",
     "hideNote": "Gizleme gerekçesi",
-    "hideNoteHint": "Soruyu sorana gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
+    "hideNoteHint": "Soruyu sorana, cevap varsa satıcıya da gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
+    "removeNote": "Kaldırma gerekçesi",
+    "removeNoteHint": "Satıcıya gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
     "decision": {
       "PUBLISH": "Yayında bırak",
       "HIDE": "Gizle",

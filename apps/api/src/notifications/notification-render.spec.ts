@@ -38,7 +38,12 @@ describe('Soru-Cevap bildirimleri (giydirme e3)', () => {
     for (const locale of ['tr', 'bg', 'en'] as const) {
       expect(renderPush(locale, 'questionReceived', data).body).toContain(data.listingTitle);
       expect(renderPush(locale, 'questionHidden', { ...data, note }).body).toContain(note);
-      for (const type of ['questionReceived', 'questionAnswered', 'questionHidden'] as const) {
+      for (const type of [
+        'questionReceived',
+        'questionAnswered',
+        'questionHidden',
+        'questionAnswerRemoved',
+      ] as const) {
         const mail = renderNotificationEmail(
           locale,
           type,

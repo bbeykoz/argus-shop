@@ -142,6 +142,7 @@ const QUESTION_TYPES = new Set<NotificationType>([
   'questionReceived',
   'questionAnswered',
   'questionHidden',
+  'questionAnswerRemoved',
 ]);
 
 /** İlan sayfasında Soru-Cevap sekmesini açan parça. */
@@ -376,6 +377,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   questionReceived: 'questionReceived',
   questionAnswered: 'questionAnswered',
   questionHidden: 'questionHidden',
+  questionAnswerRemoved: 'questionAnswerRemoved',
   businessReviewed: 'businessReviewed',
   supportReplied: 'supportReplied',
   supportClosed: 'supportClosed',

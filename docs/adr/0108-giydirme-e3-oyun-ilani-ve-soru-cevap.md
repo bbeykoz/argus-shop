@@ -24,7 +24,7 @@ Dijital ilan, genel ilan sayfasıyla gösteriliyordu: oyunun sunucusu, rütbesi 
 - Satıcı bir kez cevaplar. Moderatör cevabı kaldırırsa yeniden cevaplayabilir.
 - Soranın adı değerlendirmedeki gibi maskelenir ("B\*\*\* K\*\*\*").
 - Dakikalık, günlük ve ilan başına cevapsız soru sınırı vardır. Sınırlar ve uzunluklar market ayarıdır (`questions`).
-- Şikâyet edilen soru moderatör kuyruğuna düşer. Moderatör yayında bırakır, soruyu gizler ya da yalnızca cevabı kaldırır. Gizlemede gerekçe zorunludur ve sorana bildirilir (DSA md. 17). Sayılar şeffaflık raporundadır.
+- Şikâyet edilen soru moderatör kuyruğuna düşer. Moderatör yayında bırakır, soruyu gizler ya da yalnızca cevabı kaldırır. Gizleme ve kaldırmada gerekçe zorunludur; sorana ve cevabı kaldırılan satıcıya bildirilir (DSA md. 17). Gizlenen soru panelden geri açılamaz. Sayılar şeffaflık raporundadır.
 - Hesap silinince cevapsız sorular silinir; cevaplanmış soru adsız kalır, çünkü satıcının cevabı onsuz anlamsızdır.
 
 ### Modül
@@ -33,6 +33,6 @@ Kod `apps/api/src/questions` altında ayrı modüldür. Değerlendirme modülün
 
 ## Sonuçlar
 
-- Her ilan sayfası bir istek daha yapar. Web'de önbelleksizdir: yeni soru hemen görünmelidir.
+- Her ilan sayfası bir istek daha yapar. İstek önbelleksizdir: yeni soru hemen görünmeli, gizlenen soru hemen kaybolmalıdır.
 - Katı tarama bazı masum soruları da reddeder; kullanıcı metni düzeltip yeniden gönderir.
 - Mağaza ekibi üyeleri şimdilik cevap yazamaz.

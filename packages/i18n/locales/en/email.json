@@ -321,6 +321,12 @@
     "action": "Open the listing",
     "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
   },
+  "questionAnswerRemoved": {
+    "subject": "Your answer was removed",
+    "body": "Your answer to a question on \"{listingTitle}\" was removed by a moderation decision and no longer appears on the listing page. Reason: {note} If the question is still published, you can write a new answer. If you disagree, you can object by opening a request under Help and support; an agent who did not make the decision reviews it.",
+    "action": "Open the listing",
+    "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
+  },
   "dsaNoticeConfirm": {
     "subject": "Confirm your notice",
     "body": "We received your notice of illegal content in a listing on Argus. Confirm it within {hours, plural, one {# hour} other {# hours}} so that it can be reviewed.",

@@ -326,7 +326,8 @@ function buyOption(
     viewerMarket: me?.market ?? market,
     isOwner: me?.id === listing.seller.id,
   });
-  if (!allowed || isBlocked(me?.status, 'buy')) return null;
+  // Dijital stok bitti: sayfa "stokta yok" der, düğme çıkmaz.
+  if (!allowed || listing.digitalStock === 0 || isBlocked(me?.status, 'buy')) return null;
   const fulfillments = listingFulfillments(listing, config);
   if (fulfillments.length === 0) return null;
   return fulfillments.includes('DEPOSIT') ? 'DEPOSIT' : 'BUY';

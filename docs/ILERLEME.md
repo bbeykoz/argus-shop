@@ -182,6 +182,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 - Mağaza ekibi üyesi soruyu cevaplayamaz; yalnızca mağaza sahibi.
 - Soran kendi sorusunu silemez (hesap silinince cevapsız soruları silinir).
+- Gizlenen soru panelden geri açılamaz (itirazda kullanıcı yeniden sorar).
 - Mobilde ayrı oyun duvarı ve oyun sayfası yok ("son" parçası); oyun, arama süzgecinden seçilir.
 - Mobilde bildirim ilanı açar, Soru-Cevap bölümüne kaydırmaz.
 

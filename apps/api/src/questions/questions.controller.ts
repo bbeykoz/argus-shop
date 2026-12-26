@@ -3,7 +3,6 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from 
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Public } from '../auth/decorators.js';
-import { CachePublic } from '../common/cache-control.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
@@ -28,8 +27,8 @@ const marketOf = (value: string) => value.toUpperCase() as Market;
 export class ListingQuestionsController {
   constructor(private readonly questions: QuestionsService) {}
 
+  /** Önbelleksiz: soran ve cevaplayan yeni metni hemen görür, gizlenen soru hemen kaybolur. */
   @Public()
-  @CachePublic('listing')
   @Get()
   list(@Ctx() ctx: RequestContext, @Param('id') id: string, @Query('cursor') cursor: unknown) {
     return this.questions.list(ctx.market, id, cursorOf(cursor));

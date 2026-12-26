@@ -99,6 +99,21 @@ describe('market ayarları: anahtarla birleşen diziler (mağaza paketleri)', ()
     expect(plans[0]!.periods[0]!.priceMinor).toBe(100_00);
   });
 
+  it('eski farkta olmayan bildirim kategorisi varsayılandan gelir, diğer ayarlar düşmez', () => {
+    const { questions, ...old } = marketDefaults('TR').notifications.categories;
+    const result = applyMarketOverrides('TR', {
+      notifications: {
+        categories: { ...old, priceDrops: { ...old.priceDrops, defaults: [] } },
+        smsDailyLimit: 2,
+      },
+    });
+    expect(result.ok).toBe(true);
+    const { categories, smsDailyLimit } = getMarketConfig('TR').notifications;
+    expect(categories.questions).toEqual(questions);
+    expect(categories.priceDrops.defaults).toEqual([]);
+    expect(smsDailyLimit).toBe(2);
+  });
+
   it('yeni dönem eklenebilir; dosyada olmayan paket ve bilinmeyen paket alanı reddedilir', () => {
     const added = resolveMarketConfig(marketDefaults('TR'), {
       stores: { plans: [{ code: 'retail', periods: [{ months: 6, priceMinor: 549_900 }] }] },

@@ -395,6 +395,25 @@ describe('İlan ayrıntısı', () => {
     expect(screen.getByText('Genelde teslim: 2 saat')).toBeOnTheScreen();
   });
 
+  it('dijital stok bitince satın alma düğmesi yok', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
+    const { fetch } = fakeFetch({
+      [`GET /v1/listings/${LISTING.id}`]: () => ({
+        status: 200,
+        body: {
+          ...LISTING,
+          category: { id: 'e', listingType: 'DIGITAL', path: [{ id: 'e', name: 'E-pin' }] },
+          delivery: ['DIGITAL'],
+          digitalStock: 0,
+        },
+      }),
+    });
+    await renderApp(<ListingScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByText('Şu an stokta yok')).toBeOnTheScreen();
+    expect(screen.queryByTestId('listing-buy')).not.toBeOnTheScreen();
+  });
+
   it('oturum yokken kalp giriş ekranını açar', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
     const { fetch } = fakeFetch({

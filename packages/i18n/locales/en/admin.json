@@ -392,7 +392,9 @@
     "answer": "Seller's answer",
     "reports": "{count, plural, one {# report} other {# reports}}",
     "hideNote": "Reason for hiding",
-    "hideNoteHint": "Sent to the person who asked: say which rule was broken and why (at least 10 characters).",
+    "hideNoteHint": "Sent to the person who asked and, if there is an answer, to the seller: say which rule was broken and why (at least 10 characters).",
+    "removeNote": "Reason for removal",
+    "removeNoteHint": "Sent to the seller: say which rule was broken and why (at least 10 characters).",
     "decision": {
       "PUBLISH": "Keep published",
       "HIDE": "Hide",

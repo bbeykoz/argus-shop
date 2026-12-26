@@ -184,6 +184,10 @@
       "title": "Your question was hidden",
       "body": "Your question on \"{listingTitle}\" was hidden because it breaks our rules. Reason: {note}"
     },
+    "questionAnswerRemoved": {
+      "title": "Your answer was removed",
+      "body": "Your answer on \"{listingTitle}\" was removed by a moderation decision. Reason: {note}"
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."

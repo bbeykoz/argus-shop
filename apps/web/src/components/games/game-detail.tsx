@@ -145,6 +145,11 @@ export async function GameDetail({
                   <Badge>{tListing('negotiable')}</Badge>
                 </li>
               ) : null}
+              {listing.swap ? (
+                <li>
+                  <Badge>{tListing('swap')}</Badge>
+                </li>
+              ) : null}
             </ul>
             <h1
               className="text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-3xl"

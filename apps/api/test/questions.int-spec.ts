@@ -4,7 +4,7 @@ import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { ModerationRulesService } from '../src/moderation/moderation-rules.service.js';
-import { PrivacyJobsService } from '../src/privacy/privacy-jobs.service.js';
+import { PrivacyJobs } from '../src/privacy/privacy-jobs.service.js';
 import { signedUp, staffSession, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 import { TEST_RULES } from './moderation-helpers.js';
@@ -170,6 +170,14 @@ describe('Soru-Cevap', () => {
     await ask(buyer, 'Ölçüsü nedir?').expect(403);
   });
 
+  it('aynı anda gelen sorular sınırı birlikte geçemez', async () => {
+    const statuses = await Promise.all(
+      Array.from({ length: 6 }, async (_, n) => (await ask(buyer, `Eşzamanlı ${n}`)).status),
+    );
+    expect(statuses.filter((status) => status === 201)).toHaveLength(3);
+    expect((await list()).count).toBe(3);
+  });
+
   it('dakikada ve ilan başına soru sınırı; sayfalama', async () => {
     const other = await listing(uuid(seller));
     for (const n of [1, 2, 3]) await ask(buyer, `Soru ${n}`).expect(201);
@@ -240,15 +248,27 @@ describe('Soru-Cevap', () => {
     const answerPath = `/v1/questions/${question.id}/answer`;
     await post(seller, answerPath, { text: 'Beğenmeyen almasın.' }).expect(200);
     await report(buyer, { reason: 'OFFENSIVE' }).expect(204);
-    await decide({ decision: 'REMOVE_ANSWER' }).expect(200);
+    await decide({ decision: 'REMOVE_ANSWER' }).expect(400);
+    await decide({ decision: 'REMOVE_ANSWER', note: 'Alıcıya karşı kaba bir dil.' }).expect(200);
     expect((await list()).items[0]!.answer).toBeNull();
+    expect(await notifications(seller, 'questionAnswerRemoved')).toBe(1);
     await post(seller, answerPath, { text: 'Ayrıntılar açıklamada.' }).expect(200);
 
-    // Gizleme gerekçesiz olmaz; gerekçe sorana gider.
+    // Karara bağlanmış şikâyet yeni cevap için yeniden açılır.
+    await report(buyer, { reason: 'OTHER', note: 'Yine aynı dil' }).expect(204);
+    await report(buyer, { reason: 'OFFENSIVE' }).expect(409);
+    expect((await queue()).body.items[0].reports).toEqual([
+      expect.objectContaining({ reason: 'OTHER', note: 'Yine aynı dil' }),
+    ]);
+
+    // Gizleme gerekçesiz olmaz; gerekçe sorana, cevap varsa satıcıya da gider.
     await decide({ decision: 'HIDE', note: 'Kısa' }).expect(400);
     await decide({ decision: 'HIDE', note: 'Satıcıya yönelik hakaret içeriyor.' }).expect(200);
     expect((await list()).count).toBe(0);
     expect(await notifications(buyer, 'questionHidden')).toBe(1);
+    expect(await notifications(seller, 'questionAnswerRemoved')).toBe(2);
+    // Eski ekrandaki ikinci moderatör gizlenen soruyu geri açamaz.
+    await decide({ decision: 'PUBLISH' }).expect(409);
     await h.deliverNotifications();
     const mail = h.mail.sent.filter((m) => m.to === 'alici@example.com').at(-1)!;
     expect(mail.subject).toBe('Sorunuz gizlendi');
@@ -265,7 +285,7 @@ describe('Soru-Cevap', () => {
       where: { id: uuid(buyer) },
       data: { status: 'PENDING_DELETION' },
     });
-    await h.app.get(PrivacyJobsService).anonymize('TR', uuid(buyer));
+    await h.app.get(PrivacyJobs).anonymize('TR', uuid(buyer));
     const page = await list();
     expect(page.count).toBe(1);
     expect(page.items[0]).toMatchObject({ text: 'Kutusu var mı?', author: null, answer: 'Var.' });

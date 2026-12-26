@@ -178,6 +178,7 @@ export const NOTIFICATION_TYPES = {
   reviewHidden: 'orders',
   /** Soru gizlendi: gerekçe bildirimi (DSA md. 17). */
   questionHidden: 'account',
+  questionAnswerRemoved: 'account',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',
