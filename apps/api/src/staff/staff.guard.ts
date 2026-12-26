@@ -3,12 +3,14 @@ import {
   type CanActivate,
   type ExecutionContext,
   HttpStatus,
+  Inject,
   Injectable,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { RequestWithAuth } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
+import { ENV, type Env } from '../config/env.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 
 export const STAFF_ROLES = [
@@ -45,6 +47,7 @@ export class StaffGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly databases: DatabaseRouter,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -70,7 +73,7 @@ export class StaffGuard implements CanActivate {
     if (!roles.includes('ADMIN') && !required.some((role) => roles.includes(role))) {
       throw new AppException('staff.errors.forbidden', HttpStatus.FORBIDDEN);
     }
-    if (!session?.secondFactorAt) {
+    if (!session?.secondFactorAt && !this.env.TRIAL_LOGIN_DOMAIN) {
       throw new AppException('staff.errors.secondFactorRequired', HttpStatus.FORBIDDEN);
     }
     if ('market' in (request.params ?? {})) {

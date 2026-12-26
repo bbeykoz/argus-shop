@@ -1,3 +1,4 @@
+import { parseTrialDomain } from '@argus/bff';
 import { marketSchema, type Market } from '@argus/types';
 import { z } from 'zod';
 
@@ -40,6 +41,8 @@ const serverEnvSchema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   CSP_REPORT_URI: z.union([z.url({ protocol: /^https$/ }), z.literal('')]).default(''),
+  /** Deneme sunucusunda kısa ad ve ikinci adımsız giriş (ADR-0109). Boş: kapalı. */
+  TRIAL_LOGIN_DOMAIN: z.string().optional().transform(parseTrialDomain),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
 
@@ -55,6 +58,8 @@ export interface ServerEnv {
   readonly imageOrigins: readonly string[];
   readonly csp: { readonly reportOnly: boolean; readonly reportUri: string | null };
   readonly development: boolean;
+  /** Deneme girişinin alan adı; null: kapalı. */
+  readonly trialLoginDomain: string | null;
 }
 
 let cached: ServerEnv | undefined;
@@ -82,6 +87,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       .map((url) => new URL(url).origin),
     csp: { reportOnly: parsed.CSP_REPORT_ONLY, reportUri: parsed.CSP_REPORT_URI || null },
     development: parsed.NODE_ENV === 'development',
+    trialLoginDomain: parsed.TRIAL_LOGIN_DOMAIN,
   };
   if (source === process.env) cached = env;
   return env;

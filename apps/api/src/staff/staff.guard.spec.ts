@@ -2,6 +2,7 @@ import type { ExecutionContext } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
 import { rejection } from '../../test/kyc-helpers.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
+import type { Env } from '../config/env.js';
 import { routeMarket, StaffGuard, type StaffRole } from './staff.guard.js';
 
 const AUTH = { userId: 'u', sessionId: 's', market: 'TR' as const };
@@ -13,6 +14,7 @@ function setup(options: {
   secondFactor?: boolean;
   params?: Record<string, string>;
   auth?: typeof AUTH | null;
+  trialDomain?: string;
 }) {
   const reflector = {
     getAllAndOverride: vi.fn(() => options.roles ?? (options.role ? [options.role] : undefined)),
@@ -39,7 +41,8 @@ function setup(options: {
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => request }),
   } as unknown as ExecutionContext;
-  return { guard: new StaffGuard(reflector, databases), context, db };
+  const env = { TRIAL_LOGIN_DOMAIN: options.trialDomain ?? '' } as Env;
+  return { guard: new StaffGuard(reflector, databases, env), context, db };
 }
 
 describe('routeMarket', () => {
@@ -93,6 +96,15 @@ describe('StaffGuard', () => {
     await expect(one.guard.canActivate(one.context)).resolves.toBe(true);
     const none = setup({ roles: ['MODERATOR', 'FINANCE'] });
     const error = await rejection(none.guard.canActivate(none.context));
+    expect(error.key).toBe('staff.errors.forbidden');
+  });
+
+  it('deneme sunucusunda ikinci adım aranmaz; rol yine aranır', async () => {
+    const ok = setup({ role: 'CATALOG_ADMIN', secondFactor: false, trialDomain: 'argus.test' });
+    await expect(ok.guard.canActivate(ok.context)).resolves.toBe(true);
+
+    const other = setup({ role: 'MODERATOR', secondFactor: false, trialDomain: 'argus.test' });
+    const error = await rejection(other.guard.canActivate(other.context));
     expect(error.key).toBe('staff.errors.forbidden');
   });
 });

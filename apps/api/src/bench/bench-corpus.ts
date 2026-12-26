@@ -1,4 +1,4 @@
-import { LOCALES, type Market } from '@argus/types';
+import { LOCALES, type Locale, type Market } from '@argus/types';
 import { mergeAttributes, optionsOwnerId, type AttributeDef } from '../catalog/attribute-schema.js';
 import type { AttributeType } from '../catalog/attribute-schema.js';
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
@@ -76,7 +76,10 @@ export function benchPlaces(rows: readonly PlaceRow[]): BenchPlace[] {
 }
 
 /** Marketin görünür yaprak kategorileri, alan şemaları ve seçenek etiketleri. */
-export async function loadBenchCategories(db: Database): Promise<BenchCategory[]> {
+export async function loadBenchCategories(
+  db: Database,
+  locales: readonly Locale[] = LOCALES,
+): Promise<BenchCategory[]> {
   const rows = await db.category.findMany({
     where: { archivedAt: null, enabled: true },
     select: { id: true, key: true, parentId: true, path: true, listingType: true },
@@ -90,7 +93,7 @@ export async function loadBenchCategories(db: Database): Promise<BenchCategory[]
   const leaves = shown.filter((row) => !parents.has(row.id));
   const ids = shown.map((row) => row.id);
   const [names, definitions] = await Promise.all([
-    loadTranslations(db, 'CATEGORY', ids, LOCALES),
+    loadTranslations(db, 'CATEGORY', ids, locales),
     db.attributeDefinition.findMany({
       where: { categoryId: { in: ids }, archivedAt: null },
     }) as Promise<AttributeDef[]>,
@@ -105,7 +108,7 @@ export async function loadBenchCategories(db: Database): Promise<BenchCategory[]
     db,
     'OPTION',
     options.map((o) => o.id),
-    LOCALES,
+    locales,
   );
   return leaves.map((leaf) => {
     const chain = leaf.path.split('/').filter(Boolean);
@@ -143,7 +146,12 @@ export async function loadBenchCorpus(
   db: Database,
   places: { list(market: Market): Promise<PlaceRow[]> },
   market: Market,
+  /** Adların dilleri; örnek ilanlar tek dilde yazılır (ADR-0109). */
+  locales: readonly Locale[] = LOCALES,
 ): Promise<BenchCorpus> {
-  const [categories, rows] = await Promise.all([loadBenchCategories(db), places.list(market)]);
+  const [categories, rows] = await Promise.all([
+    loadBenchCategories(db, locales),
+    places.list(market),
+  ]);
   return { categories, places: benchPlaces(rows) };
 }

@@ -5,7 +5,8 @@ import type { Locale } from '@argus/types';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
-import { raw, safeNext, text, type FormState, type TokenPair } from '@argus/bff';
+import { loginEmail, raw, safeNext, text, type FormState, type TokenPair } from '@argus/bff';
+import { serverEnv } from '../../env';
 import { api, setSession } from '../api';
 import { failure, success } from '../form';
 import { mergeGuestCart } from '../guest-cart';
@@ -40,7 +41,7 @@ export async function registerAction(
 }
 
 export async function loginAction(_: FormState, form: FormData): Promise<FormState> {
-  const email = text(form, 'email') ?? '';
+  const email = loginEmail(text(form, 'email') ?? '', serverEnv().trialLoginDomain);
   const result = await api<LoginResponse>('/v1/auth/login', {
     method: 'POST',
     auth: false,

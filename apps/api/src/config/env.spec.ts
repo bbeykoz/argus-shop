@@ -69,6 +69,14 @@ describe('parseEnv', () => {
     expect(testEnv({ PUSH_PROVIDER: 'expo' }).EXPO_ACCESS_TOKEN).toBe('');
   });
 
+  it('deneme girişi yalnızca geliştirme taklitlerine izin verilen kurulumda açılır', () => {
+    expect(testEnv().TRIAL_LOGIN_DOMAIN).toBe('');
+    expect(() => testEnv({ TRIAL_LOGIN_DOMAIN: 'argus.test' })).toThrow(/TRIAL_LOGIN_DOMAIN/);
+    expect(
+      testEnv({ TRIAL_LOGIN_DOMAIN: 'argus.test', ALLOW_DEV_PROVIDERS: 'true' }).TRIAL_LOGIN_DOMAIN,
+    ).toBe('argus.test');
+  });
+
   it('perMarket market değişkenini seçer', () => {
     const env = testEnv();
     expect(perMarket(env, 'DATABASE_URL', 'BG')).toBe(TEST_ENV_SOURCE.DATABASE_URL_BG);

@@ -159,6 +159,16 @@ export const envSchema = z
      * Yalnızca yerel docker compose için; gerçek ortamda asla.
      */
     ALLOW_DEV_PROVIDERS: booleanString.default(false),
+    /**
+     * Deneme sunucusu (ADR-0109): doluysa personel uçları ikinci adım istemez ve örnek veri
+     * yüklenebilir. Gerçek ortamda asla; yalnızca `ALLOW_DEV_PROVIDERS` ile birlikte açılır.
+     */
+    TRIAL_LOGIN_DOMAIN: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^$|^[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+      .default(''),
     /** Kimlik doğrulama sağlayıcısı, market başına (TR: NVİ KPS, BG: KYC sağlayıcısı). */
     IDENTITY_PROVIDER_TR: z.enum(['dev']).default('dev'),
     IDENTITY_PROVIDER_BG: z.enum(['dev']).default('dev'),
@@ -337,6 +347,13 @@ export const envSchema = z
         code: 'custom',
         path: ['CORS_ORIGINS'],
         message: 'Üretimde CORS_ORIGINS boş olamaz',
+      });
+    }
+    if (env.TRIAL_LOGIN_DOMAIN && !env.ALLOW_DEV_PROVIDERS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TRIAL_LOGIN_DOMAIN'],
+        message: 'Deneme girişi yalnızca ALLOW_DEV_PROVIDERS=true ile açılabilir',
       });
     }
     if (env.NODE_ENV === 'production' && !env.ALLOW_DEV_PROVIDERS) {

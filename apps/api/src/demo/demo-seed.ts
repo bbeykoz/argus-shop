@@ -1,0 +1,368 @@
+import { randomUUID } from 'node:crypto';
+import { getMarketConfig } from '@argus/config';
+import { isMarket, MARKETS, type Market } from '@argus/types';
+import { type DynamicModule, Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import sharp from 'sharp';
+import { PasswordService } from '../auth/password.service.js';
+import { loadBenchCorpus } from '../bench/bench-corpus.js';
+import { CatalogModule } from '../catalog/catalog.module.js';
+import { stableId } from '../catalog/seed/stable-id.js';
+import { parseArgs } from '../cli.js';
+import { ConfigModule } from '../config/config.module.js';
+import { parseEnv, type Env } from '../config/env.js';
+import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import { DigitalCrypto } from '../digital/digital-crypto.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { DatabaseRouter, type Database } from '../infra/database-router.js';
+import { InfraModule } from '../infra/infra.module.js';
+import { processImage, type ProcessedImage } from '../listings/image-processor.js';
+import { PHOTO_CACHE_CONTROL, publicKeyFor, variantKey } from '../listings/listing-photos.js';
+import { PlacesModule } from '../places/places.module.js';
+import { PlacesService } from '../places/places.service.js';
+import { STAFF_ROLES } from '../staff/staff.guard.js';
+import { StorageService } from '../storage/storage.service.js';
+import { DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
+import { createDemoListings, type DemoListing } from './demo-listings.js';
+import { sceneSvg } from './demo-scenes.js';
+
+/**
+ * Deneme sunucusunun örnek verisi (ADR-0109): bir yönetici/satıcı hesabı, uydurma satıcılar ve
+ * mağazalar, kendi çizimlerimizle örnek ilanlar. Yalnızca `TRIAL_LOGIN_DOMAIN` doluyken çalışır;
+ * yeniden çalıştırmak eksikleri tamamlar, var olana dokunmaz.
+ *   node dist/demo/demo-seed.js --login <ad> --password <şifre> [--market TR]
+ * Ardından `node dist/cli.js search-reindex` çalıştırılır.
+ */
+const DAY = 86_400_000;
+const BATCH = 500;
+const UPLOADS = 16;
+
+export interface DemoDeps {
+  readonly databases: Pick<DatabaseRouter, 'db'>;
+  readonly places: Pick<PlacesService, 'list'>;
+  readonly pii: Pick<PiiCrypto, 'hash' | 'encrypt'>;
+  readonly digital: Pick<DigitalCrypto, 'encrypt'>;
+  readonly passwords: Pick<PasswordService, 'hash'>;
+  readonly storage: Pick<StorageService, 'put'>;
+}
+
+export interface DemoOptions {
+  readonly market: Market;
+  readonly domain: string;
+  readonly login: string;
+  readonly password: string;
+  readonly now: Date;
+  readonly maxPerCategory?: number;
+}
+
+export interface DemoResult {
+  readonly users: number;
+  readonly listings: number;
+  readonly photos: number;
+}
+
+const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
+
+async function inChunks<T>(
+  rows: readonly T[],
+  size: number,
+  run: (chunk: T[]) => Promise<unknown>,
+): Promise<void> {
+  for (let i = 0; i < rows.length; i += size) await run(rows.slice(i, i + size));
+}
+
+/** Hesaplar: girişi açık, telefonu doğrulanmış; mağazalarda onaylı kurumsal profil ve paket. */
+async function seedUsers(
+  db: Database,
+  deps: DemoDeps,
+  options: DemoOptions,
+  sellers: readonly DemoSeller[],
+): Promise<void> {
+  const { market, now, domain } = options;
+  const config = getMarketConfig(market);
+  const locale = config.defaultLocale as DemoLocale;
+  const passwordHash = await deps.passwords.hash(options.password);
+  const ids = sellers.map((seller) => demoUserId(market, seller.handle));
+  const known = new Set(
+    (await db.user.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((u) => u.id),
+  );
+  const missing = sellers.filter((seller) => !known.has(demoUserId(market, seller.handle)));
+  for (const seller of missing) {
+    const id = demoUserId(market, seller.handle);
+    const index = sellers.indexOf(seller);
+    const email = `${seller.handle}@${domain}`;
+    const phone = `${config.phoneCountryCode}${String(500_000_000 + index)}`;
+    const admin = seller.handle === options.login;
+    const name = seller.name[locale];
+    const taxIdType = config.businessIdTypes[0]!;
+    const taxId = String(index).padStart(10, '0');
+    await db.user.create({
+      data: {
+        id,
+        market,
+        locale,
+        emailHash: deps.pii.hash(market, 'email', email),
+        emailEnc: deps.pii.encrypt(market, email),
+        emailVerifiedAt: now,
+        passwordHash,
+        phoneHash: deps.pii.hash(market, 'phone', phone),
+        phoneEnc: deps.pii.encrypt(market, phone),
+        phoneVerifiedAt: now,
+        identityVerifiedAt: now,
+        legalNameEnc: deps.pii.encrypt(market, name),
+        kycLevel: 2,
+        type: seller.store ? 'BUSINESS' : 'INDIVIDUAL',
+        staffRoles: admin ? [...STAFF_ROLES] : [],
+        staffMarkets: admin ? [...MARKETS] : [],
+        profile: { create: { displayName: name } },
+        subMerchant: { create: { provider: 'dev', providerRef: `dev-sm-${id}`, status: 'ACTIVE' } },
+        ...(seller.store && {
+          store: { create: { slug: seller.handle, name } },
+          storeSubscriptions: {
+            create: {
+              plan: seller.store.plan,
+              startsAt: new Date(now.getTime() - DAY),
+              endsAt: new Date(now.getTime() + 365 * DAY),
+              renewMonths: 12,
+            },
+          },
+          business: {
+            create: {
+              taxIdType,
+              taxIdHash: deps.pii.hash(market, 'taxId', `${taxIdType}:${taxId}`),
+              taxIdEnc: deps.pii.encrypt(market, taxId),
+              legalName: name,
+              addressLine: '-',
+              city: '-',
+              documentKeys: [],
+              status: 'APPROVED',
+              submittedAt: now,
+              reviewedAt: now,
+            },
+          },
+        }),
+      },
+    });
+  }
+}
+
+/** Çizim başına bir kez işlenir; dosyalar ilana özeldir (ilan silinince başkasını bozmaz). */
+function photoRenderer(): (photo: DemoListing['photos'][number]) => Promise<ProcessedImage> {
+  const cache = new Map<string, Promise<ProcessedImage>>();
+  return (photo) => {
+    const key = `${photo.scene}:${photo.color}:${photo.view}`;
+    const existing = cache.get(key);
+    if (existing) return existing;
+    const svg = Buffer.from(sceneSvg(photo.scene, photo.color, photo.view));
+    const image = sharp(svg)
+      .png()
+      .toBuffer()
+      .then((png) => processImage(png));
+    cache.set(key, image);
+    return image;
+  };
+}
+
+async function seedListings(
+  db: Database,
+  deps: DemoDeps,
+  options: DemoOptions,
+  all: readonly DemoListing[],
+): Promise<Pick<DemoResult, 'listings' | 'photos'>> {
+  const { market, now } = options;
+  const config = getMarketConfig(market);
+  const existing = new Set<string>();
+  await inChunks(all, BATCH, async (chunk) => {
+    const rows = await db.listing.findMany({
+      where: { id: { in: chunk.map((listing) => listing.id) } },
+      select: { id: true },
+    });
+    for (const row of rows) existing.add(row.id);
+  });
+  const listings = all.filter((listing) => !existing.has(listing.id));
+
+  // Önce dosyalar: yarıda kesilen yükleme bir sonraki çalıştırmada baştan yapılır.
+  const render = photoRenderer();
+  const photos: Prisma.ListingPhotoCreateManyInput[] = [];
+  const jobs = listings.flatMap((listing) => listing.photos.map((photo) => ({ listing, photo })));
+  await inChunks(jobs, UPLOADS, (chunk) =>
+    Promise.all(
+      chunk.map(async ({ listing, photo }) => {
+        const image = await render(photo);
+        const id = stableId(`demo:photo:${listing.id}:${photo.view}`);
+        const publicKey = publicKeyFor(market, listing.id, id);
+        for (const variant of image.variants) {
+          await deps.storage.put(
+            variantKey(publicKey, variant.size),
+            variant.body,
+            'image/webp',
+            PHOTO_CACHE_CONTROL,
+          );
+        }
+        // Algısal özet yazılmaz: aynı çizimi kullanan ilanlar kopya fotoğraf sayılmasın.
+        photos.push({
+          id,
+          listingId: listing.id,
+          status: 'READY',
+          sortOrder: photo.view,
+          publicKey,
+          width: image.width,
+          height: image.height,
+        });
+      }),
+    ),
+  );
+
+  const expiresAt = new Date(now.getTime() + 180 * DAY);
+  await inChunks(listings, BATCH, (chunk) => {
+    const ids = new Set(chunk.map((listing) => listing.id));
+    const codes = chunk.flatMap((listing) =>
+      Array.from({ length: listing.codes }, () => {
+        const code = `DEMO-${randomUUID().slice(0, 18).toUpperCase()}`;
+        return {
+          listingId: listing.id,
+          sellerId: listing.sellerId,
+          codeEnc: deps.digital.encrypt(market, `code:${listing.id}`, code),
+          codeHash: deps.pii.hash(market, 'digitalCode', code),
+          hint: code.slice(-4),
+          uploadId: stableId(`demo:upload:${listing.id}`),
+        };
+      }),
+    );
+    return db.$transaction([
+      db.listing.createMany({
+        data: chunk.map((listing) => ({
+          id: listing.id,
+          sellerId: listing.sellerId,
+          categoryId: listing.categoryId,
+          status: 'ACTIVE' as const,
+          title: listing.title,
+          description: listing.description,
+          originalLocale: config.defaultLocale,
+          attributes: listing.attributes as Prisma.InputJsonObject,
+          priceMinor: listing.priceMinor,
+          currency: config.currency,
+          negotiable: listing.negotiable,
+          swap: listing.swap,
+          delivery: [...listing.delivery],
+          safePayment: listing.safePayment,
+          stock: listing.stock,
+          placeId: listing.placeId,
+          publishedAt: listing.publishedAt,
+          expiresAt,
+          createdAt: listing.publishedAt,
+        })),
+      }),
+      db.listingPhoto.createMany({ data: photos.filter((photo) => ids.has(photo.listingId)) }),
+      db.listingPriceChange.createMany({
+        data: chunk.flatMap((listing) =>
+          listing.oldPriceMinor === null
+            ? []
+            : [
+                {
+                  listingId: listing.id,
+                  oldPriceMinor: listing.oldPriceMinor,
+                  newPriceMinor: listing.priceMinor,
+                  createdAt: new Date(now.getTime() - 3 * DAY),
+                },
+              ],
+        ),
+      }),
+      db.digitalCode.createMany({ data: codes }),
+    ]);
+  });
+  return { listings: listings.length, photos: photos.length };
+}
+
+/** Bir marketin örnek verisi; eklenen kayıt sayılarını döner. */
+export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<DemoResult> {
+  if (!options.domain) {
+    throw new Error('Örnek veri yalnızca deneme sunucusunda yüklenir (TRIAL_LOGIN_DOMAIN boş).');
+  }
+  if (!/^[a-z0-9-]{3,40}$/.test(options.login) || !options.password) {
+    throw new Error('--login (küçük harf, rakam, tire) ve --password gerekli.');
+  }
+  const { market } = options;
+  const config = getMarketConfig(market);
+  const locale = config.defaultLocale as DemoLocale;
+  const db = deps.databases.db(market);
+  const owner: DemoSeller = {
+    handle: options.login,
+    store: { plan: 'retail', sells: ['secondHand.electronics', 'fashion'] },
+    name: { tr: 'Deneme Mağazası', bg: 'Пробен магазин' },
+  };
+  const sellers = [owner, ...DEMO_SELLERS];
+  await seedUsers(db, deps, options, sellers);
+  const corpus = await loadBenchCorpus(db, deps.places, market, [locale]);
+  const listings = createDemoListings({
+    corpus,
+    market,
+    currency: config.currency,
+    locale,
+    sellers: sellers.map((seller) => ({
+      id: demoUserId(market, seller.handle),
+      sells: seller.store?.sells ?? [],
+    })),
+    now: options.now,
+    seed: 2_026,
+    ...(options.maxPerCategory && { maxPerCategory: options.maxPerCategory }),
+  });
+  const written = await seedListings(db, deps, options, listings);
+  return { users: sellers.length, ...written };
+}
+
+/* v8 ignore start -- süreç girişi: deneme sunucusunda elle çalıştırılır (runbook). */
+@Module({})
+class DemoSeedModule {
+  static forRoot(env: Env): DynamicModule {
+    return {
+      module: DemoSeedModule,
+      imports: [ConfigModule.forRoot(env), InfraModule, CatalogModule, PlacesModule],
+      providers: [PasswordService, DigitalCrypto],
+    };
+  }
+}
+
+async function main(): Promise<void> {
+  const args = parseArgs(process.argv.slice(2));
+  const env = parseEnv({ ...process.env, JOBS_WORKER_ENABLED: 'false' });
+  const only = args.market?.toUpperCase();
+  if (only !== undefined && !isMarket(only)) throw new Error(`Geçersiz market: ${only}`);
+  const app = await NestFactory.createApplicationContext(DemoSeedModule.forRoot(env), {
+    logger: ['error', 'warn'],
+  });
+  try {
+    for (const market of only ? [only] : MARKETS) {
+      const result = await seedDemo(
+        {
+          databases: app.get(DatabaseRouter),
+          places: app.get(PlacesService),
+          pii: app.get(PiiCrypto),
+          digital: app.get(DigitalCrypto),
+          passwords: app.get(PasswordService),
+          storage: app.get(StorageService),
+        },
+        {
+          market,
+          domain: env.TRIAL_LOGIN_DOMAIN,
+          login: args.login ?? '',
+          password: args.password ?? '',
+          now: new Date(),
+        },
+      );
+      console.log(
+        `${market}: ${result.users} hesap, +${result.listings} ilan, +${result.photos} fotoğraf`,
+      );
+    }
+  } finally {
+    await app.close();
+  }
+}
+
+if (process.argv[1]?.endsWith('demo-seed.js')) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
+}
+/* v8 ignore stop */
