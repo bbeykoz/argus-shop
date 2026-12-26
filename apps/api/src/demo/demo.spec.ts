@@ -115,6 +115,9 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
       expect(checked, category.key).toMatchObject({ ok: true });
       expect(listing.title.length, listing.title).toBeLessThanOrEqual(100);
       expect(listing.title, category.key).not.toMatch(/undefined|NaN|\s{2}|^,/);
+      if (storeOnly(category.key)) {
+        expect(listing.title).not.toMatch(/az kullanıldı|yeni gibi|малко използвано|като ново/);
+      }
       expect(listing.priceMinor).toBeGreaterThan(0n);
       expect(listing.placeId === null).toBe(category.listingType === 'DIGITAL');
       if (storeOnly(category.key)) expect(listing.sellerId).toBe('shop');

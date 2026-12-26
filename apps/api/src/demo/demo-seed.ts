@@ -146,7 +146,7 @@ async function seedUsers(
   }
 }
 
-/** Çizim başına bir kez işlenir; dosyalar ilana özeldir (ilan silinince başkasını bozmaz). */
+/** Çizim başına bir kez işlenir (iki market aynı çizimleri kullanır); dosyalar ilana özeldir (ilan silinince başkasını bozmaz). */
 function photoRenderer(): (photo: DemoListing['photos'][number]) => Promise<ProcessedImage> {
   const cache = new Map<string, Promise<ProcessedImage>>();
   return (photo) => {
@@ -162,6 +162,8 @@ function photoRenderer(): (photo: DemoListing['photos'][number]) => Promise<Proc
     return image;
   };
 }
+
+const render = photoRenderer();
 
 async function seedListings(
   db: Database,
@@ -182,7 +184,6 @@ async function seedListings(
   const listings = all.filter((listing) => !existing.has(listing.id));
 
   // Önce dosyalar: yarıda kesilen yükleme bir sonraki çalıştırmada baştan yapılır.
-  const render = photoRenderer();
   const photos: Prisma.ListingPhotoCreateManyInput[] = [];
   const jobs = listings.flatMap((listing) => listing.photos.map((photo) => ({ listing, photo })));
   await inChunks(jobs, UPLOADS, (chunk) =>

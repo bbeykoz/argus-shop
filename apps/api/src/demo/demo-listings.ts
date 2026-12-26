@@ -163,7 +163,8 @@ export function createDemoListings(options: {
       const subtype = SUBTYPES.map(text).find(Boolean);
       const size = text('size');
       parts.push(
-        text('brand') ?? (tone === 'item' ? (values.brand as string | undefined) : undefined),
+        text('brand') ??
+          (tone === 'item' || tone === 'unused' ? (values.brand as string | undefined) : undefined),
         names ? pick(names) : (subtype ?? own),
         text('storage'),
         size && `(${size})`,

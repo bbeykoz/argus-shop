@@ -245,13 +245,18 @@ export const DEMO_BRANDS = [
 ] as const;
 
 export type DemoLocale = Extract<Locale, 'tr' | 'bg'>;
-type Tone = 'vehicle' | 'property' | 'digital' | 'item' | 'service';
+type Tone = 'vehicle' | 'property' | 'digital' | 'item' | 'unused' | 'service';
 
 const TONES: ByPrefix<Tone> = [
   ['vehicles', 'vehicle'],
   ['machinery', 'vehicle'],
   ['realEstate', 'property'],
   ['digital', 'digital'],
+  // Kozmetik ve market ürünü ikinci el satılmaz.
+  ['cosmetics', 'unused'],
+  ['supermarket', 'unused'],
+  ['fashion.women.underwear', 'unused'],
+  ['fashion.men.underwear', 'unused'],
   ['services', 'service'],
   ['lessons', 'service'],
   ['jobs', 'service'],
@@ -323,6 +328,14 @@ export const PHRASES: Readonly<
         'Sorularınızı mesajla iletebilirsiniz.',
       ],
     },
+    unused: {
+      title: ['yeni ürün', 'orijinal ambalajında', 'aynı gün kargo', 'uygun fiyat', 'stokta'],
+      body: [
+        'Açılmamış, orijinal ambalajında gönderilir.',
+        'Aynı gün kargoya verilir.',
+        'Güvenli Öde ile gönül rahatlığıyla alabilirsiniz.',
+      ],
+    },
     service: {
       title: ['deneyimli ekip', 'esnek saatler', 'referanslı', 'uygun fiyat', 'hemen başlayabilir'],
       body: [
@@ -392,6 +405,20 @@ export const PHRASES: Readonly<
         'Без забележки, както е на снимките.',
         'Купете спокойно чрез сигурно плащане.',
         'Пишете ни, ако имате въпроси.',
+      ],
+    },
+    unused: {
+      title: [
+        'нов продукт',
+        'в оригинална опаковка',
+        'изпращане в същия ден',
+        'изгодна цена',
+        'налично',
+      ],
+      body: [
+        'Неотворено, изпраща се в оригинална опаковка.',
+        'Изпраща се в същия ден.',
+        'Купете спокойно чрез сигурно плащане.',
       ],
     },
     service: {

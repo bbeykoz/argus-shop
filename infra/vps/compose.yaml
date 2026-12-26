@@ -64,6 +64,8 @@ services:
     image: ${IMAGE}:api-${TAG}
     environment: *vps-api-env
     mem_limit: 512m
+    # Örnek görsellerin çizimi işlemciyi doldurup komşu projeyi yavaşlatmasın.
+    cpus: 1.5
 
   api:
     <<: *guard
