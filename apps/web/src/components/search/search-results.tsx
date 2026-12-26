@@ -1,4 +1,4 @@
-import { formatNumber } from '@argus/i18n';
+import { formatCount, formatNumber } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Alert, buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { ApiResult } from '../../server/api';
 import type { ListingCard as Card, SearchResult } from '../../lib/listing-api';
 import { defaultView, PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
+import { visibleColumns } from '../../lib/table-cells';
 import { CardGrid, ListingCard } from '../listing/listing-card';
 import { CompareToggle } from '../compare/compare-toggle';
 import { CompareTray } from '../compare/compare-tray';
@@ -83,7 +84,7 @@ export async function SearchResults({
         <p className="text-sm font-medium" data-testid="search-total">
           {total.exact
             ? t('total', { count: total.value })
-            : t('totalMore', { count: formatNumber(total.value, locale) })}
+            : t('totalMore', { count: formatCount(total.value, locale) })}
         </p>
         <nav aria-label={t('views.label')} className="flex gap-1">
           {views.map((option) => (
@@ -152,7 +153,7 @@ export async function SearchResults({
       ) : view === 'table' ? (
         <ListingTable
           items={items}
-          columns={columns}
+          columns={visibleColumns(columns, state.attributes)}
           locale={locale}
           timeZone={timeZone}
           action={action}

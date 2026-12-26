@@ -148,7 +148,7 @@ describe('ilan yaşam döngüsü', () => {
         description: 'Bakımları yetkili serviste yapıldı, boyasız, değişensiz. Takas düşünülmez.',
         attributes: {
           brand: 'renault',
-          model: 'renault-clio',
+          series: 'renault-clio',
           year: 2019,
           km: 64_000,
           fuel: 'diesel',
@@ -180,7 +180,7 @@ describe('ilan yaşam döngüsü', () => {
       listingType: 'VEHICLE',
       attrs: {
         k_brand: 'renault',
-        k_model: 'renault-clio',
+        k_series: 'renault-clio',
         n_year: 2019,
         n_km: 64_000,
         k_fuel: 'diesel',

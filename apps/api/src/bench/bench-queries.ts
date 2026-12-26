@@ -34,7 +34,7 @@ export const TR_BENCH_QUERIES: readonly BenchQuery[] = [
       category: CARS,
       priceMin: 50_000_000,
       priceMax: 150_000_000,
-      attributes: { brand: { values: ['volkswagen'] }, model: { values: ['volkswagen-passat'] } },
+      attributes: { brand: { values: ['volkswagen'] }, series: { values: ['volkswagen-passat'] } },
     },
   },
   {

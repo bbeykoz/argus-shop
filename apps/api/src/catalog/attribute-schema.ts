@@ -16,7 +16,13 @@ export interface AttributeDef {
   readonly maxValue: number | null;
   readonly maxLength: number | null;
   readonly sortOrder: number;
+  /** Seçenekleri bu alandan gelir (giydirme b3): SUV'nin markaları otomobilinkidir. */
+  readonly optionsFromId?: string | null;
 }
+
+/** Seçenekleri tutan alanın kimliği. */
+export const optionsOwnerId = (def: Pick<AttributeDef, 'id' | 'optionsFromId'>): string =>
+  def.optionsFromId ?? def.id;
 
 export interface OptionRef {
   readonly id: string;
@@ -40,6 +46,25 @@ export function mergeAttributes(levels: readonly (readonly AttributeDef[])[]): A
   );
 }
 
+/** Alanları bağımlılık sırasına koyar: üst alan her zaman önce gelir (marka, seri, model). */
+export function byDependency<T extends { readonly key: string; readonly dependsOn: string | null }>(
+  defs: readonly T[],
+): T[] {
+  const byKey = new Map(defs.map((def) => [def.key, def]));
+  const depth = (def: T): number => {
+    let level = 0;
+    // Panelde kurulmuş döngü sonsuza gitmesin: alan sayısından derin zincir olamaz.
+    for (let at: T | undefined = def; at?.dependsOn && level <= defs.length; level += 1) {
+      at = byKey.get(at.dependsOn);
+    }
+    return level;
+  };
+  return defs
+    .map((def) => ({ def, level: depth(def) }))
+    .sort((a, b) => a.level - b.level)
+    .map(({ def }) => def);
+}
+
 export type AttributeValue = string | number | boolean | readonly string[];
 
 export type ValidationResult =
@@ -60,7 +85,7 @@ const NUMERIC = /^-?\d{1,15}(\.\d{1,6})?$/;
 
 /**
  * İlanın alan değerlerini kategori şemasına göre doğrular ve normalleştirir (ADR-0011).
- * Bilinmeyen anahtar, tip, sınır, seçenek ve bağımlı seçim (model → marka) denetlenir. Hata
+ * Bilinmeyen anahtar, tip, sınır, seçenek ve bağımlı seçim (model → seri → marka) denetlenir. Hata
  * alanları `attributes.<anahtar>` biçiminde, kodlar istemcinin çevirdiği zod kodlarıyla aynıdır.
  * `partial`: taslak kaydı; yalnızca girilen değerler denetlenir.
  */
@@ -82,11 +107,7 @@ export function validateAttributes(
   const values: Record<string, AttributeValue> = {};
   const chosenOption = new Map<string, OptionRef>();
   // Bağımlı alanlar üst alandan sonra denetlensin.
-  const ordered = [...defs].sort(
-    (a, b) => Number(a.dependsOn !== null) - Number(b.dependsOn !== null),
-  );
-
-  for (const def of ordered) {
+  for (const def of byDependency(defs)) {
     const value = raw[def.key];
     if (isEmpty(value)) {
       // Taslakta eksik zorunlu alan hata değildir; yayınlarken tam doğrulanır.

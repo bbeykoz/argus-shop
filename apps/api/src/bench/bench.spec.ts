@@ -55,7 +55,7 @@ const corpus: BenchCorpus = {
         },
         {
           id: 'a3',
-          key: 'model',
+          key: 'series',
           type: 'SELECT',
           min: null,
           max: null,
@@ -111,7 +111,7 @@ describe('createGenerator', () => {
       expect(doc.id).toBe(benchId(n));
       expect(doc.attrs.k_brand).toBe('renault');
       // Bağımlı alan yalnızca seçilen markanın modellerinden.
-      expect(doc.attrs.k_model).toBe('renault-clio');
+      expect(doc.attrs.k_series).toBe('renault-clio');
       expect(doc.attrs.n_year).toBeGreaterThanOrEqual(1950);
       expect(doc.attrs.n_year).toBeLessThanOrEqual(2027);
       expect(typeof doc.attrs.b_damage).toBe('boolean');
@@ -200,11 +200,14 @@ describe('loadBenchCorpus', () => {
     expect(cars.chain).toHaveLength(2);
     expect(cars.ownNames).toEqual(expect.arrayContaining(['Otomobil', 'Автомобили', 'Cars']));
     expect(cars.attributes.map((a) => a.key)).toEqual(
-      expect.arrayContaining(['year', 'km', 'brand', 'model']),
+      expect.arrayContaining(['year', 'km', 'brand', 'series', 'model']),
     );
-    const model = cars.attributes.find((a) => a.key === 'model')!;
-    expect(model.dependsOn).toBe('brand');
-    expect(model.options.find((o) => o.value === 'renault-clio')?.labels).toContain('Clio');
+    const series = cars.attributes.find((a) => a.key === 'series')!;
+    expect(series.dependsOn).toBe('brand');
+    expect(series.options.find((o) => o.value === 'renault-clio')?.labels).toContain('Clio');
+    // Ortak liste: SUV'nin serileri otomobilinkilerdir.
+    const suv = loaded.categories.find((c) => c.key === 'vehicles.suv')!;
+    expect(suv.attributes.find((a) => a.key === 'series')!.options).toEqual(series.options);
     // Ara kategori ve TR'de kapalı kategori yok.
     expect(loaded.categories.find((c) => c.key === 'vehicles')).toBeUndefined();
     expect(loaded.categories.find((c) => c.key === 'digital.gameAccount')).toBeUndefined();

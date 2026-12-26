@@ -52,9 +52,9 @@ async function publishCar(page: Page, title: string): Promise<string> {
     .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
     .fill('Bakımları yetkili serviste yapıldı, değişen parça yok. Noterde devir.');
   await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
-  const model = page.getByLabel('Model', { exact: true });
-  await expect(model.locator('option', { hasText: 'Clio' })).toHaveCount(1);
-  await model.selectOption({ label: 'Clio' });
+  const series = page.getByLabel('Seri', { exact: true });
+  await expect(series.locator('option', { hasText: /^Clio$/ })).toHaveCount(1);
+  await series.selectOption({ label: 'Clio' });
   await page.getByLabel('Yıl', { exact: true }).fill('2019');
   await page.getByLabel('Kilometre', { exact: true }).fill('84.500');
   await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });

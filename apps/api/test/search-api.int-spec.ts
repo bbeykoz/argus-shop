@@ -242,6 +242,43 @@ describe('süzgeçler ve sayımlar', () => {
     ]);
   });
 
+  it('dağılım: kendi süzgeci hariç aralıklar, toplam aynı aramanınki (giydirme b3)', async () => {
+    const c = await cars();
+    await sync();
+    const query = { category: CARS, 'a.brand': 'renault', 'a.km.max': 100_000 };
+    const body = await get('/v1/search/distribution', { ...query, attribute: 'km' });
+    // km süzgeci sayılmaz (180.000 de görünür), marka sayılır (BMW yok).
+    expect(body).toMatchObject({
+      total: { value: 1, exact: true },
+      min: 40_000,
+      max: 180_000,
+      missing: 0,
+    });
+    expect(await ids(query)).toEqual([c.clioNew]);
+    const counts = (body.buckets as { count: number }[]).map((b) => b.count);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(2);
+    expect(body.buckets.length).toBeLessThanOrEqual(24);
+    expect(body.buckets[0]).toEqual({ from: 40_000, to: expect.any(Number), count: 1 });
+    expect(body.buckets.at(-1)).toMatchObject({ count: 1 });
+
+    const price = await get('/v1/search/distribution', { category: CARS, attribute: 'price' });
+    expect(price).toMatchObject({ total: { value: 3 }, min: 40_000_000 });
+    // Hiç ilan yoksa aralık da yok.
+    const none = { category: CARS, 'a.brand': 'fiat', attribute: 'km' };
+    expect(await get('/v1/search/distribution', none)).toEqual({
+      total: { value: 0, exact: true },
+      min: null,
+      max: null,
+      missing: 0,
+      buckets: [],
+    });
+    // Alanı boş ilanlar sayılır: süzgeç açılınca görünmeyecekler.
+    const power = await get('/v1/search/distribution', { category: CARS, attribute: 'powerHp' });
+    expect(power).toMatchObject({ total: { value: 3 }, min: null, missing: 3, buckets: [] });
+    await get('/v1/search/distribution', { category: CARS, attribute: 'brand' }, 400);
+    await get('/v1/search/distribution', { category: CARS }, 400);
+  });
+
   it('ürün kartı (giydirme c): marka, durum ve beden etiketli; kargo bedava; favori sayısı', async () => {
     const dress = await listing({
       categoryId: WOMEN,

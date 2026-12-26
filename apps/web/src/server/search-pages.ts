@@ -2,20 +2,25 @@ import type { Locale } from '@argus/types';
 import { cache } from 'react';
 import { getPathname } from '../i18n/navigation';
 import type { CategoryPage, SearchResult } from '../lib/listing-api';
+import { withAttribute } from '../lib/active-filters';
+import { settleChain } from '../lib/attribute-chain';
+import { filterAttributes } from '../lib/filter-attributes';
+import { nextInChain, pickerItems, type PickerItem } from '../lib/chain-picker';
+import { optionLabels } from '../lib/option-labels';
 import {
   apiAttributeFilters,
   decodeSearch,
   encodeSearch,
+  pathAttributes,
   type FilterAttribute,
   type QueryInput,
   type SearchState,
 } from '../lib/search-url';
 import type { ApiResult } from './api';
 import { pageContext } from './context';
-import { loadCategoryPage, loadCategorySchema } from './listings';
+import { loadAttributeOptions, loadCategoryPage, loadCategorySchema } from './listings';
 import {
   categoryTrailById,
-  filterAttributes,
   loadSearch,
   placeFromForm,
   resolveCategoryPath,
@@ -46,7 +51,9 @@ export type CategorySearch =
       readonly category: CategoryPage;
       readonly attributes: readonly FilterAttribute[];
       readonly state: SearchState;
-      /** Kategorinin kendi yolu (marka ve model hariç). */
+      /** Yoldaki marka, seri ve model etiketleri. */
+      readonly labels: readonly string[];
+      /** Kategorinin kendi yolu (marka, seri ve model hariç). */
       readonly basePath: readonly string[];
       /** Sayfanın düzgün yolu ve sorgusu. */
       readonly path: readonly string[];
@@ -76,8 +83,9 @@ export const loadCategorySearch = cache(
     if (!resolved) return { kind: 'notFound' };
     const category = await loadCategoryPage(resolved.trail.at(-1)!.slug);
     if (!category) return { kind: 'notFound' };
-    const attributes = filterAttributes(await loadCategorySchema(category.id));
-    const state = decodeSearch({
+    const schema = await loadCategorySchema(category.id);
+    const attributes = filterAttributes(schema);
+    const decoded = decodeSearch({
       query: await normalizePlace(query),
       segments: resolved.rest,
       categoryId: category.id,
@@ -85,7 +93,15 @@ export const loadCategorySearch = cache(
       currency: config.currency,
       locale,
     });
-    if (!state) return { kind: 'notFound' };
+    if (!decoded) return { kind: 'notFound' };
+    const settled = await settleChain({
+      chain: pathAttributes(attributes),
+      filters: decoded.attributes,
+      inPath: resolved.rest.length,
+      optionsOf: (key, parent) => loadAttributeOptions(category.id, key, parent, schema),
+    });
+    if (!settled) return { kind: 'notFound' };
+    const state: SearchState = { ...decoded, attributes: settled.filters };
 
     const basePath = category.paths[locale] ?? resolved.trail.map((n) => n.slug);
     const hrefFor = (next: SearchState) => {
@@ -102,6 +118,7 @@ export const loadCategorySearch = cache(
       category,
       attributes,
       state,
+      labels: settled.labels,
       basePath,
       path,
       query: encoded.query,
@@ -110,6 +127,41 @@ export const loadCategorySearch = cache(
     };
   },
 );
+
+/** Kategori sayfasında sıradaki adım (marka, seri ya da model) ve sayılı seçenekleri. */
+export async function loadChainStep(data: Extract<CategorySearch, { kind: 'ok' }>): Promise<{
+  readonly attribute: FilterAttribute;
+  /** Zincirin başı (marka) mı? */
+  readonly first: boolean;
+  readonly items: readonly PickerItem[];
+} | null> {
+  const { attributes, state, category, result, hrefFor } = data;
+  const attribute = nextInChain(pathAttributes(attributes), state);
+  if (!attribute) return null;
+  const parent = attribute.dependsOn && state.attributes[attribute.dependsOn]?.values?.[0];
+  const options = await loadAttributeOptions(
+    category.id,
+    attribute.key,
+    parent ?? null,
+    await loadCategorySchema(category.id),
+  );
+  const items = pickerItems(attribute, options, result.ok ? result.data.facets : null, (value) =>
+    hrefFor(withAttribute(state, attributes, attribute.key, { values: [value] })),
+  );
+  return { attribute, first: !attribute.dependsOn, items };
+}
+
+/** Seçili seçeneklerin adları; sonuçta ilanı olmayanlar için katalog listesine bakılır. */
+export async function loadOptionLabels(data: Extract<CategorySearch, { kind: 'ok' }>) {
+  const { attributes, state, category, result } = data;
+  const schema = await loadCategorySchema(category.id);
+  return optionLabels({
+    attributes,
+    filters: state.attributes,
+    facets: result.ok ? result.data.facets : null,
+    optionsOf: (key, parent) => loadAttributeOptions(category.id, key, parent, schema),
+  });
+}
 
 export type SearchPage =
   | { readonly kind: 'redirect'; readonly href: string }

@@ -275,6 +275,7 @@
     },
     "details": {
       "title": "Ayrıntılar",
+      "optionsFailed": "Liste yüklenemedi.",
       "listingTitle": "İlan başlığı",
       "category": "Kategori",
       "suggesting": "Fotoğrafa göre kategori öneriliyor…",

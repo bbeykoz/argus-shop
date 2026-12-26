@@ -22,6 +22,8 @@ export const PAGE_SIZE_MAX = 48;
 export const PAGE_MAX = 200;
 
 const ATTR_SORT = /^attr:([a-zA-Z][a-zA-Z0-9_]{0,49}):(asc|desc)$/;
+/** Dağılımı istenen alan: `price` ya da kategorinin sayı alanı. */
+const DISTRIBUTION_ATTRIBUTE = /^[a-zA-Z][a-zA-Z0-9_]{0,49}$/;
 const ATTR_PARAM = /^a\.([a-zA-Z][a-zA-Z0-9_]{0,49})(?:\.(min|max))?$/;
 
 const amount = z.coerce.number().int().min(0).refine(Number.isSafeInteger);
@@ -147,6 +149,18 @@ export const searchQuerySchema = z
       }
     }
     return { ...(rest as SearchParamsBase), attributes };
+  });
+
+/** Aralık seçicinin dağılımı (giydirme b3): `attribute` ve aramanın bütün parametreleri. */
+export const distributionQuerySchema = z
+  .looseObject({ attribute: z.string().regex(DISTRIBUTION_ATTRIBUTE) })
+  .transform(({ attribute, ...rest }, ctx) => {
+    const search = searchQuerySchema.safeParse(rest);
+    if (search.success) return { attribute, search: search.data };
+    for (const issue of search.error.issues) {
+      ctx.addIssue({ code: 'custom', path: issue.path, message: issue.message });
+    }
+    return z.NEVER;
   });
 
 /** Bilinen parametre adları (kategori alanları `a.` önekiyle ayrılır). */

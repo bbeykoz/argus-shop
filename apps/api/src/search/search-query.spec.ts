@@ -1,8 +1,11 @@
 import type { estypes } from '@elastic/elasticsearch';
 import {
+  buildBucketsQuery,
+  buildRangeStatsQuery,
   buildSearchQuery,
   cursorOrigin,
   decodeCursor,
+  distributionEdges,
   encodeCursor,
   InvalidCursorError,
   readSearchResponse,
@@ -174,7 +177,7 @@ describe('buildSearchQuery', () => {
     expect(aggs.price!.filter).toEqual({ bool: { filter: [brand, km, damage, extras] } });
     expect(aggs.a_brand!.filter).toEqual({ bool: { filter: [price, km, damage, extras] } });
     expect(aggs.a_brand!.aggs).toEqual({
-      inner: { terms: { field: 'attrs.k_brand', size: 100 } },
+      inner: { terms: { field: 'attrs.k_brand', size: 200 } },
     });
     expect(aggs.a_km!.aggs).toEqual({ inner: { stats: { field: 'attrs.n_km' } } });
     expect(aggs.cat).toEqual({
@@ -286,6 +289,60 @@ describe('buildSearchQuery', () => {
     ]) {
       expect(decodeCursor(bad, 'newest')).toBeNull();
     }
+  });
+});
+
+describe('dağılım', () => {
+  const filtersOf = (query: Record<string, string>) =>
+    plan({ category: CAT, ...query }, { attributes: ATTRS });
+
+  it('kendi süzgeci sayılmaz, diğerleri sayılır; toplam bütün süzgeçlerle', () => {
+    const p = filtersOf({ 'a.brand': 'bmw', 'a.km.max': '100000', priceMax: '5000' });
+    const range = buildRangeStatsQuery(p, 'km')!;
+    const brand = { terms: { 'attrs.k_brand': ['bmw'] } };
+    const km = { range: { 'attrs.n_km': { lte: 100_000 } } };
+    const price = { range: { priceMinor: { lte: 5000 } } };
+    expect(range.size).toBe(0);
+    expect(range.post_filter).toEqual({ bool: { filter: [price, brand, km] } });
+    expect(range.aggs!.own!.filter).toEqual({ bool: { filter: [price, brand] } });
+    expect(range.track_total_hits).toBe(10_000);
+
+    const buckets = buildBucketsQuery(p, 'km', [0, 50_000, 100_000]);
+    expect(buckets.aggs!.own!.filter).toEqual({ bool: { filter: [price, brand] } });
+    expect(buckets.aggs!.own!.aggs!.ranges).toEqual({
+      range: {
+        field: 'attrs.n_km',
+        keyed: false,
+        ranges: [{ from: 0, to: 50_000 }, { from: 50_000 }],
+      },
+    });
+    expect(buildRangeStatsQuery(p, 'price')!.aggs!.own!.filter).toEqual({
+      bool: { filter: [brand, km] },
+    });
+  });
+
+  it('aralığı olmayan alan: null', () => {
+    expect(buildRangeStatsQuery(filtersOf({}), 'brand')).toBeNull();
+    expect(buildRangeStatsQuery(filtersOf({}), 'yok')).toBeNull();
+  });
+
+  it('aralık kenarları yuvarlak, en çok 24 aralık; uçuk değer çubukları ezmez', () => {
+    expect(distributionEdges({ min: 12, max: 238_000, high: 238_000 })).toEqual(
+      Array.from({ length: 25 }, (_, i) => i * 10_000),
+    );
+    // Yıl: tam sayıdan küçük adım yok.
+    expect(distributionEdges({ min: 2019, max: 2022, high: 2022 })).toEqual([
+      2019, 2020, 2021, 2022, 2023,
+    ]);
+    // Tek değer: tek aralık.
+    expect(distributionEdges({ min: 5, max: 5, high: 5 })).toEqual([5, 6]);
+    // Ondalıklı alan (ör. boy, metre).
+    expect(distributionEdges({ min: 4.2, max: 5.9, high: 5.9 })[0]).toBe(4.2);
+    // Değerlerin %98'i 100'ün altında: son aralık en büyüğe kadar uzar.
+    const edges = distributionEdges({ min: 0, max: 1_000_000, high: 96 });
+    expect(edges.length).toBeLessThanOrEqual(25);
+    expect(edges.at(-2)).toBeLessThanOrEqual(100);
+    expect(edges.at(-1)).toBe(1_000_000);
   });
 });
 

@@ -3,11 +3,20 @@ import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
-import { searchQuerySchema, suggestQuerySchema, type SearchParams } from './search.schemas.js';
+import {
+  distributionQuerySchema,
+  searchQuerySchema,
+  suggestQuerySchema,
+  type SearchParams,
+} from './search.schemas.js';
 import { SearchService } from './search.service.js';
 import { CachePublic } from '../common/cache-control.js';
 
-const showcaseQuerySchema = z.strictObject({ category: z.uuid().optional() });
+const showcaseQuerySchema = z.strictObject({
+  category: z.uuid().optional(),
+  /** Sık ızgaralı sayfa ayarlanandan fazlasını ister; üst sınır ayardakiyle aynı. */
+  size: z.coerce.number().int().min(1).max(48).optional(),
+});
 
 /** Herkese açık arama: bulunulan marketin yayındaki ilanları (ADR-0020). */
 @Public()
@@ -27,7 +36,17 @@ export class SearchController {
     @Ctx() ctx: RequestContext,
     @Query(new ZodBodyPipe(showcaseQuerySchema)) query: z.output<typeof showcaseQuerySchema>,
   ) {
-    return this.search.showcase(ctx.market, ctx.locale, query.category);
+    return this.search.showcase(ctx.market, ctx.locale, query.category, query.size);
+  }
+
+  /** Aralık seçicinin çubukları ve canlı ilan sayısı (giydirme b3). */
+  @Get('distribution')
+  distribution(
+    @Ctx() ctx: RequestContext,
+    @Query(new ZodBodyPipe(distributionQuerySchema))
+    query: z.output<typeof distributionQuerySchema>,
+  ) {
+    return this.search.distribution(ctx.market, ctx.locale, query.attribute, query.search);
   }
 
   @Get('suggest')

@@ -1,4 +1,4 @@
-import { currencySymbol, formatAmountInput, formatNumber, formatNumberInput } from '@argus/i18n';
+import { currencySymbol, formatAmountInput, formatCount, formatNumberInput } from '@argus/i18n';
 import type { Currency, Locale } from '@argus/types';
 import { Button, buttonVariants, Card, Field, Input, Select } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -42,6 +42,7 @@ export async function FilterPanel({
   currency,
   locale,
   bodyChips = false,
+  chainKeys,
 }: {
   readonly action: string;
   readonly clearHref: string;
@@ -53,6 +54,8 @@ export async function FilterPanel({
   readonly locale: Locale;
   /** Boya/değişen çipleri: parça şeması olan kategoride (giydirme b2). */
   readonly bodyChips?: boolean;
+  /** Sol ağaçta adım adım seçilen alanlar (marka, seri, model): burada kapalı durur. */
+  readonly chainKeys?: ReadonlySet<string>;
 }) {
   const t = await getTranslations('web.search');
   const names = paramNames(attributes);
@@ -167,16 +170,27 @@ export async function FilterPanel({
           if (attribute.dependsOn && !state.attributes[attribute.dependsOn]?.values?.length) {
             return null;
           }
-          return (
+          const selected = filter?.values ?? [];
+          const list = (
             <OptionList
               key={attribute.key}
               legend={legend}
               name={name}
               facet={facet}
-              selected={filter?.values ?? []}
+              selected={selected}
               locale={locale}
               more={(count) => t('more', { count })}
             />
+          );
+          return chainKeys?.has(attribute.key) ? (
+            <details key={attribute.key} open={selected.length > 1}>
+              <summary className="cursor-pointer text-sm font-medium">
+                {t('tree.several', { name: attribute.name })}
+              </summary>
+              <div className="mt-2">{list}</div>
+            </details>
+          ) : (
+            list
           );
         })}
 
@@ -359,7 +373,7 @@ function OptionList({
         defaultChecked={selected.includes(o.value)}
       />
       <span className="min-w-0 flex-1 truncate">{o.label ?? o.value}</span>
-      <span className="text-xs text-muted-foreground">{formatNumber(o.count, locale)}</span>
+      <span className="text-xs text-muted-foreground">{formatCount(o.count, locale)}</span>
     </label>
   );
   const head = options.slice(0, VISIBLE_OPTIONS);

@@ -42,6 +42,11 @@ export function formatNumber(value: number, locale: Locale): string {
   return cachedNumberFormat(FORMAT_LOCALES[locale], { useGrouping: 'min2' }).format(value);
 }
 
+/** İlan sayısı gibi adetler: mesajlardaki `#` ile aynı gruplama ("1.852 ilan"). */
+export function formatCount(value: number, locale: Locale): string {
+  return cachedNumberFormat(FORMAT_LOCALES[locale], {}).format(value);
+}
+
 /** Sayı alanını önceden doldurmak için: binlik ayırıcısız, dilin ondalık ayırıcısıyla. */
 export function formatNumberInput(value: number, locale: Locale): string {
   return cachedNumberFormat(FORMAT_LOCALES[locale], {

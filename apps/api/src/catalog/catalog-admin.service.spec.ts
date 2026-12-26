@@ -39,7 +39,7 @@ describe('CatalogAdminService kategoriler', () => {
       names: { tr: 'Otomobil', bg: 'Автомобили', en: 'Cars' },
       slugs: { tr: 'otomobil' },
       // Marka, model, vites, kasa, donanım ve 13 boya/değişen parçası (giydirme b2).
-      attributeCount: 18,
+      attributeCount: 21,
       enabled: true,
     });
     // Kapalı kategoriler yönetimde görünür.
@@ -202,7 +202,7 @@ describe('CatalogAdminService kategoriler', () => {
   it('arşivler: alt ağaç da gizlenir; arşivli kategori bulunmaz', async () => {
     const { admin, catalog, dbs } = await setup();
     await admin.archiveCategory('TR', VEHICLES, actor, meta);
-    expect(await dbs.TR.category.count({ where: { archivedAt: { not: null } } })).toBe(4);
+    expect(await dbs.TR.category.count({ where: { archivedAt: { not: null } } })).toBe(15);
     expect((await rejection(catalog.bySlug('TR', 'tr', 'otomobil'))).key).toBe(
       'catalog.errors.categoryNotFound',
     );
@@ -225,7 +225,7 @@ describe('CatalogAdminService alanlar', () => {
       hints: {},
       optionCount: 0,
     });
-    expect(list.find((a) => a.key === 'brand')).toMatchObject({ inherited: false, optionCount: 7 });
+    expect(list.find((a) => a.key === 'brand')).toMatchObject({ inherited: false, optionCount: 8 });
   });
 
   it('oluşturur, günceller, arşivler; arşivli anahtar yeniden canlanır', async () => {
@@ -311,7 +311,9 @@ describe('CatalogAdminService alanlar', () => {
       maxValue: null,
     });
     expect(revived.id).not.toBe(created);
-    expect(await dbs.TR.attributeDefinition.count({ where: { key: 'seats' } })).toBe(1);
+    expect(
+      await dbs.TR.attributeDefinition.count({ where: { categoryId: CARS, key: 'seats' } }),
+    ).toBe(1);
 
     const { id: note } = await admin.createAttribute(
       'TR',
@@ -355,18 +357,97 @@ describe('CatalogAdminService alanlar', () => {
       'catalog.errors.attributeNotFound',
     );
   });
+
+  it('bağımlılık döngüsü kurulamaz: marka, altındaki seriye bağlanamaz', async () => {
+    const { admin } = await setup();
+    const brand = attr('vehicles.cars', 'brand');
+    expect(
+      await keyOf(admin.updateAttribute('TR', brand, { dependsOn: 'series' }, actor, meta)),
+    ).toBe('catalog.errors.invalidDependsOn');
+    expect(
+      await keyOf(admin.updateAttribute('TR', brand, { dependsOn: 'model' }, actor, meta)),
+    ).toBe('catalog.errors.invalidDependsOn');
+  });
+
+  it('listesi başka kategorilerde kullanılan alan arşivlenmez', async () => {
+    const { admin, dbs } = await setup();
+    const gear = attr('vehicles.cars', 'gear');
+    expect(await keyOf(admin.archiveAttribute('TR', gear, actor, meta))).toBe(
+      'catalog.errors.sharedOptions',
+    );
+    // Kullananlar arşivlenince serbest kalır.
+    await dbs.TR.attributeDefinition.updateMany({
+      where: { optionsFromId: gear },
+      data: { archivedAt: new Date() },
+    });
+    await expect(admin.archiveAttribute('TR', gear, actor, meta)).resolves.toBeUndefined();
+  });
+
+  it('arşivden canlanan alan otomobilin listesine bağlı kalmaz, kendi listesini tutar', async () => {
+    const { admin, dbs } = await setup();
+    const suvGear = attr('vehicles.suv', 'gear');
+    await admin.archiveAttribute('TR', suvGear, actor, meta);
+    await admin.createAttribute(
+      'TR',
+      id('vehicles.suv'),
+      { key: 'gear', type: 'SELECT', names: names('Vites') },
+      actor,
+      meta,
+    );
+    expect(await dbs.TR.attributeDefinition.findUnique({ where: { id: suvGear } })).toMatchObject({
+      archivedAt: null,
+      optionsFromId: null,
+    });
+    expect(await admin.listOptions('TR', suvGear)).toEqual([]);
+  });
 });
 
 describe('CatalogAdminService seçenekler', () => {
   const brand = attr('vehicles.cars', 'brand');
-  const model = attr('vehicles.cars', 'model');
+  const model = attr('vehicles.cars', 'series');
+
+  it('ortak listeli alan: otomobilin listesini gösterir, eklenen seçenek ikisinde de olur', async () => {
+    const { admin, catalog, dbs } = await setup();
+    const suv = id('vehicles.suv');
+    const shared = attr('vehicles.suv', 'series');
+    expect((await admin.listOptions('TR', shared, 'fiat')).map((o) => o.value)).toContain(
+      'fiat-egea',
+    );
+    const listed = await admin.listAttributes('TR', suv);
+    const cars = await admin.listAttributes('TR', CARS);
+    const countOf = (list: typeof listed) => list.find((a) => a.key === 'series')!.optionCount;
+    expect(countOf(listed)).toBe(countOf(cars));
+    expect(countOf(listed)).toBeGreaterThan(20);
+
+    await admin.createOption(
+      'TR',
+      shared,
+      { value: 'fiat-fullback', parentValue: 'fiat', labels: names('Fullback') },
+      actor,
+      meta,
+    );
+    await admin.importOptions(
+      'TR',
+      shared,
+      'value,parent,tr,bg,en\nfiat-strada,fiat,Strada,Strada,Strada',
+      actor,
+      meta,
+    );
+    for (const category of [CARS, suv]) {
+      const values = (await catalog.dependentOptions('TR', 'tr', category, 'series', 'fiat')).map(
+        (o) => o.value,
+      );
+      expect(values).toEqual(expect.arrayContaining(['fiat-fullback', 'fiat-strada']));
+    }
+    expect(await dbs.TR.attributeOption.count({ where: { attributeId: shared } })).toBe(0);
+  });
 
   it('listeler (üst seçime göre de), ekler, günceller, arşivler', async () => {
     const { admin, catalog, dbs } = await setup();
     const fiat = await admin.listOptions('TR', model, 'fiat');
-    expect(fiat.map((o) => o.value)).toEqual(['fiat-egea', 'fiat-doblo', 'fiat-punto']);
-    expect(fiat[0]?.labels).toEqual(names('Egea'));
-    expect(await admin.listOptions('TR', brand)).toHaveLength(7);
+    expect(fiat.map((o) => o.value)).toEqual(['fiat-doblo', 'fiat-egea', 'fiat-punto']);
+    expect(fiat[1]?.labels).toEqual(names('Egea'));
+    expect(await admin.listOptions('TR', brand)).toHaveLength(8);
 
     await admin.createOption(
       'TR',
@@ -376,7 +457,7 @@ describe('CatalogAdminService seçenekler', () => {
       meta,
     );
     await expect(
-      catalog.dependentOptions('TR', 'tr', CARS, 'model', 'fiat'),
+      catalog.dependentOptions('TR', 'tr', CARS, 'series', 'fiat'),
     ).resolves.toContainEqual({
       value: 'fiat-500',
       label: '500',
@@ -421,7 +502,7 @@ describe('CatalogAdminService seçenekler', () => {
       'catalog.errors.parentOptionRequired',
     );
 
-    const [option] = await admin.listOptions('TR', brand);
+    const option = (await admin.listOptions('TR', brand)).find((o) => o.value === 'renault');
     await admin.updateOption(
       'TR',
       option!.id,
@@ -660,6 +741,24 @@ describe('CatalogAdminService markete kopyalama', () => {
     expect(await keyOf(admin.syncToMarket('TR', root, 'BG', actor, meta))).toBe(
       'catalog.errors.keyTaken',
     );
+  });
+
+  it('ortak listeli kategori: liste sahibi hedefte yoksa kopyalanmaz, birlikte kopyalanır', async () => {
+    const { admin, dbs } = await setup();
+    const vehicles = id('vehicles');
+    const suv = id('vehicles.suv');
+    await expect(admin.syncToMarket('TR', suv, 'BG', actor, meta)).resolves.toMatchObject({
+      categories: 1,
+    });
+    await dbs.BG.attributeDefinition.deleteMany({ where: { categoryId: CARS } });
+    await dbs.BG.attributeDefinition.deleteMany({ where: { categoryId: suv } });
+    expect(await keyOf(admin.syncToMarket('TR', suv, 'BG', actor, meta))).toBe(
+      'catalog.errors.parentMissingInTarget',
+    );
+    await admin.syncToMarket('TR', vehicles, 'BG', actor, meta);
+    expect(
+      await dbs.BG.attributeDefinition.findUnique({ where: { id: attr('vehicles.suv', 'brand') } }),
+    ).toMatchObject({ optionsFromId: attr('vehicles.cars', 'brand') });
   });
 
   it('hedef markete yetkisi olmayan kopyalayamaz', async () => {

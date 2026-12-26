@@ -10,6 +10,7 @@
     "invalidRange": "The minimum value cannot be greater than the maximum.",
     "optionsNotAllowed": "This field type does not take options.",
     "parentOptionRequired": "An option of a dependent field needs a parent option.",
+    "sharedOptions": "{count, plural, one {# other category uses} other {# other categories use}} the option list of this field. Archive those fields first.",
     "invalidCsv": "The CSV file could not be read (line {line}).",
     "tooManyRows": "At most {max} rows can be imported at once.",
     "parentMissingInTarget": "The parent category does not exist in the target market. Copy it first.",

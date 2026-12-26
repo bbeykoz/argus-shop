@@ -1,6 +1,6 @@
-import { formatNumber } from '@argus/i18n';
+import { formatCount } from '@argus/i18n';
 import type { Locale } from '@argus/types';
-import { Card } from '@argus/ui';
+import { Card, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { getPathname } from '../../i18n/navigation';
@@ -18,6 +18,7 @@ import { FilterPanel } from './filter-panel';
 import { StoreChips } from '../store/store-chips';
 import { isStoreSearch } from '../../lib/store-card';
 import { SearchResults } from './search-results';
+import { FILTERS_ANCHOR } from './search-toolbar';
 
 export interface CategoryLink {
   readonly id: string;
@@ -46,6 +47,9 @@ export async function SearchShell({
   bodyChips,
   productCards,
   storeView,
+  tree,
+  chainKeys,
+  resultsFirst = false,
 }: {
   readonly heading: ReactNode;
   readonly categories: readonly CategoryLink[];
@@ -69,6 +73,12 @@ export async function SearchShell({
   readonly productCards?: boolean;
   /** Mağaza süzgeci olmadan da mağaza görünümü (yalnızca mağazaların kategorisi; giydirme d4). */
   readonly storeView?: boolean;
+  /** Kategori listesinin yerine geçen ağaç (marka, seri, model basamaklarıyla; giydirme b3). */
+  readonly tree?: ReactNode;
+  /** Ağaçta seçilen alanlar: süzgeç panelinde kapalı durur, birden çok seçim için açılır. */
+  readonly chainKeys?: ReadonlySet<string>;
+  /** Telefonda önce sonuçlar: araç çubuğu olan sayfada süzgeç paneli alta iner. */
+  readonly resultsFirst?: boolean;
 }) {
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
@@ -97,8 +107,13 @@ export async function SearchShell({
       {heading}
       {top}
       <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
-        <aside className="flex flex-col gap-4">
-          {categories.length > 0 ? (
+        <aside
+          id={FILTERS_ANCHOR}
+          className={cn('flex flex-col gap-4', resultsFirst && 'max-lg:order-last')}
+        >
+          {tree ? (
+            tree
+          ) : categories.length > 0 ? (
             <Card className="flex flex-col gap-2">
               <h2 className="font-semibold">{t('categories')}</h2>
               <ul className="flex flex-col gap-1 text-sm" data-testid="search-categories">
@@ -107,7 +122,7 @@ export async function SearchShell({
                     <a href={category.href} className="flex justify-between gap-2 hover:underline">
                       <span className="truncate">{category.name}</span>
                       <span className="text-muted-foreground">
-                        {formatNumber(category.count, locale as Locale)}
+                        {formatCount(category.count, locale as Locale)}
                       </span>
                     </a>
                   </li>
@@ -125,6 +140,7 @@ export async function SearchShell({
             currency={config.currency}
             locale={locale}
             bodyChips={bodyChips}
+            chainKeys={chainKeys}
           />
           {saveClosed ? null : (
             <SaveSearchForm

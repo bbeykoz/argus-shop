@@ -771,6 +771,17 @@ function compare(value: unknown, op: string, arg: unknown): boolean {
   return op === 'lt' ? x < y : op === 'lte' ? x <= y : op === 'gt' ? x > y : x >= y;
 }
 
+/** Uzun `in` listeleri satır başına baştan taranmasın: liste bir kez kümeye çevrilir. */
+const LONG_LIST = 16;
+const listSets = new WeakMap<object, Set<unknown>>();
+const comparable = (value: unknown) => (value instanceof Date ? value.getTime() : value);
+function includes(list: readonly unknown[], value: unknown): boolean {
+  if (list.length < LONG_LIST) return list.some((item) => same(item, value));
+  let set = listSets.get(list);
+  if (!set) listSets.set(list, (set = new Set(list.map(comparable))));
+  return set.has(comparable(value));
+}
+
 function matches(row: Row, where: Where | undefined): boolean {
   if (!where) return true;
   return Object.entries(where).every(([key, condition]) => {
@@ -785,8 +796,8 @@ function matches(row: Row, where: Where | undefined): boolean {
         const value = row[key];
         return keys.every((op) => {
           const arg = condition[op];
-          if (op === 'in') return (arg as unknown[]).some((a) => same(a, value));
-          if (op === 'notIn') return !(arg as unknown[]).some((a) => same(a, value));
+          if (op === 'in') return includes(arg as unknown[], value);
+          if (op === 'notIn') return !includes(arg as unknown[], value);
           if (op === 'startsWith')
             return typeof value === 'string' && value.startsWith(arg as string);
           if (op === 'contains') return typeof value === 'string' && value.includes(arg as string);
@@ -869,19 +880,59 @@ class Table {
   ) {}
 
   private one(where: Where) {
+    // Tekil anahtarla okuma dizinden; bulunmazsa ya da koşul başka alan da içeriyorsa tarama.
+    const [[name, value] = [], ...rest] = Object.entries(where);
+    if (name !== undefined && rest.length === 0) {
+      const at = this.spec.uniques.findIndex((fields) => fields.join('_') === name);
+      const fields = this.spec.uniques[at];
+      const key =
+        fields && this.uniqueKey(fields, fields.length > 1 ? (value as Row) : { [name]: value });
+      const found = key ? this.uniqueIndex()[at]!.get(key) : undefined;
+      if (found && matches(found, where)) return found;
+    }
     return this.rows.find((row) => matches(row, where));
   }
 
-  private checkUnique(row: Row, except?: Row) {
-    for (const fields of this.spec.uniques) {
-      const clash = this.rows.find(
-        (other) =>
-          other !== except &&
-          // PostgreSQL gibi: NULL değerler birbirine eşit sayılmaz.
-          fields.every((f) => row[f] !== undefined && row[f] !== null && same(other[f], row[f])),
-      );
-      if (clash) throw new UniqueError(`${this.name}: ${fields.join(',')} tekil olmalı`);
+  /** Tekil anahtarın metni; PostgreSQL gibi NULL içeren anahtar kimseyle çakışmaz. */
+  private uniqueKey(fields: readonly string[], row: Row): string | null {
+    const values = fields.map((f) => comparable(row[f]));
+    return values.some((v) => v === undefined || v === null)
+      ? null
+      : JSON.stringify(values.map((v) => (typeof v === 'bigint' ? `${v}n` : v)));
+  }
+
+  /**
+   * Tekil anahtar dizini: her eklemede bütün satırları taramak katalogda (binlerce çeviri)
+   * kareseldir ve CI'da test süresini aşar. Yeni satırlar eklenerek ilerler; satır listesi
+   * değişince (silme, geri alma, kopya) ya da anahtar alanı güncellenince baştan kurulur.
+   */
+  private index: { rows: Row[]; size: number; maps: Map<string, Row>[] } | null = null;
+
+  private uniqueIndex(): Map<string, Row>[] {
+    if (!this.index || this.index.rows !== this.rows || this.index.size > this.rows.length) {
+      this.index = { rows: this.rows, size: 0, maps: this.spec.uniques.map(() => new Map()) };
     }
+    const index = this.index;
+    for (; index.size < this.rows.length; index.size += 1) {
+      const row = this.rows[index.size]!;
+      this.spec.uniques.forEach((fields, i) => {
+        const key = this.uniqueKey(fields, row);
+        if (key !== null) index.maps[i]!.set(key, row);
+      });
+    }
+    return index.maps;
+  }
+
+  private checkUnique(row: Row, except?: Row) {
+    const maps = this.uniqueIndex();
+    this.spec.uniques.forEach((fields, i) => {
+      const key = this.uniqueKey(fields, row);
+      const other = key === null ? undefined : maps[i]!.get(key);
+      // Testin elle değiştirdiği satır dizinde eski anahtarıyla durabilir.
+      if (other && other !== except && this.uniqueKey(fields, other) === key) {
+        throw new UniqueError(`${this.name}: ${fields.join(',')} tekil olmalı`);
+      }
+    });
   }
 
   /** `select` içinde ilişki alanı (ör. `seller: { select: { status: true } }`). */
@@ -1087,18 +1138,26 @@ class Table {
     return result;
   }
 
+  /** Tekil anahtarın alanı değiştiyse dizin eskir. */
+  private assign(row: Row, next: Row) {
+    if (this.spec.uniques.flat().some((f) => f in next && !same(row[f], next[f]))) {
+      this.index = null;
+    }
+    Object.assign(row, next);
+  }
+
   update = async (args: { where: Where; data: Row }) => {
     const row = this.one(args.where);
     if (!row) throw new Error(`${this.name}: kayıt yok`);
     const next = { ...row, ...this.changes(row, args.data) };
     this.checkUnique(next, row);
-    Object.assign(row, next);
+    this.assign(row, next);
     return clone(row);
   };
 
   updateMany = async (args: { where?: Where; data: Row }) => {
     const rows = this.rows.filter((r) => matches(r, args.where));
-    for (const row of rows) Object.assign(row, this.changes(row, args.data));
+    for (const row of rows) this.assign(row, this.changes(row, args.data));
     return { count: rows.length };
   };
 
@@ -1200,6 +1259,14 @@ export class MemoryDb {
   readonly reconciliationRun: Table;
   readonly reconciliationIssue: Table;
   private readonly tables: Table[];
+
+  /** Başka bir veritabanının bütün satırları, kopya olarak (tohumlanmış kataloğu paylaşmak için). */
+  copyFrom(source: MemoryDb): void {
+    const own = this as unknown as Record<string, unknown>;
+    for (const [name, table] of Object.entries(source)) {
+      if (table instanceof Table) (own[name] as Table).rows = structuredClone(table.rows);
+    }
+  }
 
   constructor() {
     const table = (name: string) => new Table(name, SPECS[name]!, this);

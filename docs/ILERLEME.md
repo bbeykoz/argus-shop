@@ -25,12 +25,14 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                    | Tamam |
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
+| b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | PR'da |
+| b4    | Emlak: arama paneli, araç çubuğu ve harita                                                                                  | Açık  |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
 | d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
 | d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Tamam |
-| d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | PR'da |
+| d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | Tamam |
 | e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -97,6 +99,30 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - İlan numarası kimliğin ilk 8 hanesidir; aranabilir bir numara değildir.
 - Arama kuyruğu: birden çok işçi süreçte, kategori işleminden önce kaydedilip yüklenen daha yeni ilan kaydı için dar bir pencere kalır (ADR-0096).
 - Küçük işler (son inceleme): sabit çubukta aynı metinli iki alan React anahtarı çakıştırır; parça durum etiketleri ("Orijinal", "Değişen") tam metin aramaya girer; sıfır fiyattan sonraki adım "İlk fiyat" yazar; parça alanının sunucu hatası sihirbazda görünmez; başlık satırında favori ve paylaş yok (eylem kartında); harita gizli sekmede kurulur.
+
+### b3 — yapılanlar (ADR-0104)
+
+- Araç listesi üç basamaklı: 200 marka, 3.061 seri, 6.412 model. Kaynaklar açık lisanslı (RDW CC0, turkey-car-models-dataset MIT). Eski ilanlar ve adresler çalışmayı sürdürür.
+- Yeni vasıta kategorileri: SUV ve pickup, elektrikli, minivan, kiralık, deniz araçları, hasarlı, karavan, klasik, hava araçları, ATV, UTV. Otomobil benzerleri aynı marka listesini kullanır.
+- İlanda motor gücü ve motor hacmi alanları.
+- Vasıta girişi: "Aracını bul" seçicisi (seçim değiştikçe ibre uyan ilanları gösterir), 21'lik sık vitrin, ilgili kategoriler.
+- Otomobil sayfası: plaka görünümlü marka duvarı, solda basamaklı ağaç, üstte yapışkan araç çubuğu (dağılım çubuklu aralıklar, hazır aralıklar, canlı ilan sayısı), Sahibinden/Galeriden sekmeleri, tek tek kapatılan süzgeç çipleri.
+- Mobil: ilan verirken ve süzerken marka, seri, model zinciri; uzun listede arama.
+- İlan formundaki "çeviri isteğe bağlı görünür" ipucu kaldırıldı: makine çevirisi yok.
+
+### b3 — doğrulama (26.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. API birim 1378/1378, API entegrasyon 238/238, web 210/210, mobil 314/314, yönetim paneli 95/95.
+- E2E'nin tamamı koşuldu: 75 testin 74'ü geçti. Kalan test (otomobil ilanı sihirbazı) kapalı gelen çoklu marka seçimini açmadan işaretlemeye çalışıyordu. Test düzeltildi ve dosyası yeniden koşuldu: 3/3.
+- Yeni E2E senaryoları (`vehicle-picker.spec.ts`): araç seçiciden km ve beygir aralığına, eski marka/seri adresi ve kısaltmayla marka arama, BG'de Kiril yazımla marka arama.
+- 100 bin ilanlı yerel yığında 1440 ve 390 px ekran kontrolü, TR ve BG. Mobil uygulama yalnızca testlerle denendi, telefonda açılmadı.
+- Son inceleme 6 önemli bulgu verdi, hepsi önce kırılan testle düzeltildi: çipte ham seçenek kodu, seçenek panelinde yanlış ilan sayısı, bağımlılık döngüsünde çökme, listesi paylaşılan alanın arşivlenmesi, arşivden dönen alanın eski listeyi ödünç alması, vitrinin 8 ilanla sınırlı kalması.
+
+### b3 — açık kalanlar
+
+- Donanım paketi (Icon, Touch, Joy) ayrı seçim değil; istenirse dördüncü basamak ya da serbest alan olarak eklenebilir.
+- Yayın öncesinde lisans metni (`scripts/vehicles/SOURCES.md`) depoda kalmalı.
+- Listesi değişen kurulumda kaldırılan seçenek silinmez; personel panelden arşivler.
 
 ### c — yapılanlar (ADR-0097)
 

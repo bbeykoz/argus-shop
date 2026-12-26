@@ -25,6 +25,39 @@ export const CATEGORY_WEIGHTS: Readonly<Record<string, number>> = {
   'secondHand.electronics.phones': 8,
 };
 
+/** İlan başlığına giren alanlar. */
+const TITLE_KEYS: ReadonlySet<string> = new Set(['brand', 'series', 'model', 'rooms']);
+
+/** Alan sınırlarından dar, gerçeğe yakın aralıklar (2.000 beygirlik araç üretilmesin). */
+const REALISTIC: Readonly<Record<string, readonly [number, number]>> = {
+  powerHp: [55, 420],
+  engineCc: [900, 4_000],
+  seats: [2, 9],
+};
+
+/** İlanların beşte dördü bu markalardan: 170 markaya eşit dağılım gerçek pazara benzemez. */
+const POPULAR_BRANDS: ReadonlySet<string> = new Set([
+  'audi',
+  'bmw',
+  'citroen',
+  'dacia',
+  'fiat',
+  'ford',
+  'honda',
+  'hyundai',
+  'kia',
+  'mercedes-benz',
+  'nissan',
+  'opel',
+  'peugeot',
+  'renault',
+  'seat',
+  'skoda',
+  'toyota',
+  'volkswagen',
+  'volvo',
+]);
+
 const WORDS = [
   'temiz',
   'bakımlı',
@@ -90,8 +123,9 @@ export function createGenerator(
   ): string | number | boolean | string[] | undefined => {
     switch (attribute.type) {
       case 'NUMBER': {
-        const min = attribute.min ?? 0;
-        const max = Math.min(attribute.max ?? 1000, min + 500_000);
+        const [low, high] = REALISTIC[attribute.key] ?? [];
+        const min = Math.max(attribute.min ?? 0, low ?? Number.NEGATIVE_INFINITY);
+        const max = Math.min(attribute.max ?? 1000, high ?? min + 500_000);
         return Math.round(min + random() * (max - min));
       }
       case 'BOOLEAN':
@@ -102,6 +136,10 @@ export function createGenerator(
         if (attribute.dependsOn) {
           const parent = chosen.get(attribute.dependsOn);
           candidates = candidates.filter((o) => o.parentId === parent);
+        }
+        if (attribute.key === 'brand' && random() < 0.8) {
+          const popular = candidates.filter((o) => POPULAR_BRANDS.has(o.value));
+          if (popular.length > 0) candidates = popular;
         }
         if (candidates.length === 0) return undefined;
         return attribute.type === 'SELECT' ? pick(candidates).value : [pick(candidates).value];
@@ -128,7 +166,7 @@ export function createGenerator(
         const option = attribute.options.find((o) => o.value === value);
         if (option) {
           chosenOption.set(attribute.key, option.id);
-          if (attribute.key === 'brand' || attribute.key === 'model' || attribute.key === 'rooms') {
+          if (TITLE_KEYS.has(attribute.key)) {
             titleParts.push(option.labels[0] ?? value);
           }
         }

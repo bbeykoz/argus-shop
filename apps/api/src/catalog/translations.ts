@@ -1,5 +1,6 @@
 import { LOCALES, type Locale } from '@argus/types';
 import type { Database } from '../infra/database-router.js';
+import { batches } from './batches.js';
 
 export type Entity = 'CATEGORY' | 'ATTRIBUTE' | 'OPTION';
 export type LocalizedText = Readonly<Partial<Record<Locale, string>>>;
@@ -16,10 +17,19 @@ export async function loadTranslations(
 ): Promise<TranslationMap> {
   const map = new Map<string, Map<string, Partial<Record<Locale, string>>>>();
   if (ids.length === 0) return map;
-  const rows = await db.translation.findMany({
-    where: { entity, entityId: { in: [...ids] }, locale: { in: [...locales] } },
-    select: { entityId: true, field: true, locale: true, value: true },
-  });
+  const rows: { entityId: string; field: string; locale: Locale; value: string }[] = [];
+  for (const batch of batches(ids)) {
+    rows.push(
+      ...(await db.translation.findMany({
+        where: {
+          entity,
+          entityId: { in: batch },
+          locale: { in: [...locales] },
+        },
+        select: { entityId: true, field: true, locale: true, value: true },
+      })),
+    );
+  }
   for (const row of rows) {
     const fields = map.get(row.entityId) ?? new Map<string, Partial<Record<Locale, string>>>();
     const text = fields.get(row.field) ?? {};

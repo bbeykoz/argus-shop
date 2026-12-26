@@ -309,6 +309,62 @@ export async function publishEpin(page: Page, title: string): Promise<string> {
   return page.url();
 }
 
+/** Otomobil ilanı (verilmezse Renault Clio, 2019); fotoğraflı, İstanbul Kadıköy. */
+export async function publishCar(
+  page: Page,
+  title: string,
+  car: {
+    readonly km: string;
+    readonly brand?: string;
+    readonly series?: string;
+    readonly model?: string;
+    readonly power?: string;
+  },
+) {
+  const t = messages('tr');
+  const tListing = messages('tr', 'listing');
+  await page.getByTestId('nav-post-listing').click();
+  const levels = page.getByTestId('category-level');
+  await levels.getByRole('button', { name: 'Vasıta', exact: true }).click();
+  await levels.getByRole('button', { name: 'Otomobil', exact: true }).click();
+  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+  await page
+    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+    .fill('Bakımları yetkili serviste yapıldı, değişen parça yok. Takas düşünmüyorum.');
+  await page.getByLabel('Marka', { exact: true }).selectOption({ label: car.brand ?? 'Renault' });
+  await page.getByLabel('Seri', { exact: true }).selectOption({ label: car.series ?? 'Clio' });
+  if (car.model) {
+    await page.getByLabel(/^Model/).selectOption({ label: car.model });
+  }
+  if (car.power) await page.getByLabel(/^Motor gücü/).fill(car.power);
+  await page.getByLabel('Yıl', { exact: true }).fill('2019');
+  await page.getByLabel('Kilometre', { exact: true }).fill(car.km);
+  await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });
+  await page.getByLabel('Vites', { exact: true }).selectOption({ label: 'Manuel' });
+  await page.getByTestId('step-next').click();
+  await expect(page).toHaveURL(/step=photos/);
+  await page
+    .getByTestId('photo-input')
+    .setInputFiles({ name: 'araba.png', mimeType: 'image/png', buffer: blockPng() });
+  await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
+    timeout: 30_000,
+  });
+  await page.getByTestId('step-next').click();
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('925.000');
+  await page.getByTestId('step-next').click();
+  await page.getByLabel(t('wizard.location.levels.TR.1'), { exact: true }).selectOption({
+    label: 'İstanbul',
+  });
+  const district = page.getByLabel(t('wizard.location.levels.TR.2'), { exact: true });
+  await expect(district.locator('option', { hasText: 'Kadıköy' })).toHaveCount(1);
+  await district.selectOption({ label: 'Kadıköy' });
+  await page.getByTestId('step-next').click();
+  await page.getByLabel(tListing('delivery.PICKUP'), { exact: true }).check();
+  await page.getByTestId('step-next').click();
+  await page.getByTestId('publish').click();
+  await expect(page.getByTestId('published-notice')).toBeVisible();
+}
+
 /** API (geliştirme kargo taklidini ilerletmek için). */
 export const API = process.env.E2E_API ?? 'http://localhost:4000';
 

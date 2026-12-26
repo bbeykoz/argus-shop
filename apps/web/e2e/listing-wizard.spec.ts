@@ -156,7 +156,7 @@ test('BG: е-пин без снимки; публикуване след пот�
   await expect(row).toHaveAttribute('data-status', 'ACTIVE');
 });
 
-test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında ve sayfada', async ({
+test('TR: otomobil ilanı (marka → seri → model, yıl, km, güç) yayında ve sayfada', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -182,13 +182,32 @@ test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında
     .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
     .fill('Bakımları yetkili serviste yapıldı, değişen parça yok. Takas düşünmüyorum.');
 
-  // Model listesi markaya bağlı: marka seçilmeden model seçenekleri gelmez.
-  const model = page.getByLabel('Model', { exact: true });
-  await expect(model.locator('option', { hasText: 'Clio' })).toHaveCount(0);
+  // Marka → seri → model (giydirme b3): alttaki liste üstteki seçilince gelir.
+  const series = page.getByLabel('Seri', { exact: true });
+  const optional = (name: string) => t('wizard.details.optional').replace('{name}', name);
+  const model = page.getByLabel(optional('Model'), { exact: true });
+  await expect(series).toBeDisabled();
   await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
-  await expect(model.locator('option', { hasText: 'Clio' })).toHaveCount(1);
-  await expect(model.locator('option', { hasText: 'Golf' })).toHaveCount(0);
-  await model.selectOption({ label: 'Clio' });
+  await expect(series.locator('option', { hasText: /^Clio$/ })).toHaveCount(1);
+  await expect(series.locator('option', { hasText: /^Golf$/ })).toHaveCount(0);
+  await expect(model).toBeDisabled();
+  await series.selectOption({ label: 'Clio' });
+  await model.selectOption({ label: '1.5 dCi' });
+  // Marka değişince altındaki seçimler düşer; liste gelmezse söylenir ve yeniden denenir.
+  await page.route('**/ilan-ver**', (route) =>
+    route.request().method() === 'POST' ? route.abort() : route.fallback(),
+  );
+  await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'BMW' });
+  await expect(series).toHaveValue('');
+  await expect(page.getByTestId('attr-series-retry')).toBeVisible();
+  await page.unroute('**/ilan-ver**');
+  await page.getByTestId('attr-series-retry').click();
+  await expect(series.locator('option', { hasText: /^3 Serisi$/ })).toHaveCount(1);
+  await page.getByLabel('Marka', { exact: true }).selectOption({ label: 'Renault' });
+  await series.selectOption({ label: 'Clio' });
+  await model.selectOption({ label: '1.5 dCi' });
+  await page.getByLabel(optional('Motor gücü'), { exact: true }).fill('115');
+  await page.getByLabel(optional('Motor hacmi'), { exact: true }).fill('1.461');
 
   // Yıl aralık dışı: istemci uyarır.
   await page.getByLabel('Yıl', { exact: true }).fill('1900');
@@ -234,11 +253,11 @@ test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında
   // İlan sayfası: araç alanları seçenek etiketleriyle görünür.
   await page.getByTestId('my-listings').getByRole('link', { name: title }).click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  for (const value of ['Renault', 'Clio', 'Dizel', 'Manuel', '2019']) {
+  for (const value of ['Renault', 'Clio', '1.5 dCi', 'Dizel', 'Manuel', '2019']) {
     await expect(page.getByText(value, { exact: true }).first()).toBeVisible();
   }
 
-  // Kategori sayfası (Faz 3c): kökte adres, süzgeçler, tek marka ve model yolda.
+  // Kategori sayfası (Faz 3c): kökte adres, süzgeçler, tek marka ve seri yolda.
   await page
     .getByRole('navigation', { name: t('listingPage.breadcrumb') })
     .getByRole('link', { name: 'Otomobil' })
@@ -247,6 +266,10 @@ test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında
   const card = () => page.getByTestId('search-results').getByText(title);
   await untilIndexed(page, card);
   const filters = page.getByTestId('search-filters');
+  // Marka ve seri asıl ağaçtan seçilir; paneldeki çoklu seçim kapalı gelir (giydirme b3).
+  const several = (name: string) =>
+    filters.getByText(t('search.tree.several').replace('{name}', name), { exact: true });
+  await several('Marka').click();
   await filters
     .getByTestId('facet-marka')
     .getByLabel(/^Renault/)
@@ -256,7 +279,8 @@ test('TR: otomobil ilanı (marka → model bağımlı seçim, yıl, km) yayında
   await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil/renault?kilometre_max=100000`);
   await expect(page.getByTestId('category-title')).toHaveText('Renault');
   await expect(card()).toBeVisible();
-  await filters.getByTestId('facet-model').getByLabel(/^Clio/).check();
+  await several('Seri').click();
+  await filters.getByTestId('facet-seri').getByLabel(/^Clio/).check();
   await filters.getByRole('button', { name: t('search.apply') }).click();
   await expect(page).toHaveURL(`${WEB.TR}/tr/vasita/otomobil/renault/clio?kilometre_max=100000`);
   await expect(page).toHaveTitle(/^Renault Clio – Otomobil/);

@@ -1,5 +1,5 @@
 import { LOCALES, type Market } from '@argus/types';
-import { mergeAttributes, type AttributeDef } from '../catalog/attribute-schema.js';
+import { mergeAttributes, optionsOwnerId, type AttributeDef } from '../catalog/attribute-schema.js';
 import type { AttributeType } from '../catalog/attribute-schema.js';
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
 import type { Database } from '../infra/database-router.js';
@@ -125,7 +125,7 @@ export async function loadBenchCategories(db: Database): Promise<BenchCategory[]
         max: def.maxValue,
         dependsOn: def.dependsOn,
         options: options
-          .filter((o) => o.attributeId === def.id)
+          .filter((o) => o.attributeId === optionsOwnerId(def))
           .map((o) => ({
             id: o.id,
             value: o.value,

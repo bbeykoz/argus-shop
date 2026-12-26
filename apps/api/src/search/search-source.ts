@@ -1,7 +1,7 @@
 import { getMarketConfig } from '@argus/config';
 import { LOCALES, type Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
-import { mergeAttributes, type AttributeDef } from '../catalog/attribute-schema.js';
+import { mergeAttributes, optionsOwnerId, type AttributeDef } from '../catalog/attribute-schema.js';
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { priceDrop } from '../listings/price-drop.js';
@@ -188,9 +188,9 @@ export class SearchSourceLoader {
       for (const def of schemas.get(listing.id)!) {
         if (def.type !== 'SELECT' && def.type !== 'MULTISELECT') continue;
         const chosen = ([] as unknown[]).concat(values[def.key] ?? []);
-        const set = picked.get(def.id) ?? new Set<string>();
+        const set = picked.get(optionsOwnerId(def)) ?? new Set<string>();
         for (const value of chosen) if (typeof value === 'string') set.add(value);
-        picked.set(def.id, set);
+        picked.set(optionsOwnerId(def), set);
       }
     }
     const options = picked.size
@@ -235,7 +235,7 @@ export class SearchSourceLoader {
       const attributes: DocumentAttribute[] = schemas.get(listing.id)!.map((def) => ({
         key: def.key,
         type: def.type,
-        labels: labels.get(def.id) ?? new Map(),
+        labels: labels.get(optionsOwnerId(def)) ?? new Map(),
       }));
       const lineage = listing.placeId ? await this.places.lineage(market, listing.placeId) : [];
       const located = lineage.toReversed().find((p) => p.lat !== null && p.lng !== null);

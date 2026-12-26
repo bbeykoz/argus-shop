@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   currencySymbol,
   formatAmountInput,
+  formatCount,
   formatDate,
   formatDateTime,
   formatMoney,
@@ -38,6 +39,15 @@ describe('formatMoney (CLDR / Intl çıktısı)', () => {
 
   it('kuruşları doğru gösterir', () => {
     expect(plain(formatMoney(money(5, 'TRY'), 'tr'))).toBe('₺0,05');
+  });
+});
+
+describe('formatCount', () => {
+  it('sayım metinlerdeki "1.852 ilan" ile aynı yazılır (yıl gibi değil)', () => {
+    expect(plain(formatCount(1852, 'tr'))).toBe('1.852');
+    expect(plain(formatCount(1852, 'en'))).toBe('1,852');
+    expect(plain(formatCount(1852, 'bg'))).toBe('1852');
+    expect(plain(formatCount(38710, 'bg'))).toBe('38 710');
   });
 });
 

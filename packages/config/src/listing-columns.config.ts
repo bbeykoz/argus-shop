@@ -14,6 +14,7 @@ export interface ListingColumn {
 export const LISTING_COLUMNS: Readonly<Record<string, readonly ListingColumn[]>> = {
   vehicles: [
     { key: 'brand' },
+    { key: 'series' },
     { key: 'model' },
     { key: 'year', better: 'higher' },
     { key: 'km', better: 'lower' },

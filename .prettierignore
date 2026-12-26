@@ -6,6 +6,7 @@ coverage
 .turbo
 pnpm-lock.yaml
 apps/api/src/generated
+apps/api/prisma/data/vehicles.json
 *.docx
 CLAUDE.md
 docs/FAZLAR.md

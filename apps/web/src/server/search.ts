@@ -1,33 +1,12 @@
 import { cache } from 'react';
-import {
-  isUuid,
-  type CategoryNode,
-  type CategorySchema,
-  type PlaceView,
-  type SearchResult,
-} from '../lib/listing-api';
-import {
-  apiQuery,
-  type FilterAttribute,
-  type QueryInput,
-  type QueryOutput,
-  type SearchState,
-} from '../lib/search-url';
+import { isUuid, type CategoryNode, type PlaceView, type SearchResult } from '../lib/listing-api';
+import { apiQuery, type QueryInput, type QueryOutput, type SearchState } from '../lib/search-url';
 import { api, type ApiResult } from './api';
 import { loadCategoryTree, loadPlaces } from './listings';
 import { cachedPublic, PUBLIC_TTL } from './public-cache';
 
 /** Arama sayfasında bir sayfadaki ilan sayısı. */
 export const SEARCH_PAGE_SIZE = 24;
-
-const FILTER_TYPES = new Set(['SELECT', 'MULTISELECT', 'BOOLEAN', 'NUMBER']);
-
-/** Şemanın süzgeci olan alanları (kategori sayfası süzgeç paneli ve adres adları). */
-export function filterAttributes(schema: CategorySchema | null): FilterAttribute[] {
-  return (schema?.attributes ?? [])
-    .filter((a) => a.filterable && FILTER_TYPES.has(a.type))
-    .map((a) => ({ key: a.key, type: a.type, name: a.name, dependsOn: a.dependsOn }));
-}
 
 /**
  * Kök adresin kategori kısmı: parçalar kökten ağaçta yürünür (`vasita/otomobil`); kalan parçalar

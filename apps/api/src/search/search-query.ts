@@ -56,7 +56,7 @@ export interface BuiltQuery {
 /** Bu sayıya kadar toplam tam sayılır; ötesi "10 000+" (ADR-0020). */
 export const TOTAL_HITS_LIMIT = 10_000;
 /** Seçimli alan sayımında en çok bu kadar değer döner. */
-const TERMS_FACET_SIZE = 100;
+const TERMS_FACET_SIZE = 200;
 
 /**
  * Metin alanları ve ağırlıkları. Ana alanlar `fold` analizörüyle (yazım ve alfabe farkı yok),
@@ -549,6 +549,114 @@ export function buildPromotedQuery(
   };
 }
 
+/** Aralık seçicide en çok bu kadar çubuk (giydirme b3). */
+const DISTRIBUTION_BUCKETS = 24;
+
+/** Dağılımı istenebilen alan: fiyat veya kategorinin sayı alanı; değilse null. */
+function distributionField(plan: QueryPlan, attribute: string) {
+  if (attribute === 'price') return { field: 'priceMinor', own: 'price' };
+  const found = plan.attributes.find((a) => a.key === attribute && a.type === 'NUMBER');
+  return found
+    ? { field: `attrs.${attrField(found.key, found.type)}`, own: `a_${found.key}` }
+    : null;
+}
+
+const matching = (plan: QueryPlan): estypes.QueryDslQueryContainer => ({
+  bool: {
+    ...(plan.text ? { must: [textQuery(plan.text)] } : {}),
+    filter: baseFilters(plan),
+  },
+});
+
+/**
+ * Dağılımın ilk isteği: aynı aramanın toplamı ve alanın aralığı. Aralık kendi süzgeci hariç
+ * hesaplanır (tutamaç dışarı da çekilebilsin); `high` uçuk değerleri ayırmak için.
+ */
+export function buildRangeStatsQuery(
+  plan: QueryPlan,
+  attribute: string,
+): Omit<estypes.SearchRequest, 'index'> | null {
+  const target = distributionField(plan, attribute);
+  if (!target) return null;
+  const filters = facetFilters(plan);
+  return {
+    query: matching(plan),
+    ...(filters.size > 0 ? { post_filter: allExcept(filters, null) } : {}),
+    aggs: {
+      own: {
+        filter: allExcept(filters, target.own),
+        aggs: {
+          stats: { stats: { field: target.field } },
+          high: { percentiles: { field: target.field, percents: [98], keyed: false } },
+        },
+      },
+    },
+    size: 0,
+    track_total_hits: TOTAL_HITS_LIMIT,
+  };
+}
+
+/** İkinci istek: verilen kenarlar arasındaki ilan sayıları. Son aralığın üst sınırı açıktır. */
+export function buildBucketsQuery(
+  plan: QueryPlan,
+  attribute: string,
+  edges: readonly number[],
+): Omit<estypes.SearchRequest, 'index'> {
+  const target = distributionField(plan, attribute)!;
+  const ranges = edges
+    .slice(0, -1)
+    .map((from, i) => (i === edges.length - 2 ? { from } : { from, to: edges[i + 1]! }));
+  return {
+    query: matching(plan),
+    aggs: {
+      own: {
+        filter: allExcept(facetFilters(plan), target.own),
+        aggs: { ranges: { range: { field: target.field, keyed: false, ranges } } },
+      },
+    },
+    size: 0,
+    track_total_hits: false,
+  };
+}
+
+/** 1, 2, 5 ile başlayan en küçük yuvarlak adım (`at least` değerinden küçük değil). */
+function roundStep(atLeast: number): number {
+  const power = 10 ** Math.floor(Math.log10(atLeast));
+  const factor = [1, 2, 5, 10].find((f) => f * power >= atLeast * (1 - 1e-9)) ?? 10;
+  return factor * power;
+}
+
+/**
+ * Çubukların kenarları: yuvarlak adımlı, en çok 24 aralık. En büyük değer ilanların %98'inden
+ * çok uzaktaysa (yanlış yazılmış fiyat, koleksiyon aracı) son aralık ona kadar uzar; diğer
+ * çubuklar ezilmez.
+ */
+export function distributionEdges(range: {
+  readonly min: number;
+  readonly max: number;
+  /** İlanların %98'inin altında kaldığı değer. */
+  readonly high: number;
+}): number[] {
+  const { min, max, high } = range;
+  const tail = high > min && max - min > 2 * (high - min);
+  const top = tail ? high : max;
+  const limit = tail ? DISTRIBUTION_BUCKETS - 1 : DISTRIBUTION_BUCKETS;
+  const whole = Number.isInteger(min) && Number.isInteger(max);
+  // Kayan noktanın küsuratı (4,2 / 0,1) aralığı bir adım kaydırmasın.
+  const clean = (value: number) => Number(value.toPrecision(12));
+  let step = top > min ? roundStep((top - min) / limit) : 1;
+  if (whole) step = Math.max(1, step);
+  for (;;) {
+    const first = Math.floor(min / step + 1e-9);
+    const count = Math.floor(top / step + 1e-9) - first + 1;
+    if (count <= limit) {
+      const edges = Array.from({ length: count + 1 }, (_, i) => clean((first + i) * step));
+      return tail && max > edges.at(-1)! ? [...edges, max] : edges;
+    }
+    step = roundStep(step * 1.5);
+  }
+}
+
 export interface FacetBuckets {
   readonly kind: 'terms';
   readonly buckets: readonly { readonly value: string; readonly count: number }[];
@@ -579,17 +687,52 @@ type Agg = {
   terms?: { buckets: { key: string; doc_count: number }[] };
 };
 
+function readTotal(response: estypes.SearchResponse<CardSource>): SearchResult['total'] {
+  const total = response.hits.total;
+  return typeof total === 'number'
+    ? { value: total, exact: true }
+    : { value: total?.value ?? 0, exact: total?.relation !== 'gte' };
+}
+
+/** `buildRangeStatsQuery` yanıtı: toplam, alanın aralığı ve ilanların %98'inin altındaki değer. */
+export function readRangeStats(response: estypes.SearchResponse<CardSource>) {
+  const own = (response.aggregations?.own ?? {}) as {
+    doc_count?: number;
+    stats?: { count: number; min: number | null; max: number | null };
+    high?: { values?: { value: number | null }[] };
+  };
+  const empty = !own.stats?.count;
+  return {
+    total: readTotal(response),
+    min: empty ? null : own.stats!.min,
+    max: empty ? null : own.stats!.max,
+    high: own.high?.values?.[0]?.value ?? null,
+    /** Alanı boş ilanlar: bu alanın süzgeci açılınca görünmezler. */
+    missing: (own.doc_count ?? 0) - (own.stats?.count ?? 0),
+  };
+}
+
+/** `buildBucketsQuery` yanıtı: kenar çiftleri ve sayıları. */
+export function readBuckets(
+  response: estypes.SearchResponse<CardSource>,
+  edges: readonly number[],
+): { readonly from: number; readonly to: number; readonly count: number }[] {
+  const own = (response.aggregations?.own ?? {}) as {
+    ranges?: { buckets: { from?: number; doc_count: number }[] };
+  };
+  const counts = new Map((own.ranges?.buckets ?? []).map((b) => [b.from, b.doc_count]));
+  return edges
+    .slice(0, -1)
+    .map((from, i) => ({ from, to: edges[i + 1]!, count: counts.get(from) ?? 0 }));
+}
+
 /** Elasticsearch yanıtı → sonuç (ham kart verisi ve sayımlar). */
 export function readSearchResponse(
   plan: QueryPlan,
   built: BuiltQuery,
   response: estypes.SearchResponse<CardSource>,
 ): SearchResult {
-  const totalHits = response.hits.total;
-  const total =
-    typeof totalHits === 'number'
-      ? { value: totalHits, exact: true }
-      : { value: totalHits?.value ?? 0, exact: totalHits?.relation !== 'gte' };
+  const total = readTotal(response);
   const hits = response.hits.hits;
   const last = hits.at(-1);
   const more = !total.exact || built.from + hits.length < total.value;

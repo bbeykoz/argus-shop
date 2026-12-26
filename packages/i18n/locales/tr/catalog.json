@@ -10,6 +10,7 @@
     "invalidRange": "En küçük değer en büyük değerden büyük olamaz.",
     "optionsNotAllowed": "Bu alan tipi seçenek almaz.",
     "parentOptionRequired": "Bağımlı alanın seçeneği için üst seçenek gerekli.",
+    "sharedOptions": "Bu alanın seçenek listesini {count, plural, one {# başka kategori} other {# başka kategori}} kullanıyor. Önce o alanları arşivleyin.",
     "invalidCsv": "CSV dosyası okunamadı (satır {line}).",
     "tooManyRows": "Tek seferde en fazla {max} satır içe aktarılabilir.",
     "parentMissingInTarget": "Üst kategori hedef markette yok. Önce üst kategoriyi kopyalayın.",

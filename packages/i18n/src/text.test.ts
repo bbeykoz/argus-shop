@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foldForComparison, sameName, slugify, transliterateBg } from './text.js';
+import { foldForComparison, matchesName, sameName, slugify, transliterateBg } from './text.js';
 
 describe('transliterateBg', () => {
   it('resmî kurallarla Latin harfe çevirir', () => {
@@ -41,5 +41,14 @@ describe('slugify', () => {
     expect(slugify('—')).toBe('');
     expect(slugify('a'.repeat(50) + ' ' + 'b'.repeat(50), 52)).toBe(`${'a'.repeat(50)}-b`);
     expect(slugify('abc def', 4)).toBe('abc');
+  });
+
+  it('listede arama: kelime başından, harf ve alfabe farkı olmadan', () => {
+    expect(matchesName(['Land Rover'], 'ROVER')).toBe(true);
+    expect(matchesName(['Land Rover'], 'over')).toBe(false);
+    expect(matchesName(['Lada', 'VAZ'], 'ваз')).toBe(true);
+    expect(matchesName(['Citroën'], '')).toBe(true);
+    // Harf içermeyen metin süzmez.
+    expect(matchesName(['Citroën'], ' - ')).toBe(true);
   });
 });

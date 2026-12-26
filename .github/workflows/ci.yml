@@ -132,7 +132,7 @@ jobs:
           curl -fsS -H 'Host: tr.localhost' http://localhost:4000/v1/categories | grep '"name":"Otomobil"' >/dev/null
           curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories | grep '"name":"Автомобили"' >/dev/null
           cars=$(curl -fsS -H 'Host: bg.localhost' http://localhost:4000/v1/categories/slug/avtomobili | jq -r '.id')
-          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/categories/$cars/attributes/model/options?parent=renault" \
+          curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/categories/$cars/attributes/series/options?parent=renault" \
             | grep '"value":"renault-clio"' >/dev/null
 
       - name: Adres birimleri (TR il/ilçe, BG област Kiril)
@@ -186,7 +186,7 @@ jobs:
           kadikoy=$(curl -fsS -H 'Host: tr.localhost' "http://localhost:4000/v1/places?parent=$istanbul" | jq -r '.[] | select(.code=="34-kadikoy") | .id')
           body=$(jq -n --arg c "$cars" --arg p "$kadikoy" '{categoryId:$c, title:"Sahibinden temiz Renault Clio",
             description:"Bakımları yetkili serviste yapıldı, boyasız ve değişensiz.",
-            attributes:{brand:"renault",model:"renault-clio",year:2019,km:64000,fuel:"diesel",gear:"manual",body:"hatchback"},
+            attributes:{brand:"renault",series:"renault-clio",year:2019,km:64000,fuel:"diesel",gear:"manual",body:"hatchback"},
             priceMinor:85000000, placeId:$p}')
           listing=$(curl -fsS -X POST "${auth[@]}" -d "$body" http://localhost:4000/v1/me/listings | jq -r '.id')
           # Konum bilgili örnek JPEG (API imajındaki sharp ile).

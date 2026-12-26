@@ -6,9 +6,10 @@ import { AuditService } from '../../audit/audit.service.js';
 import { AUDIT_ACTIONS } from '../../auth/auth.types.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { DatabaseRouter } from '../../infra/database-router.js';
+import { batches } from '../batches.js';
 import { CatalogService } from '../catalog.service.js';
-import type { Entity } from '../translations.js';
-import { CATALOG, type SeedCategory, type Text } from './catalog.data.js';
+import { loadTranslations, type Entity } from '../translations.js';
+import { CATALOG, type SeedAttribute, type SeedCategory, type Text } from './catalog.data.js';
 import { stableId } from './stable-id.js';
 
 type Tx = Prisma.TransactionClient;
@@ -107,6 +108,9 @@ export class CatalogSeeder {
             minValue: attribute.min ?? null,
             maxValue: attribute.max ?? null,
             maxLength: attribute.maxLength ?? null,
+            optionsFromId: attribute.optionsFrom
+              ? stableId(`attribute:${attribute.optionsFrom}:${attribute.key}`)
+              : null,
             // Formda üst kategorinin alanları önce gelir (sıra tüm mirasta ortak sayıdır).
             sortOrder: row.depth * 100 + order,
           },
@@ -117,37 +121,8 @@ export class CatalogSeeder {
       if (attribute.unit)
         await this.missingTranslations(tx, 'ATTRIBUTE', def.id, 'unit', attribute.unit);
 
-      const parentDef = attribute.dependsOn
-        ? await tx.attributeDefinition.findUnique({
-            where: { categoryId_key: { categoryId: row.id, key: attribute.dependsOn } },
-          })
-        : null;
-      for (const [position, option] of (attribute.options ?? []).entries()) {
-        let existing = await tx.attributeOption.findUnique({
-          where: { attributeId_value: { attributeId: def.id, value: option.value } },
-        });
-        if (!existing) {
-          const parentOption =
-            parentDef && option.parent
-              ? await tx.attributeOption.findUnique({
-                  where: { attributeId_value: { attributeId: parentDef.id, value: option.parent } },
-                })
-              : null;
-          if (option.parent && !parentOption) {
-            throw new Error(`Üst seçenek yok: ${node.key}.${attribute.key}=${option.value}`);
-          }
-          existing = await tx.attributeOption.create({
-            data: {
-              id: stableId(`option:${def.id}:${option.value}`),
-              attributeId: def.id,
-              value: option.value,
-              parentOptionId: parentOption?.id ?? null,
-              sortOrder: position,
-            },
-          });
-          result.options += 1;
-        }
-        await this.missingTranslations(tx, 'OPTION', existing.id, 'name', option.label);
+      if (attribute.options) {
+        await this.options(tx, node, attribute, def.id, row.id, result);
       }
     }
 
@@ -160,6 +135,92 @@ export class CatalogSeeder {
         childIndex,
         result,
       );
+    }
+  }
+
+  /** Eksik seçenekler ve etiketleri, toplu: araç listesi 12 bin seçenektir (giydirme b3). */
+  private async options(
+    tx: Tx,
+    node: SeedCategory,
+    attribute: SeedAttribute,
+    attributeId: string,
+    categoryId: string,
+    result: SeedResult,
+  ) {
+    const options = attribute.options ?? [];
+    const idsOf = async (id: string) =>
+      new Map(
+        (
+          await tx.attributeOption.findMany({
+            where: { attributeId: id },
+            select: { id: true, value: true },
+          })
+        ).map((option) => [option.value, option.id]),
+      );
+    const ids = await idsOf(attributeId);
+    const parentDef = attribute.dependsOn
+      ? await tx.attributeDefinition.findUnique({
+          where: { categoryId_key: { categoryId, key: attribute.dependsOn } },
+        })
+      : null;
+    const parents = parentDef ? await idsOf(parentDef.id) : new Map<string, string>();
+
+    const missing = options.flatMap((option, position) => {
+      if (ids.has(option.value)) return [];
+      const parentOptionId = option.parent ? parents.get(option.parent) : undefined;
+      if (option.parent && !parentOptionId) {
+        throw new Error(`Üst seçenek yok: ${node.key}.${attribute.key}=${option.value}`);
+      }
+      const id = stableId(`option:${attributeId}:${option.value}`);
+      ids.set(option.value, id);
+      return [
+        {
+          id,
+          attributeId,
+          value: option.value,
+          parentOptionId: parentOptionId ?? null,
+          sortOrder: position,
+        },
+      ];
+    });
+    for (const data of batches(missing)) await tx.attributeOption.createMany({ data });
+    result.options += missing.length;
+    // İlk kurulumda sıra zaten doğru yazıldı.
+    if (missing.length > 0 && missing.length < options.length) await this.reorder(tx, options, ids);
+
+    // Etiketi tam olan seçenek atlanır: her ayağa kalkışta on binlerce satır yazılmaya çalışılmaz.
+    const labels = await loadTranslations(tx, 'OPTION', [...ids.values()]);
+    const texts = options.flatMap((option) => {
+      const entityId = ids.get(option.value)!;
+      const present = labels.get(entityId)?.get('name') ?? {};
+      return LOCALES.filter((locale) => present[locale] === undefined).map((locale) => ({
+        entity: 'OPTION' as const,
+        entityId,
+        locale,
+        field: 'name',
+        value: option.label[locale],
+      }));
+    });
+    for (const data of batches(texts)) {
+      await tx.translation.createMany({ data, skipDuplicates: true });
+    }
+  }
+
+  /**
+   * Liste büyüdüyse seçenekler tohumdaki sıraya girer; büyümediyse çağrılmaz ve personelin panelden
+   * verdiği sıra korunur. Personelin eklediği seçeneğin sırasına hiç dokunulmaz.
+   */
+  private async reorder(
+    tx: Tx,
+    options: NonNullable<SeedAttribute['options']>,
+    ids: ReadonlyMap<string, string>,
+  ) {
+    const rows = options.map((option, position) => ({ id: ids.get(option.value)!, position }));
+    for (const batch of batches(rows)) {
+      await tx.$executeRaw`UPDATE "AttributeOption" o SET "sortOrder" = v."position"
+        FROM unnest(${batch.map((row) => row.id)}::uuid[], ${batch.map((row) => row.position)}::int[])
+          AS v("id", "position")
+        WHERE o."id" = v."id" AND o."sortOrder" <> v."position"`;
     }
   }
 

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { AttributeDef, AttributeOption } from '../../lib/api/sell-types';
 import { setFormValue, visibleDefs, type AttributeForm } from '../../lib/attribute-form';
+import { matchesOption } from '../../lib/option-search';
 import { usePreferences } from '../../lib/preferences';
 import { useSession } from '../../lib/session';
 import { MIN_TOUCH, RADIUS, SPACE, TYPE, usePalette } from '../../theme';
@@ -168,22 +169,24 @@ function Group({
   );
 }
 
-/** Bağımlı alanın seçenekleri: `/attributes/:key/options?parent=` (üst seçim değişince). */
+/**
+ * Bağımlı alanın seçenekleri: `/attributes/:key/options?parent=` (üst seçim değişince).
+ * `null`: yükleniyor; `'failed'`: alınamadı, `retry` ile yeniden istenir.
+ */
 function useOptions(
   categoryId: string,
   def: AttributeDef,
   parentValue: string | undefined,
-): readonly AttributeOption[] | null {
+): { readonly options: readonly AttributeOption[] | null | 'failed'; readonly retry: () => void } {
   const { api } = useSession();
-  const [options, setOptions] = useState<readonly AttributeOption[] | null>(
+  const [options, setOptions] = useState<readonly AttributeOption[] | null | 'failed'>(
     def.dependsOn ? null : def.options,
   );
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!def.dependsOn) return;
-    if (!parentValue) {
-      setOptions(null);
-      return;
-    }
+    setOptions(null);
+    if (!parentValue) return;
     let live = true;
     void api
       .request<AttributeOption[]>(
@@ -191,13 +194,13 @@ function useOptions(
         { auth: false },
       )
       .then((result) => {
-        if (live) setOptions(result.ok ? result.data : []);
+        if (live) setOptions(result.ok ? result.data : 'failed');
       });
     return () => {
       live = false;
     };
-  }, [api, categoryId, def.dependsOn, def.key, parentValue]);
-  return options;
+  }, [api, attempt, categoryId, def.dependsOn, def.key, parentValue]);
+  return { options, retry: () => setAttempt((n) => n + 1) };
 }
 
 function SelectField({
@@ -221,14 +224,24 @@ function SelectField({
 }) {
   const { t } = useTranslation();
   const palette = usePalette();
-  const options = useOptions(categoryId, def, parentValue);
+  const { options: loaded, retry } = useOptions(categoryId, def, parentValue);
+  const options = loaded === 'failed' ? null : loaded;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const shown = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    return (options ?? []).filter((o) => !needle || o.label.toLocaleLowerCase().includes(needle));
-  }, [options, query]);
+  const shown = useMemo(
+    () => (options ?? []).filter((option) => matchesOption(option, query)),
+    [options, query],
+  );
 
+  if (loaded === 'failed') {
+    return (
+      <Group label={label} error={t('sell.details.optionsFailed')} testID={testID}>
+        <Chip label={t('states.retry')} active={false} onPress={retry} testID={`${testID}-retry`} />
+      </Group>
+    );
+  }
+  // Seçeneği olmayan isteğe bağlı alan gösterilmez (modeli listelenmeyen seri).
+  if (options?.length === 0 && !def.required) return null;
   if (options && options.length <= CHIP_LIMIT) {
     return (
       <Group label={label} error={error} testID={testID}>
