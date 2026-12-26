@@ -5,7 +5,7 @@ import { Link } from '../../i18n/navigation';
 import { arrangeGames, digitalTypeIcon, type GameTile } from '../../lib/games';
 import type { CategoryNode } from '../../lib/listing-api';
 import type { PageAds } from '../../server/ads';
-import { AdArea } from '../ads/ad-area';
+import { AdArea, AdPopupArea, hasAd } from '../ads/ad-area';
 import { Glyph } from '../world/glyph';
 import { GameFilter, GameSearch, GameWallEmpty } from './game-filter';
 import { GamePoster } from './game-poster';
@@ -127,101 +127,105 @@ export async function GamesWorld({
   const t = await getTranslations('web.games');
   const { popular, all, letters } = arrangeGames(games);
   const sponsored = <AdArea ads={ads} slot="GAMES_SPONSORED" className="game-sponsored" />;
-  const hasSponsored = (ads.direct.GAMES_SPONSORED ?? []).length > 0;
+  const hasSponsored = hasAd(ads, 'GAMES_SPONSORED');
   return (
-    <TiltArea className="games-world">
-      <GameFilter games={all.map(({ value, name }) => ({ value, name }))}>
-        <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 pb-4 pt-8">
-          <header className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-2">
-                <h1
-                  className="text-4xl font-black tracking-tight sm:text-5xl"
-                  data-testid="world-title"
-                >
-                  {title}
-                </h1>
-                <p className="max-w-xl text-lg text-muted-foreground">{tagline}</p>
+    <>
+      <TiltArea className="games-world">
+        <GameFilter games={all.map(({ value, name }) => ({ value, name }))}>
+          <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 pb-4 pt-8">
+            <header className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-2">
+                  <h1
+                    className="text-4xl font-black tracking-tight sm:text-5xl"
+                    data-testid="world-title"
+                  >
+                    {title}
+                  </h1>
+                  <p className="max-w-xl text-lg text-muted-foreground">{tagline}</p>
+                </div>
+                <GameSearch action={searchAction} categoryId={root.id} total={games.length} />
               </div>
-              <GameSearch action={searchAction} categoryId={root.id} total={games.length} />
-            </div>
-            {popular.length > 0 ? (
-              <ul className="game-fan" data-testid="game-fan">
-                {popular.slice(0, FLOATING).map((game) => (
-                  <li key={game.value}>
-                    <Link
-                      href={hrefOf(root, game.value)}
-                      prefetch={false}
-                      aria-label={game.name}
-                      className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-                    >
-                      <GamePoster game={game} locale={locale} eager />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </header>
-
-          {ticker}
-          <TypeStrip root={root} counts={typeCounts} label={stripLabel} t={t} />
-
-          {popular.length > 0 ? (
-            <section
-              aria-labelledby="games-popular"
-              className="flex flex-col gap-4"
-              data-hide-filtering=""
-            >
-              <h2 id="games-popular" className="text-2xl font-bold">
-                {t('popular')}
-              </h2>
-              <ul className="game-wall game-wall-large" data-testid="games-popular">
-                {popular.slice(0, SPONSORED_AFTER).map((game) => (
-                  <li key={game.value}>
-                    <Tile game={game} root={root} locale={locale} t={t} />
-                  </li>
-                ))}
-                {hasSponsored ? <li>{sponsored}</li> : null}
-                {popular.slice(SPONSORED_AFTER).map((game) => (
-                  <li key={game.value}>
-                    <Tile game={game} root={root} locale={locale} t={t} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <section aria-labelledby="games-all" className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3">
-              <h2 id="games-all" className="text-2xl font-bold">
-                {t('all')}
-              </h2>
-              <nav aria-label={t('letters')} data-hide-filtering="">
-                <ul className="flex flex-wrap gap-1.5" data-testid="game-letters">
-                  {letters.map(({ letter, value }) => (
-                    <li key={letter}>
-                      <a
-                        href={`#oyun-${value}`}
-                        className="grid size-9 place-items-center rounded-lg border border-border bg-card/80 text-sm font-bold text-muted-foreground transition hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+              {popular.length > 0 ? (
+                <ul className="game-fan" data-testid="game-fan">
+                  {popular.slice(0, FLOATING).map((game) => (
+                    <li key={game.value}>
+                      <Link
+                        href={hrefOf(root, game.value)}
+                        prefetch={false}
+                        aria-label={game.name}
+                        className="block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                       >
-                        {letter}
-                      </a>
+                        <GamePoster game={game} locale={locale} eager />
+                      </Link>
                     </li>
                   ))}
                 </ul>
-              </nav>
-            </div>
-            <ul className="game-wall" data-testid="game-wall">
-              {all.map((game) => (
-                <li key={game.value} id={`oyun-${game.value}`} data-game={game.value}>
-                  <Tile game={game} root={root} locale={locale} t={t} />
-                </li>
-              ))}
-            </ul>
-            <GameWallEmpty action={searchAction} categoryId={root.id} total={games.length} />
-          </section>
-        </div>
-      </GameFilter>
-    </TiltArea>
+              ) : null}
+            </header>
+
+            {ticker}
+            <TypeStrip root={root} counts={typeCounts} label={stripLabel} t={t} />
+
+            {popular.length > 0 ? (
+              <section
+                aria-labelledby="games-popular"
+                className="flex flex-col gap-4"
+                data-hide-filtering=""
+              >
+                <h2 id="games-popular" className="text-2xl font-bold">
+                  {t('popular')}
+                </h2>
+                <ul className="game-wall game-wall-large" data-testid="games-popular">
+                  {popular.slice(0, SPONSORED_AFTER).map((game) => (
+                    <li key={game.value}>
+                      <Tile game={game} root={root} locale={locale} t={t} />
+                    </li>
+                  ))}
+                  {hasSponsored ? <li>{sponsored}</li> : null}
+                  {popular.slice(SPONSORED_AFTER).map((game) => (
+                    <li key={game.value}>
+                      <Tile game={game} root={root} locale={locale} t={t} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            <section aria-labelledby="games-all" className="flex flex-col gap-4">
+              <div className="flex flex-col gap-3">
+                <h2 id="games-all" className="text-2xl font-bold">
+                  {t('all')}
+                </h2>
+                <nav aria-label={t('letters')} data-hide-filtering="">
+                  <ul className="flex flex-wrap gap-1.5" data-testid="game-letters">
+                    {letters.map(({ letter, value }) => (
+                      <li key={letter}>
+                        <a
+                          href={`#oyun-${value}`}
+                          className="grid size-9 place-items-center rounded-lg border border-border bg-card/80 text-sm font-bold text-muted-foreground transition hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          {letter}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </div>
+              <ul className="game-wall" data-testid="game-wall">
+                {all.map((game) => (
+                  <li key={game.value} id={`oyun-${game.value}`} data-game={game.value}>
+                    <Tile game={game} root={root} locale={locale} t={t} />
+                  </li>
+                ))}
+              </ul>
+              <GameWallEmpty action={searchAction} categoryId={root.id} total={games.length} />
+            </section>
+          </div>
+        </GameFilter>
+      </TiltArea>
+      {/* Eğilme alanının dışında: içindeki sabit öğe sayfaya göre konumlanamaz. */}
+      <AdPopupArea ads={ads} />
+    </>
   );
 }

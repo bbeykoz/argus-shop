@@ -2081,7 +2081,30 @@
     "noProfiling": "Your personal data and browsing history were not used; the ad was chosen only from the page.",
     "networkStub": "Ad network placement ({width}×{height})",
     "popupLabel": "Advertisement",
-    "close": "Close"
+    "close": "Close",
+    "place": {
+      "DIRECT": "Ad space",
+      "NETWORK": "Google ad space",
+      "size": "{width}×{height} pixels",
+      "map": "{count, plural, other {Ad spaces (#)}}",
+      "mapTitle": "Ad spaces on this page",
+      "mapNote": "Orange: ads that we sell. Blue: Google ads. These marks are visible only on the trial site.",
+      "wideOnly": "Visible only on wide screens (1536 pixels and up).",
+      "popup": "Opens as a window when the page loads:"
+    },
+    "slots": {
+      "HOME_TOP": "Home page banner",
+      "CATEGORY_TOP": "Top of the category page",
+      "LISTING_SIDE": "Side of the listing page",
+      "SITE_POPUP": "Window on site opening",
+      "DIGITAL_TOP": "Top banner for games and e-pins",
+      "DIGITAL_LEFT": "Left banner for games and e-pins",
+      "DIGITAL_RIGHT": "Right banner for games and e-pins",
+      "DIGITAL_POPUP": "Window in games and e-pins",
+      "DIGITAL_SQUARE_ABOVE": "Squares above the showcase",
+      "DIGITAL_SQUARE_BELOW": "Squares below the showcase",
+      "GAMES_SPONSORED": "Sponsored poster in All Games"
+    }
   },
   "consent": {
     "title": "Cookie preferences",

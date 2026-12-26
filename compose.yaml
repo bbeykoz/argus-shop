@@ -279,6 +279,8 @@ services:
       STORAGE_PUBLIC_URL: ${STORAGE_PUBLIC_URL:-http://s3.localhost:9000}
       # Reklam ağı yerleri yerelde gri kutu (ADR-0059); üretimde adsense + yayıncı kimliği.
       AD_NETWORK: ${AD_NETWORK:-stub}
+      # Boş reklam yerlerini işaretler (ADR-0110); yalnızca deneme sitesinde açılır.
+      AD_PLACEHOLDERS: ${AD_PLACEHOLDERS:-false}
       # Panelden değişen market ayarları (ADR-0064); yerelde ve E2E'de kısa aralık.
       MARKET_SETTINGS_REFRESH_SECONDS: ${MARKET_SETTINGS_REFRESH_SECONDS:-5}
       # Mobil uygulama bağlantıları (ADR-0072); boşsa .well-known dosyaları 404.

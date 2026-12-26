@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { serverEnv } from '../env';
 import {
   consentCookie,
+  emptyPlaces,
   isDigitalKey,
   pageSlots,
   parseAdUnits,
@@ -48,6 +49,73 @@ describe('sayfa yerleri', () => {
   });
 });
 
+describe('boş yerler', () => {
+  const config = getMarketConfig('TR');
+  const nothing = { direct: {}, network: [], adNetwork: { kind: 'off' } } as const;
+  const item = {
+    token: 't',
+    advertiser: 'a',
+    payer: null,
+    reasons: [],
+    desktop: { url: 'u', alt: '', width: 970, height: 250 },
+    mobile: null,
+  };
+
+  it('yer boyutu, sahibi ve açılır pencere olduğu bilgisiyle döner', () => {
+    expect(emptyPlaces(config, pageSlots('home', false), nothing)).toEqual([
+      {
+        slot: 'HOME_TOP',
+        source: 'DIRECT',
+        desktop: { width: 970, height: 250 },
+        mobile: { width: 320, height: 100 },
+        count: 1,
+        popup: false,
+      },
+      {
+        slot: 'SITE_POPUP',
+        source: 'DIRECT',
+        desktop: { width: 600, height: 500 },
+        mobile: { width: 300, height: 250 },
+        count: 1,
+        popup: true,
+      },
+    ]);
+    const digital = emptyPlaces(config, pageSlots('category', true), nothing);
+    expect(digital.filter((p) => p.source === 'NETWORK').map((p) => p.slot)).toEqual([
+      'DIGITAL_LEFT',
+      'DIGITAL_RIGHT',
+    ]);
+    expect(digital.find((p) => p.slot === 'DIGITAL_SQUARE_ABOVE')?.count).toBe(
+      config.ads.squareCount,
+    );
+  });
+
+  it('kampanyalı yer ve markette kapalı yer çizilmez', () => {
+    const slots = (value: Parameters<typeof emptyPlaces>[2], market = config) =>
+      emptyPlaces(market, pageSlots('home', false), value).map((p) => p.slot);
+    expect(slots({ ...nothing, direct: { HOME_TOP: [item] } })).toEqual(['SITE_POPUP']);
+    expect(slots({ ...nothing, direct: { HOME_TOP: [] } })).toEqual(['HOME_TOP', 'SITE_POPUP']);
+    const closed = { ...config, ads: { ...config.ads, slots: { SITE_POPUP: 'DIRECT' as const } } };
+    expect(slots(nothing, closed)).toEqual(['SITE_POPUP']);
+  });
+
+  it('ağ yeri yalnızca gerçek reklam birimi çizilirken doludur', () => {
+    const slots = (value: Parameters<typeof emptyPlaces>[2]) =>
+      emptyPlaces(config, { banners: ['LISTING_SIDE'], popup: null }, value).map((p) => p.slot);
+    const network = ['LISTING_SIDE'] as const;
+    const adsense = (units: Record<string, string>) =>
+      ({ kind: 'adsense', client: 'ca-pub-1234567890', units }) as const;
+    expect(slots({ direct: {}, network, adNetwork: { kind: 'stub' } })).toEqual(['LISTING_SIDE']);
+    expect(slots({ direct: {}, network, adNetwork: adsense({}) })).toEqual(['LISTING_SIDE']);
+    expect(
+      slots({ direct: {}, network, adNetwork: adsense({ LISTING_SIDE: '1234567890' }) }),
+    ).toEqual([]);
+    expect(
+      slots({ direct: {}, network: [], adNetwork: adsense({ LISTING_SIDE: '1234567890' }) }),
+    ).toEqual(['LISTING_SIDE']);
+  });
+});
+
 describe('çerez tercihi', () => {
   it('sürümlü değer; bozuk veya eski sürüm yok sayılır', () => {
     const cookie = consentCookie({ ads: true }, true);
@@ -90,6 +158,13 @@ describe('reklam ağı ayarı', () => {
       units: { LISTING_SIDE: '1234567890' },
     });
     expect(() => serverEnv({ AD_NETWORK: 'adsense' })).toThrow();
+  });
+
+  it('yer işaretleri yalnızca açıkça istenince', () => {
+    expect(serverEnv({}).adPlaceholders).toBe(false);
+    expect(serverEnv({ AD_PLACEHOLDERS: '' }).adPlaceholders).toBe(false);
+    expect(serverEnv({ AD_PLACEHOLDERS: 'true' }).adPlaceholders).toBe(true);
+    expect(() => serverEnv({ AD_PLACEHOLDERS: 'evet' })).toThrow();
   });
 });
 

@@ -74,6 +74,14 @@ const serverEnvSchema = z.object({
   ADSENSE_CLIENT: z.union([z.string().regex(/^ca-pub-\d{10,20}$/), z.literal('')]).optional(),
   /** `LISTING_SIDE=1234567890,DIGITAL_LEFT=…` */
   ADSENSE_UNITS: z.string().default(''),
+  /**
+   * Boş reklam yerlerini sınırları, boyutu ve sahibiyle çizer (ADR-0110). Yalnızca deneme sitesi
+   * içindir; gösterim sayılmaz, reklam ağının betiği yüklenmez.
+   */
+  AD_PLACEHOLDERS: z
+    .enum(['true', 'false', ''])
+    .default('false')
+    .transform((v) => v === 'true'),
   /** Panelden değişen market ayarlarının API'den yeniden okunma aralığı (saniye, ADR-0064). */
   MARKET_SETTINGS_REFRESH_SECONDS: z.coerce.number().int().min(5).max(600).default(60),
   /**
@@ -115,6 +123,8 @@ export interface ServerEnv {
   readonly mediaOrigin: string | null;
   readonly siteUrls: Readonly<Record<Market, string>>;
   readonly adNetwork: AdNetwork;
+  /** Boş reklam yerleri işaretlenir (yalnızca deneme sitesi). */
+  readonly adPlaceholders: boolean;
   readonly settingsRefreshMs: number;
   readonly appLinks: AppLinkConfig;
   readonly csp: CspConfig;
@@ -184,6 +194,7 @@ export function serverEnv(source: Record<string, string | undefined> = process.e
       BG: parsed.APP_BASE_URL_BG.replace(/\/$/, ''),
     },
     adNetwork: adNetwork(parsed),
+    adPlaceholders: parsed.AD_PLACEHOLDERS,
     settingsRefreshMs: parsed.MARKET_SETTINGS_REFRESH_SECONDS * 1_000,
     appLinks: {
       appId: parsed.MOBILE_APP_ID,

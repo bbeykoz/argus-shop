@@ -1,4 +1,11 @@
-import { AD_SLOTS, type AdSlot, type MarketConfig } from '@argus/config';
+import {
+  AD_FORMATS,
+  AD_POPUP_SLOTS,
+  AD_SLOT_FORMATS,
+  AD_SLOTS,
+  type AdSlot,
+  type MarketConfig,
+} from '@argus/config';
 
 /** Doğrudan satılan reklam (API `GET /v1/ads`, ADR-0059). */
 export type AdReason = 'PLACEMENT' | 'CATEGORY' | 'LANGUAGE';
@@ -59,6 +66,66 @@ export function isDigitalKey(key: string | null | undefined, root: string): bool
 /** Yerin kaynağı yapılandırmadan: doğrudan satış mı, reklam ağı mı (karışık yer yok). */
 export function slotSource(config: MarketConfig, slot: AdSlot): 'DIRECT' | 'NETWORK' {
   return config.ads.slots[slot] ?? 'DIRECT';
+}
+
+// --- Yer işaretleri -------------------------------------------------------------------------------
+
+export interface AdSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Vitrinin üstünde ve altında yan yana duran kareler. */
+const SQUARE_SLOTS: readonly AdSlot[] = ['DIGITAL_SQUARE_ABOVE', 'DIGITAL_SQUARE_BELOW'];
+
+/** Boş reklam yeri: deneme sitesinde sınırları ve adıyla çizilir (ADR-0110). */
+export interface AdPlace {
+  readonly slot: AdSlot;
+  readonly source: 'DIRECT' | 'NETWORK';
+  readonly desktop: AdSize;
+  /** Dar ekrandaki biçim; yoksa masaüstü biçimi küçülür. */
+  readonly mobile: AdSize | null;
+  /** Yan yana duran aynı boydaki reklam sayısı. */
+  readonly count: number;
+  readonly popup: boolean;
+}
+
+/**
+ * Sayfanın boş yerleri: markette açık olan ve şu an reklam gösterilmeyen. Reklam ağının geliştirme
+ * kutusu (`stub`) reklam sayılmaz.
+ */
+export function emptyPlaces(
+  config: MarketConfig,
+  page: PageSlots,
+  shown: {
+    readonly direct: AdItems;
+    readonly network: readonly AdSlot[];
+    readonly adNetwork: AdNetwork;
+  },
+): AdPlace[] {
+  const slots = [...page.banners, ...(page.popup ? [page.popup] : [])];
+  return slots.flatMap((slot): AdPlace[] => {
+    const source = config.ads.slots[slot];
+    if (!source) return [];
+    const filled =
+      source === 'DIRECT'
+        ? (shown.direct[slot]?.length ?? 0) > 0
+        : shown.network.includes(slot) &&
+          shown.adNetwork.kind === 'adsense' &&
+          shown.adNetwork.units[slot] !== undefined;
+    if (filled) return [];
+    const formats = AD_SLOT_FORMATS[slot];
+    return [
+      {
+        slot,
+        source,
+        desktop: AD_FORMATS[formats.desktop],
+        mobile: formats.mobile ? AD_FORMATS[formats.mobile] : null,
+        count: SQUARE_SLOTS.includes(slot) ? config.ads.squareCount : 1,
+        popup: AD_POPUP_SLOTS.includes(slot),
+      },
+    ];
+  });
 }
 
 // --- Çerez onayı ----------------------------------------------------------------------------------
