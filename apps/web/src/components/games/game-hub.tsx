@@ -152,7 +152,7 @@ export async function GameHub({ page, locale }: { page: GamePage; locale: Locale
 
         <TypeTiles page={page} label={t('types')} all={t('allTypes')} />
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Link href="/safe-shopping" className={BOX}>
             <TrustBox icon="shield" title={t('safeTitle')} text={t('safeText')} />
           </Link>
