@@ -181,7 +181,7 @@ describe('teslim süresi', () => {
     expect(items.find((item) => item.title === 'Çok satan kod')).toMatchObject({
       seller: { name: 'Test Kullanıcı', rating: null, reviewCount: 1 },
       game: { value: 'valorant', name: 'Valorant', imageUrl: null },
-      category: 'E-Pin',
+      category: 'E-pin',
     });
     expect(items.find((item) => item.title === 'Ayakkabı')).not.toHaveProperty('seller');
 
@@ -210,9 +210,9 @@ describe('teslim süresi', () => {
     await delivered(shop, vp, 90, { ago: 1200 });
     const items = await recent();
     expect(items.map((item) => [item.game, item.category, item.seconds])).toEqual([
-      ['Valorant', 'E-Pin', 38],
+      ['Valorant', 'E-pin', 38],
       ['Steam', 'Hediye Kartı', 5],
-      ['Valorant', 'E-Pin', 90],
+      ['Valorant', 'E-pin', 90],
     ]);
     for (const item of items)
       expect(Object.keys(item).sort()).toEqual(['category', 'deliveredAt', 'game', 'seconds']);
