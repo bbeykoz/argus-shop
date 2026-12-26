@@ -99,7 +99,8 @@ export function createDemoListings(options: {
     for (const attribute of category.attributes) {
       const { key } = attribute;
       if (attribute.type === 'TEXT') {
-        const texts = TEXT_VALUES[key];
+        // Dersin konusu başlıkla aynıdır.
+        const texts = key === 'subject' ? ITEM_NAMES[locale][category.key] : TEXT_VALUES[key];
         if (texts) values[key] = pick(texts);
         else delete values[key];
       } else if (attribute.type === 'SELECT' && /^body[A-Z]/.test(key)) {
@@ -165,7 +166,7 @@ export function createDemoListings(options: {
       parts.push(
         text('brand') ??
           (tone === 'item' || tone === 'unused' ? (values.brand as string | undefined) : undefined),
-        names ? pick(names) : (subtype ?? own),
+        (values.subject as string | undefined) ?? (names ? pick(names) : (subtype ?? own)),
         text('storage'),
         size && `(${size})`,
       );
