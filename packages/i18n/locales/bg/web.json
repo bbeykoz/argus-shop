@@ -19,6 +19,7 @@
     "messages": "Съобщения",
     "unread": "{count, plural, one {# непрочетен разговор} other {# непрочетени разговора}}",
     "shortcut": "⌘K",
+    "shortcutCtrl": "Ctrl K",
     "suggest": {
       "label": "Предложения за търсене",
       "query": "Търсения",
@@ -748,6 +749,7 @@
     "sorts": {
       "recommended": "Препоръчани",
       "newest": "Най-нови",
+      "popular": "Популярни",
       "bestselling": "Най-продавани",
       "priceAsc": "Цена (възходящо)",
       "priceDesc": "Цена (низходящо)",

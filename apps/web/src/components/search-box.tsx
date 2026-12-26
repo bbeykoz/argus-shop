@@ -2,7 +2,7 @@
 
 import { Button, cn, Input } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useRouter } from '../i18n/navigation';
 import {
   highlight,
@@ -15,6 +15,17 @@ import type { StartScope } from '../lib/search-start';
 import { rememberSearch, SearchStart } from './search-start';
 
 const DEBOUNCE_MS = 150;
+
+const APPLE = /Mac|iPhone|iPad/;
+const never = () => () => undefined;
+
+/** Kısayolun tuşu tarayıcıda belli olur; sunucu çiziminde ipucu yoktur. */
+const useShortcut = () =>
+  useSyncExternalStore(
+    never,
+    () => (APPLE.test(navigator.platform) ? ('shortcut' as const) : ('shortcutCtrl' as const)),
+    () => null,
+  );
 
 /** Kutunun yeri: başlık (mağaza önerileri, kısayol) ya da ana sayfa (her türden ilan). */
 export type SearchPlace = 'header' | 'home';
@@ -40,6 +51,7 @@ export function SearchBox({
   const t = useTranslations('web.nav');
   const tHome = useTranslations('web.home');
   const home = place === 'home';
+  const shortcut = useShortcut();
   const locale = useLocale();
   const router = useRouter();
   const listId = useId();
@@ -175,12 +187,12 @@ export function SearchBox({
             }
           }}
         />
-        {home ? null : (
+        {home || !shortcut ? null : (
           <kbd
             aria-hidden
             className="pointer-events-none absolute right-24 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:block"
           >
-            {t('shortcut')}
+            {t(shortcut)}
           </kbd>
         )}
         <Button type="submit" size={home ? 'lg' : 'sm'} className={home ? undefined : 'h-10 px-5'}>

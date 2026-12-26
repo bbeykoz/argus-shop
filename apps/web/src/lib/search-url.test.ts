@@ -373,6 +373,7 @@ describe('kayıtlı arama', () => {
     expect(savedFilters({ sort: 'newest', attributes: { brand: { values: ['x'] } } })).toEqual({
       sort: 'newest',
     });
+    expect(savedFilters({ sort: 'popular', attributes: {} })).toEqual({ sort: 'popular' });
     const query = savedSearchQuery(CAT, filters, 'TRY', 'tr');
     expect(query).toEqual({
       q: 'clio',

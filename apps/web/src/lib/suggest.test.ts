@@ -3,8 +3,14 @@ import { highlight, latestOnly, suggestGroups } from './suggest';
 
 const data = {
   categories: [
-    { id: 'c1', name: 'Mercedes-Benz', slug: 'mercedes-benz', parents: ['Vasıta', 'Otomobil'] },
-    { id: 'c2', name: 'Merkez Ofis', slug: 'merkez-ofis', parents: [] },
+    {
+      id: 'c1',
+      name: 'Mercedes-Benz',
+      slug: 'mercedes-benz',
+      parents: ['Vasıta', 'Otomobil'],
+      path: ['vasita', 'otomobil', 'mercedes-benz'],
+    },
+    { id: 'c2', name: 'Merkez Ofis', slug: 'merkez-ofis', parents: [], path: ['merkez-ofis'] },
   ],
   queries: ['mercedes', 'mercedes parça', 'mercedes yedek parça'],
 };
@@ -20,7 +26,10 @@ describe('suggestGroups', () => {
     expect(groups[1]!.items[0]).toEqual({
       label: 'Mercedes-Benz',
       hint: 'Vasıta › Otomobil',
-      href: { pathname: '/category/[slug]', params: { slug: 'mercedes-benz' } },
+      href: {
+        pathname: '/[...path]',
+        params: { path: ['vasita', 'otomobil', 'mercedes-benz'] },
+      },
     });
     expect(groups[1]!.items[1]!.hint).toBeUndefined();
   });

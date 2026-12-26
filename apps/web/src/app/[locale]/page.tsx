@@ -1,5 +1,6 @@
 import { WORLD_COOKIE, worldFromCookie, WORLDS, type WorldConfig } from '@argus/config';
 import { buttonVariants, Card } from '@argus/ui';
+import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
@@ -17,7 +18,9 @@ import type {
   ListingCard as ListingCardData,
   SearchResult,
 } from '../../lib/listing-api';
+import { alternateLanguages } from '../../lib/listing-seo';
 import { worldCounts } from '../../lib/worlds';
+import { serverEnv } from '../../env';
 import { loadPageAds } from '../../server/ads';
 import { api } from '../../server/api';
 import { pageContext } from '../../server/context';
@@ -43,6 +46,21 @@ function coverQuery(world: WorldConfig, tree: readonly CategoryNode[]): string |
   if (world.storesOnly) return `store=true&sort=newest&size=${COVER_COUNT}`;
   const root = tree.find((c) => c.key === world.stripRoot);
   return root ? `category=${root.id}&sort=newest&size=${COVER_COUNT}` : null;
+}
+
+/** `?sec=1` ve dünya yönlendirmesi olmadan tek adres. */
+export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) return {};
+  const { market, config } = await pageContext();
+  const base = serverEnv().siteUrls[market];
+  const path = (l: typeof locale) => getPathname({ href: '/', locale: l });
+  return {
+    alternates: {
+      canonical: `${base}${path(locale)}`,
+      languages: alternateLanguages(base, config.defaultLocale, path),
+    },
+  };
 }
 
 /**
@@ -166,7 +184,14 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             <h2 id="popular" className="text-2xl font-bold">
               {t('popularTitle')}
             </h2>
-            <p className="text-xs text-muted-foreground">{t('popularNote')}</p>
+            <p className="mr-auto text-xs text-muted-foreground">{t('popularNote')}</p>
+            <Link
+              href={{ pathname: '/search', query: { sort: 'popular' } }}
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+              data-testid="home-popular-all"
+            >
+              {t('latestAll')}
+            </Link>
           </div>
           <ul
             className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"

@@ -82,6 +82,8 @@ interface SuggestCategory {
   readonly slug: string;
   /** Üst kategorilerin adları (kökten). */
   readonly parents: readonly string[];
+  /** Kategorinin adres parçaları (kökten kendisine). */
+  readonly path: readonly string[];
   readonly folded: string;
 }
 
@@ -533,19 +535,25 @@ export class SearchService {
     if (cached && Date.now() - cached.at < CATEGORY_CACHE_MS) return cached.rows;
     const rows = this.catalog.tree(market, locale).then((roots) => {
       const flat: SuggestCategory[] = [];
-      const walk = (nodes: readonly CategoryNode[], parents: readonly string[]) => {
+      const walk = (
+        nodes: readonly CategoryNode[],
+        parents: readonly string[],
+        base: readonly string[],
+      ) => {
         for (const node of nodes) {
+          const path = [...base, node.slug];
           flat.push({
             id: node.id,
             name: node.name,
             slug: node.slug,
             parents,
+            path,
             folded: fold(node.name),
           });
-          walk(node.children, [...parents, node.name]);
+          walk(node.children, [...parents, node.name], path);
         }
       };
-      walk(roots, []);
+      walk(roots, [], []);
       return flat;
     });
     rows.catch(() => this.suggestCategories.delete(key));

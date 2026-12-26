@@ -19,6 +19,7 @@
     "messages": "Messages",
     "unread": "{count, plural, one {# unread conversation} other {# unread conversations}}",
     "shortcut": "⌘K",
+    "shortcutCtrl": "Ctrl K",
     "suggest": {
       "label": "Search suggestions",
       "query": "Searches",
@@ -748,6 +749,7 @@
     "sorts": {
       "recommended": "Recommended",
       "newest": "Newest",
+      "popular": "Popular",
       "bestselling": "Best sellers",
       "priceAsc": "Price (low to high)",
       "priceDesc": "Price (high to low)",

@@ -1,7 +1,14 @@
 import type { FacetView, ListingCard, SearchResult } from './api/listing-types';
 
 /** Sıralamalar. `nearest` yalnızca konum (cihaz konumu veya il/ilçe) seçiliyken sunulur. */
-export const SORTS = ['recommended', 'newest', 'priceAsc', 'priceDesc', 'nearest'] as const;
+export const SORTS = [
+  'recommended',
+  'newest',
+  'popular',
+  'priceAsc',
+  'priceDesc',
+  'nearest',
+] as const;
 export type Sort = (typeof SORTS)[number];
 
 export const PAGE_SIZE = 24;

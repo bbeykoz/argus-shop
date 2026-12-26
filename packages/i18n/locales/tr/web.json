@@ -19,6 +19,7 @@
     "messages": "Mesajlar",
     "unread": "{count, plural, one {# okunmamış sohbet} other {# okunmamış sohbet}}",
     "shortcut": "⌘K",
+    "shortcutCtrl": "Ctrl K",
     "suggest": {
       "label": "Arama önerileri",
       "query": "Aramalar",
@@ -748,6 +749,7 @@
     "sorts": {
       "recommended": "Önerilen",
       "newest": "En yeni",
+      "popular": "Popüler",
       "bestselling": "Çok satanlar",
       "priceAsc": "Fiyat (artan)",
       "priceDesc": "Fiyat (azalan)",

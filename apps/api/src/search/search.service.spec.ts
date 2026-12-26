@@ -380,8 +380,20 @@ describe('SearchService.suggest', () => {
     const { service, last, catalog } = setup();
     const result = await service.suggest('TR', 'tr', 'otom');
     expect(result.categories).toEqual([
-      { id: 'c1', name: 'Otomobil', slug: 'otomobil', parents: ['Vasıta'] },
-      { id: 'c3', name: 'Klasik Otomobil', slug: 'klasik-otomobil', parents: ['Vasıta'] },
+      {
+        id: 'c1',
+        name: 'Otomobil',
+        slug: 'otomobil',
+        parents: ['Vasıta'],
+        path: ['vasita', 'otomobil'],
+      },
+      {
+        id: 'c3',
+        name: 'Klasik Otomobil',
+        slug: 'klasik-otomobil',
+        parents: ['Vasıta'],
+        path: ['vasita', 'klasik-otomobil'],
+      },
     ]);
     expect(result.queries).toEqual(['Renault Clio', 'Renault Megane']);
     expect(last().query).toEqual({
@@ -397,7 +409,7 @@ describe('SearchService.suggest', () => {
     const { service, search } = setup();
     search.mockRejectedValueOnce(new Error('down'));
     await expect(service.suggest('TR', 'tr', 'emlak')).resolves.toEqual({
-      categories: [{ id: 'e', name: 'Emlak', slug: 'emlak', parents: [] }],
+      categories: [{ id: 'e', name: 'Emlak', slug: 'emlak', parents: [], path: ['emlak'] }],
       queries: [],
     });
   });

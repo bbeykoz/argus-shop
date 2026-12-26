@@ -161,6 +161,7 @@ export async function SearchToolbar({
   const sorts: Sort[] = [
     ...(state.q ? (['recommended'] as const) : []),
     'newest',
+    'popular',
     'priceAsc',
     'priceDesc',
     ...(state.placeId ? (['nearest'] as const) : []),
