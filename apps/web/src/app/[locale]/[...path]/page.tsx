@@ -10,6 +10,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound, redirect } from 'next/navigation';
 import { AdArea, AdPopupArea, AdRails } from '../../../components/ads/ad-area';
 import { DigitalShowcase } from '../../../components/ads/digital-showcase';
+import { PropertyHero } from '../../../components/property/property-hero';
 import { ActiveFilters } from '../../../components/search/active-filters';
 import { BrandWall } from '../../../components/search/brand-wall';
 import { CategoryShowcase } from '../../../components/search/category-showcase';
@@ -192,7 +193,15 @@ export default async function CategorySearchPage(props: Props) {
           </>
         ) : toolbar ? (
           <div className="contents">
-            {landing && finderSchema ? (
+            {landing?.panel && node ? (
+              <PropertyHero
+                config={landing.panel}
+                root={node}
+                initialTab={state.tab}
+                hrefOf={(tab) => hrefFor({ ...state, tab })}
+              />
+            ) : null}
+            {landing?.finder && finderSchema ? (
               <VehicleFinder
                 categories={finder}
                 schema={finderSchema}

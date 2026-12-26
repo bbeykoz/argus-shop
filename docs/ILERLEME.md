@@ -25,8 +25,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | a     | Kabuk, renkler, baloncuklar, öneren arama, dünya sayfaları, ana sayfada dünya seçimi, popüler sıralaması                    | Tamam |
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
-| b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | PR'da |
-| b4    | Emlak: arama paneli, araç çubuğu ve harita                                                                                  | Açık  |
+| b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | Tamam |
+| b4    | Emlak: arama paneli, yeni türler, harita görünümü ve m² fiyatı                                                              | PR'da |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
@@ -123,6 +123,30 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Donanım paketi (Icon, Touch, Joy) ayrı seçim değil; istenirse dördüncü basamak ya da serbest alan olarak eklenebilir.
 - Yayın öncesinde lisans metni (`scripts/vehicles/SOURCES.md`) depoda kalmalı.
 - Listesi değişen kurulumda kaldırılan seçenek silinmez; personel panelden arşivler.
+
+### b4 — yapılanlar (ADR-0105)
+
+- Emlak kategorileri: bina, devremülk, turistik tesis; arsada satılık, kiralık ve kat karşılığı. Eski arsa ve işyeri ilanları veri geçişiyle satılık altına taşındı.
+- Yeni alanlar: emlak tipi, kat sayısı, daire sayısı, oda adedi, dönem, yılda gece, teslim durumu.
+- Emlak girişi: altı sekmeli arama paneli. Arkasında türe göre değişen kendi çizimimiz; gece temasında pencereler yanar, "Satılık/Kiralık" tabelası sallanır, bina istenen kat sayısına göre yükselir.
+- Harita görünümü (vasıta ve emlak): ilçe baloncukları, yanında ilçe listesi, ilçe seçilince ilanları. Harita açılmasa da liste çalışır.
+- Satılık emlakta metrekare fiyatı (tablo ve sık ızgara).
+- Mobil: yeni kategoriler, tipler ve süzgeçler katalogdan gelir.
+- Yük testi verisi: yeni emlak türleri, gerçekçi alan ve fiyat.
+
+### b4 — doğrulama (26.12.2026)
+
+- `pnpm lint typecheck test build i18n:check` yeşil; `pnpm format:check` temiz. Birim testleri 2.323 (API 1388, web 225, mobil 314, yönetim paneli 95, paketler 301), API entegrasyon 241/241.
+- E2E'nin tamamı 79/79. Yeni senaryolar (`property-search.spec.ts`): panelden arama, haritadan ilçe seçimi, m² fiyatı, dar ekranda harita, sekme değişince kalan seçimler, Bulgarca panel, JavaScript kapalıyken panel.
+- 100 bin ilanlı yerel yığında 1440 ve 390 px ekran kontrolü. Mobil uygulama yalnızca testlerle denendi, telefonda açılmadı.
+- Son inceleme 6 önemli bulgu verdi, hepsi düzeltildi: sayfa yeniden çizilince silinen harita baloncukları, haritada yanlış sayfa numaraları, ilçesi yazılmamış ilde boş liste, süzgeç panelinin haritayı kapatması, panelde yazılanların silinmesi, bir kez gelmeyen ilçe listesinin kilitli kalması. Sonuncusunun otomatik testi yok.
+- Ekran kontrolünde çıkan hata düzeltildi: dar ekranda harita kendi kutusunun dışına kayıyordu.
+
+### b4 — açık kalanlar
+
+- Mobilde harita görünümü yok.
+- Mahalle katalogda yok; panelde metin olarak aranır.
+- Haritadaki ilçe sayıları seçili ili hesaba katmaz (komşu ilçeler görünsün diye).
 
 ### c — yapılanlar (ADR-0097)
 

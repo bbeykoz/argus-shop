@@ -19,6 +19,7 @@ const VEHICLES = stableId('category:vehicles');
 const CARS = stableId('category:vehicles.cars');
 const EPIN = stableId('category:digital.epin');
 const RENT = stableId('category:realEstate.housing.rent');
+const SALE = stableId('category:realEstate.housing.sale');
 const ISTANBUL = placeId('TR', '34');
 const KADIKOY = placeId('TR', '34-kadikoy');
 const RIZE = placeId('TR', '53');
@@ -277,6 +278,70 @@ describe('süzgeçler ve sayımlar', () => {
     expect(power).toMatchObject({ total: { value: 3 }, min: null, missing: 3, buckets: [] });
     await get('/v1/search/distribution', { category: CARS, attribute: 'brand' }, 400);
     await get('/v1/search/distribution', { category: CARS }, 400);
+  });
+
+  it('harita: ilçe başına sayı ve en düşük fiyat; toplam aynı aramanınki (giydirme b4)', async () => {
+    const province = (
+      await h.databases.db('TR').place.findUniqueOrThrow({ where: { id: KADIKOY } })
+    ).parentId!;
+    const flat = (placeId: string, priceMinor: number, rooms = '2-1') =>
+      listing({
+        categoryId: RENT,
+        title: 'Kiralık daire',
+        attributes: { rooms, area: 90 },
+        placeId,
+        priceMinor: BigInt(priceMinor),
+      });
+    const first = await flat(KADIKOY, 3_000_000);
+    await flat(KADIKOY, 2_500_000);
+    await flat(KADIKOY, 9_000_000, '3-1');
+    // Yalnızca ili yazılmış ilan haritada yer almaz ama toplamda sayılır.
+    await flat(province, 1_000_000);
+    await sync();
+
+    const query = { category: RENT, 'a.rooms': '2-1' };
+    const body = await get('/v1/search/map', query);
+    expect(body).toEqual({
+      total: 3,
+      unplaced: 1,
+      places: [
+        {
+          id: KADIKOY,
+          name: 'Kadıköy',
+          province: 'İstanbul',
+          lat: expect.any(Number),
+          lng: expect.any(Number),
+          count: 2,
+          minPrice: { amountMinor: 2_500_000, currency: 'TRY' },
+        },
+      ],
+    });
+    expect((await search(query)).total.value).toBe(3);
+    expect(JSON.stringify(body)).not.toContain(first);
+    expect((await get('/v1/search/map', { ...query, priceMin: 2_600_000 })).places[0].count).toBe(
+      1,
+    );
+    await get('/v1/search/map', { category: RENT, page: 'x' }, 400);
+  });
+
+  it('metrekare fiyatı yalnızca satılık emlakta (giydirme b4)', async () => {
+    const home = (categoryId: string, title: string) =>
+      listing({
+        categoryId,
+        title,
+        attributes: { rooms: '2-1', area: 100, propertyType: 'villa' },
+        placeId: KADIKOY,
+        priceMinor: 500_000_000n,
+      });
+    await home(SALE, 'Satılık villa');
+    await home(RENT, 'Kiralık villa');
+    await sync();
+    const [sale] = (await search({ category: SALE })).items;
+    expect(sale).toMatchObject({
+      unitPrice: { amountMinor: 5_000_000, currency: 'TRY' },
+      summary: { propertyType: 'Villa', area: 100, rooms: '2+1' },
+    });
+    expect((await search({ category: RENT })).items[0]).not.toHaveProperty('unitPrice');
   });
 
   it('ürün kartı (giydirme c): marka, durum ve beden etiketli; kargo bedava; favori sayısı', async () => {

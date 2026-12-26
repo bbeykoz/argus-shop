@@ -4,7 +4,18 @@ import { columnsForCategoryKey, LISTING_COLUMNS } from './listing-columns.config
 /** Katalog tohumundaki kök alanlar (apps/api/src/catalog/seed/catalog.data.ts). */
 const SEED_KEYS: Record<string, readonly string[]> = {
   vehicles: ['brand', 'series', 'model', 'year', 'km', 'color', 'fuel', 'gear', 'body'],
-  realEstate: ['area', 'rooms', 'buildingAge', 'floor', 'heating'],
+  realEstate: [
+    'propertyType',
+    'area',
+    'rooms',
+    'zoning',
+    'season',
+    'floorCount',
+    'roomCount',
+    'buildingAge',
+    'floor',
+    'heating',
+  ],
   parts: ['condition'],
   machinery: ['year', 'hours'],
 };
@@ -19,7 +30,7 @@ describe('liste sütunları', () => {
       'km',
       'color',
     ]);
-    expect(columnsForCategoryKey('realEstate')[0]).toEqual({ key: 'area', better: 'higher' });
+    expect(columnsForCategoryKey('realEstate')[1]).toEqual({ key: 'area', better: 'higher' });
   });
 
   it('tablo dünyası dışındaki kökte sütun yok', () => {

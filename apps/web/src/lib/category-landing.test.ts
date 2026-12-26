@@ -22,6 +22,7 @@ describe('kök kategori girişi', () => {
     const plain = { categoryId: 'id-vehicles', attributes: {} };
     expect(isLanding(plain)).toBe(true);
     expect(isLanding({ ...plain, page: 1 })).toBe(true);
+    expect(isLanding({ ...plain, tab: 'land' })).toBe(true);
     expect(isLanding({ ...plain, page: 2 })).toBe(false);
     expect(isLanding({ ...plain, q: 'bmw' })).toBe(false);
     expect(isLanding({ ...plain, priceMax: 5 })).toBe(false);

@@ -41,6 +41,25 @@ export const SEARCH_TOOLBARS: Readonly<Record<string, SearchToolbarConfig>> = {
       { key: 'drive' },
     ],
   },
+  realEstate: {
+    businessSeller: 'agency',
+    fields: [
+      { key: 'price' },
+      {
+        key: 'area',
+        presets: [{ max: 75 }, { min: 75, max: 120 }, { min: 120, max: 200 }, { min: 200 }],
+      },
+      { key: 'rooms' },
+      { key: 'propertyType' },
+      { key: 'zoning' },
+      { key: 'completion' },
+      { key: 'season' },
+      { key: 'floorCount', presets: [{ max: 4 }, { min: 5, max: 9 }, { min: 10 }] },
+      { key: 'buildingAge', presets: [{ max: 5 }, { max: 10 }, { max: 20 }] },
+      { key: 'heating' },
+      { key: 'titleStatus' },
+    ],
+  },
 };
 
 /** Kategori anahtarının (ör. `vehicles.cars`) kökündeki çubuk; yoksa null. */

@@ -12,7 +12,14 @@ export interface FinderCategory {
 }
 
 /** Giriş bölümü yalnızca süzgeçsiz ilk sayfadadır; arama başlayınca yer sonuçlara kalır. */
-export function isLanding({ categoryId: _category, attributes, page, ...rest }: SearchState) {
+export function isLanding({
+  categoryId: _category,
+  attributes,
+  page,
+  // Emlak panelinin sekmesi süzgeç değildir (giydirme b4).
+  tab: _tab,
+  ...rest
+}: SearchState) {
   return (
     (page ?? 1) === 1 &&
     Object.keys(attributes).length === 0 &&
@@ -27,7 +34,7 @@ export function finderCategories(
   counts: ReadonlyMap<string, number>,
   hrefOf: (node: CategoryNode) => string,
 ): FinderCategory[] {
-  return landing.finder.categories.flatMap((key) => {
+  return (landing.finder?.categories ?? []).flatMap((key) => {
     const node = root.children.find((child) => child.key === key);
     if (!node) return [];
     return [

@@ -140,6 +140,44 @@ describe('createGenerator', () => {
     }
   });
 
+  it('emlakta alan gerçekçi, fiyat alana ve işleme göre', () => {
+    const category = (key: string) => ({
+      ...corpus.categories[0]!,
+      id: key,
+      key,
+      attributes: [
+        {
+          id: 'a',
+          key: 'area',
+          type: 'NUMBER' as const,
+          min: 1,
+          max: 1_000_000,
+          dependsOn: null,
+          options: [],
+        },
+      ],
+    });
+    const perArea = (key: string) => {
+      const generator = createGenerator(
+        { ...corpus, categories: [category(key)] },
+        'TR',
+        'TRY',
+        options,
+      );
+      return Array.from({ length: 200 }, (_, n) => {
+        const { attributes, priceMinor } = generator.listing(n);
+        const area = (attributes as { area: number }).area;
+        expect(area).toBeGreaterThanOrEqual(30);
+        expect(area).toBeLessThanOrEqual(5_000);
+        return Number(priceMinor) / 100 / area;
+      });
+    };
+    const sale = perArea('realEstate.housing.sale');
+    const rent = perArea('realEstate.housing.rent');
+    expect(Math.min(...sale)).toBeGreaterThan(Math.max(...rent));
+    expect(Math.max(...sale)).toBeLessThanOrEqual(100_000);
+  });
+
   it('katalog veya adres yoksa hata', () => {
     expect(() => createGenerator({ categories: [], places: [] }, 'BG', 'EUR', options)).toThrow(
       'BG: katalog veya adres verisi yok',

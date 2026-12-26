@@ -322,7 +322,6 @@ export async function publishCar(
   },
 ) {
   const t = messages('tr');
-  const tListing = messages('tr', 'listing');
   await page.getByTestId('nav-post-listing').click();
   const levels = page.getByTestId('category-level');
   await levels.getByRole('button', { name: 'Vasıta', exact: true }).click();
@@ -341,16 +340,45 @@ export async function publishCar(
   await page.getByLabel('Kilometre', { exact: true }).fill(car.km);
   await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });
   await page.getByLabel('Vites', { exact: true }).selectOption({ label: 'Manuel' });
+  await finishListing(page, '925.000');
+}
+
+/** Satılık daire yayınlar (İstanbul / Kadıköy). */
+export async function publishHome(
+  page: Page,
+  title: string,
+  home: { readonly area: string; readonly price: string },
+) {
+  const t = messages('tr');
+  await page.getByTestId('nav-post-listing').click();
+  const levels = page.getByTestId('category-level');
+  for (const name of ['Emlak', 'Konut', 'Satılık']) {
+    await levels.getByRole('button', { name, exact: true }).click();
+  }
+  await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
+  await page
+    .getByLabel(t('wizard.details.descriptionLabel'), { exact: true })
+    .fill('Metroya beş dakika, ebeveyn banyolu, güney cepheli. Tapusu hazır.');
+  await page.getByLabel('Emlak tipi', { exact: true }).selectOption({ label: 'Daire' });
+  await page.getByLabel(/^Oda sayısı/).selectOption({ label: '3+1' });
+  await page.getByLabel(/^Alan/).fill(home.area);
+  await finishListing(page, home.price);
+}
+
+/** Sihirbazın ayrıntıdan sonrası: fotoğraf, fiyat, İstanbul / Kadıköy, elden teslim, yayın. */
+async function finishListing(page: Page, price: string) {
+  const t = messages('tr');
+  const tListing = messages('tr', 'listing');
   await page.getByTestId('step-next').click();
   await expect(page).toHaveURL(/step=photos/);
   await page
     .getByTestId('photo-input')
-    .setInputFiles({ name: 'araba.png', mimeType: 'image/png', buffer: blockPng() });
+    .setInputFiles({ name: 'ilan.png', mimeType: 'image/png', buffer: blockPng() });
   await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
     timeout: 30_000,
   });
   await page.getByTestId('step-next').click();
-  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill('925.000');
+  await page.getByLabel(t('wizard.price.label'), { exact: true }).fill(price);
   await page.getByTestId('step-next').click();
   await page.getByLabel(t('wizard.location.levels.TR.1'), { exact: true }).selectOption({
     label: 'İstanbul',
