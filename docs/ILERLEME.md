@@ -229,6 +229,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - İlan ver ekranında kategoriler renkli ve simgeli.
 - Örnek ilanlarda çizim yerine CC0 lisanslı fotoğraflar (`demo-seed --photos`); dosyalar yalnızca deneme sunucusunda.
 - Ekran incelemesinden gelen düzeltmeler: alt bilgi simgeleri, büyük karolarda simge ile yazının üst üste gelmesi, yatay şeritlerin sol kenarı, oyun ilanında yan sütunun yanındaki boşluk.
+- Ana sayfanın dünya panoları sabit sütunda durur: sayfa açılırken yer değiştirmez (CLS). Hesap özeti sırası gelen siparişleri sunucuda sayar (`GET /v1/orders/waiting`); sayı okunamazsa çizgi görünür.
 
 ### görsel 2 — yapılanlar (ADR-0112)
 
