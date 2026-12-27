@@ -5,7 +5,6 @@ import { cn } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { FreshProduct, MenuDepartment } from '../../lib/departments';
-import { CategoryIcon } from '../world/category-icon';
 import { DepartmentPanel, type FreshState } from './department-panel';
 
 /** Fare geçerken yanlışlıkla açılmasın; panelde çapraz giderken bölüm değişmesin. */
@@ -156,14 +155,14 @@ export function DepartmentMenu({
     />
   );
   const item =
-    'relative flex items-center whitespace-nowrap px-2 py-3 2xl:px-2.5 text-[0.8125rem] font-semibold transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:origin-left after:rounded-full after:bg-primary after:transition-transform motion-reduce:after:transition-none';
+    'relative flex h-full items-center whitespace-nowrap px-1.5 text-sm font-bold transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-reduce:transition-none max-lg:px-2.5 lg:text-[0.8125rem] min-[1600px]:px-2 min-[1600px]:text-sm after:absolute after:inset-x-1.5 after:bottom-0 after:h-[3px] after:origin-center after:rounded-t-full after:bg-primary after:transition-transform motion-reduce:after:transition-none';
   const mark = (on: boolean) => (on ? 'text-accent after:scale-x-100' : 'after:scale-x-0');
 
   return (
     <nav
       ref={nav}
       aria-label={t('label')}
-      className="relative z-30 border-b border-border bg-card-solid"
+      className="store-bar relative z-30 border-b border-border text-band-foreground shadow-md shadow-black/20"
       data-testid="store-toolbar"
       // Kapanma gecikmesi içinde geri dönülürse panel açık kalır.
       onPointerEnter={clearTimer}
@@ -177,7 +176,7 @@ export function DepartmentMenu({
         if (next && !nav.current?.contains(next)) close();
       }}
     >
-      <div className="mx-auto flex max-w-[92rem] items-stretch px-4">
+      <div className="mx-auto flex h-14 max-w-[104rem] items-stretch gap-2 px-4">
         <button
           ref={button}
           type="button"
@@ -185,7 +184,7 @@ export function DepartmentMenu({
           aria-controls="departments-panel"
           aria-label={t('open')}
           onClick={(event) => toggle(event.detail === 0)}
-          className={cn(item, 'shrink-0 gap-2 pl-0 pr-3', mark(false))}
+          className="my-2 flex shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-bold text-primary-foreground transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-band motion-reduce:transition-none lg:text-[0.8125rem] min-[1600px]:text-sm"
           data-testid="departments-button"
         >
           <svg
@@ -203,7 +202,7 @@ export function DepartmentMenu({
           {t('all')}
         </button>
         <ul
-          className="flex min-w-0 flex-1 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none]"
+          className="flex min-w-0 flex-1 justify-between overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none]"
           data-testid="departments-bar"
         >
           {departments.map((department) => (
@@ -215,43 +214,33 @@ export function DepartmentMenu({
               <a
                 href={department.href}
                 aria-current={active === department.id ? 'page' : undefined}
-                className={cn(
-                  item,
-                  'flex-col gap-1.5 py-2.5 text-xs',
-                  mark(open ? open === department.id : active === department.id),
-                )}
+                className={cn(item, mark(open ? open === department.id : active === department.id))}
                 data-testid={`department-${department.id}`}
               >
-                <CategoryIcon
-                  icon={department.icon}
-                  tint={department.tint}
-                  className="size-9 rounded-xl"
-                />
                 {department.name}
               </a>
             </li>
           ))}
         </ul>
-        <ul className="flex shrink-0 items-center gap-1 pl-2 max-lg:hidden" onPointerEnter={close}>
+        <ul
+          className="flex shrink-0 items-stretch gap-1 border-l border-white/10 pl-2 max-lg:hidden"
+          onPointerEnter={close}
+        >
           {shelves.map((shelf) => (
             <li key={shelf.id}>
               <a
                 href={shelf.href}
                 aria-current={shelf.current ? 'page' : undefined}
-                className={cn(
-                  'flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[0.8125rem] font-semibold transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
-                  shelf.current ? 'border-primary bg-primary/15' : 'border-border bg-muted',
-                )}
+                className={cn(item, 'gap-1.5', mark(shelf.current))}
                 data-testid={`shelf-${shelf.id}`}
               >
+                {shelf.name}
                 <span
                   aria-hidden
-                  className={cn(
-                    'size-1.5 rounded-full',
-                    shelf.id === 'drops' ? 'bg-danger' : 'bg-primary',
-                  )}
-                />
-                {shelf.name}
+                  className="grid h-5 min-w-5 place-items-center rounded-full bg-red-700 px-1 text-[0.6875rem] font-extrabold text-white max-[1599px]:hidden"
+                >
+                  {shelf.id === 'drops' ? '%' : '★'}
+                </span>
               </a>
             </li>
           ))}

@@ -13,6 +13,14 @@ test.describe('geniş ekran', () => {
     await page.goto(`${WEB.TR}/tr/kesfet/magazalar`);
     const bar = page.getByTestId('store-toolbar');
     await expect(bar.getByTestId('departments-bar').getByRole('link')).toHaveCount(DEPARTMENTS);
+    // Çubukta yalnızca bölüm adları vardır ve hepsi kaydırmadan sığar (görsel 4).
+    await expect(bar.getByTestId('departments-bar').locator('svg')).toHaveCount(0);
+    expect(
+      await bar
+        .getByTestId('departments-bar')
+        .evaluate((list) => list.scrollWidth - list.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    await expect(page.getByTestId('store-chips').getByRole('link')).toHaveCount(8);
     await expect(page.getByTestId('departments-panel')).toBeHidden();
     // Kökler yalnızca bölümlerde: genel kategori karoları ve menü şeridi mağazalarda çizilmez.
     await expect(page.getByTestId('world-categories')).toHaveCount(0);

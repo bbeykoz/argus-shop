@@ -9,9 +9,9 @@ import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
 import { searchPathname } from '../../server/search-pages';
 import { CardGrid } from '../listing/listing-card';
 import { ProductCard } from '../secondhand/product-card';
-import { CategoryIcon } from '../world/category-icon';
+import { CategoryIcon, tintStyle } from '../world/category-icon';
 import { FeaturedStores } from './featured-stores';
-import { StoreChips } from './store-chips';
+import { StoreShortcuts } from './store-shortcuts';
 
 const RAIL_SIZE = 12;
 /** Bundan az ürün varsa raf çizilmez (aynı ilanlar altta zaten var). */
@@ -19,7 +19,7 @@ const RAIL_MIN = 3;
 const STORES: SearchState = { store: true, attributes: {} };
 
 /**
- * Mağaza dünyası (giydirme d1, trendyol deseni): hızlı filtre çipleri, bölüm karoları, öne
+ * Mağaza dünyası (giydirme d1, trendyol deseni): yuvarlak kısayollar, fotoğraflı bölüm kartları, öne
  * çıkan mağazalar, çok satanlar ve fiyatı düşenler rafları (giydirme d3; gerçek satış ve fiyat
  * geçmişinden) ve mağazalardan son ürünler. Yeterli satış yokken popüler ürünler gösterilir.
  */
@@ -39,6 +39,16 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
     rail('priceDrop=true'),
     rail('sort=popular'),
   ]);
+  // Bölüm kartının fotoğrafı: bölümün en çok favorilenen ürünü.
+  const covers = await Promise.all(
+    departments.map(async ({ id }) => {
+      const top = await cachedPublic<SearchResult>(
+        `/v1/search?store=true&department=${id}&photos=true&sort=popular&size=1`,
+        PUBLIC_TTL.searchStart,
+      );
+      return top.ok ? (top.data.items[0]?.cover ?? null) : null;
+    }),
+  );
   const query = (state: SearchState) =>
     encodeSearch(state, { currency: config.currency, locale }).query;
   const favorites = (popular.ok ? popular.data.items : []).filter(
@@ -53,17 +63,46 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
 
   return (
     <>
-      <StoreChips state={STORES} hrefFor={(state) => searchPathname(locale, query(state))} />
+      <StoreShortcuts state={STORES} hrefFor={(state) => searchPathname(locale, query(state))} />
       <nav aria-label={t('categories')} data-testid="store-categories">
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-11">
-          {departments.map((department) => (
+          {departments.map((department, i) => (
             <li key={department.id}>
               <a
                 href={department.href}
-                className="group flex h-full flex-col items-center gap-2 rounded-xl border border-border bg-card px-1.5 py-3 text-center text-xs font-semibold transition hover:border-primary motion-safe:hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                className="group flex h-full flex-col items-center overflow-hidden rounded-xl border border-border bg-card text-center text-xs font-semibold transition hover:border-primary motion-safe:hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
-                <CategoryIcon icon={department.icon} tint={department.tint} className="size-16" />
-                <span className="w-full hyphens-auto break-words">{department.name}</span>
+                <span
+                  className="category-face block aspect-square w-full overflow-hidden"
+                  style={tintStyle(department.tint)}
+                >
+                  {covers[i] ? (
+                    // Depodaki küçük kapak görseli; bölümün adı altta yazar.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={covers[i]}
+                      alt=""
+                      width={240}
+                      height={240}
+                      loading="lazy"
+                      className="size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+                    />
+                  ) : (
+                    <CategoryIcon
+                      icon={department.icon}
+                      tint={department.tint}
+                      className="size-full rounded-none"
+                    />
+                  )}
+                </span>
+                <span
+                  aria-hidden
+                  className="h-1 w-full bg-[var(--category-tint)]"
+                  style={tintStyle(department.tint)}
+                />
+                <span className="flex w-full flex-1 items-center justify-center hyphens-auto break-words px-1.5 py-2.5">
+                  {department.name}
+                </span>
               </a>
             </li>
           ))}
