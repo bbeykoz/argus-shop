@@ -25,7 +25,11 @@ const SERIES: PriceScope = {
     { key: 'km', by: 0.5, ratio: true },
   ],
 };
-const peer = (priceMinor: number | null, sellerId = 's1', area?: number) => ({
+const peer = (
+  priceMinor: number | null,
+  sellerId = 's1',
+  area?: number,
+): Pick<PricedDocument, 'priceMinor' | 'sellerId' | 'attrs'> => ({
   priceMinor,
   sellerId,
   attrs: area === undefined ? {} : { n_area: area },
