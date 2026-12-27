@@ -10,6 +10,7 @@ function setup(staffRoles: readonly string[]) {
   const home = { user: { findUnique: vi.fn(async () => ({ staffRoles })) } };
   const target = {
     listing: table,
+    listingVideo: table,
     listingReport: { groupBy: vi.fn(async () => [{ listingId: 'a' }, { listingId: 'b' }]) },
     messageReport: table,
     review: table,
