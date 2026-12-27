@@ -20,8 +20,32 @@ export interface ShelfLink {
   readonly current: boolean;
 }
 
-/** Geniş ekranda raf adının yanındaki işaret. */
-const SHELF_BADGE: Record<ShelfLink['id'], string> = { drops: '%', best: '★' };
+/** Rafların simgesi: düşen fiyat oku ve kupa. */
+const SHELF_ICON: Record<ShelfLink['id'], string> = {
+  drops: 'M10 2h4v9h5l-7 8-7-8h5zM5 20.5h14V23H5z',
+  best: 'M7 3h10v2h4v3a4 4 0 0 1-4.3 4A5 5 0 0 1 13 14.9V18h4v3H7v-3h4v-3.1A5 5 0 0 1 7.3 12 4 4 0 0 1 3 8V5h4zm0 4H5v1a2 2 0 0 0 2 2zm10 0v3a2 2 0 0 0 2-2V7z',
+};
+
+/**
+ * Raf düğmesi: bölüm adlarından ayrılsın diye dolu renkli, üstünden ışık geçen hap. Telefonda
+ * kayan listenin başında, geniş ekranda çubuğun sağında durur.
+ */
+function ShelfPill({ shelf, testId }: { readonly shelf: ShelfLink; readonly testId?: string }) {
+  return (
+    <a
+      href={shelf.href}
+      aria-current={shelf.current ? 'page' : undefined}
+      className="shelf-pill"
+      data-shelf={shelf.id}
+      data-testid={testId}
+    >
+      <svg aria-hidden viewBox="0 0 24 24" width={15} height={15} fill="currentColor">
+        <path d={SHELF_ICON[shelf.id]} />
+      </svg>
+      {shelf.name}
+    </a>
+  );
+}
 
 /**
  * Bölüm menüsü (giydirme d4). Çubuktaki bölümler bağlantıdır; fareyle üzerine gelince panelleri
@@ -208,6 +232,11 @@ export function DepartmentMenu({
           className="flex min-w-0 flex-1 justify-between overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none]"
           data-testid="departments-bar"
         >
+          {shelves.map((shelf) => (
+            <li key={shelf.id} className="flex items-center pr-2 lg:hidden">
+              <ShelfPill shelf={shelf} />
+            </li>
+          ))}
           {departments.map((department) => (
             <li
               key={department.id}
@@ -226,25 +255,13 @@ export function DepartmentMenu({
           ))}
         </ul>
         <ul
-          className="flex shrink-0 items-stretch gap-1 border-l border-white/10 pl-2 max-lg:hidden"
+          className="flex shrink-0 items-center gap-2 max-lg:hidden"
           onPointerEnter={close}
+          data-testid="store-shelves"
         >
           {shelves.map((shelf) => (
             <li key={shelf.id}>
-              <a
-                href={shelf.href}
-                aria-current={shelf.current ? 'page' : undefined}
-                className={cn(item, 'gap-1.5', mark(shelf.current))}
-                data-testid={`shelf-${shelf.id}`}
-              >
-                {shelf.name}
-                <span
-                  aria-hidden
-                  className="grid h-5 min-w-5 place-items-center rounded-full bg-red-700 px-1 text-[0.6875rem] font-extrabold text-white max-[1599px]:hidden"
-                >
-                  {SHELF_BADGE[shelf.id]}
-                </span>
-              </a>
+              <ShelfPill shelf={shelf} testId={`shelf-${shelf.id}`} />
             </li>
           ))}
         </ul>
@@ -299,12 +316,7 @@ export function DepartmentMenu({
         <ul className="flex shrink-0 gap-2 border-b border-border px-4 py-2">
           {shelves.map((shelf) => (
             <li key={shelf.id} className="flex-1">
-              <a
-                href={shelf.href}
-                className="block rounded-full border border-border bg-muted px-3 py-2 text-center text-sm font-semibold"
-              >
-                {shelf.name}
-              </a>
+              <ShelfPill shelf={shelf} />
             </li>
           ))}
         </ul>

@@ -56,6 +56,10 @@ describe('ayar formu: şemadan alanlar', () => {
     expect(
       stores.kind === 'group' && stores.children.find((n) => n.path === 'stores.plans'),
     ).toEqual({ kind: 'plans', path: 'stores.plans' });
+    const hero = fieldTree(sectionJsonSchema('homeHero') as JsonSchema, 'homeHero');
+    expect(
+      hero.kind === 'group' && hero.children.find((n) => n.path === 'homeHero.slides'),
+    ).toEqual({ kind: 'slides', path: 'homeHero.slides' });
     expect(fieldTree({ type: 'integer' }, 'newMemberDays')).toMatchObject({ kind: 'number' });
   });
 

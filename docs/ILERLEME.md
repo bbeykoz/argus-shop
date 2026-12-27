@@ -221,6 +221,13 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### vitrin 1 — yapılanlar (ADR-0115)
+
+- Mağazalar çubuğunda Fiyatı Düşenler ve Çok Satanlar dolu renkli düğme: kategori adlarından ayrılır, üstünden ışık geçer; telefonda listenin başında durur.
+- Ana sayfanın en üstünde kayan afiş. Sıra, renk, hedef ve üç dilde metin panelden (Market ayarları › Ana sayfa afişi) önizlemeyle değişir, geçmişten geri alınır. Yandaki ürünler gerçek ilanlardır.
+- Canlı destek ve reklam haritası düğmeleri yalnızca simge kadar yer tutar; adı üzerine gelince açılır.
+- Örnek mağazaların kendi çizimimiz logoları ve kapakları var.
+
 ### görsel 4 — yapılanlar (ADR-0114)
 
 - Mağazalar çubuğu yalnızca bölüm adlarından oluşur; turuncu "Kategoriler" düğmesi, bulunulan bölümde alt çizgi.

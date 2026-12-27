@@ -107,6 +107,44 @@
     "popularNote": "Most added to favorites",
     "categoriesNote": "All categories and listing counts"
   },
+  "hero": {
+    "label": "Highlights",
+    "role": "carousel",
+    "slideRole": "slide",
+    "position": "{index} / {total}",
+    "goTo": "Go to slide {index} of {total}",
+    "prev": "Previous slide",
+    "next": "Next slide",
+    "pause": "Pause rotation",
+    "play": "Start rotation",
+    "slides": {
+      "deals": {
+        "title": "Price drops live here",
+        "body": "Products that stores really made cheaper. The old price is the lowest of the 30 days before the drop.",
+        "cta": "See the deals"
+      },
+      "classifieds": {
+        "title": "Your next car, your next home",
+        "body": "Brand, model, rooms or the map: search the way you like.",
+        "cta": "Browse listings"
+      },
+      "games": {
+        "title": "Your next level starts here",
+        "body": "E-pins, game currency, accounts and items. Your payment stays safe until delivery.",
+        "cta": "Enter games"
+      },
+      "sell": {
+        "title": "Turn your closet into cash",
+        "body": "Take a photo, set a price, publish. Buyers pay safely.",
+        "cta": "Post for free"
+      },
+      "safety": {
+        "title": "Your money is safe until it arrives",
+        "body": "With Safe Pay your money waits at a licensed payment institution until you see and approve the item.",
+        "cta": "How it works"
+      }
+    }
+  },
   "auth": {
     "register": {
       "title": "Sign up",

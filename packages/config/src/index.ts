@@ -5,6 +5,8 @@ export * from './fees.js';
 export * from './deposit.js';
 export * from './links.js';
 export * from './games.config.js';
+export * from './home-hero.config.js';
+export type { HeroSlide, HeroText, HomeHeroConfig } from './schema.js';
 export {
   MESSAGE_WARNINGS,
   PAYMENT_PROVIDERS,

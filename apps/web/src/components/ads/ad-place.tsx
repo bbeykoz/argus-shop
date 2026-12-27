@@ -82,8 +82,16 @@ export async function AdPlaceMap({ places }: { readonly places: readonly AdPlace
   const format = await getFormatter();
   return (
     <>
-      <button type="button" popoverTarget={MAP_ID} className="ad-map-button" data-testid="ad-map">
-        {t('place.map', { count: places.length })}
+      <button
+        type="button"
+        popoverTarget={MAP_ID}
+        className="float-button ad-map-button"
+        data-testid="ad-map"
+      >
+        <span aria-hidden className="ad-map-count">
+          {format.number(places.length)}
+        </span>
+        <span className="float-button-text">{t('place.map', { count: places.length })}</span>
       </button>
       <div
         id={MAP_ID}

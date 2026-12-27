@@ -1,4 +1,14 @@
-import type { MarketConfigInput } from './schema.js';
+import type { HomeHeroConfig, MarketConfigInput } from './schema.js';
+
+/** Hazır afişlerin metni çeviri dosyasındadır (`web.hero.slides`). */
+const NO_TEXTS = { tr: null, bg: null, en: null };
+const HERO_SLIDES: HomeHeroConfig['slides'] = [
+  { id: 'deals', theme: 'rose', target: 'PRICE_DROPS' } as const,
+  { id: 'classifieds', theme: 'ember', target: 'CLASSIFIEDS' } as const,
+  { id: 'games', theme: 'violet', target: 'GAMES' } as const,
+  { id: 'sell', theme: 'forest', target: 'SELL' } as const,
+  { id: 'safety', theme: 'ocean', target: 'SAFETY' } as const,
+].map((slide, i) => ({ ...slide, enabled: true, order: i + 1, path: null, texts: NO_TEXTS }));
 
 /**
  * Market'e özgü ayarlar. Uygulama kodu bu değerleri doğrudan kullanmaz; `getMarketConfig()`
@@ -474,6 +484,7 @@ export const MARKETS_CONFIG = {
       cacheSeconds: 60,
     },
     games: { popularCount: 12, newDays: 30 },
+    homeHero: { enabled: true, autoplaySeconds: 7, slides: HERO_SLIDES },
   },
   BG: {
     code: 'BG',
@@ -951,5 +962,6 @@ export const MARKETS_CONFIG = {
       cacheSeconds: 60,
     },
     games: { popularCount: 12, newDays: 30 },
+    homeHero: { enabled: true, autoplaySeconds: 7, slides: HERO_SLIDES },
   },
 } as const satisfies Record<string, MarketConfigInput>;

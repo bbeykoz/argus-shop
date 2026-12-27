@@ -107,6 +107,44 @@
     "popularNote": "En çok favoriye eklenenler",
     "categoriesNote": "Tüm kategoriler ve ilan sayıları"
   },
+  "hero": {
+    "label": "Öne çıkanlar",
+    "role": "kayan afiş",
+    "slideRole": "afiş",
+    "position": "{index} / {total}",
+    "goTo": "{index}. afişe git (toplam {total})",
+    "prev": "Önceki afiş",
+    "next": "Sonraki afiş",
+    "pause": "Geçişi durdur",
+    "play": "Geçişi başlat",
+    "slides": {
+      "deals": {
+        "title": "Fiyatı düşenler burada",
+        "body": "Mağazaların gerçekten indirdiği ürünler. Eski fiyat, indirimden önceki 30 günün en düşüğüdür.",
+        "cta": "İndirimlere bak"
+      },
+      "classifieds": {
+        "title": "Yeni araban, yeni evin seni bekliyor",
+        "body": "Marka, model, oda sayısı ya da harita: nasıl istersen öyle ara.",
+        "cta": "İlanları gez"
+      },
+      "games": {
+        "title": "Oyunda sıradaki seviye",
+        "body": "E-pin, oyun parası, hesap ve item. Ödemen, teslim alana kadar güvende.",
+        "cta": "Oyuna gir"
+      },
+      "sell": {
+        "title": "Dolabındakini paraya çevir",
+        "body": "Fotoğrafını çek, fiyatını yaz, yayınla. Alıcı güvenle ödesin.",
+        "cta": "Ücretsiz ilan ver"
+      },
+      "safety": {
+        "title": "Paran, ürün eline ulaşana kadar güvende",
+        "body": "Güvenli Öde ile paran, ürünü görüp onaylayana kadar lisanslı ödeme kuruluşunda bekler.",
+        "cta": "Nasıl çalışır?"
+      }
+    }
+  },
   "auth": {
     "register": {
       "title": "Üye ol",

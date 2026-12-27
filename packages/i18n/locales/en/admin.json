@@ -1791,6 +1791,42 @@
         "seats": "Staff accounts",
         "quotas": "Listing quota"
       }
+    },
+    "slides": {
+      "hint": "Slides rotate at the top of the home page. A language left empty shows the built-in text (for a new slide: the default language). The products beside the text are the latest listings of the target section.",
+      "order": "Order",
+      "enabled": "Published",
+      "disabled": "Off",
+      "theme": "Color",
+      "target": "Goes to",
+      "path": "Address on the site",
+      "pathHint": "E.g. /en/search?q=bike",
+      "title": "Title",
+      "body": "Subtitle",
+      "cta": "Button text",
+      "builtIn": "Built-in text",
+      "add": "Add a slide",
+      "remove": "Delete slide",
+      "name": "Slide {index}",
+      "themes": {
+        "ember": "Orange",
+        "ocean": "Blue",
+        "forest": "Green",
+        "violet": "Purple",
+        "rose": "Red",
+        "gold": "Gold"
+      },
+      "targets": {
+        "STORES": "Stores",
+        "PRICE_DROPS": "Price drops",
+        "BEST_SELLERS": "Best sellers",
+        "CLASSIFIEDS": "Vehicles and property",
+        "SECONDHAND": "Second hand",
+        "GAMES": "Games and e-pins",
+        "SELL": "Post a listing",
+        "SAFETY": "Safe shopping",
+        "CUSTOM": "Own address"
+      }
     }
   },
   "transparency": {

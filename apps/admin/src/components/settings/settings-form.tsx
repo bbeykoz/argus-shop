@@ -25,9 +25,11 @@ import {
   type JsonSchema,
 } from '../../lib/settings';
 import { asPlans, planLabel } from '../../lib/plan-prices';
+import { asSlides } from '../../lib/slides';
 import { saveSettingsAction } from '../../server/actions/settings';
 import { FormAlert, SubmitButton, TextareaField } from '../form-parts';
 import { PlanPricesField } from './plan-prices-field';
+import { SlidesField } from './slides-field';
 
 interface Props {
   readonly segment: string;
@@ -142,6 +144,26 @@ export function SettingsForm({
             errors={errors}
             onChange={(next) => update(node.path, next)}
             onDraft={setDraft}
+          />
+        </fieldset>
+      );
+    }
+    const slides = node.kind === 'slides' ? asSlides(fieldValue) : null;
+    if (slides) {
+      const issues = Object.entries(state.fields ?? {}).filter(([k]) => k.startsWith(node.path));
+      return (
+        <fieldset key={node.path} className="col-span-full flex flex-col gap-3">
+          <legend className="mb-2 text-base font-semibold">{label(node.path)}</legend>
+          {[...new Set(issues.map(([, message]) => message))].map((message) => (
+            <Alert key={message} tone="danger">
+              {message}
+            </Alert>
+          ))}
+          <SlidesField
+            path={node.path}
+            slides={slides}
+            builtInIds={(asSlides(defaultValue) ?? []).map((slide) => slide.id)}
+            onChange={(next) => update(node.path, next)}
           />
         </fieldset>
       );
@@ -318,7 +340,7 @@ function LeafField({
 }) {
   const id = `${useId()}${node.path.replaceAll('.', '-')}`;
   const shownHint =
-    node.kind === 'json' || node.kind === 'plans'
+    node.kind === 'json' || node.kind === 'plans' || node.kind === 'slides'
       ? [messages.jsonHint, hint].filter(Boolean).join(' · ')
       : hint;
   const technical = <span className="font-mono text-xs text-muted-foreground">{node.path}</span>;
@@ -403,6 +425,7 @@ function LeafField({
         />,
       );
     case 'plans':
+    case 'slides':
     case 'json':
       return wrap(
         <Textarea
