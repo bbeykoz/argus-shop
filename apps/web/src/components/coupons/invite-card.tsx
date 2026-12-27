@@ -47,7 +47,7 @@ export async function InviteCard({ invites }: { readonly invites: MyInvites | nu
       <InviteSteps days={invites.delayDays} />
       <dl className="grid grid-cols-3 gap-3 border-t border-white/20 pt-4 text-center">
         {stats.map(([key, value]) => (
-          <div key={key} className="flex flex-col-reverse">
+          <div key={key} className="flex flex-col-reverse justify-end">
             <dt className="text-xs text-white/80">{t(`stats.${key}`)}</dt>
             <dd className="text-2xl font-black tabular-nums" data-testid={`invite-${key}`}>
               {value}

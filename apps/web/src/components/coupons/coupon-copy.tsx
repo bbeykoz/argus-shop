@@ -17,7 +17,7 @@ export function CouponCopy({ code }: { readonly code: string }) {
     }
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
       <code className="rounded border border-dashed border-input px-2 py-0.5 text-sm font-bold tracking-wider select-all">
         {code}
       </code>
@@ -25,6 +25,7 @@ export function CouponCopy({ code }: { readonly code: string }) {
         type="button"
         size="sm"
         variant="ghost"
+        className="h-7 px-1.5"
         onClick={() => void copy()}
         aria-label={t('copyOf', { code })}
         data-testid="coupon-copy"
