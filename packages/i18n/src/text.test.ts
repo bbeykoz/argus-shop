@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { foldForComparison, matchesName, sameName, slugify, transliterateBg } from './text.js';
+import {
+  foldForComparison,
+  matchesGame,
+  matchesName,
+  sameName,
+  slugify,
+  transliterateBg,
+} from './text.js';
 
 describe('transliterateBg', () => {
   it('resmî kurallarla Latin harfe çevirir', () => {
@@ -50,5 +57,24 @@ describe('slugify', () => {
     expect(matchesName(['Citroën'], '')).toBe(true);
     // Harf içermeyen metin süzmez.
     expect(matchesName(['Citroën'], ' - ')).toBe(true);
+  });
+});
+
+describe('matchesGame', () => {
+  const lol = { value: 'league-of-legends', name: 'League of Legends' };
+  it('ad, değer ve baş harflerle; boşluk, alfabe ve büyük harf farkı önemsiz', () => {
+    expect(matchesGame(lol, '')).toBe(true);
+    expect(matchesGame(lol, 'legends')).toBe(true);
+    expect(matchesGame(lol, 'LOL')).toBe(true);
+    expect(matchesGame({ value: 'cs2', name: 'Counter-Strike 2' }, 'cs 2')).toBe(true);
+    expect(matchesGame({ value: 'cs2', name: 'Counter-Strike 2' }, 'counterstrike')).toBe(true);
+    expect(matchesGame({ value: 'valorant', name: 'Valorant' }, 'валорант')).toBe(true);
+    expect(matchesGame({ value: 'pubg-mobile', name: 'PUBG Mobile' }, 'pubgm')).toBe(true);
+    expect(matchesGame(lol, 'valo')).toBe(false);
+    // Harf ya da rakam içermeyen yazı hiçbir şeyi süzmez.
+    expect(matchesGame(lol, '!!')).toBe(true);
+  });
+  it('tek harf baş harflere değil ada bakar', () => {
+    expect(matchesGame({ value: 'rust', name: 'Rust' }, 'l')).toBe(false);
   });
 });

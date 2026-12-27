@@ -3,25 +3,29 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { GameTile } from '../../components/game-tile';
 import { ListingCardView } from '../../components/listing-card';
 import { ListingGrid } from '../../components/listing-grid';
 import { Button, Heading } from '../../components/ui';
-import type { CategoryNode, ListingCard } from '../../lib/api/listing-types';
+import type { CategoryNode, GameItem, ListingCard } from '../../lib/api/listing-types';
 import { categoryIcon, loadCategories } from '../../lib/catalog';
+import { popularGames } from '../../lib/games';
 import { usePreferences } from '../../lib/preferences';
 import { useRecentlyViewed } from '../../lib/recently-viewed';
+import { useGames } from '../../lib/use-games';
 import { useSearch } from '../../lib/use-search';
 import { useSession } from '../../lib/session';
 import { MIN_TOUCH, RADIUS, SPACE, TYPE, usePalette } from '../../theme';
 
 const NEWEST = { sort: 'newest' } as const;
 
-/** Keşfet: arama kutusu, kök kategoriler, vitrin ve yeni ilanlar (sonsuz kaydırma). */
+/** Keşfet: arama kutusu, kök kategoriler, vitrin, popüler oyunlar ve yeni ilanlar (sonsuz kaydırma). */
 export default function DiscoverTab() {
   const { t } = useTranslation();
   const { api } = useSession();
   const { market, locale, suggestedMarket } = usePreferences();
   const feed = useSearch(NEWEST);
+  const { games, reload: reloadGames } = useGames();
   const [categories, setCategories] = useState<readonly CategoryNode[]>([]);
   const [showcase, setShowcase] = useState<readonly ListingCard[]>([]);
 
@@ -64,6 +68,7 @@ export default function DiscoverTab() {
           </ScrollView>
         </View>
       ) : null}
+      <GamesStrip games={popularGames(games)} />
       <RecentStrip />
       <Heading>{t('discover.newest')}</Heading>
     </View>
@@ -82,10 +87,41 @@ export default function DiscoverTab() {
       onRefresh={() => {
         feed.refresh();
         void loadHeader();
+        reloadGames();
       }}
       onEndReached={feed.loadMore}
       onRetry={feed.retry}
     />
+  );
+}
+
+/** Popüler oyunlar ve Tüm Oyunlar düğmesi; oyun yoksa gösterilmez. */
+function GamesStrip({ games }: { readonly games: readonly GameItem[] }) {
+  const { t } = useTranslation();
+  if (games.length === 0) return null;
+  return (
+    <View style={styles.section} testID="discover-games">
+      <View style={styles.sectionHeader}>
+        <Heading>{t('games.strip')}</Heading>
+        <Button
+          label={t('games.title')}
+          variant="link"
+          onPress={() => router.push('/games')}
+          testID="discover-games-all"
+        />
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.strip}
+      >
+        {games.map((game) => (
+          <View key={game.value} style={styles.gameTile}>
+            <GameTile game={game} />
+          </View>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -211,6 +247,7 @@ const styles = StyleSheet.create({
   },
   categoryName: { textAlign: 'center' },
   showcaseCard: { width: 160 },
+  gameTile: { width: 116 },
   nearby: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',

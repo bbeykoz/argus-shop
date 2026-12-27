@@ -1,3 +1,4 @@
+import { ACCOUNT_SALE_TYPES } from '@argus/config';
 import { withAttribute } from './active-filters';
 import type { CategoryNode, SearchResult } from './listing-api';
 import type { FilterAttribute, SearchState, Sort } from './search-url';
@@ -7,7 +8,6 @@ export const GAME = 'game';
 const SERVER = 'gameServer';
 export const DELIVERY = 'deliveryType';
 export const INSTANT = 'instant';
-const ACCOUNT_TYPES: readonly string[] = ['digital.gameAccount', 'digital.randomAccounts'];
 /** Dijital bölümde çipi olmayan ama başka aramadan taşınabilen süzgeçler. */
 const CARRIED = ['freeShipping', 'topRated', 'fast', 'priceDrop'] as const;
 /** Süzgeç çiplerinde bir alandan en çok bu kadar değer. */
@@ -53,7 +53,7 @@ export function typeTiles(
 ): TypeTile[] {
   return root.children.flatMap(({ id, key, name, slug }) => {
     const count = counts.get(id) ?? 0;
-    if (options.accountsBanned && ACCOUNT_TYPES.includes(key)) return [];
+    if (options.accountsBanned && ACCOUNT_SALE_TYPES.includes(key)) return [];
     return count > 0 || id === options.activeId ? [{ id, key, name, slug, count }] : [];
   });
 }
