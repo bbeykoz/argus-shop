@@ -1,4 +1,4 @@
-import { screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import DiscoverTab from '../../app/(tabs)/index';
 import CategoryScreen from '../../app/category/[id]';
@@ -23,6 +23,7 @@ const game = (value: string, name: string, extra: Partial<GameItem> = {}): GameI
   count: 0,
   isNew: false,
   isPopular: false,
+  accountsBanned: false,
   ...extra,
 });
 const GAMES = [
@@ -113,6 +114,7 @@ describe('Tüm Oyunlar', () => {
 });
 
 describe('Oyun sayfası', () => {
+  const total = (value: number) => ({ value, exact: true });
   const facets = {
     categories: [
       { id: EPIN, name: 'E-Pin', slug: 'e-pin', count: 9 },
@@ -128,7 +130,7 @@ describe('Oyun sayfası', () => {
       ...routes,
       'GET /v1/search': () => ({
         status: 200,
-        body: result([card(1)], { total: { value: 12, exact: true }, facets }),
+        body: result([card(1)], { total: total(12), facets }),
       }),
     });
     const user = userEvent.setup();
@@ -163,6 +165,75 @@ describe('Oyun sayfası', () => {
     });
   });
 
+  it('tür değişince anında teslim kapanır: bazı türlerde bu süzgeç yoktur', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ value: 'valorant' });
+    const { fetch, calls } = fakeFetch({
+      ...routes,
+      'GET /v1/search': (call) => ({
+        status: 200,
+        body: result([card(1)], {
+          total: total(12),
+          facets: query(call.url).category === ACCOUNT ? { ...facets, attributes: [] } : facets,
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+    await renderApp(<GameScreen />, { tokens: memoryTokens(), fetch });
+    await user.press(await screen.findByTestId('game-instant'));
+    await user.press(await screen.findByTestId(`game-type-${ACCOUNT}`));
+    await waitFor(() => {
+      const last = query(calls.filter((c) => c.url.startsWith('/v1/search?')).at(-1)!.url);
+      expect(last.category).toBe(ACCOUNT);
+      expect(last['a.deliveryType']).toBeUndefined();
+    });
+    await waitFor(() => expect(screen.queryByTestId('game-instant')).toBeNull());
+  });
+
+  it('hesap satışı yasak oyunda hesap türü yok; öne çıkan ilan bantta', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ value: 'zula' });
+    const { fetch } = fakeFetch({
+      ...routes,
+      'GET /v1/games': () => ({
+        status: 200,
+        body: { items: [game('zula', 'Zula', { count: 12, accountsBanned: true })] },
+      }),
+      'GET /v1/search': () => ({
+        status: 200,
+        body: result([card(1)], { facets, promoted: [card(9)] }),
+      }),
+    });
+    await renderApp(<GameScreen />, { tokens: memoryTokens(), fetch });
+    expect(await screen.findByTestId(`game-type-${EPIN}`)).toBeOnTheScreen();
+    expect(screen.queryByTestId(`game-type-${ACCOUNT}`)).toBeNull();
+    expect(within(screen.getByTestId('search-promoted')).getByText('İlan 9')).toBeOnTheScreen();
+  });
+
+  it('oyun listesi gelmezse ad karttan; yenileyince başlık tamamlanır', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ value: 'valorant' });
+    let fail = true;
+    const { fetch } = fakeFetch({
+      ...routes,
+      'GET /v1/games': () =>
+        fail
+          ? { status: 503, body: { code: 'x', message: 'yok' } }
+          : { status: 200, body: { items: GAMES } },
+      'GET /v1/search': () => ({
+        status: 200,
+        body: result([card(1, { game: { value: 'valorant', name: 'Valorant', imageUrl: null } })], {
+          facets,
+        }),
+      }),
+    });
+    await renderApp(<GameScreen />, { tokens: memoryTokens(), fetch });
+    expect(await screen.findByRole('header', { name: 'Valorant' })).toBeOnTheScreen();
+    expect(screen.queryByTestId('game-poster-valorant')).toBeNull();
+    fail = false;
+    await act(async () => {
+      screen.getByTestId('game-screen').props.refreshControl.props.onRefresh();
+    });
+    expect(await screen.findByTestId('game-poster-valorant')).toBeOnTheScreen();
+  });
+
   it('kategoriler gelmezse hata gösterir', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ value: 'valorant' });
     const { fetch } = fakeFetch({});
@@ -172,6 +243,26 @@ describe('Oyun sayfası', () => {
 });
 
 describe('oyunlara giriş', () => {
+  it('yenileme başarısız olunca oyun şeridi kalır', async () => {
+    let fail = false;
+    const { fetch, calls } = fakeFetch({
+      ...routes,
+      'GET /v1/games': () =>
+        fail
+          ? { status: 503, body: { code: 'x', message: 'yok' } }
+          : { status: 200, body: { items: GAMES } },
+      'GET /v1/search': () => ({ status: 200, body: result([card(1)]) }),
+    });
+    await renderApp(<DiscoverTab />, { tokens: memoryTokens(), fetch });
+    await screen.findByTestId('discover-games');
+    fail = true;
+    await act(async () => {
+      screen.getByTestId('tab-screen-discover').props.refreshControl.props.onRefresh();
+    });
+    await waitFor(() => expect(calls.filter((c) => c.url === '/v1/games')).toHaveLength(2));
+    expect(screen.getByTestId('discover-games')).toBeOnTheScreen();
+  });
+
   it('Keşfet popüler oyunları ve Tüm Oyunlar düğmesini gösterir', async () => {
     const { fetch } = fakeFetch({
       ...routes,

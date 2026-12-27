@@ -75,9 +75,14 @@ export interface FacetPreview {
 
 /**
  * Süzgeç sayfası açıkken taslak süzgeçlerle sonuç sayısı ve süzgeç sayımları (tek kartlık
- * istek). Bağımlı alanların seçenekleri (ör. markaya göre modeller) buradan gelir.
+ * istek). Bağımlı alanların seçenekleri (ör. markaya göre modeller) buradan gelir. `attempt`
+ * değişince yeniden istenir; gelmezse eski sayılar kalır.
  */
-export function useFacetPreview(filters: SearchFilters, enabled: boolean): FacetPreview | null {
+export function useFacetPreview(
+  filters: SearchFilters,
+  enabled: boolean,
+  attempt = 0,
+): FacetPreview | null {
   const { api } = useSession();
   const { market, locale } = usePreferences();
   const [preview, setPreview] = useState<FacetPreview | null>(null);
@@ -98,7 +103,7 @@ export function useFacetPreview(filters: SearchFilters, enabled: boolean): Facet
       });
     }, PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [api, key, enabled, market, locale]);
+  }, [api, key, enabled, market, locale, attempt]);
 
   return preview;
 }

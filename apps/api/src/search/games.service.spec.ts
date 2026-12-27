@@ -1,3 +1,4 @@
+import { applyMarketOverrides, getMarketConfig } from '@argus/config';
 import type { estypes } from '@elastic/elasticsearch';
 import { describe, expect, it, vi } from 'vitest';
 import { seededCatalog } from '../../test/catalog-helpers.js';
@@ -60,6 +61,7 @@ describe('GamesService (giydirme e1)', () => {
       categories: ['E-pin', 'Oyun Hesabı'],
       isNew: false,
       isPopular: true,
+      accountsBanned: false,
     });
     expect(list.find((g) => g.value === 'zula')).toMatchObject({ count: 0, categories: [] });
 
@@ -130,6 +132,18 @@ describe('GamesService (giydirme e1)', () => {
     catalog.invalidate('TR');
     expect(await games.list('TR', 'tr')).toEqual([]);
     expect(search).not.toHaveBeenCalled();
+  });
+
+  it('hesap satışı yasak oyun işaretlenir (panelden değişen market ayarı)', async () => {
+    const { games } = await setup();
+    applyMarketOverrides('TR', { digital: { accountBannedGames: ['valorant'] } });
+    try {
+      expect(getMarketConfig('TR').digital.accountBannedGames).toEqual(['valorant']);
+      const banned = (await games.list('TR', 'tr')).filter((g) => g.accountsBanned);
+      expect(banned.map((g) => g.value)).toEqual(['valorant']);
+    } finally {
+      applyMarketOverrides('TR', {});
+    }
   });
 
   it('arama motoru yanıt vermezse oyunlar yine gelir, sayı bilinmez', async () => {

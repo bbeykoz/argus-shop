@@ -26,6 +26,8 @@ export interface GameTile {
   readonly categories: readonly string[];
   readonly isNew: boolean;
   readonly isPopular: boolean;
+  /** Hesap satışı yasak (market ayarı): uygulama hesap türlerini göstermez. */
+  readonly accountsBanned: boolean;
 }
 
 interface GameCount {
@@ -49,7 +51,7 @@ export class GamesService {
   ) {}
 
   async list(market: Market, locale: Locale): Promise<GameTile[]> {
-    const { ads, games: rules } = getMarketConfig(market);
+    const { ads, digital, games: rules } = getMarketConfig(market);
     const [root] = await this.catalog.idsByKeys(market, [ads.digitalRoot]);
     if (!root) return [];
     const [options, children] = await Promise.all([
@@ -80,6 +82,7 @@ export class GamesService {
       categories: (counts?.get(value)?.categoryIds ?? []).flatMap((id) => names.get(id) ?? []),
       isNew: addedAt instanceof Date && addedAt.getTime() >= newSince,
       isPopular: popular.has(value),
+      accountsBanned: digital.accountBannedGames.includes(value),
     }));
   }
 

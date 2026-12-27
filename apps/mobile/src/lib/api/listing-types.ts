@@ -53,6 +53,8 @@ export interface GameItem {
   readonly count: number | null;
   readonly isNew: boolean;
   readonly isPopular: boolean;
+  /** Hesap satışı yasak oyun: hesap türleri gösterilmez. */
+  readonly accountsBanned: boolean;
 }
 
 /** Dijital teslim süresi: `medianSeconds` gerçek teslimlerin ortancası; az veride null. */

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Chip } from '../../components/chip';
 import { GameArt } from '../../components/game-tile';
 import { ListingGrid } from '../../components/listing-grid';
+import { PromotedStrip } from '../../components/promoted-strip';
 import { Button, Loading, Notice, Screen, Title } from '../../components/ui';
 import type { CategoryNode } from '../../lib/api/listing-types';
 import { loadCategories } from '../../lib/catalog';
@@ -46,34 +47,17 @@ export default function GameScreen() {
       </Screen>
     );
   }
-  return (
-    <GameListings
-      root={root}
-      value={value}
-      accountsBanned={getMarketConfig(active).digital.accountBannedGames.includes(value)}
-    />
-  );
+  return <GameListings root={root} value={value} />;
 }
 
-function GameListings({
-  root,
-  value,
-  accountsBanned,
-}: {
-  readonly root: CategoryNode;
-  readonly value: string;
-  readonly accountsBanned: boolean;
-}) {
+function GameListings({ root, value }: { readonly root: CategoryNode; readonly value: string }) {
   const { t } = useTranslation();
   const palette = usePalette();
   const [type, setType] = useState<{ readonly id: string; readonly name: string } | null>(null);
   const [instant, setInstant] = useState(false);
-  const { games } = useGames();
-  const game = games.find((item) => item.value === value) ?? {
-    value,
-    name: '',
-    imageUrl: null,
-  };
+  const [refreshes, setRefreshes] = useState(0);
+  const { games, reload } = useGames();
+  const known = games.find((item) => item.value === value);
 
   const filters = useMemo<SearchFilters>(
     () => ({
@@ -94,12 +78,20 @@ function GameListings({
     [root, value],
   );
   const search = useSearch(filters);
+  // Oyun listesi gelmezse adı ilan kartlarından.
+  const game = known ?? { value, name: search.items[0]?.game?.name ?? '', imageUrl: null };
   // Türlerin sayıları oyunun bütün ilanlarından gelir; tür seçilince değişmez.
-  const summary = useFacetPreview(whole, true);
+  const summary = useFacetPreview(whole, true, refreshes);
   const types = gameTypes(root, summary?.facets.categories ?? [], {
-    accountsBanned,
+    // Yasak bilgisi panelden değişir, API'den gelir; bilinmiyorsa hesap türü gösterilmez.
+    accountsBanned: known?.accountsBanned ?? true,
     activeId: type?.id ?? null,
   });
+  // Bazı türlerde teslim süzgeci yoktur: tür değişince süzgeç kapanır.
+  const choose = (next: typeof type) => {
+    setType(next);
+    setInstant(false);
+  };
   const quick = search.facets ? instantCount(search.facets.attributes) : null;
 
   const header = (
@@ -134,7 +126,7 @@ function GameListings({
           <Chip
             label={t('games.allTypes', { count: summary?.total ?? 0 })}
             active={type === null}
-            onPress={() => setType(null)}
+            onPress={() => choose(null)}
             testID="game-type-all"
           />
           {types.map(({ id, name, count }) => (
@@ -142,7 +134,7 @@ function GameListings({
               key={id}
               label={t('search.filters.count', { name, count })}
               active={type?.id === id}
-              onPress={() => setType({ id, name })}
+              onPress={() => choose({ id, name })}
               testID={`game-type-${id}`}
             />
           ))}
@@ -162,6 +154,7 @@ function GameListings({
           />
         </View>
       ) : null}
+      <PromotedStrip cards={search.promoted} />
     </View>
   );
 
@@ -180,7 +173,11 @@ function GameListings({
         refreshing={search.status === 'refreshing'}
         error={search.error}
         emptyText={t('games.empty')}
-        onRefresh={search.refresh}
+        onRefresh={() => {
+          search.refresh();
+          reload();
+          setRefreshes((n) => n + 1);
+        }}
         onEndReached={search.loadMore}
         onRetry={search.retry}
       />

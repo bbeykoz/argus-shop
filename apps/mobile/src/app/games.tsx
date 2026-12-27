@@ -61,7 +61,7 @@ export default function GamesScreen() {
             <GameTile game={item} />
           </View>
         )}
-        ListEmptyComponent={
+        ListHeaderComponent={
           error ? (
             <View style={styles.message}>
               <Notice tone="error" testID="games-error">
@@ -69,7 +69,10 @@ export default function GamesScreen() {
               </Notice>
               <Button label={t('states.retry')} variant="secondary" onPress={reload} />
             </View>
-          ) : (
+          ) : null
+        }
+        ListEmptyComponent={
+          error ? null : (
             <Body muted testID="games-none">
               {t('games.none', { query: query.trim() })}
             </Body>

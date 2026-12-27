@@ -8,6 +8,7 @@ const game = (value: string, extra: Partial<GameItem> = {}): GameItem => ({
   count: 0,
   isNew: false,
   isPopular: false,
+  accountsBanned: false,
   ...extra,
 });
 const GAMES = [
