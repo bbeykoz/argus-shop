@@ -42,7 +42,8 @@ describe('fotoğrafla arama', () => {
     const built = buildSearchQuery(
       plan({ q: 'ceket', category: CAT, safePay: 'true' }, { similarTo }),
     );
-    expect(built).toMatchObject({ sortKey: 'recommended', origin: undefined });
+    expect(built.sortKey).toBe('recommended');
+    expect(built.origin).toBeUndefined();
     const must = built.request.query!.bool!.must as estypes.QueryDslQueryContainer[];
     expect(must).toHaveLength(1);
     const knn = must[0]!.knn!;
