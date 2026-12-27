@@ -58,7 +58,10 @@ describe('örnek veri', () => {
     const first = await run();
     expect(first.listings).toBeGreaterThan(150);
     expect(first.photos).toBeGreaterThanOrEqual(first.listings);
-    expect(h.storage.objects.size).toBe(first.photos * 3);
+    expect(first.storeBrands).toBeGreaterThan(5);
+    // Fotoğraf başına üç boy, mağaza başına logo ve kapak.
+    const files = first.photos * 3 + first.storeBrands * 2;
+    expect(h.storage.objects.size).toBe(files);
 
     const login = await http()
       .post('/v1/auth/login')
@@ -118,6 +121,7 @@ describe('örnek veri', () => {
       favorites: 0,
       follows: 0,
       conversations: 0,
+      storeBrands: 0,
     });
     expect(await db.journalEntry.count()).toBe(first.orders * 2);
 
@@ -135,7 +139,7 @@ describe('örnek veri', () => {
       const ids = (body: { photos: { id: string }[] }) => body.photos.map((photo) => photo.id);
       expect(after.body.photos).toHaveLength(detail.body.photos.length);
       expect(ids(after.body)).not.toEqual(ids(detail.body));
-      expect(h.storage.objects.size).toBe(first.photos * 3);
+      expect(h.storage.objects.size).toBe(files);
       await expect(run(library)).resolves.toMatchObject({ realPhotos: 0, photos: 0 });
       // Sahibinin kendi fotoğrafını koyduğu ilana örnek fotoğraf geri gelmez.
       await db.listingPhoto.deleteMany({ where: { listingId: row.id } });
