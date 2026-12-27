@@ -1,5 +1,6 @@
 import type { Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
+import { departmentCovers } from '../../lib/departments';
 import type { ListingCard, SearchResult } from '../../lib/listing-api';
 import { encodeSearch, type SearchState } from '../../lib/search-url';
 import type { FeaturedStore } from '../../lib/stores';
@@ -14,6 +15,8 @@ import { FeaturedStores } from './featured-stores';
 import { StoreShortcuts } from './store-shortcuts';
 
 const RAIL_SIZE = 12;
+/** Bir ürün birden çok bölümde olabilir: her karta başka ürün düşecek kadar aday. */
+const COVER_CHOICES = 6;
 /** Bundan az ürün varsa raf çizilmez (aynı ilanlar altta zaten var). */
 const RAIL_MIN = 3;
 const STORES: SearchState = { store: true, attributes: {} };
@@ -39,16 +42,16 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
     rail('priceDrop=true'),
     rail('sort=popular'),
   ]);
-  // Bölüm kartının fotoğrafı: bölümün en çok favorilenen ürünü.
-  const covers = await Promise.all(
-    departments.map(async ({ id }) => {
-      const top = await cachedPublic<SearchResult>(
-        `/v1/search?store=true&department=${id}&photos=true&sort=popular&size=1`,
+  // Bölüm kartının fotoğrafı: bölümün en çok favorilenen ürünlerinden biri.
+  const candidates = await Promise.all(
+    departments.map(({ id, coverId }) =>
+      cachedPublic<SearchResult>(
+        `/v1/search?store=true&${coverId ? `category=${coverId}` : `department=${id}`}&photos=true&sort=popular&size=${COVER_CHOICES}`,
         PUBLIC_TTL.searchStart,
-      );
-      return top.ok ? (top.data.items[0]?.cover ?? null) : null;
-    }),
+      ),
+    ),
   );
+  const covers = departmentCovers(candidates.map((found) => (found.ok ? found.data.items : [])));
   const query = (state: SearchState) =>
     encodeSearch(state, { currency: config.currency, locale }).query;
   const favorites = (popular.ok ? popular.data.items : []).filter(

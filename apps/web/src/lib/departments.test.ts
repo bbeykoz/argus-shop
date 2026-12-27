@@ -1,6 +1,6 @@
 import { DEPARTMENTS } from '@argus/config';
 import { describe, expect, it } from 'vitest';
-import { departmentMenu, storeBreadcrumb } from './departments';
+import { departmentCovers, departmentMenu, storeBreadcrumb } from './departments';
 import type { CategoryNode } from './listing-api';
 
 const node = (key: string, children: CategoryNode[] = []): CategoryNode => ({
@@ -29,7 +29,12 @@ const names = { department: (id: string) => `B-${id}`, group: (id: string) => `G
 describe('departmentMenu', () => {
   it('seçenek kökten adres alır; başlık kategoriden ya da çeviriden', () => {
     const [women] = departmentMenu(tree, hrefs, names);
-    expect(women).toMatchObject({ id: 'women', name: 'B-women', href: '/tr/arama?dept=women' });
+    expect(women).toMatchObject({
+      id: 'women',
+      name: 'B-women',
+      href: '/tr/arama?dept=women',
+      coverId: 'id-fashion.women',
+    });
     expect(women!.groups).toEqual([
       {
         id: 'clothing',
@@ -86,5 +91,20 @@ describe('storeBreadcrumb', () => {
     expect(storeBreadcrumb('cosmetics.makeup', own).map((c) => c.depth)).toEqual([0, 1]);
     // Kökün kendi sayfasında kök kalır: yol boş olmaz.
     expect(storeBreadcrumb('secondHand', [crumb('ikinci-el')])).toHaveLength(1);
+  });
+});
+
+describe('departmentCovers', () => {
+  const card = (id: string, cover: string | null = `/${id}.webp`) => ({ id, cover });
+
+  it('aynı ürünü iki bölümde göstermez, fotoğrafsız ürünü atlar', () => {
+    expect(
+      departmentCovers([
+        [card('cream'), card('dress')],
+        [card('bare', null), card('cream'), card('lipstick')],
+        [card('cream')],
+        [],
+      ]),
+    ).toEqual(['/cream.webp', '/lipstick.webp', null, null]);
   });
 });

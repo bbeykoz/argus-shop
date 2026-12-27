@@ -56,6 +56,18 @@ describe('mağaza bölümleri (giydirme d4)', () => {
     ]);
   });
 
+  it('kart fotoğrafının kategorisi ağaçta varsa çözülür, yoksa bölümün tamamı kullanılır', () => {
+    const women = node('fashion.women', [node('fashion.women.outerwear')]);
+    const skincare = node('cosmetics', [node('cosmetics.skincare')]);
+    const covers = (tree: readonly Node[]) =>
+      new Map(resolveDepartments(tree).map((d) => [d.id, d.cover?.key ?? null]));
+    expect(covers([women, skincare]).get('women')).toBe('fashion.women');
+    expect(covers([women, skincare]).get('cosmetics')).toBeNull();
+    expect(covers([skincare]).get('women')).toBeNull();
+    const keys = DEPARTMENTS.flatMap((d) => d.cover ?? []);
+    expect(keys).toEqual(['fashion.women', 'fashion.men']);
+  });
+
   it('markette olmayan kategori düşer; boş grup ve boş bölüm çıkmaz', () => {
     expect(resolveDepartments([])).toEqual([]);
     const tree = [

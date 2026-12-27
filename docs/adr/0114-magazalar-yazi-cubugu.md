@@ -12,7 +12,7 @@ Mağazalar sayfasının kategori çubuğunda her bölümün üstünde renkli sim
 
 - **Çubukta yalnızca bölüm adı yazar.** Zemin sayfadan açık renklidir, adlar kalındır, bulunulan bölüm turuncu yazı ve alt çizgiyle işaretlenir. "Kategoriler" turuncu dolu düğmedir. 1440 piksel genişlikte on bir bölüm Türkçede kaydırmadan sığar; testle denetlenir.
 - **Raflar ve hızlı filtreler sayfada yuvarlak kısayoldur** (`StoreShortcuts`). Çizimler kendi çizimlerimizdir. Arama sayfasında filtreler açılıp kapandığı için çip olarak kalır.
-- **Bölüm kartları fotoğraflıdır:** bölümün en çok favorilenen mağaza ürününün kapağı. Fotoğraf yoksa bölümün rengi ve simgesi görünür.
+- **Bölüm kartları fotoğraflıdır:** bölümün en çok favorilenen mağaza ürünlerinden birinin kapağı. Aynı ürün iki kartta görünmez; Kadın ve Erkek kartı giyimden seçer. Fotoğraf yoksa bölümün rengi ve simgesi görünür.
 
 ## Sonuçlar
 
