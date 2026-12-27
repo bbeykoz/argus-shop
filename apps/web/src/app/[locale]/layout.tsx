@@ -18,6 +18,7 @@ import { SiteHeader } from '../../components/site-header';
 import { ActingBanner } from '../../components/store/acting-banner';
 import { LiveChatEntry } from '../../components/support/live-chat-entry';
 import { serverEnv } from '../../env';
+import { CLIENT_NAMESPACES } from '../../i18n/client-namespaces';
 import { routing } from '../../i18n/routing';
 import { parseTheme, THEME_COOKIE } from '../../lib/theme';
 import { readConsent } from '../../server/ads';
@@ -29,21 +30,6 @@ const inter = Inter({
   variable: '--font-inter',
   display: 'swap',
 });
-
-/** İstemci bileşenlerine yalnızca ihtiyaç duydukları çeviriler gider. */
-const CLIENT_NAMESPACES = [
-  'common',
-  'web',
-  'profile',
-  'listing',
-  'payment',
-  'messaging',
-  'notifications',
-  'safety',
-  'dispute',
-  'review',
-  'support',
-] as const;
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
