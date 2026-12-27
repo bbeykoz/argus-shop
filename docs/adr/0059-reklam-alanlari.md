@@ -3,6 +3,7 @@
 - **Durum:** Kabul edildi
 - **Tarih:** 12.12.2026
 - **Faz:** 8g
+- **Güncelleme (27.12.2026, ADR-0110):** ana sayfaya sol ve sağ dikey banner eklendi; dijital bölümdeki kare yerler varsayılanda kapatıldı.
 
 ## Bağlam
 
@@ -25,18 +26,19 @@ Proje sahibinin kararları (12.12.2026):
 
 ### Yerler, biçimler ve kaynak ataması
 
-`packages/config` on yer tanımlar (`AD_SLOTS`) ve her yerin biçimini sabitler (`AD_SLOT_FORMATS`):
+`packages/config` yerleri tanımlar (`AD_SLOTS`) ve her yerin biçimini sabitler (`AD_SLOT_FORMATS`):
 
 | Yer                                            | Masaüstü         | Mobil         | Varsayılan kaynak |
 | ---------------------------------------------- | ---------------- | ------------- | ----------------- |
 | `HOME_TOP`                                     | BILLBOARD        | MOBILE_BANNER | DIRECT            |
+| `HOME_LEFT`, `HOME_RIGHT`                      | SKYSCRAPER       | –             | DIRECT            |
 | `CATEGORY_TOP`                                 | LEADERBOARD      | MOBILE_BANNER | DIRECT            |
 | `LISTING_SIDE`                                 | MEDIUM_RECTANGLE | –             | NETWORK           |
 | `SITE_POPUP`                                   | POPUP            | MEDIUM_RECT.  | DIRECT            |
 | `DIGITAL_TOP`                                  | LEADERBOARD      | MOBILE_BANNER | DIRECT            |
 | `DIGITAL_LEFT`, `DIGITAL_RIGHT`                | SKYSCRAPER       | –             | NETWORK           |
 | `DIGITAL_POPUP`                                | POPUP            | MEDIUM_RECT.  | DIRECT            |
-| `DIGITAL_SQUARE_ABOVE`, `DIGITAL_SQUARE_BELOW` | MEDIUM_RECTANGLE | –             | DIRECT            |
+| `DIGITAL_SQUARE_ABOVE`, `DIGITAL_SQUARE_BELOW` | MEDIUM_RECTANGLE | –             | kapalı            |
 
 Biçimler IAB standart boyutlarıdır (970×250, 728×90, 320×100, 300×250, 160×600; pop-up 600×500). Görsel tam boyut veya iki katı (retina) olmalıdır.
 
@@ -90,13 +92,13 @@ Finans raporlarına `ADS` türü eklenir (ADR-0054 altyapısı). Özet sayfası 
 
 **Yerleşim.** Sayfa türü yerleri belirler (`pageSlots`):
 
-| Sayfa     | Genel                        | Dijital bölüm (`ads.digitalRoot` ve altı)                               |
-| --------- | ---------------------------- | ----------------------------------------------------------------------- |
-| Ana sayfa | `HOME_TOP`, `SITE_POPUP`     | –                                                                       |
-| Kategori  | `CATEGORY_TOP`, `SITE_POPUP` | `DIGITAL_TOP`, sol/sağ dikey, vitrin üstü/altı kareler, `DIGITAL_POPUP` |
-| İlan      | `LISTING_SIDE`, `SITE_POPUP` | `LISTING_SIDE`, sol/sağ dikey, `DIGITAL_POPUP`                          |
+| Sayfa     | Genel                                   | Dijital bölüm (`ads.digitalRoot` ve altı)                      |
+| --------- | --------------------------------------- | -------------------------------------------------------------- |
+| Ana sayfa | `HOME_TOP`, sol/sağ dikey, `SITE_POPUP` | –                                                              |
+| Kategori  | `CATEGORY_TOP`, `SITE_POPUP`            | `DIGITAL_TOP`, sol/sağ dikey, `DIGITAL_POPUP` (kareler kapalı) |
+| İlan      | `LISTING_SIDE`, `SITE_POPUP`            | `LISTING_SIDE`, sol/sağ dikey, `DIGITAL_POPUP`                 |
 
-Sol ve sağ dikey bannerlar yalnızca 1536 px ve üstünde görünür. Dijital kategori sayfasının ilk sayfasında bölüm vitrini vardır (`GET /v1/search/showcase?category=`); kareler vitrinin üstünde ve altındadır. Ödeme, giriş, mesaj ve hesap sayfalarında reklam yoktur.
+Dikey bannerlar dijital bölümde 1536 px, ana sayfada 1400 px ve üstünde görünür. Dijital kategori sayfasının ilk sayfasında bölüm vitrini vardır (`GET /v1/search/showcase?category=`); kareler açılırsa vitrinin üstünde ve altında durur. Ödeme, giriş, mesaj ve hesap sayfalarında reklam yoktur.
 
 **Kaynak ayrımı.** `AdArea` yerin kaynağını yapılandırmadan okur. Doğrudan yerde yalnızca API'den gelen reklam, ağ yerinde yalnızca ağ bileşeni çizilir. Boş yer hiç çizilmez.
 

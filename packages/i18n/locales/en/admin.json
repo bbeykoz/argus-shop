@@ -1596,6 +1596,8 @@
     },
     "slots": {
       "HOME_TOP": "Home page banner",
+      "HOME_LEFT": "Home page left banner",
+      "HOME_RIGHT": "Home page right banner",
       "CATEGORY_TOP": "Category page top",
       "LISTING_SIDE": "Listing page side",
       "SITE_POPUP": "Site opening pop-up",

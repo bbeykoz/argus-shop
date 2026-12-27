@@ -205,6 +205,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Örnek veri canlandı: ilanların çevresinde tamamlanmış siparişler (farklı teslim süreleri), yorumlar ve satıcı yanıtları, sorular ve cevaplar, favoriler, mağaza takipçileri; TR ve BG kendi dilinde. Defter kayıtları sipariş akışının kurallarıyla yazılır ve dengelidir. İkinci çalıştırma bir şey eklemez.
 - Mobil: Tüm Oyunlar (yazdıkça süzülen afişler), oyun sayfası (sayılı türler, anında teslim, öne çıkan ilanlar), Keşfet'te oyun şeridi, dijital kategoride giriş. Fotoğrafsız oyun ilanı oyunun renginde karo gösterir.
 - `GET /v1/games` satırında hesap satışı yasağı (`accountsBanned`): mobil uygulama panelden değişen ayarı görür.
+- Reklam yerleri (proje sahibinin isteği): oyun bölümündeki altı kare kapatıldı (panelden açılabilir); ana sayfada üst bant en üste taşındı, sol ve sağ dikey banner eklendi (1400 px ve üstü).
 
 ### son2 — açık kalanlar
 
@@ -215,7 +216,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 - Yavaş telefon benzetiminde ana sayfanın LCP değeri 4,7 sn (hedef 2,5); en büyük öğe CI'da aranıyor.
 - Tarayıcının geri düğmesinde geçiş canlandırması yok.
-- Dünya sayfalarında oyun dışında reklam yeri yok; yeni yerler proje sahibinin kararını bekler.
+- Dünya sayfalarında (İlanlar, İkinci El, Mağazalar) reklam yeri yok; yeni yerler proje sahibinin kararını bekler.
 
 ### e3 — açık kalanlar
 

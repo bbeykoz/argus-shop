@@ -1012,6 +1012,8 @@ export type StorePlan = StoresConfig['plans'][number];
  */
 export const AD_SLOTS = [
   'HOME_TOP',
+  'HOME_LEFT',
+  'HOME_RIGHT',
   'CATEGORY_TOP',
   'LISTING_SIDE',
   'SITE_POPUP',
@@ -1047,6 +1049,8 @@ export const AD_SLOT_FORMATS: Readonly<
   Record<AdSlot, { readonly desktop: AdFormat; readonly mobile?: AdFormat }>
 > = {
   HOME_TOP: { desktop: 'BILLBOARD', mobile: 'MOBILE_BANNER' },
+  HOME_LEFT: { desktop: 'SKYSCRAPER' },
+  HOME_RIGHT: { desktop: 'SKYSCRAPER' },
   CATEGORY_TOP: { desktop: 'LEADERBOARD', mobile: 'MOBILE_BANNER' },
   LISTING_SIDE: { desktop: 'MEDIUM_RECTANGLE' },
   SITE_POPUP: { desktop: 'POPUP', mobile: 'MEDIUM_RECTANGLE' },

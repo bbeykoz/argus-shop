@@ -2105,11 +2105,13 @@
       "map": "{count, plural, other {Reklam alanları (#)}}",
       "mapTitle": "Bu sayfadaki reklam alanları",
       "mapNote": "Turuncu: bizim sattığımız reklam. Mavi: Google reklamı. Bu işaretler yalnızca deneme sitesinde görünür.",
-      "wideOnly": "Yalnızca geniş ekranda görünür (1536 piksel ve üstü).",
+      "wideOnly": "Yalnızca geniş ekranda görünür ({width} piksel ve üstü).",
       "popup": "Sayfa açılınca pencere olarak çıkar:"
     },
     "slots": {
       "HOME_TOP": "Ana sayfa bandı",
+      "HOME_LEFT": "Ana sayfa sol kenarı",
+      "HOME_RIGHT": "Ana sayfa sağ kenarı",
       "CATEGORY_TOP": "Kategori sayfası üstü",
       "LISTING_SIDE": "İlan sayfası yan alanı",
       "SITE_POPUP": "Site açılış penceresi",

@@ -49,6 +49,31 @@ async function archiveLeftovers(admin: Page) {
   }
 }
 
+/** Yeni kampanya formunu doldurur ve kaydeder; kampanya bugün başlar ve biter. */
+async function createCampaign(admin: Page, name: string, slots: string[], categoryKeys = '') {
+  const form = admin.getByTestId('ad-campaign-new');
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
+  await form.getByLabel(ta('ads.form.name'), { exact: true }).fill(name);
+  await form.getByLabel(ta('ads.form.advertiser'), { exact: true }).fill('Örnek Yayın A.Ş.');
+  await form.getByLabel(ta('ads.form.payer'), { exact: true }).fill('Örnek Ajans');
+  await form.getByLabel(ta('ads.form.startDay'), { exact: true }).fill(today);
+  await form.getByLabel(ta('ads.form.endDay'), { exact: true }).fill(today);
+  for (const slot of slots) {
+    await form.getByRole('checkbox', { name: new RegExp(escape(ta(`ads.slots.${slot}`))) }).check();
+  }
+  await form.getByLabel(ta('ads.form.categoryKeys'), { exact: true }).fill(categoryKeys);
+  await form.getByRole('button', { name: ta('ads.form.create') }).click();
+  await expect(admin).toHaveURL(/\/tr\/tr\/ads\/tr_[0-9a-f-]{36}$/);
+  await expect(admin.getByRole('heading', { level: 1 })).toHaveText(name);
+  await expect(admin.getByTestId('ad-missing-formats')).toBeVisible();
+}
+
+async function activate(admin: Page) {
+  await expect(admin.getByTestId('ad-missing-formats')).toHaveCount(0);
+  await admin.getByRole('button', { name: ta('ads.activate') }).click();
+  await expect(admin.getByText(ta('ads.status.ACTIVE'), { exact: true })).toBeVisible();
+}
+
 test('TR: doğrudan kampanya dijital bölümde; pop-up günde bir; ağ yeri yalnızca onayla', async ({
   page,
   browser,
@@ -61,29 +86,20 @@ test('TR: doğrudan kampanya dijital bölümde; pop-up günde bir; ağ yeri yaln
   await expect(
     form.getByRole('checkbox', { name: new RegExp(escape(ta('ads.slots.LISTING_SIDE'))) }),
   ).toHaveCount(0);
+  // Kapalı kare yerler satılmaz.
+  await expect(
+    form.getByRole('checkbox', { name: new RegExp(escape(ta('ads.slots.DIGITAL_SQUARE_ABOVE'))) }),
+  ).toHaveCount(0);
 
-  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Istanbul' });
-  const name = `E2E abonelik ${Date.now()}`;
-  await form.getByLabel(ta('ads.form.name'), { exact: true }).fill(name);
-  await form.getByLabel(ta('ads.form.advertiser'), { exact: true }).fill('Örnek Yayın A.Ş.');
-  await form.getByLabel(ta('ads.form.payer'), { exact: true }).fill('Örnek Ajans');
-  await form.getByLabel(ta('ads.form.startDay'), { exact: true }).fill(today);
-  await form.getByLabel(ta('ads.form.endDay'), { exact: true }).fill(today);
-  for (const slot of ['DIGITAL_TOP', 'DIGITAL_SQUARE_ABOVE', 'DIGITAL_POPUP']) {
-    await form.getByRole('checkbox', { name: new RegExp(escape(ta(`ads.slots.${slot}`))) }).check();
-  }
-  await form.getByLabel(ta('ads.form.categoryKeys'), { exact: true }).fill('digital.subscriptions');
-  await form.getByRole('button', { name: ta('ads.form.create') }).click();
-  await expect(admin).toHaveURL(/\/tr\/tr\/ads\/tr_[0-9a-f-]{36}$/);
-  await expect(admin.getByRole('heading', { level: 1 })).toHaveText(name);
-  await expect(admin.getByTestId('ad-missing-formats')).toBeVisible();
-
+  await createCampaign(
+    admin,
+    `E2E abonelik ${Date.now()}`,
+    ['DIGITAL_TOP', 'DIGITAL_POPUP'],
+    'digital.subscriptions',
+  );
   await addCreative(admin, 'LEADERBOARD', 728, 90);
-  await addCreative(admin, 'MEDIUM_RECTANGLE', 300, 250);
   await addCreative(admin, 'POPUP', 600, 500);
-  await expect(admin.getByTestId('ad-missing-formats')).toHaveCount(0);
-  await admin.getByRole('button', { name: ta('ads.activate') }).click();
-  await expect(admin.getByText(ta('ads.status.ACTIVE'), { exact: true })).toBeVisible();
+  await activate(admin);
 
   // Site: pop-up açılır (tercih verilmiş; reklam çerezleri reddedilmiş).
   await page.goto(CATEGORY);
@@ -99,7 +115,6 @@ test('TR: doğrudan kampanya dijital bölümde; pop-up günde bir; ağ yeri yaln
   await expect(top.getByTestId('ad-why')).toContainText('Örnek Yayın A.Ş.');
   await expect(top.getByTestId('ad-why')).toContainText('Örnek Ajans');
   await expect(top.getByTestId('ad-why')).toContainText(t('ads.reasons.CATEGORY'));
-  await expect(page.getByTestId('ad-DIGITAL_SQUARE_ABOVE')).toBeVisible();
 
   // Tıklama sayılır ve reklamverene yönlenir (hedef API'den).
   const href = await top.getByRole('link').getAttribute('href');
@@ -133,6 +148,42 @@ test('TR: doğrudan kampanya dijital bölümde; pop-up günde bir; ağ yeri yaln
       { timeout: 20_000 },
     )
     .toContain(ta('ads.slots.DIGITAL_TOP'));
+});
+
+test('TR: ana sayfanın iki yanında kampanya; yalnızca geniş ekranda ve içerikle çakışmadan', async ({
+  page,
+  browser,
+}) => {
+  const admin = await adminSession(browser, 'ADMIN');
+  await admin.goto(`${ADMIN}/tr/tr/ads`);
+  await createCampaign(admin, `E2E ana sayfa ${Date.now()}`, ['HOME_LEFT', 'HOME_RIGHT']);
+  await addCreative(admin, 'SKYSCRAPER', 160, 600);
+  await activate(admin);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${WEB.TR}/tr`);
+  const left = page.getByTestId('ad-HOME_LEFT');
+  const right = page.getByTestId('ad-HOME_RIGHT');
+  await expect(left).toBeVisible();
+  await expect(right).toBeVisible();
+  const [l, c, r] = await Promise.all(
+    [left, page.getByTestId('world-chooser'), right].map((item) => item.boundingBox()),
+  );
+  expect(l!.x + l!.width).toBeLessThanOrEqual(c!.x);
+  expect(c!.x + c!.width).toBeLessThanOrEqual(r!.x);
+  expect(r!.x + r!.width).toBeLessThanOrEqual(1440);
+
+  // Dar ekranda yan bannerlar yok, sayfa yana kaymaz.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(left).toBeHidden();
+  await expect(right).toBeHidden();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  // Diğer testlerin ana sayfasında kalmasın.
+  await admin.getByRole('button', { name: ta('ads.archive') }).click();
+  await expect(admin.getByText(ta('ads.archived'))).toBeVisible();
 });
 
 test('çerez bandı: ilk ziyarette açık, ret saklanır, alt bilgiden yeniden açılır', async ({

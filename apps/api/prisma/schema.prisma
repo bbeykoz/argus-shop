@@ -2644,6 +2644,8 @@ enum AdSlot {
   DIGITAL_SQUARE_ABOVE
   DIGITAL_SQUARE_BELOW
   GAMES_SPONSORED
+  HOME_LEFT
+  HOME_RIGHT
 }
 
 /// Görsel biçimleri `@argus/config` `AD_FORMATS` ile aynı.

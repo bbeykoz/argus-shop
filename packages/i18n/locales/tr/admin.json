@@ -1596,6 +1596,8 @@
     },
     "slots": {
       "HOME_TOP": "Ana sayfa bandı",
+      "HOME_LEFT": "Ana sayfa sol banner",
+      "HOME_RIGHT": "Ana sayfa sağ banner",
       "CATEGORY_TOP": "Kategori sayfası üstü",
       "LISTING_SIDE": "İlan sayfası yan alan",
       "SITE_POPUP": "Site açılış pop-up",

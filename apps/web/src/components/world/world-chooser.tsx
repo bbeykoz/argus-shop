@@ -44,7 +44,7 @@ export function WorldChooser({
   readonly label: string;
 }) {
   return (
-    <nav aria-label={label} data-testid="world-chooser">
+    <nav aria-label={label} data-testid="world-chooser" className="@container">
       <style>{tintCss(worlds)}</style>
       <ul className="grid grid-cols-2 gap-3 md:flex md:h-[26rem] md:gap-4">
         {worlds.map((world) => (
@@ -92,7 +92,7 @@ export function WorldChooser({
               ) : null}
 
               <span className="relative flex flex-col gap-1.5">
-                <span className="hyphens-auto text-balance break-words text-lg font-extrabold leading-tight tracking-tight sm:text-xl md:text-2xl xl:text-3xl">
+                <span className="hyphens-auto text-balance break-words text-lg font-extrabold leading-tight tracking-tight sm:text-xl md:text-2xl @min-[72rem]:text-3xl">
                   {world.name}
                 </span>
                 <span className="world-panel-tagline hidden text-sm text-white/80 md:block">

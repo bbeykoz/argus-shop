@@ -454,6 +454,8 @@ export const MARKETS_CONFIG = {
     ads: {
       slots: {
         HOME_TOP: 'DIRECT',
+        HOME_LEFT: 'DIRECT',
+        HOME_RIGHT: 'DIRECT',
         CATEGORY_TOP: 'DIRECT',
         LISTING_SIDE: 'NETWORK',
         SITE_POPUP: 'DIRECT',
@@ -461,8 +463,7 @@ export const MARKETS_CONFIG = {
         DIGITAL_LEFT: 'NETWORK',
         DIGITAL_RIGHT: 'NETWORK',
         DIGITAL_POPUP: 'DIRECT',
-        DIGITAL_SQUARE_ABOVE: 'DIRECT',
-        DIGITAL_SQUARE_BELOW: 'DIRECT',
+        // DIGITAL_SQUARE_ABOVE ve DIGITAL_SQUARE_BELOW kapalı: bölümde reklam çok yer tutuyordu.
         GAMES_SPONSORED: 'DIRECT',
       },
       digitalRoot: 'digital',
@@ -930,6 +931,8 @@ export const MARKETS_CONFIG = {
     ads: {
       slots: {
         HOME_TOP: 'DIRECT',
+        HOME_LEFT: 'DIRECT',
+        HOME_RIGHT: 'DIRECT',
         CATEGORY_TOP: 'DIRECT',
         LISTING_SIDE: 'NETWORK',
         SITE_POPUP: 'DIRECT',
@@ -937,8 +940,7 @@ export const MARKETS_CONFIG = {
         DIGITAL_LEFT: 'NETWORK',
         DIGITAL_RIGHT: 'NETWORK',
         DIGITAL_POPUP: 'DIRECT',
-        DIGITAL_SQUARE_ABOVE: 'DIRECT',
-        DIGITAL_SQUARE_BELOW: 'DIRECT',
+        // DIGITAL_SQUARE_ABOVE ve DIGITAL_SQUARE_BELOW kapalı: bölümde reklam çok yer tutuyordu.
         GAMES_SPONSORED: 'DIRECT',
       },
       digitalRoot: 'digital',

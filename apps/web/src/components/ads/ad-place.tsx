@@ -1,10 +1,9 @@
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { CSSProperties } from 'react';
-import type { AdPlace } from '../../lib/ads';
+import { AD_RAILS, railOf, type AdPlace } from '../../lib/ads';
+import { RAIL_CLASSES } from './rails';
 
 const MAP_ID = 'ad-map';
-/** Yan bannerlar yalnızca bu genişlikten sonra görünür (`2xl`, `AdRails`). */
-const RAILS = ['DIGITAL_LEFT', 'DIGITAL_RIGHT'];
 
 const placeId = (place: AdPlace) => `ad-place-${place.slot}`;
 
@@ -62,6 +61,18 @@ export async function AdPlaceholder({
   );
 }
 
+/** Dar ekranda görünmeyen yan bannerın notu. */
+async function WideOnlyNote({ slot }: { readonly slot: AdPlace['slot'] }) {
+  const rail = railOf(slot);
+  if (!rail) return null;
+  const t = await getTranslations('web.ads');
+  return (
+    <span className={`text-xs text-muted-foreground ${RAIL_CLASSES[rail].hidden}`}>
+      {t('place.wideOnly', { width: AD_RAILS[rail].minWidth })}
+    </span>
+  );
+}
+
 /**
  * Sayfanın reklam haritası: köşedeki düğme yerlerin listesini açar, satıra basınca sayfa o yere
  * kayar ve yer yanıp söner. Açılır pencere yeri burada gerçek boyutunda durur; sayfayı kapatmaz.
@@ -101,11 +112,7 @@ export async function AdPlaceMap({ places }: { readonly places: readonly AdPlace
                 <span className="text-xs text-muted-foreground">
                   {t(`place.${place.source}`)} · {t('place.size', { ...place.desktop })}
                 </span>
-                {RAILS.includes(place.slot) ? (
-                  <span className="text-xs text-muted-foreground 2xl:hidden">
-                    {t('place.wideOnly')}
-                  </span>
-                ) : null}
+                <WideOnlyNote slot={place.slot} />
                 {place.popup ? (
                   <span className="flex flex-col gap-2 pt-1 text-xs text-muted-foreground">
                     {t('place.popup')}

@@ -1,10 +1,12 @@
 import { AD_FORMATS, AD_SLOT_FORMATS, type AdSlot } from '@argus/config';
 import type { ReactNode } from 'react';
+import { AD_RAILS, hasAd, type AdRailPlace } from '../../lib/ads';
 import type { PageAds } from '../../server/ads';
 import { AdBanner } from './ad-banner';
 import { AdPlaceMap, AdPlaceholder } from './ad-place';
 import { AdPopup } from './ad-popup';
 import { NetworkSlot } from './network-slot';
+import { RAIL_CLASSES } from './rails';
 
 /**
  * Bir reklam yeri. Yer ya reklam ağınındır ya doğrudan satışın (ADR-0059): ağ yeri yalnızca ağ
@@ -49,34 +51,38 @@ export function AdArea({
   );
 }
 
-/** Dijital bölümün sol ve sağ dikey bannerları: yalnızca geniş ekranda (≥1536 px). */
+/**
+ * Sayfanın sol ve sağ dikey bannerları: yalnızca geniş ekranda (`AD_RAILS`). İki yan da boşsa
+ * içerik kendi genişliğinde kalır.
+ */
 export function AdRails({
   ads,
+  place,
   children,
 }: {
   readonly ads: PageAds;
+  readonly place: AdRailPlace;
   readonly children: ReactNode;
 }) {
+  const { left, right } = AD_RAILS[place];
+  if (!hasAd(ads, left) && !hasAd(ads, right)) return children;
+  const { frame, side } = RAIL_CLASSES[place];
   return (
-    <div className="2xl:mx-auto 2xl:grid 2xl:max-w-[96rem] 2xl:grid-cols-[160px_minmax(0,1fr)_160px] 2xl:gap-6 2xl:px-4">
-      <div className="hidden 2xl:block">
+    <div className={frame}>
+      <div className={side}>
         <div className="sticky top-4 pt-8">
-          <AdArea ads={ads} slot="DIGITAL_LEFT" />
+          <AdArea ads={ads} slot={left} />
         </div>
       </div>
       <div className="min-w-0">{children}</div>
-      <div className="hidden 2xl:block">
+      <div className={side}>
         <div className="sticky top-4 pt-8">
-          <AdArea ads={ads} slot="DIGITAL_RIGHT" />
+          <AdArea ads={ads} slot={right} />
         </div>
       </div>
     </div>
   );
 }
-
-/** Yerde gösterilecek bir şey var mı (reklam ya da deneme sitesinde yerin işareti)? */
-export const hasAd = (ads: PageAds, slot: AdSlot): boolean =>
-  (ads.direct[slot] ?? []).length > 0 || ads.places.some((p) => p.slot === slot);
 
 /** Açılış pop-up'ı ve deneme sitesinde sayfanın reklam haritası. */
 export function AdPopupArea({ ads }: { readonly ads: PageAds }) {
