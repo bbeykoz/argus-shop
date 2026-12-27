@@ -60,7 +60,8 @@
     "couponLimit": "You can have at most {max} open coupons. Close one first.",
     "couponCodeTaken": "This code is taken. Choose another one.",
     "couponsDisabled": "Coupons are switched off right now.",
-    "couponStoreInactive": "You need an active store plan to create coupons."
+    "couponStoreInactive": "You need an active store plan to create coupons.",
+    "inviteNotFound": "This invite is not valid."
   },
   "invoice": {
     "title": "INVOICE",

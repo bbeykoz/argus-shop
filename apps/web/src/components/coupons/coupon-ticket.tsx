@@ -33,8 +33,8 @@ export function CouponTicket({
     'code' | 'source' | 'amount' | 'percentBps' | 'maxDiscount' | 'minBasket' | 'personal' | 'store'
   >;
   readonly locale: Locale;
-  /** Biçimlenmiş son gün. */
-  readonly ends: string;
+  /** Biçimlenmiş son gün; davet tanıtımında kupon henüz yoktur. */
+  readonly ends?: string;
   readonly children?: ReactNode;
 }) {
   const t = useTranslations('web.coupons');
@@ -69,7 +69,7 @@ export function CouponTicket({
           {coupon.personal ? t('personal') : (coupon.store?.name ?? t('platform'))}
         </h3>
         <p className="text-xs text-muted-foreground">{conditions.join(' · ')}</p>
-        <p className="text-xs text-muted-foreground">{t('ends', { date: ends })}</p>
+        {ends ? <p className="text-xs text-muted-foreground">{t('ends', { date: ends })}</p> : null}
         {children}
       </div>
     </article>

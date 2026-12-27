@@ -74,7 +74,7 @@ export function Checkbox({
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ inviteCode }: { readonly inviteCode?: string }) {
   const t = useTranslations('web.auth.register');
   const tNav = useTranslations('web.nav');
   const [state, action] = useActionState<FormState<{ email: string }>, FormData>(
@@ -92,6 +92,7 @@ export function RegisterForm() {
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <FormAlert state={state} />
+      {inviteCode ? <input type="hidden" name="inviteCode" value={inviteCode} /> : null}
       <TextField
         name="displayName"
         label={t('displayName')}

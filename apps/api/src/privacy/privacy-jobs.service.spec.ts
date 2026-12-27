@@ -232,6 +232,12 @@ function setup(
           },
         ]),
       },
+      invite: {
+        deleteMany: vi.fn(),
+        findMany: vi.fn(async () => [
+          { inviterId: USER_ID, status: 'PENDING', createdAt: new Date(), decidedAt: null },
+        ]),
+      },
       couponRedemption: {
         findMany: vi.fn(async () => [
           {
@@ -407,6 +413,7 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.favorites).toEqual([expect.objectContaining({ listingId: 'l9', listId: 'fl1' })]);
     expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
     expect(file.coupons).toMatchObject([{ code: 'ARGUSDAVET1', role: 'OWNER', amountMinor: 200 }]);
+    expect(file.invites).toMatchObject([{ role: 'INVITER', status: 'PENDING' }]);
     expect(file.couponRedemptions).toMatchObject([{ code: 'VELO10', discountMinor: 150 }]);
     expect(file.storeFollows).toEqual([
       { slug: 'velo', name: 'Вело', createdAt: expect.any(String) },
@@ -552,6 +559,9 @@ describe('PrivacyJobs.anonymize', () => {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
+    expect(db.invite.deleteMany).toHaveBeenCalledWith({
+      where: { inviteeId: USER_ID, status: 'PENDING' },
+    });
     // Kuponları kapanır (ADR-0119).
     expect(db.coupon.updateMany).toHaveBeenCalledWith({
       where: { OR: [{ ownerId: USER_ID }, { storeUserId: USER_ID }], disabledAt: null },

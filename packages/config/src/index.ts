@@ -4,6 +4,7 @@ export * from './paths.config.js';
 export * from './fees.js';
 export * from './deposit.js';
 export * from './links.js';
+export * from './invites.js';
 export * from './games.config.js';
 export * from './home-hero.config.js';
 export type {

@@ -71,6 +71,12 @@ export interface PenaltyNotificationData {
   readonly outcome?: string;
 }
 
+/** Davet ödülü kuponu (ADR-0120): tutar ve geçerlilik süresi. */
+export interface InviteRewardData {
+  readonly amount: { readonly amountMinor: number; readonly currency: Currency };
+  readonly days: number;
+}
+
 /** Kurumsal belge kararı (Faz 8a): APPROVED veya REJECTED; ret gerekçesi doğrulama sayfasında. */
 export interface BusinessReviewData {
   readonly decision: string;
@@ -126,6 +132,7 @@ export type NotificationData =
   | InvoiceNotificationData
   | PenaltyNotificationData
   | BusinessReviewData
+  | InviteRewardData
   | StoreNotificationData
   | SupportNotificationData
   | QuestionNotificationData;
@@ -173,6 +180,7 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   penaltyApplied: 'accountPenalties',
   appealDecided: 'accountPenalties',
   businessReviewed: 'accountVerification',
+  inviteReward: 'accountCoupons',
 };
 
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
@@ -197,7 +205,9 @@ type AmountData = { readonly amountMinor: number; readonly currency: Currency };
 
 /** Bildirimdeki tutar (teklif, sipariş, çekim); yoksa null. */
 function amountOf(type: NotificationType, data: unknown): AmountData | null {
-  if (!isConversationType(type) && categoryOf(type) !== 'orders') return null;
+  if (!isConversationType(type) && categoryOf(type) !== 'orders' && type !== 'inviteReward') {
+    return null;
+  }
   const amount = (data as { amount?: Partial<AmountData> } | null)?.amount;
   return typeof amount?.amountMinor === 'number' && typeof amount.currency === 'string'
     ? (amount as AmountData)
@@ -241,6 +251,9 @@ export function valuesOf(
       ...(typeof d.note === 'string' ? { note: d.note } : {}),
       ...money,
     };
+  }
+  if (type === 'inviteReward') {
+    return { days: typeof d.days === 'number' ? d.days : 0, ...money };
   }
   if (categoryOf(type) === 'account') {
     return {
@@ -379,6 +392,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   questionHidden: 'questionHidden',
   questionAnswerRemoved: 'questionAnswerRemoved',
   businessReviewed: 'businessReviewed',
+  inviteReward: 'inviteReward',
   supportReplied: 'supportReplied',
   supportClosed: 'supportClosed',
 };

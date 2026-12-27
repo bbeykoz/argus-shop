@@ -51,6 +51,7 @@ function setup(objects: Record<string, Listed[]> = {}) {
     { db: () => db } as never,
     storage as never,
     rekey as never,
+    { sweep: vi.fn(async () => ({ invitesRewarded: 1, invitesRejected: 0 })) } as never,
   );
   return { service, db, storage };
 }
@@ -65,6 +66,8 @@ describe('MaintenanceService.sweep', () => {
       shippingWebhooksPruned: 3,
       digitalRekeyed: 4,
       digitalRekeyFailed: 0,
+      invitesRewarded: 1,
+      invitesRejected: 0,
     });
     const config = getMarketConfig('TR');
     const unpaid = {

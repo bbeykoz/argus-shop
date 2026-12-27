@@ -212,6 +212,10 @@
       "title": "Kurumsal başvurunuz sonuçlandı",
       "body": "{decision, select, APPROVED {Kurumsal belgeleriniz onaylandı; hesabınız artık kurumsal mağaza.} other {Kurumsal belgeleriniz onaylanmadı. Gerekçeyi Doğrulama sayfasında görüp bilgilerinizi düzelterek yeniden gönderebilirsiniz.}}"
     },
+    "inviteReward": {
+      "title": "Davet kuponunuz hazır",
+      "body": "{amount} değerindeki kuponunuz hesabınıza tanımlandı. {days} gün içinde kullanın."
+    },
     "invoiceIssued": {
       "title": "Faturanız kesildi",
       "body": "{period} dönemi hizmet faturanız ({number}) kesildi. Toplam: {amount}."

@@ -160,7 +160,8 @@
       "submit": "Sign up",
       "haveAccount": "Already have an account?",
       "sentTitle": "Check your email",
-      "sentBody": "We sent a verification link to {email}. Click the link to activate your account."
+      "sentBody": "We sent a verification link to {email}. Click the link to activate your account.",
+      "invited": "{name} invited you. You get a {amount} coupon after your first purchase is completed."
     },
     "login": {
       "title": "Sign in",
@@ -2893,6 +2894,44 @@
         "days": "Enter 1 to {max} days.",
         "usageLimit": "Enter 1 or more, or leave it empty."
       }
+    }
+  },
+  "invites": {
+    "title": "Invite a friend: a {amount} coupon for both of you",
+    "body": "Your friend signs up with your link and makes a first purchase. You both get a {amount} coupon for baskets of {min} or more.",
+    "link": "Your invite link",
+    "shareTitle": "Join Argus and get a {amount} coupon after your first purchase",
+    "steps": {
+      "share": {
+        "title": "The link",
+        "text": "The friend signs up with the invite link."
+      },
+      "shop": {
+        "title": "First purchase",
+        "text": "The first order with protected payment is completed."
+      },
+      "win": {
+        "title": "Coupons arrive",
+        "text": "After {days} days both sides get a coupon."
+      }
+    },
+    "stats": {
+      "joined": "joined",
+      "waiting": "waiting",
+      "rewards": "coupons earned"
+    },
+    "rules": "At most {count} rewards in 30 days. No reward for accounts that share a phone, IBAN or device. Purchases from you do not count.",
+    "landing": {
+      "metaTitle": "You are invited",
+      "title": "{name} invites you to Argus",
+      "body": "Sign up, make your first purchase with protected payment and get a {amount} coupon.",
+      "cta": "Sign up and get your coupon",
+      "valid": "Valid for {days} days after you get it",
+      "member": "You are already a member. The reward is for new members; you can invite friends from the My coupons page.",
+      "unknownTitle": "This invite is no longer valid",
+      "unknownBody": "The link may be incomplete or the invite closed. You can still join Argus.",
+      "join": "Sign up",
+      "home": "Home"
     }
   },
   "notFound": {

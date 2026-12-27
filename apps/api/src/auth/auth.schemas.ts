@@ -13,6 +13,8 @@ export const registerSchema = z.strictObject({
   /** Kullanım koşulları ve aydınlatma metni onayı zorunlu; sürümüyle `Consent` tablosuna yazılır. */
   acceptTerms: z.literal(true),
   marketingOptIn: z.boolean().optional(),
+  /** Arkadaş daveti; tanınmayan kod kaydı engellemez. */
+  inviteCode: z.string().trim().max(40).optional(),
   locale: z.enum(LOCALES).optional(),
 });
 

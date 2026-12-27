@@ -60,7 +60,8 @@
     "couponLimit": "Aynı anda en fazla {max} kuponunuz açık olabilir. Önce birini kapatın.",
     "couponCodeTaken": "Bu kod kullanılıyor. Başka bir kod seçin.",
     "couponsDisabled": "Kuponlar şu anda kapalı.",
-    "couponStoreInactive": "Kupon açmak için etkin bir mağaza paketiniz olmalı."
+    "couponStoreInactive": "Kupon açmak için etkin bir mağaza paketiniz olmalı.",
+    "inviteNotFound": "Bu davet geçerli değil."
   },
   "invoice": {
     "title": "FATURA",

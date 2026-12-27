@@ -91,6 +91,8 @@ model User {
   /// 2FA'lı oturum ister (ADR-0010).
   staffRoles           StaffRole[] @default([])
   staffMarkets         Market[]    @default([])
+  /// Davet kodu; davet sayfası ilk açıldığında üretilir (rakip 2, ADR-0120)
+  inviteCode           String?     @unique @db.VarChar(12)
 
   profile               Profile?
   listings              Listing[]
@@ -121,6 +123,8 @@ model User {
   withdrawals           Withdrawal[]
   subMerchant           SubMerchant?
   penalties             Penalty[]
+  invitesSent           Invite[]               @relation("Inviter")
+  inviteReceived        Invite?                @relation("Invitee")
 
   @@index([createdAt])
   @@index([status, deletionScheduledFor])
@@ -1761,6 +1765,35 @@ model Coupon {
   @@index([storeUserId, endsAt])
   @@index([ownerId, endsAt])
   @@index([source, endsAt])
+}
+
+enum InviteStatus {
+  PENDING
+  REWARDED
+  REJECTED
+}
+
+/// Arkadaş daveti (rakip 2, ADR-0120): davetle gelen üyenin ilk siparişi tamamlanıp iade süresi
+/// geçince iki tarafa kişiye özel Argus kuponu.
+model Invite {
+  inviteeId        String       @id @db.Uuid
+  invitee          User         @relation("Invitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  inviterId        String       @db.Uuid
+  inviter          User         @relation("Inviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  status           InviteStatus @default(PENDING)
+  /// Ret nedeni: SAME_DEVICE | SAME_IBAN | SAME_PHONE
+  reason           String?      @db.VarChar(20)
+  /// Ödül anındaki telefon özeti: silinip yeniden açılan hesap ikinci kez ödül almaz
+  inviteePhoneHash String?
+  inviteeCouponId  String?      @db.Uuid
+  /// Davet edenin aylık sınırı dolduysa veya hesabı kapalıysa boş
+  inviterCouponId  String?      @db.Uuid
+  createdAt        DateTime     @default(now())
+  decidedAt        DateTime?
+
+  @@index([status, createdAt])
+  @@index([inviterId, status, decidedAt])
+  @@index([inviteePhoneHash])
 }
 
 /// Kuponun bir ödemede kullanımı (sepette birden çok sipariş aynı hakkı paylaşır).

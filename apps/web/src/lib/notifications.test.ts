@@ -28,6 +28,7 @@ describe('notificationHref', () => {
       params: { id: 'tr_2' },
     });
     expect(notificationHref({ page: 'accountWallet' })).toBe('/account/wallet');
+    expect(notificationHref({ page: 'accountCoupons' })).toBe('/account/coupons');
     expect(notificationHref({ page: 'accountSupportTicket', params: { id: 'tr_3' } })).toEqual({
       pathname: '/account/support/[id]',
       params: { id: 'tr_3' },

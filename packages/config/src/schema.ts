@@ -190,6 +190,8 @@ export const NOTIFICATION_TYPES = {
   penaltyApplied: 'account',
   appealDecided: 'account',
   businessReviewed: 'account',
+  /** Davet ödülü kuponu hazır (rakip 2, ADR-0120). */
+  inviteReward: 'account',
   supportReplied: 'support',
   supportClosed: 'support',
 } as const satisfies Record<string, NotificationCategory>;

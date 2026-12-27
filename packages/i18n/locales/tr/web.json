@@ -160,7 +160,8 @@
       "submit": "Üye ol",
       "haveAccount": "Zaten üye misin?",
       "sentTitle": "E-postanı kontrol et",
-      "sentBody": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayarak hesabını etkinleştir."
+      "sentBody": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayarak hesabını etkinleştir.",
+      "invited": "{name} seni davet etti. İlk alışverişin tamamlandıktan sonra {amount} kuponun gelecek."
     },
     "login": {
       "title": "Giriş yap",
@@ -2893,6 +2894,44 @@
         "days": "1 ile {max} gün arasında yaz.",
         "usageLimit": "1 veya daha büyük bir sayı yaz ya da boş bırak."
       }
+    }
+  },
+  "invites": {
+    "title": "Arkadaşını çağır, ikinize de {amount} kupon",
+    "body": "Arkadaşın bağlantından üye olup ilk alışverişini yapsın. İkinize de {min} ve üzeri alışverişte geçen {amount} kupon tanımlayalım.",
+    "link": "Davet bağlantın",
+    "shareTitle": "Argus’a gel, ilk alışverişinden sonra {amount} kupon kazan",
+    "steps": {
+      "share": {
+        "title": "Bağlantı",
+        "text": "Davet bağlantısıyla üye olunur."
+      },
+      "shop": {
+        "title": "İlk alışveriş",
+        "text": "Güvenli ödemeyle ilk sipariş tamamlanır."
+      },
+      "win": {
+        "title": "Kuponlar gelir",
+        "text": "{days} gün sonra iki tarafa da kupon tanımlanır."
+      }
+    },
+    "stats": {
+      "joined": "üye oldu",
+      "waiting": "bekliyor",
+      "rewards": "kazandığın kupon"
+    },
+    "rules": "30 günde en çok {count} ödül. Aynı telefon, IBAN ya da cihazla açılan hesaplarda ödül verilmez. Senden alınan ürünler sayılmaz.",
+    "landing": {
+      "metaTitle": "Davetlisin",
+      "title": "{name} seni Argus’a çağırıyor",
+      "body": "Üye ol, güvenli ödemeyle ilk alışverişini yap, {amount} kuponun hesabına gelsin.",
+      "cta": "Üye ol, kuponunu kap",
+      "valid": "Tanımlandıktan sonra {days} gün geçerli",
+      "member": "Zaten üyesin. Davet ödülü yeni üyeler içindir; sen de arkadaşlarını Kuponlarım sayfasından çağırabilirsin.",
+      "unknownTitle": "Bu davet artık geçerli değil",
+      "unknownBody": "Bağlantı eksik kopyalanmış ya da davet kapanmış olabilir. Argus’a yine de üye olabilirsin.",
+      "join": "Üye ol",
+      "home": "Ana sayfa"
     }
   },
   "notFound": {
