@@ -48,6 +48,12 @@ test('TR: kargolu Güvenli Öde → ödeme → kargo kodu → teslim → alıcı
   await shopper.getByTestId('safe-pay').click();
   await expect(shopper.getByTestId('buy-page')).toBeVisible();
   await expect(shopper.getByTestId('checkout-total')).toHaveText(/1\.370,40/);
+  // Geniş ekranda iki sütun: özet ve ödeme düğmesi adresin sağında durur (vitrin 2).
+  const [address, aside] = await Promise.all([
+    shopper.getByTestId('checkout-address').boundingBox(),
+    shopper.getByTestId('checkout-aside').boundingBox(),
+  ]);
+  expect(aside!.x).toBeGreaterThan(address!.x + address!.width);
   await shopper.getByLabel(to('checkout.fullName'), { exact: true }).fill('Mehmet Demir');
   await shopper.getByLabel(to('checkout.phone'), { exact: true }).fill('0533 123 45 67');
   await shopper.getByTestId('address-region').selectOption({ label: 'İstanbul' });

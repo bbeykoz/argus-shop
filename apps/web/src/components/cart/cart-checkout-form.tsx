@@ -2,16 +2,18 @@
 
 import { IDLE, type FormState } from '@argus/bff';
 import type { Carrier } from '@argus/config';
+import { Card } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { useActionState, type ReactNode } from 'react';
 import type { PlaceView } from '../../lib/listing-api';
 import type { QuoteResult } from '../../lib/orders';
 import { cartCheckoutAction } from '../../server/actions/cart';
 import { FormAlert, SubmitButton } from '../form-parts';
 import { AddressCard } from '../orders/address-card';
+import { EscrowSteps } from '../orders/escrow-steps';
 
 /**
- * Sepetin ödeme formu: tek adres, tek düğme. Düğmedeki tutar tahsil edilecek tutardır; sepet
+ * Sepetin ödeme formu: solda tek adres, sağda ekranda kalan özet ve tek düğme. Düğmedeki tutar tahsil edilecek tutardır; sepet
  * değiştiyse sipariş açılmaz, sayfa güncel tutarla yenilenir ve hata mesajı görünür.
  */
 export function CartCheckoutForm({
@@ -22,6 +24,7 @@ export function CartCheckoutForm({
   regions,
   pointCarriers,
   postalCode,
+  summary,
 }: {
   readonly idempotencyKey: string;
   readonly totalMinor: number;
@@ -31,12 +34,18 @@ export function CartCheckoutForm({
   readonly regions: readonly PlaceView[];
   readonly pointCarriers: readonly Carrier[];
   readonly postalCode: QuoteResult['postalCode'];
+  /** Mağazalara göre ürünler ve tutar dökümü (sunucuda çizilir). */
+  readonly summary: ReactNode;
 }) {
   const t = useTranslations('web.cart');
   const tOrders = useTranslations('web.orders');
   const [state, action] = useActionState(cartCheckoutAction, IDLE as FormState);
   return (
-    <form action={action} className="flex flex-col gap-4" data-testid="cart-checkout-form">
+    <form
+      action={action}
+      className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]"
+      data-testid="cart-checkout-form"
+    >
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="expectedTotalMinor" value={totalMinor} />
       <input type="hidden" name="needsAddress" value={needsAddress ? '1' : '0'} />
@@ -48,11 +57,19 @@ export function CartCheckoutForm({
           postalCode={postalCode}
           hint={t('checkout.address')}
         />
-      ) : null}
-      <FormAlert state={state} />
-      <SubmitButton variant="trust" size="lg" data-testid="cart-pay">
-        {tOrders('checkout.pay', { amount: totalText })}
-      </SubmitButton>
+      ) : (
+        <Card className="text-sm" data-testid="cart-checkout-digital">
+          {t('checkout.digitalOnly')}
+        </Card>
+      )}
+      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6">
+        {summary}
+        <FormAlert state={state} />
+        <SubmitButton variant="trust" size="lg" data-testid="cart-pay">
+          {tOrders('checkout.pay', { amount: totalText })}
+        </SubmitButton>
+        <EscrowSteps />
+      </div>
     </form>
   );
 }
