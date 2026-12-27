@@ -559,13 +559,17 @@ describe('kargolu sipariş uçtan uca', () => {
     await expect(t.orders.detail(auth(SELLER), created.order.id)).rejects.toMatchObject({
       key: 'payment.errors.orderNotFound',
     });
+    expect(await t.orders.waiting(auth(BUYER))).toEqual({ buyer: 1, seller: 0 });
     await t.pay(orderId);
+    // Kargolama sırası satıcıda: özet alış ve satışı ayrı sayar.
+    expect(await t.orders.waiting(auth(SELLER))).toEqual({ buyer: 0, seller: 1 });
     const result = await t.shipping.ship(
       auth(SELLER),
       created.order.id,
       { mode: 'MANUAL', carrier: 'aras', trackingNumber: 'ARAS123456' },
       META,
     );
+    expect(await t.orders.waiting(auth(SELLER))).toEqual({ buyer: 0, seller: 0 });
     expect(result.order.status).toBe('SHIPPED');
     const page = await t.orders.list(auth(SELLER), 'seller', undefined);
     expect(page.items.map((o) => o.status)).toEqual(['SHIPPED']);

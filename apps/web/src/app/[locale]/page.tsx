@@ -155,6 +155,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 id: category.id,
                 key: category.key,
                 name: category.name,
+                icon: category.icon,
                 path: [category.slug],
                 count: tWorlds('count', { count: countOf.get(category.id) ?? 0 }),
                 children: category.children,

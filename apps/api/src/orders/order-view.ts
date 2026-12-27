@@ -1,5 +1,5 @@
 import type { OrderQuote } from '@argus/config';
-import { encodeId, type Market } from '@argus/types';
+import { encodeId, type Market, type OrderAction } from '@argus/types';
 import type { Order, OrderActor } from '../generated/prisma/client.js';
 import { ORDER_EVENTS, ORDER_RULES, riskPending, type OrderEvent } from './order-machine.js';
 
@@ -11,8 +11,10 @@ const money = (amountMinor: bigint, currency: string) => ({
 });
 const iso = (value: Date | null) => value?.toISOString() ?? null;
 
+type UserEvent = OrderEvent & OrderAction;
+
 /** Uç noktadan tetiklenebilen olaylar (sistem ve kuruluş olayları hariç). */
-const USER_EVENTS: readonly OrderEvent[] = [
+const USER_EVENTS: readonly UserEvent[] = [
   'approved',
   'cancelledByBuyer',
   'cancelledBySeller',
@@ -21,15 +23,17 @@ const USER_EVENTS: readonly OrderEvent[] = [
   'codCancelledBySeller',
   'depositForfeited',
 ];
+const isUserEvent = (event: OrderEvent): event is UserEvent =>
+  (USER_EVENTS as readonly OrderEvent[]).includes(event);
 
 /**
  * Kullanıcının şu anda yapabileceği işlemler: durum makinesiyle aynı kurallar (rol, durum,
  * teslim şekli, zaman koşulu). `pay` ödenmemiş siparişte alıcıya; `ship` kargolanacak siparişte
  * satıcıya; `handoverCode` / `handover` elden teslimde.
  */
-export function orderActions(order: Order, role: OrderRole, now: Date): string[] {
+export function orderActions(order: Order, role: OrderRole, now: Date): OrderAction[] {
   const actor: OrderActor = role === 'buyer' ? 'BUYER' : 'SELLER';
-  const actions: string[] = [];
+  const actions: OrderAction[] = [];
   if (role === 'buyer' && order.status === 'PENDING_PAYMENT' && order.paymentDeadline > now) {
     actions.push('pay');
     // Sepetin siparişinden tek tek değil, sepetin tamamından vazgeçilir (ADR-0100).
@@ -92,7 +96,7 @@ export function orderActions(order: Order, role: OrderRole, now: Date): string[]
     actions.push('codes');
   }
   for (const event of ORDER_EVENTS) {
-    if (!USER_EVENTS.includes(event)) continue;
+    if (!isUserEvent(event)) continue;
     const rule = ORDER_RULES[event];
     if (!rule.actors.includes(actor) || !rule.from.includes(order.status)) continue;
     if (rule.fulfillments && !rule.fulfillments.includes(order.fulfillment)) continue;

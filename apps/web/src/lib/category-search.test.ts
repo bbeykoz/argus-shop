@@ -9,6 +9,7 @@ import {
 const node = (id: string, name: string, children: CategoryTreeNode[] = []): CategoryTreeNode => ({
   id,
   key: `key.${id}`,
+  icon: null,
   name,
   listingType: 'PHYSICAL' as const,
   children,

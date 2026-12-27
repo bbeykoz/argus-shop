@@ -253,10 +253,11 @@ const CROPS = [
   { left: 0.08, top: 0.3, size: 0.62 },
 ] as const;
 
-async function readPhoto({ file, crop }: PlannedPhoto): Promise<Uint8Array> {
+export async function readPhoto({ file, crop }: PlannedPhoto): Promise<Uint8Array> {
   const source = await readFile(file);
   if (crop === 0) return source;
-  const image = sharp(source);
+  // Önce EXIF yönü uygulanır; kırpma yön bilgisini düşürür.
+  const image = sharp(await sharp(source).rotate().toBuffer());
   const { width = 0, height = 0 } = await image.metadata();
   const { left, top, size } = CROPS[crop];
   return image
@@ -274,8 +275,8 @@ const photoId = (listingId: string, view: number, { file, crop }: PlannedPhoto) 
 
 /**
  * Örnek ilanların çizimlerini (ve önceki seçimin fotoğraflarını) plandaki fotoğraflarla değiştirir;
- * planı zaten uygulanmış ilana dokunmaz. Örnek fotoğrafın algısal özeti yoktur; kullanıcının
- * yüklediği fotoğrafın vardır ve silinmez. Eklenen fotoğraf sayısını döner.
+ * planı zaten uygulanmış ilana dokunmaz. Örnek fotoğrafın algısal özeti yoktur, kullanıcının
+ * yüklediğinin vardır: böyle fotoğrafı olan ilan sahibinindir, olduğu gibi kalır. Eklenen fotoğraf sayısını döner.
  */
 export async function writeDemoPhotos(
   db: Database,
@@ -284,8 +285,8 @@ export async function writeDemoPhotos(
   plan: ReadonlyMap<string, readonly PlannedPhoto[]>,
 ): Promise<number> {
   const listings = await db.listing.findMany({
-    where: { id: { in: [...plan.keys()] } },
-    select: { id: true, photos: { where: { dHash: null, status: 'READY' } } },
+    where: { id: { in: [...plan.keys()] }, photos: { none: { dHash: { not: null } } } },
+    select: { id: true, photos: { where: { status: 'READY' } } },
     orderBy: { id: 'asc' },
   });
   const changes = listings.flatMap(({ id, photos }) => {

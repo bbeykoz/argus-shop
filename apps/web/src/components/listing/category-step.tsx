@@ -87,7 +87,10 @@ export function CategoryStep({
                   onClick={() => choose(leaf.id)}
                   className="flex w-full items-center gap-3 py-2.5 text-left hover:text-primary"
                 >
-                  <CategoryIcon {...categoryLook(leaf.key)} className="size-10 rounded-xl" />
+                  <CategoryIcon
+                    {...categoryLook(leaf.key, leaf.icon)}
+                    className="size-10 rounded-xl"
+                  />
                   <span className="flex flex-col gap-0.5">
                     <span className="font-medium">{leaf.name}</span>
                     <span className="text-xs text-muted-foreground">
@@ -129,7 +132,7 @@ export function CategoryStep({
                   aria-current={node.id === currentId ? 'true' : undefined}
                   className="flex size-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left font-semibold transition-colors hover:border-primary hover:bg-muted aria-[current=true]:border-primary motion-reduce:transition-none"
                 >
-                  <CategoryIcon {...categoryLook(node.key)} />
+                  <CategoryIcon {...categoryLook(node.key, node.icon)} />
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{node.name}</span>
                   {node.children.length > 0 ? <span aria-hidden>›</span> : null}
                 </button>

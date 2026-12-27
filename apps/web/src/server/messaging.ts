@@ -41,11 +41,11 @@ export async function loadMessages(id: string, before?: string): Promise<Message
   return result.ok ? result.data : { items: [], nextBefore: null };
 }
 
-/** Başlıktaki rozet: okunmamış iletisi olan sohbet sayısı (oturum yoksa 0). */
-export const loadUnread = cache(async (): Promise<number> => {
+/** Okunmamış iletisi olan sohbet sayısı (oturum yoksa 0); okunamadıysa null. */
+export const loadUnread = cache(async (): Promise<number | null> => {
   if (!(await currentUser())) return 0;
   const result = await api<{ conversations: number }>('/v1/conversations/unread');
-  return result.ok ? result.data.conversations : 0;
+  return result.ok ? result.data.conversations : null;
 });
 
 export const loadCheckout = cache(async (offerId: string): Promise<CheckoutView | null> => {

@@ -9,10 +9,12 @@ import {
 } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import {
+  CLOSED_STATUSES,
   decodeId,
   encodeId,
   HANDOVER_QR_PREFIX,
   money,
+  needsAttention,
   type Currency,
   type Locale,
   type Market,
@@ -46,7 +48,7 @@ import { assertIdempotencyKey, idempotent, requestHash } from './idempotency.js'
 import type { OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
-import { orderSummary, quoteView, type OrderRole } from './order-view.js';
+import { orderActions, orderSummary, quoteView, type OrderRole } from './order-view.js';
 import type {
   AddressInput,
   AppointmentInput,
@@ -58,6 +60,8 @@ import { listingCovers } from '../listings/listing-covers.js';
 import { StorageService } from '../storage/storage.service.js';
 
 export const ORDERS_PAGE = 20;
+/** Sıra bekleyenler sayılırken taranan en çok açık sipariş. */
+const WAITING_SCAN = 1_000;
 
 /** Sipariş özetine ilanın kapağı eklenir; ilanın fotoğrafı yoksa boştur. */
 const withCover = <T extends { readonly listing: { readonly id: string } }>(
@@ -422,6 +426,26 @@ export class OrdersService {
       items: page.map((o) => withCover(orderSummary(auth.market, o, role, now), covers)),
       nextCursor: rows.length > ORDERS_PAGE ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /** Kullanıcının sırasında olan açık siparişler: alış ve satış ayrı (hesap özeti). */
+  async waiting(auth: AuthUser, now = new Date()): Promise<Record<OrderRole, number>> {
+    const db = this.databases.db(auth.market);
+    const count = async (role: OrderRole) => {
+      const open = await db.order.findMany({
+        where: {
+          status: { notIn: [...CLOSED_STATUSES] },
+          ...(role === 'buyer'
+            ? { buyerId: auth.userId }
+            : { sellerId: auth.userId, ...SELLER_VISIBLE }),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: WAITING_SCAN,
+      });
+      return open.filter((o) => needsAttention(orderActions(o, role, now))).length;
+    };
+    const [buyer, seller] = await Promise.all([count('buyer'), count('seller')]);
+    return { buyer, seller };
   }
 
   /** Ayrıntı: olay geçmişi, gönderi ve teslim adresi (satıcıya ödemeden sonra). */

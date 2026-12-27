@@ -84,7 +84,10 @@ export async function SiteFooter() {
                     prefetch={false}
                     className={`${LINK_BASE} flex items-center gap-2.5`}
                   >
-                    <CategoryIcon {...categoryLook(category.key)} className="size-7 rounded-lg" />
+                    <CategoryIcon
+                      {...categoryLook(category.key, category.icon)}
+                      className="size-7 rounded-lg"
+                    />
                     {category.name}
                   </Link>
                 </li>

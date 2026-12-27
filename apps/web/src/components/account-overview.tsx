@@ -5,10 +5,10 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '../i18n/navigation';
 import type { FavoriteList } from '../lib/listing-api';
-import { needsAttention, statusTone } from '../lib/orders';
+import { statusTone } from '../lib/orders';
 import { api } from '../server/api';
 import { loadUnread } from '../server/messaging';
-import { loadOrders } from '../server/orders';
+import { loadOrders, loadWaitingOrders } from '../server/orders';
 import { loadWallet } from '../server/wallet';
 import { OrderThumb } from './orders/order-thumb';
 import { CategoryIcon } from './world/category-icon';
@@ -61,18 +61,15 @@ export async function AccountOverview({
   readonly memberSince: string;
   readonly locale: Locale;
 }) {
-  const [t, tOrders, unread, bought, sold, lists, wallet] = await Promise.all([
+  const [t, tOrders, unread, bought, waiting, lists, wallet] = await Promise.all([
     getTranslations('web.account.overview'),
     getTranslations('web.orders'),
     loadUnread(),
     loadOrders('buyer'),
-    loadOrders('seller'),
+    loadWaitingOrders(),
     api<{ items: FavoriteList[]; unlisted: number }>('/v1/me/favorite-lists'),
     loadWallet(),
   ]);
-  const waiting = [...bought.items, ...sold.items].filter((order) =>
-    needsAttention(order.actions),
-  ).length;
   const favorites = lists.ok
     ? String(lists.data.items.reduce((sum, list) => sum + list.count, lists.data.unlisted))
     : '–';
@@ -95,7 +92,12 @@ export async function AccountOverview({
       </Card>
       <ul className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <li>
-          <Tile icon="mail" tint="#2563eb" label={t('messages')} value={String(unread)}>
+          <Tile
+            icon="mail"
+            tint="#2563eb"
+            label={t('messages')}
+            value={unread === null ? '–' : String(unread)}
+          >
             {(content, className) => (
               <Link href="/messages" className={className}>
                 {content}
@@ -104,9 +106,22 @@ export async function AccountOverview({
           </Tile>
         </li>
         <li>
-          <Tile icon="shopping-bag" tint="#c2410c" label={t('waiting')} value={String(waiting)}>
+          <Tile
+            icon="shopping-bag"
+            tint="#c2410c"
+            label={t('waiting')}
+            value={waiting ? String(waiting.buyer + waiting.seller) : '–'}
+          >
             {(content, className) => (
-              <Link href="/account/orders" className={className}>
+              <Link
+                // Satışta bekleyen varsa süresi işleyen odur: satış sekmesi açılır.
+                href={{
+                  pathname: '/account/orders',
+                  query: waiting?.seller ? { role: 'seller' } : {},
+                }}
+                className={className}
+                data-testid="overview-waiting"
+              >
                 {content}
               </Link>
             )}

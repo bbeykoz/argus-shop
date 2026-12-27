@@ -1,7 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadPhotoLibrary, photoPlan, photoSubjects } from './demo-photos.js';
+import sharp from 'sharp';
+import { loadPhotoLibrary, photoPlan, photoSubjects, readPhoto } from './demo-photos.js';
 
 const listing = (id: string, categoryKey: string, count = 1) => ({
   id,
@@ -73,6 +74,23 @@ describe('loadPhotoLibrary', () => {
       expect([...(await loadPhotoLibrary(dir))]).toEqual([
         ['cars', [join(dir, 'cars/a.png'), join(dir, 'cars/b.jpg')]],
       ]);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  });
+});
+
+describe('readPhoto', () => {
+  it('yakın plan, EXIF yönü uygulandıktan sonra kesilir', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'argus-photos-'));
+    try {
+      const file = join(dir, 'phone.jpg');
+      await sharp({ create: { width: 1000, height: 500, channels: 3, background: '#345' } })
+        .withMetadata({ orientation: 6 })
+        .jpeg()
+        .toFile(file);
+      const { width = 0, height = 0 } = await sharp(await readPhoto({ file, crop: 1 })).metadata();
+      expect([width, height]).toEqual([300, 600]);
     } finally {
       await rm(dir, { recursive: true });
     }

@@ -28,7 +28,8 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const tStanding = await getTranslations('web.standing');
   const me = await currentUser();
   const [unread, notificationsUnread, cart] = await Promise.all([
-    me ? loadUnread() : 0,
+    // Okunamayan sayı rozette gösterilmez.
+    me ? loadUnread().then((count) => count ?? 0) : 0,
     me ? loadNotificationUnread() : 0,
     loadCartCount(),
   ]);

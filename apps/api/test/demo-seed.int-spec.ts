@@ -137,6 +137,13 @@ describe('örnek veri', () => {
       expect(ids(after.body)).not.toEqual(ids(detail.body));
       expect(h.storage.objects.size).toBe(first.photos * 3);
       await expect(run(library)).resolves.toMatchObject({ realPhotos: 0, photos: 0 });
+      // Sahibinin kendi fotoğrafını koyduğu ilana örnek fotoğraf geri gelmez.
+      await db.listingPhoto.deleteMany({ where: { listingId: row.id } });
+      await db.listingPhoto.create({
+        data: { listingId: row.id, status: 'READY', sortOrder: 0, dHash: 'a'.repeat(16) },
+      });
+      await expect(run(library)).resolves.toMatchObject({ realPhotos: 0 });
+      expect(await db.listingPhoto.count({ where: { listingId: row.id } })).toBe(1);
     } finally {
       await rm(dir, { recursive: true });
     }

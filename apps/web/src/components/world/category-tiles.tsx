@@ -9,6 +9,8 @@ export interface CategoryTile {
   readonly id: string;
   readonly key: string;
   readonly name: string;
+  /** Panelde yazılan simge; yapılandırmada tanımlı kategoride kullanılmaz. */
+  readonly icon?: string | null;
   /** Kökten bu kategoriye adres parçaları. */
   readonly path: readonly string[];
   /** Biçimlenmiş ilan sayısı (ör. "164 ilan"). */
@@ -54,7 +56,7 @@ export function CategoryTiles({
     >
       {items.map((item, index) => {
         const span = spans[index]!;
-        const look = categoryLook(item.key);
+        const look = categoryLook(item.key, item.icon);
         const large = span >= 3;
         const children = large ? (item.children ?? []).slice(0, CHILDREN) : [];
         return (

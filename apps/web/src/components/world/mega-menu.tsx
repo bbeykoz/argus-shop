@@ -136,7 +136,7 @@ export function MegaMenu({
               data-testid={`mega-${child.key}`}
               data-root={root.key}
             >
-              <CategoryIcon {...categoryLook(child.key)} />
+              <CategoryIcon {...categoryLook(child.key, child.icon)} />
               <span className="inline-flex items-center gap-1">
                 {child.name}
                 <svg

@@ -11,8 +11,8 @@ import { matchingAll } from './search-query.js';
 const GAME = 'game';
 /** Belirli bir oyun değil: popüler sayılmaz. */
 const OTHER = 'other';
-/** Oyunun altında yazılan en çok ilanlı türler. */
-const TOP_CATEGORIES = 3;
+/** Oyunun ilanı olan türler, çok ilanlı olan önce; dijital türlerin hepsini kapsar. */
+const MAX_CATEGORIES = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface GameTile {
@@ -22,7 +22,7 @@ export interface GameTile {
   readonly iconUrl: string | null;
   /** Yayındaki ilan sayısı; arama motoru yanıt vermediyse `null`. */
   readonly count: number | null;
-  /** En çok ilanı olan türlerin adları ("E-Pin", "Oyun Hesabı"). */
+  /** İlanı olan türlerin adları, çok ilanlı olan önce ("E-Pin", "Oyun Hesabı"). */
   readonly categories: readonly string[];
   readonly isNew: boolean;
   readonly isPopular: boolean;
@@ -107,7 +107,7 @@ export class GamesService {
           games: {
             // Arşivlenmiş oyunlar da dizinde olabilir: pay bırakılır.
             terms: { field: `attrs.${attrField(GAME, 'SELECT')!}`, size: size + 100 },
-            aggs: { categories: { terms: { field: 'categoryId', size: TOP_CATEGORIES } } },
+            aggs: { categories: { terms: { field: 'categoryId', size: MAX_CATEGORIES } } },
           },
         },
         size: 0,
