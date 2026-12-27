@@ -569,6 +569,32 @@ export class CatalogService {
     }));
   }
 
+  /** Alanın etkin seçenekleri vitrin için: ad, afiş ve panelden eklenme günü, liste sırasıyla. */
+  async optionShowcase(market: Market, locale: Locale, categoryId: string, key: string) {
+    const schema = await this.effectiveSchema(market, categoryId);
+    const attribute = schema.attributes.find((a) => a.key === key);
+    if (!attribute) return [];
+    const db = this.databases.db(market);
+    const rows = await db.attributeOption.findMany({
+      where: { attributeId: optionsOwnerId(attribute), archivedAt: null },
+      select: { id: true, value: true, imageKey: true, addedAt: true },
+      orderBy: [{ sortOrder: 'asc' }, { value: 'asc' }],
+    });
+    const locales = this.fallbacks(market, locale);
+    const text = await loadTranslations(
+      db,
+      'OPTION',
+      rows.map((row) => row.id),
+      locales,
+    );
+    return rows.map((row) => ({
+      value: row.value,
+      name: pick(text, row.id, 'name', locales, row.value) ?? row.value,
+      imageKey: row.imageKey,
+      addedAt: row.addedAt,
+    }));
+  }
+
   /** Kategorinin alt kategorileri (yoksa kök kategoriler): ad ve adres parçası, ağaç sırasıyla. */
   async children(market: Market, locale: Locale, parentId: string | null) {
     const rows = (await this.visible(market)).filter((r) => r.parentId === parentId);

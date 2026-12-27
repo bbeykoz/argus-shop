@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { GamesWorld } from '../../../../components/games/games-world';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { StoreToolbar } from '../../../../components/store/store-toolbar';
@@ -14,12 +15,15 @@ import { WorldStrip } from '../../../../components/world/world-strip';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import { routing } from '../../../../i18n/routing';
+import type { GameTile } from '../../../../lib/games';
 import type { CategoryNode, SearchResult } from '../../../../lib/listing-api';
 import { alternateLanguages } from '../../../../lib/listing-seo';
 import { interleave, worldRoots } from '../../../../lib/worlds';
+import { loadPageAds } from '../../../../server/ads';
 import { pageContext } from '../../../../server/context';
 import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
 import { loadCategoryTree } from '../../../../server/listings';
+import { searchPathname } from '../../../../server/search-pages';
 
 type Props = PageProps<'/[locale]/explore/[world]'>;
 
@@ -67,7 +71,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /**
  * Dünya sayfası (giydirme a, ADR-0094): menü şeridi, kök kategori karoları ve sayıları, her kök
- * için en yeni ilanlar. Mağaza dünyası etkin mağazaların ilanlarını, oyun dünyası koyu temayla açılır.
+ * için en yeni ilanlar. Mağaza dünyası etkin mağazaların ilanlarını gösterir. Oyun
+ * dünyası koyu temayla ve Tüm Oyunlar duvarıyla açılır (giydirme e1).
  */
 export default async function WorldPage(props: Props) {
   const world = await resolve(props);
@@ -76,6 +81,14 @@ export default async function WorldPage(props: Props) {
   const t = await getTranslations('web.worlds');
   const tree = await loadCategoryTree();
   const roots = worldRoots(world, tree);
+  // Oyun dünyası tek kökten oluşur: başlık, tür şeridi ve afiş duvarı onun oyunlarıdır.
+  const gameRoot = world.template === 'game' ? roots[0] : undefined;
+  const [games, ads] = gameRoot
+    ? await Promise.all([
+        cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery),
+        loadPageAds('games', { digital: true, categoryId: gameRoot.id }),
+      ])
+    : [null, null];
   const [counts, ...rows] = await Promise.all([
     cachedPublic<SearchResult>('/v1/search?size=1', PUBLIC_TTL.discovery),
     ...(world.storesOnly
@@ -121,19 +134,35 @@ export default async function WorldPage(props: Props) {
         <StoreToolbar />
       ) : world.template === 'grid' ? (
         <MegaMenu roots={roots} label={t('strip')} />
+      ) : gameRoot && ads ? (
+        <GamesWorld
+          root={gameRoot}
+          games={games?.ok ? games.data.items : []}
+          typeCounts={
+            new Map((sections[0]?.result?.facets.categories ?? []).map((c) => [c.id, c.count]))
+          }
+          ads={ads}
+          locale={locale}
+          searchAction={searchPathname(locale)}
+          title={t(`${world.id}.name`)}
+          tagline={t(`${world.id}.tagline`)}
+          stripLabel={t('strip')}
+        />
       ) : (
         <WorldStrip roots={roots} label={t('strip')} />
       )}
       <div className="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-8">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-3xl font-extrabold tracking-tight" data-testid="world-title">
-            {t(`${world.id}.name`)}
-          </h1>
-          <p className="text-muted-foreground">{t(`${world.id}.tagline`)}</p>
-        </header>
+        {gameRoot ? null : (
+          <header className="flex flex-col gap-1">
+            <h1 className="text-3xl font-extrabold tracking-tight" data-testid="world-title">
+              {t(`${world.id}.name`)}
+            </h1>
+            <p className="text-muted-foreground">{t(`${world.id}.tagline`)}</p>
+          </header>
+        )}
 
         {/* Mağazalarda kökler değil bölümler gösterilir (araç çubuğu ve karolar; giydirme d4). */}
-        {roots.length > 0 && world.template !== 'store' ? (
+        {roots.length > 0 && world.template !== 'store' && !gameRoot ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="world-categories">
             {roots.map((root) => (
               <li key={root.id}>

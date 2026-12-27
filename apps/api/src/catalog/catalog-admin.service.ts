@@ -15,7 +15,9 @@ import {
   type AttributeDef,
   type AttributeType,
 } from './attribute-schema.js';
+import { StorageService } from '../storage/storage.service.js';
 import { batches } from './batches.js';
+import { catalogImageUrls } from './catalog-images.service.js';
 import { CatalogService, UUID, type ListingType } from './catalog.service.js';
 import { CsvError, parseCsv } from './csv.js';
 import { loadTranslations, writeTranslations, type LocalizedText } from './translations.js';
@@ -105,6 +107,7 @@ export class CatalogAdminService {
     private readonly databases: DatabaseRouter,
     private readonly catalog: CatalogService,
     private readonly audit: AuditService,
+    private readonly storage: StorageService,
   ) {}
 
   // --- Kategoriler ------------------------------------------------------------------------
@@ -136,6 +139,7 @@ export class CatalogAdminService {
       names: names.get(row.id)?.get('name') ?? {},
       slugs: Object.fromEntries(row.slugs.map((s) => [s.locale, s.slug])),
       attributeCount: row._count.attributes,
+      imageUrl: catalogImageUrls(this.storage, row.imageKey).imageUrl,
     }));
   }
 
@@ -564,6 +568,8 @@ export class CatalogAdminService {
       parentOptionId: row.parentOptionId,
       sortOrder: row.sortOrder,
       labels: labels.get(row.id)?.get('name') ?? {},
+      descriptions: labels.get(row.id)?.get('description') ?? {},
+      imageUrl: catalogImageUrls(this.storage, row.imageKey).imageUrl,
     }));
   }
 
@@ -617,7 +623,7 @@ export class CatalogAdminService {
     if (existing) await tx.attributeOption.update({ where: { id }, data });
     else
       await tx.attributeOption.create({
-        data: { id, attributeId: attribute.id, value: input.value, ...data },
+        data: { id, attributeId: attribute.id, value: input.value, addedAt: new Date(), ...data },
       });
     await writeTranslations(tx, 'OPTION', id, 'name', input.labels);
     return existing ? 'updated' : 'created';
@@ -650,6 +656,7 @@ export class CatalogAdminService {
     id: string,
     input: {
       labels?: LocalizedText | undefined;
+      descriptions?: LocalizedText | undefined;
       sortOrder?: number | undefined;
       archived?: boolean | undefined;
     },
@@ -670,6 +677,9 @@ export class CatalogAdminService {
         },
       });
       if (input.labels) await writeTranslations(tx, 'OPTION', id, 'name', input.labels);
+      if (input.descriptions) {
+        await writeTranslations(tx, 'OPTION', id, 'description', input.descriptions);
+      }
       await this.record(tx, market, AUDIT_ACTIONS.optionsChanged, actor, meta, option.attributeId, {
         updated: 1,
       });
@@ -827,6 +837,7 @@ export class CatalogAdminService {
             depth: category.depth + depthDelta,
             listingType: category.listingType,
             icon: category.icon,
+            imageKey: category.imageKey ?? byKey?.imageKey ?? null,
             sortOrder: category.sortOrder,
             archivedAt: category.archivedAt,
           };
@@ -865,8 +876,13 @@ export class CatalogAdminService {
           const { id, createdAt: _c, updatedAt: _u, ...data } = attribute;
           await tx.attributeDefinition.upsert({ where: { id }, create: attribute, update: data });
         }
-        await this.syncOptions(tx, options);
-        await this.syncTranslations(tx, translations);
+        const optionIds = await this.syncOptions(tx, options);
+        await this.syncTranslations(
+          tx,
+          translations.map((t) =>
+            t.entity === 'OPTION' ? { ...t, entityId: optionIds.get(t.entityId) ?? t.entityId } : t,
+          ),
+        );
         await this.record(tx, target, AUDIT_ACTIONS.catalogSynced, actor, meta, categoryId, {
           source,
           categories: categories.length,
@@ -884,27 +900,55 @@ export class CatalogAdminService {
     };
   }
 
-  /** Hedefteki seçenekler: eksikler topluca, yalnızca değişenler tek tek yazılır. */
-  private async syncOptions(tx: Tx, options: readonly AttributeOption[]) {
-    const current = new Map<string, AttributeOption>();
-    for (const batch of batches(options)) {
-      const rows = await tx.attributeOption.findMany({
-        where: { id: { in: batch.map((o) => o.id) } },
-      });
-      for (const row of rows) current.set(row.id, row);
+  /**
+   * Hedefteki seçenekler: eksikler topluca, yalnızca değişenler tek tek yazılır. Panelden eklenen
+   * seçeneğin kimliği marketlerde farklı olabilir; o zaman alan ve değer eşleşir, hedefin kimliği
+   * kalır. Kaynaktaki kimlikten hedeftekine eşlemeyi döner.
+   */
+  private async syncOptions(
+    tx: Tx,
+    options: readonly AttributeOption[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const valueKey = (o: AttributeOption) => `${o.attributeId}|${o.value}`;
+    const byId = new Map<string, AttributeOption>();
+    const byValue = new Map<string, AttributeOption>();
+    for (const batch of batches([...new Set(options.map((o) => o.attributeId))])) {
+      for (const row of await tx.attributeOption.findMany({
+        where: { attributeId: { in: batch } },
+      })) {
+        byId.set(row.id, row);
+        byValue.set(valueKey(row), row);
+      }
     }
-    const missing = options.filter((o) => !current.has(o.id));
-    for (const data of batches(missing)) await tx.attributeOption.createMany({ data });
-    for (const { id, ...data } of options) {
-      const now = current.get(id);
+    const currentOf = (o: AttributeOption) => byId.get(o.id) ?? byValue.get(valueKey(o));
+    const ids = new Map(options.map((o) => [o.id, currentOf(o)?.id ?? o.id]));
+    const parentOf = (o: AttributeOption) =>
+      o.parentOptionId && (ids.get(o.parentOptionId) ?? o.parentOptionId);
+    const missing = options.filter((o) => !currentOf(o));
+    for (const batch of batches(missing)) {
+      await tx.attributeOption.createMany({
+        data: batch.map((o) => ({ ...o, parentOptionId: parentOf(o) })),
+      });
+    }
+    for (const option of options) {
+      const now = currentOf(option);
+      if (!now) continue;
+      const { id: _id, ...source } = option;
+      const data = {
+        ...source,
+        parentOptionId: parentOf(option),
+        // Afiş yalnızca hedefte yüklüyse silinmez.
+        imageKey: option.imageKey ?? now.imageKey,
+      };
       const same =
-        now &&
         now.value === data.value &&
         now.parentOptionId === data.parentOptionId &&
         now.sortOrder === data.sortOrder &&
+        now.imageKey === data.imageKey &&
         now.archivedAt?.getTime() === data.archivedAt?.getTime();
-      if (now && !same) await tx.attributeOption.update({ where: { id }, data });
+      if (!same) await tx.attributeOption.update({ where: { id: now.id }, data });
     }
+    return ids;
   }
 
   private async syncTranslations(tx: Tx, translations: readonly Translation[]) {

@@ -14,6 +14,8 @@
     "invalidCsv": "The CSV file could not be read (line {line}).",
     "tooManyRows": "At most {max} rows can be imported at once.",
     "parentMissingInTarget": "The parent category does not exist in the target market. Copy it first.",
-    "sameMarket": "Source and target market cannot be the same."
+    "sameMarket": "Source and target market cannot be the same.",
+    "image": "The image must be a JPEG, PNG or WebP of at most 5 MB.",
+    "imageSize": "The image must be at least 600×800 pixels."
   }
 }

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   ADMIN,
+  API,
   blockPng,
   enableTwoFactor,
   grantRole,
@@ -39,6 +40,68 @@ test('TR: 2FA kapalı hesap yönetim paneline giremez', async ({ page }) => {
     'href',
     /\/tr\/hesabim\/guvenlik$/,
   );
+});
+
+test('BG: oyunun afişi ve tanıtımı panelden değişir; küçük görsel reddedilir', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const email = uniqueEmail('e2e-afis');
+  await registerAndLogin(page, WEB.BG, 'bg', { email, password: PASSWORD, displayName: 'Mira' });
+  const subscriber = `88${randomDigits(7)}`;
+  await verifyPhone(page, 'bg', `0${subscriber}`, `+359${subscriber}`);
+  const secret = await enableTwoFactor(page, 'bg');
+  grantRole(email, 'CATALOG_ADMIN', 'BG');
+
+  const admin = await (await browser.newContext()).newPage();
+  await adminLogin(admin, email);
+  await admin.getByLabel(ta('login.code'), { exact: true }).fill(totp(secret, Date.now() + 30_000));
+  await admin.getByRole('button', { name: ta('login.verify') }).click();
+  await expect(admin.getByTestId('staff-roles')).toBeVisible();
+
+  const headers = { 'X-Argus-Market': 'BG', 'X-Argus-Locale': 'bg' };
+  const tree = (await (await admin.request.get(`${API}/v1/categories`, { headers })).json()) as {
+    id: string;
+    key: string;
+  }[];
+  const digital = tree.find((node) => node.key === 'digital')!.id;
+  await admin.goto(`${ADMIN}/tr/bg/catalog/${digital}`);
+  await admin
+    .getByTestId('attribute-table')
+    .getByRole('row')
+    .filter({ has: admin.getByText('game', { exact: true }) })
+    .getByRole('link')
+    .click();
+  // Başka testin kullanmadığı bir oyun.
+  const row = admin.getByTestId('option-row').filter({ hasText: 'wolfteam' });
+  await row.locator('summary').click();
+  const image = row.getByTestId('catalog-image');
+  const upload = async (width: number, height: number) => {
+    await image
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'afis.png', mimeType: 'image/png', buffer: blockPng(width, height) });
+    await image.getByRole('button', { name: ta('catalog.image.upload') }).click();
+  };
+  await upload(300, 400);
+  await expect(image.getByText(messages('tr', 'catalog')('errors.imageSize'))).toBeVisible();
+  await upload(600, 800);
+  await expect(image.getByText(ta('catalog.image.saved'))).toBeVisible();
+  await expect(image.locator('img')).toHaveAttribute('src', /\/poster\.webp$/);
+
+  const listed = async () => {
+    const response = await admin.request.get(`${API}/v1/games`, { headers });
+    const { items } = (await response.json()) as {
+      items: { value: string; imageUrl: string | null }[];
+    };
+    return items.find((game) => game.value === 'wolfteam')!.imageUrl;
+  };
+  expect(await listed()).toContain('/poster.webp');
+
+  // Kaldırılınca kendi çizimimiz döner.
+  await image.getByRole('button', { name: ta('catalog.image.remove') }).click();
+  await expect(image.getByText(ta('catalog.image.none'))).toBeVisible();
+  expect(await listed()).toBeNull();
 });
 
 test('TR: personel yeni kategori ve alanlar tanımlar; ilan formu kod değişmeden oluşur', async ({

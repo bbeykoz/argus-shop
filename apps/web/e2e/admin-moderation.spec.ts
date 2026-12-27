@@ -110,7 +110,7 @@ test('TR: kural ilanı incelemeye düşürür; moderatör onaylar ve reddeder, �
     await seller
       .getByLabel('Teslimat', { exact: true })
       .selectOption({ label: 'Anında otomatik teslim' });
-    await seller.getByLabel('Oyun', { exact: true }).selectOption({ label: 'Valorant' });
+    await seller.getByLabel('Oyun / platform', { exact: true }).selectOption({ label: 'Valorant' });
     await seller.getByLabel('Paket / tutar', { exact: true }).fill('1000 VP');
     await seller.getByTestId('step-next').click();
     await expect(seller).toHaveURL(/step=photos/);

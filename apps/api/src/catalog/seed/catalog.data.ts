@@ -1,6 +1,7 @@
 import type { Locale, Market } from '@argus/types';
 import type { AttributeType } from '../attribute-schema.js';
 import type { ListingType } from '../catalog-admin.service.js';
+import { GAMES, GAME_SERVERS } from './games.data.js';
 import { withStoreCatalog } from './catalog.store-data.js';
 import { REAL_ESTATE } from './real-estate.data.js';
 import { option, same, t } from './seed-text.js';
@@ -369,40 +370,39 @@ const OFFROAD_ATTRIBUTES: readonly SeedAttribute[] = [
   powerHp,
 ];
 
-const GAMES: SeedOption[] = [
-  option('valorant', same('Valorant')),
-  option('league-of-legends', same('League of Legends')),
-  option('pubg-mobile', same('PUBG Mobile')),
-  option('cs2', same('Counter-Strike 2')),
-  option('metin2', same('Metin2')),
-  option('mobile-legends', same('Mobile Legends')),
-  option('roblox', same('Roblox')),
-  option('other', t('Diğer', 'Друга', 'Other')),
-];
+/** Oyun ya da platform (giydirme e1): tek liste, `digital` kökünden bütün türlere miras kalır. */
 const game: SeedAttribute = {
   key: 'game',
   type: 'SELECT',
-  name: t('Oyun', 'Игра', 'Game'),
+  name: t('Oyun / platform', 'Игра / платформа', 'Game / platform'),
   required: true,
   filterable: true,
   options: GAMES,
 };
-const platform: SeedAttribute = {
-  key: 'platform',
+/** Türün ilanı oyuna bağlı olmayabilir (tasarım, yazılım): aynı liste, isteğe bağlı. */
+const optionalGame: SeedAttribute = {
+  key: 'game',
   type: 'SELECT',
-  name: t('Platform', 'Платформа', 'Platform'),
-  required: true,
+  name: t('Oyun / platform', 'Игра / платформа', 'Game / platform'),
+  required: false,
   filterable: true,
+  optionsFrom: 'digital',
+};
+const manualDelivery: SeedAttribute = {
+  key: 'deliveryType',
+  type: 'SELECT',
+  name: t('Teslimat', 'Доставка', 'Delivery'),
+  required: true,
   options: [
-    option('steam', same('Steam')),
-    option('google-play', same('Google Play')),
-    option('apple', same('Apple')),
-    option('playstation', same('PlayStation')),
-    option('xbox', same('Xbox')),
-    option('netflix', same('Netflix')),
-    option('spotify', same('Spotify')),
-    option('other', t('Diğer', 'Друга', 'Other')),
+    option('manual', t('Satıcı teslim eder', 'Ръчна доставка от продавача', 'Delivered by seller')),
   ],
+};
+const denomination: SeedAttribute = {
+  key: 'denomination',
+  type: 'TEXT',
+  name: t('Paket / tutar', 'Пакет / стойност', 'Package / amount'),
+  required: true,
+  maxLength: 60,
 };
 const server: SeedAttribute = {
   key: 'server',
@@ -410,6 +410,15 @@ const server: SeedAttribute = {
   name: t('Sunucu', 'Сървър', 'Server'),
   maxLength: 60,
 };
+
+const REGIONS: SeedOption[] = [
+  option('global', t('Global', 'Глобален', 'Global')),
+  option('turkiye', t('Türkiye', 'Турция', 'Türkiye')),
+  option('europe', t('Avrupa', 'Европа', 'Europe')),
+  option('north-america', t('Kuzey Amerika', 'Северна Америка', 'North America')),
+  option('asia', t('Asya', 'Азия', 'Asia')),
+  option('other', t('Diğer', 'Друг', 'Other')),
+];
 
 /** Oyun içi rank / lig (ör. "Altın 2", "Immortal"); hesap ve boost ilanlarında. */
 const rank: SeedAttribute = {
@@ -1215,37 +1224,27 @@ const BASE_CATALOG: readonly SeedCategory[] = [
           ),
         ],
       },
+      game,
+      {
+        key: 'gameServer',
+        type: 'SELECT',
+        name: t('PvP sunucusu', 'PvP сървър', 'PvP server'),
+        dependsOn: 'game',
+        filterable: true,
+        options: GAME_SERVERS,
+      },
     ],
     children: [
       {
         key: 'digital.epin',
         name: t('E-pin', 'Е-пин кодове', 'E-pins'),
-        attributes: [
-          game,
-          {
-            key: 'denomination',
-            type: 'TEXT',
-            name: t('Paket / tutar', 'Пакет / стойност', 'Package / amount'),
-            required: true,
-            maxLength: 60,
-          },
-        ],
+        attributes: [denomination],
       },
       {
-        key: 'digital.gameCurrency',
-        name: t('Oyun Parası', 'Игрова валута', 'Game currency'),
-        attributes: [
-          game,
-          { ...server, required: true },
-          {
-            key: 'amount',
-            type: 'NUMBER',
-            name: t('Miktar', 'Количество', 'Amount'),
-            required: true,
-            min: 1,
-            max: 1_000_000_000_000,
-          },
-        ],
+        // Satıcı alıcının oyun kimliğine yükler; kimlik siparişteki teslim bilgisine yazılır.
+        key: 'digital.topUp',
+        name: t('ID Yükleme (Top Up)', 'Зареждане по ID (Top Up)', 'ID top-up'),
+        attributes: [manualDelivery, denomination],
       },
       {
         key: 'digital.gameAccount',
@@ -1285,7 +1284,6 @@ const BASE_CATALOG: readonly SeedCategory[] = [
               ),
             ],
           },
-          game,
           server,
           {
             key: 'level',
@@ -1295,7 +1293,96 @@ const BASE_CATALOG: readonly SeedCategory[] = [
             max: 100_000,
           },
           rank,
+          {
+            key: 'accountRegion',
+            type: 'SELECT',
+            name: t('Hesap bölgesi', 'Регион на акаунта', 'Account region'),
+            filterable: true,
+            options: REGIONS,
+          },
+          {
+            key: 'firstMail',
+            type: 'BOOLEAN',
+            name: t('İlk mail', 'Първи имейл', 'Original e-mail'),
+            filterable: true,
+          },
+          {
+            key: 'mailTransfer',
+            type: 'BOOLEAN',
+            name: t('Mail devri', 'Прехвърляне на имейла', 'E-mail transfer'),
+            filterable: true,
+          },
+          {
+            key: 'nameChange',
+            type: 'BOOLEAN',
+            name: t('İsim değiştirme hakkı', 'Право на смяна на името', 'Name change available'),
+          },
+          {
+            key: 'phoneVerified',
+            type: 'BOOLEAN',
+            name: t('Telefon doğrulanmış', 'Потвърден телефон', 'Phone verified'),
+          },
         ],
+      },
+      {
+        key: 'digital.randomAccounts',
+        name: t('Random Hesap', 'Случайни акаунти', 'Random accounts'),
+        attributes: [
+          {
+            key: 'packageContents',
+            type: 'TEXT',
+            name: t('Paket içeriği', 'Съдържание на пакета', 'Package contents'),
+            maxLength: 100,
+          },
+        ],
+      },
+      {
+        key: 'digital.items',
+        name: t('Item ve Skin', 'Предмети и скинове', 'Items & skins'),
+        attributes: [server],
+      },
+      {
+        key: 'digital.gameCurrency',
+        name: t('Oyun Parası', 'Игрова валута', 'Game currency'),
+        attributes: [
+          { ...server, required: true },
+          {
+            key: 'amount',
+            type: 'NUMBER',
+            name: t('Miktar', 'Количество', 'Amount'),
+            required: true,
+            min: 1,
+            max: 1_000_000_000_000,
+          },
+        ],
+      },
+      {
+        key: 'digital.cdKey',
+        name: t('CD Key', 'CD ключове', 'CD keys'),
+        attributes: [
+          {
+            key: 'keyRegion',
+            type: 'SELECT',
+            name: t('Anahtar bölgesi', 'Регион на ключа', 'Key region'),
+            required: true,
+            filterable: true,
+            options: REGIONS,
+          },
+          {
+            key: 'edition',
+            type: 'TEXT',
+            name: t('Oyun ve sürüm', 'Игра и издание', 'Title and edition'),
+            maxLength: 80,
+          },
+        ],
+      },
+      {
+        key: 'digital.giftCards',
+        name: t('Hediye Kartı', 'Карти за подарък', 'Gift cards'),
+      },
+      {
+        key: 'digital.subscriptions',
+        name: t('Abonelik', 'Абонаменти', 'Subscriptions'),
       },
       {
         // Faz 6h (proje sahibinin kararı, 10.12.2026): boost, koçluk ve oyun içi hizmetler; satıcı
@@ -1303,19 +1390,7 @@ const BASE_CATALOG: readonly SeedCategory[] = [
         key: 'digital.boosting',
         name: t('Boost ve Hizmet', 'Буст и услуги', 'Boosting & services'),
         attributes: [
-          {
-            key: 'deliveryType',
-            type: 'SELECT',
-            name: t('Teslimat', 'Доставка', 'Delivery'),
-            required: true,
-            options: [
-              option(
-                'manual',
-                t('Satıcı teslim eder', 'Ръчна доставка от продавача', 'Delivered by seller'),
-              ),
-            ],
-          },
-          game,
+          manualDelivery,
           server,
           {
             key: 'serviceType',
@@ -1340,19 +1415,112 @@ const BASE_CATALOG: readonly SeedCategory[] = [
         ],
       },
       {
-        key: 'digital.items',
-        name: t('Item ve Skin', 'Предмети и скинове', 'Items & skins'),
-        attributes: [game, server],
+        // Platformların kullanım koşulları: hukuki inceleme listesinde (ILERLEME, E). Kategori
+        // panelden market bazında kapatılabilir.
+        key: 'digital.socialMedia',
+        name: t('Sosyal Medya', 'Социални мрежи', 'Social media'),
+        attributes: [
+          manualDelivery,
+          {
+            key: 'serviceType',
+            type: 'SELECT',
+            name: t('Hizmet türü', 'Вид услуга', 'Service type'),
+            required: true,
+            filterable: true,
+            options: [
+              option(
+                'followers',
+                t('Takipçi / abone', 'Последователи / абонати', 'Followers / subscribers'),
+              ),
+              option('likes', t('Beğeni', 'Харесвания', 'Likes')),
+              option('views', t('İzlenme', 'Гледания', 'Views')),
+              option('comments', t('Yorum', 'Коментари', 'Comments')),
+              option('server-boost', t('Sunucu boost', 'Буст на сървър', 'Server boost')),
+              option(
+                'management',
+                t('Hesap yönetimi', 'Управление на профил', 'Account management'),
+              ),
+              option('other', t('Diğer', 'Друга', 'Other')),
+            ],
+          },
+          { ...denomination, required: false },
+        ],
       },
       {
-        key: 'digital.giftCards',
-        name: t('Hediye Kartı', 'Карти за подарък', 'Gift cards'),
-        attributes: [platform],
+        key: 'digital.software',
+        name: t('Yazılım Ürünleri', 'Софтуерни продукти', 'Software'),
+        attributes: [
+          optionalGame,
+          {
+            key: 'license',
+            type: 'SELECT',
+            name: t('Lisans süresi', 'Срок на лиценза', 'Licence term'),
+            required: true,
+            filterable: true,
+            options: [
+              option('lifetime', t('Süresiz', 'Безсрочен', 'Lifetime')),
+              option('yearly', t('1 yıl', '1 година', '1 year')),
+              option('monthly', t('1 ay', '1 месец', '1 month')),
+              option('source-code', t('Kaynak kodu', 'Изходен код', 'Source code')),
+            ],
+          },
+        ],
       },
       {
-        key: 'digital.subscriptions',
-        name: t('Abonelik', 'Абонаменти', 'Subscriptions'),
-        attributes: [platform],
+        key: 'digital.freelance',
+        name: t('Freelancer', 'Фрийланс услуги', 'Freelance'),
+        attributes: [
+          manualDelivery,
+          optionalGame,
+          {
+            key: 'serviceType',
+            type: 'SELECT',
+            name: t('Hizmet türü', 'Вид услуга', 'Service type'),
+            required: true,
+            filterable: true,
+            options: [
+              option('design', t('Grafik ve logo', 'Графика и лого', 'Graphics & logo')),
+              option('video', t('Video kurgu', 'Видео монтаж', 'Video editing')),
+              option('development', t('Yazılım ve bot', 'Софтуер и ботове', 'Software & bots')),
+              option('server-setup', t('Sunucu kurulumu', 'Настройка на сървър', 'Server setup')),
+              option('translation', t('Çeviri ve metin', 'Превод и текст', 'Translation & copy')),
+              option('other', t('Diğer', 'Друга', 'Other')),
+            ],
+          },
+        ],
+      },
+      {
+        key: 'digital.adSales',
+        name: t('Reklam Satışı', 'Рекламни места', 'Ad placements'),
+        attributes: [
+          manualDelivery,
+          {
+            key: 'serviceType',
+            type: 'SELECT',
+            name: t('Hizmet türü', 'Вид услуга', 'Service type'),
+            required: true,
+            filterable: true,
+            options: [
+              option('story', t('Hikâye', 'История', 'Story')),
+              option('post', t('Gönderi', 'Публикация', 'Post')),
+              option('video', t('Video içi', 'Във видео', 'In-video')),
+              option(
+                'stream',
+                t('Yayın sponsorluğu', 'Спонсорство на стрийм', 'Stream sponsorship'),
+              ),
+              option(
+                'announcement',
+                t('Sunucu duyurusu', 'Съобщение в сървър', 'Server announcement'),
+              ),
+              option('other', t('Diğer', 'Друга', 'Other')),
+            ],
+          },
+        ],
+      },
+      {
+        key: 'digital.other',
+        name: t('Diğer Ürünler', 'Други продукти', 'Other products'),
+        attributes: [optionalGame],
       },
     ],
   },

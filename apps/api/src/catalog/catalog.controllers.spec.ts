@@ -1,4 +1,6 @@
 import { authFor, meta, rejection } from '../../test/kyc-helpers.js';
+import { CatalogImagesController } from './catalog-images.controller.js';
+import type { CatalogImagesService } from './catalog-images.service.js';
 import type { CatalogAdminService } from './catalog-admin.service.js';
 import { CatalogAdminController } from './catalog-admin.controller.js';
 import { CatalogController } from './catalog.controller.js';
@@ -95,5 +97,31 @@ describe('CatalogAdminController', () => {
     expect(calls[9]?.[1]).toEqual(['TR', 'a', 'renault']);
     expect(calls[10]?.[1]).toEqual(['TR', 'a', undefined]);
     expect(calls[12]?.[1]).toEqual(['TR', 'a', 'x', user, meta]);
+  });
+});
+
+describe('CatalogImagesController', () => {
+  const service = {
+    createUpload: vi.fn(async () => ({ key: 'k' })),
+    setImage: vi.fn(async () => ({ imageUrl: 'a', iconUrl: 'b' })),
+    removeImage: vi.fn(async () => undefined),
+  };
+  const controller = new CatalogImagesController(service as unknown as CatalogImagesService);
+  const user = authFor('TR');
+
+  it('market ve kayıt türünü servise iletir; bilinmeyen tür bulunamaz', async () => {
+    await controller.upload('bg', 'options', 'o', { contentType: 'image/png', size: 5 });
+    expect(service.createUpload).toHaveBeenCalledWith('BG', 'options', 'o', 'image/png', 5);
+    await controller.set('tr', 'categories', 'c', { key: 'k' }, user, meta);
+    expect(service.setImage).toHaveBeenCalledWith('TR', 'categories', 'c', 'k', user, meta);
+    await controller.remove('tr', 'options', 'o', user, meta);
+    expect(service.removeImage).toHaveBeenCalledWith('TR', 'options', 'o', user, meta);
+    expect(
+      (
+        await rejection(
+          controller.upload('tr', 'attributes', 'a', { contentType: 'image/png', size: 5 }),
+        )
+      ).key,
+    ).toBe('common.errors.notFound');
   });
 });

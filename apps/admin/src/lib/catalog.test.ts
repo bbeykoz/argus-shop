@@ -29,6 +29,7 @@ const category = (id: string, parentId: string | null, extra: Partial<AdminCateg
     names: { tr: id.toUpperCase() },
     slugs: {},
     attributeCount: 0,
+    imageUrl: null,
     ...extra,
   }) satisfies AdminCategory;
 
@@ -143,6 +144,13 @@ describe('form gövdeleri', () => {
       labels: {},
       sortOrder: 4,
     });
+    // Tanıtım yalnızca oyun formunda; silinen metin boş gönderilir ki kalksın.
+    expect(
+      optionBody(
+        form({ 'descriptions.tr': ' Nişancı ', 'descriptions.bg': '', 'descriptions.en': '' }),
+        'update',
+      ),
+    ).toEqual({ labels: {}, descriptions: { tr: 'Nişancı', bg: '', en: '' } });
   });
 
   it('yardımcılar', () => {

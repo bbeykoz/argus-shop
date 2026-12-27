@@ -301,6 +301,10 @@ describe('dijital teslim türü ve hesap satışı yasak listesi', () => {
     expect(accountSaleBanned(digital, { deliveryType: 'account', game: 'valorant' })).toBe(true);
     expect(accountSaleBanned(digital, { deliveryType: 'account', game: 'lol' })).toBe(false);
     expect(accountSaleBanned(digital, { deliveryType: 'manual', game: 'valorant' })).toBe(false);
+    // Random hesap kodla teslim edilir ama yine hesap satışıdır (giydirme e1).
+    const random = { deliveryType: 'instant', game: 'valorant' };
+    expect(accountSaleBanned(digital, random, ['digital', 'digital.randomAccounts'])).toBe(true);
+    expect(accountSaleBanned(digital, random, ['digital', 'digital.epin'])).toBe(false);
     // Varsayılan liste boş (proje sahibinin kararı).
     expect(
       accountSaleBanned(getMarketConfig('TR').digital, {

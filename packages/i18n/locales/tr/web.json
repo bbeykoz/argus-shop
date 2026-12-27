@@ -2288,6 +2288,21 @@
       "subtitle": "Modadan ve ikinci elden en yeni ilanlar, bir arada."
     }
   },
+  "games": {
+    "search": "Oyun ya da platform ara",
+    "placeholder": "{count, plural, other {# oyun ve platformda ara}}",
+    "submit": "Ara",
+    "hint": "Yazdıkça afişler süzülür. Kısaltma da olur: lol, cs2, pubg.",
+    "found": "{count, plural, =0 {Bu adla oyun yok} other {# oyun bulundu}}",
+    "count": "{count, plural, other {# ilan}}",
+    "new": "Yeni",
+    "popular": "Popüler",
+    "all": "Tüm Oyunlar",
+    "letters": "Harfe göre git",
+    "none": "“{query}” adında bir oyun ya da platform yok.",
+    "unavailable": "Oyun listesi şu anda açılamıyor.",
+    "searchListings": "İlanlarda ara"
+  },
   "compare": {
     "toggle": "Karşılaştır",
     "full": "En fazla {max} ilan karşılaştırılabilir.",

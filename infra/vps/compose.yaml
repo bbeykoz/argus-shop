@@ -1,0 +1,91 @@
+# Deneme sunucusu (ADR-0109, docs/runbook/deneme-sunucusu.md). Aynı makinede başka bir canlı proje
+# de çalışır: ayrı proje adı, ayrı portlar (yalnızca 127.0.0.1) ve her servise bellek sınırı.
+# İmajlar GitHub Actions'ta derlenir (.github/workflows/images.yml); sunucuda derleme yapılmaz.
+#   infra/vps/deploy.sh <dal veya sürüm>
+
+name: argus-shop
+
+# Bellek biterse çekirdek önce bu projeyi kapatır, komşu projeyi değil.
+x-guard: &guard
+  restart: unless-stopped
+  oom_score_adj: 600
+  security_opt: ['no-new-privileges:true']
+
+x-api-env: &vps-api-env
+  S3_PUBLIC_ENDPOINT: https://${VPS_DOMAIN:?}
+  CORS_ORIGINS: https://tr.${VPS_DOMAIN},https://bg.${VPS_DOMAIN}
+
+services:
+  postgres:
+    <<: *guard
+    build: !reset null
+    image: ${IMAGE:?}:postgres-${TAG:?}
+    ports: !reset []
+    mem_limit: 384m
+
+  redis:
+    <<: *guard
+    ports: !reset []
+    mem_limit: 96m
+
+  elasticsearch:
+    <<: *guard
+    build: !reset null
+    image: ${IMAGE}:elasticsearch-${TAG}
+    ports: !reset []
+    mem_limit: 960m
+
+  s3:
+    <<: *guard
+    environment:
+      RUSTFS_CONSOLE_ENABLE: 'false'
+    ports: !override ['127.0.0.1:4390:9000']
+    mem_limit: 256m
+
+  mailpit:
+    <<: *guard
+    environment:
+      MP_WEBROOT: /posta/
+      MP_MAX_MESSAGES: '500'
+    ports: !override ['127.0.0.1:4325:8025']
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8025/posta/readyz']
+    mem_limit: 64m
+
+  api-migrate:
+    build: !reset null
+    image: ${IMAGE}:api-build-${TAG}
+    mem_limit: 512m
+
+  api-seed:
+    build: !reset null
+    image: ${IMAGE}:api-${TAG}
+    environment: *vps-api-env
+    mem_limit: 512m
+
+  api:
+    <<: *guard
+    build: !reset null
+    image: ${IMAGE}:api-${TAG}
+    environment: *vps-api-env
+    ports: !override ['127.0.0.1:4340:4000']
+    mem_limit: 640m
+
+  web:
+    <<: *guard
+    build: !reset null
+    image: ${IMAGE}:web-${TAG}
+    environment: &vps-web-env
+      COOKIE_SECURE: 'true'
+      # nginx X-Forwarded-For'u tek değerle yazar.
+      TRUSTED_PROXY_HOPS: '1'
+    ports: !override ['127.0.0.1:4330:3000']
+    mem_limit: 512m
+
+  admin:
+    <<: *guard
+    build: !reset null
+    image: ${IMAGE}:admin-${TAG}
+    environment: *vps-web-env
+    ports: !override ['127.0.0.1:4331:3000']
+    mem_limit: 320m

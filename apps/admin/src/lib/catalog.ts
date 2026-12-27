@@ -35,6 +35,7 @@ export interface AdminCategory {
   readonly names: LocalizedText;
   readonly slugs: LocalizedText;
   readonly attributeCount: number;
+  readonly imageUrl: string | null;
 }
 
 export interface AdminAttribute {
@@ -62,6 +63,8 @@ export interface AdminOption {
   readonly parentOptionId: string | null;
   readonly sortOrder: number;
   readonly labels: LocalizedText;
+  readonly descriptions: LocalizedText;
+  readonly imageUrl: string | null;
 }
 
 export interface CategoryNode extends AdminCategory {
@@ -220,6 +223,13 @@ export function optionBody(form: FormData, mode: 'create' | 'update'): Record<st
     ...(mode === 'create' ? { value: field(form, 'value') } : {}),
     ...(mode === 'create' && parentValue ? { parentValue } : {}),
     labels: localized(form, 'labels'),
+    ...(form.has('descriptions.tr')
+      ? {
+          descriptions: Object.fromEntries(
+            LOCALES.map((locale) => [locale, field(form, `descriptions.${locale}`)]),
+          ),
+        }
+      : {}),
     ...(sortOrder === undefined ? {} : { sortOrder }),
   };
 }

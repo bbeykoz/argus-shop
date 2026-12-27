@@ -2288,6 +2288,21 @@
       "subtitle": "The newest fashion and second-hand listings, all in one place."
     }
   },
+  "games": {
+    "search": "Search for a game or platform",
+    "placeholder": "{count, plural, one {Search # game and platform} other {Search # games and platforms}}",
+    "submit": "Search",
+    "hint": "Posters filter as you type. Short names work too: lol, cs2, pubg.",
+    "found": "{count, plural, =0 {No game with this name} one {# game found} other {# games found}}",
+    "count": "{count, plural, one {# listing} other {# listings}}",
+    "new": "New",
+    "popular": "Popular",
+    "all": "All games",
+    "letters": "Jump to a letter",
+    "none": "There is no game or platform called “{query}”.",
+    "unavailable": "The list of games cannot be loaded right now.",
+    "searchListings": "Search listings"
+  },
   "compare": {
     "toggle": "Compare",
     "full": "You can compare up to {max} listings.",

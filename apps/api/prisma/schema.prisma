@@ -418,6 +418,8 @@ model Category {
   depth       Int         @db.SmallInt
   listingType ListingType
   icon        String?     @db.VarChar(50)
+  /// Panelden yüklenen görselin depo anahtarı (giydirme e1); yoksa çizim gösterilir
+  imageKey    String?     @db.VarChar(200)
   sortOrder   Int         @default(0)
   /// Bu markette görünür mü (market bazlı kategori görünürlüğü, CLAUDE.md 6.1)
   enabled     Boolean     @default(true)
@@ -494,6 +496,10 @@ model AttributeOption {
   /// Bağımlı seçimde üst alandaki seçenek (Clio → Renault)
   parentOptionId String?             @db.Uuid
   sortOrder      Int                 @default(0)
+  /// Panelden yüklenen afişin depo anahtarı (oyun ve platformlar, giydirme e1)
+  imageKey       String?             @db.VarChar(200)
+  /// Yönetim panelinden eklendiği an ("Yeni" rozeti); tohumdan gelen seçenekte boş
+  addedAt        DateTime?
   archivedAt     DateTime?
 
   @@unique([attributeId, value])
@@ -2634,10 +2640,12 @@ enum AdSlot {
   DIGITAL_POPUP
   DIGITAL_SQUARE_ABOVE
   DIGITAL_SQUARE_BELOW
+  GAMES_SPONSORED
 }
 
 /// Görsel biçimleri `@argus/config` `AD_FORMATS` ile aynı.
 enum AdFormat {
+  GAME_POSTER
   BILLBOARD
   LEADERBOARD
   MOBILE_BANNER

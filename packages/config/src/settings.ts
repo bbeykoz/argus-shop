@@ -17,6 +17,7 @@ export const SETTING_SECTIONS = [
   'messaging',
   'notifications',
   'digital',
+  'games',
   'disputes',
   'fraud',
   'penalties',

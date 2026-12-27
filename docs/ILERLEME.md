@@ -26,14 +26,16 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | b1    | Vasıta ve emlak listesi (sahibinden): tablo görünümü, satırda fotoğraf önizlemesi, sık vitrin ızgarası, karşılaştırma       | Tamam |
 | b2    | Vasıta ve emlak detayı: üç sütunlu detay, donanım ızgarası, boya-değişen şeması, fiyat geçmişi, sayılı kategori ana sayfası | Tamam |
 | b3    | Vasıta: 200 markalık marka/seri/model listesi, "Aracını bul" seçicisi, marka duvarı, araç çubuğu (km, beygir, motor hacmi)  | Tamam |
-| b4    | Emlak: arama paneli, yeni türler, harita görünümü ve m² fiyatı                                                              | PR'da |
+| b4    | Emlak: arama paneli, yeni türler, harita görünümü ve m² fiyatı                                                              | Tamam |
 | c     | İkinci el (dolap): kart ve üzerine gelme efekti, mega menü, detay, satıcının diğer ürünleri                                 | Tamam |
 | d1    | Mağazalar (trendyol): mağaza kartı ve kutusu, hızlı filtre çipleri, mağaza sayfası, takip ve günlük özet                    | Tamam |
 | d2    | Sepet: yalnızca mağaza ürünlerinde "Sepete Ekle", tek ödeme, ürün başına ayrı sipariş ve escrow                             | Tamam |
 | d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
 | d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Tamam |
 | d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | Tamam |
-| e     | Oyun ve e-pin (itemsatis, itemci): koyu dünya, oyun afişleri, oyun sayfaları, katalog genişlemesi                           | Açık  |
+| e1    | Oyun kataloğu (108 oyun, 15 tür), oyun afişleri ve Tüm Oyunlar sayfası (itemsatis, itemci); deneme sunucusu                 | PR'da |
+| e2    | Oyun sayfası, oyun kartı ve teslim sayacı                                                                                   | Açık  |
+| e3    | Oyun ilan sayfası ve Soru-Cevap                                                                                             | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
 ### a — yapılanlar (ADR-0094)
@@ -147,6 +149,26 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Mobilde harita görünümü yok.
 - Mahalle katalogda yok; panelde metin olarak aranır.
 - Haritadaki ilçe sayıları seçili ili hesaba katmaz (komşu ilçeler görünsün diye).
+
+### e1 — yapılanlar (ADR-0106)
+
+- Katalog: dijital kökte tek ortak oyun listesi (108 oyun ve platform), 15 dijital tür, hesap ilanında yeni alanlar, Metin2 PvP sunucuları. Eski ilanlar ve kayıtlı aramalar veri geçişiyle taşındı.
+- Oyun afişleri: 11 sahnelik kendi çizimimiz; sahne oyunun türünden, renk ve kadraj oyunun kendisinden gelir. Yönetim panelinden afiş ve tanıtım yazısı eklenir.
+- Tüm Oyunlar: yazdıkça süzülen arama (kısaltma ve Kiril yazım dahil), afiş yelpazesi, sayılı tür şeridi, popülerler, harf çubuğu ve A–Z afiş duvarı. Afişler fareyle eğilir, üstünde parıltı gezer, sayfanın ışığı oyunun rengine döner.
+- Sponsorlu afiş için yeni reklam yeri (`GAMES_SPONSORED`).
+- Yük testi verisi: oyun ilanlarında gerçek oyun adları ve fiyatlar.
+
+### Deneme sunucusu — yapılanlar (ADR-0109)
+
+- Çalışma geliştirme bilgisayarından sunucuya ve GitHub'a taşındı (proje sahibinin kararı, 26.12.2026). İmajlar ve testler GitHub'da, site deneme sunucusunda. Kurulum: `docs/runbook/deneme-sunucusu.md`.
+- Aynı sunucuda başka bir canlı proje vardır; ona dokunulmaz.
+
+### e1 — açık kalanlar
+
+- Türlere yüklenen afişler e2'deki oyun sayfasında görünecek; şimdilik yalnızca oyun afişleri gösterilir.
+- Eski afiş dosyaları depodan silinmez.
+- Mobilde Tüm Oyunlar sayfası yok.
+- Deneme sunucusunun yedeği yok ve mobil uygulama ona bağlanamaz (API dışarı kapalı).
 
 ### c — yapılanlar (ADR-0097)
 

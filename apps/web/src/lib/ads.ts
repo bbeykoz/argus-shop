@@ -26,7 +26,7 @@ export { AD_SLOTS };
 export type { AdSlot };
 
 /** Sayfa türüne göre yerler. Dijital bölümde (e-pin/oyun) bölümün kendi yerleri kullanılır. */
-export type AdPage = 'home' | 'category' | 'listing';
+export type AdPage = 'home' | 'category' | 'listing' | 'games';
 
 export interface PageSlots {
   readonly banners: readonly AdSlot[];
@@ -34,6 +34,8 @@ export interface PageSlots {
 }
 
 export function pageSlots(page: AdPage, digital: boolean): PageSlots {
+  // Tüm Oyunlar: yalnızca duvardaki sponsorlu afiş.
+  if (page === 'games') return { banners: ['GAMES_SPONSORED'], popup: null };
   if (digital) {
     const rails: AdSlot[] = ['DIGITAL_LEFT', 'DIGITAL_RIGHT'];
     if (page === 'category') {

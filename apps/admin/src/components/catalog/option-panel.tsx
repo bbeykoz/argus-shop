@@ -12,6 +12,7 @@ import {
   importOptionsAction,
   updateOptionAction,
 } from '../../server/actions/catalog';
+import { ImageForm } from './image-form';
 import { FormAlert, initial, SubmitButton, TextareaField, TextField } from '../form-parts';
 
 /** Yeni seçenek: değer ve üç dilde etiket; bağımlı alanda üst seçenek değeri. */
@@ -67,10 +68,12 @@ function OptionRow({
   market,
   option,
   locale,
+  withArt,
 }: {
   readonly market: string;
   readonly option: AdminOption;
   readonly locale: Locale;
+  readonly withArt: boolean;
 }) {
   const t = useTranslations('admin.options');
   const tl = useTranslations('common.language');
@@ -109,6 +112,20 @@ function OptionRow({
               defaultValue={initial(state, 'sortOrder', option.sortOrder)}
             />
           </div>
+          {withArt ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {LOCALES.map((l) => (
+                <TextareaField
+                  key={l}
+                  name={`descriptions.${l}`}
+                  label={t('description', { language: tl(l) })}
+                  state={state}
+                  rows={3}
+                  defaultValue={option.descriptions[l] ?? ''}
+                />
+              ))}
+            </div>
+          ) : null}
           <div className="flex gap-2">
             <SubmitButton size="sm">{t('save')}</SubmitButton>
             <Button type="submit" size="sm" variant="ghost" formAction={archive}>
@@ -117,6 +134,11 @@ function OptionRow({
           </div>
           <FormAlert state={archived} />
         </form>
+        {withArt ? (
+          <div className="mt-4 border-t border-border pt-4">
+            <ImageForm market={market} kind="options" id={option.id} imageUrl={option.imageUrl} />
+          </div>
+        ) : null}
       </details>
     </li>
   );
@@ -127,17 +149,26 @@ export function OptionList({
   market,
   options,
   locale,
+  withArt = false,
 }: {
   readonly market: string;
   readonly options: readonly AdminOption[];
   readonly locale: Locale;
+  /** Oyun listesinde her satırın tanıtımı ve afişi de vardır. */
+  readonly withArt?: boolean;
 }) {
   const t = useTranslations('admin.options');
   if (options.length === 0) return <p className="text-sm text-muted-foreground">{t('empty')}</p>;
   return (
     <ul className="flex flex-col" data-testid="option-list">
       {options.map((option) => (
-        <OptionRow key={option.id} market={market} option={option} locale={locale} />
+        <OptionRow
+          key={option.id}
+          market={market}
+          option={option}
+          locale={locale}
+          withArt={withArt}
+        />
       ))}
     </ul>
   );

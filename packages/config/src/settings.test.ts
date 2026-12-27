@@ -21,6 +21,10 @@ afterEach(() => {
 });
 
 describe('market ayarları: birleştirme ve fark', () => {
+  it('Tüm Oyunlar ayarları panelden düzenlenir', () => {
+    expect(SETTING_SECTIONS).toContain('games');
+  });
+
   it('nesne alanlarını tek tek birleştirir, kayıtları bütün değiştirir', () => {
     const defaults = marketDefaults('TR');
     const listing = mergeValue(sectionSchema('listing'), defaults.listing, {

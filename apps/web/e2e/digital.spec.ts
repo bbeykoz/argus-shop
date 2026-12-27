@@ -137,7 +137,7 @@ test('TR: e-pin kod yükleme → 2 adet satın alma → kodlar 5 sn içinde alı
     category: 'E-pin',
     title,
     price: '125,00',
-    selects: { Teslimat: 'Anında otomatik teslim', Oyun: 'Valorant' },
+    selects: { Teslimat: 'Anında otomatik teslim', 'Oyun / platform': 'Valorant' },
     texts: { 'Paket / tutar': '1000 VP' },
   });
 
@@ -191,7 +191,7 @@ test('TR: elle teslim → alıcının teslim bilgisi → satıcının notu ve ka
     category: 'Oyun Parası',
     title,
     price: '80,00',
-    selects: { Teslimat: 'Satıcı teslim eder', Oyun: 'Metin2' },
+    selects: { Teslimat: 'Satıcı teslim eder', 'Oyun / platform': 'Metin2' },
     texts: { Sunucu: 'Marmara', Miktar: '100' },
   });
   await openStock(page, title);
@@ -238,7 +238,7 @@ test('TR: aracılı hesap devri → destek doğrular → sohbet → kontrol list
     selects: {
       Teslimat: 'Hesap devri',
       'Devir şekli': 'Destek görevlisi aracılığıyla',
-      Oyun: 'Valorant',
+      'Oyun / platform': 'Valorant',
     },
   });
 

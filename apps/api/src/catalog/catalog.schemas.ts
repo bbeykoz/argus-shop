@@ -75,6 +75,8 @@ export const optionCreateSchema = z.strictObject({
 export const optionUpdateSchema = z
   .strictObject({
     labels: partial(label).optional(),
+    /** Oyunun kısa tanıtımı; boş metin kaldırır. */
+    descriptions: partial(z.string().trim().max(300)).optional(),
     sortOrder: sortOrder.optional(),
     archived: z.boolean().optional(),
   })

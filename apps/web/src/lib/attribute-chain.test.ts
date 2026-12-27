@@ -77,6 +77,30 @@ describe('settleChain', () => {
     expect(load).not.toHaveBeenCalled();
   });
 
+  it('tek üst seçimde önek yetmez: başka oyunun sunucusu düşer (metin2 / metin2-pvp)', async () => {
+    const games: Record<string, readonly ChainOption[]> = {
+      'game:': [
+        { value: 'metin2', label: 'Metin2' },
+        { value: 'metin2-pvp', label: 'Metin2 PvP' },
+      ],
+      'gameServer:metin2-pvp': [{ value: 'metin2-pvp-ahir2', label: 'Ahir2' }],
+    };
+    const server = (game: string) =>
+      settleChain({
+        chain: [
+          { key: 'game', type: 'SELECT', name: 'Oyun', dependsOn: null },
+          { key: 'gameServer', type: 'SELECT', name: 'Sunucu', dependsOn: 'game' },
+        ],
+        filters: { game: { values: [game] }, gameServer: { values: ['metin2-pvp-ahir2'] } },
+        inPath: 0,
+        optionsOf: (key, parent) => Promise.resolve(games[`${key}:${parent ?? ''}`] ?? []),
+      });
+    expect((await server('metin2'))!.filters).toEqual({ game: { values: ['metin2'] } });
+    expect((await server('metin2-pvp'))!.filters.gameServer).toEqual({
+      values: ['metin2-pvp-ahir2'],
+    });
+  });
+
   it('liste alınamazsa adres reddedilmez, süzgeç değişmez', async () => {
     const failing = () => Promise.resolve(null);
     expect(await settle({ brand: ['bmw'], series: ['renault-clio'] }, 2, failing)).toEqual({
