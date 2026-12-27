@@ -1,20 +1,19 @@
 import { Alert, Button, Card, cn, Input } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
-import { TrendChart, type TrendPoint } from '../../../../components/analytics/trend-chart';
+import { TrendChart } from '../../../../components/analytics/trend-chart';
 import { NoAccess } from '../../../../components/shell';
 import { Link } from '../../../../i18n/navigation';
 import {
   ANALYTICS_METRICS,
   analyticsHref,
-  type AnalyticsDay,
   type AnalyticsMetric,
   CATEGORY_METRICS,
   changeOf,
   funnelWidths,
-  niceMax,
   PRESETS,
   presetRange,
   shareWidths,
+  trendOf,
 } from '../../../../lib/analytics';
 import { marketSegment } from '../../../../lib/staff';
 import { loadAnalytics } from '../../../../server/analytics';
@@ -86,26 +85,9 @@ export default async function AnalyticsPage({
   const presetActive = (days: number) =>
     length === days && data.range.to === presetRange(data.range.to, days).to;
 
-  const series = (pick: (row: AnalyticsDay) => number | null): TrendPoint[] =>
-    data.daily.map((row) => {
-      const amount = pick(row);
-      return {
-        day: row.day,
-        label: format.day(row.day),
-        value: amount,
-        text: amount === null ? noData : format.number(amount),
-      };
-    });
-  const chart = (pick: (row: AnalyticsDay) => number | null) => {
-    const points = series(pick);
-    const max = niceMax(Math.max(0, ...points.map((p) => p.value ?? 0)));
-    const ticks = [0, max / 2, max]
-      .filter((tick) => Number.isInteger(tick))
-      .map((tick) => ({ value: tick, label: format.number(tick) }));
-    return { points, max, ticks };
-  };
-  const active = chart((row) => row.activeUsers);
-  const listings = chart((row) => row.listings);
+  const trend = { day: format.day, number: format.number, noData };
+  const active = trendOf(data.daily, (row) => row.activeUsers, trend);
+  const listings = trendOf(data.daily, (row) => row.listings, trend);
 
   const funnel = [
     { key: 'views', count: data.funnel.views, rate: null },
@@ -211,7 +193,7 @@ export default async function AnalyticsPage({
             to: format.day(data.range.to),
           })}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
           {ANALYTICS_METRICS.map((metric) => {
             const change = changeOf(data.change[metric]);
             return (

@@ -146,3 +146,31 @@ export function shareWidths(values: readonly number[]): number[] {
   if (max === 0) return values.map(() => 0);
   return values.map((v) => (v <= 0 ? 0 : Math.max(1, (v / max) * 100)));
 }
+
+export interface TrendFormat {
+  readonly day: (value: string) => string;
+  readonly number: (value: number) => string;
+  readonly noData: string;
+}
+
+/** Günlük seriyi grafiğe hazırlar: biçimli noktalar, yuvarlak üst sınır ve tam sayı çizgiler. */
+export function trendOf(
+  daily: readonly AnalyticsDay[],
+  pick: (row: AnalyticsDay) => number | null,
+  format: TrendFormat,
+) {
+  const points = daily.map((row) => {
+    const value = pick(row);
+    return {
+      day: row.day,
+      label: format.day(row.day),
+      value,
+      text: value === null ? format.noData : format.number(value),
+    };
+  });
+  const max = niceMax(Math.max(0, ...points.map((p) => p.value ?? 0)));
+  const ticks = [0, max / 2, max]
+    .filter((tick) => Number.isInteger(tick))
+    .map((tick) => ({ value: tick, label: format.number(tick) }));
+  return { points, max, ticks };
+}

@@ -20,7 +20,7 @@ const DAY_MS = 86_400_000;
 export type RiskQueueView = 'open' | 'reviewed';
 
 /** Kuyrukta görünen bekleyen siparişler: ödenmiş, iadeyle veya iptalle kapanmamış. */
-const HELD_STATUSES: readonly OrderStatus[] = [
+export const HELD_STATUSES: readonly OrderStatus[] = [
   'PAID',
   'SHIPPED',
   'DELIVERED',

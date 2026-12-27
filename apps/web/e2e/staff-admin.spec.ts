@@ -152,3 +152,32 @@ test('TR: kurumsal başvuru reddedilir, gerekçe kullanıcıya gider; yeniden g�
     t('verification.business.status.APPROVED'),
   );
 });
+
+test('TR: panel özeti bekleyen işleri ve grafikleri gösterir, menü başlıklıdır, telefonda açılır', async ({
+  browser,
+}) => {
+  const admin = await adminSession(browser, 'ADMIN');
+  await expect(admin.getByTestId('home-queues').getByRole('link')).toHaveCount(16);
+  await expect(admin.getByTestId('home-gmvMinor')).toBeVisible();
+  const menu = admin.getByTestId('admin-menu');
+  for (const group of ['content', 'care', 'people', 'money', 'revenue', 'system']) {
+    await expect(menu.getByRole('heading', { name: ta(`nav.groups.${group}`) })).toBeVisible();
+  }
+  await admin.getByTestId('queue-moderation').click();
+  await expect(admin).toHaveURL(/\/tr\/tr\/moderation$/);
+  await expect(menu.getByRole('link', { name: ta('nav.moderation'), exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await expect(menu).toBeHidden();
+  await admin.getByTestId('admin-menu-toggle').click();
+  await menu.getByRole('link', { name: ta('nav.support'), exact: true }).click();
+  await expect(admin).toHaveURL(/\/tr\/tr\/support$/);
+  await expect(menu).toBeHidden();
+  await admin.goto(`${ADMIN}/tr/tr`);
+  expect(
+    await admin.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
+});

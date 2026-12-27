@@ -94,47 +94,63 @@ export type NavKey =
   | 'legal'
   | 'auditLog';
 
-interface NavItem {
+/** Menü başlıkları, görünme sırasıyla (vitrin 3). */
+export const NAV_GROUPS = ['content', 'care', 'people', 'money', 'revenue', 'system'] as const;
+export type NavGroup = (typeof NAV_GROUPS)[number];
+
+export interface NavItem {
   readonly key: NavKey;
   readonly role: StaffRole | readonly StaffRole[];
   readonly path: string;
+  readonly group: NavGroup;
 }
 
 /** Menü: her bölüm bir role bağlıdır; personel yalnızca rolünün bölümlerini görür. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { key: 'users', role: USER_VIEW_ROLES, path: '/users' },
-  { key: 'catalog', role: 'CATALOG_ADMIN', path: '/catalog' },
-  { key: 'moderation', role: 'MODERATOR', path: '/moderation' },
-  { key: 'reports', role: 'MODERATOR', path: '/reports' },
-  { key: 'messageReports', role: 'MODERATOR', path: '/message-reports' },
-  { key: 'reviews', role: 'MODERATOR', path: '/reviews' },
-  { key: 'questions', role: 'MODERATOR', path: '/questions' },
-  { key: 'penaltyAppeals', role: 'MODERATOR', path: '/penalty-appeals' },
-  { key: 'dsaNotices', role: 'MODERATOR', path: '/dsa-notices' },
-  { key: 'transparency', role: 'MODERATOR', path: '/transparency' },
-  { key: 'mediation', role: 'SUPPORT', path: '/mediation' },
-  { key: 'support', role: 'SUPPORT', path: '/support' },
-  { key: 'disputes', role: 'ARBITER', path: '/disputes' },
-  { key: 'risk', role: 'RISK', path: '/risk' },
-  { key: 'phishing', role: 'RISK', path: '/phishing' },
-  { key: 'businessReviews', role: 'RISK', path: '/business-reviews' },
-  { key: 'analytics', role: 'FINANCE', path: '/analytics' },
-  { key: 'finance', role: 'FINANCE', path: '/finance' },
-  { key: 'withdrawals', role: 'FINANCE', path: '/withdrawals' },
-  { key: 'paymentCommands', role: 'FINANCE', path: '/payment-commands' },
-  { key: 'reconciliation', role: 'FINANCE', path: '/reconciliation' },
-  { key: 'financeReports', role: 'FINANCE', path: '/finance-reports' },
-  { key: 'invoices', role: 'FINANCE', path: '/invoices' },
-  { key: 'promotions', role: 'FINANCE', path: '/promotions' },
-  { key: 'stores', role: 'FINANCE', path: '/stores' },
-  { key: 'ads', role: 'ADMIN', path: '/ads' },
-  { key: 'rules', role: 'ADMIN', path: '/rules' },
-  { key: 'fees', role: 'ADMIN', path: '/fees' },
-  { key: 'settings', role: 'ADMIN', path: '/settings' },
-  { key: 'legal', role: 'ADMIN', path: '/legal' },
-  { key: 'auditLog', role: 'ADMIN', path: '/audit-log' },
+  { key: 'users', group: 'people', role: USER_VIEW_ROLES, path: '/users' },
+  { key: 'catalog', group: 'content', role: 'CATALOG_ADMIN', path: '/catalog' },
+  { key: 'moderation', group: 'content', role: 'MODERATOR', path: '/moderation' },
+  { key: 'reports', group: 'content', role: 'MODERATOR', path: '/reports' },
+  { key: 'messageReports', group: 'content', role: 'MODERATOR', path: '/message-reports' },
+  { key: 'reviews', group: 'content', role: 'MODERATOR', path: '/reviews' },
+  { key: 'questions', group: 'content', role: 'MODERATOR', path: '/questions' },
+  { key: 'penaltyAppeals', group: 'content', role: 'MODERATOR', path: '/penalty-appeals' },
+  { key: 'dsaNotices', group: 'content', role: 'MODERATOR', path: '/dsa-notices' },
+  { key: 'transparency', group: 'content', role: 'MODERATOR', path: '/transparency' },
+  { key: 'mediation', group: 'care', role: 'SUPPORT', path: '/mediation' },
+  { key: 'support', group: 'care', role: 'SUPPORT', path: '/support' },
+  { key: 'disputes', group: 'care', role: 'ARBITER', path: '/disputes' },
+  { key: 'risk', group: 'care', role: 'RISK', path: '/risk' },
+  { key: 'phishing', group: 'care', role: 'RISK', path: '/phishing' },
+  { key: 'businessReviews', group: 'people', role: 'RISK', path: '/business-reviews' },
+  { key: 'analytics', group: 'revenue', role: 'FINANCE', path: '/analytics' },
+  { key: 'finance', group: 'money', role: 'FINANCE', path: '/finance' },
+  { key: 'withdrawals', group: 'money', role: 'FINANCE', path: '/withdrawals' },
+  { key: 'paymentCommands', group: 'money', role: 'FINANCE', path: '/payment-commands' },
+  { key: 'reconciliation', group: 'money', role: 'FINANCE', path: '/reconciliation' },
+  { key: 'financeReports', group: 'money', role: 'FINANCE', path: '/finance-reports' },
+  { key: 'invoices', group: 'money', role: 'FINANCE', path: '/invoices' },
+  { key: 'promotions', group: 'revenue', role: 'FINANCE', path: '/promotions' },
+  { key: 'stores', group: 'revenue', role: 'FINANCE', path: '/stores' },
+  { key: 'ads', group: 'revenue', role: 'ADMIN', path: '/ads' },
+  { key: 'rules', group: 'system', role: 'ADMIN', path: '/rules' },
+  { key: 'fees', group: 'system', role: 'ADMIN', path: '/fees' },
+  { key: 'settings', group: 'system', role: 'ADMIN', path: '/settings' },
+  { key: 'legal', group: 'system', role: 'ADMIN', path: '/legal' },
+  { key: 'auditLog', group: 'system', role: 'ADMIN', path: '/audit-log' },
 ];
 
 export function navFor(staff: Staff): readonly NavItem[] {
   return NAV_ITEMS.filter((item) => hasRole(staff, item.role));
+}
+
+/** Menü başlıklarıyla: yetkisi olmayan bölümün başlığı da görünmez. */
+export function navGroups(
+  staff: Staff,
+): readonly { readonly group: NavGroup; readonly items: readonly NavItem[] }[] {
+  const items = navFor(staff);
+  return NAV_GROUPS.map((group) => ({
+    group,
+    items: items.filter((item) => item.group === group),
+  })).filter(({ items: own }) => own.length > 0);
 }

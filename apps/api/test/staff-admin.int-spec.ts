@@ -277,3 +277,32 @@ describe('kurumsal belge incelemesi', () => {
     ]);
   });
 });
+
+describe('bekleyen işler (vitrin 3)', () => {
+  it('personel yalnızca rolünün kuyruklarını, seçili marketin sayılarıyla görür', async () => {
+    const seller = await signedUp(h, TR, 'satici@example.com');
+    await db().supportTicket.create({
+      data: {
+        userId: uuid(seller.user.id),
+        category: 'OTHER',
+        subject: 'Kargom gelmedi',
+        status: 'OPEN',
+        locale: 'tr',
+      },
+    });
+    const support = bearer(await staffSession(h, 'destek@example.com', ['SUPPORT'], ['TR', 'BG']));
+    const tr = await http().get('/v1/admin/tr/work-queues').set(support).expect(200);
+    expect(tr.body.items).toEqual([
+      { key: 'support', count: 1 },
+      { key: 'mediation', count: 0 },
+    ]);
+    const bg = await http().get('/v1/admin/bg/work-queues').set(support).expect(200);
+    expect(bg.body.items[0]).toEqual({ key: 'support', count: 0 });
+
+    // Yönetici bütün kuyrukları görür: her sorgu gerçek veritabanında çalışır.
+    const admin = bearer(await staffSession(h, 'yonetici@example.com', ['ADMIN'], ['TR']));
+    const all = await http().get('/v1/admin/tr/work-queues').set(admin).expect(200);
+    expect(all.body.items).toHaveLength(16);
+    await http().get('/v1/admin/tr/work-queues').set(bearer(seller.accessToken)).expect(403);
+  });
+});

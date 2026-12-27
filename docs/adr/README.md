@@ -123,3 +123,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0114](0114-magazalar-yazi-cubugu.md)                                         | Mağazalar çubuğu yazıyla, kısayollar yuvarlak                                          | Kabul edildi |
 | [0115](0115-ana-sayfa-afisi.md)                                               | Ana sayfanın kayan afişi market ayarıdır                                               | Kabul edildi |
 | [0116](0116-acik-tema.md)                                                     | Gerçek açık tema, uzay grisi varsayılan kalır                                          | Kabul edildi |
+| [0117](0117-panel-ozeti.md)                                                   | Panel özeti bekleyen işleri gösterir, menü başlıklara ayrılır                          | Kabul edildi |

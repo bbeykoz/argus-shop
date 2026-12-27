@@ -1,12 +1,12 @@
 import type { Market } from '@argus/types';
-import { Badge, Button, cn, LogoMark } from '@argus/ui';
+import { Button, cn, LogoMark } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '../i18n/navigation';
-import { marketSegment, navFor, type Staff } from '../lib/staff';
+import { marketSegment, navGroups, type Staff } from '../lib/staff';
 import { logoutAction } from '../server/actions/auth';
+import { AdminNav } from './admin-nav';
 import { LocaleSelect } from './locale-select';
-import { NavLink } from './nav-link';
 
 function tabClass(active: boolean) {
   return cn(
@@ -15,7 +15,7 @@ function tabClass(active: boolean) {
   );
 }
 
-/** Panel iskeleti: üstte market seçici, dil ve çıkış; solda role göre menü. */
+/** Panel iskeleti: üstte market seçici, dil ve çıkış; solda role göre başlıklı menü (vitrin 3). */
 export async function AdminShell({
   staff,
   market,
@@ -33,8 +33,8 @@ export async function AdminShell({
       <a href="#main" className="sr-only focus:not-sr-only focus:p-2">
         {t('nav.skip')}
       </a>
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-4 py-3">
+      <header className="border-b border-border bg-[image:var(--argus-band-gradient)] text-band-foreground shadow-lg shadow-black/20">
+        <div className="mx-auto flex max-w-[96rem] flex-wrap items-center gap-4 px-4 py-3">
           <Link href={`/${segment}`} className="flex items-center gap-2 font-semibold">
             <LogoMark size={28} title={tCommon('appName')} />
             {t('title')}
@@ -71,23 +71,20 @@ export async function AdminShell({
           </div>
         </div>
       </header>
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 md:flex-row">
-        <nav aria-label={t('nav.label')} className="flex shrink-0 gap-1 md:w-48 md:flex-col">
-          <NavLink href={`/${segment}`} exact>
-            {t('nav.home')}
-          </NavLink>
-          {navFor(staff).map((item) => (
-            <NavLink key={item.key} href={`/${segment}${item.path}`}>
-              {t(`nav.${item.key}`)}
-            </NavLink>
-          ))}
-          <div className="mt-2 hidden flex-wrap gap-1 md:flex">
-            {staff.staffRoles.map((role) => (
-              <Badge key={role}>{t(`roles.${role}`)}</Badge>
-            ))}
-          </div>
-        </nav>
-        <main id="main" className="min-w-0 flex-1">
+      <div className="mx-auto flex w-full max-w-[96rem] flex-1 flex-col gap-6 px-4 py-6 lg:flex-row lg:items-start">
+        <AdminNav
+          home={{ href: `/${segment}`, label: t('nav.home'), icon: 'home' }}
+          groups={navGroups(staff).map(({ group, items }) => ({
+            key: group,
+            label: t(`nav.groups.${group}`),
+            items: items.map((item) => ({
+              href: `/${segment}${item.path}`,
+              label: t(`nav.${item.key}`),
+              icon: item.key,
+            })),
+          }))}
+        />
+        <main id="main" className="w-full min-w-0 flex-1">
           {children}
         </main>
       </div>

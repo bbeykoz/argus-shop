@@ -19,6 +19,7 @@ import { RequireStaff, STAFF_ROLES } from '../staff/staff.guard.js';
 import { AuditLogService } from './audit-log.service.js';
 import { BusinessReviewService, type BusinessReviewView } from './business-review.service.js';
 import { StaffUsersService } from './staff-users.service.js';
+import { WorkQueuesService } from './work-queues.service.js';
 
 const marketOf = (value: string) => value.toUpperCase() as Market;
 const page = (value: unknown) => {
@@ -172,5 +173,17 @@ export class BusinessReviewController {
     @Meta() meta: RequestMeta,
   ) {
     await this.reviews.reject(marketOf(m), userId, body.note, user, meta);
+  }
+}
+
+/** Panel özetindeki bekleyen işler (vitrin 3): herkes yalnızca rolünün kuyruklarını görür. */
+@RequireStaff(...STAFF_ROLES)
+@Controller('v1/admin/:market/work-queues')
+export class WorkQueuesController {
+  constructor(private readonly queues: WorkQueuesService) {}
+
+  @Get()
+  counts(@Param('market') m: string, @CurrentUser() user: AuthUser) {
+    return this.queues.counts(marketOf(m), user);
   }
 }
