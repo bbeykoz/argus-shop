@@ -221,6 +221,11 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### görsel 4 — yapılanlar (ADR-0114)
+
+- Mağazalar çubuğu yalnızca bölüm adlarından oluşur; turuncu "Kategoriler" düğmesi, bulunulan bölümde alt çizgi.
+- Mağazalar sayfasında sekiz yuvarlak kısayol (Fiyatı düşenler, Çok Satanlar, Popüler, Yeni gelenler ve hızlı filtreler) ve fotoğraflı bölüm kartları.
+
 ### görsel 3 — yapılanlar (ADR-0113)
 
 - Hesabım özetle açılır; menü gruplu, telefonda kapalı. Siparişlerde ürün görseli, favoriler küçük kartlarda.

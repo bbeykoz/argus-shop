@@ -36,6 +36,8 @@ export interface DepartmentConfig {
   readonly icon: string;
   /** Simgenin zemini; beyaz çizgiyle okunur (`category-look.config.test.ts`). */
   readonly tint: string;
+  /** Kart fotoğrafının kategorisi; yoksa bölümün tamamı (Kadın'da krem değil giysi görünür). */
+  readonly cover?: string;
   readonly groups: readonly DepartmentGroup[];
 }
 
@@ -56,6 +58,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
     id: 'women',
     icon: 'dress',
     tint: '#db2777',
+    cover: 'fashion.women',
     groups: [
       {
         id: 'clothing',
@@ -121,6 +124,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
     id: 'men',
     icon: 'suit',
     tint: '#2563eb',
+    cover: 'fashion.men',
     groups: [
       {
         id: 'clothing',
@@ -351,6 +355,8 @@ export interface ResolvedDepartment<T> {
   readonly id: DepartmentId;
   readonly icon: string;
   readonly tint: string;
+  /** Kart fotoğrafının kategorisi; `null`: bölümün tamamı. */
+  readonly cover: T | null;
   readonly groups: readonly ResolvedGroup<T>[];
 }
 
@@ -367,7 +373,7 @@ export function resolveDepartments<T extends TreeNode<T>>(
   };
   walk(tree);
 
-  return DEPARTMENTS.flatMap(({ id, icon, tint, groups }) => {
+  return DEPARTMENTS.flatMap(({ id, icon, tint, cover, groups }) => {
     const resolved = groups.flatMap((group): ResolvedGroup<T>[] => {
       const category = (group.category && byKey.get(group.category)) || null;
       const options = group.options
@@ -381,6 +387,7 @@ export function resolveDepartments<T extends TreeNode<T>>(
         ? [{ id: group.id, category, titled: group.titled === true || !group.category, options }]
         : [];
     });
-    return resolved.length > 0 ? [{ id, icon, tint, groups: resolved }] : [];
+    const photos = (cover && byKey.get(cover)) || null;
+    return resolved.length > 0 ? [{ id, icon, tint, cover: photos, groups: resolved }] : [];
   });
 }

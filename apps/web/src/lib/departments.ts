@@ -4,7 +4,7 @@ import {
   worldOfCategoryKey,
   type DepartmentId,
 } from '@argus/config';
-import type { CategoryNode } from './listing-api';
+import type { CategoryNode, ListingCard } from './listing-api';
 
 /** Mağazalar araç çubuğunun menü modeli (giydirme d4): sunucuda kurulur, istemciye düz veri gider. */
 export interface MenuLink {
@@ -25,6 +25,8 @@ export interface MenuDepartment {
   readonly id: DepartmentId;
   readonly icon: string;
   readonly tint: string;
+  /** Kart fotoğrafının kategorisi; `null`: bölümün tamamı. */
+  readonly coverId: string | null;
   readonly name: string;
   readonly href: string;
   readonly groups: readonly MenuGroup[];
@@ -61,10 +63,11 @@ export function departmentMenu(
   walk(tree, []);
   const hrefOf = (node: CategoryNode) => hrefs.category(paths.get(node.id)!);
 
-  return resolveDepartments(tree).map(({ id, icon, tint, groups }) => ({
+  return resolveDepartments(tree).map(({ id, icon, tint, cover, groups }) => ({
     id,
     icon,
     tint,
+    coverId: cover?.id ?? null,
     name: names.department(id),
     href: hrefs.department(id),
     groups: groups.map((group) => ({
@@ -78,6 +81,22 @@ export function departmentMenu(
       })),
     })),
   }));
+}
+
+/**
+ * Bölüm kartlarının fotoğrafları. Bir ürün birden çok bölümde olabilir (kozmetik "Kadın"da da
+ * vardır): önceki kartın ürünü yeniden kullanılmaz, başka adayı olmayan bölüm fotoğrafsız kalır.
+ */
+export function departmentCovers(
+  candidates: readonly (readonly Pick<ListingCard, 'id' | 'cover'>[])[],
+): (string | null)[] {
+  const used = new Set<string>();
+  return candidates.map((cards) => {
+    const card = cards.find(({ id, cover }) => cover && !used.has(id));
+    if (!card) return null;
+    used.add(card.id);
+    return card.cover;
+  });
 }
 
 /**

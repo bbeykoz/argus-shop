@@ -763,6 +763,33 @@ a:focus-visible .game-poster-shine {
   }
 }
 
+/* Mağazalar kategori çubuğu: sayfadan açık renkli zemin, üstünde ince turuncu çizgi. */
+.store-bar {
+  background:
+    linear-gradient(90deg, var(--argus-primary), transparent 70%) top / 100% 2px no-repeat,
+    linear-gradient(180deg, #3b3e48, #32353e);
+}
+
+/* Mağazalar sayfasının yuvarlak kısayolları: renkli halka, içinde kendi renginden koyu zemin. */
+.store-shortcut {
+  border: 3px solid transparent;
+  background:
+    radial-gradient(
+        circle at 35% 25%,
+        color-mix(in oklab, var(--shortcut-tint) 38%, var(--argus-card)),
+        color-mix(in oklab, var(--shortcut-tint) 12%, var(--argus-card)) 75%
+      )
+      padding-box,
+    linear-gradient(
+        140deg,
+        var(--shortcut-tint),
+        color-mix(in oklab, var(--shortcut-tint) 35%, transparent) 55%,
+        var(--shortcut-tint)
+      )
+      border-box;
+  box-shadow: 0 10px 24px -14px var(--shortcut-tint);
+}
+
 /* Giriş sayfasının yan panosu. */
 .auth-panel {
   background:
