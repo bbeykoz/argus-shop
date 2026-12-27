@@ -1,3 +1,4 @@
+import { getMarketConfig } from '@argus/config';
 import { formatMoney } from '@argus/i18n';
 import { Alert } from '@argus/ui';
 import type { Metadata } from 'next';
@@ -6,9 +7,14 @@ import { redirect } from 'next/navigation';
 import { RegisterForm } from '../../../components/auth-forms';
 import { AuthBenefits } from '../../../components/auth-benefits';
 import { AuthShell } from '../../../components/page-shell';
+import { SocialButtons } from '../../../components/social/social-buttons';
+import { SocialRegisterForm } from '../../../components/social/social-steps';
 import { getPathname } from '../../../i18n/navigation';
+import { SOCIAL_LABELS } from '../../../lib/social-cookie';
+import { pageContext } from '../../../server/context';
 import { loadInvite } from '../../../server/invites';
 import { currentUser } from '../../../server/session';
+import { socialTicket } from '../../../server/social';
 import type { Locale } from '@argus/types';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,8 +28,22 @@ export default async function RegisterPage({
 }: PageProps<'/[locale]/register'>) {
   const { locale } = await params;
   if (await currentUser()) redirect(getPathname({ href: '/account', locale: locale as Locale }));
+  const query = await searchParams;
+  const pending = query.step === 'social' ? await socialTicket() : undefined;
+  if (pending?.step === 'signup') {
+    const t = await getTranslations('web.auth.social.signup');
+    return (
+      <AuthShell
+        panel={<AuthBenefits />}
+        title={t('title')}
+        subtitle={t('body', { email: pending.email, provider: SOCIAL_LABELS[pending.provider] })}
+      >
+        <SocialRegisterForm name={pending.name} />
+      </AuthShell>
+    );
+  }
   const t = await getTranslations('web.auth.register');
-  const invite = await loadInvite((await searchParams).invite);
+  const [invite, { market }] = await Promise.all([loadInvite(query.invite), pageContext()]);
   return (
     <AuthShell panel={<AuthBenefits />} title={t('title')} subtitle={t('subtitle')}>
       {invite ? (
@@ -34,6 +54,10 @@ export default async function RegisterPage({
           })}
         </Alert>
       ) : null}
+      <SocialButtons
+        providers={getMarketConfig(market).socialLogin.providers}
+        {...(invite ? { inviteCode: invite.code } : {})}
+      />
       <RegisterForm {...(invite ? { inviteCode: invite.code } : {})} />
     </AuthShell>
   );

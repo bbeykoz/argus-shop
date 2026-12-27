@@ -45,7 +45,7 @@ export function Checkbox({
 }: {
   readonly name: string;
   readonly label: ReactNode;
-  readonly error?: string;
+  readonly error?: string | undefined;
   readonly required?: boolean;
 }) {
   const id = `field-${name}`;
@@ -71,6 +71,30 @@ export function Checkbox({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** Üyelik onayları: koşullar zorunlu, kampanya izni isteğe bağlı ve kapalı gelir. */
+export function ConsentFields({ termsError }: { readonly termsError: string | undefined }) {
+  const t = useTranslations('web.auth.register');
+  return (
+    <>
+      <Checkbox
+        name="acceptTerms"
+        label={t.rich('acceptTerms', {
+          terms: (chunks) => <LegalLink type="TERMS">{chunks}</LegalLink>,
+          privacy: (chunks) => <LegalLink type="PRIVACY_NOTICE">{chunks}</LegalLink>,
+        })}
+        error={termsError}
+        required
+      />
+      <Checkbox
+        name="marketingOptIn"
+        label={t.rich('marketing', {
+          consent: (chunks) => <LegalLink type="MARKETING_CONSENT">{chunks}</LegalLink>,
+        })}
+      />
+    </>
   );
 }
 
@@ -122,21 +146,7 @@ export function RegisterForm({ inviteCode }: { readonly inviteCode?: string }) {
         minLength={LIMITS.passwordMinLength}
         maxLength={LIMITS.passwordMaxLength}
       />
-      <Checkbox
-        name="acceptTerms"
-        label={t.rich('acceptTerms', {
-          terms: (chunks) => <LegalLink type="TERMS">{chunks}</LegalLink>,
-          privacy: (chunks) => <LegalLink type="PRIVACY_NOTICE">{chunks}</LegalLink>,
-        })}
-        error={state.fields?.acceptTerms}
-        required
-      />
-      <Checkbox
-        name="marketingOptIn"
-        label={t.rich('marketing', {
-          consent: (chunks) => <LegalLink type="MARKETING_CONSENT">{chunks}</LegalLink>,
-        })}
-      />
+      <ConsentFields termsError={state.fields?.acceptTerms} />
       <SubmitButton>{t('submit')}</SubmitButton>
       <p className="text-sm text-muted-foreground">
         {t('haveAccount')}{' '}

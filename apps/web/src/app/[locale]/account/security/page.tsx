@@ -1,6 +1,7 @@
 import { Badge, Button } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
+import { SocialAccountsList } from '../../../../components/social/social-accounts';
 import {
   PasswordResetButton,
   RecoveryCodesRegenerate,
@@ -11,6 +12,7 @@ import { logoutAllAction, revokeSessionAction } from '../../../../server/actions
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
+import { loadSocialAccounts } from '../../../../server/social';
 
 interface SessionView {
   readonly id: string;
@@ -23,8 +25,11 @@ interface SessionView {
 export default async function SecurityPage() {
   const me = await requireUser('/account/security');
   const t = await getTranslations('web.security');
-  const { dateTime } = await pageContext();
-  const sessions = await api<SessionView[]>('/v1/auth/sessions');
+  const { date, dateTime } = await pageContext();
+  const [sessions, social] = await Promise.all([
+    api<SessionView[]>('/v1/auth/sessions'),
+    loadSocialAccounts(),
+  ]);
   const recovery = me.twoFactorEnabled
     ? await api<{ remaining: number }>('/v1/me/2fa/totp/recovery-codes')
     : null;
@@ -62,9 +67,26 @@ export default async function SecurityPage() {
         </form>
       </Section>
 
-      <Section title={t('passwordTitle')} description={t('passwordBody')}>
+      <Section
+        title={t('passwordTitle')}
+        description={me.hasPassword ? t('passwordBody') : t('passwordMissing')}
+      >
         <PasswordResetButton />
       </Section>
+
+      {social && social.providers.length + social.items.length > 0 ? (
+        <Section title={t('socialTitle')} description={t('socialBody')}>
+          <SocialAccountsList
+            hasPassword={social.hasPassword}
+            rows={[
+              ...new Set([...social.providers, ...social.items.map(({ provider }) => provider)]),
+            ].map((provider) => {
+              const linked = social.items.find((item) => item.provider === provider);
+              return { provider, linkedAt: linked ? date(linked.createdAt) : null };
+            })}
+          />
+        </Section>
+      ) : null}
 
       <Section
         title={t('twoFactor')}

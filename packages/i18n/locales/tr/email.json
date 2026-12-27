@@ -391,5 +391,11 @@
     "body": "Mağaza sayfanız ve rozetiniz kaldırıldı. Ücretsiz kotanın üstündeki ilanlarınız süreleri dolana kadar yayında kalır; yeni ilan ve yenileme için aboneliğinizi yenileyin.",
     "action": "Mağazama git",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "socialLinked": {
+    "subject": "{provider} hesabınız Argus'a bağlandı",
+    "body": "Artık Argus hesabınıza {provider} ile giriş yapabilirsiniz.",
+    "warning": "Bu bağlantıyı siz kurmadıysanız hemen şifrenizi değiştirin ve güvenlik sayfasından bağlantıyı kaldırın.",
+    "action": "Güvenlik ayarlarım"
   }
 }

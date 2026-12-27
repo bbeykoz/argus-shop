@@ -98,6 +98,7 @@ model User {
   listings              Listing[]
   sessions              Session[]
   oneTimeTokens         OneTimeToken[]
+  socialAccounts        SocialAccount[]
   consents              Consent[]
   recoveryCodes         RecoveryCode[]
   identityVerifications IdentityVerification[]
@@ -139,6 +140,22 @@ model Profile {
   /// Çevrimiçi durumu ve son görülme başkalarına gösterilsin mi (Faz 6h; her yerde geçerli)
   showOnlineStatus Boolean  @default(true)
   updatedAt        DateTime @updatedAt
+}
+
+/// Google / Apple hesabı (rakip 3a, ADR-0121). Kişi sağlayıcının değişmez kimliğiyle tanınır;
+/// kimliğin kendisi değil HMAC özeti saklanır.
+model SocialAccount {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// google | apple
+  provider    String   @db.VarChar(20)
+  /// HMAC(sağlayıcı + sub)
+  subjectHash String   @unique
+  createdAt   DateTime @default(now())
+  lastUsedAt  DateTime @default(now())
+
+  @@unique([userId, provider])
 }
 
 /// Bir cihazdaki oturum. Yenileme tokenları bu oturuma bağlı ve her kullanımda yenilenir.

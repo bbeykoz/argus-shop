@@ -83,6 +83,8 @@ export class UsersService {
       phone: user.phoneEnc ? this.pii.decrypt(auth.market, user.phoneEnc) : null,
       phoneVerified: user.phoneVerifiedAt !== null,
       twoFactorEnabled: user.totpEnabledAt !== null,
+      // Google / Apple ile açılan hesabın şifresi olmayabilir (ADR-0121).
+      hasPassword: user.passwordHash !== '',
       type: user.type,
       kycLevel: user.kycLevel,
       status: user.status,

@@ -216,6 +216,39 @@
         "title": "Never miss a deal",
         "text": "We tell you when the price of a favourite listing drops."
       }
+    },
+    "social": {
+      "or": "or",
+      "with": {
+        "google": "Continue with Google",
+        "apple": "Continue with Apple"
+      },
+      "cancel": "Cancel",
+      "callback": {
+        "title": "Signing you in",
+        "working": "Checking your details…",
+        "cancelled": "The sign-in was not completed. Try again, or sign in with your email and password.",
+        "back": "Back to sign in"
+      },
+      "signup": {
+        "title": "Almost there",
+        "body": "Your {provider} account is verified: {email}. Choose the name shown on Argus to open your account.",
+        "submit": "Finish signing up"
+      },
+      "link": {
+        "title": "You already have an account with this email",
+        "body": "There is an Argus account for {email}. To sign in with {provider}, enter your Argus password once.",
+        "submit": "Link and sign in",
+        "noPassword": "This account has no password yet. Set a password first, then try {provider} again.",
+        "setPassword": "Set a password"
+      },
+      "dev": {
+        "title": "{provider} consent screen (test)",
+        "banner": "This screen imitates the {provider} consent page for testing. Do not enter real account details.",
+        "email": "Account email",
+        "name": "Account name (optional)",
+        "submit": "Continue"
+      }
     }
   },
   "account": {
@@ -328,7 +361,16 @@
     "regenerate": "Create new recovery codes",
     "regenerateBody": "Once new codes are created, none of the old codes will work. Enter your password and the code from your app (or a recovery code).",
     "regenerateSubmit": "Create new codes",
-    "disabled": "Two-factor authentication was turned off."
+    "disabled": "Two-factor authentication was turned off.",
+    "passwordMissing": "Your account has no password yet. You can set one with the link we send to your email.",
+    "socialTitle": "Google and Apple sign-in",
+    "socialBody": "Linked accounts let you sign in without typing a password. If two-step verification is on, the code is still required.",
+    "socialSince": "Linked on: {date}",
+    "socialNone": "Not linked",
+    "socialLinked": "Linked",
+    "socialUnlink": "Remove link",
+    "socialHow": "To link an account, sign out, tap its button on the sign-in page and use the same email.",
+    "socialPasswordFirst": "Set a password for your account before removing the link."
   },
   "verification": {
     "title": "Verification",
@@ -467,7 +509,8 @@
     "confirm": "I understand that my account and data will be deleted.",
     "deleteSubmit": "Delete my account",
     "deleteScheduled": "We received your deletion request. Your account will be deleted on {date}.",
-    "read": "Read the text"
+    "read": "Read the text",
+    "deleteNeedsPassword": "Deleting your account requires a password. Your account has no password yet; set one first."
   },
   "user": {
     "memberSince": "Member since {date}",

@@ -533,6 +533,7 @@ export const MARKETS_CONFIG = {
         ],
       },
     },
+    socialLogin: { providers: ['google', 'apple'] },
     coupons: {
       enabled: true,
       maxActivePerStore: 10,
@@ -1061,6 +1062,7 @@ export const MARKETS_CONFIG = {
         tiers: [{ upToMinor: null, maxShareBps: 8_500, maxMonths: 360 }],
       },
     },
+    socialLogin: { providers: ['google', 'apple'] },
     coupons: {
       enabled: true,
       maxActivePerStore: 10,

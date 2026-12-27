@@ -1,4 +1,4 @@
-import { currencySchema, localeSchema, marketSchema } from '@argus/types';
+import { currencySchema, localeSchema, marketSchema, SOCIAL_PROVIDERS } from '@argus/types';
 import { z } from 'zod';
 import { HERO_TARGETS, HERO_THEME_IDS, isBuiltInSlide } from './home-hero.config.js';
 
@@ -1245,6 +1245,12 @@ export const invitesSchema = z.object({
 });
 export type InvitesConfig = z.infer<typeof invitesSchema>;
 
+/** Google / Apple ile giriş (rakip 3a, ADR-0121): giriş sayfasındaki düğmeler, bu sırayla. */
+export const socialLoginSchema = z.object({
+  providers: z.array(z.enum(SOCIAL_PROVIDERS)).refine((p) => new Set(p).size === p.length),
+});
+export type SocialLoginConfig = z.infer<typeof socialLoginSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -1327,6 +1333,7 @@ export const marketConfigSchema = z
     loan: loanSchema,
     coupons: couponsSchema,
     invites: invitesSchema,
+    socialLogin: socialLoginSchema,
   })
   .refine(
     (c) =>

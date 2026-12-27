@@ -1,24 +1,15 @@
 'use server';
 
-import { normalizeInviteCode, type InternalPath } from '@argus/config';
-import type { Locale } from '@argus/types';
+import { normalizeInviteCode } from '@argus/config';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { getPathname } from '../../i18n/navigation';
 import { loginEmail, raw, safeNext, text, type FormState, type TokenPair } from '@argus/bff';
 import { serverEnv } from '../../env';
 import { api, setSession } from '../api';
 import { failure, success } from '../form';
 import { mergeGuestCart } from '../guest-cart';
-import { clearSession, mfaChallenge, setMfaChallenge } from '../session';
-
-type LoginResponse =
-  | (TokenPair & { readonly user: { readonly id: string } })
-  | { readonly mfaRequired: true; readonly mfaToken: string; readonly expiresIn: number };
-
-async function localePath(href: Exclude<InternalPath, `${string}[${string}`>): Promise<string> {
-  return getPathname({ href, locale: (await getLocale()) as Locale });
-}
+import { finishLogin, localePath, type LoginResponse } from '../login';
+import { clearSession, mfaChallenge } from '../session';
 
 export async function registerAction(
   _: FormState<{ email: string }>,
@@ -50,17 +41,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     body: { email, password: raw(form, 'password') },
   });
   if (!result.ok) return failure(result.error, { email });
-  if ('mfaRequired' in result.data) {
-    await setMfaChallenge(result.data.mfaToken, result.data.expiresIn);
-    // İkinci adım aynı sayfada; `next` korunur.
-    const next = safeNext(form.get('next'), '');
-    redirect(
-      `${await localePath('/login')}?step=mfa${next ? `&next=${encodeURIComponent(next)}` : ''}`,
-    );
-  }
-  await setSession(result.data);
-  await mergeGuestCart();
-  redirect(safeNext(form.get('next'), await localePath('/account')));
+  return finishLogin(result.data, form.get('next'));
 }
 
 export async function mfaAction(_: FormState, form: FormData): Promise<FormState> {

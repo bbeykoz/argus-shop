@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
 import { DeleteAccountForm, ExportButton } from '../../../../components/privacy-forms';
+import { PasswordResetButton } from '../../../../components/security-forms';
 import { setMarketingConsentAction } from '../../../../server/actions/privacy';
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
@@ -100,7 +101,14 @@ export default async function PrivacyPage() {
           title={t('deleteTitle')}
           description={t('deleteBody', { days: config.accountDeletionGraceDays })}
         >
-          <DeleteAccountForm twoFactor={me.twoFactorEnabled} />
+          {me.hasPassword ? (
+            <DeleteAccountForm twoFactor={me.twoFactorEnabled} />
+          ) : (
+            <div className="flex flex-col gap-3" data-testid="delete-needs-password">
+              <p className="text-sm">{t('deleteNeedsPassword')}</p>
+              <PasswordResetButton />
+            </div>
+          )}
         </Section>
       )}
     </>

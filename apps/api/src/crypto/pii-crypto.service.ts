@@ -21,7 +21,9 @@ export type HashPurpose =
   | 'taxId'
   | 'pushToken'
   | 'handover'
-  | 'digitalCode';
+  | 'digitalCode'
+  | 'social'
+  | 'unsubscribe';
 
 export class DecryptionError extends Error {
   constructor() {

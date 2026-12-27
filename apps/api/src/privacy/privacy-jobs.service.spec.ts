@@ -48,6 +48,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     sessions: [
       { deviceName: null, userAgent: 'ua', createdAt: at, lastUsedAt: at, revokedAt: null },
     ],
+    socialAccounts: [{ provider: 'google', createdAt: at, lastUsedAt: at }],
     consents: [
       { granted: true, createdAt: at, document: { type: 'TERMS', version: 'v1', locale: 'bg' } },
     ],
@@ -146,6 +147,7 @@ function setup(
       session: { deleteMany: vi.fn() },
       oneTimeToken: { deleteMany: vi.fn() },
       recoveryCode: { deleteMany: vi.fn() },
+      socialAccount: { deleteMany: vi.fn() },
       bankAccount: { deleteMany: vi.fn() },
       businessProfile: { deleteMany: vi.fn() },
       store: { deleteMany: vi.fn() },

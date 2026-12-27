@@ -16,6 +16,8 @@ export interface Me {
   readonly phone: string | null;
   readonly phoneVerified: boolean;
   readonly twoFactorEnabled: boolean;
+  /** Google / Apple ile açılan hesabın şifresi olmayabilir (ADR-0121). */
+  readonly hasPassword: boolean;
   readonly type: 'INDIVIDUAL' | 'BUSINESS';
   readonly kycLevel: number;
   readonly status: string;

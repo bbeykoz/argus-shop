@@ -36,6 +36,8 @@ export const AUDIT_ACTIONS = {
   registerExisting: 'auth.register_existing',
   emailVerified: 'auth.email_verified',
   login: 'auth.login',
+  socialLinked: 'auth.social_linked',
+  socialUnlinked: 'auth.social_unlinked',
   loginFailed: 'auth.login_failed',
   loginBlocked: 'auth.login_blocked',
   refreshReuse: 'auth.refresh_reuse',
