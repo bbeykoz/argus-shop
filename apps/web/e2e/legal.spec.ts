@@ -22,7 +22,11 @@ test("alt bilgiden sözleşmeye; sürüm geçmişi; TR'de Bulgarca metin yoksa T
   await expect(page.getByTestId('legal-versions').getByRole('link').first()).toBeVisible();
   await expect(page.getByTestId('legal-fallback')).toHaveCount(0);
 
-  await page.getByRole('link', { name: t('legal.all') }).click();
+  // Alt bilgide de aynı adda bağlantı var.
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: t('legal.all') })
+    .click();
   await expect(page).toHaveURL(`${WEB.TR}/tr/yasal`);
   await expect(page.getByTestId('legal-index').getByRole('listitem')).toHaveCount(6);
 
