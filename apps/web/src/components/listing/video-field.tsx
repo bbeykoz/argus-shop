@@ -14,9 +14,10 @@ const POLL_LIMIT = 200;
 const TOLERANCE_SECONDS = 0.5;
 
 /** Tarayıcının okuyabildiği süre (saniye); okuyamadığı biçimde null, son denetim sunucuda. */
-function readSeconds(file: File): Promise<number | null> {
+function readSeconds(file: File, type: string): Promise<number | null> {
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
+    // Adres, dosyanın söylediği türle değil denetlenmiş video türüyle açılır.
+    const url = URL.createObjectURL(new Blob([file], { type }));
     const video = document.createElement('video');
     const done = (value: number | null) => {
       clearTimeout(timer);
@@ -115,7 +116,7 @@ export function VideoField({
         t('tooLarge', { max: maxMegabytes, size: Math.ceil(file.size / (1024 * 1024)) }),
       );
     }
-    const seconds = await readSeconds(file);
+    const seconds = await readSeconds(file, type);
     if (seconds !== null && seconds > maxSeconds + TOLERANCE_SECONDS) {
       return setError(t('tooLong', { max: maxSeconds }));
     }
