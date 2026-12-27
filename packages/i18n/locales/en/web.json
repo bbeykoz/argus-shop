@@ -47,7 +47,26 @@
     "safety": "Only pay through Argus. Argus never asks you to pay by bank transfer to an IBAN or through a link outside the site.",
     "reportIllegal": "Report illegal content",
     "support": "Help and support",
-    "legal": "Legal"
+    "legal": "Legal",
+    "categories": "Categories",
+    "explore": "Explore",
+    "help": "Support",
+    "allLegal": "All legal texts",
+    "app": "Our phone app is coming soon.",
+    "trust": {
+      "escrow": {
+        "title": "Safe Pay",
+        "text": "Your money waits with a licensed payment company until you approve."
+      },
+      "instant": {
+        "title": "Instant delivery",
+        "text": "E-pins and codes are on your screen right after payment."
+      },
+      "dispute": {
+        "title": "Fair review",
+        "text": "If something goes wrong, both sides show evidence and our team reviews it."
+      }
+    }
   },
   "home": {
     "heroBody": "From cars and homes to second-hand items and game codes, everything in one place. Your money waits safely with a licensed payment institution until you receive and approve the item.",
@@ -138,6 +157,25 @@
       "submit": "Change password",
       "success": "Your password was changed. For your security, all sessions on all devices were signed out; sign in with your new password.",
       "missing": "The reset link is incomplete or invalid. Request a new link."
+    },
+    "benefits": {
+      "title": "One account, four worlds",
+      "safe": {
+        "title": "Your money is protected",
+        "text": "On Safe Pay listings your payment waits with a licensed company until you approve."
+      },
+      "instant": {
+        "title": "Your code arrives at once",
+        "text": "On instant delivery listings the e-pin is on your screen right after payment."
+      },
+      "sell": {
+        "title": "Post a listing in minutes",
+        "text": "Take a photo, set a price, publish."
+      },
+      "follow": {
+        "title": "Never miss a deal",
+        "text": "We tell you when the price of a favourite listing drops."
+      }
     }
   },
   "account": {

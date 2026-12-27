@@ -20,8 +20,8 @@ const SAFE_STEPS = ['pay', 'deliver', 'check', 'release'] as const;
 
 /**
  * Oyun ilanı sayfası (giydirme e3, ADR-0108; itemci deseni): solda fotoğraf ya da oyunun afişi,
- * ortada başlık, bilgi tablosu ve simgeli kutucuklar, sağda fiyat, eylemler ve satıcı. Altta
- * Açıklama, Değerlendirme, Güvenli Ticaret ve Soru-Cevap sekmeleri.
+ * ortada başlık, bilgi tablosu ve simgeli kutucuklar, sağda fiyat, eylemler ve satıcı. Fotoğraf ve
+ * bilginin altında Açıklama, Değerlendirme, Güvenli Ticaret ve Soru-Cevap sekmeleri.
  */
 export async function GameDetail({
   listing,
@@ -108,7 +108,7 @@ export async function GameDetail({
         photo={listing.photos[0]?.thumb ?? null}
         action={summaryAction}
       />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_21rem]">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr]">
         <div className="min-w-0">
           {listing.photos.length > 0 ? (
             gallery
@@ -182,7 +182,7 @@ export async function GameDetail({
           </Card>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4 md:col-span-2 xl:col-span-1">
+        <aside className="flex min-w-0 flex-col gap-4 md:col-span-2 xl:col-span-1 xl:col-start-3 xl:row-span-2 xl:row-start-1">
           <Card className="flex flex-col gap-2" id={PRICE_ID}>
             <p
               className={
@@ -217,63 +217,62 @@ export async function GameDetail({
           {seller}
           <div className="print:hidden">{aside}</div>
         </aside>
+        <Card className="min-w-0 self-start md:col-span-2 xl:col-start-1 xl:row-start-2">
+          <DetailTabs
+            label={tDetail('tabs.label')}
+            tabs={[
+              {
+                id: 'description',
+                label: tDetail('tabs.description'),
+                content: (
+                  <p
+                    className="whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere]"
+                    data-testid="detail-description"
+                  >
+                    {listing.description}
+                  </p>
+                ),
+              },
+              ...(reviews ? [{ id: 'reviews', label: t('tabs.reviews'), content: reviews }] : []),
+              {
+                id: 'safe',
+                label: t('tabs.safe'),
+                content: (
+                  <div className="flex flex-col gap-4" data-testid="safe-trade">
+                    {listing.safePayment ? (
+                      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        {SAFE_STEPS.map((step, index) => (
+                          <li key={step} className="game-step">
+                            <span aria-hidden className="game-step-number">
+                              {index + 1}
+                            </span>
+                            <strong className="text-sm">{t(`safe.${step}.title`)}</strong>
+                            <span className="text-xs text-muted-foreground">
+                              {t(`safe.${step}.text`)}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="text-sm">{t('safe.none')}</p>
+                    )}
+                    <p className="text-sm text-muted-foreground">{t('safe.warning')}</p>
+                  </div>
+                ),
+              },
+              ...(questions
+                ? [
+                    {
+                      id: 'questions',
+                      label: t('tabs.questions', { count: questions.count }),
+                      content: questions.content,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Card>
       </div>
-
-      <Card className="min-w-0">
-        <DetailTabs
-          label={tDetail('tabs.label')}
-          tabs={[
-            {
-              id: 'description',
-              label: tDetail('tabs.description'),
-              content: (
-                <p
-                  className="whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere]"
-                  data-testid="detail-description"
-                >
-                  {listing.description}
-                </p>
-              ),
-            },
-            ...(reviews ? [{ id: 'reviews', label: t('tabs.reviews'), content: reviews }] : []),
-            {
-              id: 'safe',
-              label: t('tabs.safe'),
-              content: (
-                <div className="flex flex-col gap-4" data-testid="safe-trade">
-                  {listing.safePayment ? (
-                    <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                      {SAFE_STEPS.map((step, index) => (
-                        <li key={step} className="game-step">
-                          <span aria-hidden className="game-step-number">
-                            {index + 1}
-                          </span>
-                          <strong className="text-sm">{t(`safe.${step}.title`)}</strong>
-                          <span className="text-xs text-muted-foreground">
-                            {t(`safe.${step}.text`)}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="text-sm">{t('safe.none')}</p>
-                  )}
-                  <p className="text-sm text-muted-foreground">{t('safe.warning')}</p>
-                </div>
-              ),
-            },
-            ...(questions
-              ? [
-                  {
-                    id: 'questions',
-                    label: t('tabs.questions', { count: questions.count }),
-                    content: questions.content,
-                  },
-                ]
-              : []),
-          ]}
-        />
-      </Card>
     </div>
   );
 }

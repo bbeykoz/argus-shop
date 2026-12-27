@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   arrangeGames,
   bestGame,
+  categoryGames,
+  hueOf,
   posterStyle,
   posterTitle,
   TITLE_WIDTH,
@@ -119,5 +121,37 @@ describe('wallState (giydirme e1)', () => {
     expect(wallState(0, 0)).toBe('unavailable');
     expect(wallState(110, 0)).toBe('none');
     expect(wallState(110, 3)).toBe('tiles');
+  });
+});
+
+describe('categoryGames (görsel 2)', () => {
+  const items = [
+    tile('rust', 'Rust', { count: 9, categories: ['Item'], isPopular: true }),
+    tile('valorant', 'Valorant', { count: 5, categories: ['E-pin', 'Item'] }),
+    tile('steam', 'Steam', { count: 7, categories: ['E-pin'], isPopular: true }),
+    tile('zula', 'Zula', { count: 1 }),
+    tile('other', 'Diğer', { count: 90, categories: ['E-pin'], isPopular: true }),
+  ];
+  const values = (category: string | null, max = 9) =>
+    categoryGames(items, category, max).map((game) => game.value);
+
+  it('önce türün oyunları (çok ilanlı önce), sonra popülerler; “Diğer” yok', () => {
+    expect(values('E-pin')).toEqual(['steam', 'valorant', 'rust']);
+    expect(values('E-pin', 2)).toEqual(['steam', 'valorant']);
+  });
+
+  it('kökte ve oyunu olmayan türde yalnızca popülerler', () => {
+    expect(values(null)).toEqual(['rust', 'steam']);
+    expect(values('Yazılım')).toEqual(['rust', 'steam']);
+  });
+});
+
+describe('hueOf', () => {
+  it('rengin tonunu verir', () => {
+    expect(hueOf('#ff0000')).toBe(0);
+    expect(hueOf('#00ff00')).toBe(120);
+    expect(hueOf('#0000ff')).toBe(240);
+    expect(hueOf('#ff00ff')).toBe(300);
+    expect(hueOf('#777777')).toBe(0);
   });
 });

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { LoginForm, MfaForm } from '../../../components/auth-forms';
+import { AuthBenefits } from '../../../components/auth-benefits';
 import { AuthShell } from '../../../components/page-shell';
 import { serverEnv } from '../../../env';
 import { getPathname } from '../../../i18n/navigation';
@@ -27,7 +28,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<'/[l
   if (query.step === 'mfa' && (await mfaChallenge())) {
     const t = await getTranslations('web.auth.mfa');
     return (
-      <AuthShell title={t('title')} subtitle={t('body')}>
+      <AuthShell panel={<AuthBenefits />} title={t('title')} subtitle={t('body')}>
         <MfaForm next={next} />
       </AuthShell>
     );
@@ -42,7 +43,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<'/[l
       ? query.deleted
       : undefined;
   return (
-    <AuthShell title={t('title')}>
+    <AuthShell panel={<AuthBenefits />} title={t('title')}>
       {deleted ? (
         <Alert tone="success">{tPrivacy('deleteScheduled', { date: date(deleted) })}</Alert>
       ) : null}

@@ -47,7 +47,26 @@
     "safety": "Ödemelerinizi yalnızca Argus üzerinden yapın. Argus sizden hiçbir zaman IBAN'a havale veya site dışı bağlantıdan ödeme istemez.",
     "reportIllegal": "Yasa dışı içerik bildir",
     "support": "Yardım ve destek",
-    "legal": "Yasal metinler"
+    "legal": "Yasal metinler",
+    "categories": "Kategoriler",
+    "explore": "Keşfet",
+    "help": "Destek",
+    "allLegal": "Tüm yasal metinler",
+    "app": "Telefon uygulamamız çok yakında.",
+    "trust": {
+      "escrow": {
+        "title": "Güvenli Öde",
+        "text": "Paran, sen onaylayana kadar lisanslı ödeme kuruluşunda bekler."
+      },
+      "instant": {
+        "title": "Anında teslim",
+        "text": "E-pin ve kodlar ödemeden hemen sonra ekranında."
+      },
+      "dispute": {
+        "title": "Adil inceleme",
+        "text": "Sorun çıkarsa iki taraf da kanıt sunar, ekibimiz inceler."
+      }
+    }
   },
   "home": {
     "heroBody": "Araçtan emlağa, ikinci elden e-pine kadar her şey tek yerde. Paran, ürün eline ulaşıp onaylayana kadar lisanslı ödeme kuruluşunda güvende bekler.",
@@ -138,6 +157,25 @@
       "submit": "Şifreyi değiştir",
       "success": "Şifren değiştirildi. Güvenliğin için tüm cihazlardaki oturumlar kapatıldı; yeni şifrenle giriş yapabilirsin.",
       "missing": "Sıfırlama bağlantısı eksik veya geçersiz. Yeni bir bağlantı iste."
+    },
+    "benefits": {
+      "title": "Tek hesap, dört dünya",
+      "safe": {
+        "title": "Paran korunur",
+        "text": "Güvenli ödemeli ilanda ödemen, sen onaylayana kadar lisanslı kuruluşta bekler."
+      },
+      "instant": {
+        "title": "Kodun hemen gelir",
+        "text": "Anında teslim ilanlarında e-pin, ödemeden hemen sonra ekranında."
+      },
+      "sell": {
+        "title": "İlanını dakikalar içinde ver",
+        "text": "Fotoğrafını çek, fiyatını yaz, yayınla."
+      },
+      "follow": {
+        "title": "Fırsatı kaçırma",
+        "text": "Favorine eklediğin ilanın fiyatı düşünce haber veririz."
+      }
     }
   },
   "account": {

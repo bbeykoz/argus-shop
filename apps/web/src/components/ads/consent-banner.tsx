@@ -122,13 +122,13 @@ export function ConsentBanner({ consent }: { readonly consent: Consent | null })
 }
 
 /** Tercihleri yeniden açan bağlantı (alt bilgi). */
-export function ConsentSettingsLink() {
+export function ConsentSettingsLink({ className }: { readonly className?: string }) {
   const t = useTranslations('web.consent');
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
-      className="underline underline-offset-2"
+      className={className}
       data-testid="footer-consent"
     >
       {t('settingsLink')}

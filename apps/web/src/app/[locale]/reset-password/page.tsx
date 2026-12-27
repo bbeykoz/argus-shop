@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { ResetPasswordForm } from '../../../components/auth-forms';
+import { AuthBenefits } from '../../../components/auth-benefits';
 import { AuthShell } from '../../../components/page-shell';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ResetPasswordPage() {
   const t = await getTranslations('web.auth.reset');
   return (
-    <AuthShell title={t('title')}>
+    <AuthShell panel={<AuthBenefits />} title={t('title')}>
       <ResetPasswordForm />
     </AuthShell>
   );

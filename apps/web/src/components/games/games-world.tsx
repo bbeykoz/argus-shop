@@ -4,13 +4,14 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
 import { hasAd } from '../../lib/ads';
-import { arrangeGames, type GameTile } from '../../lib/games';
+import { arrangeGames, type GameTile as Game } from '../../lib/games';
 import type { CategoryNode } from '../../lib/listing-api';
 import type { PageAds } from '../../server/ads';
 import { AdArea, AdPopupArea } from '../ads/ad-area';
 import { CategoryIcon } from '../world/category-icon';
 import { GameFilter, GameSearch, GameWallEmpty } from './game-filter';
 import { GamePoster } from './game-poster';
+import { GameTile } from './game-tile';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 import { TiltArea } from './tilt-area';
 
@@ -25,45 +26,6 @@ const hrefOf = (root: CategoryNode, value: string) => ({
   pathname: '/[...path]' as const,
   params: { path: [root.slug, value] },
 });
-
-function Tile({
-  game,
-  root,
-  locale,
-  t,
-  eager,
-}: {
-  readonly game: GameTile;
-  readonly root: CategoryNode;
-  readonly locale: Locale;
-  readonly t: T;
-  readonly eager?: boolean;
-}) {
-  const badge = game.isNew ? t('new') : null;
-  return (
-    <MorphScope kind="game" id={game.value}>
-      <MorphLink href={hrefOf(root, game.value)} prefetch={false} className="game-tile group">
-        <span className="relative block">
-          <MorphSource>
-            <GamePoster game={game} locale={locale} eager={eager ?? false} />
-          </MorphSource>
-          {badge ? <span className="game-badge">{badge}</span> : null}
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5 px-0.5">
-          <span className="truncate text-sm font-semibold group-hover:text-primary">
-            {game.name}
-          </span>
-          {game.count === null ? null : (
-            <span className="truncate text-xs text-muted-foreground">
-              {t('count', { count: game.count })}
-              {game.categories.length > 0 ? ` · ${game.categories.slice(0, 2).join(', ')}` : ''}
-            </span>
-          )}
-        </span>
-      </MorphLink>
-    </MorphScope>
-  );
-}
 
 /** Dijital türler: simgeli, sayılı şerit. */
 function TypeStrip({
@@ -120,7 +82,7 @@ export async function GamesWorld({
   stripLabel,
 }: {
   readonly root: CategoryNode;
-  readonly games: readonly GameTile[];
+  readonly games: readonly Game[];
   readonly typeCounts: ReadonlyMap<string, number>;
   readonly ads: PageAds;
   /** "Son teslimatlar" bandı (giydirme e2). */
@@ -190,13 +152,13 @@ export async function GamesWorld({
                 <ul className="game-wall game-wall-large" data-testid="games-popular">
                   {popular.slice(0, SPONSORED_AFTER).map((game) => (
                     <li key={game.value}>
-                      <Tile game={game} root={root} locale={locale} t={t} />
+                      <GameTile game={game} path={[root.slug, game.value]} locale={locale} t={t} />
                     </li>
                   ))}
                   {hasSponsored ? <li>{sponsored}</li> : null}
                   {popular.slice(SPONSORED_AFTER).map((game) => (
                     <li key={game.value}>
-                      <Tile game={game} root={root} locale={locale} t={t} />
+                      <GameTile game={game} path={[root.slug, game.value]} locale={locale} t={t} />
                     </li>
                   ))}
                 </ul>
@@ -226,7 +188,7 @@ export async function GamesWorld({
               <ul className="game-wall" data-testid="game-wall">
                 {all.map((game) => (
                   <li key={game.value} id={`oyun-${game.value}`} data-game={game.value}>
-                    <Tile game={game} root={root} locale={locale} t={t} />
+                    <GameTile game={game} path={[root.slug, game.value]} locale={locale} t={t} />
                   </li>
                 ))}
               </ul>

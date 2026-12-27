@@ -84,3 +84,47 @@ test('dijital bölümde teslimat seçeneklerinin hepsi çevrilmiş', async ({ pa
     page.getByTestId('search-filters').getByText('account', { exact: true }),
   ).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+  test(`${width}px: dijital kategori koyu temayla, büyük başlık ve oyun afişleriyle açılır`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${WEB.TR}/tr/e-pin-ve-oyun`);
+    await expect(page.getByTestId('digital-hero').getByTestId('category-title')).toBeVisible();
+    await expect(page.locator('[data-world="games"][data-theme="dark"]')).toBeVisible();
+    const posters = page.getByTestId('digital-games').getByRole('link');
+    await expect(posters.first()).toBeInViewport();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await posters.first().click();
+    await expect(page.getByTestId('game-hub')).toBeVisible();
+  });
+}
+
+test('giriş ve kayıt sayfasında pano: geniş ekranda formun yanında, telefonda altında', async ({
+  page,
+}) => {
+  for (const path of ['/tr/giris', '/tr/kayit']) {
+    for (const [width, beside] of [
+      [1440, true],
+      [390, false],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${WEB.TR}${path}`);
+      const panel = (await page.getByTestId('auth-benefits').boundingBox())!;
+      const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+      if (beside) expect(title.x).toBeGreaterThan(panel.x + panel.width);
+      else expect(panel.y).toBeGreaterThan(title.y);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('alt bilgide kategoriler ve dünyalar', async ({ page }) => {
+  await page.goto(`${WEB.BG}/bg/vhod`);
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByTestId('footer-categories').getByRole('link').first()).toBeVisible();
+  const t = messages('bg');
+  await footer.getByRole('link', { name: t('worlds.games.name'), exact: true }).click();
+  await expect(page.getByTestId('world-title')).toBeVisible();
+});
