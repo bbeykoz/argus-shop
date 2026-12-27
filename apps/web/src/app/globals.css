@@ -738,6 +738,38 @@ a:focus-visible .game-poster-shine {
   scrollbar-width: thin;
 }
 
+/* Dijital kategorinin afiş rayı: yana kayar, son afiş yarım görünür. */
+.game-rail {
+  display: grid;
+  grid-auto-columns: 7.25rem;
+  grid-auto-flow: column;
+  gap: 0.9rem;
+  overflow-x: auto;
+  /* Eğilen ve büyüyen afiş kesilmesin. */
+  margin: -0.75rem;
+  padding: 0.75rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.game-rail > li {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 640px) {
+  .game-rail {
+    grid-auto-columns: 9.25rem;
+  }
+}
+
+/* Giriş sayfasının yan panosu. */
+.auth-panel {
+  background:
+    radial-gradient(30rem 22rem at 100% 0%, rgb(234 88 12 / 0.55), transparent 70%),
+    radial-gradient(28rem 24rem at 0% 100%, rgb(37 99 235 / 0.45), transparent 70%),
+    linear-gradient(160deg, #2b2d36, #14151b);
+}
+
 /* Süzülen afişler: beş kart yelpaze gibi açılır, ortadaki en öndedir. */
 .game-fan {
   position: relative;

@@ -93,6 +93,20 @@ export interface GameTile {
 
 const OTHER = 'other';
 
+/** Rengin tonu (0–359): dijital kategori sayfasının ortam ışığı kategorinin renginden gelir. */
+export function hueOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  const max = Math.max(r, g, b);
+  const range = max - Math.min(r, g, b);
+  if (range === 0) return 0;
+  const sixth = max === r ? (g - b) / range : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
+  return Math.round(sixth * 60 + 360) % 360;
+}
+
 function letterOf(name: string): string {
   const first = foldForComparison(name).charAt(0);
   return /[A-Z]/.test(first) ? first : '#';
@@ -119,6 +133,23 @@ export function arrangeGames(items: readonly GameTile[]): {
     all: [...named, ...items.filter((game) => game.value === OTHER)],
     letters: [...first].map(([letter, value]) => ({ letter, value })),
   };
+}
+
+/**
+ * Dijital kategori sayfasının afişleri (görsel 2): bu türde ilanı olan oyunlar, çok ilanlı olan önce.
+ * Türün oyunu azsa yerini popüler oyunlar doldurur; kök sayfada (`category` boş) popülerler gelir.
+ */
+export function categoryGames(
+  items: readonly GameTile[],
+  category: string | null,
+  max: number,
+): readonly GameTile[] {
+  const named = items
+    .filter((game) => game.value !== OTHER)
+    .toSorted((a, b) => (b.count ?? 0) - (a.count ?? 0));
+  const own = named.filter((game) => category !== null && game.categories.includes(category));
+  const popular = named.filter((game) => game.isPopular && !own.includes(game));
+  return [...own, ...popular].slice(0, max);
 }
 
 /** Enter'a basınca açılacak oyun: tam ad, sonra adın başlangıcı, sonra uyan ilk oyun. */

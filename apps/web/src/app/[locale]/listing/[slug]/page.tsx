@@ -355,6 +355,21 @@ export default async function ListingPage({
       />
     ) : null;
 
+  // Soru-Cevap bölümü: düzende galerinin altındaki sütunda durur (dijital ilanda sekmedir).
+  const questionSection =
+    questions && !digital ? (
+      <section
+        id="tab-questions"
+        aria-labelledby="questions-title"
+        className="flex scroll-mt-24 flex-col gap-3 print:hidden"
+      >
+        <h2 id="questions-title" className="text-xl font-bold">
+          {tQuestions('title')}
+        </h2>
+        <Card>{questions.content}</Card>
+      </section>
+    ) : null;
+
   const page = (
     <div
       className={`mx-auto flex ${classified || product || digital ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
@@ -458,6 +473,7 @@ export default async function ListingPage({
         />
       ) : classified ? (
         <ClassifiedDetail
+          questions={questionSection}
           listing={listing}
           locale={locale}
           timeZone={config.timeZone}
@@ -479,6 +495,7 @@ export default async function ListingPage({
         />
       ) : product ? (
         <ProductDetail
+          questions={questionSection}
           listing={listing}
           locale={locale}
           date={date}
@@ -546,18 +563,7 @@ export default async function ListingPage({
         </div>
       )}
 
-      {questions && !digital ? (
-        <section
-          id="tab-questions"
-          aria-labelledby="questions-title"
-          className="flex scroll-mt-24 flex-col gap-3 print:hidden"
-        >
-          <h2 id="questions-title" className="text-xl font-bold">
-            {tQuestions('title')}
-          </h2>
-          <Card>{questions.content}</Card>
-        </section>
-      ) : null}
+      {!digital && !classified && !product ? questionSection : null}
 
       {similar.length > 0 ? (
         <section aria-labelledby="similar" className="flex flex-col gap-3">

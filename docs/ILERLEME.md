@@ -221,6 +221,13 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### görsel 2 — yapılanlar (ADR-0112)
+
+- İlan sayfasında galerinin altı dolu: üründe açıklama, ayrıntılar ve sorular; araç ve emlakta öne çıkan bilgi kutuları ve sekmeler; oyunda sekmeler.
+- Dijital kategori sayfaları koyu temada: büyük simge ve başlık, türün oyunlarının afişleri, kategorinin renginde ışık.
+- Giriş, kayıt ve şifre sayfalarında dört dünyayı ve üyeliğin getirdiklerini anlatan pano.
+- Alt bilgi: güven satırı, kategoriler, dünyalar, destek ve yasal metinler. Sosyal hesap bağlantıları hesaplar açılınca eklenecek.
+
 ### son1 — açık kalanlar
 
 - Yavaş telefon benzetiminde ana sayfanın LCP değeri 4,7 sn (hedef 2,5); en büyük öğe CI'da aranıyor.

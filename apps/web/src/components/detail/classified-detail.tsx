@@ -5,6 +5,7 @@ import { Badge, Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { bodyStates } from '../../lib/body-parts';
+import { keyFacts } from '../../lib/key-facts';
 import type { DisplayAttribute, ListingView } from '../../lib/listing-api';
 import { BodyDiagram } from '../listing/body-diagram';
 import { bodyDiagramLabels } from '../listing/body-diagram-labels';
@@ -12,6 +13,7 @@ import { attributeText } from '../listing/listing-preview';
 import { DetailTabs, type DetailTab } from './detail-tabs';
 import { EquipmentGrid } from './equipment-grid';
 import { InfoTable, type InfoRow } from './info-table';
+import { KeyFacts } from './key-facts';
 import { PriceHistory } from './price-history';
 import { PrintButton } from './print-button';
 import { StickySummary } from './sticky-summary';
@@ -22,9 +24,10 @@ const PRICE_ID = 'detail-price';
 const isGrid = (a: DisplayAttribute) => a.type === 'MULTISELECT' && (a.options?.length ?? 0) > 0;
 
 /**
- * Vasıta ve emlak ilan sayfası (giydirme b2, ADR-0096; sahibinden deseni): solda galeri, ortada
- * fiyat (+ fiyat geçmişi), yer ve "İlan Bilgileri", sağda eylemler ve satıcı; altta sekmeler
- * (Açıklama / Konum / Teknik Özellikler). Fiyat bloğu ekrandan çıkınca üstte özet çubuğu.
+ * Vasıta ve emlak ilan sayfası (giydirme b2, ADR-0096; sahibinden deseni): solda galeri ve öne
+ * çıkan bilgiler, ortada fiyat (+ fiyat geçmişi), yer ve "İlan Bilgileri", sağda eylemler ve
+ * satıcı; galerinin altında sekmeler (Açıklama / Konum / Teknik Özellikler) ve sorular. Fiyat bloğu
+ * ekrandan çıkınca üstte özet çubuğu.
  */
 export async function ClassifiedDetail({
   listing,
@@ -36,6 +39,7 @@ export async function ClassifiedDetail({
   seller,
   map,
   aside,
+  questions,
 }: {
   readonly listing: ListingView;
   readonly locale: Locale;
@@ -49,6 +53,8 @@ export async function ClassifiedDetail({
   readonly map: ReactNode;
   /** Sağ sütunun altı (reklam alanı). */
   readonly aside?: ReactNode;
+  /** Soru-Cevap bölümü. */
+  readonly questions?: ReactNode;
 }) {
   const t = await getTranslations('web.detail');
   const tListing = await getTranslations('web.listing');
@@ -68,6 +74,11 @@ export async function ClassifiedDetail({
     .map((column) => listing.attributes.find((a) => a.key === column.key))
     .filter((a): a is DisplayAttribute => !!a)
     .map(text);
+  const highlights = keyFacts(root, plain).map((a) => ({
+    key: a.key,
+    name: a.name,
+    value: text(a),
+  }));
   const place = listing.location
     ? [...listing.location.path.map((p) => p.name), listing.location.neighborhood].filter(Boolean)
     : [];
@@ -161,8 +172,11 @@ export async function ClassifiedDetail({
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_22rem]">
-        <div className="min-w-0 lg:col-start-1">{gallery}</div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_auto_1fr] xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)_20rem] xl:grid-rows-[auto_1fr]">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-start-1">
+          {gallery}
+          <KeyFacts facts={highlights} />
+        </div>
 
         <Card className="flex min-w-0 flex-col gap-5 self-start lg:col-start-1 xl:col-start-2 xl:row-start-1">
           <div id={PRICE_ID} className="flex flex-col gap-2">
@@ -228,16 +242,19 @@ export async function ClassifiedDetail({
           <InfoTable title={t('info')} rows={rows} />
         </Card>
 
-        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
+        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3 xl:row-span-2">
           <div className="print:hidden">{actions}</div>
           {seller}
           <div className="print:hidden">{aside}</div>
         </aside>
-      </div>
 
-      <Card className="min-w-0">
-        <DetailTabs tabs={tabs} label={t('tabs.label')} />
-      </Card>
+        <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 xl:col-span-2 xl:row-start-2">
+          <Card className="min-w-0">
+            <DetailTabs tabs={tabs} label={t('tabs.label')} />
+          </Card>
+          {questions}
+        </div>
+      </div>
     </div>
   );
 }

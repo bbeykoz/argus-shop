@@ -48,9 +48,10 @@ function Chevron() {
 }
 
 /**
- * Ürün ilan sayfası (giydirme c, dolap düzeni): solda sayaçlı galeri; sağda marka ve favori
- * sayısı, başlık, fiyat kartı ve çipler, eylemler (Satın Al, Teklif ver), Alıcı Koruması kutusu,
- * açılır Açıklama ve Ürün detayları, satıcı kartı. Kart alanları kök kategorinin yapılandırmasından.
+ * Ürün ilan sayfası (giydirme c, dolap düzeni): solda sayaçlı galeri, altında açılır Açıklama ve
+ * Ürün detayları, teslimat ve sorular; sağda marka ve favori sayısı, başlık, fiyat kartı ve çipler,
+ * eylemler (Satın Al, Teklif ver), Alıcı Koruması kutusu, satıcı kartı. Telefonda sağ sütun
+ * galeriden hemen sonra gelir. Kart alanları kök kategorinin yapılandırmasından.
  */
 export async function ProductDetail({
   listing,
@@ -63,6 +64,7 @@ export async function ProductDetail({
   summaryAction,
   map,
   aside,
+  questions,
 }: {
   readonly listing: PublicListing;
   readonly locale: Locale;
@@ -79,6 +81,8 @@ export async function ProductDetail({
   readonly map?: ReactNode;
   /** Yan reklam alanı. */
   readonly aside?: ReactNode;
+  /** Soru-Cevap bölümü. */
+  readonly questions?: ReactNode;
 }) {
   const t = await getTranslations('web.product');
   const tListing = await getTranslations('web.listing');
@@ -103,7 +107,7 @@ export async function ProductDetail({
 
   return (
     <div
-      className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
+      className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr]"
       data-testid="product-detail"
     >
       <StickySummary
@@ -115,8 +119,8 @@ export async function ProductDetail({
         photo={listing.photos[0]?.thumb ?? null}
         action={summaryAction}
       />
-      <div className="min-w-0">{gallery}</div>
-      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">{gallery}</div>
+      <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
         <div className="flex items-center justify-between gap-3">
           {brand ? (
             <p
@@ -214,6 +218,11 @@ export async function ProductDetail({
           </section>
         ) : null}
 
+        {store ? null : seller}
+        {aside}
+      </div>
+      {/* Geniş ekranda galerinin altı: açıklama, ayrıntılar, teslimat ve sorular. */}
+      <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-2">
         <div className="divide-y divide-border rounded-xl border border-border bg-card">
           <details open className="group/d p-4" data-testid="product-description">
             <summary className="flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
@@ -225,7 +234,7 @@ export async function ProductDetail({
             </p>
           </details>
           {listing.attributes.length > 0 ? (
-            <details className="group/d p-4" data-testid="product-details">
+            <details open className="group/d p-4" data-testid="product-details">
               <summary className="flex cursor-pointer list-none items-center justify-between font-semibold [&::-webkit-details-marker]:hidden">
                 {t('details')}
                 <Chevron />
@@ -267,8 +276,7 @@ export async function ProductDetail({
           </section>
         ) : null}
 
-        {store ? null : seller}
-        {aside}
+        {questions}
       </div>
     </div>
   );
