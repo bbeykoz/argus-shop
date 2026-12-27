@@ -96,9 +96,8 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
       }
     }
   } catch {
-    const t = await getTranslations(
-      options.locale ? { locale: options.locale, namespace: 'common' } : 'common',
-    );
+    const locale = options.locale ?? (await getLocale());
+    const t = await getTranslations({ locale, namespace: 'common' });
     return {
       ok: false,
       error: { status: 503, code: 'common.errors.unavailable', message: t('errors.unavailable') },
