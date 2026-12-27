@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { LoginForm, MfaForm } from '../../../components/auth-forms';
 import { AuthShell } from '../../../components/page-shell';
+import { serverEnv } from '../../../env';
 import { getPathname } from '../../../i18n/navigation';
 import { safeNext } from '@argus/bff';
 import { pageContext } from '../../../server/context';
@@ -45,7 +46,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<'/[l
       {deleted ? (
         <Alert tone="success">{tPrivacy('deleteScheduled', { date: date(deleted) })}</Alert>
       ) : null}
-      <LoginForm next={next} />
+      <LoginForm next={next} shortName={serverEnv().trialLoginDomain !== null} />
     </AuthShell>
   );
 }

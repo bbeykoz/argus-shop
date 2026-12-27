@@ -147,7 +147,14 @@ export function RegisterForm() {
   );
 }
 
-export function LoginForm({ next }: { readonly next?: string }) {
+export function LoginForm({
+  next,
+  shortName = false,
+}: {
+  readonly next?: string;
+  /** Deneme sunucusunda e-posta yerine kısa ad da yazılabilir (ADR-0109). */
+  readonly shortName?: boolean;
+}) {
   const t = useTranslations('web.auth.login');
   const tNav = useTranslations('web.nav');
   const [state, action] = useActionState<FormState, FormData>(loginAction, IDLE);
@@ -157,7 +164,7 @@ export function LoginForm({ next }: { readonly next?: string }) {
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <TextField
         name="email"
-        type="email"
+        type={shortName ? 'text' : 'email'}
         label={t('email')}
         state={state}
         autoComplete="username"

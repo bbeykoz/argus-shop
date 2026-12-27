@@ -23,6 +23,11 @@ describe('ortam değişkenleri', () => {
     expect(() => serverEnv({ DEFAULT_MARKET: 'DE' })).toThrow();
   });
 
+  it('deneme girişi varsayılan olarak kapalı', () => {
+    expect(serverEnv({}).trialLoginDomain).toBeNull();
+    expect(serverEnv({ TRIAL_LOGIN_DOMAIN: 'argus.test' }).trialLoginDomain).toBe('argus.test');
+  });
+
   it('process.env önbelleğe alınır', () => {
     expect(serverEnv()).toBe(serverEnv());
   });

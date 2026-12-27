@@ -14,6 +14,8 @@ x-guard: &guard
 x-api-env: &vps-api-env
   S3_PUBLIC_ENDPOINT: https://${VPS_DOMAIN:?}
   CORS_ORIGINS: https://tr.${VPS_DOMAIN},https://bg.${VPS_DOMAIN}
+  # Kısa adla ve ikinci adımsız giriş, örnek veri (ADR-0109). Yalnızca bu sunucuda.
+  TRIAL_LOGIN_DOMAIN: ${VPS_DOMAIN}
 
 services:
   postgres:
@@ -62,6 +64,8 @@ services:
     image: ${IMAGE}:api-${TAG}
     environment: *vps-api-env
     mem_limit: 512m
+    # Örnek görsellerin çizimi işlemciyi doldurup komşu projeyi yavaşlatmasın.
+    cpus: 1.5
 
   api:
     <<: *guard
@@ -79,6 +83,7 @@ services:
       COOKIE_SECURE: 'true'
       # nginx X-Forwarded-For'u tek değerle yazar.
       TRUSTED_PROXY_HOPS: '1'
+      TRIAL_LOGIN_DOMAIN: ${VPS_DOMAIN}
     ports: !override ['127.0.0.1:4330:3000']
     mem_limit: 512m
 

@@ -1,0 +1,148 @@
+import { getMarketConfig } from '@argus/config';
+import type { Market } from '@argus/types';
+import { seededCatalog } from '../../test/catalog-helpers.js';
+import { MemoryStorage } from '../../test/memory-storage.js';
+import { loadBenchCorpus } from '../bench/bench-corpus.js';
+import type { Database } from '../infra/database-router.js';
+import { processImage } from '../listings/image-processor.js';
+import type { PlaceRow } from '../places/places.service.js';
+import sharp from 'sharp';
+import { byPrefix, demoPrice, roundPrice, storeOnly, type DemoLocale } from './demo-content.js';
+import { createDemoListings } from './demo-listings.js';
+import { sceneSvg, SCENES } from './demo-scenes.js';
+import { seedDemo, type DemoDeps } from './demo-seed.js';
+
+const NOW = new Date('2026-12-26T12:00:00Z');
+const place = (id: string, parentId: string | null, name: string): PlaceRow =>
+  ({
+    id,
+    code: id,
+    parentId,
+    level: parentId ? 2 : 1,
+    name,
+    nameLatin: name,
+    lat: 41,
+    lng: 29,
+  }) as PlaceRow;
+const PLACES = [
+  place('p1', null, 'İstanbul'),
+  place('p2', 'p1', 'Kadıköy'),
+  place('p3', null, 'Bartın'),
+  place('p4', 'p3', 'Amasra'),
+];
+const SELLERS = [
+  { id: 'shop', sells: ['fashion', 'cosmetics', 'supermarket', 'secondHand'] },
+  { id: 'person', sells: [] },
+];
+
+async function listingsOf(market: Market, maxPerCategory = 2) {
+  const { dbs, catalog } = await seededCatalog();
+  const config = getMarketConfig(market);
+  const locale = config.defaultLocale as DemoLocale;
+  const corpus = await loadBenchCorpus(
+    dbs[market] as unknown as Database,
+    { list: async () => PLACES },
+    market,
+    [locale],
+  );
+  const listings = createDemoListings({
+    corpus,
+    market,
+    currency: config.currency,
+    locale,
+    sellers: SELLERS,
+    now: NOW,
+    seed: 1,
+    maxPerCategory,
+  });
+  return { corpus, catalog, listings };
+}
+
+describe('byPrefix', () => {
+  it('en uzun eşleşen önek; ad parçası eşleşme sayılmaz', () => {
+    const table = [
+      ['a', 1],
+      ['a.b', 2],
+    ] as const;
+    expect(byPrefix(table, 'a.b.c')).toBe(2);
+    expect(byPrefix(table, 'a.bc')).toBe(1);
+    expect(byPrefix(table, 'ab')).toBeUndefined();
+  });
+});
+
+describe('demoPrice', () => {
+  it('yuvarlak tutar; emlakta alana göre; avroda küçülür', () => {
+    expect(roundPrice(1_247_311)).toBe(1_250_000);
+    expect(roundPrice(12.4)).toBe(12);
+    const half = () => 0.5;
+    const small = demoPrice('realEstate.housing.sale', 50, 'TRY', half);
+    const large = demoPrice('realEstate.housing.sale', 200, 'TRY', half);
+    expect(large).toBeGreaterThan(small * 3);
+    expect(demoPrice('vehicles.cars', undefined, 'EUR', half)).toBeLessThan(
+      demoPrice('vehicles.cars', undefined, 'TRY', half) / 40,
+    );
+  });
+});
+
+describe('sceneSvg', () => {
+  it('her çizim işlenebilir bir görseldir; görünümler farklıdır', async () => {
+    for (const scene of SCENES) {
+      const png = await sharp(Buffer.from(sceneSvg(scene, 'red')))
+        .resize(400)
+        .png()
+        .toBuffer();
+      expect((await sharp(png).stats()).entropy, scene).toBeGreaterThan(1);
+    }
+    expect(sceneSvg('car', 'red', 1)).not.toBe(sceneSvg('car', 'red', 0));
+    const full = await processImage(
+      await sharp(Buffer.from(sceneSvg('car', 'blue')))
+        .png()
+        .toBuffer(),
+    );
+    expect([full.width, full.height]).toEqual([1600, 1200]);
+  }, 60_000);
+});
+
+describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
+  it('her yaprak kategoride kurallara uyan ilan üretir', async () => {
+    const { corpus, catalog, listings } = await listingsOf(market);
+    const byCategory = new Map(corpus.categories.map((c) => [c.id, c]));
+    expect(new Set(listings.map((l) => l.categoryId)).size).toBe(corpus.categories.length);
+    expect(new Set(listings.map((l) => l.id)).size).toBe(listings.length);
+    const invalid: unknown[] = [];
+    for (const listing of listings) {
+      const category = byCategory.get(listing.categoryId)!;
+      const checked = await catalog.validate(market, category.id, listing.attributes);
+      if (!checked.ok) invalid.push([category.key, checked.issues]);
+      expect(listing.title.length, listing.title).toBeLessThanOrEqual(100);
+      expect(listing.title, category.key).not.toMatch(/undefined|NaN|\s{2}|^,/);
+      if (storeOnly(category.key)) {
+        expect(listing.title).not.toMatch(/az kullanıldı|yeni gibi|малко използвано|като ново/);
+      }
+      expect(listing.priceMinor).toBeGreaterThan(0n);
+      expect(listing.placeId === null).toBe(category.listingType === 'DIGITAL');
+      if (storeOnly(category.key)) expect(listing.sellerId).toBe('shop');
+      expect(listing.photos.length).toBeGreaterThan(0);
+    }
+    expect(invalid).toEqual([]);
+  });
+
+  it('aynı tohum aynı ilanları üretir', async () => {
+    const [a, b] = [await listingsOf(market, 1), await listingsOf(market, 1)];
+    expect(a.listings).toEqual(b.listings);
+  });
+});
+
+describe('seedDemo', () => {
+  it('deneme kapalıyken ve geçersiz girişte hiçbir şey yazmaz', async () => {
+    const { databases } = await seededCatalog();
+    const storage = new MemoryStorage();
+    const deps = { databases, storage } as unknown as DemoDeps;
+    const options = { market: 'TR', domain: '', login: 'deneme', password: 'x', now: NOW } as const;
+    await expect(seedDemo(deps, options)).rejects.toThrow(/TRIAL_LOGIN_DOMAIN/);
+    await expect(
+      seedDemo(deps, { ...options, domain: 'argus.test', login: 'A B' }),
+    ).rejects.toThrow(/--login/);
+    expect(storage.objects.size).toBe(0);
+  });
+});

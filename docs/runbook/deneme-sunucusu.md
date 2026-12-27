@@ -14,6 +14,17 @@ Karar: [ADR-0109](../adr/0109-deneme-sunucusu.md). Aynı makinede başka bir can
 
 `images.yml` o commit için yeşil olunca: `infra/vps/deploy.sh <dal>`. Eski sürüme dönmek için aynı komut commit kimliğiyle çalışır; veritabanı göçleri geri alınmaz.
 
+## Örnek veri
+
+`/opt/argus-shop` içinde, site ayaktayken. Giriş adı ve şifre komutta verilir, depoya yazılmaz. Yeniden çalıştırmak eksikleri tamamlar.
+
+```bash
+export TAG=$(git rev-parse HEAD)
+dc() { docker compose -f compose.yaml -f infra/vps/compose.yaml "$@"; }
+dc run --rm --no-deps api-seed node dist/demo/demo-seed.js --login <ad> --password <şifre>
+dc run --rm --no-deps api-seed node dist/cli.js search-reindex
+```
+
 ## Bakış
 
 - Durum: `/opt/argus-shop` içinde `TAG=$(git rev-parse HEAD) docker compose -f compose.yaml -f infra/vps/compose.yaml ps`
