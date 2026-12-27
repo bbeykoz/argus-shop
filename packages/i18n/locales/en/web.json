@@ -890,7 +890,8 @@
       "macHelp": "Use ⌘ + scroll to zoom",
       "mobileHelp": "Use two fingers to move the map",
       "listings": "Listings"
-    }
+    },
+    "showResults": "Show results"
   },
   "messages": {
     "title": "Messages",
@@ -2617,5 +2618,11 @@
       "titleFull": "Your cart is full",
       "full": "{count, plural, one {# item was not added because your cart is full. It is} other {# items were not added because your cart is full. They are}} added when you make room and sign in again."
     }
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "body": "The address may be wrong, or the listing may have been taken down. Find what you want from here:",
+    "home": "Back to the home page",
+    "categories": "Or start from a category"
   }
 }

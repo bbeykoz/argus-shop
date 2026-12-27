@@ -212,6 +212,15 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Örnek siparişlerin ödeme kaydı yoktur; panelde ödeme ayrıntısı boş görünür. 30 günden eski örnek siparişler teslim süresinde sayılmaz ve yeniden üretilmez.
 - Mobilde oyunların afişi web'deki sahneler değil, renkli karo ve simgedir.
 
+### görsel 1 — yapılanlar
+
+- Kategoriler ilk bakışta görünür: başlığın altında renkli simgeli şerit (ana sayfa, ilan dünyası, İkinci El, Mağazalar, oyun türleri), altında büyük renkli karolar, kategori sayfalarının başında alt kategori satırı. Renkler `category-look.config.ts` içindedir (ADR-0111).
+- Vasıta ve emlak tablosu: fotoğraf ezilmez, fiyat ve yer hep görünür; marka, seri ve model başlığın altında.
+- Telefonda süzgeçler kapalı gelir, "Filtreler" ile tam ekran açılır.
+- Bulunamayan sayfa sitenin içinde, üç dilde, arama ve kategorilerle.
+- Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
+- Arama ve dijital sayfalar başlıkla aynı genişlikte.
+
 ### son1 — açık kalanlar
 
 - Yavaş telefon benzetiminde ana sayfanın LCP değeri 4,7 sn (hedef 2,5); en büyük öğe CI'da aranıyor.

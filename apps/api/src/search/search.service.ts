@@ -165,7 +165,7 @@ export class SearchService {
     const [items, promotedCards, attributes, place] = await Promise.all([
       this.cards(market, locale, result.hits, summarize),
       this.cards(market, locale, promoted, summarize),
-      facets ? this.facetViews(facets, result) : [],
+      facets ? this.facetViews(market, locale, facets, result) : [],
       interpreted ? this.places.shortName(market, locale, interpreted.placeId) : null,
     ]);
     return {
@@ -492,6 +492,8 @@ export class SearchService {
   }
 
   private async facetViews(
+    market: Market,
+    locale: Locale,
     facets: FacetSchema,
     result: ReturnType<typeof readSearchResponse>,
   ): Promise<FacetView[]> {
@@ -504,6 +506,15 @@ export class SearchService {
         );
     }
     const labels = await facets.labels(wanted);
+    // Alt kategoride kendi seçenekleri olan alan (ör. oyun hesabında teslimat "Hesap devri"): değer
+    // üst kategorinin seçeneklerinde yoktur, adı katalogdan aranır.
+    const unnamed = new Map(
+      [...wanted].flatMap(([key, values]) => {
+        const rest = values.filter((value) => !labels.get(key)?.has(value));
+        return rest.length > 0 ? [[key, rest] as const] : [];
+      }),
+    );
+    const others = await this.catalog.optionLabels(market, locale, unnamed);
     return facets.attributes.flatMap((attribute): FacetView[] => {
       const facet = result.attributes.get(attribute.key);
       if (!facet) return [];
@@ -521,7 +532,10 @@ export class SearchService {
           buckets: facet.buckets.map((b) => ({
             value: b.value,
             // Evet/hayır etiketleri istemcinin çeviri dosyasında.
-            label: labels.get(attribute.key)?.get(b.value) ?? null,
+            label:
+              labels.get(attribute.key)?.get(b.value) ??
+              others.get(attribute.key)?.get(b.value) ??
+              null,
             count: b.count,
           })),
         },

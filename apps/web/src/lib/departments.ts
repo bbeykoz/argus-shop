@@ -24,6 +24,7 @@ export interface MenuGroup {
 export interface MenuDepartment {
   readonly id: DepartmentId;
   readonly icon: string;
+  readonly tint: string;
   readonly name: string;
   readonly href: string;
   readonly groups: readonly MenuGroup[];
@@ -60,9 +61,10 @@ export function departmentMenu(
   walk(tree, []);
   const hrefOf = (node: CategoryNode) => hrefs.category(paths.get(node.id)!);
 
-  return resolveDepartments(tree).map(({ id, icon, groups }) => ({
+  return resolveDepartments(tree).map(({ id, icon, tint, groups }) => ({
     id,
     icon,
+    tint,
     name: names.department(id),
     href: hrefs.department(id),
     groups: groups.map((group) => ({

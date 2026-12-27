@@ -4,13 +4,13 @@ import { Badge, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import type { ListingCard, TableColumn } from '../../lib/listing-api';
-import { cellText } from '../../lib/table-cells';
+import { cellText, splitColumns } from '../../lib/table-cells';
 import { RowPreview } from '../listing/row-preview';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
 /**
  * Tablo görünümü (giydirme b1, sahibinden düzeni): fotoğraf, başlık, kategoriye göre sütunlar,
- * fiyat, tarih, yer. Bütün satır ilana gider (`RowPreview` tıklamayı başlık bağlantısına iletir). Dar ekranda
+ * fiyat, tarih, yer; marka, seri ve model başlığın altında. Bütün satır ilana gider (`RowPreview` tıklamayı başlık bağlantısına iletir). Dar ekranda
  * satır sıkı bir karta döner: fotoğraf solda, başlık, özet ve fiyat sağda.
  */
 export async function ListingTable({
@@ -30,6 +30,7 @@ export async function ListingTable({
   readonly compare?: (card: ListingCard) => ReactNode;
 }) {
   const t = await getTranslations('web');
+  const { inTitle, cells } = splitColumns(columns);
   const missing = (
     <span className="text-muted-foreground" title={t('search.table.missing')}>
       –
@@ -46,13 +47,13 @@ export async function ListingTable({
           <caption className="sr-only">{t('search.table.caption')}</caption>
           <thead className="text-left text-xs text-muted-foreground max-md:hidden">
             <tr className="bg-muted/60">
-              <th scope="col" className="w-24 p-2 font-medium">
+              <th scope="col" className="w-28 min-w-28 p-2 font-medium">
                 <span className="sr-only">{t('search.table.photo')}</span>
               </th>
               <th scope="col" className="min-w-48 p-2 font-medium">
                 {t('search.table.title')}
               </th>
-              {columns.map((column) => (
+              {cells.map((column) => (
                 <th key={column.key} scope="col" className="whitespace-nowrap p-2 font-medium">
                   {column.name}
                 </th>
@@ -102,7 +103,7 @@ export async function ListingTable({
                             width={96}
                             height={72}
                             loading="lazy"
-                            className="aspect-[4/3] w-24 rounded-md bg-muted object-cover"
+                            className="aspect-[4/3] w-24 max-w-none rounded-md bg-muted object-cover"
                           />
                         </MorphSource>
                       ) : (
@@ -131,6 +132,18 @@ export async function ListingTable({
                       >
                         {card.title}
                       </MorphLink>
+                      {inTitle.some((column) => card.summary?.[column.key] !== undefined) ? (
+                        <p className="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-muted-foreground max-md:hidden [&>span+span]:before:mr-1.5 [&>span+span]:before:content-['·']">
+                          {inTitle.map((column) => {
+                            const text = cellText(card.summary?.[column.key], column, locale);
+                            return text === null ? null : (
+                              <span key={column.key} data-column={column.key} title={column.name}>
+                                {text}
+                              </span>
+                            );
+                          })}
+                        </p>
+                      ) : null}
                       <div className="mt-1 flex flex-wrap items-center gap-1">
                         {compare ? <div className="relative z-10">{compare(card)}</div> : null}
                         {highlights?.urgent ? (
@@ -166,7 +179,7 @@ export async function ListingTable({
                         </span>
                       </p>
                     </td>
-                    {columns.map((column) => (
+                    {cells.map((column) => (
                       <td
                         key={column.key}
                         className="whitespace-nowrap p-2 align-middle tabular-nums max-md:hidden"

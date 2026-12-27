@@ -30,25 +30,26 @@ export async function SellerCard({
           <p className="text-xs text-muted-foreground">
             {tUser('memberSince', { date: date(seller.memberSince) })}
           </p>
-          {rating !== null ? (
-            <Link
-              href={{ ...profile, hash: 'reviews' }}
-              className="flex items-center gap-1 text-xs hover:underline"
-              data-testid="seller-rating"
-            >
-              <Stars rating={rating} label={tReviews('starsLabel', { value: rating })} />
-              <span className="font-semibold">{tReviews('average', { value: rating })}</span>
-              <span className="text-muted-foreground">
-                {tReviews('count', { count: seller.stats?.reviewCount ?? 0 })}
-              </span>
-            </Link>
-          ) : null}
         </div>
-        <div className="flex flex-col items-center rounded-lg bg-trust-muted px-3 py-1">
+        <div className="flex shrink-0 flex-col items-center rounded-lg bg-trust-muted px-3 py-1">
           <span className="text-lg font-bold text-trust">{seller.trustScore}</span>
-          <span className="text-[10px] font-medium">{tUser('trustScore')}</span>
+          <span className="whitespace-nowrap text-[10px] font-medium">{tUser('trustScore')}</span>
         </div>
       </div>
+      {/* Puan kendi satırında: dar kutuda güven puanının altına girmez. */}
+      {rating !== null ? (
+        <Link
+          href={{ ...profile, hash: 'reviews' }}
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm hover:underline"
+          data-testid="seller-rating"
+        >
+          <Stars rating={rating} label={tReviews('starsLabel', { value: rating })} />
+          <span className="font-semibold">{tReviews('average', { value: rating })}</span>
+          <span className="whitespace-nowrap text-muted-foreground">
+            {tReviews('count', { count: seller.stats?.reviewCount ?? 0 })}
+          </span>
+        </Link>
+      ) : null}
       {seller.type === 'BUSINESS' || seller.badges.length > 0 ? (
         <ul className="flex flex-wrap gap-1">
           {seller.type === 'BUSINESS' ? (

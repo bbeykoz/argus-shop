@@ -5,6 +5,7 @@ import { cn } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { FreshProduct, MenuDepartment } from '../../lib/departments';
+import { CategoryIcon } from '../world/category-icon';
 import { DepartmentPanel, type FreshState } from './department-panel';
 
 /** Fare geçerken yanlışlıkla açılmasın; panelde çapraz giderken bölüm değişmesin. */
@@ -214,9 +215,18 @@ export function DepartmentMenu({
               <a
                 href={department.href}
                 aria-current={active === department.id ? 'page' : undefined}
-                className={cn(item, mark(open ? open === department.id : active === department.id))}
+                className={cn(
+                  item,
+                  'flex-col gap-1.5 py-2.5 text-xs',
+                  mark(open ? open === department.id : active === department.id),
+                )}
                 data-testid={`department-${department.id}`}
               >
+                <CategoryIcon
+                  icon={department.icon}
+                  tint={department.tint}
+                  className="size-9 rounded-xl"
+                />
                 {department.name}
               </a>
             </li>
@@ -255,7 +265,7 @@ export function DepartmentMenu({
         data-testid="departments-panel"
       >
         {open ? (
-          <div className="mx-auto max-h-[calc(100dvh-11rem)] max-w-[92rem] overflow-y-auto rounded-b-2xl border border-t-0 border-border bg-card-solid shadow-2xl shadow-black/50">
+          <div className="mx-auto max-h-[calc(100dvh-13rem)] max-w-[92rem] overflow-y-auto rounded-b-2xl border border-t-0 border-border bg-card-solid shadow-2xl shadow-black/50">
             {panel(false)}
           </div>
         ) : null}

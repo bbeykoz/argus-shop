@@ -1,13 +1,14 @@
+import { categoryLook } from '@argus/config';
 import type { Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
 import { hasAd } from '../../lib/ads';
-import { arrangeGames, digitalTypeIcon, type GameTile } from '../../lib/games';
+import { arrangeGames, type GameTile } from '../../lib/games';
 import type { CategoryNode } from '../../lib/listing-api';
 import type { PageAds } from '../../server/ads';
 import { AdArea, AdPopupArea } from '../ads/ad-area';
-import { Glyph } from '../world/glyph';
+import { CategoryIcon } from '../world/category-icon';
 import { GameFilter, GameSearch, GameWallEmpty } from './game-filter';
 import { GamePoster } from './game-poster';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
@@ -86,9 +87,7 @@ function TypeStrip({
               prefetch={false}
               className="flex items-center gap-3 rounded-2xl border border-border bg-card/80 py-2.5 pl-3 pr-4 transition hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <span className="grid size-9 place-items-center rounded-xl bg-muted text-primary">
-                <Glyph name={digitalTypeIcon(child.key)} className="size-5" />
-              </span>
+              <CategoryIcon {...categoryLook(child.key)} />
               <span className="flex flex-col whitespace-nowrap">
                 <span className="text-sm font-semibold">{child.name}</span>
                 <span className="text-xs text-muted-foreground">

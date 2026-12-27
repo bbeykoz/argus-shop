@@ -117,3 +117,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0108](0108-giydirme-e3-oyun-ilani-ve-soru-cevap.md)                          | Arayüz giydirme e3: oyun ilanı sayfası ve herkese açık Soru-Cevap                      | Kabul edildi |
 | [0109](0109-deneme-sunucusu.md)                                               | Deneme sunucusu ve GitHub'da derlenen imajlar                                          | Kabul edildi |
 | [0110](0110-giydirme-son.md)                                                  | Arayüz giydirme son: geçişler, öneriler, telefon menüsü, reklam işaretleri, ölçüm      | Kabul edildi |
+| [0111](0111-gorsel-duzeltmeler.md)                                            | Görsel düzeltmeler: renkli kategoriler, telefonda süzgeç, bulunamayan sayfa            | Kabul edildi |

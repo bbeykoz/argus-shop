@@ -9,7 +9,7 @@ import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
 import { searchPathname } from '../../server/search-pages';
 import { CardGrid } from '../listing/listing-card';
 import { ProductCard } from '../secondhand/product-card';
-import { Glyph } from '../world/glyph';
+import { CategoryIcon } from '../world/category-icon';
 import { FeaturedStores } from './featured-stores';
 import { StoreChips } from './store-chips';
 
@@ -62,9 +62,7 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
                 href={department.href}
                 className="group flex h-full flex-col items-center gap-2 rounded-xl border border-border bg-card px-1.5 py-3 text-center text-xs font-semibold transition hover:border-primary motion-safe:hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
               >
-                <span className="flex size-12 items-center justify-center rounded-full bg-accent-muted text-accent transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
-                  <Glyph name={department.icon} className="size-6" />
-                </span>
+                <CategoryIcon icon={department.icon} tint={department.tint} className="size-16" />
                 <span className="w-full hyphens-auto break-words">{department.name}</span>
               </a>
             </li>

@@ -5,7 +5,7 @@ import { cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, type PointerEvent } from 'react';
 import type { FreshProduct, MenuDepartment, MenuGroup } from '../../lib/departments';
-import { Glyph } from '../world/glyph';
+import { CategoryIcon } from '../world/category-icon';
 
 /** Yeni gelenlerin durumu; `failed` olunca bölüm çizilmez. */
 export type FreshState = readonly FreshProduct[] | 'loading' | 'failed';
@@ -59,7 +59,11 @@ export function DepartmentPanel({
                 )}
                 data-testid={`departments-list-${department.id}`}
               >
-                <Glyph name={department.icon} className="size-6 shrink-0 lg:size-5" />
+                <CategoryIcon
+                  icon={department.icon}
+                  tint={department.tint}
+                  className="size-9 rounded-xl lg:size-7 lg:rounded-lg"
+                />
                 <span className="min-w-0 flex-1 max-lg:w-full max-lg:break-words">
                   {department.name}
                 </span>

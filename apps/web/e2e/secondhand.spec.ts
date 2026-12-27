@@ -192,7 +192,9 @@ test('ikinci el dünyası: dolap şeridi, gruplu panel ve karışık "İlanları
   // Şeritte ilk seviye kategoriler; kök adı "İkinci El".
   await expect(page.getByTestId('mega-fashion.men')).toHaveText('Erkek');
   await expect(page.getByTestId('mega-secondHand.electronics')).toBeVisible();
-  await expect(page.getByTestId('world-categories')).toContainText('İkinci El');
+  // Karolar şeritteki kategorilerdir: renkli, sayılı.
+  await expect(page.getByTestId('world-categories')).toContainText('Kadın');
+  await expect(page.getByTestId('world-categories')).toContainText('Elektronik');
   await expect(page.getByTestId('world-categories')).not.toContainText('Sıfır');
   // Panel: grup başlığı ve alt kategori doğrudan seçilir.
   await page.getByTestId('mega-fashion.men').hover();

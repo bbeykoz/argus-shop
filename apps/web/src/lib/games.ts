@@ -121,30 +121,6 @@ export function arrangeGames(items: readonly GameTile[]): {
   };
 }
 
-/** Dijital türlerin simgeleri (`components/world/glyph`). */
-const TYPE_ICONS: Readonly<Record<string, string>> = {
-  epin: 'key',
-  topUp: 'bolt',
-  gameAccount: 'user',
-  randomAccounts: 'dice',
-  items: 'sword',
-  gameCurrency: 'coins',
-  cdKey: 'disc',
-  giftCards: 'gift',
-  subscriptions: 'repeat',
-  boosting: 'rocket',
-  socialMedia: 'heart',
-  software: 'code',
-  freelance: 'pen',
-  adSales: 'megaphone',
-  other: 'grid',
-};
-
-export function digitalTypeIcon(key: string): string {
-  const name = key.slice(key.lastIndexOf('.') + 1);
-  return Object.hasOwn(TYPE_ICONS, name) ? TYPE_ICONS[name]! : 'grid';
-}
-
 /** Enter'a basınca açılacak oyun: tam ad, sonra adın başlangıcı, sonra uyan ilk oyun. */
 export function bestGame(
   games: readonly Pick<GameTile, 'value' | 'name'>[],

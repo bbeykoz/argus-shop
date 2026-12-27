@@ -115,7 +115,7 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
       const checked = await catalog.validate(market, category.id, listing.attributes);
       if (!checked.ok) invalid.push([category.key, checked.issues]);
       expect(listing.title.length, listing.title).toBeLessThanOrEqual(100);
-      expect(listing.title, category.key).not.toMatch(/undefined|NaN|\s{2}|^,/);
+      expect(listing.title, category.key).not.toMatch(/undefined|NaN|\s{2}|^,|^other\b/);
       if (storeOnly(category.key)) {
         expect(listing.title).not.toMatch(/az kullanıldı|yeni gibi|малко използвано|като ново/);
       }

@@ -1,5 +1,5 @@
 import { WORLD_COOKIE, worldFromCookie, WORLDS, type WorldConfig } from '@argus/config';
-import { buttonVariants, Card } from '@argus/ui';
+import { buttonVariants } from '@argus/ui';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -9,8 +9,9 @@ import { AdArea, AdPopupArea, AdRails } from '../../components/ads/ad-area';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { SearchBox } from '../../components/search-box';
-import { Glyph } from '../../components/world/glyph';
+import { CategoryTiles } from '../../components/world/category-tiles';
 import { WorldChooser, type WorldChoice } from '../../components/world/world-chooser';
+import { WorldStrip } from '../../components/world/world-strip';
 import { getPathname, Link } from '../../i18n/navigation';
 import { routing } from '../../i18n/routing';
 import type {
@@ -119,176 +120,162 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   });
 
   return (
-    <AdRails ads={ads} place="home">
-      <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:py-10">
-        <AdArea ads={ads} slot="HOME_TOP" />
+    <>
+      <WorldStrip roots={tree} label={t('categoriesTitle')} />
+      <AdRails ads={ads} place="home">
+        <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:py-10">
+          <AdArea ads={ads} slot="HOME_TOP" />
 
-        <section className="flex flex-col gap-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex max-w-2xl flex-col gap-2">
-              <h1
-                className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl"
-                data-testid="hero-title"
-              >
-                {t('choose.title')}
-              </h1>
-              <p className="text-muted-foreground">{t('choose.body')}</p>
-            </div>
-            <SearchBox action={searchPath} place="home" className="w-full max-w-xl" />
-          </div>
-          <WorldChooser worlds={choices} label={t('choose.label')} />
-        </section>
-
-        <section aria-labelledby="categories" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 id="categories" className="text-2xl font-bold">
-              {t('categoriesTitle')}
-            </h2>
-            <p className="text-xs text-muted-foreground">{t('categoriesNote')}</p>
-          </div>
-          <ul
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
-            data-testid="home-categories"
-          >
-            {tree.map((category) => (
-              <li key={category.id}>
-                <Link
-                  href={{ pathname: '/[...path]', params: { path: [category.slug] } }}
-                  className="group block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          <section className="flex flex-col gap-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex max-w-2xl flex-col gap-2">
+                <h1
+                  className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl"
+                  data-testid="hero-title"
                 >
-                  {/* Dijital bölüm itemci düzenini koyu temayla izler (tasarım kararı, 1e). */}
-                  <Card
-                    data-theme={category.key === 'digital' ? 'dark' : undefined}
-                    className="flex h-full flex-col gap-3 rounded-2xl p-4 transition duration-200 group-hover:-translate-y-1 group-hover:border-primary group-hover:shadow-lg"
-                  >
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
-                      <Glyph name={category.icon} className="h-5 w-5" />
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="hyphens-auto text-balance break-words font-semibold leading-snug">
-                        {category.name}
-                      </span>
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {tWorlds('count', { count: countOf.get(category.id) ?? 0 })}
-                      </span>
-                    </span>
-                  </Card>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  {t('choose.title')}
+                </h1>
+                <p className="text-muted-foreground">{t('choose.body')}</p>
+              </div>
+              <SearchBox action={searchPath} place="home" className="w-full max-w-xl" />
+            </div>
+            <WorldChooser worlds={choices} label={t('choose.label')} />
+          </section>
 
-        {popular.ok && popular.data.items.length > 0 ? (
-          <section aria-labelledby="popular" className="flex flex-col gap-4">
+          <section aria-labelledby="categories" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="popular" className="text-2xl font-bold">
-                {t('popularTitle')}
+              <h2 id="categories" className="text-2xl font-bold">
+                {t('categoriesTitle')}
               </h2>
-              <p className="mr-auto text-xs text-muted-foreground">{t('popularNote')}</p>
-              <Link
-                href={{ pathname: '/search', query: { sort: 'popular' } }}
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                data-testid="home-popular-all"
+              <p className="text-xs text-muted-foreground">{t('categoriesNote')}</p>
+            </div>
+            <CategoryTiles
+              testId="home-categories"
+              items={tree.map((category) => ({
+                id: category.id,
+                key: category.key,
+                name: category.name,
+                path: [category.slug],
+                count: tWorlds('count', { count: countOf.get(category.id) ?? 0 }),
+                children: category.children,
+              }))}
+            />
+          </section>
+
+          {popular.ok && popular.data.items.length > 0 ? (
+            <section aria-labelledby="popular" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="popular" className="text-2xl font-bold">
+                  {t('popularTitle')}
+                </h2>
+                <p className="mr-auto text-xs text-muted-foreground">{t('popularNote')}</p>
+                <Link
+                  href={{ pathname: '/search', query: { sort: 'popular' } }}
+                  className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                  data-testid="home-popular-all"
+                >
+                  {t('latestAll')}
+                </Link>
+              </div>
+              <ul
+                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"
+                data-testid="home-popular"
               >
+                {popular.data.items.map((card) => (
+                  <li key={card.id} className="flex w-48 shrink-0 snap-start sm:w-56">
+                    <ListingCard card={card} locale={locale} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {showcase.ok && showcase.data.items.length > 0 ? (
+            <section aria-labelledby="showcase" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="showcase" className="text-2xl font-bold">
+                  {t('showcaseTitle')}
+                </h2>
+                <p className="text-xs text-muted-foreground">{t('showcaseNote')}</p>
+              </div>
+              <CardGrid testId="home-showcase">
+                {showcase.data.items.map((card) => (
+                  <li key={card.id}>
+                    <ListingCard card={card} locale={locale} promoted />
+                  </li>
+                ))}
+              </CardGrid>
+            </section>
+          ) : null}
+
+          <section aria-labelledby="latest" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <h2 id="latest" className="text-2xl font-bold">
+                {t('latestTitle')}
+              </h2>
+              <Link href="/search" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
                 {t('latestAll')}
               </Link>
             </div>
-            <ul
-              className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"
-              data-testid="home-popular"
-            >
-              {popular.data.items.map((card) => (
-                <li key={card.id} className="flex w-48 shrink-0 snap-start sm:w-56">
-                  <ListingCard card={card} locale={locale} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {showcase.ok && showcase.data.items.length > 0 ? (
-          <section aria-labelledby="showcase" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="showcase" className="text-2xl font-bold">
-                {t('showcaseTitle')}
-              </h2>
-              <p className="text-xs text-muted-foreground">{t('showcaseNote')}</p>
-            </div>
-            <CardGrid testId="home-showcase">
-              {showcase.data.items.map((card) => (
-                <li key={card.id}>
-                  <ListingCard card={card} locale={locale} promoted />
-                </li>
-              ))}
-            </CardGrid>
-          </section>
-        ) : null}
-
-        <section aria-labelledby="latest" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 id="latest" className="text-2xl font-bold">
-              {t('latestTitle')}
-            </h2>
-            <Link href="/search" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-              {t('latestAll')}
-            </Link>
-          </div>
-          {latest.ok && latest.data.items.length > 0 ? (
-            <CardGrid testId="home-latest">
-              {latest.data.items.map((card) => (
-                <li key={card.id}>
-                  <ListingCard card={card} locale={locale} />
-                </li>
-              ))}
-            </CardGrid>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('latestEmpty')}</p>
-          )}
-        </section>
-
-        <RecentlyViewed market={market} locale={locale} />
-
-        <section
-          aria-labelledby="how"
-          className="grid gap-6 rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 lg:grid-cols-[2fr_3fr]"
-        >
-          <div className="flex flex-col gap-4">
-            <h2 id="how" className="text-2xl font-extrabold">
-              {t('howTitle')}
-            </h2>
-            <p className="text-sm text-muted-foreground">{t('heroBody')}</p>
-            {me ? null : (
-              <div className="flex flex-wrap gap-3">
-                <Link href="/register" className={buttonVariants({ size: 'lg' })}>
-                  {t('ctaRegister')}
-                </Link>
-                <Link href="/login" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-                  {t('ctaLogin')}
-                </Link>
-              </div>
+            {latest.ok && latest.data.items.length > 0 ? (
+              <CardGrid testId="home-latest">
+                {latest.data.items.map((card) => (
+                  <li key={card.id}>
+                    <ListingCard card={card} locale={locale} />
+                  </li>
+                ))}
+              </CardGrid>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t('latestEmpty')}</p>
             )}
-          </div>
-          <ol className="grid gap-3 sm:grid-cols-3">
-            {STEPS.map((step, index) => (
-              <li
-                key={step}
-                className="flex flex-col gap-2 rounded-2xl bg-muted/60 p-4 ring-1 ring-border"
-              >
-                <span
-                  aria-hidden
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground"
+          </section>
+
+          <RecentlyViewed market={market} locale={locale} />
+
+          <section
+            aria-labelledby="how"
+            className="grid gap-6 rounded-3xl border border-border bg-card px-6 py-10 sm:px-10 lg:grid-cols-[2fr_3fr]"
+          >
+            <div className="flex flex-col gap-4">
+              <h2 id="how" className="text-2xl font-extrabold">
+                {t('howTitle')}
+              </h2>
+              <p className="text-sm text-muted-foreground">{t('heroBody')}</p>
+              {me ? null : (
+                <div className="flex flex-wrap gap-3">
+                  <Link href="/register" className={buttonVariants({ size: 'lg' })}>
+                    {t('ctaRegister')}
+                  </Link>
+                  <Link
+                    href="/login"
+                    className={buttonVariants({ variant: 'outline', size: 'lg' })}
+                  >
+                    {t('ctaLogin')}
+                  </Link>
+                </div>
+              )}
+            </div>
+            <ol className="grid gap-3 sm:grid-cols-3">
+              {STEPS.map((step, index) => (
+                <li
+                  key={step}
+                  className="flex flex-col gap-2 rounded-2xl bg-muted/60 p-4 ring-1 ring-border"
                 >
-                  {index + 1}
-                </span>
-                <p className="font-semibold">{t(`steps.${step}.title`)}</p>
-                <p className="text-sm text-muted-foreground">{t(`steps.${step}.body`)}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        <AdPopupArea ads={ads} />
-      </div>
-    </AdRails>
+                  <span
+                    aria-hidden
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground"
+                  >
+                    {index + 1}
+                  </span>
+                  <p className="font-semibold">{t(`steps.${step}.title`)}</p>
+                  <p className="text-sm text-muted-foreground">{t(`steps.${step}.body`)}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <AdPopupArea ads={ads} />
+        </div>
+      </AdRails>
+    </>
   );
 }
