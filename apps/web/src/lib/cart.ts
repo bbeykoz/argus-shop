@@ -1,3 +1,4 @@
+import type { CouponOutcome, CouponView } from './coupons';
 import type { Money, OrderAmounts, OrderSummary, QuoteResult } from './orders';
 
 /** Sepet görünümleri (API `/v1/cart`, `/v1/checkouts`; giydirme d2, ADR-0100). */
@@ -24,6 +25,7 @@ export interface CartView {
     readonly slug: string;
     readonly name: string;
     readonly logoUrl: string | null;
+    readonly coupons: readonly CouponView[];
     readonly items: readonly CartLine[];
   }[];
   readonly unavailable: readonly CartLine[];
@@ -37,11 +39,15 @@ export interface CartView {
     readonly count: number;
   }[];
   readonly totals: {
+    /** Kuponsuz ürün toplamı; indirim ayrı. */
     readonly items: Money;
+    readonly discount: Money;
     readonly shipping: Money;
     readonly serviceFee: Money;
     readonly total: Money;
   };
+  /** Yazılan kuponun sonucu; kupon yoksa null. */
+  readonly coupon: CouponOutcome | null;
   readonly needsAddress: boolean;
   readonly pointDelivery: QuoteResult['pointDelivery'];
   readonly postalCode: QuoteResult['postalCode'];

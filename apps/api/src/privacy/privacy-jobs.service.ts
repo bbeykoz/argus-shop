@@ -91,6 +91,8 @@ export class PrivacyJobs {
       questionReports,
       supportTickets,
       disputes,
+      coupons,
+      couponRedemptions,
     ] = await Promise.all([
       exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
       db.notification.findMany({
@@ -143,6 +145,16 @@ export class PrivacyJobs {
           order: { select: { currency: true } },
           evidence: { where: { uploaderId: user.id }, orderBy: { createdAt: 'asc' } },
         },
+      }),
+      // Kendisine özel ve mağazasının açtığı kuponlar, kullandığı haklar (ADR-0119).
+      db.coupon.findMany({
+        where: { OR: [{ ownerId: user.id }, { storeUserId: user.id }] },
+        orderBy: { createdAt: 'asc' },
+      }),
+      db.couponRedemption.findMany({
+        where: { buyerId: user.id },
+        orderBy: { createdAt: 'asc' },
+        include: { coupon: { select: { code: true } } },
       }),
     ]);
     const decrypt = (value: string | null) => (value ? this.pii.decrypt(market, value) : null);
@@ -275,6 +287,22 @@ export class PrivacyJobs {
         quantity: item.quantity,
         addedPriceMinor: Number(item.addedPriceMinor),
         createdAt: item.createdAt,
+      })),
+      coupons: coupons.map((c) => ({
+        code: c.code,
+        role: c.ownerId === user.id ? 'OWNER' : 'STORE',
+        kind: c.kind,
+        amountMinor: c.amountMinor === null ? null : Number(c.amountMinor),
+        percentBps: c.percentBps,
+        currency: c.currency,
+        endsAt: c.endsAt,
+        createdAt: c.createdAt,
+      })),
+      couponRedemptions: couponRedemptions.map((r) => ({
+        code: r.coupon.code,
+        discountMinor: Number(r.discountMinor),
+        status: r.status,
+        createdAt: r.createdAt,
       })),
       listingReports: user.listingReports.map((r) => ({
         listingId: r.listingId,
@@ -497,6 +525,11 @@ export class PrivacyJobs {
       await tx.savedSearch.deleteMany({ where });
       await tx.storeFollow.deleteMany({ where });
       await tx.cartItem.deleteMany({ where });
+      // Kuponlar kapanır, kaydı kalır: kullanıldığı siparişin tutar dökümü onunla açıklanır.
+      await tx.coupon.updateMany({
+        where: { OR: [{ ownerId: userId }, { storeUserId: userId }], disabledAt: null },
+        data: { disabledAt: now },
+      });
       // Şikâyet notu kişisel veri içerebilir; açık şikâyetler de kalkar (eşik sayımı düşer).
       await tx.listingReport.deleteMany({ where: { reporterId: userId } });
       // Yorumlar (Faz 8i, ADR-0061): yazdığı metin ve verdiği yanıtlar silinir; yıldız satıcının

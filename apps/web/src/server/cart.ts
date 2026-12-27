@@ -7,8 +7,8 @@ import { signedInUser } from './session';
 
 /** Sepet okumaları (giydirme d2). Sepet kullanıcının kendi marketindedir. */
 
-export const loadCart = cache(async (): Promise<CartView | null> => {
-  const result = await api<CartView>('/v1/cart');
+export const loadCart = cache(async (coupon?: string): Promise<CartView | null> => {
+  const result = await api<CartView>(`/v1/cart${coupon ? `?coupon=${coupon}` : ''}`);
   return result.ok ? result.data : null;
 });
 

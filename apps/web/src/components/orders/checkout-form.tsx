@@ -11,6 +11,8 @@ import type { PlaceView } from '../../lib/listing-api';
 import { parseQuantity } from '../../lib/digital';
 import type { Fulfillment, QuoteResult } from '../../lib/orders';
 import { createOrderAction, quoteOrderAction } from '../../server/actions/orders';
+import { listPrice, type CouponView } from '../../lib/coupons';
+import { CouponBox } from '../coupons/coupon-box';
 import { FormAlert, SubmitButton } from '../form-parts';
 import { AddressCard } from './address-card';
 import { EscrowSteps } from './escrow-steps';
@@ -24,6 +26,8 @@ export interface CheckoutFormProps {
   readonly idempotencyKey: string;
   readonly fulfillments: readonly Fulfillment[];
   readonly initial: { readonly fulfillment: Fulfillment; readonly quote: QuoteResult };
+  /** Alıcının ve satıcının kuponları: tek dokunuşla uygulanır. */
+  readonly coupons: readonly CouponView[];
   /** Adres modelinin üst düzeyi (TR il, BG област). */
   readonly regions: readonly PlaceView[];
   /** Kapıda ödemede kullanılabilen firmalar (BG Econt/Speedy). */
@@ -46,6 +50,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
   const [quoting, startQuote] = useTransition();
   const [quantity, setQuantity] = useState(1);
   const [quantityInput, setQuantityInput] = useState('1');
+  const [coupon, setCoupon] = useState<string | null>(props.initial.quote.coupon?.code ?? null);
   const [state, action] = useActionState(
     createOrderAction.bind(null, props.listingId, props.offerId),
     IDLE as FormState,
@@ -63,9 +68,17 @@ export function CheckoutForm(props: CheckoutFormProps) {
   const amounts = quote.amounts;
   const money = (m: Parameters<typeof formatMoney>[0]) => formatMoney(m, props.locale);
 
-  const requote = (next: Fulfillment, nextQuantity: number) => {
+  // Kapıda ödeme ve kaporada kupon geçmez; başka teslim şekline dönülünce kod yeniden denenir.
+  const couponable = (option: Fulfillment) => option !== 'CASH_ON_DELIVERY' && option !== 'DEPOSIT';
+  const requote = (next: Fulfillment, nextQuantity: number, nextCoupon = coupon) => {
     startQuote(async () => {
-      const result = await quoteOrderAction(props.listingId, props.offerId, next, nextQuantity);
+      const result = await quoteOrderAction(
+        props.listingId,
+        props.offerId,
+        next,
+        nextQuantity,
+        couponable(next) ? (nextCoupon ?? undefined) : undefined,
+      );
       if (result.status === 'success' && result.data) {
         setQuote(result.data);
         setQuoteError(undefined);
@@ -127,6 +140,9 @@ export function CheckoutForm(props: CheckoutFormProps) {
       <input type="hidden" name="idempotencyKey" value={props.idempotencyKey} />
       <input type="hidden" name="fulfillment" value={fulfillment} />
       <input type="hidden" name="quantity" value={quantity} />
+      {quote.coupon?.error === null ? (
+        <input type="hidden" name="coupon" value={quote.coupon.code} />
+      ) : null}
 
       <div className="flex min-w-0 flex-col gap-4">
         <Card className="flex flex-col gap-3">
@@ -231,6 +247,18 @@ export function CheckoutForm(props: CheckoutFormProps) {
         <Card className="flex flex-col gap-3" aria-busy={quoting} data-testid="checkout-summary">
           <h2 className="font-semibold">{t('checkout.summary')}</h2>
           {props.product}
+          {couponable(fulfillment) ? (
+            <CouponBox
+              outcome={quote.coupon}
+              suggestions={props.coupons}
+              locale={props.locale}
+              pending={quoting}
+              onApply={(code) => {
+                setCoupon(code);
+                requote(fulfillment, quantity, code);
+              }}
+            />
+          ) : null}
           <dl className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1.5 border-t border-border pt-3 text-sm">
             {quantity > 1 ? (
               <>
@@ -239,7 +267,15 @@ export function CheckoutForm(props: CheckoutFormProps) {
               </>
             ) : null}
             <dt>{deposit ? t('amounts.deposit') : t('amounts.item')}</dt>
-            <dd className="text-right">{money(amounts.item)}</dd>
+            <dd className="text-right">{money(listPrice(amounts))}</dd>
+            {amounts.discount.amountMinor > 0 ? (
+              <>
+                <dt className="text-trust">{t('amounts.coupon')}</dt>
+                <dd className="text-right font-semibold text-trust" data-testid="checkout-discount">
+                  −{money(amounts.discount)}
+                </dd>
+              </>
+            ) : null}
             {needsAddress ? (
               <>
                 <dt>{t('amounts.shipping')}</dt>

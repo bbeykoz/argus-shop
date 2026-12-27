@@ -1225,6 +1225,10 @@ model Order {
   shippingMinor         BigInt           @default(0)
   shippingPayer         ShippingPayer    @default(BUYER)
   buyerServiceFeeMinor  BigInt           @default(0)
+  /// Kupon indirimi (ADR-0119): `itemMinor` indirim düşülmüş fiyattır, ilk fiyat ikisinin toplamı
+  discountMinor         BigInt           @default(0)
+  /// İndirimi kim karşıladı; kupon yoksa boş
+  discountSource        CouponSource?
   /// Alıcıdan tahsil edilen (ödeme sayfasında gösterilen) tutar
   buyerTotalMinor       BigInt
   sellerCommissionMinor BigInt
@@ -1315,6 +1319,9 @@ model Order {
   /// Sepetten açılan siparişler tek ödemeyle ödenir (giydirme d2, ADR-0100)
   checkoutGroupId       String?          @db.Uuid
   checkoutGroup         CheckoutGroup?   @relation(fields: [checkoutGroupId], references: [id], onDelete: SetNull)
+  /// Bu siparişte kullanılan kupon hakkı; siparişlerin hepsi iptal veya iade olursa hak geri döner
+  couponRedemptionId    String?          @db.Uuid
+  couponRedemption      CouponRedemption? @relation(fields: [couponRedemptionId], references: [id], onDelete: SetNull)
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
@@ -1328,6 +1335,7 @@ model Order {
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
   @@index([listingId, status])
+  @@index([couponRedemptionId])
   @@index([status, paymentDeadline])
   @@index([status, shipDeadline])
   @@index([status, approveDeadline])
@@ -1699,6 +1707,78 @@ model Payment {
 }
 
 // --- Giydirme d2: sepet ve tek ödeme (ADR-0100) ------------------------------------------------
+
+// --- Rakip 2: kuponlar (ADR-0119) ---------------------------------------------------------------
+
+enum CouponSource {
+  /// İndirimi satıcı karşılar
+  STORE
+  /// İndirimi platform kendi komisyonundan karşılar
+  PLATFORM
+}
+
+enum CouponKind {
+  FIXED
+  PERCENT
+}
+
+enum CouponRedemptionStatus {
+  ACTIVE
+  /// Siparişlerin hepsi iptal veya iade oldu: hak geri döndü
+  RELEASED
+}
+
+/// Kupon. Mağaza kuponu yalnızca o mağazanın ürünlerinde geçer; `ownerId` doluysa kişiye özeldir.
+/// Tutar ve koşullar oluşturulduktan sonra değişmez, yalnızca kapatılır.
+model Coupon {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  /// Büyük harf ve rakam, 4-20 karakter
+  code             String       @unique @db.VarChar(20)
+  source           CouponSource
+  storeUserId      String?      @db.Uuid
+  ownerId          String?      @db.Uuid
+  kind             CouponKind
+  amountMinor      BigInt?
+  /// Baz puan
+  percentBps       Int?
+  maxDiscountMinor BigInt?
+  minBasketMinor   BigInt       @default(0)
+  currency         String       @db.Char(3)
+  startsAt         DateTime
+  endsAt           DateTime
+  /// Toplam kullanım sınırı; boşsa sınırsız
+  usageLimit       Int?
+  perBuyerLimit    Int          @default(1)
+  /// Mağaza, ürün ve kuponlarım sayfasında gösterilir; değilse yalnızca kodu bilen kullanır
+  listed           Boolean      @default(true)
+  disabledAt       DateTime?
+  createdById      String?      @db.Uuid
+  createdByMarket  Market?
+  createdAt        DateTime     @default(now())
+
+  redemptions CouponRedemption[]
+
+  @@index([storeUserId, endsAt])
+  @@index([ownerId, endsAt])
+  @@index([source, endsAt])
+}
+
+/// Kuponun bir ödemede kullanımı (sepette birden çok sipariş aynı hakkı paylaşır).
+model CouponRedemption {
+  id            String                 @id @default(uuid(7)) @db.Uuid
+  couponId      String                 @db.Uuid
+  coupon        Coupon                 @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  buyerId       String                 @db.Uuid
+  status        CouponRedemptionStatus @default(ACTIVE)
+  discountMinor BigInt
+  releasedAt    DateTime?
+  createdAt     DateTime               @default(now())
+
+  orders Order[]
+
+  @@index([couponId, status])
+  @@index([buyerId, couponId])
+}
 
 /// Sepetteki ürün. Yalnızca mağaza ürünleri; ödeme başarılı olunca silinir.
 model CartItem {

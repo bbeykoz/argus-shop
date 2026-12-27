@@ -1,6 +1,7 @@
 import { APPOINTMENT_KINDS, CARRIERS } from '@argus/config';
 import { TRACKING_NUMBER } from '@argus/types';
 import { z } from 'zod';
+import { couponCodeSchema } from '../coupons/coupons.schemas.js';
 
 const name = z.string().trim().min(3).max(100);
 const phone = z.string().trim().min(7).max(20);
@@ -45,9 +46,15 @@ const orderTarget = {
   quantity: z.number().int().min(1).max(100).optional(),
 };
 
-export const quoteSchema = z.strictObject(orderTarget);
+export const quoteSchema = z.strictObject({
+  ...orderTarget,
+  /** Kupon kodu; geçmezse tutarlar indirimsiz gelir ve neden `coupon` alanında döner. */
+  coupon: couponCodeSchema.optional(),
+});
 export const createOrderSchema = z.strictObject({
   ...orderTarget,
+  /** Kupon kodu; geçmezse sipariş açılmaz. */
+  coupon: couponCodeSchema.optional(),
   address: addressSchema.optional(),
   /** Elle teslimli dijitalde zorunlu: karakter adı, sunucu vb. (yalnızca satıcı görür). */
   buyerNote: z.string().trim().min(2).max(500).optional(),

@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
 import type { CartCount, CartView, CheckoutGroupView } from '../../lib/cart';
+import { couponParam } from '../../lib/coupons';
 import { isUuid } from '../../lib/listing-api';
 import { PUBLIC_ID, safeRedirectUrl } from '../../lib/orders';
 import { readAddress } from '../address-form';
@@ -150,6 +151,7 @@ export async function cartCheckoutAction(_: FormState, form: FormData): Promise<
   const expectedTotalMinor = Number(form.get('expectedTotalMinor'));
   if (!KEY.test(key) || !Number.isInteger(expectedTotalMinor)) return invalid();
   const { values, address } = readAddress(form);
+  const coupon = couponParam(String(form.get('coupon') ?? ''));
   const result = await api<{
     group: CheckoutGroupView;
     checkout: { redirectUrl: string } | null;
@@ -158,6 +160,7 @@ export async function cartCheckoutAction(_: FormState, form: FormData): Promise<
     headers: { 'Idempotency-Key': key },
     body: {
       expectedTotalMinor,
+      ...(coupon ? { coupon } : {}),
       ...(form.get('needsAddress') === '1' ? { address } : {}),
     },
   });

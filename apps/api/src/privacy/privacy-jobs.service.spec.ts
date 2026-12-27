@@ -217,6 +217,31 @@ function setup(
       savedSearch: { deleteMany: vi.fn() },
       storeFollow: { deleteMany: vi.fn() },
       cartItem: { deleteMany: vi.fn() },
+      coupon: {
+        updateMany: vi.fn(),
+        findMany: vi.fn(async () => [
+          {
+            code: 'ARGUSDAVET1',
+            ownerId: USER_ID,
+            kind: 'FIXED',
+            amountMinor: 200n,
+            percentBps: null,
+            currency: 'EUR',
+            endsAt: new Date(),
+            createdAt: new Date(),
+          },
+        ]),
+      },
+      couponRedemption: {
+        findMany: vi.fn(async () => [
+          {
+            coupon: { code: 'VELO10' },
+            discountMinor: 150n,
+            status: 'ACTIVE',
+            createdAt: new Date(),
+          },
+        ]),
+      },
       listingReport: { deleteMany: vi.fn() },
       review: {
         updateMany: vi.fn(),
@@ -381,6 +406,8 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.business).toMatchObject({ taxId: '121775454', documents: 1 });
     expect(file.favorites).toEqual([expect.objectContaining({ listingId: 'l9', listId: 'fl1' })]);
     expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
+    expect(file.coupons).toMatchObject([{ code: 'ARGUSDAVET1', role: 'OWNER', amountMinor: 200 }]);
+    expect(file.couponRedemptions).toMatchObject([{ code: 'VELO10', discountMinor: 150 }]);
     expect(file.storeFollows).toEqual([
       { slug: 'velo', name: 'Вело', createdAt: expect.any(String) },
     ]);
@@ -525,6 +552,11 @@ describe('PrivacyJobs.anonymize', () => {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
+    // Kuponları kapanır (ADR-0119).
+    expect(db.coupon.updateMany).toHaveBeenCalledWith({
+      where: { OR: [{ ownerId: USER_ID }, { storeUserId: USER_ID }], disabledAt: null },
+      data: { disabledAt: expect.any(Date) },
+    });
     expect(db.digitalCode.deleteMany).toHaveBeenCalledWith({
       where: { sellerId: USER_ID, status: 'AVAILABLE' },
     });

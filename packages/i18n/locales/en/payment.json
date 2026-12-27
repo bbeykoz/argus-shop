@@ -48,7 +48,19 @@
     "cartNotEligible": "This item cannot be added to the cart. Only store items can be added.",
     "cartFull": "Your cart can hold at most {max} items.",
     "cartEmpty": "There is nothing in your cart that can be bought.",
-    "cartChanged": "Your cart has changed. Check the current prices and try again."
+    "cartChanged": "Your cart has changed. Check the current prices and try again.",
+    "couponNotFound": "This code is not valid. Please check the spelling.",
+    "couponExpired": "This coupon has expired.",
+    "couponUsed": "You have already used this coupon.",
+    "couponSoldOut": "This coupon has been fully used.",
+    "couponMinBasket": "Your basket is below the minimum for this coupon.",
+    "couponOtherStore": "This coupon is for products of another store.",
+    "couponNotForOrder": "Coupons cannot be used with cash on delivery or a deposit.",
+    "couponNotWithOffer": "Store coupons cannot be used on a price agreed by offer.",
+    "couponLimit": "You can have at most {max} open coupons. Close one first.",
+    "couponCodeTaken": "This code is taken. Choose another one.",
+    "couponsDisabled": "Coupons are switched off right now.",
+    "couponStoreInactive": "You need an active store plan to create coupons."
   },
   "invoice": {
     "title": "INVOICE",

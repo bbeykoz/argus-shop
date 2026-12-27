@@ -1952,3 +1952,48 @@ a:focus-visible .game-poster-shine {
     transform: translateY(-0.75rem);
   }
 }
+
+/*
+ * Kupon bileti (rakip 2): koçanın iki ucu oyuktur, arası kesik çizgiyle ayrılır. Üzerine gelince
+ * koçandan bir ışık geçer.
+ */
+.coupon-ticket {
+  --coupon-stub: 6.75rem;
+  --coupon-notch: 0.5rem;
+  mask:
+    radial-gradient(circle at var(--coupon-stub) 0, #0000 var(--coupon-notch), #000 0),
+    radial-gradient(circle at var(--coupon-stub) 100%, #0000 var(--coupon-notch), #000 0);
+  mask-composite: intersect;
+}
+
+.coupon-stub {
+  position: relative;
+  width: var(--coupon-stub);
+  overflow: hidden;
+  border-right: 2px dashed rgb(255 255 255 / 0.5);
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--coupon-tint) 88%, white),
+    var(--coupon-tint) 45%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .coupon-stub::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-120%);
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.35) 50%,
+      transparent 70%
+    );
+  }
+
+  .coupon-ticket:hover .coupon-stub::after {
+    transform: translateX(120%);
+    transition: transform 700ms ease-out;
+  }
+}

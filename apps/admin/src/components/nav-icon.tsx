@@ -33,6 +33,8 @@ const PATHS: Record<NavKey | 'home', string> = {
   reconciliation: 'M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4',
   financeReports: 'M6 3h9l4 4v14H6zM15 3v4h4M9.5 17v-3M12.5 17v-6M15.5 17v-4',
   invoices: 'M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21zM8.5 8h7M8.5 12h7',
+  coupons:
+    'M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3zM14 7.5v9M7 10.5h4M7 13.5h2.5',
   promotions:
     'M12 3c4 2 5 6 4 11H8C7 9 8 5 12 3zM8 11l-3 4 3 1M16 11l3 4-3 1M10.5 17.5L12 21l1.5-3.5M12 9h.01',
   stores:

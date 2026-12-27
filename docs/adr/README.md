@@ -125,3 +125,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0116](0116-acik-tema.md)                                                     | Gerçek açık tema, uzay grisi varsayılan kalır                                          | Kabul edildi |
 | [0117](0117-panel-ozeti.md)                                                   | Panel özeti bekleyen işleri gösterir, menü başlıklara ayrılır                          | Kabul edildi |
 | [0118](0118-fiyat-gostergesi-kredi-ve-beden.md)                               | Fiyat göstergesi, kredi hesaplama ve beden tablosu                                     | Kabul edildi |
+| [0119](0119-indirim-kuponlari.md)                                             | Mağaza ve Argus kuponları, indirimi kimin karşıladığı                                  | Kabul edildi |

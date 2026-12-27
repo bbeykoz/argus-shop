@@ -19,6 +19,7 @@ import { OrderProgress } from '../../../../../components/orders/order-progress';
 import { ShipForm } from '../../../../../components/orders/ship-form';
 import { Link } from '../../../../../i18n/navigation';
 import { reschedulesLeft, toLocalInput } from '../../../../../lib/appointment';
+import { listPrice } from '../../../../../lib/coupons';
 import { activeDeadline, statusTone } from '../../../../../lib/orders';
 import { pageContext } from '../../../../../server/context';
 import { loadDeliveryDetails, loadOrderChat } from '../../../../../server/digital';
@@ -311,7 +312,15 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
             </>
           ) : null}
           <dt>{deposit ? t('amounts.deposit') : t('amounts.item')}</dt>
-          <dd className="text-right">{money(a.item)}</dd>
+          <dd className="text-right">{money(listPrice(a))}</dd>
+          {a.discount.amountMinor > 0 && (!seller || a.discountSource === 'STORE') ? (
+            <>
+              <dt>{t('amounts.coupon')}</dt>
+              <dd className="text-right" data-testid="order-discount">
+                −{money(a.discount)}
+              </dd>
+            </>
+          ) : null}
           {seller ? (
             <>
               <dt>{t('amounts.commission')}</dt>

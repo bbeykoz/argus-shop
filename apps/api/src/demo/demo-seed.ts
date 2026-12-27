@@ -34,6 +34,7 @@ import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './d
 import { createDemoListings, type DemoListing } from './demo-listings.js';
 import { loadPhotoLibrary, photoPlan, writeDemoPhotos, type PhotoLibrary } from './demo-photos.js';
 import { sceneSvg } from './demo-scenes.js';
+import { writeDemoCoupons } from './demo-coupons.js';
 import { writeStoreBrands } from './demo-stores.js';
 import { inChunks } from './in-chunks.js';
 
@@ -79,6 +80,8 @@ export interface DemoResult extends ActivityCounts {
   readonly conversations: number;
   /** Logosu veya kapağı tamamlanan mağaza sayısı. */
   readonly storeBrands: number;
+  /** Eklenen örnek kupon sayısı. */
+  readonly coupons: number;
 }
 
 const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
@@ -351,15 +354,11 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
   const sellers = [owner, ...DEMO_SELLERS];
   const accounts = [...sellers, ...DEMO_BUYERS];
   await seedUsers(db, deps, options, accounts);
-  const storeBrands = await writeStoreBrands(
-    db,
-    deps.storage,
-    market,
-    sellers
-      .filter((seller) => seller.store)
-      .map(({ handle }) => ({ id: demoUserId(market, handle), handle })),
-    options.library,
-  );
+  const owners = sellers
+    .filter((seller) => seller.store)
+    .map(({ handle }) => ({ id: demoUserId(market, handle), handle }));
+  const storeBrands = await writeStoreBrands(db, deps.storage, market, owners, options.library);
+  const coupons = await writeDemoCoupons(db, market, owners, options.now);
   const corpus = await loadBenchCorpus(db, deps.places, market, [locale]);
   const listings = createDemoListings({
     corpus,
@@ -419,6 +418,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     ...counts,
     conversations,
     storeBrands,
+    coupons,
   };
 }
 

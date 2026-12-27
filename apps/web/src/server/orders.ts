@@ -80,9 +80,15 @@ export async function loadQuote(
   listingId: string,
   offerId: string | undefined,
   fulfillment: Fulfillment,
+  coupon?: string,
 ): Promise<ApiResult<QuoteResult>> {
   return api<QuoteResult>('/v1/orders/quote', {
     method: 'POST',
-    body: { listingId, fulfillment, ...(offerId ? { offerId } : {}) },
+    body: {
+      listingId,
+      fulfillment,
+      ...(offerId ? { offerId } : {}),
+      ...(coupon ? { coupon } : {}),
+    },
   });
 }

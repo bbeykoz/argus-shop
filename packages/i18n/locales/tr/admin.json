@@ -34,6 +34,7 @@
     "financeReports": "Raporlar",
     "invoices": "Faturalar",
     "promotions": "Doping satışları",
+    "coupons": "Kuponlar",
     "stores": "Mağaza abonelikleri",
     "legal": "Yasal metinler",
     "menu": "Menü",
@@ -1563,6 +1564,65 @@
       "createdAt": "Oluşturma: {date}"
     },
     "invalid": "Dönem ay biçiminde olmalı (ör. 2027-01)."
+  },
+  "coupons": {
+    "title": "Kuponlar",
+    "body": "Argus kuponunun indirimi siparişin komisyonundan karşılanır ve komisyonu aşamaz. Mağaza kuponlarını satıcı karşılar; burada yalnızca izlenir ve gerekirse kapatılır.",
+    "new": "Argus kuponu aç",
+    "filter": {
+      "label": "Kupon türü",
+      "all": "Hepsi",
+      "PLATFORM": "Argus",
+      "STORE": "Mağaza"
+    },
+    "form": {
+      "code": "Kod",
+      "codeHint": "ARGUS ile başlar, örneğin ARGUS50.",
+      "kind": "Tür",
+      "kinds": {
+        "FIXED": "Sabit tutar",
+        "PERCENT": "Yüzde"
+      },
+      "value": "İndirim",
+      "valueHint": "Sabit tutarda {currency}, yüzdede tam sayı.",
+      "maxDiscount": "En yüksek indirim ({currency})",
+      "maxDiscountHint": "Yalnızca yüzdede, isteğe bağlı.",
+      "minBasket": "En az sepet ({currency})",
+      "days": "Geçerlilik (gün)",
+      "daysHint": "En çok {max} gün.",
+      "usageLimit": "Toplam kullanım hakkı",
+      "usageLimitHint": "Boşsa sınırsız.",
+      "listed": "Üyelerin kupon sayfasında göster",
+      "create": "Kuponu aç",
+      "created": "Kupon açıldı.",
+      "invalid": "İşaretli alanları düzeltin.",
+      "errors": {
+        "code": "4-20 harf ve rakam yazın; kod ARGUS ile başlamalı.",
+        "value": "Geçerli bir tutar ya da 1-100 arası yüzde yazın.",
+        "amount": "Geçerli bir tutar yazın.",
+        "days": "Geçerli bir gün sayısı yazın.",
+        "usageLimit": "1 veya daha büyük bir sayı yazın."
+      }
+    },
+    "list": {
+      "empty": "Kupon yok.",
+      "value": "{value} indirim",
+      "percent": "%{value}",
+      "minBasket": "en az sepet {amount}",
+      "ends": "bitiş {date}",
+      "used": "{used} kullanım",
+      "usedOf": "{used} / {limit} kullanım",
+      "given": "verilen indirim {amount}",
+      "hidden": "Gizli"
+    },
+    "state": {
+      "ACTIVE": "Açık",
+      "SOLD_OUT": "Tükendi",
+      "ENDED": "Süresi doldu",
+      "DISABLED": "Kapatıldı"
+    },
+    "disable": "Kapat",
+    "disabled": "Kupon kapatıldı."
   },
   "stores": {
     "title": "Mağaza abonelikleri",

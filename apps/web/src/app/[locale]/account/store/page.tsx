@@ -1,6 +1,6 @@
 import { formatMoney } from '@argus/i18n';
 import type { Money } from '@argus/types';
-import { Alert, Badge, Button } from '@argus/ui';
+import { Alert, Badge, Button, buttonVariants } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { randomUUID } from 'node:crypto';
@@ -174,6 +174,15 @@ export default async function MyStorePage({ searchParams }: PageProps<'/[locale]
               </Link>
             ) : mine.store ? (
               <p className="text-sm text-muted-foreground">{t('hiddenUntilPlan')}</p>
+            ) : null}
+            {mine.store ? (
+              <Link
+                href="/account/store/coupons"
+                className={buttonVariants({ variant: 'outline', className: 'self-start' })}
+                data-testid="store-coupons-link"
+              >
+                {t('coupons')}
+              </Link>
             ) : null}
             <StoreForm store={mine.store} />
           </>

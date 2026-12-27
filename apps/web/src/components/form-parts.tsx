@@ -68,7 +68,10 @@ export function TextField({
     <Field id={id} label={label} hint={hint} error={error} className={className}>
       <Input
         name={name}
-        defaultValue={state.values?.[name] ?? defaultValue}
+        // Değeri dışarıdan yönetilen alanda varsayılan verilmez.
+        {...(props.value === undefined
+          ? { defaultValue: state.values?.[name] ?? defaultValue }
+          : {})}
         {...fieldAria(id, error, hint)}
         {...props}
       />

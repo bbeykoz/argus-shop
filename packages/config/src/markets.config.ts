@@ -533,6 +533,22 @@ export const MARKETS_CONFIG = {
         ],
       },
     },
+    coupons: {
+      enabled: true,
+      maxActivePerStore: 10,
+      maxStoreShareBps: 7_000,
+      maxDays: 90,
+      returnDays: 14,
+    },
+    // Ödül, en az sepette %5 komisyonla karşılanır.
+    invites: {
+      enabled: true,
+      rewardMinor: 5_000,
+      minBasketMinor: 100_000,
+      validDays: 60,
+      delayDays: 14,
+      monthlyLimit: 10,
+    },
   },
   BG: {
     code: 'BG',
@@ -1044,6 +1060,22 @@ export const MARKETS_CONFIG = {
         termMonths: [120, 180, 240, 300, 360],
         tiers: [{ upToMinor: null, maxShareBps: 8_500, maxMonths: 360 }],
       },
+    },
+    coupons: {
+      enabled: true,
+      maxActivePerStore: 10,
+      maxStoreShareBps: 7_000,
+      maxDays: 90,
+      returnDays: 14,
+    },
+    // Ödül, en az sepette %5 komisyonla karşılanır.
+    invites: {
+      enabled: true,
+      rewardMinor: 200,
+      minBasketMinor: 4_000,
+      validDays: 60,
+      delayDays: 14,
+      monthlyLimit: 10,
     },
   },
 } as const satisfies Record<string, MarketConfigInput>;

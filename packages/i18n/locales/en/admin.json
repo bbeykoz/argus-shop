@@ -34,6 +34,7 @@
     "financeReports": "Reports",
     "invoices": "Invoices",
     "promotions": "Promotion sales",
+    "coupons": "Coupons",
     "stores": "Store subscriptions",
     "legal": "Legal texts",
     "menu": "Menu",
@@ -1563,6 +1564,65 @@
       "createdAt": "Created: {date}"
     },
     "invalid": "Period must be a month (e.g. 2027-01)."
+  },
+  "coupons": {
+    "title": "Coupons",
+    "body": "The discount of an Argus coupon is paid from the commission of the order and cannot exceed it. Store coupons are paid by the seller; here you only watch them and close them if needed.",
+    "new": "Create an Argus coupon",
+    "filter": {
+      "label": "Coupon type",
+      "all": "All",
+      "PLATFORM": "Argus",
+      "STORE": "Store"
+    },
+    "form": {
+      "code": "Code",
+      "codeHint": "Starts with ARGUS, for example ARGUS50.",
+      "kind": "Type",
+      "kinds": {
+        "FIXED": "Fixed amount",
+        "PERCENT": "Percentage"
+      },
+      "value": "Discount",
+      "valueHint": "An amount in {currency}, or a whole number for a percentage.",
+      "maxDiscount": "Highest discount ({currency})",
+      "maxDiscountHint": "Only for a percentage, optional.",
+      "minBasket": "Minimum basket ({currency})",
+      "days": "Valid for (days)",
+      "daysHint": "At most {max} days.",
+      "usageLimit": "Total number of uses",
+      "usageLimitHint": "Empty means unlimited.",
+      "listed": "Show on the coupon page of members",
+      "create": "Create coupon",
+      "created": "The coupon was created.",
+      "invalid": "Correct the marked fields.",
+      "errors": {
+        "code": "Enter 4 to 20 letters and digits; the code must start with ARGUS.",
+        "value": "Enter a valid amount or a percentage from 1 to 100.",
+        "amount": "Enter a valid amount.",
+        "days": "Enter a valid number of days.",
+        "usageLimit": "Enter 1 or more."
+      }
+    },
+    "list": {
+      "empty": "No coupons.",
+      "value": "{value} off",
+      "percent": "{value}%",
+      "minBasket": "minimum basket {amount}",
+      "ends": "ends {date}",
+      "used": "{used, plural, one {# use} other {# uses}}",
+      "usedOf": "{used} of {limit} uses",
+      "given": "{amount} discount given",
+      "hidden": "Hidden"
+    },
+    "state": {
+      "ACTIVE": "Open",
+      "SOLD_OUT": "Used up",
+      "ENDED": "Ended",
+      "DISABLED": "Closed"
+    },
+    "disable": "Close",
+    "disabled": "The coupon was closed."
   },
   "stores": {
     "title": "Store subscriptions",

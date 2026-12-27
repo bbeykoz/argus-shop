@@ -39,6 +39,8 @@ export function quoteDeposit(deposit: DepositConfig, amount: Money): OrderQuote 
   const buyerServiceFee = money(deposit.buyerFeeMinor, amount.currency);
   return {
     item: amount,
+    discount: zero,
+    discountSource: null,
     shipping: zero,
     shippingPayer: 'BUYER',
     buyerServiceFee,

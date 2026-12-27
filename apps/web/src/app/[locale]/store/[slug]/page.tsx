@@ -4,6 +4,7 @@ import { Alert, Badge, Button, buttonVariants, Card, cn, Input } from '@argus/ui
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { StoreCouponStrip } from '../../../../components/coupons/store-coupons';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid } from '../../../../components/listing/listing-card';
 import { SellerReviews } from '../../../../components/reviews/seller-reviews';
@@ -17,6 +18,7 @@ import { PAGE_MAX } from '../../../../lib/search-url';
 import { isBlocked } from '../../../../lib/standing';
 import { STORE_TABS, storePageIndexed, storeTab, type PublicStore } from '../../../../lib/stores';
 import { pageContext } from '../../../../server/context';
+import { loadStoreCoupons } from '../../../../server/coupons';
 import { loadFavoriteIds } from '../../../../server/listings';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { currentUser } from '../../../../server/session';
@@ -81,6 +83,7 @@ export default async function StorePage({
         loginHref={login}
         readOnly={me !== null && (me.id === store.sellerId || me.market !== market)}
       />
+      {tab === 'products' ? <StoreCouponStrip coupons={await loadStoreCoupons(slug)} /> : null}
       <nav aria-label={t('tabs.label')} className="border-b border-border">
         <ul className="flex gap-1 overflow-x-auto">
           {STORE_TABS.map((option) => (

@@ -3,6 +3,7 @@ import { memoryRouter } from '../../test/memory-db.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import type { CatalogService } from '../catalog/catalog.service.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import type { CouponsService } from '../coupons/coupons.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
@@ -114,6 +115,8 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     fees,
     risk as unknown as RiskService,
     { publicUrl: (key: string) => `http://media.test/${key}` } as unknown as StorageService,
+    // Kuponlar gerçek veritabanında denenir (coupons.int-spec).
+    {} as unknown as CouponsService,
   );
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });

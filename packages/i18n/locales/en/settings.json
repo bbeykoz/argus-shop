@@ -31,6 +31,8 @@
     "homeHero": "Home page slides",
     "priceInsight": "Price check",
     "loan": "Loan calculator",
+    "coupons": "Coupons",
+    "invites": "Invite a friend",
     "analytics": "Analytics",
     "storeStats": "Store statistics",
     "trustWeights": "Trust score weights",
@@ -320,6 +322,17 @@
     "trustWeights__twoFactor": "Two-factor authentication",
     "trustWeights__accountAgePerMonth": "Account age (per month)",
     "trustWeights__accountAgeMax": "Account age (maximum)",
-    "trustWeights__ratingPenaltyMax": "Low rating penalty (maximum)"
+    "trustWeights__ratingPenaltyMax": "Low rating penalty (maximum)",
+    "coupons__enabled": "Coupons on",
+    "coupons__maxActivePerStore": "Open coupons per store",
+    "coupons__maxStoreShareBps": "Highest discount share of a store coupon",
+    "coupons__maxDays": "Longest coupon period (days)",
+    "coupons__returnDays": "Extra time for a returned coupon (days)",
+    "invites__enabled": "Invite reward on",
+    "invites__rewardMinor": "Reward coupon amount",
+    "invites__minBasketMinor": "Minimum basket of the reward coupon",
+    "invites__validDays": "Reward coupon period (days)",
+    "invites__delayDays": "Wait after the first completed order (days)",
+    "invites__monthlyLimit": "Most rewards per person in 30 days"
   }
 }

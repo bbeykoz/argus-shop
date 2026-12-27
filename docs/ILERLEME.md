@@ -221,6 +221,20 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### rakip 2 — kuponlar, yapılanlar (ADR-0119)
+
+- Mağaza kuponu: satıcı "Mağazam > Kuponlarımı yönet" sayfasında yüzde ya da tutar kuponu açar, kullanımı ve verdiği indirimi görür, kapatır. İndirimi satıcı karşılar.
+- Argus kuponu: panelde Gelir ve tanıtım > Kuponlar. İndirim siparişin komisyonuyla sınırlıdır.
+- Alıcı: kuponlar bilet olarak mağaza sayfasında, ürün sayfasında (kuponla fiyat), sepette (alt sınıra kalan tutar çubukta) ve Kuponlarım sayfasında. Sepette ve tek ürün alımında kod alanı.
+- İptal ve iadede hak geri döner. Son hakkı iki kişi alamaz.
+- Örnek mağazalarda altı kupon ve herkese açık ARGUS50.
+
+### rakip 2 — açık kalanlar
+
+- Arkadaşını davet et (ADR-0120), ayrı parça.
+- Mobil uygulamada kupon alanı yok.
+- Komisyonun tamamını kullanan Argus kuponunda ödeme kuruluşunun ücreti Argus'a kalır; tutarları belirlerken hesaba katılmalı.
+
 ### rakip 1 — yapılanlar (ADR-0118)
 
 - "Bu fiyat iyi mi?" göstergesi: araç ve konut ilanının fiyatı benzer yayındaki ilanlarla karşılaştırılır. Az benzer ilan varsa çıkmaz; çok ucuz ilanda kapora uyarısı gösterir.

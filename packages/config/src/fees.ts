@@ -1,4 +1,5 @@
 import { addMoney, applyBasisPoints, money, subtractMoney, type Money } from '@argus/types';
+import type { CouponSource } from './coupons.js';
 import type { FeeRule, PaymentsConfig } from './schema.js';
 
 /** Kargo ücretini kim öder (ilanda satıcı seçer; varsayılan alıcı). */
@@ -14,6 +15,8 @@ export interface OrderQuoteInput {
   readonly categoryKeys: readonly string[];
   /** Aracılı işlem (hesap devri): `mediatedCategoryFees` kategori istisnasının üzerine yazılır. */
   readonly mediated?: boolean;
+  /** Kupon indirimi (ADR-0119): ürün tutarından düşülür. */
+  readonly discount?: { readonly source: CouponSource; readonly amountMinor: number };
 }
 
 /**
@@ -21,7 +24,11 @@ export interface OrderQuoteInput {
  * satıcıya gösterilen `sellerNet` cüzdanına geçecek tutardır. Hepsi aynı para birimindedir.
  */
 export interface OrderQuote {
+  /** Ürünün ödenen fiyatı; kupon varsa indirim düşülmüş. */
   readonly item: Money;
+  /** Kupon indirimi; ilk fiyat `item + discount`. */
+  readonly discount: Money;
+  readonly discountSource: CouponSource | null;
   readonly shipping: Money;
   readonly shippingPayer: ShippingPayer;
   readonly buyerServiceFee: Money;
@@ -108,18 +115,26 @@ export class QuoteError extends RangeError {
  * alt sınırı ürün tutarını aşıyorsa) `QuoteError` atar: bu tutarla güvenli ödeme yapılamaz.
  */
 export function quoteOrder(payments: PaymentsConfig, input: OrderQuoteInput): OrderQuote {
-  const { item, shipping, shippingPayer } = input;
+  const { item: listed, shipping, shippingPayer } = input;
+  const discount = money(input.discount?.amountMinor ?? 0, listed.currency);
+  if (discount.amountMinor < 0) throw new QuoteError('İndirim eksi olamaz');
+  const item = subtractMoney(listed, discount);
   if (item.amountMinor <= 0) throw new QuoteError('Ürün tutarı sıfırdan büyük olmalı');
   if (shipping.amountMinor < 0) throw new QuoteError('Kargo ücreti eksi olamaz');
   if (item.currency !== shipping.currency) throw new QuoteError('Para birimleri uyuşmuyor');
   const rule = feeRuleFor(payments, input.categoryKeys, input.mediated);
   const zero = money(0, item.currency);
 
-  const sellerCommission = clamp(
-    applyBasisPoints(item, rule.sellerCommissionBps),
+  // Argus kuponunda komisyon ilk fiyattan hesaplanır ve indirim ondan düşülür: satıcının eline
+  // geçen değişmez. Mağaza kuponunda komisyon indirimli fiyattandır.
+  const platform = input.discount?.source === 'PLATFORM';
+  const commission = clamp(
+    applyBasisPoints(platform ? listed : item, rule.sellerCommissionBps),
     rule.sellerCommissionMinMinor,
     rule.sellerCommissionMaxMinor,
   );
+  const sellerCommission = platform ? subtractMoney(commission, discount) : commission;
+  if (sellerCommission.amountMinor < 0) throw new QuoteError('İndirim komisyonu aşamaz');
   const buyerServiceFee = addMoney(
     applyBasisPoints(item, rule.buyerServiceFeeBps),
     money(rule.buyerServiceFeeFixedMinor, item.currency),
@@ -132,6 +147,8 @@ export function quoteOrder(payments: PaymentsConfig, input: OrderQuoteInput): Or
   }
   return {
     item,
+    discount,
+    discountSource: discount.amountMinor > 0 ? input.discount!.source : null,
     shipping,
     shippingPayer,
     buyerServiceFee,

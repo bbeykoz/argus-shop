@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { Link } from '../../i18n/navigation';
 import { priceChange, type CartLine as Line } from '../../lib/cart';
+import { listPrice } from '../../lib/coupons';
 import { removeFromCartAction, setCartQuantityAction } from '../../server/actions/cart';
 import { useHydrated } from '../form-parts';
 import { announceCart, focusAfterRemove } from './cart-events';
@@ -179,7 +180,7 @@ export function CartLine({
         )}
       >
         {line.amounts
-          ? formatMoney(line.amounts.item, locale)
+          ? formatMoney(listPrice(line.amounts), locale)
           : line.price
             ? formatMoney(line.price, locale)
             : null}

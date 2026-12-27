@@ -3,6 +3,7 @@ import type { Market } from '@argus/types';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
+import { releaseCoupon, RETURNED_STATUSES } from '../coupons/coupon-release.js';
 import {
   releaseStock,
   releaseUnits,
@@ -133,6 +134,11 @@ export class OrderTransitions {
         },
       });
       if (count === 0) throw new AppException('payment.errors.conflict', HttpStatus.CONFLICT);
+
+      // Kupon hakkı ilandan önce kilitlenir: sipariş açılırken de sıra kupon, ilan (kilitlenme olmaz).
+      if (order.couponRedemptionId && RETURNED_STATUSES.includes(rule.to)) {
+        await releaseCoupon(tx, order.couponRedemptionId, now, config.coupons.returnDays);
+      }
 
       const split =
         rule.command === 'SETTLE' && context.settlement

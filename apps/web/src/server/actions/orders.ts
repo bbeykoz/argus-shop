@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import type { FormState } from '@argus/bff';
 import { getPathname } from '../../i18n/navigation';
 import { zonedDateTime } from '../../lib/appointment';
+import { couponParam } from '../../lib/coupons';
 import { isUuid } from '../../lib/listing-api';
 import {
   normalizeHandoverCode,
@@ -59,10 +60,12 @@ export async function quoteOrderAction(
   offerId: string | undefined,
   fulfillment: Fulfillment,
   quantity = 1,
+  rawCoupon?: string,
 ): Promise<FormState<QuoteResult>> {
   if (!isUuid(listingId) || (offerId !== undefined && !PUBLIC_ID.test(offerId))) return invalid();
   if (!FULFILLMENTS.includes(fulfillment) || quantityOf(String(quantity)) === null)
     return invalid();
+  const coupon = couponParam(rawCoupon);
   const result = await api<QuoteResult>('/v1/orders/quote', {
     method: 'POST',
     body: {
@@ -70,6 +73,7 @@ export async function quoteOrderAction(
       fulfillment,
       ...(offerId ? { offerId } : {}),
       ...(quantity > 1 ? { quantity } : {}),
+      ...(coupon ? { coupon } : {}),
     },
   });
   return result.ok ? success(undefined, result.data) : failure(result.error);
@@ -94,6 +98,7 @@ export async function createOrderAction(
   const digital = fulfillment === 'DIGITAL';
   const quantity = quantityOf(text(form, 'quantity') || '1');
   const buyerNote = text(form, 'buyerNote');
+  const coupon = couponParam(text(form, 'coupon'));
   if (quantity === null) return invalid();
   values.buyerNote = buyerNote;
   const result = await api<CreatedOrder>('/v1/orders', {
@@ -106,6 +111,7 @@ export async function createOrderAction(
       ...(NO_ADDRESS.includes(fulfillment) ? {} : { address }),
       ...(quantity > 1 ? { quantity } : {}),
       ...(digital && buyerNote ? { buyerNote } : {}),
+      ...(coupon ? { coupon } : {}),
     },
   });
   if (!result.ok) return failure(result.error, values);

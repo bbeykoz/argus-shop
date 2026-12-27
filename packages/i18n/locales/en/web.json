@@ -231,6 +231,7 @@
       "followedStores": "Followed stores",
       "notifications": "Notifications",
       "orders": "My orders",
+      "coupons": "My coupons",
       "wallet": "Wallet",
       "penalties": "Penalties",
       "store": "My store",
@@ -1169,7 +1170,8 @@
       "commission": "Commission",
       "net": "You receive",
       "quantity": "Quantity",
-      "deposit": "Deposit"
+      "deposit": "Deposit",
+      "coupon": "Coupon discount"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -2055,7 +2057,8 @@
       "join": "Join",
       "codeInvalid": "The invite code is not valid.",
       "joined": "You joined the store team."
-    }
+    },
+    "coupons": "Manage my coupons"
   },
   "storePage": {
     "badge": "Store",
@@ -2802,6 +2805,94 @@
       "close": "Close",
       "titleFull": "Your cart is full",
       "full": "{count, plural, one {# item was not added because your cart is full. It is} other {# items were not added because your cart is full. They are}} added when you make room and sign in again."
+    }
+  },
+  "coupons": {
+    "percent": "{value}%",
+    "discount": "off",
+    "platform": "Argus coupon",
+    "personal": "Your personal coupon",
+    "minBasket": "On {amount} or more",
+    "noMinBasket": "No minimum",
+    "maxDiscount": "Up to {amount}",
+    "platformLimit": "The amount is a maximum and may be lower for some orders",
+    "ends": "Ends {date}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyOf": "Copy code {code}",
+    "label": "Coupon code",
+    "apply": "Apply",
+    "applied": "Applied",
+    "remove": "Remove",
+    "saved": "You save {amount}",
+    "malformed": "The code has 4 to 20 letters and digits.",
+    "missing": "Add {amount} more.",
+    "suggestions": "Coupons you can use",
+    "suggestion": "{code} · {value} off",
+    "guest": "Coupon {code} will be applied on the payment page after you sign in.",
+    "storeTitle": "Store coupons",
+    "withCoupon": "With coupon",
+    "allOfStore": "See all {count} coupons of the store",
+    "mine": {
+      "title": "My coupons",
+      "description": "Your personal coupons, Argus coupons and coupons of the stores you follow. Use the code in your cart or on the payment page.",
+      "empty": "You have no coupons right now. Follow stores and their coupons will gather here.",
+      "followed": "Stores I follow",
+      "visit": "Go to store"
+    },
+    "state": {
+      "ACTIVE": "Open",
+      "SOLD_OUT": "Used up",
+      "ENDED": "Ended",
+      "DISABLED": "Closed"
+    },
+    "manage": {
+      "title": "Your store coupons",
+      "description": "Create a coupon and it shows as a ticket on your store page and products.",
+      "back": "My store",
+      "off": "Coupons are switched off right now.",
+      "needPlan": "You need an active store plan to create coupons.",
+      "list": "Your coupons",
+      "hidden": "Hidden",
+      "used": "{used, plural, =0 {Not used yet} one {Used once} other {Used # times}}",
+      "usedOf": "{used} of {limit} uses",
+      "given": "{amount} discount given",
+      "disable": "Close",
+      "disableOf": "Close coupon {code}"
+    },
+    "form": {
+      "kind": "Discount type",
+      "kinds": {
+        "PERCENT": "Percentage",
+        "FIXED": "Fixed amount"
+      },
+      "code": "Coupon code",
+      "codeHint": "4 to 20 letters and digits, for example SUMMER20.",
+      "codeExample": "SUMMER20",
+      "percent": "Discount percentage",
+      "percentHint": "A whole number from 1 to {max}.",
+      "amount": "Discount amount ({currency})",
+      "maxDiscount": "Highest discount ({currency})",
+      "optional": "Optional.",
+      "minBasket": "Minimum basket ({currency})",
+      "minBasketHint": "Leave empty for no minimum.",
+      "days": "Valid for (days)",
+      "daysHint": "At most {max} days.",
+      "usageLimit": "Total number of uses",
+      "usageLimitHint": "Leave empty for unlimited. Each buyer can use it once.",
+      "listed": "Show on my store page and products. If off, only people you give the code to can use it.",
+      "cost": "You pay for the discount. Commission is taken on the discounted price.",
+      "create": "Create coupon",
+      "created": "Your coupon is live.",
+      "errors": {
+        "title": "Correct the marked fields.",
+        "code": "Use 4 to 20 letters and digits; the code cannot start with ARGUS.",
+        "percent": "Enter a whole number from 1 to {max}.",
+        "amount": "Enter a valid amount.",
+        "minBasket": "For this discount the minimum basket must be {amount}.",
+        "days": "Enter 1 to {max} days.",
+        "usageLimit": "Enter 1 or more, or leave it empty."
+      }
     }
   },
   "notFound": {

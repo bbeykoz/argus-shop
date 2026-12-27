@@ -6,6 +6,7 @@ import {
   QuoteError,
   quoteDeposit,
   quoteOrder,
+  type OrderQuote,
 } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import {
@@ -18,6 +19,7 @@ import {
   type Currency,
   type Locale,
   type Market,
+  type Money,
 } from '@argus/types';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -25,6 +27,8 @@ import { CatalogService } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
+import { CouponError, type CouponTarget, type CouponUse } from '../coupons/coupon-apply.js';
+import { CouponsService, type AppliedCoupon } from '../coupons/coupons.service.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { CodeRaceError, reserveStock, reserveUnits } from '../digital/code-stock.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
@@ -135,9 +139,27 @@ export interface PreparedOrder {
   readonly stocked: boolean;
   /** Bu alıcının şu an seçebileceği en çok adet (tek üründe 1). */
   readonly maxQuantity: number;
-  readonly quote: ReturnType<typeof quoteOrder>;
+  readonly quote: OrderQuote;
+  /** Kuponlu tutarlar (ADR-0119); kapıda ödeme ve kaporada kupon geçmez. */
+  readonly discounted: CouponTarget['discounted'];
   readonly sellerReady: boolean;
 }
+
+/** Kuponun önizlemedeki sonucu: indirim veya geçmeme nedeni. */
+export type CouponOutcome =
+  | {
+      readonly code: string;
+      readonly discount: Money;
+      readonly error: null;
+      readonly missing: null;
+    }
+  | {
+      readonly code: string;
+      readonly discount: null;
+      readonly error: MessageKey;
+      /** Alt sınıra kalan tutar. */
+      readonly missing: Money | null;
+    };
 
 /** Yazılmaya hazır sipariş: koşullar ve adres doğrulandı, tutarlar kesin, skor hesaplandı. */
 export interface OrderDraft {
@@ -170,14 +192,21 @@ export class OrdersService {
     private readonly fees: FeesService,
     private readonly risk: RiskService,
     private readonly storage: StorageService,
+    private readonly coupons: CouponsService,
   ) {}
 
   /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
   async quote(auth: AuthUser, input: QuoteInput) {
-    const prepared = await this.prepare(auth, input);
+    const { lines, coupon } = await this.previewCoupon(
+      auth,
+      [await this.prepare(auth, input)],
+      input.coupon,
+    );
+    const prepared = lines[0]!;
     const shipping = getMarketConfig(auth.market).shipping;
     return {
       amounts: quoteView(prepared.quote),
+      coupon,
       quantity: prepared.quantity,
       stocked: prepared.stocked,
       maxQuantity: prepared.maxQuantity,
@@ -212,8 +241,10 @@ export class OrdersService {
     const market = auth.market;
     const db = this.databases.db(market);
     return idempotent(db, `order.create:${auth.userId}`, key, requestHash(input), async () => {
-      const draft = await this.draft(auth, input, meta, now);
-      const { orders } = await this.place(market, auth.userId, [draft], now);
+      const prepared = await this.prepare(auth, input);
+      const { lines, use } = await this.applyCoupon(auth, [prepared], input.coupon, now);
+      const draft = await this.draft(auth, input, meta, now, lines[0]);
+      const { orders } = await this.place(market, auth.userId, [draft], now, { coupon: use });
       const order = orders[0]!;
       let checkout: { paymentId: string; redirectUrl: string } | null = null;
       if (order.fulfillment === 'CASH_ON_DELIVERY') {
@@ -228,6 +259,52 @@ export class OrdersService {
       }
       return { order: orderSummary(market, order, 'buyer', now), checkout };
     });
+  }
+
+  /** Kuponu satırlara uygular; geçmezse `CouponError`. Kod yoksa satırlar değişmez. */
+  async applyCoupon(
+    auth: AuthUser,
+    lines: readonly PreparedOrder[],
+    code: string | undefined,
+    now = new Date(),
+  ): Promise<{ lines: readonly PreparedOrder[]; use: AppliedCoupon | null }> {
+    if (!code) return { lines, use: null };
+    const targets = lines.map(({ listing, offerId, quote, discounted }) => ({
+      sellerId: listing.sellerId,
+      offerId,
+      quote,
+      discounted,
+    }));
+    const use = await this.coupons.apply(auth.market, auth.userId, code, targets, now);
+    return { lines: lines.map((line, i) => ({ ...line, quote: use.quotes[i]! })), use };
+  }
+
+  /** Önizleme: geçmeyen kupon hata vermez, nedeni tutarlarla birlikte döner. */
+  async previewCoupon(
+    auth: AuthUser,
+    lines: readonly PreparedOrder[],
+    code: string | undefined,
+    now = new Date(),
+  ): Promise<{ lines: readonly PreparedOrder[]; coupon: CouponOutcome | null }> {
+    if (!code) return { lines, coupon: null };
+    const currency = getMarketConfig(auth.market).currency;
+    try {
+      const applied = await this.applyCoupon(auth, lines, code, now);
+      const { code: saved, discountMinor } = applied.use!;
+      return {
+        lines: applied.lines,
+        coupon: {
+          code: saved,
+          discount: money(discountMinor, currency),
+          error: null,
+          missing: null,
+        },
+      };
+    } catch (error) {
+      if (!(error instanceof CouponError)) throw error;
+      const missing = error.missingMinor === null ? null : money(error.missingMinor, currency);
+      return { lines, coupon: { code, discount: null, error: error.key, missing } };
+    }
   }
 
   /**
@@ -292,6 +369,8 @@ export class OrdersService {
       mediated: digital?.mediated ?? false,
       currency: listing.currency,
       itemMinor: big(quote.item),
+      discountMinor: big(quote.discount),
+      discountSource: quote.discountSource,
       shippingMinor: big(quote.shipping),
       shippingPayer: quote.shippingPayer,
       buyerServiceFeeMinor: big(quote.buyerServiceFee),
@@ -319,26 +398,35 @@ export class OrdersService {
 
   /**
    * Taslakları tek işlemde yazar ve ilanları ayırır: ya hepsi ya hiçbiri. Birden çok ürün her
-   * zaman ilan sırasıyla ayrılır; aynı ürünlere talip iki sepet birbirini kilitlemez.
+   * zaman ilan sırasıyla ayrılır; aynı ürünlere talip iki sepet birbirini kilitlemez. Kupon hakkı
+   * da aynı işlemde ayrılır: sipariş açılamazsa hak harcanmaz.
    */
   async place(
     market: Market,
     buyerId: string,
     drafts: readonly OrderDraft[],
     now: Date,
-    checkoutGroup?: NewCheckoutGroup,
+    options: { checkoutGroup?: NewCheckoutGroup; coupon?: CouponUse | null } = {},
   ): Promise<{ orders: Order[]; group: CheckoutGroup | null }> {
     const db = this.databases.db(market);
     const sorted = [...drafts].sort((a, b) => (a.listing.id < b.listing.id ? -1 : 1));
     for (let attempt = 1; ; attempt += 1) {
       try {
         return await db.$transaction(async (tx) => {
-          const group = checkoutGroup
-            ? await tx.checkoutGroup.create({ data: { ...checkoutGroup, buyerId } })
+          const group = options.checkoutGroup
+            ? await tx.checkoutGroup.create({ data: { ...options.checkoutGroup, buyerId } })
+            : null;
+          const redemptionId = options.coupon
+            ? await this.coupons.reserve(tx, buyerId, options.coupon, now)
             : null;
           const orders: Order[] = [];
           for (const draft of sorted) {
-            orders.push(await this.placeOne(tx, buyerId, draft, group?.id ?? null, now));
+            const links = {
+              checkoutGroupId: group?.id ?? null,
+              // Kuponun geçmediği ürün hakka bağlanmaz: iptali kuponu etkilemez.
+              couponRedemptionId: draft.data.discountSource ? redemptionId : null,
+            };
+            orders.push(await this.placeOne(tx, buyerId, draft, links, now));
           }
           return { orders, group };
         });
@@ -358,7 +446,7 @@ export class OrdersService {
     tx: Prisma.TransactionClient,
     buyerId: string,
     { listing, digital, risk, data }: OrderDraft,
-    checkoutGroupId: string | null,
+    links: Pick<Order, 'checkoutGroupId' | 'couponRedemptionId'>,
     now: Date,
   ): Promise<Order> {
     if (data.offerId && (await tx.order.findUnique({ where: { offerId: data.offerId } }))) {
@@ -366,7 +454,7 @@ export class OrdersService {
     }
     // Skor kaydı siparişle aynı işlemde (sipariş yoksa kayıt da yok).
     const create = async () => {
-      const created = await tx.order.create({ data: { ...data, checkoutGroupId } });
+      const created = await tx.order.create({ data: { ...data, ...links } });
       if (risk) await this.risk.record(tx, { orderId: created.id }, buyerId, risk);
       return created;
     };
@@ -857,24 +945,38 @@ export class OrdersService {
     const shipped = input.fulfillment === 'SHIPPING' || cod;
     const shippingMinor = shipped ? config.shipping.parcelPrices[listing.parcelSize] : 0;
     itemMinor *= BigInt(quantity);
-    let quote: ReturnType<typeof quoteOrder>;
+    const payments = await this.fees.payments(market);
+    const discounted: NonNullable<CouponTarget['discounted']> = (discount) =>
+      quoteOrder(payments, {
+        item: money(Number(itemMinor), currency),
+        shipping: money(shippingMinor, currency),
+        shippingPayer: listing.shippingPayer,
+        categoryKeys,
+        mediated: digital?.mediated ?? false,
+        discount,
+      });
+    let quote: OrderQuote;
     try {
       quote = deposit
         ? quoteDeposit(config.deposit, money(Number(listing.depositMinor), currency))
-        : quoteOrder(await this.fees.payments(market), {
-            item: money(Number(itemMinor), currency),
-            shipping: money(shippingMinor, currency),
-            shippingPayer: listing.shippingPayer,
-            categoryKeys,
-            mediated: digital?.mediated ?? false,
-          });
+        : discounted({ source: 'STORE', amountMinor: 0 });
     } catch (error) {
       if (error instanceof QuoteError) throw conflict('payment.errors.amountTooLow');
       throw error;
     }
     // Kapıda ödemede para kuruluştan geçmez: satıcının kuruluş kaydı gerekmez.
     const sellerReady = cod || context.readySellers.has(listing.sellerId);
-    return { listing, offerId, quantity, digital, stocked, maxQuantity, quote, sellerReady };
+    return {
+      listing,
+      offerId,
+      quantity,
+      digital,
+      stocked,
+      maxQuantity,
+      quote,
+      discounted: deposit || cod ? null : discounted,
+      sellerReady,
+    };
   }
 
   /** Kapora ödeyen alıcı kimliğini doğrulamış olmalı (yüksek tutar, ek KYC; Faz 8h). */

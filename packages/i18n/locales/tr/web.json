@@ -231,6 +231,7 @@
       "followedStores": "Takip edilen mağazalar",
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
+      "coupons": "Kuponlarım",
       "wallet": "Cüzdanım",
       "penalties": "Yaptırımlar",
       "store": "Mağazam",
@@ -1169,7 +1170,8 @@
       "commission": "Komisyon",
       "net": "Size geçecek",
       "quantity": "Adet",
-      "deposit": "Kapora"
+      "deposit": "Kapora",
+      "coupon": "Kupon indirimi"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -2055,7 +2057,8 @@
       "join": "Katıl",
       "codeInvalid": "Davet kodu geçersiz.",
       "joined": "Mağaza ekibine katıldın."
-    }
+    },
+    "coupons": "Kuponlarımı yönet"
   },
   "storePage": {
     "badge": "Mağaza",
@@ -2802,6 +2805,94 @@
       "close": "Kapat",
       "titleFull": "Sepetiniz dolu",
       "full": "{count, plural, one {# ürün} other {# ürün}} sepetiniz dolu olduğu için eklenemedi. Yer açıp yeniden giriş yaptığınızda eklenir."
+    }
+  },
+  "coupons": {
+    "percent": "%{value}",
+    "discount": "indirim",
+    "platform": "Argus kuponu",
+    "personal": "Size özel kupon",
+    "minBasket": "{amount} ve üzeri",
+    "noMinBasket": "Alt sınır yok",
+    "maxDiscount": "En çok {amount}",
+    "platformLimit": "Tutar üst sınırdır, siparişe göre azalabilir",
+    "ends": "Son gün {date}",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyOf": "{code} kodunu kopyala",
+    "label": "Kupon kodu",
+    "apply": "Uygula",
+    "applied": "Uygulandı",
+    "remove": "Kaldır",
+    "saved": "{amount} indirim uygulandı",
+    "malformed": "Kod 4-20 harf ve rakamdan oluşur.",
+    "missing": "{amount} daha ekleyin.",
+    "suggestions": "Kullanabileceğiniz kuponlar",
+    "suggestion": "{code} · {value} indirim",
+    "guest": "{code} kuponu, giriş yapınca ödeme sayfasında uygulanır.",
+    "storeTitle": "Mağaza kuponları",
+    "withCoupon": "Kuponla",
+    "allOfStore": "Mağazanın {count} kuponunu gör",
+    "mine": {
+      "title": "Kuponlarım",
+      "description": "Size özel kuponlar, Argus kuponları ve takip ettiğiniz mağazaların kuponları. Kodu sepette ya da ödeme sayfasında kullanın.",
+      "empty": "Şu anda kuponunuz yok. Mağazaları takip edin, kuponları burada toplansın.",
+      "followed": "Takip ettiğim mağazalar",
+      "visit": "Mağazaya git"
+    },
+    "state": {
+      "ACTIVE": "Açık",
+      "SOLD_OUT": "Tükendi",
+      "ENDED": "Süresi doldu",
+      "DISABLED": "Kapatıldı"
+    },
+    "manage": {
+      "title": "Mağaza kuponların",
+      "description": "Kupon aç, mağaza sayfanda ve ürünlerinde bilet olarak görünsün.",
+      "back": "Mağazam",
+      "off": "Kuponlar şu anda kapalı.",
+      "needPlan": "Kupon açmak için etkin bir mağaza paketin olmalı.",
+      "list": "Kuponların",
+      "hidden": "Gizli",
+      "used": "{used, plural, =0 {Henüz kullanılmadı} other {# kez kullanıldı}}",
+      "usedOf": "{used} / {limit} kullanım",
+      "given": "verilen indirim {amount}",
+      "disable": "Kapat",
+      "disableOf": "{code} kuponunu kapat"
+    },
+    "form": {
+      "kind": "İndirim türü",
+      "kinds": {
+        "PERCENT": "Yüzde",
+        "FIXED": "Sabit tutar"
+      },
+      "code": "Kupon kodu",
+      "codeHint": "4-20 harf ve rakam, örneğin YAZ20.",
+      "codeExample": "YAZ20",
+      "percent": "İndirim yüzdesi",
+      "percentHint": "1 ile {max} arasında tam sayı.",
+      "amount": "İndirim tutarı ({currency})",
+      "maxDiscount": "En yüksek indirim ({currency})",
+      "optional": "İsteğe bağlı.",
+      "minBasket": "En az sepet tutarı ({currency})",
+      "minBasketHint": "Boş bırakırsan alt sınır olmaz.",
+      "days": "Geçerlilik (gün)",
+      "daysHint": "En çok {max} gün.",
+      "usageLimit": "Toplam kullanım hakkı",
+      "usageLimitHint": "Boş bırakırsan sınırsız. Her alıcı bir kez kullanır.",
+      "listed": "Mağaza sayfamda ve ürünlerimde göster. Kapalıysa yalnızca kodu verdiğin kişiler kullanır.",
+      "cost": "İndirimi sen karşılarsın. Komisyon indirimli fiyattan alınır.",
+      "create": "Kuponu aç",
+      "created": "Kuponun açıldı.",
+      "errors": {
+        "title": "İşaretli alanları düzelt.",
+        "code": "Kod 4-20 harf ve rakam olmalı ve ARGUS ile başlamamalı.",
+        "percent": "1 ile {max} arasında bir tam sayı yaz.",
+        "amount": "Geçerli bir tutar yaz.",
+        "minBasket": "Bu indirim için en az sepet {amount} olmalı.",
+        "days": "1 ile {max} gün arasında yaz.",
+        "usageLimit": "1 veya daha büyük bir sayı yaz ya da boş bırak."
+      }
     }
   },
   "notFound": {

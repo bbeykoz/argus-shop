@@ -59,6 +59,7 @@ describe('örnek veri', () => {
     expect(first.listings).toBeGreaterThan(150);
     expect(first.photos).toBeGreaterThanOrEqual(first.listings);
     expect(first.storeBrands).toBeGreaterThan(5);
+    expect(first.coupons).toBeGreaterThan(5);
     // Fotoğraf başına üç boy, mağaza başına logo ve kapak.
     const files = first.photos * 3 + first.storeBrands * 2;
     expect(h.storage.objects.size).toBe(files);
@@ -122,6 +123,7 @@ describe('örnek veri', () => {
       follows: 0,
       conversations: 0,
       storeBrands: 0,
+      coupons: 0,
     });
     expect(await db.journalEntry.count()).toBe(first.orders * 2);
 
