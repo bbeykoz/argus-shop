@@ -3,9 +3,8 @@
  * `@import "@argus/ui/styles.css";` ile alır. Yazı tipi uygulamada next/font ile yüklenir ve
  * Kiril alt kümesini içermek zorundadır (CLAUDE.md 6.2).
  *
- * Tema: `data-theme="light" | "dark" | "system"` herhangi bir öğeye konabilir; altındaki her
- * şey o temayı kullanır. Genel pazar açık, dijital ürün / oyun bölümü koyu açılır (Faz 1e
- * kararı). Renk değişikliği yalnızca bu dosyada yapılır.
+ * Tema: `data-theme="space" | "light" | "dark" | "system"` herhangi bir öğeye konabilir; altındaki her
+ * şey o temayı kullanır. Site uzay grisiyle, dijital ürün / oyun bölümü gece tonuyla açılır. Renk değişikliği yalnızca bu dosyada yapılır.
  *
  * Palet (giydirme a, ADR-0094; itemci düzeni): uzay grisi. Üst ve alt şerit açık uzay grisi,
  * orta alan koyu uzay grisi (üstte daha açık bir parlama), hafif saydam koyu kartlar, açık metin.
@@ -47,7 +46,7 @@
 }
 
 :root,
-[data-theme='light'] {
+[data-theme='space'] {
   color-scheme: dark;
   --argus-background: #1f2127;
   --argus-background-glow: #2c2e36;
@@ -79,12 +78,98 @@
   --argus-band: #2e3038;
   --argus-band-foreground: #eef0f3;
   --argus-band-gradient: linear-gradient(180deg, #33353e, #2b2d34);
+  /* Şeridin içinde öne çıkan çubuk (mağazalar kategori çubuğu). */
+  --argus-band-raised: linear-gradient(180deg, #3b3e48, #32353e);
+  /* Üstünde beyaz yazı duran renkli panoların koyu ucu: her temada koyudur. */
+  --argus-deep: #1f2127;
   /* Arka planda süzülen saydam koyu baloncuklar ve fiyat rengi. */
   --argus-bubble: #0c0d10;
   --argus-bubble-opacity: 0.35;
   --argus-price: #fdba74;
   /* Kartlar hafif saydam: baloncuklar ve zemin belli belirsiz görünür. */
   --argus-card-opacity: 90%;
+}
+
+/*
+ * Açık tema (vitrin 2, ADR-0116): beyaz kart ve şerit, açık gri zemin, koyu yazı. Sistem teması
+ * gündüz bunu, gece aşağıdaki gece tonunu kullanır; iki kopyanın eşitliğini test denetler.
+ */
+[data-theme='light'] {
+  color-scheme: light;
+  --argus-background: #eef0f4;
+  --argus-background-glow: #ffffff;
+  --argus-foreground: #1b1d24;
+  --argus-card: #ffffff;
+  --argus-muted: #eceff3;
+  --argus-muted-foreground: #525a68;
+  --argus-border: #d9dee6;
+  --argus-input: #aeb6c3;
+  --argus-primary: #ba3c08;
+  --argus-primary-foreground: #ffffff;
+  --argus-trust: #04724d;
+  --argus-trust-foreground: #ffffff;
+  --argus-trust-muted: #d3f5e5;
+  --argus-info: #dbe9fe;
+  --argus-info-foreground: #1e40af;
+  --argus-accent: #b0440a;
+  --argus-accent-foreground: #ffffff;
+  --argus-accent-muted: #ffead9;
+  --argus-danger: #b91c1c;
+  --argus-danger-muted: #fde8e8;
+  --argus-danger-foreground: #ffffff;
+  --argus-warning: #fdf1cf;
+  --argus-warning-foreground: #925305;
+  --argus-ring: #d9480f;
+  --argus-chart: #2563eb;
+  --argus-band: #ffffff;
+  --argus-band-foreground: #1b1d24;
+  --argus-band-gradient: linear-gradient(180deg, #ffffff, #f3f5f8);
+  --argus-band-raised: linear-gradient(180deg, #ffffff, #e9ecf1);
+  --argus-deep: #1f2127;
+  --argus-bubble: #c3cee4;
+  --argus-bubble-opacity: 0.45;
+  --argus-price: #b93c0a;
+  --argus-card-opacity: 92%;
+}
+
+@media (prefers-color-scheme: light) {
+  [data-theme='system'] {
+    color-scheme: light;
+    --argus-background: #eef0f4;
+    --argus-background-glow: #ffffff;
+    --argus-foreground: #1b1d24;
+    --argus-card: #ffffff;
+    --argus-muted: #eceff3;
+    --argus-muted-foreground: #525a68;
+    --argus-border: #d9dee6;
+    --argus-input: #aeb6c3;
+    --argus-primary: #ba3c08;
+    --argus-primary-foreground: #ffffff;
+    --argus-trust: #04724d;
+    --argus-trust-foreground: #ffffff;
+    --argus-trust-muted: #d3f5e5;
+    --argus-info: #dbe9fe;
+    --argus-info-foreground: #1e40af;
+    --argus-accent: #b0440a;
+    --argus-accent-foreground: #ffffff;
+    --argus-accent-muted: #ffead9;
+    --argus-danger: #b91c1c;
+    --argus-danger-muted: #fde8e8;
+    --argus-danger-foreground: #ffffff;
+    --argus-warning: #fdf1cf;
+    --argus-warning-foreground: #925305;
+    --argus-ring: #d9480f;
+    --argus-chart: #2563eb;
+    --argus-band: #ffffff;
+    --argus-band-foreground: #1b1d24;
+    --argus-band-gradient: linear-gradient(180deg, #ffffff, #f3f5f8);
+    --argus-band-raised: linear-gradient(180deg, #ffffff, #e9ecf1);
+    --argus-deep: #1f2127;
+    --argus-bubble: #c3cee4;
+    --argus-bubble-opacity: 0.45;
+    --argus-price: #b93c0a;
+    --argus-card-opacity: 92%;
+  }
 }
 
 /* Gece tonu; oyun dünyası sayfası bütün sayfayı (şeritler dahil) bu tona çeker. */
@@ -119,6 +204,8 @@ html:has([data-world='games']) {
   --argus-band: #1f2026;
   --argus-band-foreground: #eceef1;
   --argus-band-gradient: linear-gradient(180deg, #232429, #1c1d22);
+  --argus-band-raised: linear-gradient(180deg, #3b3e48, #32353e);
+  --argus-deep: #121317;
   --argus-bubble: #000000;
   --argus-bubble-opacity: 0.5;
   --argus-price: #fdba74;
@@ -149,7 +236,6 @@ html:has([data-world='games']) {
     --argus-danger: #f87171;
     --argus-danger-muted: #3f1518;
     --argus-danger-foreground: #2a0b0d;
-    --argus-danger-foreground: #2a0b0d;
     --argus-warning: #3a2c0b;
     --argus-warning-foreground: #fcd34d;
     --argus-ring: #fb923c;
@@ -157,6 +243,8 @@ html:has([data-world='games']) {
     --argus-band: #1f2026;
     --argus-band-foreground: #eceef1;
     --argus-band-gradient: linear-gradient(180deg, #232429, #1c1d22);
+    --argus-band-raised: linear-gradient(180deg, #3b3e48, #32353e);
+    --argus-deep: #121317;
     --argus-bubble: #000000;
     --argus-bubble-opacity: 0.5;
     --argus-price: #fdba74;

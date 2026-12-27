@@ -122,3 +122,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0113](0113-gercek-fotograflar-ve-hesap-ozeti.md)                             | Örnek ilanlarda gerçek fotoğraf, hesap özeti ve kapak görselleri                       | Kabul edildi |
 | [0114](0114-magazalar-yazi-cubugu.md)                                         | Mağazalar çubuğu yazıyla, kısayollar yuvarlak                                          | Kabul edildi |
 | [0115](0115-ana-sayfa-afisi.md)                                               | Ana sayfanın kayan afişi market ayarıdır                                               | Kabul edildi |
+| [0116](0116-acik-tema.md)                                                     | Gerçek açık tema, uzay grisi varsayılan kalır                                          | Kabul edildi |

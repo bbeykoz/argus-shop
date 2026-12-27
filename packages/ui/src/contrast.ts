@@ -34,9 +34,11 @@ export function mixColors(top: string, bottom: string, share: number): string {
 }
 
 const BLOCK_START = {
-  light: "[data-theme='light'] {",
+  space: "[data-theme='space'] {",
+  light: "\n[data-theme='light'] {",
+  'system-light': "  [data-theme='system'] {",
   dark: "\n[data-theme='dark'],",
-  'system-dark': "  [data-theme='system'] {",
+  'system-dark': "(prefers-color-scheme: dark) {\n  [data-theme='system'] {",
 } as const;
 
 /** Temanın `--argus-*` değerleri, önek olmadan (ör. `primary`). */

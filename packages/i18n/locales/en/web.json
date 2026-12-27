@@ -9,7 +9,8 @@
     "main": "Main menu",
     "theme": {
       "label": "Theme",
-      "light": "Space gray",
+      "space": "Space gray",
+      "light": "Light",
       "dark": "Night",
       "system": "System"
     },
@@ -1137,7 +1138,13 @@
         "refund": "If the seller withdraws or the sale does not go through, your deposit is refunded together with the service fee.",
         "escrowNote": "Your deposit is held by a licensed payment institution. It does not go to the seller until you confirm the sale or the period ends."
       },
-      "oneParcel": "Any quantity ships in one parcel and shipping is paid once."
+      "oneParcel": "Any quantity ships in one parcel and shipping is paid once.",
+      "escrowSteps": {
+        "label": "How your money is protected",
+        "pay": "You pay",
+        "hold": "Money is held safely",
+        "release": "You confirm, the seller is paid"
+      }
     },
     "fulfillment": {
       "SHIPPING": "Shipping",
@@ -2667,7 +2674,8 @@
       "title": "One payment, everything protected",
       "back": "Back to cart",
       "address": "All shipped items are sent to this address.",
-      "phone": "Verify your phone number to pay. Your cart will wait for you."
+      "phone": "Verify your phone number to pay. Your cart will wait for you.",
+      "digitalOnly": "Your cart has only digital items, so no address is needed. Delivery happens on the order page."
     },
     "group": {
       "title": {

@@ -55,13 +55,13 @@ export async function SiteFooter() {
   ]);
   return (
     <footer className="mt-16 bg-[image:var(--argus-band-gradient)] text-sm text-band-foreground">
-      <div className="border-b border-white/10">
+      <div className="border-b border-current/10">
         <ul className="mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:grid-cols-3">
           {TRUST.map(({ id, icon }) => (
             <li key={id} className="flex items-start gap-3">
               <span
                 aria-hidden
-                className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/10"
+                className="grid size-10 shrink-0 place-items-center rounded-xl bg-current/10"
               >
                 <Glyph name={icon} className="size-5" strokeWidth={2} />
               </span>
@@ -164,7 +164,7 @@ export async function SiteFooter() {
           </ul>
         </Column>
       </div>
-      <div className="border-t border-white/10">
+      <div className="border-t border-current/10">
         <div className="footer-end mx-auto flex max-w-7xl flex-col gap-2 px-4 pt-5">
           <p role="note">{t('safety')}</p>
           <p className="flex flex-wrap justify-between gap-x-6 gap-y-1">

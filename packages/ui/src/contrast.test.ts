@@ -44,7 +44,9 @@ const TEXT_PAIRS = [
   ['danger-foreground', 'danger'],
   ['danger', 'card'],
   ['primary', 'card'],
+  ['primary', 'background'],
   ['primary', 'muted'],
+  ['price', 'background'],
   ['foreground', 'muted'],
   ['muted-foreground', 'muted'],
   ['muted-foreground', 'band'],
@@ -75,7 +77,7 @@ const TINTS = [
   ['trust', 0.15, 4.5],
 ] as const;
 
-describe.each(['light', 'dark'] as const)('%s tema belirteçleri', (theme) => {
+describe.each(['space', 'light', 'dark'] as const)('%s tema belirteçleri', (theme) => {
   const tokens = readThemeTokens(css, theme);
 
   it.each(TEXT_PAIRS)('%s / %s ≥ 4.5', (fg, bg) => {
@@ -109,10 +111,35 @@ describe('readThemeTokens', () => {
     expect(readThemeTokens(css, 'system-dark')).toEqual(readThemeTokens(css, 'dark'));
   });
 
+  it('sistem açık bloğu açık temayla aynı', () => {
+    expect(readThemeTokens(css, 'system-light')).toEqual(readThemeTokens(css, 'light'));
+  });
+
   it('uzay grisi: şerit zeminden açık, baloncuk ve fiyat belirteçleri var', () => {
+    const space = readThemeTokens(css, 'space');
+    expect(space).toMatchObject({ band: '#2e3038', background: '#1f2127', primary: '#fa7a1f' });
+    expect(space.bubble).toBeDefined();
+    expect(space.price).toBeDefined();
+  });
+
+  it('açık tema gerçekten açıktır: beyaz kart, açık zemin, koyu yazı', () => {
     const light = readThemeTokens(css, 'light');
-    expect(light).toMatchObject({ band: '#2e3038', background: '#1f2127', primary: '#fa7a1f' });
-    expect(light.bubble).toBeDefined();
-    expect(light.price).toBeDefined();
+    expect(light.card).toBe('#ffffff');
+    expect(contrastRatio(light.background!, '#000000')).toBeGreaterThan(17);
+    expect(contrastRatio(light.foreground!, '#ffffff')).toBeGreaterThan(15);
+  });
+
+  it('her tema aynı belirteçleri tanımlar', () => {
+    const names = (theme: 'space' | 'light' | 'dark') =>
+      Object.keys(readThemeTokens(css, theme)).toSorted();
+    expect(names('light')).toEqual(names('space'));
+    expect(names('dark')).toEqual(names('space'));
+  });
+
+  it('renkli panonun beyaz yazısı her temada koyu zemindedir', () => {
+    for (const theme of ['space', 'light', 'dark'] as const) {
+      const tokens = readThemeTokens(css, theme);
+      expect(contrastRatio('#ffffff', tokens.deep!)).toBeGreaterThanOrEqual(12);
+    }
   });
 });
