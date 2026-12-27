@@ -58,6 +58,8 @@
     "listing__video__maxSeconds": "Максимална продължителност (секунди)",
     "listing__video__maxBytes": "Максимален размер на файла",
     "listing__video__perDay": "Видеа на ден за продавач",
+    "listing__photoSearch": "Търсене по снимка",
+    "listing__photoSearch__enabled": "Бутон с камера в полето за търсене",
     "listing__reviewMode": "Режим на преглед на обяви",
     "listing__reportThreshold": "Брой сигнали за преглед",
     "listing__maxFavoriteLists": "Максимум списъци с любими",

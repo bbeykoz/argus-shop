@@ -518,6 +518,7 @@ export async function publishFashion(
   title: string,
   delivery: readonly ('SHIPPING' | 'PICKUP')[],
   market: 'TR' | 'BG' = 'TR',
+  photo = blockPng(),
 ): Promise<string> {
   const f = FASHION[market];
   const t = messages(f.locale);
@@ -535,7 +536,7 @@ export async function publishFashion(
   await expect(page).toHaveURL(/step=photos/);
   await page
     .getByTestId('photo-input')
-    .setInputFiles({ name: 'urun.png', mimeType: 'image/png', buffer: blockPng() });
+    .setInputFiles({ name: 'urun.png', mimeType: 'image/png', buffer: photo });
   await expect(page.getByTestId('photo-item')).toHaveAttribute('data-status', 'READY', {
     timeout: 30_000,
   });

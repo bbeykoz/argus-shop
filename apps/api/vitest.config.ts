@@ -15,6 +15,8 @@ export default defineConfig({
         'src/generated/**',
         'src/main.ts',
         'src/instrument.ts',
+        // Ayrı iş parçacığı: gerçek modelle uçtan uca testte çalışır.
+        'src/photo-search/embedder.worker.ts',
         'src/**/*.module.ts',
         'src/test-env.ts',
       ],

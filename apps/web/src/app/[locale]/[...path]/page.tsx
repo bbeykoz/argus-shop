@@ -160,7 +160,11 @@ export default async function CategorySearchPage(props: Props) {
   const crumbs = storeView
     ? storeBreadcrumb(category.key, category.breadcrumb)
     : category.breadcrumb.map((crumb, depth) => ({ crumb, depth }));
-  const clearQuery = { ...(state.q ? { q: state.q } : {}), ...storeQuery };
+  const clearQuery = {
+    ...(state.q ? { q: state.q } : {}),
+    ...(state.like ? { like: state.like } : {}),
+    ...storeQuery,
+  };
   const tWeb = await getTranslations('web');
   const clearHref = categoryPathname(locale, basePath, clearQuery);
 

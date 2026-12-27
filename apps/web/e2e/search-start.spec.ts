@@ -93,6 +93,8 @@ test('TR: boş başlık araması mağaza, önerilen ve indirimli ürünleri aça
   // Klavyeyle panele geçince açık kalır.
   await input.click();
   await expect(panel).toBeVisible();
+  // Kamera düğmesi, Ara düğmesi, sonra panel.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.waitForTimeout(300);

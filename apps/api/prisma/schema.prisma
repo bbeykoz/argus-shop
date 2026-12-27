@@ -693,6 +693,8 @@ model ListingPhoto {
   height     Int?
   /// Algısal özet (dHash, 64 bit onaltılık): kopya ilan tespiti
   dHash      String?     @db.Char(16)
+  /// Görsel özet (fotoğrafla arama, ADR-0124): 384 bayt; boş değer okunamadı demektir
+  embedding  Bytes?
   /// İşlenemediyse kısa neden kodu
   failReason String?     @db.VarChar(50)
   createdAt  DateTime    @default(now())

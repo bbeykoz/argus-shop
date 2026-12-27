@@ -117,6 +117,13 @@ describe('clearedSearch', () => {
     ).toEqual({ q: 'krem', store: true, department: 'cosmetics', attributes: {} });
   });
 
+  it('fotoğraf araması süzgeçler temizlenince de kalır', () => {
+    expect(clearedSearch({ like: 'f', fast: true, attributes: {} })).toEqual({
+      like: 'f',
+      attributes: {},
+    });
+  });
+
   it('seçilmemiş mağaza süzgecini eklemez', () => {
     expect(clearedSearch({ q: 'telefon', fast: true, attributes: {} })).toEqual({
       q: 'telefon',

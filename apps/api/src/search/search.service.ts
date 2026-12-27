@@ -14,6 +14,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { CatalogService, type CategoryNode, type FacetSchema } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import { variantKey } from '../listings/listing-photos.js';
+import { PhotoSearchService } from '../photo-search/photo-search.service.js';
 import { PlacesService } from '../places/places.service.js';
 import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -133,6 +134,7 @@ export class SearchService {
     private readonly storage: StorageService,
     private readonly signals: StoreSignalsService,
     private readonly digital: DigitalCardsService,
+    private readonly photos: PhotoSearchService,
   ) {}
 
   /**
@@ -256,6 +258,9 @@ export class SearchService {
     }
     const origin = params.near ?? (placeId ? await this.places.coordinates(market, placeId) : null);
     const sellerIds = await this.sellerScope(market, params);
+    const similarTo = params.similarTo
+      ? await this.photos.vector(market, params.similarTo)
+      : undefined;
     // Mağazalara gözatınca oyun ve e-pin gelmez: kendi dünyaları var. Kategori seçen ya da adıyla
     // arayan onu bulur.
     const excludedCategories =
@@ -266,6 +271,7 @@ export class SearchService {
     const plan: QueryPlan = {
       params,
       text,
+      ...(similarTo ? { similarTo } : {}),
       placeId,
       origin,
       attributes: facets?.attributes ?? [],

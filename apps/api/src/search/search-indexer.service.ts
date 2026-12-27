@@ -10,7 +10,8 @@ import { ENV, type Env } from '../config/env.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { RedisService } from '../infra/redis.service.js';
-import { buildDocument } from './search-document.js';
+import { EmbeddingQueue } from '../photo-search/embedding.queue.js';
+import { buildDocument, type DocumentSource } from './search-document.js';
 import { SearchIndexService, type BulkOperation } from './search-index.service.js';
 import { SearchSourceLoader } from './search-source.js';
 
@@ -36,6 +37,13 @@ export interface SyncResult {
   readonly failed: number;
 }
 
+/** Görsel özeti henüz hesaplanmamış vitrin fotoğrafları. */
+const missingEmbeddings = (sources: Iterable<DocumentSource | null>) =>
+  [...sources].flatMap((source) => {
+    const cover = source?.photos.cover;
+    return cover && cover.embedding === null ? [cover.id] : [];
+  });
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
@@ -57,6 +65,7 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
     private readonly index: SearchIndexService,
     private readonly loader: SearchSourceLoader,
     private readonly redis: RedisService,
+    private readonly embeddings: EmbeddingQueue,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -119,7 +128,8 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
   ): Promise<SyncResult> {
     const db = this.databases.db(market);
     const alias = this.index.alias(market);
-    return db.$transaction(
+    let unseen: string[] = [];
+    const result = await db.$transaction(
       async (tx) => {
         const rows = await tx.$queryRaw<OutboxRow[]>`
           SELECT "id", "kind", "entityId", "attempts" FROM "SearchOutbox"
@@ -173,6 +183,7 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
           rowsByListing.set(row.entityId, [...(rowsByListing.get(row.entityId) ?? []), row]);
         }
         const sources = await this.loader.load(market, [...versions.keys()]);
+        unseen = missingEmbeddings(sources.values());
         const operations: BulkOperation[] = [...versions].map(([id, version]) => {
           const source = sources.get(id);
           return source
@@ -212,6 +223,8 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
       },
       { timeout: 60_000 },
     );
+    await this.embeddings.request(market, unseen);
+    return result;
   }
 
   /** Outbox'ı boşalana kadar işler (testler ve komut satırı). */
@@ -278,6 +291,7 @@ export class SearchIndexer implements OnApplicationBootstrap, OnModuleDestroy {
         const { failed } = await this.index.bulk(target, operations);
         for (const [id, error] of failed) this.logger.error(`İlan ${id} dizinlenemedi: ${error}`);
         written += operations.length - failed.size;
+        await this.embeddings.request(market, missingEmbeddings(sources.values()));
       }
       await this.index.swapAlias(market, target);
       target = undefined;

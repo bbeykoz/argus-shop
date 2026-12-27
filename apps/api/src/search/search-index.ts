@@ -1,5 +1,6 @@
 import type { estypes } from '@elastic/elasticsearch';
 import type { Market } from '@argus/types';
+import { VECTOR_SIZE } from '../photo-search/photo-vector.js';
 
 /**
  * İlan dizininin ayarları ve eşlemesi (ADR-0019). Her market kendi dizinindedir; uygulama
@@ -17,9 +18,9 @@ import type { Market } from '@argus/types';
  * 2: doping bitiş tarihleri (Faz 8e). 4: favori sayısı, popüler sıralaması (giydirme a).
  * 5: satır önizleme fotoğrafları `photoKeys` (giydirme b1). 6: boya/değişen özeti (giydirme b2).
  * 7: ürün kartı markası ve kargo bedava (giydirme c). 8: stok, satış adedi, fiyat düşüşü (d3).
- * 9: ilan videosu rozeti (rakip 3b).
+ * 9: ilan videosu rozeti (rakip 3b). 10: vitrin fotoğrafının görsel özeti (rakip 3c).
  */
-export const INDEX_MAPPING_VERSION = 9;
+export const INDEX_MAPPING_VERSION = 10;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -234,6 +235,12 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     dropFromMinor: { type: 'long', index: false, doc_values: false },
     dropUntil: { type: 'date' },
     coverKey: { type: 'keyword', index: false, doc_values: false },
+    coverVector: {
+      type: 'dense_vector',
+      dims: VECTOR_SIZE,
+      element_type: 'byte',
+      similarity: 'cosine',
+    },
     photoKeys: { type: 'keyword', index: false, doc_values: false },
     bodyKnown: { type: 'boolean' },
     bodyReplaced: { type: 'boolean' },

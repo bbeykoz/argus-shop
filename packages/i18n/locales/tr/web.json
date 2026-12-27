@@ -41,7 +41,16 @@
     "postListingShort": "İlan ver",
     "menu": "Menü",
     "menuClose": "Menüyü kapat",
-    "menuWorlds": "Bölümler"
+    "menuWorlds": "Bölümler",
+    "photoSearch": {
+      "label": "Fotoğrafla ara",
+      "looking": "Benzer ilanlar aranıyor…",
+      "private": "Fotoğrafın kaydedilmez ve başka bir yere gönderilmez.",
+      "cancel": "Vazgeç",
+      "again": "Başka fotoğraf seç",
+      "unreadable": "Bu fotoğraf açılamadı. JPEG, PNG veya WebP bir fotoğraf dene.",
+      "failed": "Şu anda fotoğrafla arama yapılamadı. Biraz sonra yeniden dene."
+    }
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -924,7 +933,8 @@
       "bestselling": "Çok satanlar",
       "priceAsc": "Fiyat (artan)",
       "priceDesc": "Fiyat (azalan)",
-      "nearest": "En yakın"
+      "nearest": "En yakın",
+      "similar": "En çok benzeyen"
     },
     "views": {
       "label": "Görünüm",
@@ -999,7 +1009,8 @@
       "topRated": "Yüksek puanlı satıcı",
       "fast": "Hızlı teslimat",
       "priceDrop": "Fiyatı düşen",
-      "photos": "Fotoğraflı"
+      "photos": "Fotoğraflı",
+      "like": "Fotoğraf"
     },
     "tree": {
       "label": "Kategori ve marka",
@@ -1062,7 +1073,10 @@
       "mobileHelp": "Haritayı iki parmakla kaydır",
       "listings": "İlanlar"
     },
-    "showResults": "Sonuçları göster"
+    "showResults": "Sonuçları göster",
+    "photoTitle": "Fotoğrafına benzeyen ilanlar",
+    "photoHint": "En çok benzeyenden başlayarak. Filtrelerle daraltabilirsin.",
+    "photoAlt": "Aradığın fotoğraf"
   },
   "messages": {
     "title": "Mesajlar",

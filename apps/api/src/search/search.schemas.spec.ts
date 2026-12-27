@@ -97,6 +97,11 @@ describe('searchQuerySchema', () => {
     }
   });
 
+  it('fotoğraf aramasının kimliği UUID olmalı', () => {
+    expect(searchQuerySchema.parse({ similarTo: ID })).toMatchObject({ similarTo: ID });
+    expect(codes({ similarTo: 'x' })).toHaveLength(1);
+  });
+
   it('öneri sorgusu', () => {
     expect(suggestQuerySchema.parse({ q: ' tel ' })).toEqual({ q: 'tel' });
     expect(suggestQuerySchema.safeParse({ q: ' ' }).success).toBe(false);

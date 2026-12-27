@@ -89,7 +89,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   const tWorlds = await getTranslations('web.worlds');
   const tree = await loadCategoryTree();
   const coverQueries = WORLDS.map((world) => coverQuery(world, tree));
-  const [me, counts, stores, drops, popular, latest, showcase, { market }, ads, ...covers] =
+  const [me, counts, stores, drops, popular, latest, showcase, { market, config }, ads, ...covers] =
     await Promise.all([
       currentUser(),
       search('size=1'),
@@ -151,7 +151,12 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 </h1>
                 <p className="text-muted-foreground">{t('choose.body')}</p>
               </div>
-              <SearchBox action={searchPath} place="home" className="w-full max-w-xl" />
+              <SearchBox
+                action={searchPath}
+                place="home"
+                photoSearch={config.listing.photoSearch.enabled}
+                className="w-full max-w-xl"
+              />
             </div>
             <WorldChooser worlds={choices} label={t('choose.label')} />
           </section>

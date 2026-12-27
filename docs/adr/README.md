@@ -130,3 +130,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0121](0121-google-ve-apple-ile-giris.md)                                     | Google ve Apple ile giriş: hesap şifre sorulmadan bağlanmaz                            | Kabul edildi |
 | [0122](0122-haftalik-bulten.md)                                               | Haftalık bülten: yalnızca izinli üyelere, tek dokunuşla çıkış                          | Kabul edildi |
 | [0123](0123-ilan-videosu.md)                                                  | İlan videosu: sunucuda dönüştürme, ilandan ayrı onay                                   | Kabul edildi |
+| [0124](0124-fotografla-arama.md)                                              | Fotoğrafla arama: kendi sunucumuzda küçük görsel model                                 | Kabul edildi |

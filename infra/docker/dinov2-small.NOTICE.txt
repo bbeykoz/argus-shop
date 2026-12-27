@@ -1,0 +1,9 @@
+dinov2-small.onnx
+
+DINOv2 ViT-S/14, Copyright (c) Meta Platforms, Inc. and affiliates.
+Licensed under the Apache License, Version 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+
+Original model: https://huggingface.co/facebook/dinov2-small
+Changes: converted to ONNX and quantized to 8 bits by the onnx-community project.
+https://huggingface.co/onnx-community/dinov2-small

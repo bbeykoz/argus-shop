@@ -1,6 +1,7 @@
 import type { Market } from '@argus/types';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import type { RedisService } from '../infra/redis.service.js';
+import type { EmbeddingQueue } from '../photo-search/embedding.queue.js';
 import { testEnv } from '../test-env.js';
 import type { DocumentSource } from './search-document.js';
 import type { BulkOperation, IndexState, SearchIndexService } from './search-index.service.js';
@@ -88,15 +89,51 @@ function setup(
     set: vi.fn(async () => 'OK' as string | null),
     del: vi.fn(async () => 1),
   };
+  const embeddings = { request: vi.fn(async () => undefined) };
   const indexer = new SearchIndexer(
     testEnv(options.env),
     { db: () => db } as unknown as DatabaseRouter,
     index as unknown as SearchIndexService,
     loader as unknown as SearchSourceLoader,
     { ready: async () => redisClient } as unknown as RedisService,
+    embeddings as unknown as EmbeddingQueue,
   );
-  return { indexer, db, executed, bulkCalls, failed, index, loader, redisClient };
+  return { indexer, db, executed, bulkCalls, failed, index, loader, redisClient, embeddings };
 }
+
+describe('görsel özet', () => {
+  const withCover = (id: string, embedding: Uint8Array | null): DocumentSource => ({
+    ...source(id),
+    photos: { count: 1, coverKey: 'k', cover: { id: `photo-${id}`, embedding } },
+  });
+
+  it('özeti olmayan vitrin fotoğrafı sıraya girer; hesaplanan ve okunamayan girmez', async () => {
+    const { indexer, loader, embeddings } = setup({
+      batches: [[row(1, 'LISTING', 'a'), row(2, 'LISTING', 'b'), row(3, 'LISTING', 'gone-c')]],
+    });
+    loader.load.mockResolvedValueOnce(
+      new Map<string, DocumentSource | null>([
+        ['a', withCover('a', null)],
+        ['b', withCover('b', new Uint8Array(0))],
+        ['gone-c', null],
+      ]) as never,
+    );
+    await indexer.syncOnce('TR');
+    expect(embeddings.request).toHaveBeenCalledWith('TR', ['photo-a']);
+  });
+
+  it('yeniden dizinleme eski ilanların fotoğraflarını sıraya alır', async () => {
+    const { indexer, loader, embeddings } = setup();
+    loader.load.mockResolvedValueOnce(
+      new Map([
+        ['a', withCover('a', null)],
+        ['b', withCover('b', new Uint8Array(384))],
+      ]) as never,
+    );
+    await indexer.reindex('TR');
+    expect(embeddings.request).toHaveBeenCalledWith('TR', ['photo-a']);
+  });
+});
 
 describe('outbox turu', () => {
   it('ilan başına en yeni sürümle bir kez yazar; satıcı ve kategoriyi ilanlara açar', async () => {

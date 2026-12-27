@@ -19,6 +19,8 @@ export interface QueryPlan {
   readonly params: SearchParams;
   /** Aranacak metin: sorgudan süzgece çevrilen yer adları çıkarılmış; boşsa metin araması yok. */
   readonly text: string | null;
+  /** Fotoğrafla arama (rakip 3c): aranan fotoğrafın görsel özeti. */
+  readonly similarTo?: readonly number[];
   /** Açık veya sorgudan çıkarılan yer süzgeci. */
   readonly placeId: string | null;
   /** Yakınlık sıralaması ve yarıçap için merkez: `near` veya seçilen yerin merkezi. */
@@ -237,6 +239,35 @@ function textQuery(text: string): estypes.QueryDslQueryContainer {
       ],
       minimum_should_match: 1,
     },
+  };
+}
+
+/** Fotoğrafla aramada en çok bu kadar benzer ilan (süzgeçlerden sonra). */
+const SIMILAR_RESULTS = 200;
+const SIMILAR_CANDIDATES = 400;
+/** Bundan az benzeyen ilan gelmez (iki görsel özetin kosinüsü). */
+const MIN_SIMILARITY = 0.35;
+
+/**
+ * Aramanın eşleşme koşulu: metin ya da fotoğrafa benzerlik. Fotoğrafla aramada süzgeçler ve
+ * metin yakınlık hesabının içindedir: en benzer ilanlar uyanların arasından seçilir.
+ */
+function matchClause(plan: QueryPlan): { readonly must?: estypes.QueryDslQueryContainer[] } {
+  const text = plan.text ? [textQuery(plan.text)] : [];
+  if (!plan.similarTo) return text.length > 0 ? { must: text } : {};
+  return {
+    must: [
+      {
+        knn: {
+          field: 'coverVector',
+          query_vector: [...plan.similarTo],
+          k: SIMILAR_RESULTS,
+          num_candidates: SIMILAR_CANDIDATES,
+          similarity: MIN_SIMILARITY,
+          filter: [...baseFilters(plan), ...text],
+        },
+      },
+    ],
   };
 }
 
@@ -469,7 +500,7 @@ export class InvalidCursorError extends Error {
 /** Elasticsearch arama isteği (saf işlev; dizin adı servis tarafından eklenir). */
 export function buildSearchQuery(plan: QueryPlan, now = new Date()): BuiltQuery {
   const { params } = plan;
-  const sort: SearchSort = params.sort ?? (plan.text ? 'recommended' : 'newest');
+  const sort: SearchSort = params.sort ?? (plan.text || plan.similarTo ? 'recommended' : 'newest');
   const key = sortKey(sort);
   const size = params.size ?? PAGE_SIZE_DEFAULT;
   let from = ((params.page ?? 1) - 1) * size;
@@ -484,12 +515,13 @@ export function buildSearchQuery(plan: QueryPlan, now = new Date()): BuiltQuery 
   const filters = facetFilters(plan);
   let query: estypes.QueryDslQueryContainer = {
     bool: {
-      ...(plan.text ? { must: [textQuery(plan.text)] } : {}),
+      ...matchClause(plan),
       filter: baseFilters(plan),
     },
   };
+  // Fotoğrafla aramada "önerilen" yalnızca benzerliktir: yenilik ve fotoğraf puanı karışmaz.
   const origin =
-    sort === 'recommended'
+    sort === 'recommended' && !plan.similarTo
       ? ((params.cursor ? cursorOrigin(params.cursor) : null) ?? now.getTime())
       : undefined;
   if (origin !== undefined) query = recommended(query, origin);
@@ -540,7 +572,7 @@ export function buildPromotedQuery(
       function_score: {
         query: {
           bool: {
-            ...(plan?.text ? { must: [textQuery(plan.text)] } : {}),
+            ...(plan ? matchClause(plan) : {}),
             filter: filters,
           },
         },
@@ -568,7 +600,7 @@ function distributionField(plan: QueryPlan, attribute: string) {
 
 const matching = (plan: QueryPlan): estypes.QueryDslQueryContainer => ({
   bool: {
-    ...(plan.text ? { must: [textQuery(plan.text)] } : {}),
+    ...matchClause(plan),
     filter: baseFilters(plan),
   },
 });

@@ -8,6 +8,7 @@ import { rangeLabel, type Measure } from '../../lib/range-label';
 import type { Range } from '../../lib/range-slider';
 import {
   apiQuery,
+  defaultSort,
   paramNames,
   type FilterAttribute,
   type SearchState,
@@ -159,7 +160,7 @@ export async function SearchToolbar({
   if (items.length < 2) return null;
 
   const sorts: Sort[] = [
-    ...(state.q ? (['recommended'] as const) : []),
+    ...(defaultSort(state) === 'recommended' ? (['recommended'] as const) : []),
     'newest',
     'popular',
     'priceAsc',
@@ -204,7 +205,7 @@ export async function SearchToolbar({
                       option === sort && 'font-semibold text-accent',
                     )}
                   >
-                    {t(`sorts.${option}`)}
+                    {t(`sorts.${option === 'recommended' && state.like ? 'similar' : option}`)}
                   </a>
                 </li>
               ))}

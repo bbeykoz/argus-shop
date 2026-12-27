@@ -72,6 +72,7 @@ export function storeChips(state: SearchState): StoreChip[] {
 export function clearedSearch(state: SearchState): SearchState {
   return {
     ...(state.q ? { q: state.q } : {}),
+    ...(state.like ? { like: state.like } : {}),
     ...(state.store ? { store: true as const } : {}),
     ...(state.department ? { department: state.department } : {}),
     attributes: {},

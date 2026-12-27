@@ -60,6 +60,15 @@ const source = (overrides: Partial<DocumentSource> = {}): DocumentSource => ({
 });
 
 describe('arama belgesi', () => {
+  it('vitrin fotoğrafının görsel özeti; henüz yoksa ya da okunamadıysa alan da yok', () => {
+    const doc = (embedding: Uint8Array | null) =>
+      buildDocument(source({ photos: { count: 1, coverKey: 'k', cover: { id: 'p', embedding } } }));
+    expect(doc(new Uint8Array(384).fill(255)).coverVector).toEqual(Array(384).fill(-1));
+    expect(doc(null)).not.toHaveProperty('coverVector');
+    expect(doc(new Uint8Array(0))).not.toHaveProperty('coverVector');
+    expect(buildDocument(source())).not.toHaveProperty('coverVector');
+  });
+
   it('alan adları tipe göre önek alır; metin alanı süzülmez', () => {
     expect(attrField('year', 'NUMBER')).toBe('n_year');
     expect(attrField('brand', 'SELECT')).toBe('k_brand');

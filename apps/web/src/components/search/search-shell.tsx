@@ -177,7 +177,8 @@ export async function SearchShell({
             bodyChips={bodyChips}
             chainKeys={chainKeys}
           />
-          {saveClosed ? null : (
+          {/* Fotoğrafla arama bir saat sonra kapanır: kaydedilmez. */}
+          {saveClosed || state.like ? null : (
             <SaveSearchForm
               categoryId={state.categoryId ?? null}
               filters={savedFilters(state)}

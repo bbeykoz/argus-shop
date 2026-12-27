@@ -12,6 +12,7 @@ import {
   type SuggestResponse,
 } from '../lib/suggest';
 import type { StartScope } from '../lib/search-start';
+import { PhotoSearchButton, PhotoSearchPanel, usePhotoSearch } from './photo-search-button';
 import { rememberSearch, SearchStart } from './search-start';
 
 const DEBOUNCE_MS = 150;
@@ -37,15 +38,19 @@ const PANEL =
 /**
  * Arama kutusu (giydirme a): JavaScript olmadan düz GET formu. Boşken tıklanınca öneriler
  * (ADR-0110), yazdıkça gruplu öneri paneli (kelimeler, kategoriler) açılır; ok tuşlarıyla
- * gezinilir. Başlıktaki kutunun ⌘K / Ctrl+K kısayolu vardır.
+ * gezinilir. Başlıktaki kutunun ⌘K / Ctrl+K kısayolu vardır. Kamera düğmesi, yapıştırılan ya da
+ * kutuya bırakılan fotoğraf benzer ilanları arar (rakip 3c).
  */
 export function SearchBox({
   action,
   place = 'header',
+  photoSearch = false,
   className,
 }: {
   readonly action: string;
   readonly place?: SearchPlace;
+  /** Fotoğrafla arama açık mı (market ayarı, rakip 3c). */
+  readonly photoSearch?: boolean;
   readonly className?: string;
 }) {
   const t = useTranslations('web.nav');
@@ -58,6 +63,7 @@ export function SearchBox({
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const gate = useMemo(() => latestOnly<SuggestResponse>(), []);
+  const photo = usePhotoSearch();
   const [q, setQ] = useState('');
   const [groups, setGroups] = useState<SuggestGroup[]>([]);
   const [open, setOpen] = useState(false);
@@ -106,8 +112,10 @@ export function SearchBox({
     return () => clearTimeout(timer);
   }, [q, locale, gate]);
 
-  const expanded = open && items.length > 0;
-  const start = open && q.trim() === '';
+  // Fotoğraf bakılırken öneriler yerine onun durumu görünür.
+  const busy = photo.state.kind !== 'idle';
+  const expanded = open && !busy && items.length > 0;
+  const start = open && !busy && q.trim() === '';
   const close = () => setOpen(false);
   const optionId = (index: number) => `${listId}-${index}`;
   let index = -1;
@@ -140,6 +148,15 @@ export function SearchBox({
             : '@container flex gap-2'
         }
         data-testid={`${place}-search`}
+        onPaste={(event) => {
+          if (photoSearch && photo.search(event.clipboardData.files)) event.preventDefault();
+        }}
+        onDragOver={(event) => {
+          if (photoSearch && event.dataTransfer.types.includes('Files')) event.preventDefault();
+        }}
+        onDrop={(event) => {
+          if (photoSearch && photo.search(event.dataTransfer.files)) event.preventDefault();
+        }}
         onSubmit={(event) => {
           const chosen = items[active];
           if (expanded && chosen) {
@@ -152,56 +169,70 @@ export function SearchBox({
           rememberSearch(input.current?.value ?? '');
         }}
       >
-        <Input
-          ref={input}
-          name="q"
-          type="search"
-          role="combobox"
-          aria-label={home ? tHome('searchLabel') : t('search')}
-          aria-expanded={expanded || start}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
-          autoComplete="off"
-          required={home}
-          placeholder={home ? tHome('searchPlaceholder') : t('searchPlaceholder')}
-          maxLength={200}
-          // Denetimsiz alan: sayfa etkileşime hazır olmadan yazılan metin hidrasyonda silinmez.
-          defaultValue=""
-          className={
-            home
-              ? 'h-11 border-0 bg-transparent shadow-none focus-visible:ring-0'
-              : 'h-10 border-transparent bg-card shadow-sm lg:@md:pr-14'
-          }
-          onChange={(event) => {
-            setQ(event.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onClick={() => setOpen(true)}
-          onKeyDown={(event) => {
-            if (!expanded) return;
-            if (event.key === 'ArrowDown') {
-              event.preventDefault();
-              setActive((a) => (a + 1) % items.length);
-            } else if (event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
-            }
-          }}
-        />
-        {home || !shortcut ? null : (
-          <kbd
-            aria-hidden
-            className="pointer-events-none absolute right-24 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:@md:block"
-          >
-            {t(shortcut)}
-          </kbd>
-        )}
+        <div className="relative min-w-0 flex-1">
+          <Input
+            ref={input}
+            name="q"
+            type="search"
+            role="combobox"
+            aria-label={home ? tHome('searchLabel') : t('search')}
+            aria-expanded={expanded || start}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
+            autoComplete="off"
+            required={home}
+            placeholder={home ? tHome('searchPlaceholder') : t('searchPlaceholder')}
+            maxLength={200}
+            // Denetimsiz alan: sayfa etkileşime hazır olmadan yazılan metin hidrasyonda silinmez.
+            defaultValue=""
+            className={cn(
+              home
+                ? 'h-11 border-0 bg-transparent shadow-none focus-visible:ring-0'
+                : 'h-10 border-transparent bg-card shadow-sm',
+              photoSearch && 'pr-12',
+              !home && (photoSearch ? 'lg:@md:pr-24' : 'lg:@md:pr-14'),
+            )}
+            onChange={(event) => {
+              setQ(event.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
+            onKeyDown={(event) => {
+              if (!expanded) return;
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setActive((a) => (a + 1) % items.length);
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
+              }
+            }}
+          />
+          {home || !shortcut ? null : (
+            <kbd
+              aria-hidden
+              className={cn(
+                'pointer-events-none absolute top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:@md:block',
+                photoSearch ? 'right-12' : 'right-3',
+              )}
+            >
+              {t(shortcut)}
+            </kbd>
+          )}
+          {photoSearch ? (
+            <PhotoSearchButton
+              photo={photo}
+              className="absolute right-1 top-1/2 -translate-y-1/2"
+            />
+          ) : null}
+        </div>
         <Button type="submit" size={home ? 'lg' : 'sm'} className={home ? undefined : 'h-10 px-5'}>
           {t('search')}
         </Button>
       </form>
+      {busy ? <PhotoSearchPanel photo={photo} className={cn(PANEL, 'inset-x-0')} /> : null}
       {start ? (
         <SearchStart
           id={listId}

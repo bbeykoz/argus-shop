@@ -35,6 +35,21 @@ export async function routeApi<T>(
   });
 }
 
+/** Dosya gövdeli çağrı (fotoğrafla arama): baytlar olduğu gibi, istenen dille iletilir. */
+export async function routeApiUpload<T>(
+  request: NextRequest,
+  path: string,
+  locale: string,
+  file: { readonly type: string; readonly bytes: ArrayBuffer },
+): Promise<{ readonly status: number; readonly data: T | null }> {
+  return send<T>(`${serverEnv().apiUrl}${path}`, {
+    method: 'POST',
+    headers: { ...forwardHeaders(request), 'X-Argus-Locale': locale, 'Content-Type': file.type },
+    body: file.bytes,
+    cache: 'no-store',
+  });
+}
+
 /** Oturumsuz okuma (ör. arama önerileri): market ve istenen dil iletilir. */
 export async function routeApiGet<T>(
   request: NextRequest,

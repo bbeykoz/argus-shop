@@ -21,7 +21,7 @@ import { isUuid, type AttributeType } from './listing-api';
  *   `/tr/vasita/otomobil/bmw/3-series/320i`.
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
- * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `place`, `min`, `max`, `safe`,
+ * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `like`, `place`, `min`, `max`, `safe`,
  *   `store`, `dept`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `tab`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
@@ -36,6 +36,9 @@ export const SORTS = [
   'nearest',
 ] as const;
 export type Sort = (typeof SORTS)[number];
+/** Sıralama seçilmemişse: metin ve fotoğraf aramasında uygunluk, diğerlerinde en yeni. */
+export const defaultSort = (state: { readonly q?: string; readonly like?: string }): Sort =>
+  state.q || state.like ? 'recommended' : 'newest';
 export const SINCE = ['24h', '7d', '30d'] as const;
 export type Since = (typeof SINCE)[number];
 export const VIEWS = ['gallery', 'list', 'table', 'map'] as const;
@@ -57,6 +60,8 @@ export interface AttributeFilter {
 /** Sayfanın arama durumu (API adlarıyla; tutarlar kuruş/cent). */
 export interface SearchState {
   readonly q?: string;
+  /** Fotoğrafla aramanın kimliği (rakip 3c); bir saat geçerlidir. */
+  readonly like?: string;
   readonly categoryId?: string;
   readonly placeId?: string;
   readonly priceMin?: number;
@@ -103,6 +108,7 @@ export type QueryOutput = Record<string, string | string[]>;
 
 const GENERIC = [
   'q',
+  'like',
   'place',
   'min',
   'max',
@@ -250,6 +256,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
 
   const q = one(query.q)?.slice(0, 200);
   const place = one(query.place);
+  const like = one(query.like);
   const [priceMin, priceMax] = ordered(amount(one(query.min)), amount(one(query.max)));
   const seller = one(query.seller);
   const since = one(query.since);
@@ -261,6 +268,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   const department = one(query.dept);
   return {
     ...(q ? { q } : {}),
+    ...(isUuid(like) ? { like } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
     ...(isUuid(place) ? { placeId: place } : {}),
     ...(priceMin !== undefined ? { priceMin } : {}),
@@ -318,6 +326,7 @@ export function encodeSearch(
 
   const query: QueryOutput = {};
   if (state.q) query.q = state.q;
+  if (state.like) query.like = state.like;
   if (state.placeId) query.place = state.placeId;
   if (state.priceMin !== undefined) query.min = formatAmountInput(state.priceMin, currency, locale);
   if (state.priceMax !== undefined) query.max = formatAmountInput(state.priceMax, currency, locale);
@@ -362,6 +371,7 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
     if (value !== undefined) query.set(key, String(value));
   };
   set('q', state.q);
+  set('similarTo', state.like);
   set('category', state.categoryId);
   set('place', state.placeId);
   set('priceMin', state.priceMin);

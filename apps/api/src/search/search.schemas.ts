@@ -37,7 +37,7 @@ export interface AttributeFilter {
 }
 
 /**
- * Sorgu dizesi: `?q=&category=&place=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
+ * Sorgu dizesi: `?q=&category=&place=&similarTo=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
  * &business=true&store=true&freeShipping=true&topRated=true&fast=true&priceDrop=true&department=women&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
  * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
  */
@@ -46,6 +46,8 @@ export const searchQuerySchema = z
     q: z.string().trim().max(200).optional(),
     category: z.uuid().optional(),
     place: z.uuid().optional(),
+    /** Fotoğrafla arama (rakip 3c): `POST /v1/search/photo` yanıtındaki kimlik. */
+    similarTo: z.uuid().optional(),
     near: z
       .string()
       .regex(/^-?\d{1,3}(\.\d+)?,-?\d{1,3}(\.\d+)?$/)
@@ -169,6 +171,7 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'q',
     'category',
     'place',
+    'similarTo',
     'near',
     'radiusKm',
     'priceMin',
@@ -198,6 +201,7 @@ interface SearchParamsBase {
   readonly q?: string;
   readonly category?: string;
   readonly place?: string;
+  readonly similarTo?: string;
   readonly near?: { readonly lat: number; readonly lng: number };
   readonly radiusKm?: number;
   readonly priceMin?: number;

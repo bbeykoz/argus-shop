@@ -62,7 +62,7 @@ describe('arama kaynağı', () => {
     await db.listingPhoto.create({
       data: { listingId: id, sortOrder: 1, status: 'READY', publicKey: 'public/b' },
     });
-    await db.listingPhoto.create({
+    const cover = await db.listingPhoto.create({
       data: { listingId: id, sortOrder: 0, status: 'READY', publicKey: 'public/a' },
     });
     await db.listingPhoto.create({ data: { listingId: id, sortOrder: 2, status: 'PROCESSING' } });
@@ -77,6 +77,7 @@ describe('arama kaynağı', () => {
       count: 2,
       coverKey: 'public/a',
       keys: ['public/a', 'public/b'],
+      cover: { id: cover.id, embedding: null },
     });
     const fuel = source.attributes.find((a) => a.key === 'fuel')!;
     expect(fuel.type).toBe('SELECT');

@@ -13,6 +13,7 @@ import { LocaleSelect } from './locale-select';
 import { MobileMenu } from './mobile-menu';
 import { NotificationBell } from './notifications/notification-bell';
 import { SearchBox } from './search-box';
+import { pageContext } from '../server/context';
 import { ThemeSelect } from './theme-select';
 
 /** Telefonda menüde duran öğeler. */
@@ -26,6 +27,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
   const t = await getTranslations('web.nav');
   const tCommon = await getTranslations('common');
   const tStanding = await getTranslations('web.standing');
+  const { config } = await pageContext();
   const me = await currentUser();
   const [unread, notificationsUnread, cart] = await Promise.all([
     // Okunamayan sayı rozette gösterilmez.
@@ -61,6 +63,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
         </Link>
         <SearchBox
           action={searchAction}
+          photoSearch={config.listing.photoSearch.enabled}
           className="order-last w-full md:order-none md:ml-2 md:w-auto md:max-w-xl md:flex-1"
         />
         <nav
