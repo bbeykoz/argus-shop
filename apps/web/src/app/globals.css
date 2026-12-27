@@ -85,6 +85,82 @@
   }
 }
 
+/*
+ * Kategori renkleri (görsel 1, ADR-0111). `--category-tint` yapılandırmadan gelir ve beyaz yazıyla
+ * en az 4,5:1 kontrast verir; geçiş yalnızca koyulaşır, yazı her noktada okunur.
+ */
+.category-face {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    var(--category-tint),
+    color-mix(in oklab, var(--category-tint) 62%, #0b0c10)
+  );
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
+.category-tile {
+  background: linear-gradient(
+    125deg,
+    var(--category-tint) 20%,
+    color-mix(in oklab, var(--category-tint) 48%, #0b0c10)
+  );
+}
+
+.category-tile-glyph {
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.35));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .category-tile,
+  .category-tile-glyph {
+    transition:
+      translate 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      rotate 320ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      scale 320ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 220ms ease;
+  }
+
+  .category-tile:hover {
+    translate: 0 -4px;
+  }
+
+  .category-tile:hover .category-tile-glyph {
+    rotate: -8deg;
+    scale: 1.12;
+  }
+}
+
+.category-tile:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 18px 36px -16px var(--category-tint);
+}
+
+/*
+ * Süzgeçler dar ekranda (görsel 1): sonuçların üstünü kaplamaz, "Filtreler" bağlantısıyla tam ekran
+ * açılır. Adres parçasıyla çalışır, betik gerekmez; form gönderilince ya da kapatınca kapanır.
+ */
+@media (max-width: 1023px) {
+  .filter-sheet:not(:target) {
+    display: none;
+  }
+
+  .filter-sheet:target {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--argus-background);
+    padding: 0 1rem 2rem;
+  }
+
+  html:has(.filter-sheet:target) {
+    overflow: hidden;
+  }
+}
+
 /* Telefonda alta sabitlenen işlem çubuğu (ör. sepet onayı): alt bilgi ve canlı destek üstünde kalır. */
 @media (max-width: 1023px) {
   body:has([data-bottom-bar]) {

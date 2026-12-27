@@ -17,7 +17,7 @@ import { OptionPopover } from './option-popover';
 import { RangePopover } from './range-popover';
 import { ToolbarPopover, type PanelForm } from './toolbar-popover';
 
-/** Süzgeç panelinin (sol sütun) sayfa içi adresi; telefonda sonuçların altındadır. */
+/** Süzgeç panelinin (sol sütun) sayfa içi adresi; dar ekranda bu adresle açılır. */
 export const FILTERS_ANCHOR = 'all-filters';
 
 /** Panelin formu: süzgeç dışındaki adres; yolu eylem, sorgusu gizli alan olur. */

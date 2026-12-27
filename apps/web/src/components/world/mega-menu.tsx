@@ -1,10 +1,13 @@
 'use client';
 
-import { withoutStoreOnly } from '@argus/config';
+import { categoryLook, withoutStoreOnly } from '@argus/config';
+import { cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { Link } from '../../i18n/navigation';
 import type { CategoryNode } from '../../lib/listing-api';
+import { CategoryIcon } from './category-icon';
+import { STRIP_ITEM, STRIP_LIST, STRIP_NAV } from './strip';
 
 /** Fare panelden çıkınca kapanmadan önceki bekleme (köşeden geçişte titremesin). */
 const CLOSE_DELAY_MS = 150;
@@ -12,8 +15,8 @@ const CLOSE_DELAY_MS = 150;
 const LEAVES_PER_COLUMN = 6;
 
 /**
- * Mega menü (giydirme c, ızgara şablonlu dünya): şeritte her kök bir açılır düğme, yanında ilk
- * seviye alt kategori bağlantıları (dar ekranda yatay kayar). Panel kökün alt kategorilerini ve
+ * Mega menü (giydirme c, ızgara şablonlu dünya): şeritte her ilk seviye kategori renkli simgeli bir
+ * açılır düğme (dar ekranda yatay kayar). Panel kökün alt kategorilerini ve
  * onların altlarını iki sütunda gösterir. Fareyle üzerine gelince, dokunmatikte ve klavyede
  * tıklayınca açılır; Esc ve dışarı tıklama kapatır, Esc odağı düğmeye döndürür.
  */
@@ -100,7 +103,7 @@ export function MegaMenu({
     <nav
       ref={nav}
       aria-label={label}
-      className="relative z-30 border-b border-border/60 bg-card/80 backdrop-blur"
+      className={STRIP_NAV}
       data-testid="world-strip"
       onPointerLeave={hoverClose}
       onPointerEnter={clearTimer}
@@ -110,9 +113,13 @@ export function MegaMenu({
         if (next && !nav.current?.contains(next)) setOpen(null);
       }}
     >
-      <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm">
+      <ul className={STRIP_LIST}>
         {entries.map(({ root, child }) => (
-          <li key={child.id} onPointerEnter={(event) => hoverOpen(child.id, event)}>
+          <li
+            key={child.id}
+            onPointerEnter={(event) => hoverOpen(child.id, event)}
+            className="flex min-w-24 flex-1 shrink-0"
+          >
             <button
               ref={(element) => {
                 if (element) buttons.current.set(child.id, element);
@@ -125,25 +132,28 @@ export function MegaMenu({
                 pointer.current = event.pointerType;
               }}
               onClick={(event) => press(child.id, event)}
-              className="flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 font-medium hover:bg-muted aria-expanded:bg-muted aria-expanded:text-trust focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={cn(STRIP_ITEM, 'aria-expanded:bg-muted')}
               data-testid={`mega-${child.key}`}
               data-root={root.key}
             >
-              {child.name}
-              <svg
-                aria-hidden
-                viewBox="0 0 20 20"
-                width={14}
-                height={14}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                className={`transition-transform motion-reduce:transition-none ${
-                  open === child.id ? 'rotate-180' : ''
-                }`}
-              >
-                <path d="M5 8l5 5 5-5" />
-              </svg>
+              <CategoryIcon {...categoryLook(child.key)} />
+              <span className="inline-flex items-center gap-1">
+                {child.name}
+                <svg
+                  aria-hidden
+                  viewBox="0 0 20 20"
+                  width={12}
+                  height={12}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  className={`shrink-0 transition-transform motion-reduce:transition-none ${
+                    open === child.id ? 'rotate-180' : ''
+                  }`}
+                >
+                  <path d="M5 8l5 5 5-5" />
+                </svg>
+              </span>
             </button>
           </li>
         ))}

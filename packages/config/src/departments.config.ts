@@ -34,6 +34,8 @@ export interface DepartmentGroup {
 export interface DepartmentConfig {
   readonly id: DepartmentId;
   readonly icon: string;
+  /** Simgenin zemini; beyaz çizgiyle okunur (`category-look.config.test.ts`). */
+  readonly tint: string;
   readonly groups: readonly DepartmentGroup[];
 }
 
@@ -53,6 +55,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'women',
     icon: 'dress',
+    tint: '#db2777',
     groups: [
       {
         id: 'clothing',
@@ -117,6 +120,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'men',
     icon: 'suit',
+    tint: '#2563eb',
     groups: [
       {
         id: 'clothing',
@@ -161,6 +165,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'kids',
     icon: 'stroller',
+    tint: '#b45309',
     groups: [
       { id: 'baby', category: 'fashion.kids.baby' },
       { id: 'girls', category: 'fashion.kids.girls' },
@@ -178,6 +183,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'home',
     icon: 'sofa',
+    tint: '#15803d',
     groups: [
       { id: 'tableware', category: `${HOME}.tableware` },
       { id: 'textiles', category: `${HOME}.textiles` },
@@ -192,6 +198,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'supermarket',
     icon: 'basket',
+    tint: '#dc2626',
     groups: [
       { id: 'cleaning', category: 'supermarket.cleaning' },
       { id: 'food', category: 'supermarket.food' },
@@ -205,6 +212,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'cosmetics',
     icon: 'sparkles',
+    tint: '#be123c',
     groups: [
       { id: 'makeup', category: 'cosmetics.makeup' },
       { id: 'skincare', category: 'cosmetics.skincare' },
@@ -218,6 +226,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'shoesBags',
     icon: 'heel',
+    tint: '#7c3aed',
     groups: [
       { id: 'womenShoes', category: 'fashion.shoes.women' },
       { id: 'menShoes', category: 'fashion.shoes.men' },
@@ -228,6 +237,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'electronics',
     icon: 'monitor',
+    tint: '#0369a1',
     groups: [
       {
         id: 'phones',
@@ -254,6 +264,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'accessories',
     icon: 'watch',
+    tint: '#0f766e',
     groups: [
       { id: 'watches', options: [`${ACCESSORIES}.watches`, `${ELECTRONICS}.wearables`] },
       { id: 'jewelry', options: under(ACCESSORIES, 'jewelry', 'hair') },
@@ -268,6 +279,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'sports',
     icon: 'ball',
+    tint: '#c2410c',
     groups: [
       {
         id: 'womenSport',
@@ -297,6 +309,7 @@ export const DEPARTMENTS: readonly DepartmentConfig[] = [
   {
     id: 'books',
     icon: 'book',
+    tint: '#4f46e5',
     groups: [
       {
         id: 'books',
@@ -337,6 +350,7 @@ export interface ResolvedGroup<T> {
 export interface ResolvedDepartment<T> {
   readonly id: DepartmentId;
   readonly icon: string;
+  readonly tint: string;
   readonly groups: readonly ResolvedGroup<T>[];
 }
 
@@ -353,7 +367,7 @@ export function resolveDepartments<T extends TreeNode<T>>(
   };
   walk(tree);
 
-  return DEPARTMENTS.flatMap(({ id, icon, groups }) => {
+  return DEPARTMENTS.flatMap(({ id, icon, tint, groups }) => {
     const resolved = groups.flatMap((group): ResolvedGroup<T>[] => {
       const category = (group.category && byKey.get(group.category)) || null;
       const options = group.options
@@ -367,6 +381,6 @@ export function resolveDepartments<T extends TreeNode<T>>(
         ? [{ id: group.id, category, titled: group.titled === true || !group.category, options }]
         : [];
     });
-    return resolved.length > 0 ? [{ id, icon, groups: resolved }] : [];
+    return resolved.length > 0 ? [{ id, icon, tint, groups: resolved }] : [];
   });
 }

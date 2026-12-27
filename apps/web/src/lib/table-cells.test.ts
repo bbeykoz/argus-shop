@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchState } from './search-url';
-import { cellText, visibleColumns } from './table-cells';
+import { cellText, splitColumns, visibleColumns } from './table-cells';
 
 const km = { key: 'km', name: 'KM', unit: 'km', better: 'lower' as const };
 const brand = { key: 'brand', name: 'Marka', unit: null, better: null };
@@ -16,6 +16,28 @@ describe('cellText', () => {
   it('eksik veya boş değer null (tabloda "–")', () => {
     expect(cellText(undefined, km, 'tr')).toBeNull();
     expect(cellText('', brand, 'tr')).toBeNull();
+  });
+});
+
+describe('splitColumns', () => {
+  const columns = (...keys: string[]) =>
+    keys.map((key) => ({ key, name: key, unit: null, better: null }));
+  const keysOf = (split: ReturnType<typeof splitColumns>) => ({
+    inTitle: split.inTitle.map((c) => c.key),
+    cells: split.cells.map((c) => c.key),
+  });
+
+  it('marka, seri ve model başlığın altında; kalanlar kendi sütununda', () => {
+    expect(
+      keysOf(splitColumns(columns('brand', 'series', 'model', 'year', 'km', 'color'))),
+    ).toEqual({ inTitle: ['brand', 'series', 'model'], cells: ['year', 'km', 'color'] });
+  });
+
+  it('beşten sonrası da başlığın altına iner: fiyat ve yer tabloda kalır', () => {
+    expect(keysOf(splitColumns(columns('a', 'b', 'c', 'd', 'e', 'f', 'g')))).toEqual({
+      inTitle: ['f', 'g'],
+      cells: ['a', 'b', 'c', 'd', 'e'],
+    });
   });
 });
 

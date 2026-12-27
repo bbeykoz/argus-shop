@@ -890,7 +890,8 @@
       "macHelp": "Yakınlaştırmak için ⌘ tuşuyla kaydır",
       "mobileHelp": "Haritayı iki parmakla kaydır",
       "listings": "İlanlar"
-    }
+    },
+    "showResults": "Sonuçları göster"
   },
   "messages": {
     "title": "Mesajlar",
@@ -2617,5 +2618,11 @@
       "titleFull": "Sepetiniz dolu",
       "full": "{count, plural, one {# ürün} other {# ürün}} sepetiniz dolu olduğu için eklenemedi. Yer açıp yeniden giriş yaptığınızda eklenir."
     }
+  },
+  "notFound": {
+    "title": "Bu sayfa yok",
+    "body": "Adres yanlış yazılmış ya da ilan yayından kalkmış olabilir. Aradığını buradan bul:",
+    "home": "Ana sayfaya dön",
+    "categories": "Ya da bir kategoriden başla"
   }
 }

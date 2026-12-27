@@ -165,7 +165,10 @@ export function createDemoListings(options: {
       const size = text('size');
       parts.push(
         text('brand') ??
-          (tone === 'item' || tone === 'unused' ? (values.brand as string | undefined) : undefined),
+          // Metin alanındaki marka; "Diğer" seçeneği (`other`) başlıkta yazılmaz.
+          ((tone === 'item' || tone === 'unused') && values.brand !== 'other'
+            ? (values.brand as string | undefined)
+            : undefined),
         (values.subject as string | undefined) ?? (names ? pick(names) : (subtype ?? own)),
         text('storage'),
         size && `(${size})`,

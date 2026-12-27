@@ -34,6 +34,7 @@ import { storesWorldSlug } from '../../../lib/worlds';
 import { isDigitalKey } from '../../../lib/ads';
 import { posterStyle } from '../../../lib/games';
 import { usesProductCard } from '../../../lib/product-card';
+import type { CategoryNode } from '../../../lib/listing-api';
 import { alternateLanguages } from '../../../lib/listing-seo';
 import { encodeSearch, pathAttributes, type SearchState } from '../../../lib/search-url';
 import { loadPageAds } from '../../../server/ads';
@@ -48,6 +49,9 @@ import {
 } from '../../../server/search-pages';
 
 type Props = PageProps<'/[locale]/[...path]'>;
+
+/** Kategori ve bütün alt kategorileri. */
+const allNodes = (node: CategoryNode): CategoryNode[] => [node, ...node.children.flatMap(allNodes)];
 
 async function load({ params, searchParams }: Props) {
   const { path } = await params;
@@ -128,6 +132,14 @@ export default async function CategorySearchPage(props: Props) {
       keepQuery,
     ),
   }));
+  // Renkli alt kategori satırı (görsel 1). Emlak kökünün panosunda ve oyun sayfasında türler zaten
+  // karo olarak durur; satır orada tekrar etmez.
+  const keys = new Map((await loadCategoryTree()).flatMap(allNodes).map((n) => [n.id, n.key]));
+  const showcased =
+    gamePage !== null || (isLanding(state) && !!categoryLanding(category.key)?.panel);
+  const subcategories = showcased
+    ? []
+    : categories.map((child) => ({ ...child, key: keys.get(child.id) ?? category.key }));
   const breadcrumbPath = (index: number) => basePath.slice(0, index + 1);
   // Dijital bölümün (e-pin/oyun) kendi reklam yerleri ve vitrini var (ADR-0059).
   const digital = isDigitalKey(category.key, config.ads.digitalRoot);
@@ -314,7 +326,7 @@ export default async function CategorySearchPage(props: Props) {
         ) : undefined
       }
       chainKeys={toolbar ? new Set(chain.map((a) => a.key)) : undefined}
-      resultsFirst={toolbar !== null}
+      subcategories={subcategories}
       heading={
         gamePage ? null : (
           <div className="flex flex-col gap-2">

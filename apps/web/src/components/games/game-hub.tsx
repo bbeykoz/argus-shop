@@ -1,8 +1,9 @@
+import { categoryLook } from '@argus/config';
 import type { Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
 import type { GamePage } from '../../server/game-page';
-import { digitalTypeIcon } from '../../lib/games';
+import { CategoryIcon } from '../world/category-icon';
 import { Glyph } from '../world/glyph';
 import { MorphTarget } from '../transition/morph';
 import { DeliveryTicker } from './delivery-ticker';
@@ -14,7 +15,7 @@ function TypeTiles({ page, label, all }: { page: GamePage; label: string; all: s
     {
       id: 'all',
       name: all,
-      icon: 'gamepad',
+      look: categoryLook('digital'),
       count: page.total,
       href: page.allHref,
       active: page.type === null,
@@ -22,7 +23,7 @@ function TypeTiles({ page, label, all }: { page: GamePage; label: string; all: s
     ...page.tiles.map((tile) => ({
       id: tile.id,
       name: tile.name,
-      icon: digitalTypeIcon(tile.key),
+      look: categoryLook(tile.key),
       count: tile.count,
       href: tile.href,
       active: page.type?.id === tile.id,
@@ -38,7 +39,7 @@ function TypeTiles({ page, label, all }: { page: GamePage; label: string; all: s
               aria-current={tile.active ? 'page' : undefined}
               className="game-hub-tile"
             >
-              <Glyph name={tile.icon} className="size-6" />
+              <CategoryIcon {...tile.look} className="size-10 rounded-xl" />
               <span className="text-sm font-bold leading-tight">{tile.name}</span>
               <span className="text-xs tabular-nums opacity-75">{tile.count}</span>
             </a>

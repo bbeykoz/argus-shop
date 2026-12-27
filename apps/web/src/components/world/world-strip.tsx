@@ -1,7 +1,10 @@
+import { categoryLook } from '@argus/config';
 import { Link } from '../../i18n/navigation';
 import type { CategoryNode } from '../../lib/listing-api';
+import { CategoryIcon } from './category-icon';
+import { STRIP_ITEM, STRIP_LIST, STRIP_NAV } from './strip';
 
-/** Başlığın altındaki dünya menü şeridi: kök kategoriler ve ilk seviye alt kategoriler. */
+/** Başlığın altındaki kategori şeridi: renkli simgeler ve altlarında kategori adları. */
 export function WorldStrip({
   roots,
   label,
@@ -11,32 +14,22 @@ export function WorldStrip({
 }) {
   if (roots.length === 0) return null;
   return (
-    <nav
-      aria-label={label}
-      className="border-b border-border/60 bg-card/80 backdrop-blur"
-      data-testid="world-strip"
-    >
-      <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 text-sm">
-        {roots.flatMap((root) => [
-          <li key={root.id}>
-            <Link
-              href={{ pathname: '/[...path]', params: { path: [root.slug] } }}
-              className="block whitespace-nowrap rounded-full px-3 py-1.5 font-semibold hover:bg-muted"
-            >
-              {root.name}
-            </Link>
-          </li>,
-          ...root.children.slice(0, 6).map((child) => (
-            <li key={child.id}>
+    <nav aria-label={label} className={STRIP_NAV} data-testid="world-strip">
+      <ul className={STRIP_LIST}>
+        {roots.map((root) => {
+          const look = categoryLook(root.key);
+          return (
+            <li key={root.id} className="flex min-w-21 max-w-32 flex-1 shrink-0">
               <Link
-                href={{ pathname: '/[...path]', params: { path: [root.slug, child.slug] } }}
-                className="block whitespace-nowrap rounded-full px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                href={{ pathname: '/[...path]', params: { path: [root.slug] } }}
+                className={STRIP_ITEM}
               >
-                {child.name}
+                <CategoryIcon icon={look.icon} tint={look.tint} />
+                <span className="hyphens-auto text-balance break-words">{root.name}</span>
               </Link>
             </li>
-          )),
-        ])}
+          );
+        })}
       </ul>
     </nav>
   );

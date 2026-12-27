@@ -265,6 +265,23 @@ describe('SearchService.search', () => {
     });
   });
 
+  it('üst kategorinin şemasında olmayan seçeneğin adı katalogdan gelir', async () => {
+    const { service, catalog } = setup();
+    vi.mocked(catalog.optionLabels).mockResolvedValue(
+      new Map([['brand', new Map([['ghost', 'Hayalet']])]]),
+    );
+    const result = await service.search('TR', 'tr', params({ category: CAT }));
+    const brand = result.facets.attributes.find((facet) => facet.key === 'brand');
+    expect(brand).toMatchObject({
+      buckets: [
+        { value: 'renault', label: 'Renault' },
+        { value: 'ghost', label: 'Hayalet' },
+      ],
+    });
+    // Yalnızca adı bulunamayan değer aranır.
+    expect(catalog.optionLabels).toHaveBeenCalledWith('TR', 'tr', new Map([['brand', ['ghost']]]));
+  });
+
   it('öne çıkanlar bandı: aynı süzgeçler, yalnızca süren doping, rastgele sıra; ilk sayfada', async () => {
     const { service, promotedCalls } = setup();
     await service.search('TR', 'tr', params({ q: 'clio', category: CAT, safePay: 'true' }));

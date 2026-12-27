@@ -1,5 +1,4 @@
-import { worldFromAnySlug, worldFromSlug, type WorldConfig } from '@argus/config';
-import { Card } from '@argus/ui';
+import { withoutStoreOnly, worldFromAnySlug, worldFromSlug, type WorldConfig } from '@argus/config';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -11,6 +10,7 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { StoreToolbar } from '../../../../components/store/store-toolbar';
 import { StoresWorld } from '../../../../components/store/stores-world';
+import { CategoryTiles } from '../../../../components/world/category-tiles';
 import { MegaMenu } from '../../../../components/world/mega-menu';
 import { RememberWorld } from '../../../../components/world/remember-world';
 import { WorldStrip } from '../../../../components/world/world-strip';
@@ -132,6 +132,26 @@ export default async function WorldPage(props: Props) {
         )
       : null;
 
+  // Karolar: ilan dünyasında kökler, ızgara dünyasında (İkinci El) köklerin ilk seviyesi.
+  const tile = (node: CategoryNode, path: readonly string[], count: number) => ({
+    id: node.id,
+    key: node.key,
+    name: node.name,
+    path,
+    count: t('count', { count }),
+    children: node.children,
+  });
+  const childCount = new Map(
+    sections.flatMap((s) => s.result?.facets.categories ?? []).map((c) => [c.id, c.count]),
+  );
+  const tiles = discover
+    ? withoutStoreOnly(roots).flatMap((root) =>
+        root.children.map((child) =>
+          tile(child, [root.slug, child.slug], childCount.get(child.id) ?? 0),
+        ),
+      )
+    : roots.map((root) => tile(root, [root.slug], countOf.get(root.id) ?? 0));
+
   return (
     <div
       data-world={world.id}
@@ -172,23 +192,7 @@ export default async function WorldPage(props: Props) {
 
         {/* Mağazalarda kökler değil bölümler gösterilir (araç çubuğu ve karolar; giydirme d4). */}
         {roots.length > 0 && world.template !== 'store' && !gameRoot ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" data-testid="world-categories">
-            {roots.map((root) => (
-              <li key={root.id}>
-                <Link
-                  href={{ pathname: '/[...path]', params: { path: [root.slug] } }}
-                  className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Card className="flex h-24 flex-col justify-end p-4 transition hover:-translate-y-0.5 hover:shadow-lg">
-                    <span className="font-semibold">{root.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t('count', { count: countOf.get(root.id) ?? 0 })}
-                    </span>
-                  </Card>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <CategoryTiles testId="world-categories" even={discover !== null} items={tiles} />
         ) : null}
 
         {world.template === 'store' ? (
