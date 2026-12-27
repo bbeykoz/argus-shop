@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
+const SIDES = ['prev', 'next'] as const;
 const ARROW = { prev: 'M12.5 4.5L7 10l5.5 5.5', next: 'M7.5 4.5L13 10l-5.5 5.5' } as const;
 
 /**
@@ -86,7 +87,7 @@ export function HeroCarousel({
             </svg>
           </button>
           <span className="ml-auto flex gap-2 max-sm:hidden">
-            {(['prev', 'next'] as const).map((side) => (
+            {SIDES.map((side) => (
               <button
                 key={side}
                 type="button"
