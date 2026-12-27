@@ -72,6 +72,7 @@ describe('personel yetkileri', () => {
       'users',
       'catalog',
       'moderation',
+      'videos',
       'reports',
       'messageReports',
       'reviews',
