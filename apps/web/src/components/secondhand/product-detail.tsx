@@ -1,4 +1,4 @@
-import { cardFieldsForCategoryKey } from '@argus/config';
+import { cardFieldsForCategoryKey, sizeGuideFor } from '@argus/config';
 import { formatMoney, formatNumber } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Card } from '@argus/ui';
@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { PublicListing } from '../../lib/listing-api';
 import { StickySummary } from '../detail/sticky-summary';
 import { attributeText } from '../listing/listing-preview';
+import { SizeGuide } from './size-guide';
 
 const PRICE_ID = 'product-price';
 const CHIP = 'rounded-full px-3 py-1 text-xs font-semibold';
@@ -102,6 +103,8 @@ export async function ProductDetail({
   const brand = text('brand');
   const condition = text('condition');
   const size = text('size');
+  const sizeValue = listing.attributes.find((a) => a.key === 'size')?.value;
+  const sizeGuide = size === null ? null : sizeGuideFor(listing.category.path.at(-1)?.key ?? '');
   const freeShipping = listing.shippingPayer === 'SELLER' && listing.delivery.includes('SHIPPING');
   const favorites = listing.favoriteCount ?? 0;
 
@@ -173,6 +176,15 @@ export async function ProductDetail({
             {size ? (
               <li className={`${CHIP} border border-border`} data-chip="size">
                 {t('size', { size })}
+              </li>
+            ) : null}
+            {sizeGuide ? (
+              <li>
+                <SizeGuide
+                  guide={sizeGuide}
+                  current={typeof sizeValue === 'string' ? sizeValue : null}
+                  locale={locale}
+                />
               </li>
             ) : null}
             {listing.negotiable ? (

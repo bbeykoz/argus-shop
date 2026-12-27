@@ -6,7 +6,14 @@ export * from './deposit.js';
 export * from './links.js';
 export * from './games.config.js';
 export * from './home-hero.config.js';
-export type { HeroSlide, HeroText, HomeHeroConfig } from './schema.js';
+export type {
+  HeroSlide,
+  HeroText,
+  HomeHeroConfig,
+  LoanConfig,
+  LoanProduct,
+  PriceInsightConfig,
+} from './schema.js';
 export {
   MESSAGE_WARNINGS,
   PAYMENT_PROVIDERS,
@@ -89,3 +96,6 @@ export * from './search-toolbar.config.js';
 export * from './category-landing.config.js';
 export * from './property-panel.config.js';
 export * from './unit-price.config.js';
+export * from './price-insight.config.js';
+export * from './loan.js';
+export * from './size-guide.config.js';

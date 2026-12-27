@@ -8,6 +8,7 @@ import {
   ITEM_NAMES,
   listingCount,
   PHRASES,
+  priceLevel,
   scenesOf,
   storeOnly,
   TEXT_VALUES,
@@ -59,6 +60,13 @@ const ROOM_AREA: Readonly<Record<string, number>> = {
   '5-plus': 240,
 };
 
+/** Aynı modelin ilanları: gerçek pazardaki gibi ilanların çoğu birkaç popüler modeldendir. */
+const POPULAR_MODELS = 3;
+const MODEL_KEYS = ['brand', 'series', 'model'] as const;
+
+/** Konut ilanlarının çoğu bu şehirlerde: aynı şehirde karşılaştırılacak ilan bulunur. */
+const FOCUS_CITIES: ReadonlySet<string> = new Set(['İstanbul', 'София']);
+
 const covers = (sells: readonly string[], key: string) =>
   sells.some((prefix) => key === prefix || key.startsWith(`${prefix}.`));
 
@@ -83,6 +91,7 @@ export function createDemoListings(options: {
       BIG_CITIES.has(place.names.at(-2) ?? '') ||
       (place.path.length === 2 && BIG_CITIES.has(place.names[0] ?? '')),
   );
+  const focus = cities.filter((place) => place.names.some((name) => FOCUS_CITIES.has(name)));
   const people = sellers.filter((seller) => seller.sells.length === 0);
 
   const sellerFor = (key: string): { seller: ListingSeller; store: boolean } => {
@@ -191,17 +200,50 @@ export function createDemoListings(options: {
     const tone = toneOf(category.key);
     const digital = category.listingType === 'DIGITAL';
     const physical = category.listingType === 'PHYSICAL';
+    const chained = category.attributes.some((a) => a.key === 'series');
+    const housing = category.key.startsWith('realEstate.housing.');
+    const popular: Record<string, unknown>[] = [];
     for (let n = 0; n < count; n += 1) {
       const values = realistic(
         category,
         generator.listing(n).attributes as Record<string, unknown>,
       );
+      if (chained && popular.length < POPULAR_MODELS) {
+        if (values.series) popular.push(values);
+      } else if (chained && count > 20 && random() < 0.7) {
+        const like = pick(popular);
+        for (const key of MODEL_KEYS) {
+          if (like[key] === undefined) delete values[key];
+          else values[key] = like[key];
+        }
+        if (typeof like.year === 'number') {
+          values.year = Math.min(now.getUTCFullYear(), like.year + between(-2, 2));
+          values.km = Math.round(
+            (now.getUTCFullYear() - Number(values.year) + 0.4) * between(9_000, 16_000),
+          );
+        }
+      }
+      const nearby = housing && focus.length > 0 && random() < 0.6 ? focus : cities;
+      const place = digital
+        ? null
+        : pick(random() < 0.75 && nearby.length > 0 ? nearby : corpus.places);
       const { seller, store } = sellerFor(category.key);
       const price = demoPrice(
         category.key,
         typeof values.area === 'number' ? values.area : undefined,
         currency,
-        random,
+        chained
+          ? () =>
+              priceLevel(
+                {
+                  group: `${String(values.brand)} ${String(values.series)}`,
+                  age: now.getUTCFullYear() - Number(values.year ?? now.getUTCFullYear()),
+                },
+                random,
+              )
+          : housing
+            ? () => priceLevel({ group: place?.path[0] ?? '' }, random)
+            : random,
       );
       const priceMinor = BigInt(price) * 100n;
       const dropped = physical && store && random() < 0.3;
@@ -242,9 +284,7 @@ export function createDemoListings(options: {
           : physical && store
             ? between(2, 40)
             : null,
-        placeId: digital
-          ? null
-          : pick(random() < 0.75 && cities.length > 0 ? cities : corpus.places).id,
+        placeId: place?.id ?? null,
         // Fiyatı düşen ilan en az iki hafta önce yayımlanmış olmalı.
         publishedAt: new Date(
           now.getTime() - (dropped ? between(16, 24) * DAY : between(1, 14 * 24) * HOUR),

@@ -1,8 +1,9 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { Public } from '../auth/decorators.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
+import { PriceInsightService } from './price-insight.service.js';
 import {
   distributionQuerySchema,
   searchQuerySchema,
@@ -23,7 +24,10 @@ const showcaseQuerySchema = z.strictObject({
 @CachePublic('search')
 @Controller('v1/search')
 export class SearchController {
-  constructor(private readonly search: SearchService) {}
+  constructor(
+    private readonly search: SearchService,
+    private readonly insights: PriceInsightService,
+  ) {}
 
   @Get()
   find(@Ctx() ctx: RequestContext, @Query(new ZodBodyPipe(searchQuerySchema)) query: SearchParams) {
@@ -53,6 +57,12 @@ export class SearchController {
   @Get('map')
   map(@Ctx() ctx: RequestContext, @Query(new ZodBodyPipe(searchQuerySchema)) query: SearchParams) {
     return this.search.map(ctx.market, ctx.locale, query);
+  }
+
+  /** "Bu fiyat iyi mi?" (rakip 1): ilanın fiyatı benzer yayındaki ilanlarla. */
+  @Get('price-insight/:id')
+  priceInsight(@Ctx() ctx: RequestContext, @Param('id') id: string) {
+    return this.insights.forListing(ctx.market, ctx.locale, id);
   }
 
   @Get('suggest')

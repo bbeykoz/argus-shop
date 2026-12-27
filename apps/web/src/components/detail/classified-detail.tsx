@@ -40,6 +40,8 @@ export async function ClassifiedDetail({
   map,
   aside,
   questions,
+  insight,
+  loan,
 }: {
   readonly listing: ListingView;
   readonly locale: Locale;
@@ -55,6 +57,9 @@ export async function ClassifiedDetail({
   readonly aside?: ReactNode;
   /** Soru-Cevap bölümü. */
   readonly questions?: ReactNode;
+  /** Fiyat göstergesi ve kredi hesaplama (rakip 1). */
+  readonly insight?: ReactNode;
+  readonly loan?: ReactNode;
 }) {
   const t = await getTranslations('web.detail');
   const tListing = await getTranslations('web.listing');
@@ -205,6 +210,7 @@ export async function ClassifiedDetail({
                 {formatMoney(listing.previousPrice, locale)}
               </p>
             ) : null}
+            {loan}
             {place.length > 0 ? (
               <p
                 className="flex items-center gap-1.5 text-sm text-info-foreground"
@@ -239,6 +245,7 @@ export async function ClassifiedDetail({
               ))}
             </ul>
           </div>
+          {insight}
           <InfoTable title={t('info')} rows={rows} />
         </Card>
 

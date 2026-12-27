@@ -131,6 +131,23 @@ test('TR: ikinci el kartı, Hızlı bak, mega menü ve ürün sayfası', async (
   await expect(buyer.getByTestId('product-chips').locator('[data-chip="size"]')).toHaveText(
     'Beden M',
   );
+  // Beden tablosu (ADR-0118): ilanın bedeni vurgulu; yazılan ölçüye uyan beden söylenir.
+  await buyer.getByTestId('size-guide-open').click();
+  const sizes = buyer.getByTestId('size-guide');
+  await expect(sizes.locator('[data-current="true"]')).toContainText(
+    t('product.sizeGuide.thisItem'),
+  );
+  await sizes.getByTestId('size-chest').fill('90');
+  await sizes.getByTestId('size-waist').fill('72');
+  await expect(sizes.getByTestId('size-suggestion')).toHaveText(
+    t('product.sizeGuide.fitsThis').replace('{size}', 'M'),
+  );
+  await sizes.getByTestId('size-hip').fill('100');
+  await expect(sizes.getByTestId('size-suggestion')).toHaveText(
+    t('product.sizeGuide.fits').replace('{size}', 'L'),
+  );
+  await sizes.getByRole('button', { name: t('product.sizeGuide.close') }).click();
+  await expect(sizes).toBeHidden();
   await expect(buyer.getByTestId('buyer-protection')).toContainText(t('product.protection.title'));
   await expect(buyer.getByTestId('safe-pay')).toHaveText(t('product.buy'));
   // Teslimat şekli ve yer de ürün sayfasında yazılı (son inceleme).

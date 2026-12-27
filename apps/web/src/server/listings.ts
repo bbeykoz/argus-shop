@@ -12,6 +12,7 @@ import {
   type PublicListing,
   type SearchResult,
 } from '../lib/listing-api';
+import type { PriceInsightView } from '../lib/price-insight';
 import { otherListings } from '../lib/product-card';
 import { api } from './api';
 import { cachedPublic, PUBLIC_TTL } from './public-cache';
@@ -82,6 +83,16 @@ export const loadSimilar = cache(async (id: string): Promise<readonly ListingCar
   if (!isUuid(id)) return [];
   const result = await api<ListingCard[]>(`/v1/listings/${id}/similar`, { auth: false });
   return result.ok ? result.data : [];
+});
+
+/** "Bu fiyat iyi mi?" (rakip 1): benzer ilan azsa ya da hesaplanamazsa null. */
+export const loadPriceInsight = cache(async (id: string): Promise<PriceInsightView | null> => {
+  if (!isUuid(id)) return null;
+  const result = await cachedPublic<{ insight: PriceInsightView | null }>(
+    `/v1/search/price-insight/${id}`,
+    PUBLIC_TTL.options,
+  );
+  return result.ok ? result.data.insight : null;
 });
 
 /** Oyun ilanının benzerleri (giydirme e3): aynı tür ve oyun, arama kartlarıyla. */

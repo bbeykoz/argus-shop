@@ -1151,6 +1151,70 @@ export const homeHeroSchema = z.strictObject({
 });
 export type HomeHeroConfig = z.infer<typeof homeHeroSchema>;
 
+/**
+ * "Bu fiyat iyi mi?" göstergesi (rakip 1, ADR-0118). Eşikler benzer ilanların ortanca fiyatından
+ * farktır (baz puan). `suspiciousBelowBps`: bu kadar ucuz ilanda övgü yerine uyarı gösterilir.
+ */
+export const priceInsightSchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Bu kadar benzer ilan yoksa gösterge çıkmaz. */
+    minSample: z.number().int().min(3).max(100),
+    /** Bir satıcının en çok bu kadar ilanı sayılır: tek satıcı ortancayı kaydıramaz. */
+    maxPerSeller: z.number().int().min(1).max(50),
+    suspiciousBelowBps: z.number().int().min(1_000).max(9_500),
+    greatBelowBps: z.number().int().min(100).max(9_000),
+    goodBelowBps: z.number().int().min(100).max(9_000),
+    highAboveBps: z.number().int().min(100).max(20_000),
+  })
+  .refine((c) => c.goodBelowBps < c.greatBelowBps && c.greatBelowBps < c.suspiciousBelowBps, {
+    message: 'Eşikler sıralı olmalı: iyi < çok iyi < şüpheli',
+  });
+export type PriceInsightConfig = z.infer<typeof priceInsightSchema>;
+
+const loanTierSchema = z.object({
+  /** Kademenin üst fiyatı (alt birim); son kademede null. */
+  upToMinor: minorAmount.nullable(),
+  /** Kredinin fiyata oranının üst sınırı (baz puan); 0: bu fiyatta kredi verilmez. */
+  maxShareBps: z.number().int().min(0).max(10_000),
+  maxMonths: z.number().int().min(1).max(480),
+});
+const loanProductSchema = z.object({
+  /** Kategori anahtarları; alt kategoriler miras alır. */
+  categories: z.array(z.string().min(1)),
+  /** Örnek faiz oranı (baz puan); kullanıcı değiştirebilir. */
+  rateBps: z.number().int().min(0).max(10_000),
+  /** Faizin üstüne eklenen vergi ve fonlar (baz puan; ör. KKDF + BSMV). */
+  taxBps: z.number().int().min(0).max(10_000),
+  termMonths: z.array(z.number().int().min(1).max(480)).nonempty(),
+  tiers: z
+    .array(loanTierSchema)
+    .nonempty()
+    .refine(
+      (tiers) =>
+        tiers.every((tier, i) =>
+          i === tiers.length - 1
+            ? tier.upToMinor === null
+            : tier.upToMinor !== null && tier.upToMinor > (tiers[i - 1]?.upToMinor ?? 0),
+        ),
+      { message: 'Kademeler artmalı ve yalnızca sonuncusu açık uçlu olmalı' },
+    ),
+});
+export type LoanProduct = z.infer<typeof loanProductSchema>;
+
+/**
+ * Kredi hesaplama (rakip 1, ADR-0118): bilgi amaçlıdır, Argus kredi vermez. Oran ve sınırlar banka
+ * düzenlemesiyle değişir; panelden güncellenir.
+ */
+export const loanSchema = z.object({
+  enabled: z.boolean(),
+  /** Oranın dönemi: Türkiye'de aylık, Bulgaristan'da yıllık söylenir. */
+  rateUnit: z.enum(['MONTHLY', 'YEARLY']),
+  vehicle: loanProductSchema,
+  property: loanProductSchema,
+});
+export type LoanConfig = z.infer<typeof loanSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -1229,6 +1293,8 @@ export const marketConfigSchema = z
     ads: adsSchema,
     games: gamesSchema,
     homeHero: homeHeroSchema,
+    priceInsight: priceInsightSchema,
+    loan: loanSchema,
   })
   .refine(
     (c) =>

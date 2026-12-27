@@ -20,6 +20,8 @@ export const SETTING_SECTIONS = [
   'digital',
   'games',
   'homeHero',
+  'priceInsight',
+  'loan',
   'disputes',
   'fraud',
   'penalties',

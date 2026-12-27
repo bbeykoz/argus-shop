@@ -7,7 +7,14 @@ import type { Database } from '../infra/database-router.js';
 import { processImage } from '../listings/image-processor.js';
 import type { PlaceRow } from '../places/places.service.js';
 import sharp from 'sharp';
-import { byPrefix, demoPrice, roundPrice, storeOnly, type DemoLocale } from './demo-content.js';
+import {
+  byPrefix,
+  demoPrice,
+  priceLevel,
+  roundPrice,
+  storeOnly,
+  type DemoLocale,
+} from './demo-content.js';
 import { createDemoListings } from './demo-listings.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
@@ -85,6 +92,20 @@ describe('demoPrice', () => {
   });
 });
 
+describe('priceLevel', () => {
+  it('aynı seride benzer, yaşlandıkça ucuz; 0–1 arasında', () => {
+    const half = () => 0.5;
+    const clio = (age: number) => priceLevel({ group: 'renault clio', age }, half);
+    expect(clio(3)).toBe(clio(3));
+    expect(clio(1)).toBeGreaterThan(clio(6));
+    expect(priceLevel({ group: 'fiat egea' }, half)).not.toBe(clio(0));
+    for (const age of [0, 40]) {
+      expect(clio(age)).toBeGreaterThanOrEqual(0);
+      expect(clio(age)).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
 describe('sceneSvg', () => {
   it('her çizim işlenebilir bir görseldir; görünümler farklıdır', async () => {
     for (const scene of SCENES) {
@@ -126,6 +147,17 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
       expect(listing.photos.length).toBeGreaterThan(0);
     }
     expect(invalid).toEqual([]);
+  });
+
+  it('otomobilde birkaç popüler model kümelenir: fiyat göstergesine benzer ilan çıkar', async () => {
+    const { listings } = await listingsOf(market, 60);
+    const cars = listings.filter((l) => l.categoryKey === 'vehicles.cars');
+    const bySeries = new Map<string, number>();
+    for (const { attributes: a } of cars) {
+      const series = `${String(a.brand)} ${String(a.series)}`;
+      bySeries.set(series, (bySeries.get(series) ?? 0) + 1);
+    }
+    expect(Math.max(...bySeries.values())).toBeGreaterThanOrEqual(8);
   });
 
   it('aynı tohum aynı ilanları üretir', async () => {
