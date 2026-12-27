@@ -129,7 +129,7 @@ test('BG: son aramalar bu tarayıcıda hatırlanır ve temizlenir', async ({ pag
     await expect(input).toHaveAttribute('aria-expanded', 'true', { timeout: 1000 });
   }).toPass();
   await input.fill('зимни гуми');
-  await form.getByRole('button').click();
+  await form.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/bg\/tarsene\?q=/);
   await expect(async () => {
     await input.fill('');

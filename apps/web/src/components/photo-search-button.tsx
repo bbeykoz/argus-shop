@@ -122,9 +122,8 @@ export function PhotoSearchButton({
         ref={photo.input}
         type="file"
         accept="image/*"
-        className="sr-only"
-        tabIndex={-1}
-        aria-label={t('label')}
+        // Düğme açar; ekran okuyucuya ikinci bir "fotoğrafla ara" düğmesi olarak görünmez.
+        hidden
         data-testid="photo-search-input"
         onChange={(event) => {
           photo.search(event.target.files);
