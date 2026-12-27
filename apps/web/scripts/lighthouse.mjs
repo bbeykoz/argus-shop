@@ -155,6 +155,27 @@ async function speeds(urls) {
   }
 }
 
+/** Lighthouse, sayfadan silinmiş öğeyi adlandırmaz: telefonda en büyük öğe adayları tek tek. */
+async function largestOnPhone(url) {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 412, height: 823 } });
+  await page.addInitScript(() => {
+    globalThis.largest = [];
+    new PerformanceObserver((list) => {
+      for (const { startTime, size, url: source, element } of list.getEntries()) {
+        const what = element
+          ? `${element.tagName.toLowerCase()}.${element.className} "${element.textContent.trim().slice(0, 60)}"`
+          : 'silinmiş öğe';
+        globalThis.largest.push(`${Math.round(startTime)} ms, ${size} px²: ${what} ${source}`);
+      }
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+  });
+  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1_500);
+  for (const line of await page.evaluate(() => globalThis.largest)) say(`- ${line}`);
+  await browser.close();
+}
+
 async function stillBubbles(home) {
   const desktop = await speed('durgun-masaustu', home, { still: true });
   say(`- ana-sayfa, masaüstü: ${show(desktop)}`);
@@ -171,6 +192,8 @@ try {
   await speeds(urls);
   say('\n## Baloncuklar duruyorken (hareketi azalt)');
   await stillBubbles(urls.get('ana-sayfa'));
+  say('\n## Telefonda ana sayfanın en büyük öğesi');
+  await largestOnPhone(urls.get('ana-sayfa'));
 } finally {
   if (failures.length > 0) {
     say(`\n## Bütçeyi aşanlar\n${failures.map((one) => `- ${one}`).join('\n')}`);

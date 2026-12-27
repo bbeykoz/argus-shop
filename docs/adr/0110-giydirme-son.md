@@ -40,6 +40,17 @@ Dört dünya giydirildi. Kalanlar: karttan ilana geçişte görsel bağ yoktu, t
 - CI'da ayrı bir iş, örnek veriyle dolu sitede Lighthouse çalıştırır. 14 sayfada kontrast hatası, dört sayfada masaüstü LCP ≥ 2,5 sn ya da CLS ≥ 0,1 işi kırar.
 - Telefon profili yalnızca raporlanır: paylaşılan CI makinesinde yavaş telefon benzetimi oynaktır.
 
+İlk ölçüm (27.12.2026, CI, örnek veri, üçer ölçümün ortancası). Kontrast ve erişilebilirlik 14 sayfada 100; CLS her yerde 0.
+
+| Sayfa            | Masaüstü LCP | Telefon LCP | Telefon puanı |
+| ---------------- | ------------ | ----------- | ------------- |
+| Ana sayfa        | 384 ms       | 4 716 ms    | 81            |
+| Oyun dünyası     | 325 ms       | 1 439 ms    | 91            |
+| Otomobil listesi | 282 ms       | 1 217 ms    | 96            |
+| Moda ilanı       | 428 ms       | 1 659 ms    | 87            |
+
+Baloncuklar durunca ana sayfa masaüstünde 304 ms, telefonda 4 687 ms: baloncukların ölçülebilir bir bedeli yoktur, açık kalırlar.
+
 ## Sonuçlar
 
 - CI bir iş daha çalıştırır; yığın ikinci kez kurulur. Duman testiyle aynı işe sığmaz: o iş süre sınırına yakındır.
