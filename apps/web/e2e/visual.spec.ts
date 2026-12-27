@@ -137,7 +137,7 @@ test('hesap özeti ve menüsü: telefonda kapalı menü, bölüm seçilince kapa
     displayName: 'Deniz',
   });
   await expect(page.getByTestId('account-overview')).toContainText(
-    t('account.overview.hello', { name: 'Deniz' }),
+    t('account.overview.hello').replace('{name}', 'Deniz'),
   );
   await expect(page.getByTestId('account-nav')).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
