@@ -45,13 +45,8 @@ import { RiskService } from '../risk/risk.service.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import { ListingModeration, type TextHit } from './listing-moderation.service.js';
 import { minPhotos } from './listing-photos.service.js';
-import {
-  ownPhotoView,
-  photoFiles,
-  photoView,
-  variantKey,
-  type PhotoRow,
-} from './listing-photos.js';
+import { ownPhotoView, photoFiles, photoView, type PhotoRow } from './listing-photos.js';
+import { listingCovers } from './listing-covers.js';
 import { PhotoProcessor } from './photo-processor.service.js';
 
 type Tx = Prisma.TransactionClient;
@@ -735,8 +730,9 @@ export class ListingsService {
     const [stocks, names, covers, types] = await Promise.all([
       this.storeStock(market, items),
       this.catalog.categoryNames(market, locale, categoryIds),
-      this.covers(
-        market,
+      listingCovers(
+        this.databases.db(market),
+        this.storage,
         items.map((r) => r.id),
       ),
       this.databases.db(market).category.findMany({
@@ -799,21 +795,6 @@ export class ListingsService {
     return result;
   }
 
-  /** Her ilanın vitrin küçük resmi (ilk sıradaki hazır fotoğraf). */
-  private async covers(market: Market, ids: readonly string[]) {
-    const rows = (await this.databases.db(market).listingPhoto.findMany({
-      where: { listingId: { in: [...ids] }, status: 'READY' },
-      orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
-    })) as PhotoRow[];
-    const covers = new Map<string, string>();
-    for (const row of rows) {
-      if (!covers.has(row.listingId)) {
-        covers.set(row.listingId, this.storage.publicUrl(variantKey(row.publicKey!, 320)));
-      }
-    }
-    return covers;
-  }
-
   private async photos(market: Market, listingId: string, readyOnly: boolean) {
     return (await this.databases.db(market).listingPhoto.findMany({
       where: { listingId, ...(readyOnly ? { status: 'READY' } : {}) },
@@ -865,7 +846,7 @@ export class ListingsService {
   async cards(market: Market, locale: Locale, rows: readonly ListingRow[]) {
     const ids = rows.map((r) => r.id);
     const [covers, highlights] = await Promise.all([
-      this.covers(market, ids),
+      listingCovers(this.databases.db(market), this.storage, ids),
       cardHighlights(this.databases.db(market), ids),
     ]);
     return Promise.all(

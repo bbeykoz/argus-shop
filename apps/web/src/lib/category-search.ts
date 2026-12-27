@@ -3,6 +3,9 @@ import type { ListingType } from '@argus/types';
 
 export interface CategoryTreeNode {
   readonly id: string;
+  /** Rengi ve simgesi için kategori anahtarı. */
+  readonly key: string;
+  readonly icon: string | null;
   readonly name: string;
   readonly listingType: ListingType;
   readonly children: readonly CategoryTreeNode[];
@@ -11,6 +14,8 @@ export interface CategoryTreeNode {
 /** İlan verilebilen (alt kategorisi olmayan) kategori ve kökten yolu. */
 export interface CategoryLeaf {
   readonly id: string;
+  readonly key: string;
+  readonly icon: string | null;
   readonly name: string;
   readonly listingType: ListingType;
   /** Kökten üst kategoriye adlar (yaprak hariç). */
@@ -25,6 +30,8 @@ export function categoryLeaves(tree: readonly CategoryTreeNode[]): CategoryLeaf[
       if (node.children.length === 0) {
         result.push({
           id: node.id,
+          key: node.key,
+          icon: node.icon,
           name: node.name,
           listingType: node.listingType,
           parents,

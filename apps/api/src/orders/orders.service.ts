@@ -9,10 +9,12 @@ import {
 } from '@argus/config';
 import type { MessageKey } from '@argus/i18n';
 import {
+  CLOSED_STATUSES,
   decodeId,
   encodeId,
   HANDOVER_QR_PREFIX,
   money,
+  needsAttention,
   type Currency,
   type Locale,
   type Market,
@@ -46,7 +48,7 @@ import { assertIdempotencyKey, idempotent, requestHash } from './idempotency.js'
 import type { OrderEvent } from './order-machine.js';
 import { OrderNotifier } from './order-notifier.service.js';
 import { OrderTransitions } from './order-transitions.service.js';
-import { orderSummary, quoteView, type OrderRole } from './order-view.js';
+import { orderActions, orderSummary, quoteView, type OrderRole } from './order-view.js';
 import type {
   AddressInput,
   AppointmentInput,
@@ -54,8 +56,19 @@ import type {
   QuoteInput,
 } from './orders.schemas.js';
 import { safePaymentEnabled } from './safe-payment.js';
+import { listingCovers } from '../listings/listing-covers.js';
+import { StorageService } from '../storage/storage.service.js';
 
 export const ORDERS_PAGE = 20;
+/** Sıra bekleyenler sayılırken taranan en çok açık sipariş. */
+const WAITING_SCAN = 1_000;
+
+/** Sipariş özetine ilanın kapağı eklenir; ilanın fotoğrafı yoksa boştur. */
+const withCover = <T extends { readonly listing: { readonly id: string } }>(
+  view: T,
+  covers: ReadonlyMap<string, string>,
+) => ({ ...view, listing: { ...view.listing, cover: covers.get(view.listing.id) ?? null } });
+
 /**
  * Satıcıya gösterilmeyen siparişler: ödenmemiş veya ödenmeden düşmüş. Kapıda ödemede iptal
  * edilen sipariş satıcıyı ilgilendirir (gönderi hazırlamış olabilir), görünür.
@@ -156,6 +169,7 @@ export class OrdersService {
     private readonly notifier: OrderNotifier,
     private readonly fees: FeesService,
     private readonly risk: RiskService,
+    private readonly storage: StorageService,
   ) {}
 
   /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
@@ -403,17 +417,43 @@ export class OrdersService {
       ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
     const page = rows.slice(0, ORDERS_PAGE);
+    const covers = await listingCovers(
+      this.databases.db(auth.market),
+      this.storage,
+      page.map((o) => o.listingId),
+    );
     return {
-      items: page.map((o) => orderSummary(auth.market, o, role, now)),
+      items: page.map((o) => withCover(orderSummary(auth.market, o, role, now), covers)),
       nextCursor: rows.length > ORDERS_PAGE ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /** Kullanıcının sırasında olan açık siparişler: alış ve satış ayrı (hesap özeti). */
+  async waiting(auth: AuthUser, now = new Date()): Promise<Record<OrderRole, number>> {
+    const db = this.databases.db(auth.market);
+    const count = async (role: OrderRole) => {
+      const open = await db.order.findMany({
+        where: {
+          status: { notIn: [...CLOSED_STATUSES] },
+          ...(role === 'buyer'
+            ? { buyerId: auth.userId }
+            : { sellerId: auth.userId, ...SELLER_VISIBLE }),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: WAITING_SCAN,
+      });
+      return open.filter((o) => needsAttention(orderActions(o, role, now))).length;
+    };
+    const [buyer, seller] = await Promise.all([count('buyer'), count('seller')]);
+    return { buyer, seller };
   }
 
   /** Ayrıntı: olay geçmişi, gönderi ve teslim adresi (satıcıya ödemeden sonra). */
   async detail(auth: AuthUser, publicId: string, now = new Date()) {
     const { order, role } = await this.locate(auth, publicId);
     const db = this.databases.db(auth.market);
-    const [events, shipment, dispute] = await Promise.all([
+    const [covers, events, shipment, dispute] = await Promise.all([
+      listingCovers(db, this.storage, [order.listingId]),
       db.orderEvent.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'asc' } }),
       db.shipment.findUnique({
         where: { orderId_kind: { orderId: order.id, kind: 'OUTBOUND' } },
@@ -430,7 +470,7 @@ export class OrdersService {
         })
       : [];
     return {
-      ...orderSummary(auth.market, order, role, now),
+      ...withCover(orderSummary(auth.market, order, role, now), covers),
       // Uyuşmazlık sayfasının bağlantısı için (ayrıntı `GET /v1/orders/:id/dispute`, Faz 7g).
       dispute: dispute ? { status: dispute.status, outcome: dispute.outcome } : null,
       events: events.map((e) => ({

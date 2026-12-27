@@ -74,6 +74,12 @@ export class OrdersController {
     return this.orders.list(user, parsed.data.role, parsed.data.cursor);
   }
 
+  /** Hesap özeti: sırası kullanıcıda olan sipariş sayısı. */
+  @Get('waiting')
+  waiting(@CurrentUser() user: AuthUser) {
+    return this.orders.waiting(user);
+  }
+
   @Get(':id')
   detail(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.orders.detail(user, id);

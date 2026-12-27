@@ -38,7 +38,7 @@ function HeartIcon() {
 }
 
 /**
- * Ürün kartı (giydirme c, dolap düzeni): 3:4 görsel, büyük harf marka, iki satır başlık, fiyat
+ * Ürün kartı (giydirme c, dolap düzeni): kare görsel, büyük harf marka, iki satır başlık, fiyat
  * ve çipler. Fare üstünde kart kalkar, ikinci fotoğrafa geçer (tek fotoğrafta yakınlaşır) ve
  * "Hızlı bak" düğmesi belirir. Dokunmatikte (`hover: none`) ve azaltılmış harekette efekt yok.
  * `action` (kalp) ile Hızlı bak kartın bağlantısının dışındadır: iç içe etkileşimli öğe olmaz.
@@ -101,7 +101,7 @@ export async function ProductCard({
           className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           data-testid="listing-card"
         >
-          <div className="relative aspect-[3/4] overflow-hidden bg-muted">
+          <div className="relative aspect-square overflow-hidden bg-muted">
             {card.cover ? (
               // Depodaki 320 px küçük görsel; boyut sabit, yerleşim kaymaz.
               <MorphSource>
@@ -110,7 +110,7 @@ export async function ProductCard({
                   src={card.cover}
                   alt=""
                   width={320}
-                  height={427}
+                  height={320}
                   loading="lazy"
                   className={`h-full w-full object-cover transition duration-500 ${
                     second ? 'group-hover:opacity-0' : 'motion-safe:group-hover:scale-105'
@@ -143,7 +143,7 @@ export async function ProductCard({
                 src={second}
                 alt=""
                 width={320}
-                height={427}
+                height={320}
                 loading="lazy"
                 className={`absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:opacity-100 ${motion}`}
                 data-testid="product-card-second"
@@ -321,10 +321,13 @@ export async function ProductCard({
           {action}
         </div>
 
-        {/* Hızlı bak: görselin altında, yalnızca fare olan cihazda; klavyeyle odaklanınca görünür. */}
+        {/*
+          Hızlı bak: görselin sağ alt köşesinde, yalnızca fare olan cihazda; klavyeyle odaklanınca
+          görünür. Ortada durmaz: kare kartta kartın ortasına basan ilanı açmalıdır.
+        */}
         <div
-          className={`pointer-events-none absolute inset-x-0 top-0 flex aspect-[3/4] items-end justify-center ${
-            ribbon.length > 0 ? 'pb-9' : 'pb-3'
+          className={`pointer-events-none absolute inset-x-0 top-0 flex aspect-square items-end justify-end pr-2 ${
+            ribbon.length > 0 ? 'pb-9' : 'pb-2'
           } [@media(hover:none)]:hidden`}
         >
           <div

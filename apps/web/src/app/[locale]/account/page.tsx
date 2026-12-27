@@ -1,6 +1,7 @@
 import { Badge, buttonVariants } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { AvatarForm, ProfileForm } from '../../../components/account-forms';
+import { AccountOverview } from '../../../components/account-overview';
 import { Section } from '../../../components/page-shell';
 import { Link } from '../../../i18n/navigation';
 import { pageContext } from '../../../server/context';
@@ -10,10 +11,17 @@ export default async function ProfilePage() {
   const me = await requireUser('/account');
   const t = await getTranslations('web.profile');
   const tBadges = await getTranslations('profile.badges');
-  const { date } = await pageContext();
+  const { date, locale } = await pageContext();
   const name = me.displayName ?? me.email;
   return (
     <>
+      <AccountOverview
+        name={name}
+        avatarUrl={me.avatarUrl}
+        trustScore={me.trustScore}
+        memberSince={t('memberSince', { date: date(me.createdAt) })}
+        locale={locale}
+      />
       <Section title={t('trustScore')} description={t('trustHint')}>
         <div className="flex flex-wrap items-center gap-6">
           <p className="text-4xl font-bold text-trust" data-testid="trust-score">

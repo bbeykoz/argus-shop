@@ -34,6 +34,7 @@ export async function GameDetail({
   seller,
   reviews,
   questions,
+  similar,
   aside,
   summaryAction,
 }: {
@@ -52,6 +53,8 @@ export async function GameDetail({
   readonly reviews: ReactNode;
   /** Soru-Cevap; `count` sekme adındadır. */
   readonly questions: { readonly count: number; readonly content: ReactNode } | null;
+  /** Benzer ilanlar: sekmelerin altında. */
+  readonly similar?: ReactNode;
   readonly aside?: ReactNode;
   readonly summaryAction?: ReactNode;
 }) {
@@ -217,61 +220,64 @@ export async function GameDetail({
           {seller}
           <div className="print:hidden">{aside}</div>
         </aside>
-        <Card className="min-w-0 self-start md:col-span-2 xl:col-start-1 xl:row-start-2">
-          <DetailTabs
-            label={tDetail('tabs.label')}
-            tabs={[
-              {
-                id: 'description',
-                label: tDetail('tabs.description'),
-                content: (
-                  <p
-                    className="whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere]"
-                    data-testid="detail-description"
-                  >
-                    {listing.description}
-                  </p>
-                ),
-              },
-              ...(reviews ? [{ id: 'reviews', label: t('tabs.reviews'), content: reviews }] : []),
-              {
-                id: 'safe',
-                label: t('tabs.safe'),
-                content: (
-                  <div className="flex flex-col gap-4" data-testid="safe-trade">
-                    {listing.safePayment ? (
-                      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        {SAFE_STEPS.map((step, index) => (
-                          <li key={step} className="game-step">
-                            <span aria-hidden className="game-step-number">
-                              {index + 1}
-                            </span>
-                            <strong className="text-sm">{t(`safe.${step}.title`)}</strong>
-                            <span className="text-xs text-muted-foreground">
-                              {t(`safe.${step}.text`)}
-                            </span>
-                          </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="text-sm">{t('safe.none')}</p>
-                    )}
-                    <p className="text-sm text-muted-foreground">{t('safe.warning')}</p>
-                  </div>
-                ),
-              },
-              ...(questions
-                ? [
-                    {
-                      id: 'questions',
-                      label: t('tabs.questions', { count: questions.count }),
-                      content: questions.content,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </Card>
+        <div className="flex min-w-0 flex-col gap-6 md:col-span-2 xl:col-start-1 xl:row-start-2">
+          <Card>
+            <DetailTabs
+              label={tDetail('tabs.label')}
+              tabs={[
+                {
+                  id: 'description',
+                  label: tDetail('tabs.description'),
+                  content: (
+                    <p
+                      className="whitespace-pre-line text-sm leading-relaxed [overflow-wrap:anywhere]"
+                      data-testid="detail-description"
+                    >
+                      {listing.description}
+                    </p>
+                  ),
+                },
+                ...(reviews ? [{ id: 'reviews', label: t('tabs.reviews'), content: reviews }] : []),
+                {
+                  id: 'safe',
+                  label: t('tabs.safe'),
+                  content: (
+                    <div className="flex flex-col gap-4" data-testid="safe-trade">
+                      {listing.safePayment ? (
+                        <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                          {SAFE_STEPS.map((step, index) => (
+                            <li key={step} className="game-step">
+                              <span aria-hidden className="game-step-number">
+                                {index + 1}
+                              </span>
+                              <strong className="text-sm">{t(`safe.${step}.title`)}</strong>
+                              <span className="text-xs text-muted-foreground">
+                                {t(`safe.${step}.text`)}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <p className="text-sm">{t('safe.none')}</p>
+                      )}
+                      <p className="text-sm text-muted-foreground">{t('safe.warning')}</p>
+                    </div>
+                  ),
+                },
+                ...(questions
+                  ? [
+                      {
+                        id: 'questions',
+                        label: t('tabs.questions', { count: questions.count }),
+                        content: questions.content,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </Card>
+          {similar}
+        </div>
       </div>
     </div>
   );

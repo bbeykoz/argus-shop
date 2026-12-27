@@ -107,6 +107,7 @@
     "slugs": "Adres parçası ({language})",
     "slugHint": "Boş bırakılırsa addan üretilir.",
     "icon": "Simge",
+    "iconHint": "Yalnızca panelden eklenen kategorilerde kullanılır. Hazır kategorilerin simgesi ve rengi site yapılandırmasından gelir.",
     "sortOrder": "Sıra",
     "enabled": "Bu markette görünür",
     "create": "Kategoriyi oluştur",

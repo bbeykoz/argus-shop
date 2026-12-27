@@ -355,6 +355,29 @@ export default async function ListingPage({
       />
     ) : null;
 
+  // Oyun ilanında sekmelerin altında, yan sütunun yanında durur; öbürlerinde düzenin altındadır.
+  const similarSection =
+    similar.length > 0 ? (
+      <section aria-labelledby="similar" className="flex flex-col gap-3">
+        <h2 id="similar" className="text-xl font-bold">
+          {product ? tProduct('similar') : t('similar')}
+        </h2>
+        <CardGrid testId="similar-listings">
+          {similar.map((card) => (
+            <li key={card.id}>
+              {digital ? (
+                <GameCard card={card} locale={locale} action={favoriteAction(card)} />
+              ) : product ? (
+                <ProductCard card={card} locale={locale} action={favoriteAction(card)} />
+              ) : (
+                <ListingCard card={card} locale={locale} action={favoriteAction(card)} />
+              )}
+            </li>
+          ))}
+        </CardGrid>
+      </section>
+    ) : null;
+
   // Soru-Cevap bölümü: düzende galerinin altındaki sütunda durur (dijital ilanda sekmedir).
   const questionSection =
     questions && !digital ? (
@@ -458,6 +481,7 @@ export default async function ListingPage({
             ) : null
           }
           questions={questions}
+          similar={similarSection}
           aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
           summaryAction={
             safePay && !closed.buy ? (
@@ -565,26 +589,7 @@ export default async function ListingPage({
 
       {!digital && !classified && !product ? questionSection : null}
 
-      {similar.length > 0 ? (
-        <section aria-labelledby="similar" className="flex flex-col gap-3">
-          <h2 id="similar" className="text-xl font-bold">
-            {product ? tProduct('similar') : t('similar')}
-          </h2>
-          <CardGrid testId="similar-listings">
-            {similar.map((card) => (
-              <li key={card.id}>
-                {digital ? (
-                  <GameCard card={card} locale={locale} action={favoriteAction(card)} />
-                ) : product ? (
-                  <ProductCard card={card} locale={locale} action={favoriteAction(card)} />
-                ) : (
-                  <ListingCard card={card} locale={locale} action={favoriteAction(card)} />
-                )}
-              </li>
-            ))}
-          </CardGrid>
-        </section>
-      ) : null}
+      {digital ? null : similarSection}
 
       {others.length > 0 ? (
         <section aria-labelledby="seller-others" className="flex flex-col gap-3">

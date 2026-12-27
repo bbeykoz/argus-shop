@@ -92,8 +92,12 @@ const LOOKS: Readonly<Record<string, CategoryLook>> = {
 
 const FALLBACK: CategoryLook = { icon: 'grid', tint: SLATE };
 
-/** Kategorinin kendi görünüşü; yoksa en yakın üst kategorininki. */
-export function categoryLook(key: string): CategoryLook {
+/**
+ * Kategorinin kendi görünüşü; yoksa en yakın üst kategorininki. `icon`, panelden eklenen ve burada
+ * tanımı olmayan kategorinin kendi simgesidir.
+ */
+export function categoryLook(key: string, icon?: string | null): CategoryLook {
+  if (icon && !Object.hasOwn(LOOKS, key)) return { ...categoryLook(key), icon };
   for (let at = key; at; at = at.slice(0, Math.max(0, at.lastIndexOf('.')))) {
     if (Object.hasOwn(LOOKS, at)) return LOOKS[at]!;
   }

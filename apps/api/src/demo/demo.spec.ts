@@ -9,6 +9,7 @@ import type { PlaceRow } from '../places/places.service.js';
 import sharp from 'sharp';
 import { byPrefix, demoPrice, roundPrice, storeOnly, type DemoLocale } from './demo-content.js';
 import { createDemoListings } from './demo-listings.js';
+import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
 import { seedDemo, type DemoDeps } from './demo-seed.js';
 
@@ -130,6 +131,16 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
   it('aynı tohum aynı ilanları üretir', async () => {
     const [a, b] = [await listingsOf(market, 1), await listingsOf(market, 1)];
     expect(a.listings).toEqual(b.listings);
+  });
+});
+
+describe('photoSubjects', () => {
+  it('fiziksel her kategorinin fotoğraf konusu vardır', async () => {
+    const { listings } = await listingsOf('TR');
+    const missing = listings
+      .map((listing) => listing.categoryKey)
+      .filter((key) => !key.startsWith('digital') && photoSubjects(key).length === 0);
+    expect([...new Set(missing)]).toEqual([]);
   });
 });
 

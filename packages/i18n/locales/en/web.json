@@ -181,7 +181,7 @@
   "account": {
     "title": "My account",
     "nav": {
-      "profile": "Profile",
+      "profile": "Overview",
       "listings": "My listings",
       "phone": "Phone",
       "security": "Security",
@@ -199,7 +199,24 @@
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
-    "deletionCancelled": "Your deletion request was cancelled."
+    "deletionCancelled": "Your deletion request was cancelled.",
+    "groups": {
+      "shopping": "Shopping",
+      "selling": "Selling",
+      "settings": "Account settings",
+      "help": "Help"
+    },
+    "overview": {
+      "hello": "Hello, {name}",
+      "trust": "Trust score",
+      "sell": "Post a listing",
+      "messages": "Unread messages",
+      "waiting": "Orders waiting for you",
+      "favorites": "Favourite listings",
+      "balance": "Available balance",
+      "recent": "Your recent orders",
+      "allOrders": "See all"
+    }
   },
   "profile": {
     "title": "Profile",
@@ -1025,7 +1042,8 @@
     "checkoutPay": "Pay with Safe Pay",
     "checkoutUnavailable": "This listing is no longer for sale.",
     "checkoutSeller": "Seller",
-    "backToConversation": "Back to conversation"
+    "backToConversation": "Back to conversation",
+    "browse": "Browse listings"
   },
   "orders": {
     "checkout": {

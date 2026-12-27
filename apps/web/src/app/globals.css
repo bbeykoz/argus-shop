@@ -748,6 +748,7 @@ a:focus-visible .game-poster-shine {
   /* Eğilen ve büyüyen afiş kesilmesin. */
   margin: -0.75rem;
   padding: 0.75rem;
+  scroll-padding-inline: 0.75rem;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
 }

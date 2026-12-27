@@ -19,8 +19,9 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
   return <textarea className={cn(control, 'min-h-24 py-2', className)} {...props} />;
 }
 
+/** Kendi okuyla seçim kutusu; açılan liste tarayıcınındır (klavye ve telefonda doğal). */
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(control, 'h-10', className)} {...props} />;
+  return <select className={cn(control, 'argus-select h-10 pr-9', className)} {...props} />;
 }
 
 export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElement>) {

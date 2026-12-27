@@ -25,6 +25,12 @@ dc run --rm --no-deps api-seed node dist/demo/demo-seed.js --login <ad> --passwo
 dc run --rm --no-deps api-seed node dist/cli.js search-reindex
 ```
 
+Gerçek fotoğraflar için CC0 lisanslı dosyaları `<klasör>/<konu>/*.jpg` düzeninde sunucuya koyun; konu adları `apps/api/src/demo/demo-photos.ts` içindedir. İlk komut şöyle çalışır, ardından yine `search-reindex` gerekir:
+
+```bash
+dc run --rm --no-deps -v <klasör>:/photos:ro api-seed node dist/demo/demo-seed.js --login <ad> --password <şifre> --photos /photos
+```
+
 ## Bakış
 
 - Durum: `/opt/argus-shop` içinde `TAG=$(git rev-parse HEAD) docker compose -f compose.yaml -f infra/vps/compose.yaml ps`

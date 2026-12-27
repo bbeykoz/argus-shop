@@ -20,4 +20,5 @@ Deneme sitesinin bütün ekranları gözden geçirildi. Proje sahibi en çok kat
 ## Sonuçlar
 
 - Yeni kök kategori eklenince `category-look.config.ts` içine de eklenir; test eksik kökü yakalar.
+- Panelden eklenen ve burada tanımı olmayan kategori, panelde yazılan simgeyi ve en yakın üst kategorinin rengini kullanır. Tanımlı kategoride paneldeki simge etkisizdir; form bunu söyler.
 - Simgeler elde çizilmiştir; dış simge kitaplığı yoktur.

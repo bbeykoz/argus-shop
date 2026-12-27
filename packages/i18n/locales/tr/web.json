@@ -181,7 +181,7 @@
   "account": {
     "title": "Hesabım",
     "nav": {
-      "profile": "Profil",
+      "profile": "Genel bakış",
       "listings": "İlanlarım",
       "phone": "Telefon",
       "security": "Güvenlik",
@@ -199,7 +199,24 @@
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
-    "deletionCancelled": "Silme talebin iptal edildi."
+    "deletionCancelled": "Silme talebin iptal edildi.",
+    "groups": {
+      "shopping": "Alışveriş",
+      "selling": "Satış",
+      "settings": "Hesap ayarları",
+      "help": "Yardım"
+    },
+    "overview": {
+      "hello": "Merhaba, {name}",
+      "trust": "Güven puanı",
+      "sell": "İlan ver",
+      "messages": "Okunmamış mesaj",
+      "waiting": "Sıra sende olan sipariş",
+      "favorites": "Favori ilan",
+      "balance": "Çekilebilir bakiye",
+      "recent": "Son siparişlerin",
+      "allOrders": "Tümünü gör"
+    }
   },
   "profile": {
     "title": "Profil",
@@ -1025,7 +1042,8 @@
     "checkoutPay": "Güvenli Öde ile öde",
     "checkoutUnavailable": "İlan artık satışta değil.",
     "checkoutSeller": "Satıcı",
-    "backToConversation": "Sohbete dön"
+    "backToConversation": "Sohbete dön",
+    "browse": "İlanlara göz at"
   },
   "orders": {
     "checkout": {

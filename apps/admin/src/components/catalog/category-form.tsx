@@ -122,6 +122,7 @@ export function CategoryForm({
         <TextField
           name="icon"
           label={t('icon')}
+          hint={t('iconHint')}
           state={state}
           defaultValue={category?.icon ?? ''}
         />

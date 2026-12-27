@@ -29,6 +29,13 @@ describe('categoryLook', () => {
     expect(categoryLook('').icon).toBe('grid');
   });
 
+  it('panelden eklenen kategori kendi simgesini, tanımlı kategori buradakini kullanır', () => {
+    expect(categoryLook('newRoot', 'gift')).toEqual({ ...categoryLook('newRoot'), icon: 'gift' });
+    expect(categoryLook('fashion.capsule', 'gift').tint).toBe(categoryLook('fashion').tint);
+    expect(categoryLook('fashion', 'gift')).toEqual(categoryLook('fashion'));
+    expect(categoryLook('newRoot', null).icon).toBe('grid');
+  });
+
   it('beyaz yazı her renkte okunur (4,5:1)', () => {
     const tints = [
       ...CATEGORY_LOOK_KEYS.map((key) => categoryLook(key).tint),

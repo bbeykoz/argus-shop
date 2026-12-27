@@ -1,5 +1,6 @@
 'use client';
 
+import { categoryLook } from '@argus/config';
 import { Alert, Button, Card, Field, Input } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
@@ -11,6 +12,7 @@ import {
   type CategoryTreeNode,
 } from '../../lib/category-search';
 import { updateListingAction } from '../../server/actions/listings';
+import { CategoryIcon } from '../world/category-icon';
 import { useStepSave, type StepContext } from './step-nav';
 
 /**
@@ -83,10 +85,18 @@ export function CategoryStep({
                   type="button"
                   disabled={step.pending}
                   onClick={() => choose(leaf.id)}
-                  className="flex w-full flex-col items-start gap-0.5 py-3 text-left hover:text-primary"
+                  className="flex w-full items-center gap-3 py-2.5 text-left hover:text-primary"
                 >
-                  <span className="font-medium">{leaf.name}</span>
-                  <span className="text-xs text-muted-foreground">{leaf.parents.join(' › ')}</span>
+                  <CategoryIcon
+                    {...categoryLook(leaf.key, leaf.icon)}
+                    className="size-10 rounded-xl"
+                  />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-medium">{leaf.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {leaf.parents.join(' › ')}
+                    </span>
+                  </span>
                 </button>
               </li>
             ))
@@ -112,7 +122,7 @@ export function CategoryStep({
               </span>
             ))}
           </nav>
-          <ul className="grid gap-2 sm:grid-cols-2" data-testid="category-level">
+          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" data-testid="category-level">
             {level.map((node) => (
               <li key={node.id}>
                 <button
@@ -120,9 +130,10 @@ export function CategoryStep({
                   disabled={step.pending}
                   onClick={() => open(node)}
                   aria-current={node.id === currentId ? 'true' : undefined}
-                  className="flex w-full items-center justify-between rounded-lg border border-border bg-card px-4 py-3 text-left font-medium hover:border-primary aria-[current=true]:border-primary"
+                  className="flex size-full items-center gap-3 rounded-xl border border-border bg-card p-3 text-left font-semibold transition-colors hover:border-primary hover:bg-muted aria-[current=true]:border-primary motion-reduce:transition-none"
                 >
-                  {node.name}
+                  <CategoryIcon {...categoryLook(node.key, node.icon)} />
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{node.name}</span>
                   {node.children.length > 0 ? <span aria-hidden>›</span> : null}
                 </button>
               </li>

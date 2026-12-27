@@ -13,7 +13,7 @@ import {
   type Order,
 } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { variantKey } from '../listings/listing-photos.js';
+import { listingCovers } from '../listings/listing-covers.js';
 import { addMinutes } from '../orders/deadlines.js';
 import { assertIdempotencyKey, idempotent, requestHash } from '../orders/idempotency.js';
 import { quoteView } from '../orders/order-view.js';
@@ -243,8 +243,9 @@ export class CartService {
     const market = buyer.market;
     const config = getMarketConfig(market);
     const lines = await this.check(buyer, rows, now, context);
-    const covers = await this.covers(
-      market,
+    const covers = await listingCovers(
+      this.databases.db(market),
+      this.storage,
       rows.map((row) => row.listing.id),
     );
     const ready = lines.filter(isReady);
@@ -509,20 +510,5 @@ export class CartService {
       select: { userId: true, slug: true, name: true, logoKey: true },
     });
     return new Map(rows.map((row) => [row.userId, row]));
-  }
-
-  private async covers(market: Market, ids: readonly string[]) {
-    const rows = await this.databases.db(market).listingPhoto.findMany({
-      where: { listingId: { in: [...ids] }, status: 'READY' },
-      orderBy: { sortOrder: 'asc' },
-      select: { listingId: true, publicKey: true },
-    });
-    const covers = new Map<string, string>();
-    for (const row of rows) {
-      if (row.publicKey && !covers.has(row.listingId)) {
-        covers.set(row.listingId, this.storage.publicUrl(variantKey(row.publicKey, 320)));
-      }
-    }
-    return covers;
   }
 }

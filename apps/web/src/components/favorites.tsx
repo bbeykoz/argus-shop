@@ -52,7 +52,10 @@ export function FavoriteControls({
   const { pending, error, run } = useServerTask();
   const selectId = `favorite-list-${listingId}`;
   return (
-    <div className="flex flex-col gap-2 text-sm" data-testid="favorite-controls">
+    <div
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:w-48 sm:flex-col sm:items-stretch"
+      data-testid="favorite-controls"
+    >
       {lists.length > 0 ? (
         <div className="flex flex-col gap-1">
           <Label htmlFor={selectId}>{t('moveTo')}</Label>
@@ -104,12 +107,10 @@ export function CreateListForm() {
   const t = useTranslations('web.favorites');
   const [state, action] = useActionState(createFavoriteListAction, IDLE);
   return (
-    <form action={action} className="flex flex-col gap-2" data-testid="create-list">
+    <form action={action} className="flex flex-wrap items-end gap-2" data-testid="create-list">
       <TextField name="name" label={t('newList')} state={state} maxLength={60} required />
       <FormAlert state={state} />
-      <SubmitButton size="sm" variant="outline" className="self-start">
-        {t('createList')}
-      </SubmitButton>
+      <SubmitButton variant="outline">{t('createList')}</SubmitButton>
     </form>
   );
 }

@@ -26,6 +26,12 @@ export async function loadOrders(role: OrderRole, cursor?: string): Promise<Orde
   return result.ok ? result.data : { items: [], nextCursor: null };
 }
 
+/** Sırası kullanıcıda olan siparişler; okunamadıysa null. */
+export async function loadWaitingOrders(): Promise<Readonly<Record<OrderRole, number>> | null> {
+  const result = await api<Record<OrderRole, number>>('/v1/orders/waiting');
+  return result.ok ? result.data : null;
+}
+
 export const loadOrder = cache(async (id: string): Promise<OrderDetail | null> => {
   if (!PUBLIC_ID.test(id)) return null;
   const result = await api<OrderDetail>(`/v1/orders/${id}`);

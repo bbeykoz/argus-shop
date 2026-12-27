@@ -119,3 +119,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0110](0110-giydirme-son.md)                                                  | Arayüz giydirme son: geçişler, öneriler, telefon menüsü, reklam işaretleri, ölçüm      | Kabul edildi |
 | [0111](0111-gorsel-duzeltmeler.md)                                            | Görsel düzeltmeler: renkli kategoriler, telefonda süzgeç, bulunamayan sayfa            | Kabul edildi |
 | [0112](0112-gorsel-dolu-sayfalar.md)                                          | Dolu sayfalar: ilan sayfası düzeni, koyu dijital kategori, giriş panosu, alt bilgi     | Kabul edildi |
+| [0113](0113-gercek-fotograflar-ve-hesap-ozeti.md)                             | Örnek ilanlarda gerçek fotoğraf, hesap özeti ve kapak görselleri                       | Kabul edildi |

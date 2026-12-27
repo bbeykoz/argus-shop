@@ -107,6 +107,7 @@
     "slugs": "URL slug ({language})",
     "slugHint": "Generated from the name if left empty.",
     "icon": "Icon",
+    "iconHint": "Only used for categories added in the panel. The icons and colours of built-in categories come from the site configuration.",
     "sortOrder": "Sort order",
     "enabled": "Visible in this market",
     "create": "Create category",

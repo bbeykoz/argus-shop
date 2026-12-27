@@ -84,7 +84,12 @@ export interface OrderSummary {
   readonly fulfillment: Fulfillment;
   readonly quantity: number;
   readonly digital: DigitalSummary | null;
-  readonly listing: { readonly id: string; readonly title: string };
+  readonly listing: {
+    readonly id: string;
+    readonly title: string;
+    /** Kapak küçük resmi; yalnızca listede ve ayrıntıda, fotoğraf yoksa boş. */
+    readonly cover?: string | null;
+  };
   /** Yalnızca kaporada. */
   readonly appointment: AppointmentView | null;
   readonly amounts: OrderAmounts;

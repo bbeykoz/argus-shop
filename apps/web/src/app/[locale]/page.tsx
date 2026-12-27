@@ -155,6 +155,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 id: category.id,
                 key: category.key,
                 name: category.name,
+                icon: category.icon,
                 path: [category.slug],
                 count: tWorlds('count', { count: countOf.get(category.id) ?? 0 }),
                 children: category.children,
@@ -178,7 +179,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 </Link>
               </div>
               <ul
-                className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"
+                className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"
                 data-testid="home-popular"
               >
                 {popular.data.items.map((card) => (

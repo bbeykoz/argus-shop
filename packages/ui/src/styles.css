@@ -233,3 +233,42 @@ html[data-theme] {
     animation: none;
   }
 }
+
+/* Seçim kutusu: tarayıcının oku yerine yazı renginde ince ok. */
+.argus-select {
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
+  background-position:
+    right 1.05rem center,
+    right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size:
+    0.32rem 0.32rem,
+    0.32rem 0.32rem;
+}
+
+@media (forced-colors: active) {
+  .argus-select {
+    appearance: auto;
+    background-image: none;
+  }
+}
+
+/* Dosya seçme düğmesi: sitenin ikincil düğmesi gibi. */
+input[type='file']::file-selector-button {
+  margin-inline-end: 0.75rem;
+  border: 1px solid var(--argus-border);
+  border-radius: 0.5rem;
+  background: var(--argus-muted);
+  color: var(--argus-foreground);
+  padding: 0.4rem 0.9rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+input[type='file']:hover::file-selector-button {
+  border-color: var(--argus-primary);
+}

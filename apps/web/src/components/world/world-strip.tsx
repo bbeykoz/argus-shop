@@ -17,7 +17,7 @@ export function WorldStrip({
     <nav aria-label={label} className={STRIP_NAV} data-testid="world-strip">
       <ul className={STRIP_LIST}>
         {roots.map((root) => {
-          const look = categoryLook(root.key);
+          const look = categoryLook(root.key, root.icon);
           return (
             <li key={root.id} className="flex min-w-21 max-w-32 flex-1 shrink-0">
               <Link
