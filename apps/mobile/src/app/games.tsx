@@ -69,10 +69,10 @@ export default function GamesScreen() {
               </Notice>
               <Button label={t('states.retry')} variant="secondary" onPress={reload} />
             </View>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
-          error ? null : (
+          error ? undefined : (
             <Body muted testID="games-none">
               {t('games.none', { query: query.trim() })}
             </Body>
