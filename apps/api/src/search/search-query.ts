@@ -88,6 +88,7 @@ export const CARD_SOURCE = [
   'currency',
   'coverKey',
   'photoKeys',
+  'hasVideo',
   'attrs',
   'categoryPath',
   'listingType',
@@ -120,6 +121,8 @@ export type CardSource = Pick<
     coverKey: string | null;
     /** Eşleme 5 öncesi belgelerde yok. */
     photoKeys?: readonly string[];
+    /** Eşleme 9 öncesi belgelerde yok (rakip 3b). */
+    hasVideo?: boolean;
     attrs?: Readonly<Record<string, number | string | boolean | readonly string[]>>;
     /** Kökten yaprağa kategori kimlikleri. */
     categoryPath?: readonly string[];

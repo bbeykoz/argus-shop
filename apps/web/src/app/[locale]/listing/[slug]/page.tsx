@@ -448,6 +448,7 @@ export default async function ListingPage({
               .map((p) => p.name),
             safePayment: listing.safePayment,
             publishedAt: listing.publishedAt,
+            hasVideo: listing.video !== null,
           }}
         />
       ) : null}
@@ -487,7 +488,12 @@ export default async function ListingPage({
           locale={locale}
           date={date}
           gallery={
-            <ListingGallery listingId={listing.id} photos={listing.photos} title={listing.title} />
+            <ListingGallery
+              listingId={listing.id}
+              photos={listing.photos}
+              video={listing.video}
+              title={listing.title}
+            />
           }
           actions={actions}
           seller={seller}
@@ -547,7 +553,12 @@ export default async function ListingPage({
           timeZone={config.timeZone}
           date={date}
           gallery={
-            <ListingGallery listingId={listing.id} photos={listing.photos} title={listing.title} />
+            <ListingGallery
+              listingId={listing.id}
+              photos={listing.photos}
+              video={listing.video}
+              title={listing.title}
+            />
           }
           actions={actions}
           seller={seller}
@@ -571,6 +582,7 @@ export default async function ListingPage({
             <ListingGallery
               listingId={listing.id}
               photos={listing.photos}
+              video={listing.video}
               title={listing.title}
               counter
             />
@@ -613,6 +625,7 @@ export default async function ListingPage({
               <ListingGallery
                 listingId={listing.id}
                 photos={listing.photos}
+                video={listing.video}
                 title={listing.title}
               />
             }

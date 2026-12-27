@@ -221,6 +221,19 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### rakip 3b — ilan videosu, yapılanlar (ADR-0123)
+
+- İlan verirken fotoğrafların altında video: en fazla 60 saniye ve 50 MB, gerçek ilerleme çubuğu, durum ve silme. Boyut ve süre yüklemeden önce söylenir.
+- Sunucu videoyu 720p'ye çevirir, konum ve cihaz bilgisini atar. Karelerde telefon, IBAN veya e-posta varsa video reddedilir.
+- Panelde İçerik > Videolar: oynatıcı, altı kare, onay ve ret. İlan inceleme sayfasında da aynı kart. Video onaylanana kadar yalnızca satıcı ve moderatör görür.
+- İlan sayfasında galerinin ikinci sırasında sessiz oynar; ilan, ürün, galeri ve tablo kartlarında "Video" rozeti.
+- Sınırlar market ayarında (`listing.video`). Örnek ilanlarda fotoğraflarından yapılmış videolar.
+
+### rakip 3b — açık kalanlar
+
+- Mobil uygulamada video yükleme ve oynatma yok.
+- Video onayı ve reddi için bildirim gitmez; satıcı durumu ilan düzenlemede görür.
+
 ### rakip 3a — giriş ve bülten, yapılanlar (ADR-0121, ADR-0122)
 
 - Giriş ve üyelik sayfalarında Google ve Apple düğmeleri; şimdilik geliştirme onay sayfasıyla. Aynı e-postalı üyelik bir kez şifre sorularak bağlanır. Güvenlik sayfasında bağlı hesaplar.

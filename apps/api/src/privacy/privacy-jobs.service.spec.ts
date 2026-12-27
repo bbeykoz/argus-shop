@@ -28,6 +28,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     soldAt: null,
     _count: { photos: 1 },
     photos: [{ uploadKey: null, publicKey: 'public/listings/bg/l1/p1' }],
+    video: { id: 'v1', listingId: 'l1', uploadKey: null, frames: 1 } as object | null,
   };
   return {
     id: USER_ID,
@@ -95,6 +96,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
         priceMinor: null,
         _count: { photos: 1 },
         photos: [{ uploadKey: 'uploads/listings/bg/l2/u1', publicKey: null }],
+        video: null,
       },
     ],
     favoriteLists: [{ id: 'fl1', name: 'Колела', createdAt: at }],
@@ -624,6 +626,11 @@ describe('PrivacyJobs.anonymize', () => {
       'public/listings/bg/l1/p1-320.webp',
       'public/listings/bg/l1/p1-800.webp',
       'public/listings/bg/l1/p1-1600.webp',
+      'listing-videos/bg/l1/v1/video.mp4',
+      'listing-videos/bg/l1/v1/poster.webp',
+      'listing-videos/bg/l1/v1/frame-0.webp',
+      'public/listings/bg/l1/v1-video.mp4',
+      'public/listings/bg/l1/v1-poster.webp',
       'uploads/listings/bg/l2/u1',
       'support/bg/u/a.webp',
     ]);

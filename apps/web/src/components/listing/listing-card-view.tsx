@@ -3,6 +3,7 @@ import { listingSlugParam, type Locale } from '@argus/types';
 import { Badge } from '@argus/ui';
 import type { ReactNode } from 'react';
 import type { ListingCard as Card } from '../../lib/listing-api';
+import { VideoBadge } from './video-badge';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
 export interface ListingCardViewProps {
@@ -20,6 +21,7 @@ export interface ListingCardViewProps {
     readonly urgent: string;
     readonly promoted: string;
     readonly store: string;
+    readonly video: string;
   };
 }
 
@@ -129,6 +131,9 @@ export function ListingCardView({
             </div>
           </div>
         </MorphLink>
+        {card.hasVideo ? (
+          <VideoBadge label={labels.video} className="pointer-events-none absolute left-2 top-2" />
+        ) : null}
         {action ? <div className="absolute right-2 top-2">{action}</div> : null}
       </article>
     </MorphScope>

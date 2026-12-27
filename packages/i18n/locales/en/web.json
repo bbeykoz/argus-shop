@@ -625,6 +625,35 @@
         "cancelled": "Reordering cancelled."
       }
     },
+    "video": {
+      "title": "Video",
+      "optional": "Optional",
+      "hint": "One video: at most {seconds} seconds and {max} MB. MP4, MOV or WebM.",
+      "add": "Add a video",
+      "replace": "Upload another video",
+      "remove": "Delete the video",
+      "cancel": "Cancel",
+      "progressLabel": "Uploading the video",
+      "uploading": "Uploading: {percent}%. Stay on this step until it finishes.",
+      "saving": "Saving…",
+      "failed": "The video couldn't be uploaded. Try again.",
+      "type": "The video must be MP4, MOV or WebM.",
+      "tooLarge": "The video is {size} MB. You can upload at most {max} MB.",
+      "tooLong": "The video is too long. It can be at most {max} seconds.",
+      "status": {
+        "PROCESSING": "Preparing the video",
+        "PENDING_REVIEW": "Waiting for approval",
+        "READY": "Live",
+        "REJECTED": "Rejected",
+        "FAILED": "Upload failed"
+      },
+      "explain": {
+        "PROCESSING": "This can take a few minutes. You can go on to the next step.",
+        "PENDING_REVIEW": "Our team is reviewing the video. It appears in the listing once approved; your listing stays live meanwhile.",
+        "READY": "The video is shown on the listing page.",
+        "REJECTED": "The video doesn't follow the rules."
+      }
+    },
     "price": {
       "label": "Price",
       "labelOptional": "Price / salary (optional)",
@@ -729,7 +758,10 @@
     "gallery": "Photo gallery",
     "urgent": "Urgent",
     "promoted": "Featured",
-    "store": "Store"
+    "store": "Store",
+    "video": "Video",
+    "watchVideo": "Watch the video",
+    "videoAlt": "{title}, video"
   },
   "myListings": {
     "title": "My listings",
@@ -2065,6 +2097,8 @@
         "listing_photo_added": "Added a photo to a listing",
         "listing_photos_reordered": "Reordered listing photos",
         "listing_photo_removed": "Removed a photo from a listing",
+        "listing_video_added": "Added a video to a listing",
+        "listing_video_removed": "Deleted a video from a listing",
         "message_sent": "Sent a message",
         "message_photo_sent": "Sent a photo in a message",
         "message_reported": "Reported a message",

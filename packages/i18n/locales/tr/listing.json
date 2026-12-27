@@ -28,6 +28,13 @@
     "prohibited": "İlan, platformda satışı yasak bir içerik barındırıyor ({reason, select, WEAPONS {silah ve mühimmat} DRUGS {uyuşturucu} PRESCRIPTION_DRUGS {reçeteli ilaç} FAKE_DOCUMENTS {sahte belge} COUNTERFEIT {taklit ürün} PROTECTED_ANIMALS {koruma altındaki hayvanlar} ALCOHOL {alkollü içki} HUMAN_ORGANS {i̇nsan organı ve doku} GAMBLING {kumar ve bahis} OTHER {diğer} other {yasaklı içerik}}). Metni düzeltin. Bir yanlışlık olduğunu düşünüyorsanız destekle iletişime geçin.",
     "rejectNoteRequired": "Diğer nedeniyle reddederken satıcıya bir not yazın.",
     "photosBelowMinimum": "İlanda yeterli fotoğraf kalmadı. Onaylanamaz; reddedin.",
+    "videoNotFound": "Video bulunamadı.",
+    "videoMissing": "Video yüklenmemiş. Yeniden deneyin.",
+    "videoExists": "Bu ilanda zaten bir video var. Yenisini yüklemek için önce onu silin.",
+    "videoDisabled": "Video yükleme şu anda kapalı.",
+    "videoTypeInvalid": "Video MP4, MOV veya WebM olmalı.",
+    "videoTooLarge": "Video en fazla {max} MB olabilir.",
+    "videoDailyLimit": "Bugün yükleyebileceğiniz video sayısına ulaştınız. Yarın yeniden deneyin.",
     "promotionNotActive": "Yalnızca yayındaki ilanlar öne çıkarılabilir.",
     "promotionUnavailable": "Seçilen ürün veya süre bu pazarda satılmıyor.",
     "promotionDuplicate": "Bir üründen tek alımda yalnızca bir süre seçebilirsiniz.",
@@ -53,6 +60,14 @@
     "too_many_pixels": "Görsel çok büyük.",
     "processing_error": "Fotoğraf işlenemedi. Yeniden yükleyin.",
     "contact_info": "Fotoğrafta iletişim bilgisi var (telefon, IBAN, e-posta veya bağlantı)."
+  },
+  "videoFailReasons": {
+    "unsupported_format": "Dosya biçimi desteklenmiyor. MP4, MOV veya WebM yükleyin.",
+    "unreadable": "Video okunamadı. Başka bir dosya deneyin.",
+    "too_long": "Video izin verilen süreden uzun.",
+    "too_many_pixels": "Videonun çözünürlüğü çok yüksek. En fazla 4K yükleyin.",
+    "processing_error": "Video işlenemedi. Yeniden yükleyin.",
+    "contact_info": "Videoda iletişim bilgisi görünüyor (telefon, IBAN veya e-posta)."
   },
   "status": {
     "DRAFT": "Taslak",

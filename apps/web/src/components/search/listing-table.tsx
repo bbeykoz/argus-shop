@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { ListingCard, TableColumn } from '../../lib/listing-api';
 import { cellText, splitColumns } from '../../lib/table-cells';
 import { RowPreview } from '../listing/row-preview';
+import { VideoBadge } from '../listing/video-badge';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
 /**
@@ -109,6 +110,12 @@ export async function ListingTable({
                       ) : (
                         <div aria-hidden className="aspect-[4/3] w-24 rounded-md bg-muted" />
                       )}
+                      {card.hasVideo ? (
+                        <VideoBadge
+                          label={t('listing.video')}
+                          className="pointer-events-none absolute bottom-3 left-3 rounded px-1 text-[10px]"
+                        />
+                      ) : null}
                       {/* Favori kalbi fotoğraf köşesinde: ayrı eylem sütunu yok, tablo dar alana sığar. */}
                       {action ? (
                         <div className="absolute right-0.5 top-0.5 z-10 origin-top-right scale-75 md:right-2.5 md:top-2.5">

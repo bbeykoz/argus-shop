@@ -6,6 +6,7 @@ const PATHS: Record<NavKey | 'home', string> = {
   users:
     'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.5a6.5 6.5 0 0 1 3.5 5.5',
   catalog: 'M4 6h16M4 12h10M4 18h7M18 12v8M14 16h8',
+  videos: 'M3 6h13v12H3zM16 10.5l5-3v9l-5-3M8 9.5v5l4-2.5z',
   moderation: 'M9 4h6v3H9zM9 5.5H5V20h14V5.5h-4M8.5 13.5l2.5 2.5 4.5-5',
   reports: 'M5 21V4h13l-2.5 4.5L18 13H5',
   messageReports: 'M4 5h16v11H10l-5 4v-4H4zM12 8v3.5M12 13.5h.01',

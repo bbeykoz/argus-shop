@@ -55,6 +55,20 @@ export const listingRulesSchema = z.object({
       z.number().int().min(0).max(50),
     ),
   }),
+  /** İlan videosu (rakip 3b, ADR-0123): ilan başına bir video. */
+  video: z.object({
+    enabled: z.boolean(),
+    /** En uzun süre (saniye). */
+    maxSeconds: z.number().int().min(5).max(180),
+    /** Yüklenen dosyanın en büyük boyutu (bayt). */
+    maxBytes: z
+      .number()
+      .int()
+      .min(1024 * 1024)
+      .max(100 * 1024 * 1024),
+    /** Bir satıcının günde yükleyebileceği video. */
+    perDay: z.number().int().min(1).max(1000),
+  }),
   /**
    * İlan incelemesi (ADR-0014). `auto`: temiz ilan doğrudan yayına çıkar, otomatik moderasyonun
    * işaretlediği ilan moderatöre düşer. `manual`: her yayın ve içerik değişikliği moderatör onayı

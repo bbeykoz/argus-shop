@@ -121,6 +121,7 @@ describe('örnek veri', () => {
       questions: 0,
       favorites: 0,
       follows: 0,
+      videos: 0,
       conversations: 0,
       storeBrands: 0,
       coupons: 0,

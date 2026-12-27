@@ -7,6 +7,7 @@ import {
   ruleBody,
   ruleQuery,
   sortedReasons,
+  videoDecisions,
 } from './moderation';
 
 const form = (entries: Record<string, string>) => {
@@ -97,6 +98,12 @@ describe('kural formu', () => {
       '?q=tabanca&cursor=abc',
     );
   });
+});
+
+it('video kararı: onay yalnızca beklerken, ret yayındakine de', () => {
+  expect(videoDecisions('PENDING_REVIEW')).toEqual({ approve: true, reject: true });
+  expect(videoDecisions('READY')).toEqual({ approve: false, reject: true });
+  expect(videoDecisions('FAILED')).toEqual({ approve: false, reject: false });
 });
 
 describe('parseFraudExcerpt', () => {

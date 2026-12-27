@@ -7,6 +7,7 @@ import type {
   ReportQueue,
   ReviewQueue,
   RuleList,
+  VideoQueue,
 } from '../lib/moderation';
 import { marketSegment } from '../lib/staff';
 import { api, type ApiResult } from './api';
@@ -32,6 +33,10 @@ export function loadModerationListing(
   id: string,
 ): Promise<ApiResult<ModerationListing>> {
   return api<ModerationListing>(adminPath(market, `/listings/${encodeURIComponent(id)}`));
+}
+
+export function loadVideoQueue(market: Market, page: number): Promise<ApiResult<VideoQueue>> {
+  return api<VideoQueue>(adminPath(market, `/listing-videos?page=${page}`));
 }
 
 export function loadListingReports(

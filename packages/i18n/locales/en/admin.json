@@ -5,6 +5,7 @@
     "home": "Overview",
     "catalog": "Catalog",
     "moderation": "Review",
+    "videos": "Videos",
     "reports": "Listing reports",
     "messageReports": "Message reports",
     "reviews": "Reviews",
@@ -95,6 +96,7 @@
       "title": "{count, plural, =0 {Nothing is waiting} one {# task waiting} other {# tasks waiting}}",
       "labels": {
         "moderation": "Listings to review",
+        "videos": "Video waiting for approval",
         "reports": "Reported listings",
         "messageReports": "Reported messages",
         "reviews": "Reviews to decide",
@@ -315,6 +317,26 @@
       "noteHint": "Required for \"Other\". The seller sees this note.",
       "rejected": "Listing rejected.",
       "none": "This listing does not need a decision in its current status."
+    }
+  },
+  "videos": {
+    "title": "Video approval",
+    "body": "Videos uploaded by sellers. The listing can stay live without the video; it appears once approved.",
+    "empty": "No videos are waiting for approval.",
+    "section": "Video",
+    "updatedAt": "Uploaded: {date}",
+    "frames": "Frames from the video",
+    "approve": "Approve the video",
+    "approved": "Video approved.",
+    "reject": "Reject the video",
+    "rejected": "Video rejected.",
+    "next": "Next page",
+    "status": {
+      "PROCESSING": "Preparing",
+      "PENDING_REVIEW": "Waiting for approval",
+      "READY": "Live",
+      "REJECTED": "Rejected",
+      "FAILED": "Processing failed"
     }
   },
   "reports": {

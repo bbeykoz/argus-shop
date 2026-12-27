@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { ActionButton } from '../../../../../components/action-button';
 import { RejectForm } from '../../../../../components/moderation/reject-form';
+import { VideoReview } from '../../../../../components/moderation/video-review';
 import { NoAccess } from '../../../../../components/shell';
 import { serverEnv } from '../../../../../env';
 import { Link } from '../../../../../i18n/navigation';
@@ -13,6 +14,7 @@ import { actorKind, flagCodeKey, parseFraudExcerpt } from '../../../../../lib/mo
 import { marketSegment } from '../../../../../lib/staff';
 import {
   approveListingAction,
+  rejectListingAction,
   removePhotoAction,
   resolveReportsAction,
 } from '../../../../../server/actions/moderation';
@@ -129,6 +131,12 @@ export default async function ModerationListingPage({
               </ul>
             )}
           </Section>
+
+          {item.video ? (
+            <Section title={t('admin.videos.section')} testId="moderation-video">
+              <VideoReview segment={segment} video={item.video} />
+            </Section>
+          ) : null}
 
           <Section title={t('admin.moderation.detail.description')}>
             <p className="text-sm whitespace-pre-line" data-testid="listing-description">
@@ -297,7 +305,7 @@ export default async function ModerationListingPage({
               />
             ) : null}
             {rejectable ? (
-              <RejectForm market={segment} listingId={item.id} />
+              <RejectForm action={rejectListingAction.bind(null, segment, item.id)} />
             ) : (
               <p className="text-sm text-muted-foreground">{t('admin.moderation.decision.none')}</p>
             )}

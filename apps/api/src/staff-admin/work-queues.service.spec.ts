@@ -46,7 +46,7 @@ describe('WorkQueuesService.counts', () => {
 
   it('birden çok rol birleşir, ADMIN hepsini görür, katalog yöneticisinin kuyruğu yoktur', async () => {
     expect(await keys(['SUPPORT', 'ARBITER'])).toEqual(['support', 'mediation', 'disputes']);
-    expect(await keys(['ADMIN'])).toHaveLength(16);
+    expect(await keys(['ADMIN'])).toHaveLength(17);
     expect(await keys(['CATALOG_ADMIN'])).toEqual([]);
   });
 

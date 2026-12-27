@@ -18,6 +18,7 @@ export async function ListingCard(props: Omit<ListingCardViewProps, 'labels'>) {
         urgent: t('urgent'),
         promoted: t('promoted'),
         store: t('store'),
+        video: t('video'),
       }}
     />
   );

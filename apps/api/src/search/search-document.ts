@@ -34,6 +34,8 @@ export interface ListingDocument {
   readonly sellerId: string;
   readonly sellerBusiness: boolean;
   readonly photoCount: number;
+  /** Onaylanmış videosu var (rakip 3b): karttaki rozet. */
+  readonly hasVideo: boolean;
   /** Favoriye ekleyen kullanıcı sayısı (popüler sıralaması, giydirme a). */
   readonly favoriteCount: number;
   /** Mağaza rafları (giydirme d3): kalan stok (tek üründe ve dijitalde null), satış adedi. */
@@ -120,6 +122,8 @@ export interface DocumentSource {
     /** Sıralı fotoğraf anahtarları (satır önizlemesi); verilmezse yalnızca kapak. */
     readonly keys?: readonly string[];
   };
+  /** Verilmezse videosuz. */
+  readonly hasVideo?: boolean;
   /** Favori sayısı; verilmezse 0. */
   readonly favoriteCount?: number;
   /** Penceredeki satış adedi; verilmezse 0. */
@@ -208,6 +212,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     sellerId: listing.sellerId,
     sellerBusiness: source.sellerBusiness,
     photoCount: source.photos.count,
+    hasVideo: source.hasVideo ?? false,
     favoriteCount: Math.max(0, source.favoriteCount ?? 0),
     stock: listing.delivery.includes('DIGITAL') ? null : (listing.stock ?? null),
     soldCount: source.soldCount ?? 0,

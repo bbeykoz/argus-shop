@@ -35,6 +35,7 @@ import { createDemoListings, type DemoListing } from './demo-listings.js';
 import { loadPhotoLibrary, photoPlan, writeDemoPhotos, type PhotoLibrary } from './demo-photos.js';
 import { sceneSvg } from './demo-scenes.js';
 import { writeDemoCoupons } from './demo-coupons.js';
+import { renderWith, videoListings, writeDemoVideos } from './demo-videos.js';
 import { writeStoreBrands } from './demo-stores.js';
 import { inChunks } from './in-chunks.js';
 
@@ -56,7 +57,7 @@ export interface DemoDeps {
   readonly pii: Pick<PiiCrypto, 'hash' | 'encrypt'>;
   readonly digital: Pick<DigitalCrypto, 'encrypt'>;
   readonly passwords: Pick<PasswordService, 'hash'>;
-  readonly storage: Pick<StorageService, 'put' | 'delete'>;
+  readonly storage: Pick<StorageService, 'put' | 'delete' | 'fromFile'>;
 }
 
 export interface DemoOptions {
@@ -68,6 +69,8 @@ export interface DemoOptions {
   readonly maxPerCategory?: number;
   /** Verilirse çizimler bu fotoğraflarla değiştirilir (ADR-0113). */
   readonly library?: PhotoLibrary;
+  /** Verilirse bazı ilanlara fotoğraflarından video yapılır (`library` ile birlikte). */
+  readonly ffmpeg?: string;
 }
 
 export interface DemoResult extends ActivityCounts {
@@ -76,6 +79,8 @@ export interface DemoResult extends ActivityCounts {
   readonly photos: number;
   /** Çizimin yerine konan gerçek fotoğraf sayısı. */
   readonly realPhotos: number;
+  /** Fotoğraflardan yapılan örnek video sayısı. */
+  readonly videos: number;
   /** Deneme hesabının örnek sohbetleri. */
   readonly conversations: number;
   /** Logosu veya kapağı tamamlanan mağaza sayısı. */
@@ -374,9 +379,19 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     ...(options.maxPerCategory && { maxPerCategory: options.maxPerCategory }),
   });
   const written = await seedListings(db, deps, options, listings);
-  const realPhotos = options.library
-    ? await writeDemoPhotos(db, deps.storage, market, photoPlan(listings, options.library))
-    : 0;
+  const plan = options.library ? photoPlan(listings, options.library) : null;
+  const realPhotos = plan ? await writeDemoPhotos(db, deps.storage, market, plan) : 0;
+  const videos =
+    plan && options.ffmpeg
+      ? await writeDemoVideos(
+          db,
+          deps.storage,
+          market,
+          videoListings(listings, plan),
+          plan,
+          renderWith(options.ffmpeg),
+        )
+      : 0;
   const idOf = (seller: DemoSeller) => demoUserId(market, seller.handle);
   const people = accounts.filter((account) => account === owner || !account.store).map(idOf);
   const active = await activityListings(
@@ -415,6 +430,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     users: accounts.length,
     ...written,
     realPhotos,
+    videos,
     ...counts,
     conversations,
     storeBrands,
@@ -460,12 +476,12 @@ async function main(): Promise<void> {
           login: args.login ?? '',
           password: args.password ?? '',
           now: new Date(),
-          ...(library && { library }),
+          ...(library && { library, ffmpeg: env.FFMPEG_PATH }),
         },
       );
       console.log(
         `${market}: ${result.users} hesap, +${result.listings} ilan, +${result.photos} çizim, ` +
-          `+${result.realPhotos} fotoğraf, ` +
+          `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
           `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet`,
       );

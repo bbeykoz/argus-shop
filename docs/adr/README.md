@@ -129,3 +129,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0120](0120-arkadas-daveti.md)                                                | Arkadaş daveti: iki tarafa komisyondan karşılanan kupon                                | Kabul edildi |
 | [0121](0121-google-ve-apple-ile-giris.md)                                     | Google ve Apple ile giriş: hesap şifre sorulmadan bağlanmaz                            | Kabul edildi |
 | [0122](0122-haftalik-bulten.md)                                               | Haftalık bülten: yalnızca izinli üyelere, tek dokunuşla çıkış                          | Kabul edildi |
+| [0123](0123-ilan-videosu.md)                                                  | İlan videosu: sunucuda dönüştürme, ilandan ayrı onay                                   | Kabul edildi |

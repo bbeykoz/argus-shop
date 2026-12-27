@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Env } from '../config/env.js';
 import { evidenceUploadPrefix } from '../disputes/dispute-evidence.js';
 import { suggestionPrefix } from '../listing-suggestions/listing-suggestions.service.js';
+import { videoUploadPrefix } from '../listing-videos/listing-video.js';
 import { uploadPrefix } from '../listings/listing-photos.js';
 import { messageUploadPrefix } from '../messaging/message-photos.service.js';
 import { supportUploadPrefix } from '../support/support-rules.js';
@@ -26,6 +27,7 @@ function fakeDb() {
     paymentWebhookEvent: { deleteMany: vi.fn(async () => ({ count: 5 })) },
     shippingWebhookEvent: { deleteMany: vi.fn(async () => ({ count: 3 })) },
     listingPhoto: { findMany: vi.fn(async () => [] as { uploadKey: string | null }[]) },
+    listingVideo: { findMany: vi.fn(async () => [] as { uploadKey: string | null }[]) },
     profile: { findMany: vi.fn(async () => [] as { avatarKey: string | null }[]) },
     store: {
       findMany: vi.fn(async () => [] as { logoKey: string | null; coverKey: string | null }[]),
@@ -133,6 +135,20 @@ describe('MaintenanceService.sweepUploads', () => {
     expect(storage.delete).toHaveBeenCalledExactlyOnceWith(orphan);
   });
 
+  it('işlenmeyi bekleyen ilan videosunu korur', async () => {
+    const root = stagingRoot('listing-videos', 'TR');
+    const [waiting, orphan] = [`${root}${ID}/a`, `${root}${ID}/b`];
+    const { service, db, storage } = setup({
+      [root]: [
+        { key: waiting, lastModified: OLD },
+        { key: orphan, lastModified: OLD },
+      ],
+    });
+    db.listingVideo.findMany.mockResolvedValueOnce([{ uploadKey: waiting }, { uploadKey: null }]);
+    await service.sweepUploads('TR', NOW);
+    expect(storage.delete).toHaveBeenCalledExactlyOnceWith(orphan);
+  });
+
   it('kalıcı yere yüklenen dosyayı yalnızca kayıtta yoksa siler', async () => {
     const avatar = `avatars/tr/${ID}/a.webp`;
     const lostAvatar = `avatars/tr/${ID}/b.webp`;
@@ -188,6 +204,7 @@ describe('MaintenanceService.sweepUploads', () => {
     const roots = STAGING_KINDS.map((kind) => stagingRoot(kind, 'TR'));
     const prefixes = [
       uploadPrefix('TR', ID),
+      videoUploadPrefix('TR', ID),
       evidenceUploadPrefix('TR', ID),
       suggestionPrefix({ market: 'TR', userId: ID }),
       supportUploadPrefix('TR', ID),

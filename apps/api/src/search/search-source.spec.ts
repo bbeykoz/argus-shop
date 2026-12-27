@@ -66,11 +66,13 @@ describe('arama kaynağı', () => {
       data: { listingId: id, sortOrder: 0, status: 'READY', publicKey: 'public/a' },
     });
     await db.listingPhoto.create({ data: { listingId: id, sortOrder: 2, status: 'PROCESSING' } });
+    await db.listingVideo.create({ data: { listingId: id, status: 'READY' } });
 
     const source = (await loader.load('TR', [id])).get(id)!;
     expect(source.category).toMatchObject({ path: [VEHICLES, CARS], listingType: 'VEHICLE' });
     expect(source.category.names).toEqual(expect.arrayContaining(['Vasıta', 'Otomobil', 'Cars']));
     expect(source.sellerBusiness).toBe(true);
+    expect(source.hasVideo).toBe(true);
     expect(source.photos).toEqual({
       count: 2,
       coverKey: 'public/a',

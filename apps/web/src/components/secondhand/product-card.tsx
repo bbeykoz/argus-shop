@@ -14,6 +14,7 @@ import {
 } from '../../lib/store-card';
 import { Stars } from '../reviews/stars';
 import { VerifiedTick } from '../store/verified-tick';
+import { VideoBadge } from '../listing/video-badge';
 import { QuickLook } from './quick-look';
 
 /** Çip tonları: durum sakin çerçeve, kargo bilgi mavisi, güvenli ödeme güven yeşili. */
@@ -191,6 +192,7 @@ export async function ProductCard({
                   {t('listing.urgent')}
                 </span>
               ) : null}
+              {card.hasVideo ? <VideoBadge label={t('listing.video')} /> : null}
             </div>
             {ribbon.length > 0 ? (
               <ul

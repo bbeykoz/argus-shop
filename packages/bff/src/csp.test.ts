@@ -53,6 +53,7 @@ describe('contentSecurityPolicy', () => {
       }),
     );
     expect(policy.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://cdn.argus.test']);
+    expect(policy.get('media-src')).toEqual(["'self'", 'blob:', 'https://cdn.argus.test']);
     expect(policy.get('connect-src')).toEqual([
       "'self'",
       'https://api.argus.test',
