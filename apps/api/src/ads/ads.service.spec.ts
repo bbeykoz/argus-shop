@@ -132,6 +132,25 @@ describe('AdsService', () => {
     expect(items.HOME_RIGHT).toHaveLength(1);
   });
 
+  it('başka yere ait kampanya, tek kampanyanın ikinci yanını boşaltmaz', async () => {
+    const sides = campaignRow(1, {
+      slots: ['HOME_LEFT', 'HOME_RIGHT'],
+      creatives: [
+        {
+          id: id(101),
+          format: 'SKYSCRAPER',
+          locale: null,
+          imageKey: 'public/ads/tr/s.webp',
+          alt: 's',
+        },
+      ],
+    });
+    const { service } = setup([sides, campaignRow(2, { slots: ['DIGITAL_TOP'] })]);
+    const { items } = await service.serve(TR, ['HOME_LEFT', 'HOME_RIGHT'], null);
+    expect(items.HOME_LEFT).toHaveLength(1);
+    expect(items.HOME_RIGHT).toHaveLength(1);
+  });
+
   it('kategori hedefi sayfanın kategorisiyle; gösterim tavanı dolan kampanya seçilmez', async () => {
     const rows = [
       campaignRow(1, { categoryKeys: ['digital'], impressionCap: 5 }),

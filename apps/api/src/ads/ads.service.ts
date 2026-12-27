@@ -62,17 +62,14 @@ export class AdsService {
     for (const slot of direct) {
       const count = SQUARE_SLOTS.includes(slot) ? config.squareCount : 1;
       // Aynı sayfada aynı kampanya iki yerde çıkmasın (yeterli kampanya varsa).
-      const fresh = campaigns.filter((c) => !used.has(c.id));
-      const picks = pickAds(
-        fresh.length > 0 ? fresh : campaigns,
-        {
-          slot,
-          locale: ctx.locale,
-          categoryKey,
-          now,
-        },
+      // Yeterlilik bu yere uyan kampanyalarla ölçülür: başka yerin kampanyası yeri boş bırakmaz.
+      const context = { slot, locale: ctx.locale, categoryKey, now };
+      const fresh = pickAds(
+        campaigns.filter((c) => !used.has(c.id)),
+        context,
         count,
       );
+      const picks = fresh.length > 0 ? fresh : pickAds(campaigns, context, count);
       for (const pick of picks) used.add(pick.campaign.id);
       items[slot] = picks.map((pick) => this.view(ctx.market, slot, pick, expires));
     }
