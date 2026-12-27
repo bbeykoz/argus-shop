@@ -236,7 +236,7 @@ export function MobileMenu({
 
         <section aria-label={t('theme.label')} className="flex flex-col gap-2">
           <p className={HEADING}>{t('theme.label')}</p>
-          <div className="flex gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {THEMES.map((value) => (
               <button
                 key={value}

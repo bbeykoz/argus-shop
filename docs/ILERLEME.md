@@ -221,6 +221,12 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### vitrin 2 — yapılanlar (ADR-0116)
+
+- Tema seçiminde "Açık" artık gerçekten açık: beyaz kart ve şerit, açık gri zemin. Uzay grisi varsayılan kalır; oyun dünyası her temada gece tonunda.
+- Satın alma ve sepet ödemesi iki sütun: solda teslim şekli ve adres, sağda ekranda kalan özet, ödeme düğmesi ve paranın üç adımı (öde, güvende beklesin, onayla).
+- Ana sayfa afişinde telefonda noktalar ve durdur düğmesi ürün kartlarının altında kalmıyor.
+
 ### vitrin 1 — yapılanlar (ADR-0115)
 
 - Mağazalar çubuğunda Fiyatı Düşenler ve Çok Satanlar dolu renkli düğme: kategori adlarından ayrılır, üstünden ışık geçer; telefonda listenin başında durur.

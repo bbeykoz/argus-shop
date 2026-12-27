@@ -41,6 +41,9 @@ test('BG telefon: afiş Bulgarca, sayfa yana taşmaz', async ({ page }) => {
     slide.getByTestId('hero-cta').boundingBox(),
   ]);
   expect(cta!.y + cta!.height).toBeLessThanOrEqual(box!.y + box!.height);
+  // Durdur düğmesi ürün kartlarının altında kalmaz.
+  await page.getByTestId('hero-pause').click();
+  await expect(page.getByTestId('home-hero')).toHaveAttribute('data-paused', 'true');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);

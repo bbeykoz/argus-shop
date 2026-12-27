@@ -63,42 +63,46 @@ export default async function BuyPage({
       ? await Promise.all([loadQuote(listing.id, offerId, first), loadPlaces()])
       : [null, []];
   const cover = listing.photos[0]?.thumb;
+  const product = (
+    <div className="flex items-center gap-3">
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={cover}
+          alt=""
+          width={72}
+          height={72}
+          decoding="async"
+          className="size-18 shrink-0 rounded-lg object-cover"
+        />
+      ) : null}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Link
+          href={{
+            pathname: '/listing/[slug]',
+            params: { slug: listingSlugParam(listing.slug, listing.id) },
+          }}
+          className="line-clamp-2 font-semibold hover:underline"
+        >
+          {listing.title}
+        </Link>
+        {listing.price ? (
+          <span className="text-sm text-muted-foreground">
+            {formatMoney(listing.price, locale)}
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+  const ready = allowed && first && quote?.ok ? { first, quote: quote.data } : null;
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-8" data-testid="buy-page">
+    <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-8" data-testid="buy-page">
       <h1 className="text-2xl font-bold">
         {deposit ? t('checkout.depositTitle') : t('checkout.title')}
       </h1>
       <PhishingNotice />
-      <Card className="flex items-center gap-3">
-        {cover ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={cover}
-            alt=""
-            width={64}
-            height={64}
-            decoding="async"
-            className="h-16 w-16 rounded-md object-cover"
-          />
-        ) : null}
-        <div className="flex flex-col">
-          <Link
-            href={{
-              pathname: '/listing/[slug]',
-              params: { slug: listingSlugParam(listing.slug, listing.id) },
-            }}
-            className="font-semibold hover:underline"
-          >
-            {listing.title}
-          </Link>
-          {listing.price ? (
-            <span className="text-sm text-muted-foreground">
-              {formatMoney(listing.price, locale)}
-            </span>
-          ) : null}
-        </div>
-      </Card>
+      {ready ? null : <Card>{product}</Card>}
       {!allowed || !first ? (
         <Alert tone="warning" data-testid="buy-unavailable">
           {t('checkout.unavailable')}
@@ -115,14 +119,15 @@ export default async function BuyPage({
             </>
           ) : null}
         </Alert>
-      ) : quote?.ok ? (
+      ) : ready ? (
         <CheckoutForm
+          product={product}
           listingId={listing.id}
           {...(offerId ? { offerId } : {})}
           locale={locale}
           idempotencyKey={randomUUID()}
           fulfillments={fulfillments}
-          initial={{ fulfillment: first, quote: quote.data }}
+          initial={{ fulfillment: ready.first, quote: ready.quote }}
           regions={regions}
           codCarriers={config.cashOnDelivery.carriers}
           {...(deposit
@@ -135,7 +140,6 @@ export default async function BuyPage({
             : {})}
         />
       ) : null}
-      <p className="text-xs text-muted-foreground">{t('checkout.cardNote')}</p>
     </div>
   );
 }

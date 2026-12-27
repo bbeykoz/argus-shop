@@ -17,8 +17,8 @@
     ),
     linear-gradient(
       165deg,
-      color-mix(in oklab, var(--world-tint) 55%, var(--argus-background)) 0%,
-      var(--argus-background) 85%
+      color-mix(in oklab, var(--world-tint) 55%, var(--argus-deep)) 0%,
+      var(--argus-deep) 85%
     );
 }
 
@@ -767,7 +767,7 @@ a:focus-visible .game-poster-shine {
 .store-bar {
   background:
     linear-gradient(90deg, var(--argus-primary), transparent 70%) top / 100% 2px no-repeat,
-    linear-gradient(180deg, #3b3e48, #32353e);
+    var(--argus-band-raised);
 }
 
 /* Mağazalar sayfasının yuvarlak kısayolları: renkli halka, içinde kendi renginden koyu zemin. */
@@ -1671,7 +1671,7 @@ a:focus-visible .game-poster-shine {
 
 .shelf-pill:focus-visible,
 .shelf-pill[aria-current='page'] {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--argus-band-foreground);
   outline-offset: 2px;
 }
 
@@ -1877,13 +1877,15 @@ a:focus-visible .game-poster-shine {
 
 @media (max-width: 767px) {
   .hero-slide {
-    height: 25rem;
+    height: 27rem;
     align-items: flex-start;
   }
 
   .hero-art {
     left: 0;
-    top: 56%;
+    top: 54%;
+    /* Altta noktalar ve durdur düğmesi için yer. */
+    bottom: 2.75rem;
   }
 
   .hero-card {
@@ -1898,10 +1900,12 @@ a:focus-visible .game-poster-shine {
 
   .hero-card[data-place='1'] {
     --card-x: -6.5rem;
+    --card-y: 0.75rem;
   }
 
   .hero-card[data-place='2'] {
     --card-x: 6.5rem;
+    --card-y: -0.25rem;
   }
 
   .hero-glyph {

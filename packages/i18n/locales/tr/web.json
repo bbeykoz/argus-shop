@@ -9,7 +9,8 @@
     "main": "Ana menü",
     "theme": {
       "label": "Tema",
-      "light": "Uzay grisi",
+      "space": "Uzay grisi",
+      "light": "Açık",
       "dark": "Gece",
       "system": "Sistem"
     },
@@ -1137,7 +1138,13 @@
         "refund": "Satıcı vazgeçerse veya satış gerçekleşmezse kaporanız hizmet bedeliyle birlikte iade edilir.",
         "escrowNote": "Kaporanız lisanslı ödeme kuruluşunda bloke edilir. Satışı onaylayana veya süre dolana kadar satıcıya geçmez."
       },
-      "oneParcel": "Kaç adet alırsanız alın tek paket gönderilir, kargo bir kez ödenir."
+      "oneParcel": "Kaç adet alırsanız alın tek paket gönderilir, kargo bir kez ödenir.",
+      "escrowSteps": {
+        "label": "Paran nasıl korunur",
+        "pay": "Ödemeni yap",
+        "hold": "Para güvende bekler",
+        "release": "Onayla, satıcıya aktarılsın"
+      }
     },
     "fulfillment": {
       "SHIPPING": "Kargo ile",
@@ -2667,7 +2674,8 @@
       "title": "Tek ödeme, hepsi güvende",
       "back": "Sepete dön",
       "address": "Bütün kargolu ürünler bu adrese gönderilir.",
-      "phone": "Ödeme yapmak için telefon numaranızı doğrulayın. Sepetiniz sizi bekler."
+      "phone": "Ödeme yapmak için telefon numaranızı doğrulayın. Sepetiniz sizi bekler.",
+      "digitalOnly": "Sepetinde yalnızca dijital ürün var, adres gerekmez. Teslimat sipariş sayfasından yapılır."
     },
     "group": {
       "title": {

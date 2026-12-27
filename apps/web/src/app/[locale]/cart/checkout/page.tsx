@@ -53,6 +53,24 @@ export default async function CartCheckoutPage() {
   const t = await getTranslations('web.cart');
   const tOrders = await getTranslations('web.orders');
   const regions = cart.needsAddress ? await loadPlaces() : [];
+  const summary = (
+    <Card className="flex flex-col gap-4">
+      <h2 className="font-semibold">{t('summary')}</h2>
+      {cart.stores.map((store) => (
+        <section key={store.slug} className="flex flex-col gap-2" data-testid="cart-checkout-store">
+          <h3 className="text-sm font-semibold text-muted-foreground">{store.name}</h3>
+          <ul className="flex flex-col gap-2">
+            {store.items.map((line) => (
+              <SummaryLine key={line.listingId} line={line} locale={locale} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      <CartTotals totals={cart.totals} locale={locale} />
+      <p className="rounded-lg bg-trust/10 p-3 text-xs text-trust">{t('escrow')}</p>
+      <p className="text-xs text-muted-foreground">{tOrders('checkout.cardNote')}</p>
+    </Card>
+  );
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-8" data-testid="cart-checkout">
@@ -61,46 +79,28 @@ export default async function CartCheckoutPage() {
       </Link>
       <h1 className="text-2xl font-bold">{t('checkout.title')}</h1>
       <PhishingNotice />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        {me.kycLevel >= 1 ? (
-          <CartCheckoutForm
-            idempotencyKey={randomUUID()}
-            totalMinor={cart.totals.total.amountMinor}
-            totalText={formatMoney(cart.totals.total, locale)}
-            needsAddress={cart.needsAddress}
-            regions={regions}
-            pointCarriers={cart.pointDelivery.enabled ? cart.pointDelivery.carriers : []}
-            postalCode={cart.postalCode}
-          />
-        ) : (
+      {me.kycLevel >= 1 ? (
+        <CartCheckoutForm
+          idempotencyKey={randomUUID()}
+          totalMinor={cart.totals.total.amountMinor}
+          totalText={formatMoney(cart.totals.total, locale)}
+          needsAddress={cart.needsAddress}
+          regions={regions}
+          pointCarriers={cart.pointDelivery.enabled ? cart.pointDelivery.carriers : []}
+          postalCode={cart.postalCode}
+          summary={summary}
+        />
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
           <Alert tone="warning" data-testid="cart-verify-phone">
             {t('checkout.phone')}{' '}
             <Link href="/account/verification" className="font-semibold underline">
               {tOrders('checkout.verify')}
             </Link>
           </Alert>
-        )}
-        <Card className="order-first flex flex-col gap-4 lg:order-none lg:sticky lg:top-6">
-          <h2 className="font-semibold">{t('summary')}</h2>
-          {cart.stores.map((store) => (
-            <section
-              key={store.slug}
-              className="flex flex-col gap-2"
-              data-testid="cart-checkout-store"
-            >
-              <h3 className="text-sm font-semibold text-muted-foreground">{store.name}</h3>
-              <ul className="flex flex-col gap-2">
-                {store.items.map((line) => (
-                  <SummaryLine key={line.listingId} line={line} locale={locale} />
-                ))}
-              </ul>
-            </section>
-          ))}
-          <CartTotals totals={cart.totals} locale={locale} />
-          <p className="rounded-lg bg-trust/10 p-3 text-xs text-trust">{t('escrow')}</p>
-          <p className="text-xs text-muted-foreground">{tOrders('checkout.cardNote')}</p>
-        </Card>
-      </div>
+          {summary}
+        </div>
+      )}
     </div>
   );
 }
