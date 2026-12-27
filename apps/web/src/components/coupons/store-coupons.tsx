@@ -97,7 +97,9 @@ export async function CartStoreCoupons({
           <li key={coupon.code}>
             <CouponTicket coupon={coupon} locale={locale} ends={date(coupon.endsAt)}>
               {applied === coupon.code ? (
-                <p className="text-sm font-bold text-trust">✓ {t('applied')}</p>
+                <p className="text-sm font-bold text-trust before:mr-1 before:content-['✓']">
+                  {t('applied')}
+                </p>
               ) : missing ? (
                 <div className="flex flex-col gap-1">
                   <div className="h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>

@@ -36,6 +36,8 @@ export interface RegisterInput {
   readonly locale?: Locale | undefined;
   /** Ticari elektronik ileti / pazarlama izni (isteğe bağlı, varsayılan kapalı). */
   readonly marketingOptIn?: boolean | undefined;
+  /** Davet bağlantısındaki kod (ADR-0120). */
+  readonly inviteCode?: string | undefined;
 }
 
 export interface LoginInput {
