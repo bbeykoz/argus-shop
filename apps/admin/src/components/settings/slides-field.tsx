@@ -18,6 +18,16 @@ const TEXT_MAX: Record<keyof HeroText, number> = { title: 70, body: 160, cta: 30
 const TEXT_FIELDS = ['title', 'body', 'cta'] as const;
 const MAX_SLIDES = 12;
 
+/** Önizlemede görünen metin: panelde yazılan, yoksa hazır afişin çevirisi. */
+function shownTexts(
+  slide: HeroSlide,
+  locale: Locale,
+  builtInText: (name: keyof HeroText) => string,
+): HeroText {
+  const pick = (name: keyof HeroText) => slide.texts[locale]?.[name] || builtInText(name);
+  return { title: pick('title'), body: pick('body'), cta: pick('cta') };
+}
+
 /**
  * Ana sayfa afişleri (vitrin 1, ADR-0115): her afiş önizlemesiyle bir kart. Boş dil hazır metni
  * gösterir. Hazır afiş silinmez, kapatılır; panelden eklenen afiş silinebilir.
@@ -50,8 +60,9 @@ export function SlidesField({
         .map((slide, i) => {
           const theme = HERO_THEMES[slide.theme];
           const builtIn = isBuiltInSlide(slide.id) ? slide.id : null;
-          const shown = (name: keyof HeroText) =>
-            slide.texts[locale]?.[name] || (builtIn ? tHero(`${builtIn}.${name}`) : '');
+          const shown = shownTexts(slide, locale, (name) =>
+            builtIn ? tHero(`${builtIn}.${name}`) : '',
+          );
           return (
             <section
               key={slide.id}
@@ -69,11 +80,11 @@ export function SlidesField({
                 }}
                 data-testid="slide-preview"
               >
-                <p className="text-xl font-black leading-tight">{shown('title')}</p>
-                <p className="text-sm">{shown('body')}</p>
-                {shown('cta') ? (
+                <p className="text-xl font-black leading-tight">{shown.title}</p>
+                <p className="text-sm">{shown.body}</p>
+                {shown.cta ? (
                   <span className="rounded-md bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
-                    {shown('cta')}
+                    {shown.cta}
                   </span>
                 ) : null}
               </div>
