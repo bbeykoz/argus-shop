@@ -20,6 +20,9 @@ export interface ShelfLink {
   readonly current: boolean;
 }
 
+/** Geniş ekranda raf adının yanındaki işaret. */
+const SHELF_BADGE: Record<ShelfLink['id'], string> = { drops: '%', best: '★' };
+
 /**
  * Bölüm menüsü (giydirme d4). Çubuktaki bölümler bağlantıdır; fareyle üzerine gelince panelleri
  * açılır. Klavye ve dokunmatik "Kategoriler" düğmesini kullanır: geniş ekranda panel, telefonda tam
@@ -239,7 +242,7 @@ export function DepartmentMenu({
                   aria-hidden
                   className="grid h-5 min-w-5 place-items-center rounded-full bg-red-700 px-1 text-[0.6875rem] font-extrabold text-white max-[1599px]:hidden"
                 >
-                  {shelf.id === 'drops' ? '%' : '★'}
+                  {SHELF_BADGE[shelf.id]}
                 </span>
               </a>
             </li>
