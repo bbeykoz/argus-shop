@@ -221,6 +221,17 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### rakip 3a — giriş ve bülten, yapılanlar (ADR-0121, ADR-0122)
+
+- Giriş ve üyelik sayfalarında Google ve Apple düğmeleri; şimdilik geliştirme onay sayfasıyla. Aynı e-postalı üyelik bir kez şifre sorularak bağlanır. Güvenlik sayfasında bağlı hesaplar.
+- Haftalık bülten: kampanya izni açık üyelere fiyatı düşenler, çok ilgi görenler ve Argus kuponları. Panelde Gelir ve tanıtım > Bülten: önizleme (üç dil), kendine deneme, alıcı sayısı, geçmiş. Kapalı gelir.
+- Her e-postada tek dokunuşla çıkış; e-posta uygulamasının kendi çıkış düğmesi de çalışır.
+
+### rakip 3a — açık kalanlar
+
+- Gerçek Google ve Apple hesapları ile İYS kaydı bağlama listesinde. İYS olmadan bülten TR'de açılmamalı.
+- Mobil uygulamada Google / Apple düğmesi yok.
+
 ### rakip 2 — kuponlar, yapılanlar (ADR-0119)
 
 - Mağaza kuponu: satıcı "Mağazam > Kuponlarımı yönet" sayfasında yüzde ya da tutar kuponu açar, kullanımı ve verdiği indirimi görür, kapatır. İndirimi satıcı karşılar.
@@ -762,7 +773,11 @@ Proje sahibinin kararı (23.12.2026): gerçek hesap ve sağlayıcı bağlantıla
 - [ ] Kurumsal satıcı incelemesi: `BUSINESS_REVIEW_MODE` (üretimde `auto` olamaz).
 - [ ] E-fatura / e-arşiv: market ayarı `finance.invoicing.provider` (şimdilik `dev`).
 - [ ] Reklam: `AD_NETWORK`, `ADSENSE_*`; AEA için sertifikalı CMP (IAB TCF).
-- [ ] Google ve Apple ile giriş (Faz 1 kararı).
+- [ ] Google ve Apple ile giriş: `SOCIAL_PROVIDER` için gerçek adaptör (ADR-0121).
+  - Google Cloud ve Apple Developer kaydı; dönüş adresi `socialCallback` (üç dil);
+  - CSP `form-action`, Apple `form_post` dönüşü, hesap silinince Apple anahtarının iptali;
+  - mobil uygulama düğmeleri.
+- [ ] Bülten: İYS kaydı ve izinlerin eşitlenmesi, gönderen alan adı (SPF, DKIM, DMARC), ticari ileti metni (ADR-0122).
 - [ ] Araç marka/model lisanslı veri seti.
 - [ ] E-pin tedarikçileri (proje sahibinin notu, 23.12.2026). Platform resmi yayıncı veya distribütörlerle anlaşıp kod satın alacak, ör. PUBG Mobile UC.
   - Kodlar kod deposunda (6a) tutulur ve alıcıya otomatik teslim edilir.

@@ -17,6 +17,12 @@ export const LOCALIZED_PATHS = {
     bg: '/dev-social/[provider]',
     en: '/dev-social/[provider]',
   },
+  /** Bültenden çıkış (rakip 3a, ADR-0122); anahtar URL parçasında gelir. */
+  newsletterUnsubscribe: {
+    tr: '/bulten-iptal',
+    bg: '/otkaz-ot-byuletin',
+    en: '/newsletter/unsubscribe',
+  },
   forgotPassword: { tr: '/sifremi-unuttum', bg: '/zabravena-parola', en: '/forgot-password' },
   resetPassword: { tr: '/sifre-sifirla', bg: '/nova-parola', en: '/reset-password' },
   account: { tr: '/hesabim', bg: '/profil', en: '/account' },

@@ -13,6 +13,7 @@ const PRIVATE_PAGES = [
   'verifyEmail',
   'forgotPassword',
   'resetPassword',
+  'newsletterUnsubscribe',
   'account',
   'postListing',
 ] as const;

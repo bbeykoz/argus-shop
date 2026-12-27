@@ -39,7 +39,8 @@
     "newMemberDays": "Yeni üye rozeti (gün)",
     "accountDeletionGraceDays": "Hesap silme bekleme süresi (gün)",
     "dataExportLinkDays": "Veri dışa aktarma bağlantısı geçerliliği (gün)",
-    "holidays": "Resmî tatiller (YYYY-AA-GG)"
+    "holidays": "Resmî tatiller (YYYY-AA-GG)",
+    "newsletter": "Haftalık bülten"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
@@ -333,6 +334,11 @@
     "invites__minBasketMinor": "Ödül kuponunun en az sepeti",
     "invites__validDays": "Ödül kuponunun süresi (gün)",
     "invites__delayDays": "İlk sipariş tamamlandıktan sonra bekleme (gün)",
-    "invites__monthlyLimit": "Kişi başına 30 günde en çok ödül"
+    "invites__monthlyLimit": "Kişi başına 30 günde en çok ödül",
+    "newsletter__enabled": "Bülten açık",
+    "newsletter__weekday": "Gönderim günü (1 = Pazartesi, 7 = Pazar)",
+    "newsletter__hour": "Gönderim saati (8-20)",
+    "newsletter__maxItems": "Bölüm başına en çok ürün",
+    "newsletter__minItems": "Gönderim için en az içerik"
   }
 }

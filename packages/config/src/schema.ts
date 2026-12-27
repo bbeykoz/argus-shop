@@ -1245,6 +1245,20 @@ export const invitesSchema = z.object({
 });
 export type InvitesConfig = z.infer<typeof invitesSchema>;
 
+/** Haftalık bülten (rakip 3a, ADR-0122): yalnızca kampanya izni açık üyelere. */
+export const newsletterSchema = z.object({
+  enabled: z.boolean(),
+  /** Gönderim günü, ISO: 1 = Pazartesi, 7 = Pazar (marketin saat diliminde). */
+  weekday: z.number().int().min(1).max(7),
+  /** Gece kimseye e-posta gitmez. */
+  hour: z.number().int().min(8).max(20),
+  /** Bölüm başına en çok ürün. */
+  maxItems: z.number().int().min(2).max(12),
+  /** İçerik bundan azsa o hafta bülten gönderilmez. */
+  minItems: z.number().int().min(1).max(20),
+});
+export type NewsletterConfig = z.infer<typeof newsletterSchema>;
+
 /** Google / Apple ile giriş (rakip 3a, ADR-0121): giriş sayfasındaki düğmeler, bu sırayla. */
 export const socialLoginSchema = z.object({
   providers: z.array(z.enum(SOCIAL_PROVIDERS)).refine((p) => new Set(p).size === p.length),
@@ -1333,6 +1347,7 @@ export const marketConfigSchema = z
     loan: loanSchema,
     coupons: couponsSchema,
     invites: invitesSchema,
+    newsletter: newsletterSchema,
     socialLogin: socialLoginSchema,
   })
   .refine(

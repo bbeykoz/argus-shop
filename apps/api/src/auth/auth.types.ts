@@ -140,6 +140,7 @@ export const AUDIT_ACTIONS = {
   storeUpdated: 'store.updated',
   couponCreated: 'coupon.created',
   couponDisabled: 'coupon.disabled',
+  newsletterTested: 'newsletter.tested',
   storeImageChanged: 'store.image_changed',
   storeSubscriptionExtended: 'finance.store_subscription_extended',
   storeSubscriptionCancelled: 'finance.store_subscription_cancelled',

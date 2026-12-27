@@ -2982,5 +2982,13 @@
     "body": "The address may be wrong, or the listing may have been taken down. Find what you want from here:",
     "home": "Back to the home page",
     "categories": "Or start from a category"
+  },
+  "newsletter": {
+    "title": "Unsubscribe",
+    "body": "Stop emails about offers and campaigns? You will still get emails about your orders and security.",
+    "submit": "Unsubscribe",
+    "success": "You are unsubscribed. If you change your mind, turn it on again on the privacy page of your account.",
+    "missing": "The link is incomplete. Open the link in the email again.",
+    "home": "Back to the home page"
   }
 }

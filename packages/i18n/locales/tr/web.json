@@ -2982,5 +2982,13 @@
     "body": "Adres yanlış yazılmış ya da ilan yayından kalkmış olabilir. Aradığını buradan bul:",
     "home": "Ana sayfaya dön",
     "categories": "Ya da bir kategoriden başla"
+  },
+  "newsletter": {
+    "title": "Bültenden çık",
+    "body": "Kampanya ve fırsat e-postaları artık gelmesin mi? Sipariş ve güvenlik e-postaların gelmeye devam eder.",
+    "submit": "Bültenden çık",
+    "success": "Bültenden çıktın. Fikrini değiştirirsen hesabındaki gizlilik sayfasından yeniden açabilirsin.",
+    "missing": "Bağlantı eksik. E-postadaki bağlantıyı yeniden aç.",
+    "home": "Ana sayfaya dön"
   }
 }

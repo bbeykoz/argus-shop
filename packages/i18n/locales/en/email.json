@@ -397,5 +397,20 @@
     "body": "You can now sign in to your Argus account with {provider}.",
     "warning": "If you did not create this link, change your password immediately and remove the link on the security page.",
     "action": "Security settings"
+  },
+  "newsletter": {
+    "subject": "{count, plural, one {# product} other {# products}} with a lower price this week",
+    "subjectPopular": "Popular on Argus this week",
+    "intro": "This week's highlights from the stores: price drops, popular products and coupons.",
+    "drops": "Price drops",
+    "popular": "Popular now",
+    "coupons": "Coupons",
+    "percent": "{value}% off",
+    "discount": "{percent}% off",
+    "minBasket": "Basket of at least {amount}",
+    "ends": "Ends {date}",
+    "visit": "Go to Argus",
+    "reason": "You received this email because you agreed to receive offers from Argus. Prices and stock may change.",
+    "unsubscribe": "Unsubscribe"
   }
 }

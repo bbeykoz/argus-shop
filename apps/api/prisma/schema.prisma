@@ -847,6 +847,27 @@ model Favorite {
   @@index([userId, createdAt])
 }
 
+enum NewsletterStatus {
+  SENDING
+  SENT
+  /// Yeterli içerik yoktu
+  SKIPPED
+}
+
+/// Haftanın bülteni (rakip 3a, ADR-0122). Alıcı listesi tutulmaz, yalnızca sayılar ve ilerleme.
+model NewsletterIssue {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  /// Marketin yerel takviminde ISO haftası, ör. 2026-W52
+  week       String           @unique @db.VarChar(8)
+  status     NewsletterStatus @default(SENDING)
+  itemCount  Int              @default(0)
+  sentCount  Int              @default(0)
+  /// Son işlenen üye: gönderim yarıda kalırsa buradan sürer
+  cursor     String?          @db.Uuid
+  startedAt  DateTime         @default(now())
+  finishedAt DateTime?
+}
+
 /// Kayıtlı arama: kategori ve filtreler. "Yeni ilan" bildirimi Faz 3/4'te.
 model SavedSearch {
   id             String    @id @default(uuid(7)) @db.Uuid
