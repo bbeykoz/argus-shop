@@ -14,7 +14,7 @@ import { quickLookAction } from '../../server/actions/quick-look';
 type Details = 'idle' | 'gone' | { readonly description: string };
 
 /**
- * Hızlı bak (giydirme c, şaşırtma 1): kartın altındaki düğme ilanı sayfadan çıkmadan bir
+ * Hızlı bak (giydirme c, şaşırtma 1): görselin köşesindeki göz düğmesi ilanı sayfadan çıkmadan bir
  * pencerede açar. Pencere kart verisiyle hemen çizilir; açıklama özeti sunucudan gelir. İlan
  * kalkmışsa pencere bunu yazar. Esc kapatır; odak düğmeye döner.
  */
@@ -75,10 +75,24 @@ export function QuickLook({
         onClick={open}
         aria-haspopup="dialog"
         aria-label={t('quickLookOf', { title: card.title })}
-        className="rounded-full bg-card-solid/95 px-4 py-1.5 text-xs font-semibold text-foreground shadow-lg ring-1 ring-border transition hover:bg-card-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        title={t('quickLook')}
+        className="grid h-9 w-9 place-items-center rounded-full bg-card-solid/95 text-foreground shadow-lg ring-1 ring-border transition hover:bg-card-solid hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         data-testid="quick-look-open"
       >
-        {t('quickLook')}
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          width={18}
+          height={18}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+          <circle cx={12} cy={12} r={3} />
+        </svg>
       </button>
       {mounted
         ? createPortal(

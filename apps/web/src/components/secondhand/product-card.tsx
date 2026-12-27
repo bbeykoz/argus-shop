@@ -321,10 +321,13 @@ export async function ProductCard({
           {action}
         </div>
 
-        {/* Hızlı bak: görselin altında, yalnızca fare olan cihazda; klavyeyle odaklanınca görünür. */}
+        {/*
+          Hızlı bak: görselin sağ alt köşesinde, yalnızca fare olan cihazda; klavyeyle odaklanınca
+          görünür. Ortada durmaz: kare kartta kartın ortasına basan ilanı açmalıdır.
+        */}
         <div
-          className={`pointer-events-none absolute inset-x-0 top-0 flex aspect-square items-end justify-center ${
-            ribbon.length > 0 ? 'pb-9' : 'pb-3'
+          className={`pointer-events-none absolute inset-x-0 top-0 flex aspect-square items-end justify-end pr-2 ${
+            ribbon.length > 0 ? 'pb-9' : 'pb-2'
           } [@media(hover:none)]:hidden`}
         >
           <div

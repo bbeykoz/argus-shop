@@ -230,6 +230,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Örnek ilanlarda çizim yerine CC0 lisanslı fotoğraflar (`demo-seed --photos`); dosyalar yalnızca deneme sunucusunda.
 - Ekran incelemesinden gelen düzeltmeler: alt bilgi simgeleri, büyük karolarda simge ile yazının üst üste gelmesi, yatay şeritlerin sol kenarı, oyun ilanında yan sütunun yanındaki boşluk.
 - Ana sayfanın dünya panoları sabit sütunda durur: sayfa açılırken yer değiştirmez (CLS). Hesap özeti sırası gelen siparişleri sunucuda sayar (`GET /v1/orders/waiting`); sayı okunamazsa çizgi görünür.
+- Uçtan uca testin gösterdiği üç hata: tek kampanya, başka yere ait kampanya varken ana sayfanın yalnızca bir yanında çıkıyordu; oyun hesabı kontrol listesi ve sipariş sohbeti çeviri yerine anahtar gösteriyordu (denetimi artık birim testte); kare ürün kartının ortasına basınca ilan yerine Hızlı bak açılıyordu (düğme görselin köşesine alındı).
 
 ### görsel 2 — yapılanlar (ADR-0112)
 
