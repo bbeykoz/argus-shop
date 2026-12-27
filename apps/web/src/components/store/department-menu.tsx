@@ -229,7 +229,7 @@ export function DepartmentMenu({
           {t('all')}
         </button>
         <ul
-          className="flex min-w-0 flex-1 justify-between overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%-1.5rem),transparent)] [scrollbar-width:none]"
+          className="flex min-w-0 flex-1 justify-between overflow-x-auto pr-6 [--fade:1.5rem] [mask-image:linear-gradient(to_right,#000_calc(100%-var(--fade)),transparent)] lg:pr-4 lg:[--fade:1rem] [scrollbar-width:none]"
           data-testid="departments-bar"
         >
           {shelves.map((shelf) => (

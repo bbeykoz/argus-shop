@@ -1680,6 +1680,7 @@ a:focus-visible .game-poster-shine {
   .shelf-pill {
     padding: 0 0.5rem;
     border-radius: 0.625rem;
+    font-size: 0.75rem;
   }
 
   .shelf-pill svg {

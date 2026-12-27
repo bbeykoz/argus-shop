@@ -57,7 +57,7 @@ export function HeroCarousel({
         {children}
       </ul>
       {count > 1 ? (
-        <div className="absolute inset-x-5 bottom-4 flex items-center gap-1.5 text-white sm:inset-x-10 sm:bottom-6">
+        <div className="absolute inset-x-5 bottom-4 z-10 flex items-center gap-1.5 text-white sm:inset-x-10 sm:bottom-6">
           {Array.from({ length: count }, (_, i) => (
             <button
               key={i}

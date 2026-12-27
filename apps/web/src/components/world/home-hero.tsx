@@ -84,7 +84,7 @@ export async function HomeHero({
             key={slide.id}
             aria-roledescription={t('slideRole')}
             aria-label={t('position', { index: i + 1, total: slides.length })}
-            className="hero-slide relative flex w-full shrink-0 snap-start overflow-hidden text-white"
+            className="hero-slide relative isolate flex w-full shrink-0 snap-start overflow-hidden text-white"
             style={
               {
                 '--hero-from': theme.from,
