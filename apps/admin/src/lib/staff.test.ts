@@ -5,7 +5,10 @@ import {
   isStaff,
   marketFromSegment,
   marketSegment,
+  NAV_GROUPS,
+  NAV_ITEMS,
   navFor,
+  navGroups,
   type Staff,
 } from './staff';
 
@@ -112,6 +115,17 @@ describe('personel yetkileri', () => {
       'businessReviews',
     ]);
     expect(navFor(staff({ staffRoles: [] }))).toEqual([]);
+  });
+
+  it('menü başlıkları: boş başlık yok, her bölüm bir kez', () => {
+    const admin = navGroups(staff({ staffRoles: ['ADMIN'] }));
+    expect(admin.map((g) => g.group)).toEqual([...NAV_GROUPS]);
+    expect(admin.flatMap((g) => g.items)).toHaveLength(NAV_ITEMS.length);
+    expect(navGroups(staff({ staffRoles: ['SUPPORT'] }))).toMatchObject([
+      { group: 'care', items: [{ key: 'mediation' }, { key: 'support' }] },
+      { group: 'people', items: [{ key: 'users' }] },
+    ]);
+    expect(navGroups(staff({ staffRoles: [] }))).toEqual([]);
   });
 
   it('adres parçası ↔ market', () => {

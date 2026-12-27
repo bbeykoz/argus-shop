@@ -114,14 +114,14 @@ export default async function FinancePage({
         <h2 id="finance-snapshot" className="text-lg font-semibold">
           {t('admin.finance.snapshot.title')}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3">
           {snapshot.map((key) => (
             <li key={key}>
               <Card className="flex h-full flex-col gap-1 p-4" data-testid={`snapshot-${key}`}>
                 <span className="text-sm text-muted-foreground">
                   {t(`admin.finance.snapshot.${key}`)}
                 </span>
-                <span className="text-xl font-bold tabular-nums">
+                <span className="text-xl font-bold tabular-nums [overflow-wrap:anywhere]">
                   {format.money(data.snapshot[key])}
                 </span>
               </Card>
@@ -137,14 +137,17 @@ export default async function FinancePage({
             to: format.day(data.range.to),
           })}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <ul
+          className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-3"
+          data-testid="finance-totals"
+        >
           {FINANCE_SERIES.map((key) => (
             <li key={key}>
               <Card className="flex h-full flex-col gap-1 p-4" data-testid={`total-${key}`}>
                 <span className="text-sm text-muted-foreground">
                   {t(`admin.finance.series.${key}`)}
                 </span>
-                <span className="text-lg font-bold tabular-nums">
+                <span className="text-lg font-bold tabular-nums [overflow-wrap:anywhere]">
                   {format.money(data.totals[key])}
                 </span>
               </Card>
@@ -155,7 +158,7 @@ export default async function FinancePage({
               <span className="text-sm text-muted-foreground">
                 {t('admin.finance.refundRate.title')}
               </span>
-              <span className="text-lg font-bold tabular-nums">
+              <span className="text-lg font-bold tabular-nums [overflow-wrap:anywhere]">
                 {byAmount === null
                   ? t('admin.finance.refundRate.none')
                   : t('admin.finance.percent', { rate: byAmount })}

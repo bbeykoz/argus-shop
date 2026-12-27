@@ -221,6 +221,12 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### vitrin 3 — yapılanlar (ADR-0117)
+
+- Yönetim panelinin menüsü altı başlıkta ve simgeli; telefonda düğmeyle açılır.
+- Özet sayfasında role göre bekleyen işler (16 kuyruk), son 30 günün cirosu, siparişi, yeni üyesi ve ilanı, günlük sipariş ve ziyaretçi grafikleri.
+- Finans ve analitik kartlarında uzun tutarlar kutudan taşmaz.
+
 ### vitrin 2 — yapılanlar (ADR-0116)
 
 - Tema seçiminde "Açık" artık gerçekten açık: beyaz kart ve şerit, açık gri zemin. Uzay grisi varsayılan kalır; oyun dünyası her temada gece tonunda.
