@@ -84,6 +84,27 @@ test('menü: dünyalar, Esc ve odak, dil ve tema', async ({ page }) => {
   await expect(page).toHaveURL(/\/bg\/razgledai\/magazini$/);
 });
 
+test('betik yüklenmeden açılan menü, sayfa etkileşime hazır olunca kapanmaz', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${WEB.TR}/tr`, { waitUntil: 'commit' });
+  await page.getByTestId('menu-open').click();
+  const menu = page.getByTestId('menu-panel');
+  await expect(menu).toBeVisible();
+  release();
+  // Tema düğmesi yalnızca sayfa etkileşime hazırken çalışır.
+  await expect(async () => {
+    await menu.getByTestId('menu-theme-dark').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark', { timeout: 500 });
+  }).toPass();
+  await expect(menu).toBeVisible();
+});
+
 test('JavaScript kapalıyken menü açılır ve dil bağlantısı çalışır', async ({ browser }) => {
   const context = await browser.newContext({
     javaScriptEnabled: false,

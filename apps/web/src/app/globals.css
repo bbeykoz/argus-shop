@@ -1342,6 +1342,21 @@ a:focus-visible .game-poster-shine {
   gap: 1.25rem;
 }
 
+/* `popover` tanımayan tarayıcı (iOS 16): menü kapalı durur, düğme `data-open` ile açar. */
+@supports not selector(:popover-open) {
+  .site-menu {
+    z-index: 100;
+    display: none;
+  }
+
+  .site-menu[data-open] {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    translate: none;
+  }
+}
+
 .site-menu::backdrop {
   background: rgb(0 0 0 / 55%);
 }

@@ -124,6 +124,8 @@ export function SearchBox({
       }
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || !open) return;
+        // Tarayıcı Esc'te metni siler; silinen metin öneri panelini yeniden açardı.
+        event.preventDefault();
         input.current?.focus();
         close();
       }}
@@ -142,6 +144,7 @@ export function SearchBox({
           const chosen = items[active];
           if (expanded && chosen) {
             event.preventDefault();
+            if (chosen.href.pathname === '/search') rememberSearch(chosen.label);
             close();
             router.push(chosen.href);
             return;
@@ -204,6 +207,7 @@ export function SearchBox({
           id={listId}
           scope={SCOPE[place]}
           onPick={close}
+          onForget={() => input.current?.focus()}
           className={cn(
             PANEL,
             'flex max-h-[75vh] flex-col gap-4 p-3',

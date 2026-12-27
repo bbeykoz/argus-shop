@@ -126,7 +126,9 @@ export function discountPercent({
   previousPrice,
 }: Pick<StartListing, 'price' | 'previousPrice'>): number | null {
   if (!price || !previousPrice || previousPrice.amountMinor <= price.amountMinor) return null;
-  const percent = Math.floor((1 - price.amountMinor / previousPrice.amountMinor) * 100);
+  // Tam sayıyla: `(1 - 80/100) * 100` kayan noktada 19,99… olur ve %19 yazardı.
+  const saved = previousPrice.amountMinor - price.amountMinor;
+  const percent = Math.floor((saved * 100) / previousPrice.amountMinor);
   return percent > 0 ? percent : null;
 }
 

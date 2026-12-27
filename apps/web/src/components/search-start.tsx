@@ -147,11 +147,14 @@ export function SearchStart({
   id,
   scope,
   onPick,
+  onForget,
   className,
 }: {
   readonly id: string;
   readonly scope: StartScope;
   readonly onPick: () => void;
+  /** "Temizle" kendi düğmesini de kaldırır: odak kaybolmasın diye kutuya döner. */
+  readonly onForget: () => void;
   readonly className: string;
 }) {
   const t = useTranslations('web.nav.start');
@@ -177,6 +180,7 @@ export function SearchStart({
 
   const forget = () => {
     setRecent([]);
+    onForget();
     try {
       localStorage.removeItem(RECENT_SEARCHES_KEY);
     } catch {
@@ -198,6 +202,8 @@ export function SearchStart({
       role="group"
       aria-label={t('label')}
       className={`search-start ${className}`}
+      // Basınca odak kutuda kalır: panel, tıklama tamamlanmadan kapanmaz (Safari bağlantıya odaklanmaz).
+      onMouseDown={(event) => event.preventDefault()}
       data-testid="search-start"
     >
       {recent.length > 0 ? (

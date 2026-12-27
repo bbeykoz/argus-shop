@@ -84,6 +84,8 @@ describe('mağaza araması', () => {
     });
     expect(startListing(card('a')).place).toBe('Kadıköy');
     expect(discountPercent({ price: money(200_00), previousPrice: money(299_00) })).toBe(33);
+    expect(discountPercent({ price: money(80_00), previousPrice: money(100_00) })).toBe(20);
+    expect(discountPercent({ price: money(90_00), previousPrice: money(100_00) })).toBe(10);
     expect(discountPercent({ price: money(200_00), previousPrice: null })).toBeNull();
     expect(discountPercent({ price: null, previousPrice: money(1) })).toBeNull();
     expect(discountPercent({ price: money(300_00), previousPrice: money(299_00) })).toBeNull();

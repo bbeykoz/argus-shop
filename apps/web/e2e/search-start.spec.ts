@@ -77,6 +77,19 @@ test('TR: boş başlık araması mağaza, önerilen ve indirimli ürünleri aça
   await expect(panel).toHaveCount(0);
   await expect(input).toBeFocused();
 
+  // Metin varken Esc önerileri kapatır; metin silinip panel yeniden açılmaz.
+  await input.pressSequentially('zz');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
+  await expect(panel).toHaveCount(0);
+  await input.fill('');
+
+  // Yavaş tıklama: basılı tutarken panel kapanmaz, başlığa basınca da.
+  await input.click();
+  await panel.getByTestId('search-start-stores').getByRole('heading').click({ delay: 400 });
+  await page.waitForTimeout(300);
+  await expect(panel).toBeVisible();
+
   // Klavyeyle panele geçince açık kalır.
   await input.click();
   await expect(panel).toBeVisible();
@@ -122,8 +135,12 @@ test('BG: son aramalar bu tarayıcıda hatırlanır ve temizlenir', async ({ pag
     await expect(recent).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(recent.getByRole('link', { name: 'зимни гуми' })).toBeVisible();
-  await recent.getByRole('button', { name: t('nav.start.forget') }).click();
+  // Klavyeyle temizlenir: düğme kaybolunca odak kutuya döner, Esc paneli kapatır.
+  await recent.getByRole('button', { name: t('nav.start.forget') }).press('Enter');
   await expect(recent).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('öneri adresi yalnızca sitenin kendi sayfalarına yanıt verir', async ({ page }) => {

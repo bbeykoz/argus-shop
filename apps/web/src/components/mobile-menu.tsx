@@ -18,6 +18,12 @@ const CHOICE =
 const choice = (selected: boolean) =>
   cn(CHOICE, selected ? 'border-primary bg-primary/15 font-semibold' : 'border-border');
 
+const hasPopover = () => 'popover' in HTMLElement.prototype;
+function closePanel(panel: HTMLElement | null) {
+  if (hasPopover()) panel?.hidePopover();
+  else panel?.removeAttribute('data-open');
+}
+
 /** Hesabın telefon menüsündeki sayfaları; tamamı hesap sayfasında. */
 const ACCOUNT = [
   ['/account/listings', 'listings'],
@@ -33,6 +39,7 @@ export interface MenuUser {
 /**
  * Telefon menüsü (giydirme son, ADR-0110): dünyalar, hesap, dil ve tema. Tarayıcının `popover`
  * özelliğiyle açılır: betik yüklenmeden çalışır, Esc ve dışarı dokunma kapatır, odak düğmeye döner.
+ * Özelliği tanımayan tarayıcıda (iOS 16) aynı düğmeler `data-open` ile açıp kapatır.
  */
 export function MobileMenu({
   user,
@@ -53,11 +60,15 @@ export function MobileMenu({
   const panel = useRef<HTMLDivElement>(null);
   const [theme, setTheme] = useState(initialTheme);
 
-  // Menü yerleşimde durur, sayfa değişince kendiliğinden kapanmaz.
+  const hide = () => closePanel(panel.current);
+  // Menü yerleşimde durur, sayfa değişince kendiliğinden kapanmaz. İlk çizimde dokunulmaz:
+  // ziyaretçi menüyü betik yüklenmeden açmış olabilir.
+  const shown = useRef(pathname);
   useEffect(() => {
-    if (panel.current?.matches(':popover-open')) panel.current.hidePopover();
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    closePanel(panel.current);
   }, [pathname]);
-  const hide = () => panel.current?.hidePopover();
 
   return (
     <div className="md:hidden">
@@ -65,6 +76,9 @@ export function MobileMenu({
         type="button"
         popoverTarget={PANEL_ID}
         aria-haspopup="dialog"
+        onClick={() => {
+          if (!hasPopover()) panel.current?.toggleAttribute('data-open');
+        }}
         className={buttonVariants({
           variant: 'ghost',
           size: 'sm',
@@ -106,6 +120,7 @@ export function MobileMenu({
             type="button"
             popoverTarget={PANEL_ID}
             popoverTargetAction="hide"
+            onClick={hide}
             aria-label={t('menuClose')}
             className="flex size-10 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
             data-testid="menu-close"
