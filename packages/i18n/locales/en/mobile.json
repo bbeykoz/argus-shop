@@ -167,6 +167,7 @@
       "title": "Sort by",
       "recommended": "Recommended",
       "newest": "Newest",
+      "popular": "Most popular",
       "priceAsc": "Price: low to high",
       "priceDesc": "Price: high to low",
       "nearest": "Nearest"

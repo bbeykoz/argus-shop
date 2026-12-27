@@ -160,6 +160,7 @@ describe('hızlı süzgeçler ve sıralama', () => {
   it('varsayılan sıra adrese yazılmaz; metin varken önerilen önce', () => {
     expect(gameSorts({ ...VALORANT, sort: 'priceAsc', page: 2 })).toEqual([
       { sort: 'newest', active: false, next: VALORANT },
+      { sort: 'popular', active: false, next: { ...VALORANT, sort: 'popular' } },
       { sort: 'priceAsc', active: true, next: { ...VALORANT, sort: 'priceAsc' } },
       { sort: 'priceDesc', active: false, next: { ...VALORANT, sort: 'priceDesc' } },
     ]);

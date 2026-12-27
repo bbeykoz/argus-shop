@@ -44,7 +44,7 @@ export interface SavedFilters {
   readonly safePay?: true;
   readonly business?: boolean;
   readonly photos?: true;
-  readonly sort?: 'recommended' | 'newest' | 'priceAsc' | 'priceDesc';
+  readonly sort?: 'recommended' | 'newest' | 'popular' | 'priceAsc' | 'priceDesc';
   readonly attributes?: Readonly<
     Record<
       string,

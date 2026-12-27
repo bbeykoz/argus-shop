@@ -32,7 +32,7 @@ export function Stars({
         <span
           key={star}
           aria-hidden
-          className={star <= filled ? 'text-warning' : 'text-muted-foreground/40'}
+          className={star <= filled ? 'text-warning-foreground' : 'text-muted-foreground/40'}
         >
           {STAR}
         </span>

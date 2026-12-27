@@ -11,6 +11,7 @@ import { InfoTable, type InfoRow } from '../detail/info-table';
 import { StickySummary } from '../detail/sticky-summary';
 import { attributeText } from '../listing/listing-preview';
 import { Glyph } from '../world/glyph';
+import { MorphTarget } from '../transition/morph';
 import { DeliveryBadge } from './delivery-badge';
 import { GamePoster } from './game-poster';
 
@@ -112,12 +113,14 @@ export async function GameDetail({
           {listing.photos.length > 0 ? (
             gallery
           ) : (
-            <GamePoster
-              game={game ?? { value: 'other', name: type.name, imageUrl: null }}
-              locale={locale}
-              eager
-              className="game-hub-poster mx-auto w-full max-w-[13rem] md:max-w-none"
-            />
+            <MorphTarget kind="listing" id={listing.id}>
+              <GamePoster
+                game={game ?? { value: 'other', name: type.name, imageUrl: null }}
+                locale={locale}
+                eager
+                className="game-hub-poster mx-auto w-full max-w-[13rem] md:max-w-none"
+              />
+            </MorphTarget>
           )}
         </div>
 

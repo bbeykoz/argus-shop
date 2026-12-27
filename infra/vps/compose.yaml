@@ -84,6 +84,8 @@ services:
       # nginx X-Forwarded-For'u tek değerle yazar.
       TRUSTED_PROXY_HOPS: '1'
       TRIAL_LOGIN_DOMAIN: ${VPS_DOMAIN}
+      # Proje sahibi reklam yerlerini sitede görür (ADR-0110).
+      AD_PLACEHOLDERS: 'true'
     ports: !override ['127.0.0.1:4330:3000']
     mem_limit: 512m
 

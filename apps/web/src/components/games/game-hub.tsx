@@ -4,6 +4,7 @@ import { Link } from '../../i18n/navigation';
 import type { GamePage } from '../../server/game-page';
 import { digitalTypeIcon } from '../../lib/games';
 import { Glyph } from '../world/glyph';
+import { MorphTarget } from '../transition/morph';
 import { DeliveryTicker } from './delivery-ticker';
 import { GamePoster } from './game-poster';
 
@@ -122,7 +123,9 @@ export async function GameHub({ page, locale }: { page: GamePage; locale: Locale
         </nav>
 
         <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-end gap-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-8">
-          <GamePoster game={game} locale={locale} eager className="game-hub-poster" />
+          <MorphTarget kind="game" id={game.value}>
+            <GamePoster game={game} locale={locale} eager className="game-hub-poster" />
+          </MorphTarget>
           <div className="flex min-w-0 flex-col gap-3">
             <h1
               className="text-3xl font-black tracking-tight [overflow-wrap:anywhere] sm:text-5xl"

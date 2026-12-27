@@ -9,13 +9,15 @@ export interface SuggestResponse {
     readonly name: string;
     readonly slug: string;
     readonly parents: readonly string[];
+    /** Adres parçaları, kökten kategoriye. */
+    readonly path: readonly string[];
   }[];
   readonly queries: readonly string[];
 }
 
 export type SuggestHref =
   | { readonly pathname: '/search'; readonly query: { readonly q: string } }
-  | { readonly pathname: '/category/[slug]'; readonly params: { readonly slug: string } };
+  | { readonly pathname: '/[...path]'; readonly params: { readonly path: string[] } };
 
 export interface SuggestItem {
   readonly label: string;
@@ -39,7 +41,7 @@ export function suggestGroups(data: SuggestResponse): SuggestGroup[] {
       items: data.categories.map((c) => ({
         label: c.name,
         ...(c.parents.length > 0 ? { hint: c.parents.join(' › ') } : {}),
-        href: { pathname: '/category/[slug]', params: { slug: c.slug } },
+        href: { pathname: '/[...path]', params: { path: [...c.path] } },
       })),
     },
   ];

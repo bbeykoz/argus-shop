@@ -4,6 +4,7 @@ import {
   DEPARTMENTS,
   hasBodyParts,
   resolveDepartments,
+  SEARCH_START_TOPICS,
   STORE_ONLY_CATEGORIES,
 } from '@argus/config';
 import { describe, expect, it } from 'vitest';
@@ -237,6 +238,10 @@ describe('ikinci el ve moda ağacı (giydirme c2)', () => {
     }
     expect(find(CATALOG, 'secondHand.electronics.phones')).toBeDefined();
     expect(find(CATALOG, 'secondHand.electronics.computers')).toBeDefined();
+  });
+
+  it('ana sayfa aramasının önerdiği kategoriler katalogda vardır', () => {
+    for (const key of SEARCH_START_TOPICS) expect(find(CATALOG, key), key).toBeDefined();
   });
 
   it('bütün anahtarlar tekil; her adın üç dili dolu', () => {

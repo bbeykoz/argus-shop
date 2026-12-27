@@ -19,11 +19,28 @@
     "messages": "Mesajlar",
     "unread": "{count, plural, one {# okunmamış sohbet} other {# okunmamış sohbet}}",
     "shortcut": "⌘K",
+    "shortcutCtrl": "Ctrl K",
     "suggest": {
       "label": "Arama önerileri",
       "query": "Aramalar",
       "category": "Kategoriler"
-    }
+    },
+    "start": {
+      "label": "Arama önerileri",
+      "recent": "Son aramaların",
+      "forget": "Temizle",
+      "stores": "Mağazalar",
+      "popular": "Önerilen ürünler",
+      "drops": "İndirimdekiler",
+      "verified": "Doğrulanmış mağaza",
+      "before": "Önceki fiyat:",
+      "discount": "−%{percent}",
+      "all": "{count, plural, other {# ilan}}"
+    },
+    "postListingShort": "İlan ver",
+    "menu": "Menü",
+    "menuClose": "Menüyü kapat",
+    "menuWorlds": "Bölümler"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -33,7 +50,6 @@
     "legal": "Yasal metinler"
   },
   "home": {
-    "heroTitle": "Al, sat, Güvenli Öde ile rahat et.",
     "heroBody": "Araçtan emlağa, ikinci elden e-pine kadar her şey tek yerde. Paran, ürün eline ulaşıp onaylayana kadar lisanslı ödeme kuruluşunda güvende bekler.",
     "ctaRegister": "Ücretsiz üye ol",
     "ctaLogin": "Giriş yap",
@@ -55,7 +71,6 @@
     "categoriesTitle": "Kategoriler",
     "searchLabel": "İlanlarda ara",
     "searchPlaceholder": "Ne arıyorsun? Ör. Clio Kadıköy",
-    "searchSubmit": "Ara",
     "latestTitle": "Son eklenen ilanlar",
     "latestAll": "Tümünü gör",
     "latestEmpty": "Henüz yayında ilan yok.",
@@ -734,6 +749,7 @@
     "sorts": {
       "recommended": "Önerilen",
       "newest": "En yeni",
+      "popular": "Popüler",
       "bestselling": "Çok satanlar",
       "priceAsc": "Fiyat (artan)",
       "priceDesc": "Fiyat (azalan)",
@@ -2081,7 +2097,30 @@
     "noProfiling": "Kişisel verilerin veya gezinme geçmişin kullanılmadı; seçim yalnızca sayfaya göre yapıldı.",
     "networkStub": "Reklam ağı alanı ({width}×{height})",
     "popupLabel": "Reklam",
-    "close": "Kapat"
+    "close": "Kapat",
+    "place": {
+      "DIRECT": "Reklam alanı",
+      "NETWORK": "Google reklam alanı",
+      "size": "{width}×{height} piksel",
+      "map": "{count, plural, other {Reklam alanları (#)}}",
+      "mapTitle": "Bu sayfadaki reklam alanları",
+      "mapNote": "Turuncu: bizim sattığımız reklam. Mavi: Google reklamı. Bu işaretler yalnızca deneme sitesinde görünür.",
+      "wideOnly": "Yalnızca geniş ekranda görünür (1536 piksel ve üstü).",
+      "popup": "Sayfa açılınca pencere olarak çıkar:"
+    },
+    "slots": {
+      "HOME_TOP": "Ana sayfa bandı",
+      "CATEGORY_TOP": "Kategori sayfası üstü",
+      "LISTING_SIDE": "İlan sayfası yan alanı",
+      "SITE_POPUP": "Site açılış penceresi",
+      "DIGITAL_TOP": "Oyun ve e-pin üst bandı",
+      "DIGITAL_LEFT": "Oyun ve e-pin sol kenarı",
+      "DIGITAL_RIGHT": "Oyun ve e-pin sağ kenarı",
+      "DIGITAL_POPUP": "Oyun ve e-pin açılış penceresi",
+      "DIGITAL_SQUARE_ABOVE": "Vitrin üstü kareler",
+      "DIGITAL_SQUARE_BELOW": "Vitrin altı kareler",
+      "GAMES_SPONSORED": "Tüm Oyunlar sponsorlu afişi"
+    }
   },
   "consent": {
     "title": "Çerez tercihleri",

@@ -64,6 +64,7 @@ export async function FilterPanel({
   const sorts: Sort[] = [
     ...(state.q ? (['recommended'] as const) : []),
     'newest',
+    'popular',
     ...(state.store ? (['bestselling'] as const) : []),
     'priceAsc',
     'priceDesc',

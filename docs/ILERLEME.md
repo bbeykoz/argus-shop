@@ -183,6 +183,29 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - CI: kod testleri yeşil, API dal kapsamı %80 eşiğinin üstünde; uçtan uca 99/99.
 - Son inceleme (bağımsız) bulguları ayrı işlemede düzeltildi.
 
+### son1 — yapılanlar (ADR-0110)
+
+- Kapaktan sayfaya geçiş: tıklanan kapak ya da oyun afişi, açılan sayfadaki büyük görselin yerine uçar.
+- Boş arama kutusu öneri açar: başlıkta mağazalar, önerilen ve indirimdeki ürünler; ana sayfada araba, ev ve telefon gibi konular ile popüler ilanlar. Son aramalar tarayıcıda durur.
+- Telefonda tek satır başlık ve kayan menü (dünyalar, hesap, dil, tema). JavaScript kapalıyken de açılır.
+- Deneme sitesinde boş reklam yerleri sınırı, boyutu ve sahibiyle görünür (`AD_PLACEHOLDERS`).
+- Aramada ve kayıtlı aramada (web ve mobil) popüler sıralaması; ana sayfaya canonical; Windows ve Linux'ta Ctrl+K ipucu.
+- Kontrast testi genişledi ve üç hata buldu: dolu yıldızlar görünmüyordu; turuncu ve kırmızı yazı soluk zeminde eşiğin altındaydı.
+- CI'da Lighthouse işi: 14 sayfada kontrast, dört sayfada LCP ve CLS bütçesi.
+
+### son1 — doğrulama (27.12.2026)
+
+- CI: kod testleri yeşil; uçtan uca 117/117 (yeni: `transitions`, `search-start`, `mobile-header`).
+- Lighthouse: 14 sayfada erişilebilirlik 100; masaüstünde LCP en çok 0,43 sn, CLS 0. Ölçüler ADR-0110'da.
+- Son inceleme (bağımsız) sekiz bulgu verdi, hepsi giderildi: yüzde yuvarlaması, Esc ve "Temizle" sonrası öneri paneli, yavaş tıklamada kapanan panel, klavyeyle seçilen aramanın hatırlanması, kendiliğinden kapanan ve eski tarayıcıda sayfayı bozan telefon menüsü.
+- Deneme sunucusuna kuruldu.
+
+### son1 — açık kalanlar
+
+- Yavaş telefon benzetiminde ana sayfanın LCP değeri 4,7 sn (hedef 2,5); en büyük öğe CI'da aranıyor.
+- Tarayıcının geri düğmesinde geçiş canlandırması yok.
+- Dünya sayfalarında oyun dışında reklam yeri yok; yeni yerler proje sahibinin kararını bekler.
+
 ### e3 — açık kalanlar
 
 - Mağaza ekibi üyesi soruyu cevaplayamaz; yalnızca mağaza sahibi.

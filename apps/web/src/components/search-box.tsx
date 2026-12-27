@@ -2,7 +2,7 @@
 
 import { Button, cn, Input } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useRouter } from '../i18n/navigation';
 import {
   highlight,
@@ -11,18 +11,51 @@ import {
   type SuggestGroup,
   type SuggestResponse,
 } from '../lib/suggest';
+import type { StartScope } from '../lib/search-start';
+import { rememberSearch, SearchStart } from './search-start';
 
 const DEBOUNCE_MS = 150;
 
+const APPLE = /Mac|iPhone|iPad/;
+const never = () => () => undefined;
+
+/** Kısayolun tuşu tarayıcıda belli olur; sunucu çiziminde ipucu yoktur. */
+const useShortcut = () =>
+  useSyncExternalStore(
+    never,
+    () => (APPLE.test(navigator.platform) ? ('shortcut' as const) : ('shortcutCtrl' as const)),
+    () => null,
+  );
+
+/** Kutunun yeri: başlık (mağaza önerileri, kısayol) ya da ana sayfa (her türden ilan). */
+export type SearchPlace = 'header' | 'home';
+const SCOPE: Record<SearchPlace, StartScope> = { header: 'store', home: 'general' };
+
+const PANEL =
+  'absolute top-full z-50 mt-2 overflow-auto rounded-xl border border-border bg-card-solid text-foreground shadow-xl';
+
 /**
- * Başlıktaki arama (giydirme a): JavaScript olmadan düz GET formu; açıkken yazdıkça gruplu öneri
- * paneli (kelimeler, kategoriler), ok tuşlarıyla gezinme ve ⌘K / Ctrl+K kısayolu.
+ * Arama kutusu (giydirme a): JavaScript olmadan düz GET formu. Boşken tıklanınca öneriler
+ * (ADR-0110), yazdıkça gruplu öneri paneli (kelimeler, kategoriler) açılır; ok tuşlarıyla
+ * gezinilir. Başlıktaki kutunun ⌘K / Ctrl+K kısayolu vardır.
  */
-export function SearchBox({ action }: { readonly action: string }) {
+export function SearchBox({
+  action,
+  place = 'header',
+  className,
+}: {
+  readonly action: string;
+  readonly place?: SearchPlace;
+  readonly className?: string;
+}) {
   const t = useTranslations('web.nav');
+  const tHome = useTranslations('web.home');
+  const home = place === 'home';
+  const shortcut = useShortcut();
   const locale = useLocale();
   const router = useRouter();
   const listId = useId();
+  const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const gate = useMemo(() => latestOnly<SuggestResponse>(), []);
   const [q, setQ] = useState('');
@@ -37,6 +70,7 @@ export function SearchBox({ action }: { readonly action: string }) {
   }, []);
 
   useEffect(() => {
+    if (home) return;
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -45,7 +79,7 @@ export function SearchBox({ action }: { readonly action: string }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [home]);
 
   useEffect(() => {
     const text = q.trim();
@@ -73,24 +107,49 @@ export function SearchBox({ action }: { readonly action: string }) {
   }, [q, locale, gate]);
 
   const expanded = open && items.length > 0;
+  const start = open && q.trim() === '';
+  const close = () => setOpen(false);
   const optionId = (index: number) => `${listId}-${index}`;
   let index = -1;
 
   return (
-    <div className="relative ml-2 hidden max-w-xl flex-1 md:block">
+    <div
+      ref={box}
+      className={cn('relative', className)}
+      onBlur={() =>
+        // Odak panele geçtiyse açık kalır; dokunmada tıklama önce işlensin.
+        setTimeout(() => {
+          if (!box.current?.contains(document.activeElement)) close();
+        }, 150)
+      }
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !open) return;
+        // Tarayıcı Esc'te metni siler; silinen metin öneri panelini yeniden açardı.
+        event.preventDefault();
+        input.current?.focus();
+        close();
+      }}
+    >
       <form
         method="get"
         action={action}
         role="search"
-        className="flex gap-2"
-        data-testid="header-search"
+        className={
+          home
+            ? 'flex gap-2 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-border focus-within:ring-2 focus-within:ring-ring'
+            : 'flex gap-2'
+        }
+        data-testid={`${place}-search`}
         onSubmit={(event) => {
           const chosen = items[active];
           if (expanded && chosen) {
             event.preventDefault();
-            setOpen(false);
+            if (chosen.href.pathname === '/search') rememberSearch(chosen.label);
+            close();
             router.push(chosen.href);
+            return;
           }
+          rememberSearch(input.current?.value ?? '');
         }}
       >
         <Input
@@ -98,23 +157,28 @@ export function SearchBox({ action }: { readonly action: string }) {
           name="q"
           type="search"
           role="combobox"
-          aria-label={t('search')}
-          aria-expanded={expanded}
+          aria-label={home ? tHome('searchLabel') : t('search')}
+          aria-expanded={expanded || start}
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
           autoComplete="off"
-          placeholder={t('searchPlaceholder')}
+          required={home}
+          placeholder={home ? tHome('searchPlaceholder') : t('searchPlaceholder')}
           maxLength={200}
           // Denetimsiz alan: sayfa etkileşime hazır olmadan yazılan metin hidrasyonda silinmez.
           defaultValue=""
-          className="h-10 border-transparent bg-card pr-14 shadow-sm"
+          className={
+            home
+              ? 'h-11 border-0 bg-transparent shadow-none focus-visible:ring-0'
+              : 'h-10 border-transparent bg-card shadow-sm lg:pr-14'
+          }
           onChange={(event) => {
             setQ(event.target.value);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
+          onClick={() => setOpen(true)}
           onKeyDown={(event) => {
             if (!expanded) return;
             if (event.key === 'ArrowDown') {
@@ -123,27 +187,40 @@ export function SearchBox({ action }: { readonly action: string }) {
             } else if (event.key === 'ArrowUp') {
               event.preventDefault();
               setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
-            } else if (event.key === 'Escape') {
-              setOpen(false);
             }
           }}
         />
-        <kbd
-          aria-hidden
-          className="pointer-events-none absolute right-24 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:block"
-        >
-          {t('shortcut')}
-        </kbd>
-        <Button type="submit" size="sm" className="h-10 px-5">
+        {home || !shortcut ? null : (
+          <kbd
+            aria-hidden
+            className="pointer-events-none absolute right-24 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:block"
+          >
+            {t(shortcut)}
+          </kbd>
+        )}
+        <Button type="submit" size={home ? 'lg' : 'sm'} className={home ? undefined : 'h-10 px-5'}>
           {t('search')}
         </Button>
       </form>
+      {start ? (
+        <SearchStart
+          id={listId}
+          scope={SCOPE[place]}
+          onPick={close}
+          onForget={() => input.current?.focus()}
+          className={cn(
+            PANEL,
+            'flex max-h-[75vh] flex-col gap-4 p-3',
+            home ? 'inset-x-0 lg:left-auto lg:w-[44rem]' : 'inset-x-0 lg:right-auto lg:w-[44rem]',
+          )}
+        />
+      ) : null}
       {expanded ? (
         <div
           id={listId}
           role="listbox"
           aria-label={t('suggest.label')}
-          className="absolute inset-x-0 top-full z-50 mt-2 max-h-[70vh] overflow-auto rounded-xl border border-border bg-card-solid p-2 text-foreground shadow-xl"
+          className={cn(PANEL, 'inset-x-0 max-h-[70vh] p-2')}
           data-testid="search-suggestions"
         >
           {groups.map((group) => (
@@ -163,7 +240,10 @@ export function SearchBox({ action }: { readonly action: string }) {
                     href={item.href}
                     onMouseEnter={() => setActive(mine)}
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      if (item.href.pathname === '/search') rememberSearch(item.label);
+                      close();
+                    }}
                     className={cn(
                       'flex items-baseline justify-between gap-3 rounded-lg px-3 py-2 text-sm',
                       active === mine ? 'bg-muted' : 'hover:bg-muted',

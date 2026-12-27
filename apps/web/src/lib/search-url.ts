@@ -29,6 +29,7 @@ import { isUuid, type AttributeType } from './listing-api';
 export const SORTS = [
   'recommended',
   'newest',
+  'popular',
   'bestselling',
   'priceAsc',
   'priceDesc',

@@ -37,7 +37,7 @@ export function TicketRatingForm({ ticketId }: { readonly ticketId: string }) {
                 className="sr-only"
                 data-testid={`support-star-${star}`}
               />
-              <span aria-hidden className="text-warning">
+              <span aria-hidden className="text-warning-foreground">
                 {STAR.repeat(star)}
               </span>
               <span className="sr-only">{t('stars', { count: star })}</span>

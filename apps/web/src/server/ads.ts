@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { serverEnv } from '../env';
 import {
   consentCookieName,
+  emptyPlaces,
   pageSlots,
   parseConsent,
   slotSource,
@@ -10,6 +11,7 @@ import {
   type AdItems,
   type AdNetwork,
   type AdPage,
+  type AdPlace,
   type Consent,
 } from '../lib/ads';
 import { api } from './api';
@@ -27,6 +29,8 @@ export interface PageAds {
     readonly hours: number;
     readonly mobileDelaySeconds: number;
   } | null;
+  /** İşaretlenecek boş yerler; `AD_PLACEHOLDERS` kapalıyken boş. */
+  readonly places: readonly AdPlace[];
 }
 
 export async function readConsent(): Promise<Consent | null> {
@@ -43,9 +47,10 @@ export async function loadPageAds(
   options: { readonly digital?: boolean; readonly categoryId?: string | null } = {},
 ): Promise<PageAds> {
   const { config } = await pageContext();
-  const { adNetwork } = serverEnv();
+  const { adNetwork, adPlaceholders } = serverEnv();
   const consent = await readConsent();
-  const { banners, popup } = pageSlots(page, options.digital ?? false);
+  const pageOf = pageSlots(page, options.digital ?? false);
+  const { banners, popup } = pageOf;
   const slots = [...banners, ...(popup ? [popup] : [])];
   const direct = slots.filter((slot) => slotSource(config, slot) === 'DIRECT');
   const network =
@@ -74,5 +79,8 @@ export async function loadPageAds(
             mobileDelaySeconds: config.ads.popupMobileDelaySeconds,
           }
         : null,
+    places: adPlaceholders
+      ? emptyPlaces(config, pageOf, { direct: items, network, adNetwork })
+      : [],
   };
 }

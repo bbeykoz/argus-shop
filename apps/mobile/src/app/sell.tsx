@@ -194,7 +194,7 @@ function Success({ flow }: { readonly flow: QuickListing }) {
         <Ionicons
           name={live ? 'checkmark-circle-outline' : 'time-outline'}
           size={72}
-          color={live ? palette.trust : palette.warning}
+          color={live ? palette.trust : palette.warningForeground}
         />
         <Title>{t(live ? 'sell.success.live' : 'sell.success.review')}</Title>
         <Body muted>{t(live ? 'sell.success.liveBody' : 'sell.success.reviewBody')}</Body>

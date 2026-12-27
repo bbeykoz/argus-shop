@@ -333,3 +333,53 @@ jobs:
       - name: Temizle
         if: always()
         run: docker compose down -v
+
+  # Kontrast ve hız bütçeleri (giydirme son, ADR-0110): örnek veriyle dolu sitede Lighthouse.
+  lighthouse:
+    name: Lighthouse bütçeleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: quality
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Playwright tarayıcısı
+        run: pnpm --filter @argus/web exec playwright install --with-deps chromium
+
+      - name: Tüm servisleri ayağa kaldır
+        run: docker compose up --build -d --wait --wait-timeout 600
+
+      # Deneme sunucusunun örnek verisi (ADR-0109); hesap yalnızca bu işin sonuna kadar yaşar.
+      - name: Örnek veri
+        run: |
+          docker compose run --rm --no-deps -e TRIAL_LOGIN_DOMAIN=argus.localhost api-seed \
+            node dist/demo/demo-seed.js --login olcum --password "$(openssl rand -hex 16)"
+          docker compose run --rm --no-deps api-seed node dist/cli.js search-reindex
+
+      - name: Lighthouse
+        run: pnpm --filter @argus/web lighthouse
+
+      - name: Özet
+        if: always()
+        run: cat apps/web/lighthouse-report/ozet.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Lighthouse raporu
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report
+          path: apps/web/lighthouse-report
+          retention-days: 14
+
+      - name: Hata olursa loglar
+        if: failure()
+        run: docker compose logs --no-color --tail=100

@@ -2,12 +2,14 @@ import { AD_FORMATS, AD_SLOT_FORMATS, type AdSlot } from '@argus/config';
 import type { ReactNode } from 'react';
 import type { PageAds } from '../../server/ads';
 import { AdBanner } from './ad-banner';
+import { AdPlaceMap, AdPlaceholder } from './ad-place';
 import { AdPopup } from './ad-popup';
 import { NetworkSlot } from './network-slot';
 
 /**
  * Bir reklam yeri. Yer ya reklam ağınındır ya doğrudan satışın (ADR-0059): ağ yeri yalnızca ağ
- * bileşenini, doğrudan yer yalnızca API'den gelen reklamları gösterir. Boş yer hiç çizilmez.
+ * bileşenini, doğrudan yer yalnızca API'den gelen reklamları gösterir. Boş yer çizilmez; deneme
+ * sitesinde yerin işareti durur (ADR-0110).
  */
 export function AdArea({
   ads,
@@ -18,6 +20,8 @@ export function AdArea({
   readonly slot: AdSlot;
   readonly className?: string;
 }) {
+  const place = ads.places.find((p) => p.slot === slot);
+  if (place) return <AdPlaceholder place={place} className={className} />;
   if (ads.network.includes(slot)) {
     const { width, height } = AD_FORMATS[AD_SLOT_FORMATS[slot].desktop];
     return (
@@ -70,8 +74,24 @@ export function AdRails({
   );
 }
 
+/** Yerde gösterilecek bir şey var mı (reklam ya da deneme sitesinde yerin işareti)? */
+export const hasAd = (ads: PageAds, slot: AdSlot): boolean =>
+  (ads.direct[slot] ?? []).length > 0 || ads.places.some((p) => p.slot === slot);
+
+/** Açılış pop-up'ı ve deneme sitesinde sayfanın reklam haritası. */
 export function AdPopupArea({ ads }: { readonly ads: PageAds }) {
-  if (!ads.popup) return null;
-  const { slot, item, hours, mobileDelaySeconds } = ads.popup;
-  return <AdPopup slot={slot} item={item} hours={hours} mobileDelaySeconds={mobileDelaySeconds} />;
+  const { popup, places } = ads;
+  return (
+    <>
+      {popup ? (
+        <AdPopup
+          slot={popup.slot}
+          item={popup.item}
+          hours={popup.hours}
+          mobileDelaySeconds={popup.mobileDelaySeconds}
+        />
+      ) : null}
+      {places.length > 0 ? <AdPlaceMap places={places} /> : null}
+    </>
+  );
 }

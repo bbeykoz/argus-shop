@@ -10,6 +10,7 @@ const ATTRIBUTE_FILTERS_MAX = 30;
 const SAVED_SORTS = [
   'recommended',
   'newest',
+  'popular',
   'priceAsc',
   'priceDesc',
 ] as const satisfies readonly (typeof SEARCH_SORTS)[number][];

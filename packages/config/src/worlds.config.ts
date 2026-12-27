@@ -82,6 +82,20 @@ export const WORLDS: readonly WorldConfig[] = [
   },
 ];
 
+/**
+ * Ana sayfa aramasına tıklanınca önerilen kategoriler, gösterim sırasıyla (ADR-0110). Markette
+ * kapalı ya da ilansız kategori atlanır, sıradaki onun yerini alır.
+ */
+export const SEARCH_START_TOPICS: readonly string[] = [
+  'vehicles.cars',
+  'realEstate.housing',
+  'secondHand.electronics.phones',
+  'digital.epin',
+  'fashion',
+  'secondHand',
+  'jobs',
+];
+
 /** Mağazalar dünyasında gösterilmeyen kök kategoriler. */
 export const STORES_EXCLUDED_ROOTS: readonly string[] =
   WORLDS.find((world) => world.storesOnly)?.excludedRootKeys ?? [];

@@ -1,5 +1,6 @@
 import { WORLD_COOKIE, worldFromCookie, WORLDS, type WorldConfig } from '@argus/config';
-import { Button, buttonVariants, Card, Input } from '@argus/ui';
+import { buttonVariants, Card } from '@argus/ui';
+import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
@@ -7,6 +8,7 @@ import { notFound, redirect } from 'next/navigation';
 import { AdArea, AdPopupArea } from '../../components/ads/ad-area';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
+import { SearchBox } from '../../components/search-box';
 import { Glyph } from '../../components/world/glyph';
 import { WorldChooser, type WorldChoice } from '../../components/world/world-chooser';
 import { getPathname, Link } from '../../i18n/navigation';
@@ -16,7 +18,9 @@ import type {
   ListingCard as ListingCardData,
   SearchResult,
 } from '../../lib/listing-api';
+import { alternateLanguages } from '../../lib/listing-seo';
 import { worldCounts } from '../../lib/worlds';
+import { serverEnv } from '../../env';
 import { loadPageAds } from '../../server/ads';
 import { api } from '../../server/api';
 import { pageContext } from '../../server/context';
@@ -42,6 +46,21 @@ function coverQuery(world: WorldConfig, tree: readonly CategoryNode[]): string |
   if (world.storesOnly) return `store=true&sort=newest&size=${COVER_COUNT}`;
   const root = tree.find((c) => c.key === world.stripRoot);
   return root ? `category=${root.id}&sort=newest&size=${COVER_COUNT}` : null;
+}
+
+/** `?sec=1` ve dünya yönlendirmesi olmadan tek adres. */
+export async function generateMetadata({ params }: PageProps<'/[locale]'>): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) return {};
+  const { market, config } = await pageContext();
+  const base = serverEnv().siteUrls[market];
+  const path = (l: typeof locale) => getPathname({ href: '/', locale: l });
+  return {
+    alternates: {
+      canonical: `${base}${path(locale)}`,
+      languages: alternateLanguages(base, config.defaultLocale, path),
+    },
+  };
 }
 
 /**
@@ -112,29 +131,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             </h1>
             <p className="text-muted-foreground">{t('choose.body')}</p>
           </div>
-          <form
-            method="get"
-            action={searchPath}
-            role="search"
-            className="flex w-full max-w-xl gap-2 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-border focus-within:ring-2 focus-within:ring-ring"
-            data-testid="home-search"
-          >
-            <label htmlFor="home-q" className="sr-only">
-              {t('searchLabel')}
-            </label>
-            <Input
-              id="home-q"
-              name="q"
-              type="search"
-              maxLength={200}
-              required
-              placeholder={t('searchPlaceholder')}
-              className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0"
-            />
-            <Button type="submit" size="lg">
-              {t('searchSubmit')}
-            </Button>
-          </form>
+          <SearchBox action={searchPath} place="home" className="w-full max-w-xl" />
         </div>
         <WorldChooser worlds={choices} label={t('choose.label')} />
       </section>
@@ -187,7 +184,14 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             <h2 id="popular" className="text-2xl font-bold">
               {t('popularTitle')}
             </h2>
-            <p className="text-xs text-muted-foreground">{t('popularNote')}</p>
+            <p className="mr-auto text-xs text-muted-foreground">{t('popularNote')}</p>
+            <Link
+              href={{ pathname: '/search', query: { sort: 'popular' } }}
+              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+              data-testid="home-popular-all"
+            >
+              {t('latestAll')}
+            </Link>
           </div>
           <ul
             className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"

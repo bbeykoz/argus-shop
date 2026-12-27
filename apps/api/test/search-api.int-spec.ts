@@ -455,6 +455,7 @@ describe('öneriler ve hatalar', () => {
       name: 'Otomobil',
       slug: 'otomobil',
       parents: ['Vasıta'],
+      path: ['vasita', 'otomobil'],
     });
     const titles = await get('/v1/search/suggest', { q: 'renault cl' });
     expect(titles.queries).toEqual(['Renault Clio temiz']);

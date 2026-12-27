@@ -49,7 +49,7 @@ export function ReviewForm({
                 className="sr-only"
                 data-testid={`review-star-${star}`}
               />
-              <span aria-hidden className="text-warning">
+              <span aria-hidden className="text-warning-foreground">
                 {'★'.repeat(star)}
               </span>
               <span className="sr-only">{t('stars', { count: star })}</span>
