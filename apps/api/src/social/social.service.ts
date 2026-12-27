@@ -219,7 +219,7 @@ export class SocialService {
     const found = await this.tickets.ticket(input.ticket);
     if (!found) throw expired();
     const { ticket } = found;
-    const { market, user } = await this.auth.checkPassword(
+    const { market, user } = await this.auth.authenticate(
       { email: ticket.email, password: input.password },
       ctx,
       meta,

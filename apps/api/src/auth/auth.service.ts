@@ -321,7 +321,7 @@ export class AuthService {
     ctx: RequestContext,
     meta: RequestMeta,
   ): Promise<LoginResult | MfaRequired> {
-    const { market, user } = await this.checkPassword(input, ctx, meta, true);
+    const { market, user } = await this.authenticate(input, ctx, meta, true);
     return this.finishFirstStep(market, user, meta, input.deviceName, 'password');
   }
 
@@ -329,7 +329,7 @@ export class AuthService {
    * E-posta ve parolayı kaba kuvvet kilidiyle denetler; hesabı ve marketini döner. Sosyal hesap
    * bağlanırken e-postanın sahipliğini sağlayıcı kanıtlar, orada doğrulama şartı aranmaz.
    */
-  async checkPassword(
+  async authenticate(
     input: Pick<LoginInput, 'email' | 'password'>,
     ctx: RequestContext,
     meta: RequestMeta,

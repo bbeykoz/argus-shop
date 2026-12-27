@@ -47,7 +47,7 @@ function setup() {
     externalLogin: vi.fn(async () => SESSION),
     findUserByEmail: vi.fn(async (): Promise<unknown> => undefined),
     createAccount: vi.fn(async (): Promise<unknown> => USER),
-    checkPassword: vi.fn(async () => ({ market: 'TR', user: USER })),
+    authenticate: vi.fn(async () => ({ market: 'TR', user: USER })),
   };
   const audit = { record: vi.fn(async () => undefined) };
   const mail = { sendInBackground: vi.fn() };
@@ -214,7 +214,7 @@ describe('SocialService: var olan hesaba bağlama', () => {
     await expect(
       s.service.link({ ticket: step.ticket, password: 'parola' }, ctx, meta),
     ).resolves.toBe(SESSION);
-    expect(s.auth.checkPassword).toHaveBeenCalledWith(
+    expect(s.auth.authenticate).toHaveBeenCalledWith(
       { email: 'ece@example.com', password: 'parola' },
       ctx,
       meta,
@@ -240,7 +240,7 @@ describe('SocialService: var olan hesaba bağlama', () => {
     });
     const step = await pending(s);
     expect(step.hasPassword).toBe(false);
-    s.auth.checkPassword.mockRejectedValueOnce(
+    s.auth.authenticate.mockRejectedValueOnce(
       new AppException('auth.errors.invalidCredentials', 401),
     );
     const input = { ticket: step.ticket, password: 'x' };

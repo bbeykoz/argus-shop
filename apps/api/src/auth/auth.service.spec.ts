@@ -176,17 +176,17 @@ describe('AuthService.externalLogin', () => {
   });
 });
 
-describe('AuthService.checkPassword', () => {
+describe('AuthService.authenticate', () => {
   it('sosyal hesap bağlanırken doğrulanmamış e-postayı kabul eder, yanlış parolayı etmez', async () => {
     const { service, dbs, loginGuard } = setup();
     dbs.TR.user.findUnique.mockResolvedValue(user('TR', { emailVerifiedAt: null }));
     const input = { email: 'ali@example.com', password: 'dogru-parola-123' };
-    await expect(service.checkPassword(input, trCtx, meta)).resolves.toMatchObject({
+    await expect(service.authenticate(input, trCtx, meta)).resolves.toMatchObject({
       market: 'TR',
     });
     expect(loginGuard.recordSuccess).toHaveBeenCalledOnce();
     const error = await rejection(
-      service.checkPassword({ ...input, password: 'yanlis-parola' }, trCtx, meta),
+      service.authenticate({ ...input, password: 'yanlis-parola' }, trCtx, meta),
     );
     expect(error.key).toBe('auth.errors.invalidCredentials');
     expect(loginGuard.recordFailure).toHaveBeenCalledOnce();
