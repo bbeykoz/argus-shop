@@ -1076,7 +1076,9 @@
     "showResults": "Show results",
     "photoTitle": "Listings that look like your photo",
     "photoHint": "The most similar come first. Use the filters to narrow them down.",
-    "photoAlt": "The photo you searched with"
+    "photoAlt": "The photo you searched with",
+    "photoEmpty": "No listings look like your photo.",
+    "photoEmptyHint": "Try a photo where the item is on its own and fills the frame, or use fewer filters."
   },
   "messages": {
     "title": "Messages",

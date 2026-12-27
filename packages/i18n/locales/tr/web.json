@@ -1076,7 +1076,9 @@
     "showResults": "Sonuçları göster",
     "photoTitle": "Fotoğrafına benzeyen ilanlar",
     "photoHint": "En çok benzeyenden başlayarak. Filtrelerle daraltabilirsin.",
-    "photoAlt": "Aradığın fotoğraf"
+    "photoAlt": "Aradığın fotoğraf",
+    "photoEmpty": "Fotoğrafına benzeyen ilan yok.",
+    "photoEmptyHint": "Ürünün kadrajı doldurduğu, tek başına göründüğü bir fotoğraf dene ya da filtreleri azalt."
   },
   "messages": {
     "title": "Mesajlar",
