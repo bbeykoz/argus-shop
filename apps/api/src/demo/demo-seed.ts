@@ -29,6 +29,7 @@ import {
   type ActivityCounts,
   type ActivityListing,
 } from './demo-activity.js';
+import { createDemoConversations, writeDemoConversations } from './demo-conversations.js';
 import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
 import { createDemoListings, type DemoListing } from './demo-listings.js';
 import { sceneSvg } from './demo-scenes.js';
@@ -37,7 +38,7 @@ import { inChunks } from './in-chunks.js';
 /**
  * Deneme sunucusunun örnek verisi (ADR-0109): bir yönetici/satıcı hesabı, uydurma satıcılar ve
  * mağazalar, kendi çizimlerimizle örnek ilanlar ve çevresindeki hareket (tamamlanmış siparişler,
- * yorumlar, sorular, favoriler, takipler). Yalnızca `TRIAL_LOGIN_DOMAIN` doluyken çalışır;
+ * yorumlar, sorular, favoriler, takipler, deneme hesabının sohbetleri). Yalnızca `TRIAL_LOGIN_DOMAIN` doluyken çalışır;
  * yeniden çalıştırmak eksikleri tamamlar, var olana dokunmaz.
  *   node dist/demo/demo-seed.js --login <ad> --password <şifre> [--market TR]
  * Ardından `node dist/cli.js search-reindex` çalıştırılır.
@@ -68,6 +69,8 @@ export interface DemoResult extends ActivityCounts {
   readonly users: number;
   readonly listings: number;
   readonly photos: number;
+  /** Deneme hesabının örnek sohbetleri. */
+  readonly conversations: number;
 }
 
 const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
@@ -356,18 +359,20 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
   });
   const written = await seedListings(db, deps, options, listings);
   const idOf = (seller: DemoSeller) => demoUserId(market, seller.handle);
+  const people = accounts.filter((account) => account === owner || !account.store).map(idOf);
+  const active = await activityListings(
+    db,
+    listings.map((listing) => listing.id),
+  );
   const activity = createDemoActivity({
     market,
     currency: config.currency,
     locale,
     payments: config.payments,
     parcelMinor: config.shipping.parcelPrices.M,
-    listings: await activityListings(
-      db,
-      listings.map((listing) => listing.id),
-    ),
+    listings: active,
     stores: sellers.filter((seller) => seller.store).map(idOf),
-    people: accounts.filter((account) => account === owner || !account.store).map(idOf),
+    people,
     now: options.now,
   });
   const counts = await writeDemoActivity(db, activity, {
@@ -375,7 +380,19 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     locale,
     code: (order) => demoCode(deps, market, { id: order.listingId, sellerId: order.sellerId }),
   });
-  return { users: accounts.length, ...written, ...counts };
+  const conversations = await writeDemoConversations(
+    db,
+    market,
+    createDemoConversations({
+      market,
+      locale,
+      listings: active,
+      ownerId: idOf(owner),
+      people,
+      now: options.now,
+    }),
+  );
+  return { users: accounts.length, ...written, ...counts, conversations };
 }
 
 /* v8 ignore start -- süreç girişi: deneme sunucusunda elle çalıştırılır (runbook). */
@@ -420,7 +437,7 @@ async function main(): Promise<void> {
       console.log(
         `${market}: ${result.users} hesap, +${result.listings} ilan, +${result.photos} fotoğraf, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
-          `+${result.favorites} favori, +${result.follows} takip`,
+          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet`,
       );
     }
   } finally {

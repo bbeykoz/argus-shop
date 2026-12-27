@@ -2,6 +2,7 @@ import { formatMoney } from '@argus/i18n';
 import { Badge, buttonVariants, cn } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { OrderThumb } from '../../../../components/orders/order-thumb';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
 import {
@@ -60,18 +61,19 @@ export default async function OrdersPage({ searchParams }: PageProps<'/[locale]/
               <Link
                 href={{ pathname: '/account/orders/[id]', params: { id: order.id } }}
                 className={cn(
-                  'flex flex-wrap items-center justify-between gap-2 py-3 hover:bg-muted/50',
+                  'flex flex-wrap items-center gap-3 rounded-lg p-2 hover:bg-muted/50 sm:gap-4',
                   CLOSED_STATUSES.includes(order.status) && 'opacity-70',
                 )}
                 data-testid="order-row"
               >
-                <span className="flex flex-col">
-                  <span className="font-medium">{order.listing.title}</span>
+                <OrderThumb cover={order.listing.cover} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="line-clamp-2 font-medium">{order.listing.title}</span>
                   <span className="text-xs text-muted-foreground">
                     {date(order.createdAt)} · {t(`fulfillment.${order.fulfillment}`)}
                   </span>
                 </span>
-                <span className="flex items-center gap-3">
+                <span className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-19">
                   <span className="text-sm font-semibold">
                     {formatMoney(
                       role === 'buyer' ? order.amounts.buyerTotal : order.amounts.sellerNet,

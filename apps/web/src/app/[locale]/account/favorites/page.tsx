@@ -1,4 +1,5 @@
 import { formatMoney } from '@argus/i18n';
+import { listingSlugParam } from '@argus/types';
 import { buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import {
@@ -7,7 +8,7 @@ import {
   FavoriteControls,
   NotifyAllButtons,
 } from '../../../../components/favorites';
-import { ListingCard } from '../../../../components/listing/listing-card';
+import { OrderThumb } from '../../../../components/orders/order-thumb';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
 import {
@@ -70,11 +71,11 @@ export default async function FavoritesPage({
           </Link>
         ))}
       </nav>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-xl bg-muted/50 p-3">
         <CreateListForm />
         {list && list !== 'none' ? <DeleteListButton id={list} /> : null}
+        <NotifyAllButtons />
       </div>
-      <NotifyAllButtons />
       {favorites.ok && items.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground" data-testid="no-favorites">
           {t('empty')}
@@ -82,27 +83,51 @@ export default async function FavoritesPage({
       ) : null}
       <ul className="flex flex-col divide-y divide-border" data-testid="favorites">
         {items.map((item) => (
-          <li key={item.id} className="grid gap-4 py-4 sm:grid-cols-[12rem_1fr_12rem]">
+          <li
+            key={item.id}
+            className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-4 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
+          >
             {item.listing ? (
-              <ListingCard card={item.listing} locale={locale} />
+              <>
+                <OrderThumb cover={item.listing.cover} className="size-24 rounded-xl sm:size-30" />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Link
+                    href={{
+                      pathname: '/listing/[slug]',
+                      params: { slug: listingSlugParam(item.listing.slug, item.listing.id) },
+                    }}
+                    className="line-clamp-2 font-semibold hover:underline"
+                  >
+                    {item.listing.title}
+                  </Link>
+                  {item.listing.price ? (
+                    <p className="text-lg font-black tabular-nums">
+                      {formatMoney(item.listing.price, locale)}
+                    </p>
+                  ) : null}
+                  {item.priceAtSave && item.listing.price ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t('priceAtSave', { price: formatMoney(item.priceAtSave, locale) })}
+                    </p>
+                  ) : null}
+                  {item.listing.place.length > 0 ? (
+                    <p className="text-xs text-muted-foreground">{item.listing.place.join(', ')}</p>
+                  ) : null}
+                </div>
+              </>
             ) : (
-              <div className="flex aspect-[4/3] items-center justify-center rounded-xl bg-muted p-3 text-center text-sm text-muted-foreground">
+              <p className="col-span-full flex items-center rounded-xl bg-muted p-4 text-sm text-muted-foreground sm:col-span-2">
                 {t('unavailable')}
-              </div>
+              </p>
             )}
-            <div className="flex flex-col gap-1 text-sm">
-              {item.priceAtSave && item.listing?.price ? (
-                <p className="text-muted-foreground">
-                  {t('priceAtSave', { price: formatMoney(item.priceAtSave, locale) })}
-                </p>
-              ) : null}
+            <div className="max-sm:col-span-full">
+              <FavoriteControls
+                listingId={item.listingId}
+                listId={item.listId}
+                notify={item.notify}
+                lists={listItems}
+              />
             </div>
-            <FavoriteControls
-              listingId={item.listingId}
-              listId={item.listId}
-              notify={item.notify}
-              lists={listItems}
-            />
           </li>
         ))}
       </ul>

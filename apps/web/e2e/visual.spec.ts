@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { messages, WEB } from './support';
+import { messages, registerAndLogin, uniqueEmail, WEB } from './support';
 
 /** Görsel düzeltmeler (ADR-0111): kategoriler, telefonda süzgeç, bulunamayan sayfa. */
 
@@ -127,4 +127,28 @@ test('alt bilgide kategoriler ve dünyalar', async ({ page }) => {
   const t = messages('bg');
   await footer.getByRole('link', { name: t('worlds.games.name'), exact: true }).click();
   await expect(page.getByTestId('world-title')).toBeVisible();
+});
+
+test('hesap özeti ve menüsü: telefonda kapalı menü, bölüm seçilince kapanır', async ({ page }) => {
+  const t = messages('tr');
+  await registerAndLogin(page, WEB.TR, 'tr', {
+    email: uniqueEmail('gorsel'),
+    password: 'E2e-Test-Parola-2026',
+    displayName: 'Deniz',
+  });
+  await expect(page.getByTestId('account-overview')).toContainText(
+    t('account.overview.hello', { name: 'Deniz' }),
+  );
+  await expect(page.getByTestId('account-nav')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByTestId('account-nav')).toBeHidden();
+  const menu = page.getByTestId('account-menu');
+  await menu.locator('summary').click();
+  await menu.getByRole('link', { name: t('account.nav.favorites'), exact: true }).click();
+  await expect(page.getByTestId('no-favorites')).toBeVisible();
+  await expect(menu.getByRole('navigation')).toBeHidden();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.goto(`${WEB.TR}/tr/mesajlar`);
+  await expect(page.getByTestId('inbox-empty').getByRole('link')).toHaveCount(2);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });

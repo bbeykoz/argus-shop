@@ -33,6 +33,7 @@ import { orderActions } from './order-view.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import type { RiskService } from '../risk/risk.service.js';
 import { OrdersService } from './orders.service.js';
+import type { StorageService } from '../storage/storage.service.js';
 import { StandingService } from '../penalties/standing.service.js';
 
 const id = (n: number) => `0193a5b2-7c1e-7f00-8a00-${String(n).padStart(12, '0')}`;
@@ -112,6 +113,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     notifier,
     fees,
     risk as unknown as RiskService,
+    { publicUrl: (key: string) => `http://media.test/${key}` } as unknown as StorageService,
   );
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
@@ -567,6 +569,15 @@ describe('kargolu sipariş uçtan uca', () => {
     expect(result.order.status).toBe('SHIPPED');
     const page = await t.orders.list(auth(SELLER), 'seller', undefined);
     expect(page.items.map((o) => o.status)).toEqual(['SHIPPED']);
+    // Fotoğrafı olmayan ilanın kapağı boştur; olunca listede ve ayrıntıda aynıdır.
+    expect(page.items[0]!.listing.cover).toBeNull();
+    await t.db.listingPhoto.create({
+      data: { listingId: LISTING, status: 'READY', sortOrder: 0, publicKey: 'listings/tr/bot' },
+    });
+    const cover = 'http://media.test/listings/tr/bot-320.webp';
+    const again = await t.orders.list(auth(SELLER), 'seller', undefined);
+    expect(again.items[0]!.listing.cover).toBe(cover);
+    expect((await t.orders.detail(auth(SELLER), created.order.id)).listing.cover).toBe(cover);
     // Market ayarında olmayan firma reddedilir.
     await expect(
       t.shipping.ship(auth(SELLER), created.order.id, { mode: 'PLATFORM', carrier: 'econt' }, META),

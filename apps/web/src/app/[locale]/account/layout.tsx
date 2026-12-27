@@ -18,7 +18,7 @@ export default async function AccountLayout({ children }: LayoutProps<'/[locale]
   const t = await getTranslations('web.account');
   const { date } = await pageContext();
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8">
       <h1 className="text-2xl font-bold">{t('title')}</h1>
       {me.deletionScheduledFor ? (
         <Alert tone="warning" className="flex flex-wrap items-center justify-between gap-3">
@@ -30,7 +30,7 @@ export default async function AccountLayout({ children }: LayoutProps<'/[locale]
           </form>
         </Alert>
       ) : null}
-      <div className="grid gap-6 md:grid-cols-[12rem_1fr]">
+      <div className="grid gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
         <AccountNav />
         <div className="flex min-w-0 flex-col gap-6">{children}</div>
       </div>

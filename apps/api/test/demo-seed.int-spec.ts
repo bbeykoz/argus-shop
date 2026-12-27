@@ -82,6 +82,16 @@ describe('örnek veri', () => {
     for (const count of [first.reviews, first.questions, first.favorites, first.follows]) {
       expect(count).toBeGreaterThan(5);
     }
+    // Deneme hesabının gelen kutusu dolu gelir; karşı tarafın son iletisi okunmamıştır.
+    expect(first.conversations).toBeGreaterThan(4);
+    const inbox = await http().get('/v1/conversations').set('Host', TR).set(auth).expect(200);
+    expect(inbox.body.items).toHaveLength(first.conversations);
+    const unread = await http()
+      .get('/v1/conversations/unread')
+      .set('Host', TR)
+      .set(auth)
+      .expect(200);
+    expect(unread.body.conversations).toBeGreaterThan(1);
     const recent = await http().get('/v1/digital/recent-deliveries').set('Host', TR).expect(200);
     expect(recent.body.items.length).toBeGreaterThanOrEqual(3);
     // Kodlu siparişte alıcı kodunu görebilir: her adet için satılmış bir kod.
@@ -101,6 +111,7 @@ describe('örnek veri', () => {
       questions: 0,
       favorites: 0,
       follows: 0,
+      conversations: 0,
     });
     expect(await db.journalEntry.count()).toBe(first.orders * 2);
   }, 180_000);

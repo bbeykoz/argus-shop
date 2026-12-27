@@ -101,7 +101,7 @@ export function QuickLook({
                     <ul
                       ref={strip}
                       onScroll={onScroll}
-                      className="flex aspect-[3/4] snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+                      className="flex aspect-square snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
                       data-testid="quick-look-photos"
                     >
                       {photos.map((photo, i) => (
@@ -112,14 +112,14 @@ export function QuickLook({
                             src={photo}
                             alt={t('photo', { index: i + 1, total: photos.length })}
                             width={320}
-                            height={427}
+                            height={320}
                             className="h-full w-full object-cover"
                           />
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <div className="flex aspect-[3/4] items-center justify-center text-sm text-muted-foreground">
+                    <div className="flex aspect-square items-center justify-center text-sm text-muted-foreground">
                       {t('noPhoto')}
                     </div>
                   )}

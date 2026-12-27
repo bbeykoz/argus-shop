@@ -1,6 +1,7 @@
 import { Avatar, Badge, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { CategoryIcon } from '../../../components/world/category-icon';
 import { Link } from '../../../i18n/navigation';
 import { counterpartName, type ConversationSummary } from '../../../lib/messaging';
 import { pageContext } from '../../../server/context';
@@ -29,18 +30,33 @@ async function preview(item: ConversationSummary) {
 export default async function MessagesPage({ searchParams }: PageProps<'/[locale]/messages'>) {
   await requireUser('/messages');
   const t = await getTranslations('web.messages');
+  const tSafety = await getTranslations('safety.page');
   const { market, dateTime } = await pageContext();
   const cursor = (await searchParams)['cursor'];
   const inbox = await loadInbox(typeof cursor === 'string' ? cursor : undefined);
   const previews = await Promise.all(inbox.items.map(preview));
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">
+    <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-8">
       <h1 className="text-2xl font-bold">{t('title')}</h1>
       {inbox.items.length === 0 ? (
-        <Card className="flex flex-col gap-1" data-testid="inbox-empty">
-          <p className="font-medium">{t('empty')}</p>
-          <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
+        <Card
+          className="flex flex-col items-center gap-4 px-6 py-14 text-center"
+          data-testid="inbox-empty"
+        >
+          <CategoryIcon icon="mail" tint="#2563eb" className="size-20 rounded-3xl" />
+          <div className="flex flex-col gap-1">
+            <p className="text-xl font-bold">{t('empty')}</p>
+            <p className="max-w-sm text-sm text-muted-foreground">{t('emptyHint')}</p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href="/search" className={buttonVariants({})}>
+              {t('browse')}
+            </Link>
+            <Link href="/safe-shopping" className={buttonVariants({ variant: 'outline' })}>
+              {tSafety('title')}
+            </Link>
+          </div>
         </Card>
       ) : (
         <ul

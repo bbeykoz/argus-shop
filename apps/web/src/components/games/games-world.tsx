@@ -97,6 +97,8 @@ export async function GamesWorld({
   const { popular, all, letters } = arrangeGames(games);
   const sponsored = <AdArea ads={ads} slot="GAMES_SPONSORED" className="game-sponsored" />;
   const hasSponsored = hasAd(ads, 'GAMES_SPONSORED');
+  // Sponsorlu afiş bir hücre kaplar: son satırda tek başına afiş kalmasın.
+  const shown = hasSponsored && popular.length > 1 ? popular.slice(0, -1) : popular;
   return (
     <>
       <TiltArea className="games-world">
@@ -150,13 +152,13 @@ export async function GamesWorld({
                   {t('popular')}
                 </h2>
                 <ul className="game-wall game-wall-large" data-testid="games-popular">
-                  {popular.slice(0, SPONSORED_AFTER).map((game) => (
+                  {shown.slice(0, SPONSORED_AFTER).map((game) => (
                     <li key={game.value}>
                       <GameTile game={game} path={[root.slug, game.value]} locale={locale} t={t} />
                     </li>
                   ))}
                   {hasSponsored ? <li>{sponsored}</li> : null}
-                  {popular.slice(SPONSORED_AFTER).map((game) => (
+                  {shown.slice(SPONSORED_AFTER).map((game) => (
                     <li key={game.value}>
                       <GameTile game={game} path={[root.slug, game.value]} locale={locale} t={t} />
                     </li>

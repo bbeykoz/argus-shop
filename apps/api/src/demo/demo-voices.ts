@@ -141,3 +141,49 @@ export const QUESTION_TEXTS: Readonly<
     ],
   },
 };
+
+/** Deneme hesabının örnek sohbetleri: ilk ileti alıcının, sonrakiler sırayla. */
+export const DIALOGUES: Readonly<Record<DemoLocale, readonly (readonly string[])[]>> = {
+  tr: [
+    [
+      'Merhaba, ilan hâlâ geçerli mi?',
+      'Merhaba, evet geçerli.',
+      'Son fiyat ne olur?',
+      'Güvenli Öde ile alırsanız küçük bir indirim yapabilirim.',
+    ],
+    ['Merhaba, daha ayrıntılı fotoğraf gönderebilir misiniz?', 'Tabii, akşam ekleyeceğim.'],
+    [
+      'İyi günler, açıklamadaki bilgiler güncel mi?',
+      'Güncel, bugün tekrar kontrol ettim.',
+      'Teşekkürler, bu akşam karar vereceğim.',
+    ],
+    [
+      'Merhaba, ne kadar sürede teslim edersiniz?',
+      'Ödeme onaylanınca aynı gün hazırlıyorum.',
+      'Harika, birazdan satın alıyorum.',
+      'Teşekkürler, bekliyorum.',
+    ],
+    ['Merhaba, pazarlık payı var mı?'],
+  ],
+  bg: [
+    [
+      'Здравейте, актуална ли е обявата?',
+      'Здравейте, да, актуална е.',
+      'Каква е последната цена?',
+      'При Сигурно плащане мога да направя малка отстъпка.',
+    ],
+    ['Здравейте, може ли още снимки?', 'Разбира се, ще добавя довечера.'],
+    [
+      'Добър ден, актуална ли е информацията в описанието?',
+      'Да, днес я проверих отново.',
+      'Благодаря, ще реша тази вечер.',
+    ],
+    [
+      'Здравейте, за колко време доставяте?',
+      'Подготвям го в деня, в който плащането е потвърдено.',
+      'Чудесно, купувам след малко.',
+      'Благодаря, очаквам.',
+    ],
+    ['Здравейте, има ли място за пазарлък?'],
+  ],
+};
