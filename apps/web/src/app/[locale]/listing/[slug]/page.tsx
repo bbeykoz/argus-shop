@@ -1,4 +1,4 @@
-import { columnsForCategoryKey, getMarketConfig } from '@argus/config';
+import { columnsForCategoryKey, getMarketConfig, loanKind } from '@argus/config';
 import { formatMoney } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
 import { Alert, buttonVariants, Card } from '@argus/ui';
@@ -29,6 +29,8 @@ import { ShareButton } from '../../../../components/listing/share-button';
 import { StoreBox } from '../../../../components/store/store-box';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
 import { ClassifiedDetail } from '../../../../components/detail/classified-detail';
+import { LoanCalculator } from '../../../../components/detail/loan-calculator';
+import { PriceInsight } from '../../../../components/detail/price-insight';
 import { isDigitalKey } from '../../../../lib/ads';
 import { loadPageAds } from '../../../../server/ads';
 import { serverEnv } from '../../../../env';
@@ -49,6 +51,7 @@ import { loadCartCount } from '../../../../server/cart';
 import { pageContext } from '../../../../server/context';
 import {
   loadFavoriteIds,
+  loadPriceInsight,
   loadPublicListing,
   loadSellerListings,
   loadSimilar,
@@ -136,23 +139,43 @@ export default async function ListingPage({
   const storeSlug = listing.seller.store?.slug;
   // Oyun ve e-pin ilanı (giydirme e3): oyunun afişi, yorumlar ve aynı oyunun ilanları.
   const listingGame = digital ? gameOfListing(listing.attributes) : null;
-  const [similar, favorites, ads, others, store, following, cart, games, reviews, questionPage] =
-    await Promise.all([
-      digital
-        ? loadSimilarGame(listing.category.id, listingGame?.value ?? null, listing.id)
-        : loadSimilar(listing.id),
-      loadFavoriteIds([listing.id]),
-      loadPageAds('listing', { digital, categoryId: listing.category.id }),
-      product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
-      storeSlug ? loadPublicStore(storeSlug) : null,
-      storeSlug ? loadFollowing(storeSlug) : false,
-      loadCartCount(),
-      listingGame
-        ? cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery)
-        : null,
-      digital ? loadSellerReviews(listing.seller.id, undefined, undefined) : null,
-      loadQuestions(listing.id, cursor),
-    ]);
+  // Tablo sütunu olan kökte (vasıta, emlak, yedek parça, iş makinesi) üç sütunlu düzen (b2).
+  const classified = columnsForCategoryKey(listing.category.path[0]?.key ?? '').length > 0;
+  const [
+    similar,
+    favorites,
+    ads,
+    others,
+    store,
+    following,
+    cart,
+    games,
+    reviews,
+    questionPage,
+    insight,
+  ] = await Promise.all([
+    digital
+      ? loadSimilarGame(listing.category.id, listingGame?.value ?? null, listing.id)
+      : loadSimilar(listing.id),
+    loadFavoriteIds([listing.id]),
+    loadPageAds('listing', { digital, categoryId: listing.category.id }),
+    product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
+    storeSlug ? loadPublicStore(storeSlug) : null,
+    storeSlug ? loadFollowing(storeSlug) : false,
+    loadCartCount(),
+    listingGame
+      ? cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery)
+      : null,
+    digital ? loadSellerReviews(listing.seller.id, undefined, undefined) : null,
+    loadQuestions(listing.id, cursor),
+    classified && listing.price && listing.status === 'ACTIVE'
+      ? loadPriceInsight(listing.id)
+      : null,
+  ]);
+  const loan = loanKind(
+    config.loan,
+    listing.category.path.map((node) => node.key),
+  );
   const game = listingGame && {
     imageUrl: null,
     ...listingGame,
@@ -344,8 +367,6 @@ export default async function ListingPage({
     point && mapStyle ? (
       <ListingMap lat={point.lat} lng={point.lng} styleUrl={mapStyle} label={t('mapLabel')} />
     ) : null;
-  // Tablo sütunu olan kökte (vasıta, emlak, yedek parça, iş makinesi) üç sütunlu düzen (b2).
-  const classified = columnsForCategoryKey(listing.category.path[0]?.key ?? '').length > 0;
   const favoriteAction = (card: { readonly id: string }) =>
     sameMarket && !closed.favorite ? (
       <FavoriteButton
@@ -498,6 +519,22 @@ export default async function ListingPage({
       ) : classified ? (
         <ClassifiedDetail
           questions={questionSection}
+          insight={
+            insight ? (
+              <PriceInsight insight={insight} limits={config.priceInsight} locale={locale} />
+            ) : null
+          }
+          loan={
+            loan && listing.price && listing.status === 'ACTIVE' ? (
+              <LoanCalculator
+                price={listing.price}
+                kind={loan}
+                product={config.loan[loan]}
+                rateUnit={config.loan.rateUnit}
+                locale={locale}
+              />
+            ) : null
+          }
           listing={listing}
           locale={locale}
           timeZone={config.timeZone}

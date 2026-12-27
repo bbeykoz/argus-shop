@@ -6,6 +6,7 @@ import { StoreSignalsService } from '../stores/store-signals.service.js';
 import { DigitalCardsService } from './digital-cards.service.js';
 import { GamesController } from './games.controller.js';
 import { GamesService } from './games.service.js';
+import { PriceInsightService } from './price-insight.service.js';
 import { SearchIndexService } from './search-index.service.js';
 import { SearchIndexer } from './search-indexer.service.js';
 import { SearchSourceLoader } from './search-source.js';
@@ -26,6 +27,7 @@ import { SitemapService } from './sitemap.service.js';
     SearchSourceLoader,
     SearchIndexer,
     SearchService,
+    PriceInsightService,
     GamesService,
     SitemapService,
     StoreSignalsService,

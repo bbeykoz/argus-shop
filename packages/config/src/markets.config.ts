@@ -485,6 +485,54 @@ export const MARKETS_CONFIG = {
     },
     games: { popularCount: 12, newDays: 30 },
     homeHero: { enabled: true, autoplaySeconds: 7, slides: HERO_SLIDES },
+    priceInsight: {
+      enabled: true,
+      minSample: 5,
+      maxPerSeller: 3,
+      suspiciousBelowBps: 4_500,
+      greatBelowBps: 1_500,
+      goodBelowBps: 500,
+      highAboveBps: 1_000,
+    },
+    // Örnek oranlar: 12.2026 banka karşılaştırmaları. Araçta KKDF %15 + BSMV %15; konutta yok.
+    // Kademeler BDDK kararlarına göredir (araç 03.2025, konut 29.01.2026, enerji sınıfı A-B
+    // olmayan konut). Araçta ara kademeler yayından önce resmî karardan doğrulanmalı.
+    loan: {
+      enabled: true,
+      rateUnit: 'MONTHLY',
+      vehicle: {
+        categories: [
+          'vehicles.cars',
+          'vehicles.suv',
+          'vehicles.electric',
+          'vehicles.vans',
+          'vehicles.motorcycles',
+        ],
+        rateBps: 349,
+        taxBps: 3_000,
+        termMonths: [12, 24, 36, 48],
+        tiers: [
+          { upToMinor: 250_000_000, maxShareBps: 7_000, maxMonths: 48 },
+          { upToMinor: 450_000_000, maxShareBps: 5_000, maxMonths: 36 },
+          { upToMinor: 600_000_000, maxShareBps: 3_000, maxMonths: 24 },
+          { upToMinor: 750_000_000, maxShareBps: 2_000, maxMonths: 12 },
+          { upToMinor: null, maxShareBps: 0, maxMonths: 12 },
+        ],
+      },
+      property: {
+        categories: ['realEstate.housing.sale', 'realEstate.projects'],
+        rateBps: 284,
+        taxBps: 0,
+        termMonths: [60, 120, 180, 240],
+        tiers: [
+          { upToMinor: 500_000_000, maxShareBps: 7_000, maxMonths: 240 },
+          { upToMinor: 700_000_000, maxShareBps: 6_000, maxMonths: 240 },
+          { upToMinor: 1_000_000_000, maxShareBps: 5_000, maxMonths: 240 },
+          { upToMinor: 2_000_000_000, maxShareBps: 3_000, maxMonths: 240 },
+          { upToMinor: null, maxShareBps: 2_000, maxMonths: 240 },
+        ],
+      },
+    },
   },
   BG: {
     code: 'BG',
@@ -963,5 +1011,39 @@ export const MARKETS_CONFIG = {
     },
     games: { popularCount: 12, newDays: 30 },
     homeHero: { enabled: true, autoplaySeconds: 7, slides: HERO_SLIDES },
+    priceInsight: {
+      enabled: true,
+      minSample: 5,
+      maxPerSeller: 3,
+      suspiciousBelowBps: 4_500,
+      greatBelowBps: 1_500,
+      goodBelowBps: 500,
+      highAboveBps: 1_000,
+    },
+    // Örnek yıllık oranlar. Konutta BNB sınırı: kredi/değer en çok %85, vade en çok 30 yıl.
+    loan: {
+      enabled: true,
+      rateUnit: 'YEARLY',
+      vehicle: {
+        categories: [
+          'vehicles.cars',
+          'vehicles.suv',
+          'vehicles.electric',
+          'vehicles.vans',
+          'vehicles.motorcycles',
+        ],
+        rateBps: 799,
+        taxBps: 0,
+        termMonths: [12, 24, 36, 60, 84],
+        tiers: [{ upToMinor: null, maxShareBps: 10_000, maxMonths: 84 }],
+      },
+      property: {
+        categories: ['realEstate.housing.sale', 'realEstate.projects'],
+        rateBps: 275,
+        taxBps: 0,
+        termMonths: [120, 180, 240, 300, 360],
+        tiers: [{ upToMinor: null, maxShareBps: 8_500, maxMonths: 360 }],
+      },
+    },
   },
 } as const satisfies Record<string, MarketConfigInput>;

@@ -114,6 +114,26 @@ export function roundPrice(value: number): number {
   return (Math.round((value / step) * 2) / 2) * step;
 }
 
+/** Metnin 0–1 arası sabit değeri: aynı seri ya da semt hep aynı fiyat düzeyindedir. */
+export function levelOf(text: string): number {
+  let hash = 2_166_136_261;
+  for (const char of text) hash = Math.imul(hash ^ char.codePointAt(0)!, 16_777_619) >>> 0;
+  return hash / 4_294_967_296;
+}
+
+/**
+ * Fiyatın kategori aralığındaki yeri (0–1). Aracın düzeyini serisi ve yaşı, konutunkini şehri
+ * belirler; kalan küçük oynama rastgeledir. Böylece benzer ilanların fiyatı birbirine yakındır.
+ */
+export function priceLevel(
+  about: { readonly group: string; readonly age?: number },
+  random: () => number,
+): number {
+  const noise = (random() - 0.5) * 0.2;
+  const level = 0.4 + 0.5 * levelOf(about.group) - 0.045 * (about.age ?? 0) + noise;
+  return Math.min(1, Math.max(0.05 * random(), level));
+}
+
 /** Fiyat, para biriminin tam biriminde. */
 export function demoPrice(
   key: string,

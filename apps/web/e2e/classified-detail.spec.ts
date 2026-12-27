@@ -104,6 +104,21 @@ test('TR: otomobil ilanı şema, donanım, sekmeler, çipler ve fiyat geçmişi'
   await expect(page.getByTestId('info-table').locator('[data-info="bodyHood"]')).toHaveCount(0);
   await expect(page.getByTestId('info-table').locator('[data-info="equipment"]')).toHaveCount(0);
 
+  // Kredi hesaplama (ADR-0118): 899.000 ₺ araçta kredi en çok %70; oran 0 iken taksit = kredi / vade.
+  await page.getByTestId('loan-open').click();
+  const loan = page.getByTestId('loan');
+  await expect(loan).toBeVisible();
+  await expect(loan.getByTestId('loan-down')).toHaveAttribute('min', '30');
+  await expect(loan.getByRole('radio', { checked: true })).toHaveAccessibleName('24 ay');
+  await loan.getByTestId('loan-rate').fill('0');
+  await expect(loan.getByTestId('loan-monthly')).toContainText('26.221');
+  await loan.getByText('12 ay', { exact: true }).click();
+  await expect(loan.getByTestId('loan-monthly')).toContainText('52.442');
+  await loan.getByTestId('loan-rate').fill('abc');
+  await expect(loan.getByText(t('detail.loan.rateInvalid'))).toBeVisible();
+  await loan.getByRole('button', { name: t('detail.loan.close') }).click();
+  await expect(loan).toBeHidden();
+
   await page.getByTestId('price-history-open').click();
   const history = page.getByTestId('price-history');
   await expect(history).toBeVisible();

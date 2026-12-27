@@ -2606,6 +2606,62 @@
       "up": "▲ {value, number, ::percent .#}",
       "down": "▼ {value, number, ::percent .#}",
       "close": "Kapat"
+    },
+    "insight": {
+      "title": "Bu fiyat iyi mi?",
+      "verdict": {
+        "suspicious": "Şüpheli derecede ucuz",
+        "great": "Çok iyi fiyat",
+        "good": "İyi fiyat",
+        "fair": "Piyasa fiyatı",
+        "high": "Piyasanın üstünde"
+      },
+      "band": {
+        "great": "Çok iyi",
+        "good": "İyi",
+        "fair": "Piyasa",
+        "high": "Yüksek"
+      },
+      "same": "Benzer ilanlarla aynı düzeyde.",
+      "cheaper": "Benzer ilanların tipik fiyatından {value, number, ::percent} ucuz.",
+      "pricier": "Benzer ilanların tipik fiyatından {value, number, ::percent} pahalı.",
+      "typical": "Çoğu {low} ile {high} arasında.",
+      "typicalArea": "Çoğunun metrekaresi {low} ile {high} arasında.",
+      "suspicious": "Fiyat benzerlerinden çok düşük. Görmeden kapora göndermeyin; ödemeyi yalnızca Argus üzerinden yapın.",
+      "scope": {
+        "model": "{shown} benzer ilana göre: aynı model, yakın yıl ve kilometre.",
+        "series": "{shown} benzer ilana göre: aynı seri, yakın yıl.",
+        "engine": "{shown} benzer ilana göre: aynı marka, yakın motor hacmi ve yıl.",
+        "district": "{place} ilçesindeki yakın büyüklükte {shown} ilana göre.",
+        "city": "{place} genelinde yakın büyüklükte {shown} ilana göre."
+      },
+      "note": "Yayındaki ilanlardan hesaplanır; ekspertiz değildir."
+    },
+    "loan": {
+      "open": "Ayda ≈ {amount} · Kredi hesapla",
+      "title": {
+        "vehicle": "Araç kredisi hesapla",
+        "property": "Konut kredisi hesapla"
+      },
+      "down": "Peşinat",
+      "downValue": "{amount} ({share, number, ::percent})",
+      "term": "Vade",
+      "months": "{count, plural, other {# ay}}",
+      "rate": {
+        "MONTHLY": "Aylık faiz oranı (%)",
+        "YEARLY": "Yıllık faiz oranı (%)"
+      },
+      "rateHint": "Örnek orandır; bankanızın oranını yazın.",
+      "rateHintTax": "Örnek orandır; bankanızın oranını yazın. Faize eklenen {tax, number, ::percent} vergi ve fon hesaba katılır.",
+      "rateInvalid": "0 ile 100 arasında bir oran yazın.",
+      "monthly": "Aylık taksit",
+      "principal": "Kredi tutarı",
+      "cost": "Faiz",
+      "costTax": "Faiz ve vergiler",
+      "total": "Toplam geri ödeme",
+      "limit": "Bu fiyatta kredi en çok {share, number, ::percent}, vade en çok {count, plural, other {# ay}}.",
+      "note": "Bilgi amaçlıdır, kredi teklifi değildir. Argus kredi vermez; masraflar ve oranlar bankaya göre değişir.",
+      "close": "Kapat"
     }
   },
   "product": {
@@ -2634,7 +2690,34 @@
     "details": "Ürün detayları",
     "similar": "Benzer ürünler",
     "sellerOthers": "Satıcının diğer ürünleri",
-    "gallery": "{index} / {total}"
+    "gallery": "{index} / {total}",
+    "sizeGuide": {
+      "open": "Beden tablosu",
+      "title": {
+        "womenClothing": "Kadın giyim beden tablosu",
+        "menClothing": "Erkek giyim beden tablosu",
+        "womenShoes": "Kadın ayakkabı numara tablosu",
+        "menShoes": "Erkek ayakkabı numara tablosu"
+      },
+      "finder": "Bedenini bul",
+      "finderHint": "Ölçünü yaz, uyan bedeni söyleyelim.",
+      "fits": "Sana uyan beden: {size}",
+      "fitsThis": "Bu ürün sana uyar: {size}",
+      "noFit": "Ölçün bu tablodan büyük. Satıcıya ürünün ölçüsünü sor.",
+      "size": "Beden",
+      "eu": "AB",
+      "uk": "İngiltere",
+      "us": "ABD",
+      "thisItem": "Bu ürün",
+      "measureCm": {
+        "chest": "Göğüs (cm)",
+        "waist": "Bel (cm)",
+        "hip": "Kalça (cm)",
+        "foot": "Ayak boyu (cm)"
+      },
+      "note": "Yaklaşık ölçülerdir; markanın kalıbı farklı olabilir.",
+      "close": "Kapat"
+    }
   },
   "cart": {
     "navLabel": "Sepet, {count, plural, =0 {boş} one {# ürün} other {# ürün}}",

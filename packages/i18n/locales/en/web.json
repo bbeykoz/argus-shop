@@ -2606,6 +2606,62 @@
       "up": "▲ {value, number, ::percent .#}",
       "down": "▼ {value, number, ::percent .#}",
       "close": "Close"
+    },
+    "insight": {
+      "title": "Is this a good price?",
+      "verdict": {
+        "suspicious": "Suspiciously cheap",
+        "great": "Great price",
+        "good": "Good price",
+        "fair": "Market price",
+        "high": "Above market"
+      },
+      "band": {
+        "great": "Great",
+        "good": "Good",
+        "fair": "Market",
+        "high": "High"
+      },
+      "same": "In line with similar listings.",
+      "cheaper": "{value, number, ::percent} below the typical price of similar listings.",
+      "pricier": "{value, number, ::percent} above the typical price of similar listings.",
+      "typical": "Most are between {low} and {high}.",
+      "typicalArea": "Most cost between {low} and {high} per square metre.",
+      "suspicious": "The price is far below similar listings. Do not send a deposit before seeing it, and pay only through Argus.",
+      "scope": {
+        "model": "Based on {shown} similar listings: same model, close year and mileage.",
+        "series": "Based on {shown} similar listings: same series, close year.",
+        "engine": "Based on {shown} similar listings: same make, close engine size and year.",
+        "district": "Based on {shown} listings of a similar size in {place}.",
+        "city": "Based on {shown} listings of a similar size across {place}."
+      },
+      "note": "Calculated from live listings; not a professional valuation."
+    },
+    "loan": {
+      "open": "≈ {amount} a month · Calculate a loan",
+      "title": {
+        "vehicle": "Vehicle loan calculator",
+        "property": "Home loan calculator"
+      },
+      "down": "Down payment",
+      "downValue": "{amount} ({share, number, ::percent})",
+      "term": "Term",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "rate": {
+        "MONTHLY": "Monthly interest rate (%)",
+        "YEARLY": "Yearly interest rate (%)"
+      },
+      "rateHint": "Example rate; enter your bank’s rate.",
+      "rateHintTax": "Example rate; enter your bank’s rate. The {tax, number, ::percent} tax and levy on interest is included.",
+      "rateInvalid": "Enter a rate between 0 and 100.",
+      "monthly": "Monthly payment",
+      "principal": "Loan amount",
+      "cost": "Interest",
+      "costTax": "Interest and taxes",
+      "total": "Total repayment",
+      "limit": "At this price the loan can be at most {share, number, ::percent} and the term at most {count, plural, one {# month} other {# months}}.",
+      "note": "For information only, not a loan offer. Argus does not lend; fees and rates depend on the bank.",
+      "close": "Close"
     }
   },
   "product": {
@@ -2634,7 +2690,34 @@
     "details": "Item details",
     "similar": "Similar items",
     "sellerOthers": "More from this seller",
-    "gallery": "{index} / {total}"
+    "gallery": "{index} / {total}",
+    "sizeGuide": {
+      "open": "Size guide",
+      "title": {
+        "womenClothing": "Women’s clothing sizes",
+        "menClothing": "Men’s clothing sizes",
+        "womenShoes": "Women’s shoe sizes",
+        "menShoes": "Men’s shoe sizes"
+      },
+      "finder": "Find your size",
+      "finderHint": "Enter your measurement and we will tell you the size.",
+      "fits": "Your size: {size}",
+      "fitsThis": "This item fits you: {size}",
+      "noFit": "Your measurement is beyond this chart. Ask the seller for the item’s measurements.",
+      "size": "Size",
+      "eu": "EU",
+      "uk": "UK",
+      "us": "US",
+      "thisItem": "This item",
+      "measureCm": {
+        "chest": "Chest (cm)",
+        "waist": "Waist (cm)",
+        "hip": "Hips (cm)",
+        "foot": "Foot length (cm)"
+      },
+      "note": "Approximate measurements; the brand’s cut may differ.",
+      "close": "Close"
+    }
   },
   "cart": {
     "navLabel": "Cart, {count, plural, =0 {empty} one {# item} other {# items}}",

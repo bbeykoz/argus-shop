@@ -280,6 +280,42 @@ describe('süzgeçler ve sayımlar', () => {
     await get('/v1/search/distribution', { category: CARS }, 400);
   });
 
+  it('fiyat göstergesi: benzer yayındaki ilanların ortancasıyla karşılaştırır (rakip 1)', async () => {
+    const clio = (priceMinor: number, extra: { sellerId?: string; year?: number } = {}) =>
+      listing({
+        categoryId: CARS,
+        title: 'Renault Clio',
+        attributes: { brand: 'renault', series: 'clio', year: extra.year ?? 2020, km: 80_000 },
+        priceMinor: BigInt(priceMinor),
+        ...(extra.sellerId ? { sellerId: extra.sellerId } : {}),
+      });
+    const own = await clio(80_000_000);
+    const other = await seller();
+    for (const price of [90_000_000, 100_000_000, 110_000_000]) {
+      await clio(price, { sellerId: other });
+    }
+    await sync();
+    const path = `/v1/search/price-insight/${own}`;
+    // Üç benzer ilan yetmez; aynı satıcının dördüncüsü ve eski model sayılmaz.
+    expect(await get(path)).toEqual({ insight: null });
+    await clio(500_000_000, { sellerId: other });
+    await clio(10_000_000, { year: 2005 });
+    await sync();
+    expect(await get(path)).toEqual({ insight: null });
+
+    const third = await seller();
+    await clio(95_000_000, { sellerId: third });
+    await clio(105_000_000, { sellerId: third });
+    await sync();
+    const { insight } = await get(path);
+    expect(insight).toMatchObject({ basis: 'TOTAL', scope: 'series', count: 5, place: null });
+    expect(insight.differenceBasisPoints).toBeLessThan(-1_500);
+    expect(insight.verdict).toBe('great');
+    // Yayında olmayan ilan ve bozuk kimlik.
+    expect(await get(`/v1/search/price-insight/${randomUUID()}`)).toEqual({ insight: null });
+    expect(await get('/v1/search/price-insight/yok')).toEqual({ insight: null });
+  });
+
   it('harita: ilçe başına sayı ve en düşük fiyat; toplam aynı aramanınki (giydirme b4)', async () => {
     const province = (
       await h.databases.db('TR').place.findUniqueOrThrow({ where: { id: KADIKOY } })

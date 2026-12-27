@@ -221,6 +221,18 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### rakip 1 — yapılanlar (ADR-0118)
+
+- "Bu fiyat iyi mi?" göstergesi: araç ve konut ilanının fiyatı benzer yayındaki ilanlarla karşılaştırılır. Az benzer ilan varsa çıkmaz; çok ucuz ilanda kapora uyarısı gösterir.
+- Kredi hesaplama: fiyatın altında örnek taksit, pencerede peşinat, vade ve oran. Sınırlar ve örnek oranlar market ayarında (panelden değişir).
+- Beden tablosu: moda ürününde bedenin ölçüsü ve AB, İngiltere, ABD karşılığı; ölçüsünü yazana uyan bedeni söyler.
+- Örnek ilanlarda popüler modeller kümelendi, fiyatlar modele, yaşa ve şehre göre gerçekçi oldu.
+
+### rakip 1 — açık kalanlar
+
+- Yayından önce: taşıt kredisinin ara kademeleri (4,5 / 6 / 7,5 milyon ₺) ve iki ülkenin örnek oranları resmî kaynaktan doğrulanmalı.
+- Fiyat göstergesi ve kredi hesaplama mobil uygulamada yok.
+
 ### vitrin 3 — yapılanlar (ADR-0117)
 
 - Yönetim panelinin menüsü altı başlıkta ve simgeli; telefonda düğmeyle açılır.
