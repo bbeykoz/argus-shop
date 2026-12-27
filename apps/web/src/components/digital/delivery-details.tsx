@@ -8,6 +8,9 @@ import type { DeliveryDetails } from '../../lib/digital';
  */
 export async function DeliveryDetailsCard({ details }: { readonly details: DeliveryDetails }) {
   const t = await getTranslations('web.digital.delivery');
+  const waiting = !details.note && !details.deliveredAt;
+  // Notsuz ve kanıtsız teslimde gösterilecek bilgi yoktur.
+  if (!waiting && !details.note && !details.buyerNote && details.proofs.length === 0) return null;
   return (
     <Card className="flex flex-col gap-3 text-sm" data-testid="delivery-details">
       <h2 className="font-semibold">{t('title')}</h2>
@@ -26,9 +29,9 @@ export async function DeliveryDetailsCard({ details }: { readonly details: Deliv
             {details.note}
           </p>
         </div>
-      ) : (
+      ) : waiting ? (
         <p className="text-muted-foreground">{t(`waiting.${details.role}`)}</p>
-      )}
+      ) : null}
       {details.proofs.length > 0 ? (
         <ul className="flex flex-wrap gap-2" data-testid="delivery-proofs">
           {details.proofs.map((proof, index) => (

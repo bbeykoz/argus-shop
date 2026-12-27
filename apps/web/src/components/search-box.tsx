@@ -137,7 +137,7 @@ export function SearchBox({
         className={
           home
             ? 'flex gap-2 rounded-2xl bg-card p-2 shadow-lg ring-1 ring-border focus-within:ring-2 focus-within:ring-ring'
-            : 'flex gap-2'
+            : '@container flex gap-2'
         }
         data-testid={`${place}-search`}
         onSubmit={(event) => {
@@ -171,7 +171,7 @@ export function SearchBox({
           className={
             home
               ? 'h-11 border-0 bg-transparent shadow-none focus-visible:ring-0'
-              : 'h-10 border-transparent bg-card shadow-sm lg:pr-14'
+              : 'h-10 border-transparent bg-card shadow-sm lg:@md:pr-14'
           }
           onChange={(event) => {
             setQ(event.target.value);
@@ -193,7 +193,7 @@ export function SearchBox({
         {home || !shortcut ? null : (
           <kbd
             aria-hidden
-            className="pointer-events-none absolute right-24 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:block"
+            className="pointer-events-none absolute right-24 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground lg:@md:block"
           >
             {t(shortcut)}
           </kbd>

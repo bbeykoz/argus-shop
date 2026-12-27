@@ -1,6 +1,6 @@
 import { formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
-import { Avatar, Badge, buttonVariants, Card } from '@argus/ui';
+import { Avatar, Badge, buttonVariants, Card, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '../i18n/navigation';
@@ -34,7 +34,9 @@ function Tile({
     <>
       <CategoryIcon icon={icon} tint={tint} />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-lg font-black tabular-nums leading-tight">{value}</span>
+        <span className="text-base font-black tabular-nums leading-tight [overflow-wrap:anywhere] sm:text-lg">
+          {value}
+        </span>
         <span className="text-xs text-muted-foreground">{label}</span>
       </span>
     </>,
@@ -79,15 +81,15 @@ export async function AccountOverview({
     <section className="flex flex-col gap-4" data-testid="account-overview">
       <Card className="flex flex-wrap items-center gap-4">
         <Avatar name={name} src={avatarUrl} size={64} decorative />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="truncate text-xl font-black">{t('hello', { name })}</h2>
+        <div className="flex min-w-0 flex-1 basis-40 flex-col">
+          <h2 className="text-xl font-black [overflow-wrap:anywhere]">{t('hello', { name })}</h2>
           <p className="text-sm text-muted-foreground">{memberSince}</p>
         </div>
-        <p className="flex flex-col items-end">
+        <p className="flex flex-col sm:items-end">
           <span className="text-3xl font-black tabular-nums text-trust">{trustScore}</span>
           <span className="text-xs text-muted-foreground">{t('trust')}</span>
         </p>
-        <Link href="/post-listing" className={buttonVariants({ size: 'sm' })}>
+        <Link href="/post-listing" className={cn(buttonVariants({ size: 'sm' }), 'max-sm:ml-auto')}>
           {t('sell')}
         </Link>
       </Card>

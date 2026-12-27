@@ -9,6 +9,7 @@ import { CodeReveal } from '../../../../../components/digital/code-reveal';
 import { DeliveryDetailsCard } from '../../../../../components/digital/delivery-details';
 import { ManualDeliveryForm } from '../../../../../components/digital/manual-delivery-form';
 import { OrderChat } from '../../../../../components/digital/order-chat';
+import { OrderThumb } from '../../../../../components/orders/order-thumb';
 import { RecoveryReport } from '../../../../../components/digital/recovery-report';
 import { HandoverCodeCard } from '../../../../../components/orders/handover-code';
 import { HandoverEntry } from '../../../../../components/orders/handover-entry';
@@ -88,11 +89,14 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
       <PhishingNotice />
       <Card className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="flex flex-col">
-            <span className="text-xs text-muted-foreground">
-              {t(`list.role.${order.role}`)} · {t(`fulfillment.${order.fulfillment}`)}
-            </span>
-            <h1 className="text-xl font-bold">{order.listing.title}</h1>
+          <div className="flex min-w-0 items-center gap-4">
+            <OrderThumb cover={order.listing.cover} className="size-20 rounded-xl" />
+            <div className="flex min-w-0 flex-col">
+              <span className="text-xs text-muted-foreground">
+                {t(`list.role.${order.role}`)} · {t(`fulfillment.${order.fulfillment}`)}
+              </span>
+              <h1 className="text-xl font-bold [overflow-wrap:anywhere]">{order.listing.title}</h1>
+            </div>
           </div>
           <Badge tone={statusTone(order.status)} data-testid="order-status">
             {t(`status.${order.status}`)}
