@@ -12,6 +12,7 @@ import { parseArgs } from '../cli.js';
 import { ConfigModule } from '../config/config.module.js';
 import { parseEnv, type Env } from '../config/env.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import { digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import { DigitalCrypto } from '../digital/digital-crypto.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
@@ -22,13 +23,21 @@ import { PlacesModule } from '../places/places.module.js';
 import { PlacesService } from '../places/places.service.js';
 import { STAFF_ROLES } from '../staff/staff.guard.js';
 import { StorageService } from '../storage/storage.service.js';
-import { DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
+import {
+  createDemoActivity,
+  writeDemoActivity,
+  type ActivityCounts,
+  type ActivityListing,
+} from './demo-activity.js';
+import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
 import { createDemoListings, type DemoListing } from './demo-listings.js';
 import { sceneSvg } from './demo-scenes.js';
+import { inChunks } from './in-chunks.js';
 
 /**
  * Deneme sunucusunun örnek verisi (ADR-0109): bir yönetici/satıcı hesabı, uydurma satıcılar ve
- * mağazalar, kendi çizimlerimizle örnek ilanlar. Yalnızca `TRIAL_LOGIN_DOMAIN` doluyken çalışır;
+ * mağazalar, kendi çizimlerimizle örnek ilanlar ve çevresindeki hareket (tamamlanmış siparişler,
+ * yorumlar, sorular, favoriler, takipler). Yalnızca `TRIAL_LOGIN_DOMAIN` doluyken çalışır;
  * yeniden çalıştırmak eksikleri tamamlar, var olana dokunmaz.
  *   node dist/demo/demo-seed.js --login <ad> --password <şifre> [--market TR]
  * Ardından `node dist/cli.js search-reindex` çalıştırılır.
@@ -55,21 +64,13 @@ export interface DemoOptions {
   readonly maxPerCategory?: number;
 }
 
-export interface DemoResult {
+export interface DemoResult extends ActivityCounts {
   readonly users: number;
   readonly listings: number;
   readonly photos: number;
 }
 
 const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
-
-async function inChunks<T>(
-  rows: readonly T[],
-  size: number,
-  run: (chunk: T[]) => Promise<unknown>,
-): Promise<void> {
-  for (let i = 0; i < rows.length; i += size) await run(rows.slice(i, i + size));
-}
 
 /** Hesaplar: girişi açık, telefonu doğrulanmış; mağazalarda onaylı kurumsal profil ve paket. */
 async function seedUsers(
@@ -165,6 +166,23 @@ function photoRenderer(): (photo: DemoListing['photos'][number]) => Promise<Proc
 
 const render = photoRenderer();
 
+/** Uydurma e-pin kodu; gerçek kodlar gibi şifreli saklanır. */
+function demoCode(
+  deps: DemoDeps,
+  market: Market,
+  listing: { readonly id: string; readonly sellerId: string },
+) {
+  const code = `DEMO-${randomUUID().slice(0, 18).toUpperCase()}`;
+  return {
+    listingId: listing.id,
+    sellerId: listing.sellerId,
+    codeEnc: deps.digital.encrypt(market, `code:${listing.id}`, code),
+    codeHash: deps.pii.hash(market, 'digitalCode', code),
+    hint: code.slice(-4),
+    uploadId: stableId(`demo:upload:${listing.id}`),
+  };
+}
+
 async function seedListings(
   db: Database,
   deps: DemoDeps,
@@ -218,17 +236,7 @@ async function seedListings(
   await inChunks(listings, BATCH, (chunk) => {
     const ids = new Set(chunk.map((listing) => listing.id));
     const codes = chunk.flatMap((listing) =>
-      Array.from({ length: listing.codes }, () => {
-        const code = `DEMO-${randomUUID().slice(0, 18).toUpperCase()}`;
-        return {
-          listingId: listing.id,
-          sellerId: listing.sellerId,
-          codeEnc: deps.digital.encrypt(market, `code:${listing.id}`, code),
-          codeHash: deps.pii.hash(market, 'digitalCode', code),
-          hint: code.slice(-4),
-          uploadId: stableId(`demo:upload:${listing.id}`),
-        };
-      }),
+      Array.from({ length: listing.codes }, () => demoCode(deps, market, listing)),
     );
     return db.$transaction([
       db.listing.createMany({
@@ -275,6 +283,43 @@ async function seedListings(
   return { listings: listings.length, photos: photos.length };
 }
 
+/** Yayındaki örnek ilanlar, veritabanındaki güncel başlık ve fiyatlarıyla. */
+async function activityListings(db: Database, ids: readonly string[]): Promise<ActivityListing[]> {
+  const listings: ActivityListing[] = [];
+  await inChunks(ids, BATCH, async (chunk) => {
+    const rows = await db.listing.findMany({
+      where: { id: { in: chunk }, status: 'ACTIVE' },
+      select: {
+        id: true,
+        sellerId: true,
+        title: true,
+        priceMinor: true,
+        attributes: true,
+        stock: true,
+        publishedAt: true,
+        category: { select: { key: true, listingType: true } },
+        priceChanges: { orderBy: { createdAt: 'desc' }, take: 1 },
+      },
+      orderBy: { id: 'asc' },
+    });
+    for (const row of rows) {
+      if (row.priceMinor === null || row.publishedAt === null) continue;
+      listings.push({
+        id: row.id,
+        sellerId: row.sellerId,
+        categoryKey: row.category.key,
+        title: row.title,
+        priceMinor: row.priceMinor,
+        savedPriceMinor: row.priceChanges[0]?.oldPriceMinor ?? row.priceMinor,
+        delivery: digitalDeliveryOf(row.category.listingType, row.attributes),
+        stocked: row.stock !== null,
+        publishedAt: row.publishedAt,
+      });
+    }
+  });
+  return listings;
+}
+
 /** Bir marketin örnek verisi; eklenen kayıt sayılarını döner. */
 export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<DemoResult> {
   if (!options.domain) {
@@ -293,7 +338,8 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     name: { tr: 'Deneme Mağazası', bg: 'Пробен магазин' },
   };
   const sellers = [owner, ...DEMO_SELLERS];
-  await seedUsers(db, deps, options, sellers);
+  const accounts = [...sellers, ...DEMO_BUYERS];
+  await seedUsers(db, deps, options, accounts);
   const corpus = await loadBenchCorpus(db, deps.places, market, [locale]);
   const listings = createDemoListings({
     corpus,
@@ -309,7 +355,27 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     ...(options.maxPerCategory && { maxPerCategory: options.maxPerCategory }),
   });
   const written = await seedListings(db, deps, options, listings);
-  return { users: sellers.length, ...written };
+  const idOf = (seller: DemoSeller) => demoUserId(market, seller.handle);
+  const activity = createDemoActivity({
+    market,
+    currency: config.currency,
+    locale,
+    payments: config.payments,
+    parcelMinor: config.shipping.parcelPrices.M,
+    listings: await activityListings(
+      db,
+      listings.map((listing) => listing.id),
+    ),
+    stores: sellers.filter((seller) => seller.store).map(idOf),
+    people: accounts.filter((account) => account === owner || !account.store).map(idOf),
+    now: options.now,
+  });
+  const counts = await writeDemoActivity(db, activity, {
+    currency: config.currency,
+    locale,
+    code: (order) => demoCode(deps, market, { id: order.listingId, sellerId: order.sellerId }),
+  });
+  return { users: accounts.length, ...written, ...counts };
 }
 
 /* v8 ignore start -- süreç girişi: deneme sunucusunda elle çalıştırılır (runbook). */
@@ -352,7 +418,9 @@ async function main(): Promise<void> {
         },
       );
       console.log(
-        `${market}: ${result.users} hesap, +${result.listings} ilan, +${result.photos} fotoğraf`,
+        `${market}: ${result.users} hesap, +${result.listings} ilan, +${result.photos} fotoğraf, ` +
+          `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
+          `+${result.favorites} favori, +${result.follows} takip`,
       );
     }
   } finally {

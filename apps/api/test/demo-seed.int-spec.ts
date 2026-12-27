@@ -4,6 +4,7 @@ import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { PiiCrypto } from '../src/crypto/pii-crypto.service.js';
 import { seedDemo } from '../src/demo/demo-seed.js';
 import { DigitalCrypto } from '../src/digital/digital-crypto.service.js';
+import { ledger } from '../src/ledger/ledger.js';
 import { PlacesService } from '../src/places/places.service.js';
 import { StorageService } from '../src/storage/storage.service.js';
 import { createHarness, type Harness } from './int/harness.js';
@@ -40,7 +41,8 @@ beforeAll(async () => {
   await h.reset();
 }, 120_000);
 afterAll(async () => {
-  // Adres birimleri ve ilanlar sonraki test dosyalarına kalmasın.
+  // Adres birimleri, ilanlar ve siparişler sonraki test dosyalarına kalmasın.
+  await h.reset();
   await h.databases.db('TR').$executeRawUnsafe('TRUNCATE "Place", "Listing" CASCADE');
   await h.close();
 });
@@ -70,6 +72,36 @@ describe('örnek veri', () => {
     expect(detail.body.title).toBe(row.title);
     expect(detail.body.photos.length).toBeGreaterThan(0);
 
-    await expect(run()).resolves.toMatchObject({ listings: 0, photos: 0 });
+    // Canlı görünen site: siparişler, yorumlar, sorular; defter dengeli (giydirme son2).
+    const db = h.databases.db('TR');
+    expect(first.orders).toBeGreaterThan(10);
+    expect(await db.order.count({ where: { status: 'COMPLETED' } })).toBe(first.orders);
+    expect(await db.journalEntry.count()).toBe(first.orders * 2);
+    expect(await ledger.trialBalance(db)).toBe(0n);
+    expect(await ledger.balance(db, { type: 'ESCROW' })).toBe(0n);
+    for (const count of [first.reviews, first.questions, first.favorites, first.follows]) {
+      expect(count).toBeGreaterThan(5);
+    }
+    const recent = await http().get('/v1/digital/recent-deliveries').set('Host', TR).expect(200);
+    expect(recent.body.items.length).toBeGreaterThanOrEqual(3);
+    // Kodlu siparişte alıcı kodunu görebilir: her adet için satılmış bir kod.
+    const instant = await db.order.findMany({ where: { digitalDelivery: 'INSTANT' } });
+    expect(instant.length).toBeGreaterThan(0);
+    expect(await db.digitalCode.count({ where: { status: 'SOLD' } })).toBe(
+      instant.reduce((sum, order) => sum + order.quantity, 0),
+    );
+    const review = await db.review.findFirstOrThrow({ where: { comment: { not: null } } });
+    expect(review.locale).toBe('tr');
+
+    await expect(run()).resolves.toMatchObject({
+      listings: 0,
+      photos: 0,
+      orders: 0,
+      reviews: 0,
+      questions: 0,
+      favorites: 0,
+      follows: 0,
+    });
+    expect(await db.journalEntry.count()).toBe(first.orders * 2);
   }, 180_000);
 });

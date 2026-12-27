@@ -245,7 +245,7 @@ export const DEMO_BRANDS = [
 ] as const;
 
 export type DemoLocale = Extract<Locale, 'tr' | 'bg'>;
-type Tone = 'vehicle' | 'property' | 'digital' | 'item' | 'unused' | 'service';
+export type Tone = 'vehicle' | 'property' | 'digital' | 'item' | 'unused' | 'service';
 
 const TONES: ByPrefix<Tone> = [
   ['vehicles', 'vehicle'],
@@ -621,6 +621,28 @@ export const DEMO_SELLERS: readonly DemoSeller[] = [
   { handle: 'emre', name: { tr: 'Emre D.', bg: 'Георги Д.' } },
   { handle: 'selin', name: { tr: 'Selin Ö.', bg: 'Петя О.' } },
   { handle: 'burak', name: { tr: 'Burak Y.', bg: 'Николай Й.' } },
+];
+
+/** İlan vermeyen hesaplar: alışveriş yapar, yorum yazar, soru sorar (giydirme son2). */
+export const DEMO_BUYERS: readonly DemoSeller[] = [
+  { handle: 'alici-01', name: { tr: 'Deniz A.', bg: 'Десислава А.' } },
+  { handle: 'alici-02', name: { tr: 'Cem B.', bg: 'Борис Б.' } },
+  { handle: 'alici-03', name: { tr: 'Elif Ç.', bg: 'Виктория В.' } },
+  { handle: 'alici-04', name: { tr: 'Kerem D.', bg: 'Калоян Г.' } },
+  { handle: 'alici-05', name: { tr: 'Derya E.', bg: 'Радост Д.' } },
+  { handle: 'alici-06', name: { tr: 'Onur F.', bg: 'Стефан Е.' } },
+  { handle: 'alici-07', name: { tr: 'Gizem G.', bg: 'Габриела Ж.' } },
+  { handle: 'alici-08', name: { tr: 'Hakan H.', bg: 'Христо З.' } },
+  { handle: 'alici-09', name: { tr: 'İpek I.', bg: 'Ивана И.' } },
+  { handle: 'alici-10', name: { tr: 'Volkan K.', bg: 'Пламен К.' } },
+  { handle: 'alici-11', name: { tr: 'Leyla L.', bg: 'Лилия Л.' } },
+  { handle: 'alici-12', name: { tr: 'Mert M.', bg: 'Мартин М.' } },
+  { handle: 'alici-13', name: { tr: 'Nil N.', bg: 'Невена Н.' } },
+  { handle: 'alici-14', name: { tr: 'Oğuz Ö.', bg: 'Огнян О.' } },
+  { handle: 'alici-15', name: { tr: 'Pınar P.', bg: 'Полина П.' } },
+  { handle: 'alici-16', name: { tr: 'Sinan S.', bg: 'Симеон С.' } },
+  { handle: 'alici-17', name: { tr: 'Tuğçe T.', bg: 'Теодора Т.' } },
+  { handle: 'alici-18', name: { tr: 'Umut Ü.', bg: 'Явор Ю.' } },
 ];
 
 /** Yalnızca mağazaların satabildiği kategoriler (ADR-0102). */

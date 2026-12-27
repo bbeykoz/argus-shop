@@ -16,7 +16,7 @@ Karar: [ADR-0109](../adr/0109-deneme-sunucusu.md). Aynı makinede başka bir can
 
 ## Örnek veri
 
-`/opt/argus-shop` içinde, site ayaktayken. Giriş adı ve şifre komutta verilir, depoya yazılmaz. Yeniden çalıştırmak eksikleri tamamlar.
+`/opt/argus-shop` içinde, site ayaktayken. Giriş adı ve şifre komutta verilir, depoya yazılmaz. Yeniden çalıştırmak eksikleri tamamlar. İlanların yanında tamamlanmış siparişler, yorumlar, sorular, favoriler ve mağaza takipleri de gelir. Bu siparişlerin ödeme kaydı yoktur; mutabakata girmezler.
 
 ```bash
 export TAG=$(git rev-parse HEAD)
