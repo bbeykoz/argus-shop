@@ -35,6 +35,15 @@ export interface ListingCard {
     readonly bold: boolean;
     readonly frame: boolean;
   };
+  /** Dijital ilan (arama kartı, giydirme e2): teslim süresi ve oyunu. */
+  readonly deliveryTime?: DeliveryTime | null;
+  readonly game?: { readonly name: string; readonly imageUrl: string | null } | null;
+}
+
+/** Dijital teslim süresi: `medianSeconds` gerçek teslimlerin ortancası; az veride null. */
+export interface DeliveryTime {
+  readonly instant: boolean;
+  readonly medianSeconds: number | null;
 }
 
 export type { AttributeType } from '@argus/types';
@@ -150,6 +159,9 @@ export interface PublicListing {
   } | null;
   readonly seller: SellerView;
   readonly photos: readonly PhotoView[];
+  /** Dijital ilanda teslim süresi ve satılabilir adet (giydirme e3); diğer ilanda null. */
+  readonly deliveryTime?: DeliveryTime | null;
+  readonly digitalStock?: number | null;
   readonly publishedAt: string | null;
 }
 
@@ -164,6 +176,22 @@ export interface FavoriteItem {
 export interface Page<T> {
   readonly items: readonly T[];
   readonly nextCursor: string | null;
+}
+
+/** Herkese açık soru (giydirme e3, ADR-0108); soranın adı maskeli, hesabı silinmişse null. */
+export interface PublicQuestion {
+  readonly id: string;
+  readonly text: string;
+  readonly author: string | null;
+  readonly createdAt: string;
+  readonly answer: string | null;
+  readonly answeredAt: string | null;
+}
+
+/** `GET /v1/listings/:id/questions` */
+export interface QuestionPage extends Page<PublicQuestion> {
+  readonly enabled: boolean;
+  readonly count: number;
 }
 
 /** `GET /v1/places?parent=` (il / ilçe; BG'de област / община). */

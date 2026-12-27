@@ -231,7 +231,13 @@
     "share": "Paylaş",
     "openOnSite": "Mesaj ve satın alma için sitede aç",
     "photo": "{title}, fotoğraf {index} / {count}",
-    "photoCounter": "{index} / {count}"
+    "photoCounter": "{index} / {count}",
+    "delivery": {
+      "instant": "Anında teslim",
+      "median": "Genelde teslim: {time}",
+      "time": "{unit, select, seconds {{value, number} sn} minutes {{value, number} dk} hours {{value, number} saat} other {{value, number} gün}}"
+    },
+    "stock": "{count, plural, =0 {Şu an stokta yok} other {Stokta {count, number} adet}}"
   },
   "favorites": {
     "title": "Favorilerim",
@@ -1040,5 +1046,30 @@
     "payAllHint": "Bu sipariş sepetinizin parçası; hepsi tek ödemeyle alınır.",
     "openCart": "Sepeti aç",
     "notSaved": "Sepetiniz bu cihaza kaydedilemedi. Lütfen yeniden deneyin."
+  },
+  "questions": {
+    "title": "Soru-Cevap",
+    "titleCount": "Soru-Cevap ({count, number})",
+    "empty": "Henüz soru yok.",
+    "removed": "Silinen kullanıcı",
+    "answer": "Satıcının cevabı",
+    "waiting": "Cevap bekliyor",
+    "more": "Daha eski sorular",
+    "ask": "Soru sor",
+    "label": "Sorun",
+    "hint": "Soru ve cevap herkese açıktır; adın kısaltılır. Telefon, IBAN ve bağlantı yazma. En fazla {max, number} karakter.",
+    "submit": "Soruyu gönder",
+    "sent": "Sorun yayınlandı. Satıcı cevaplayınca bildirim alırsın.",
+    "phone": "Soru sormak için önce telefonunu doğrula.",
+    "otherMarket": "Soruyu yalnızca ilanın pazarındaki hesaplar sorabilir.",
+    "reply": "Cevapla",
+    "replyLabel": "Cevabın",
+    "replyHint": "Bir kez cevaplayabilirsin; cevabın herkese görünür. En fazla {max, number} karakter.",
+    "replySubmit": "Cevabı gönder",
+    "replySent": "Cevabın yayınlandı.",
+    "report": "Şikâyet et",
+    "reportNote": "Açıklama (\"Diğer\" için zorunlu)",
+    "reportSubmit": "Şikâyeti gönder",
+    "reportSent": "Şikâyetin moderatörlere iletildi."
   }
 }

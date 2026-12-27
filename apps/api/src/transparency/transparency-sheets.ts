@@ -55,6 +55,7 @@ export function transparencySheets(
       metric('automatedFlags', sum(flags.map((f) => f.total))),
       metric('reviewsHeld', ownInitiative.reviewsHeld),
       metric('reviewsHidden', ownInitiative.reviewsHidden),
+      metric('questionsHidden', ownInitiative.questionsHidden),
       metric('penaltiesTotal', penalties.total),
       metric('penaltiesRevoked', penalties.revoked),
       metric('appealsTotal', appeals.total),
@@ -84,6 +85,7 @@ export function transparencySheets(
     listings: (r) => label(`listing.reports.reasons.${r}`),
     messages: (r) => label(`web.messages.reasons.${r}`),
     reviews: (r) => label(`review.reportReasons.${r}`),
+    questions: (r) => label(`review.reportReasons.${r}`),
   };
   const reportSheet: Sheet = {
     name: tr('sheets.reports'),
@@ -142,6 +144,7 @@ export function transparencySheets(
       }),
       [tr('categories.review'), tr('metrics.reviewsHeld'), ownInitiative.reviewsHeld],
       [tr('categories.review'), tr('metrics.reviewsHidden'), ownInitiative.reviewsHidden],
+      [tr('categories.question'), tr('metrics.questionsHidden'), ownInitiative.questionsHidden],
     ],
   };
 

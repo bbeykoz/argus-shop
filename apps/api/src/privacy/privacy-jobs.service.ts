@@ -87,6 +87,8 @@ export class PrivacyJobs {
       notificationPreferences,
       reviews,
       reviewReports,
+      questions,
+      questionReports,
       supportTickets,
       disputes,
     ] = await Promise.all([
@@ -111,6 +113,15 @@ export class PrivacyJobs {
           }),
         ),
       ),
+      // Sorduğu ve ilanlarında cevapladığı sorular (giydirme e3): başkasının sorusu verilmez.
+      db.listingQuestion.findMany({
+        where: { OR: [{ askerId: user.id }, { listing: { sellerId: user.id } }] },
+        orderBy: { createdAt: 'asc' },
+      }),
+      db.questionReport.findMany({
+        where: { reporterId: user.id },
+        orderBy: { createdAt: 'asc' },
+      }),
       // Destek talepleri (Faz 8j): görevli iç notları kullanıcıya verilmez (ADR-0062).
       db.supportTicket.findMany({
         where: { userId: user.id },
@@ -286,6 +297,25 @@ export class PrivacyJobs {
       })),
       reviewReports: reviewReports.flat().map((r) => ({
         reviewId: r.reviewId,
+        reason: r.reason,
+        note: r.note,
+        status: r.status,
+        createdAt: r.createdAt,
+      })),
+      questions: questions.map((q) => {
+        const asked = q.askerId === user.id;
+        return {
+          role: asked ? 'ASKER' : 'SELLER',
+          listingId: q.listingId,
+          text: asked ? q.text : null,
+          answer: asked ? null : q.answer,
+          status: q.status,
+          createdAt: q.createdAt,
+          answeredAt: q.answeredAt,
+        };
+      }),
+      questionReports: questionReports.map((r) => ({
+        questionId: r.questionId,
         reason: r.reason,
         note: r.note,
         status: r.status,
@@ -477,6 +507,14 @@ export class PrivacyJobs {
         data: { reply: null, repliedAt: null },
       });
       await tx.reviewReport.deleteMany({ where: { reporterMarket: market, reporterId: userId } });
+      // Sorular (giydirme e3, ADR-0108): cevapsızlar silinir, cevaplılar kimliksiz kalır. Kendi
+      // ilanlarındaki sorular ilanla birlikte aşağıda silinir.
+      await tx.questionReport.deleteMany({ where: { reporterId: userId } });
+      await tx.listingQuestion.deleteMany({ where: { askerId: userId, answer: null } });
+      await tx.listingQuestion.updateMany({
+        where: { askerId: userId },
+        data: { askerId: null },
+      });
       // Destek talepleri (Faz 8j, ADR-0062): yazışma ve ekler kişisel veri; tümü silinir.
       await tx.supportTicket.deleteMany({ where });
       // İlanlardaki sohbetler (iki tarafın iletileri) ilanla birlikte silinir (ADR-0029).

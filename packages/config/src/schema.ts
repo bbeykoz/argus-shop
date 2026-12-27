@@ -116,6 +116,7 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 export const NOTIFICATION_CATEGORIES = [
   'messages',
   'offers',
+  'questions',
   'priceDrops',
   'savedSearches',
   'storeFollows',
@@ -132,6 +133,9 @@ export const NOTIFICATION_TYPES = {
   offerCountered: 'offers',
   offerAccepted: 'offers',
   offerRejected: 'offers',
+  /** İlandaki soru ve satıcının cevabı (giydirme e3, ADR-0108). */
+  questionReceived: 'questions',
+  questionAnswered: 'questions',
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   storeNewListings: 'storeFollows',
@@ -172,6 +176,9 @@ export const NOTIFICATION_TYPES = {
   reviewReply: 'orders',
   /** Yorum gizlendi: gerekçe bildirimi (DSA md. 17, ADR-0065). */
   reviewHidden: 'orders',
+  /** Soru gizlendi: gerekçe bildirimi (DSA md. 17). */
+  questionHidden: 'account',
+  questionAnswerRemoved: 'account',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',
@@ -415,6 +422,21 @@ export const reviewsSchema = z.object({
 });
 
 export type ReviewsConfig = z.infer<typeof reviewsSchema>;
+
+/**
+ * İlanda herkese açık soru ve cevap (giydirme e3, ADR-0108). Hesap dakikada `perMinute`, günde
+ * `perDay` soru sorar; aynı ilanda cevap bekleyen en çok `maxOpenPerListing` sorusu olur.
+ */
+export const questionsSchema = z.object({
+  enabled: z.boolean(),
+  textMax: z.number().int().min(20).max(500),
+  answerMax: z.number().int().min(20).max(1000),
+  perMinute: z.number().int().min(1).max(60),
+  perDay: z.number().int().min(1).max(1000),
+  maxOpenPerListing: z.number().int().min(1).max(20),
+});
+
+export type QuestionsConfig = z.infer<typeof questionsSchema>;
 
 /** Destek talebi konuları (Faz 8j, ADR-0062); market açık olanları seçer. */
 export const SUPPORT_CATEGORIES = [
@@ -1134,6 +1156,7 @@ export const marketConfigSchema = z
     cashOnDelivery: cashOnDeliverySchema,
     deposit: depositSchema,
     reviews: reviewsSchema,
+    questions: questionsSchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

@@ -59,6 +59,8 @@ export interface PresenceEvent extends PresenceState {
 export interface NotificationTarget {
   readonly page: string;
   readonly params?: Readonly<Record<string, string>>;
+  /** Sayfadaki yer (ör. ilanın Soru-Cevap sekmesi); uygulama yok sayar. */
+  readonly hash?: string;
 }
 
 /** Zil listesindeki bildirim. Metin istemcide `notifications.types.<type>` ile üretilir. */

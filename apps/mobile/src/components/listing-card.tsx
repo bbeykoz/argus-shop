@@ -6,6 +6,7 @@ import type { ListingCard } from '../lib/api/listing-types';
 import { placeText, priceText } from '../lib/format';
 import { usePreferences } from '../lib/preferences';
 import { RADIUS, SPACE, TYPE, usePalette } from '../theme';
+import { DeliveryBadge } from './delivery-badge';
 import { FavoriteButton } from './favorite-button';
 
 /** Izgara kartı: kapak, fiyat, başlık, yer, Güvenli Öde rozeti, kalp. */
@@ -16,6 +17,8 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
   const price = priceText(card.price, locale);
   const place = placeText(card.place);
   const framed = card.highlights?.frame;
+  // Fotoğrafsız oyun ilanında oyunun afişi (web ile aynı kural).
+  const cover = card.cover ?? card.game?.imageUrl ?? null;
 
   return (
     <Pressable
@@ -33,15 +36,22 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
       ]}
     >
       <View style={[styles.cover, { backgroundColor: palette.muted }]}>
-        {card.cover ? (
+        {cover ? (
           <Image
-            source={card.cover}
+            source={cover}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={150}
             recyclingKey={card.id}
             accessibilityIgnoresInvertColors
           />
+        ) : card.game ? (
+          <Text
+            style={[TYPE.label, styles.game, { color: palette.mutedForeground }]}
+            numberOfLines={3}
+          >
+            {card.game.name}
+          </Text>
         ) : null}
         <View style={styles.heart}>
           <FavoriteButton listingId={card.id} />
@@ -75,6 +85,7 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
             {place}
           </Text>
         ) : null}
+        {card.deliveryTime ? <DeliveryBadge time={card.deliveryTime} /> : null}
         {card.safePayment ? (
           <Text style={[TYPE.small, styles.safe, { color: palette.trust }]} numberOfLines={1}>
             {t('listing.safePay')}
@@ -88,6 +99,7 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: RADIUS.md, overflow: 'hidden' },
   cover: { aspectRatio: 1, width: '100%' },
+  game: { margin: 'auto', padding: SPACE.sm, textAlign: 'center' },
   heart: { position: 'absolute', top: SPACE.xs, right: SPACE.xs },
   badge: {
     position: 'absolute',

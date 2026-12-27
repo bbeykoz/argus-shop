@@ -20,6 +20,14 @@
       "title": "Teklif reddedildi",
       "body": "\"{listingTitle}\" için {amount} tutarındaki teklif reddedildi."
     },
+    "questionReceived": {
+      "title": "İlanınıza soru soruldu",
+      "body": "\"{listingTitle}\" ilanınızda yeni bir soru var. Cevabınız ilan sayfasında herkese görünür."
+    },
+    "questionAnswered": {
+      "title": "Satıcı sorunuzu cevapladı",
+      "body": "\"{listingTitle}\" ilanındaki sorunuza cevap geldi."
+    },
     "priceDrop": {
       "title": "Favorilerinizde fiyat düştü",
       "body": "{count, plural, one {Favorilerinizdeki bir ilanın} other {Favorilerinizdeki # ilanın}} fiyatı düştü."
@@ -172,6 +180,14 @@
       "title": "Değerlendirmeniz gizlendi",
       "body": "\"{listingTitle}\" siparişine yazdığınız değerlendirme kurallarımıza aykırı bulunduğu için gizlendi. Gerekçe: {note}"
     },
+    "questionHidden": {
+      "title": "Sorunuz gizlendi",
+      "body": "\"{listingTitle}\" ilanındaki sorunuz kurallarımıza aykırı bulunduğu için gizlendi. Gerekçe: {note}"
+    },
+    "questionAnswerRemoved": {
+      "title": "Cevabınız kaldırıldı",
+      "body": "\"{listingTitle}\" ilanındaki cevabınız moderasyon kararıyla kaldırıldı. Gerekçe: {note}"
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."
@@ -244,6 +260,10 @@
     "offers": {
       "label": "Teklifler",
       "hint": "Yeni teklif, karşı teklif, kabul ve ret."
+    },
+    "questions": {
+      "label": "Soru-Cevap",
+      "hint": "İlanınıza gelen sorular ve sorularınıza verilen cevaplar."
     },
     "priceDrops": {
       "label": "Fiyat düşüşleri",

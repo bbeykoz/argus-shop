@@ -8,6 +8,7 @@
     "reports": "Listing reports",
     "messageReports": "Message reports",
     "reviews": "Reviews",
+    "questions": "Questions",
     "mediation": "Mediated transfers",
     "support": "Support",
     "disputes": "Arbitration",
@@ -379,6 +380,30 @@
       "PUBLISH": "Review published; reports dismissed.",
       "HIDE": "Review hidden and removed from the average.",
       "REMOVE_REPLY": "Seller's reply removed."
+    }
+  },
+  "questions": {
+    "title": "Questions",
+    "body": "Questions and answers with reports, oldest first. Keep them published, hide them or remove only the seller's answer.",
+    "empty": "No reported questions.",
+    "asker": "Asked by: {name}",
+    "removed": "deleted account",
+    "seller": "Seller: {name}",
+    "answer": "Seller's answer",
+    "reports": "{count, plural, one {# report} other {# reports}}",
+    "hideNote": "Reason for hiding",
+    "hideNoteHint": "Sent to the person who asked and, if there is an answer, to the seller: say which rule was broken and why (at least 10 characters).",
+    "removeNote": "Reason for removal",
+    "removeNoteHint": "Sent to the seller: say which rule was broken and why (at least 10 characters).",
+    "decision": {
+      "PUBLISH": "Keep published",
+      "HIDE": "Hide",
+      "REMOVE_ANSWER": "Remove answer"
+    },
+    "done": {
+      "PUBLISH": "Question stays published; reports dismissed.",
+      "HIDE": "Question and answer hidden.",
+      "REMOVE_ANSWER": "Seller's answer removed."
     }
   },
   "rules": {
@@ -1855,12 +1880,14 @@
       "reports": {
         "listings": "Listing reports",
         "messages": "Message reports",
-        "reviews": "Review reports"
+        "reviews": "Review reports",
+        "questions": "Question reports"
       },
       "listingRejections": "Rejected listings",
       "automatedFlags": "Automated listing flags",
       "reviewsHeld": "Reviews held by the scanner for approval",
       "reviewsHidden": "Hidden reviews",
+      "questionsHidden": "Hidden questions",
       "penaltiesTotal": "Account penalties",
       "penaltiesRevoked": "Penalties later revoked",
       "appealsTotal": "Penalty appeals",
@@ -1872,12 +1899,14 @@
     "reportKinds": {
       "listings": "Listing",
       "messages": "Message",
-      "reviews": "Review"
+      "reviews": "Review",
+      "questions": "Question"
     },
     "categories": {
       "rejection": "Listing rejection",
       "flag": "Automated flag",
       "review": "Review",
+      "question": "Question",
       "level": "Level",
       "reason": "Reason"
     }

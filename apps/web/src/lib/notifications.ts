@@ -32,6 +32,12 @@ export function notificationHref(target: NotificationTarget) {
   switch (target.page) {
     case 'conversation':
       return { pathname: '/messages/[id]' as const, params: { id: target.params?.id ?? '' } };
+    case 'listing':
+      return {
+        pathname: '/listing/[slug]' as const,
+        params: { slug: target.params?.slug ?? '' },
+        ...(target.hash ? { hash: target.hash } : {}),
+      };
     case 'accountFavorites':
       return '/account/favorites' as const;
     case 'accountSavedSearches':

@@ -715,7 +715,7 @@
     "any": "Any",
     "yes": "Yes",
     "no": "No",
-    "safePay": "Sold with Secure Pay",
+    "safePay": "Sold with Safe Pay",
     "photos": "With photos only",
     "seller": "Seller",
     "sellers": {
@@ -921,16 +921,16 @@
       "OFF_PLATFORM_PAYMENT": "Asked to pay outside the platform",
       "OTHER": "Other"
     },
-    "crossMarket": "This listing is in another country. Offers and Secure Pay aren't available; you can only message.",
+    "crossMarket": "This listing is in another country. Offers and Safe Pay aren't available; you can only message.",
     "realtimeOff": "Live connection unavailable. Refresh the page to see new messages.",
     "quickTitle": "Quick replies",
     "quick": {
       "available": "Hi, is this still available?",
       "lastPrice": "What's your best price?",
       "shipping": "Do you ship?",
-      "safePay": "Can I buy with Secure Pay?",
+      "safePay": "Can I buy with Safe Pay?",
       "stillAvailable": "Hi, yes, it's still available.",
-      "useSafePay": "You can buy with Secure Pay; your payment is protected.",
+      "useSafePay": "You can buy with Safe Pay; your payment is protected.",
       "shippingYes": "Yes, I can ship it.",
       "thanks": "Thanks for your interest.",
       "offer": "Hi, I'd like to make an offer on this item."
@@ -966,8 +966,8 @@
     "checkoutTitle": "Payment",
     "checkoutAmount": "Agreed amount",
     "checkoutLocked": "The amount is locked by the accepted offer.",
-    "checkoutSoon": "Paying with Secure Pay is coming soon. Don't pay outside the platform.",
-    "checkoutPay": "Pay with Secure Pay",
+    "checkoutSoon": "Paying with Safe Pay is coming soon. Don't pay outside the platform.",
+    "checkoutPay": "Pay with Safe Pay",
     "checkoutUnavailable": "This listing is no longer for sale.",
     "checkoutSeller": "Seller",
     "backToConversation": "Back to conversation"
@@ -2153,6 +2153,30 @@
       "editHint": "You can't edit the review after the seller replies."
     }
   },
+  "questions": {
+    "title": "Questions and answers",
+    "empty": "No questions yet. Ask the first one.",
+    "emptyOwner": "No questions yet.",
+    "removed": "Deleted user",
+    "answer": "Seller's answer",
+    "waiting": "Waiting for an answer",
+    "more": "Older questions",
+    "login": "Sign in to ask a question",
+    "otherMarket": "Only accounts in the listing's market can ask questions. You can send the seller a message.",
+    "form": {
+      "label": "Your question",
+      "hint": "Questions and answers are public; your name is shortened. Do not write a phone number, IBAN or link. Up to {max, number} characters.",
+      "submit": "Send question",
+      "sent": "Your question is published. You will be notified when the seller answers."
+    },
+    "reply": {
+      "open": "Answer",
+      "label": "Your answer",
+      "hint": "You can answer once; your answer is visible to everyone. Up to {max, number} characters.",
+      "submit": "Send answer",
+      "sent": "Your answer is published."
+    }
+  },
   "support": {
     "title": "Support requests",
     "description": "Write to our team about your account, an order, a payment or a technical problem. Replies arrive here and as notifications.",
@@ -2337,6 +2361,40 @@
         "topRated": "Top-rated sellers",
         "fast": "Fast delivery",
         "priceDrop": "Price drops"
+      }
+    },
+    "detail": {
+      "delivery": "Delivery",
+      "deliveryTime": "Delivery time",
+      "updated": "Updated",
+      "remaining": "Time left",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "stock": "{count, plural, =0 {Out of stock right now} other {{shown} in stock}}",
+      "gameLink": "{game} {type} listings",
+      "tabs": {
+        "reviews": "Reviews",
+        "safe": "Safe trade",
+        "questions": "Questions ({count, number})"
+      },
+      "safe": {
+        "pay": {
+          "title": "Pay with Safe Pay",
+          "text": "Your money does not go to the seller; a licensed payment institution holds it."
+        },
+        "deliver": {
+          "title": "The seller delivers",
+          "text": "Codes open on your order page; for manual delivery the seller adds a note and proof."
+        },
+        "check": {
+          "title": "Check it",
+          "text": "Try the code or the account. If something is wrong, open a dispute before you confirm."
+        },
+        "release": {
+          "title": "Confirm",
+          "text": "The money goes to the seller when you confirm or when the time runs out."
+        },
+        "none": "This listing has no Safe Pay. We cannot protect your payment; we suggest listings with Safe Pay.",
+        "warning": "Do not trust anyone who invites you to another site or app for a code, account details or payment."
       }
     }
   },

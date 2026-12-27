@@ -5,6 +5,7 @@ import {
   renderPush,
   renderSms,
   targetOf,
+  targetUrl,
   valuesOf,
 } from './notification-render.js';
 
@@ -13,6 +14,48 @@ const ORDER = {
   listingTitle: 'Siyah deri bot',
   amount: { amountMinor: 237_500, currency: 'TRY' },
 };
+
+describe('Soru-Cevap bildirimleri (giydirme e3)', () => {
+  const data = {
+    listing: 'siyah-deri-bot-0193a5b2-7c1e-7f00-8a00-000000000001',
+    listingTitle: 'Siyah deri bot',
+  };
+
+  it('ilanın Soru-Cevap sekmesine gider', () => {
+    const target = targetOf('questionAnswered', data);
+    expect(target).toEqual({
+      page: 'listing',
+      params: { slug: data.listing },
+      hash: 'tab-questions',
+    });
+    expect(targetUrl('https://argus.example', 'tr', target)).toBe(
+      `https://argus.example/tr/ilan/${data.listing}#tab-questions`,
+    );
+  });
+
+  it('üç dilde metin; gizlemede gerekçe', () => {
+    const note = 'Hakaret içeriyor.';
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      expect(renderPush(locale, 'questionReceived', data).body).toContain(data.listingTitle);
+      expect(renderPush(locale, 'questionHidden', { ...data, note }).body).toContain(note);
+      for (const type of [
+        'questionReceived',
+        'questionAnswered',
+        'questionHidden',
+        'questionAnswerRemoved',
+      ] as const) {
+        const mail = renderNotificationEmail(
+          locale,
+          type,
+          { ...data, note },
+          'Ayşe',
+          'https://x/y',
+        );
+        expect(mail?.text).toContain(data.listingTitle);
+      }
+    }
+  });
+});
 
 describe('sipariş bildirimleri (Faz 5g)', () => {
   it('sipariş sayfasına, çekim bildirimi cüzdana gider', () => {

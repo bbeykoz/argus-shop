@@ -303,6 +303,30 @@
     "action": "Open order",
     "note": "This email cannot be turned off: every moderation decision on your content is sent with its reasons."
   },
+  "questionReceived": {
+    "subject": "New question on your listing",
+    "body": "There is a new question on \"{listingTitle}\". You can answer it once on the listing page; your answer is visible to everyone.",
+    "action": "Answer the question",
+    "note": "You can turn these emails off under Account > Notification settings. Do not write a phone number, IBAN or link in your answer."
+  },
+  "questionAnswered": {
+    "subject": "The seller answered your question",
+    "body": "The seller answered your question on \"{listingTitle}\".",
+    "action": "Read the answer",
+    "note": "You can turn these emails off under Account > Notification settings. Pay only with Argus Safe Pay."
+  },
+  "questionHidden": {
+    "subject": "Your question was hidden",
+    "body": "Your question on \"{listingTitle}\" was hidden because it breaks our rules, and it no longer appears on the listing page. Reason: {note} If you disagree, you can object by opening a request under Help and support; an agent who did not make the decision reviews it.",
+    "action": "Open the listing",
+    "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
+  },
+  "questionAnswerRemoved": {
+    "subject": "Your answer was removed",
+    "body": "Your answer to a question on \"{listingTitle}\" was removed by a moderation decision and no longer appears on the listing page. Reason: {note} If the question is still published, you can write a new answer. If you disagree, you can object by opening a request under Help and support; an agent who did not make the decision reviews it.",
+    "action": "Open the listing",
+    "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
+  },
   "dsaNoticeConfirm": {
     "subject": "Confirm your notice",
     "body": "We received your notice of illegal content in a listing on Argus. Confirm it within {hours, plural, one {# hour} other {# hours}} so that it can be reviewed.",

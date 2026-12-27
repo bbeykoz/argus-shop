@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { walkCategoryPath } from './category-path';
-import {
-  deliveryParts,
-  gameChips,
-  gameInPath,
-  gameSorts,
-  toggleValue,
-  typeTiles,
-} from './game-page';
+import { gameChips, gameInPath, gameSorts, toggleValue, typeTiles } from './game-page';
 import type { CategoryNode, SearchResult } from './listing-api';
 import type { FilterAttribute, SearchState } from './search-url';
 
@@ -33,20 +26,6 @@ const node = (id: string, slug: string, children: CategoryNode[] = []): Category
   children,
 });
 const VALORANT: SearchState = { attributes: { game: { values: ['valorant'] } } };
-
-describe('deliveryParts', () => {
-  it.each([
-    [0, 'seconds', 1],
-    [38, 'seconds', 38],
-    [120, 'minutes', 2],
-    [89 * 60, 'minutes', 89],
-    [5400, 'hours', 2],
-    [47 * 3600, 'hours', 47],
-    [3 * 86_400, 'days', 3],
-  ])('%i saniye', (seconds, unit, value) => {
-    expect(deliveryParts(seconds)).toEqual({ unit, value });
-  });
-});
 
 describe('oyun sayfası adresi', () => {
   const root = node('digital', 'e-pin-ve-oyun', [node('steam', 'steam')]);

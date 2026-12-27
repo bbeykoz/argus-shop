@@ -8,15 +8,23 @@ import { REPORT_REASONS } from '../../lib/reviews';
 import { reportReviewAction } from '../../server/actions/reviews';
 import { FormAlert, SubmitButton } from '../form-parts';
 
-/** Yorum şikâyeti (Faz 8i): açılır form; gönderilince yalnızca sonuç mesajı kalır. */
-export function ReportForm({ reviewId }: { readonly reviewId: string }) {
+type ReportAction = (id: string, state: FormState, form: FormData) => Promise<FormState>;
+
+/**
+ * Yorum (Faz 8i) ya da soru (giydirme e3) şikâyeti: açılır form; gönderilince yalnızca sonuç
+ * mesajı kalır.
+ */
+export function ReportForm({
+  subjectId,
+  report = reportReviewAction,
+}: {
+  readonly subjectId: string;
+  readonly report?: ReportAction;
+}) {
   const t = useTranslations('web.reviews.report');
   const tReasons = useTranslations('review.reportReasons');
-  const [state, action] = useActionState(
-    reportReviewAction.bind(null, reviewId),
-    IDLE as FormState,
-  );
-  const id = (name: string) => `report-${name}-${reviewId}`;
+  const [state, action] = useActionState(report.bind(null, subjectId), IDLE as FormState);
+  const id = (name: string) => `report-${name}-${subjectId}`;
   if (state.status === 'success') return <FormAlert state={state} />;
   return (
     <details className="text-sm" data-testid="review-report">

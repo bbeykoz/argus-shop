@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@argus/ui';
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface DetailTab {
   readonly id: string;
@@ -23,6 +23,19 @@ export function DetailTabs({
   const [active, setActive] = useState(0);
   const base = useId();
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  // Bildirimden gelen bağlantı (`#tab-questions`) sekmeyi açar.
+  const ids = tabs.map((tab) => tab.id).join(' ');
+  useEffect(() => {
+    const open = () => {
+      const index = ids.split(' ').findIndex((id) => window.location.hash === `#tab-${id}`);
+      if (index < 0) return;
+      setActive(index);
+      buttons.current[index]?.scrollIntoView({ block: 'center' });
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, [ids]);
   const move = (index: number) => {
     const next = (index + tabs.length) % tabs.length;
     setActive(next);

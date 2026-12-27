@@ -231,7 +231,13 @@
     "share": "Share",
     "openOnSite": "Open on the website to message or buy",
     "photo": "{title}, photo {index} of {count}",
-    "photoCounter": "{index} / {count}"
+    "photoCounter": "{index} / {count}",
+    "delivery": {
+      "instant": "Instant delivery",
+      "median": "Usually delivered in {time}",
+      "time": "{unit, select, seconds {{value, number} sec} minutes {{value, number} min} hours {{value, plural, one {# hour} other {# hours}}} other {{value, plural, one {# day} other {# days}}}}"
+    },
+    "stock": "{count, plural, =0 {Out of stock right now} other {{count, number} in stock}}"
   },
   "favorites": {
     "title": "Favorites",
@@ -1040,5 +1046,30 @@
     "payAllHint": "This order is part of your cart and is paid together with it.",
     "openCart": "Open the cart",
     "notSaved": "Your cart could not be saved on this device. Please try again."
+  },
+  "questions": {
+    "title": "Questions and answers",
+    "titleCount": "Questions and answers ({count, number})",
+    "empty": "No questions yet.",
+    "removed": "Deleted user",
+    "answer": "Seller's answer",
+    "waiting": "Waiting for an answer",
+    "more": "Older questions",
+    "ask": "Ask a question",
+    "label": "Your question",
+    "hint": "Questions and answers are public; your name is shortened. Do not write a phone number, IBAN or link. Up to {max, number} characters.",
+    "submit": "Send question",
+    "sent": "Your question is published. You will be notified when the seller answers.",
+    "phone": "Verify your phone before asking a question.",
+    "otherMarket": "Only accounts in the listing's market can ask questions.",
+    "reply": "Answer",
+    "replyLabel": "Your answer",
+    "replyHint": "You can answer once; your answer is visible to everyone. Up to {max, number} characters.",
+    "replySubmit": "Send answer",
+    "replySent": "Your answer is published.",
+    "report": "Report",
+    "reportNote": "Explanation (required for \"Other\")",
+    "reportSubmit": "Send report",
+    "reportSent": "Your report has been sent to the moderators."
   }
 }

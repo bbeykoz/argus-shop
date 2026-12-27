@@ -26,6 +26,7 @@ export const NAMESPACES = [
   'dsa',
   'safety',
   'review',
+  'question',
   'support',
   'settings',
   'mobile',

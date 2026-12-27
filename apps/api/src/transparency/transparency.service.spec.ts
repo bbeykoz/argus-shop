@@ -115,6 +115,27 @@ async function setup() {
     },
   } as never);
 
+  await db.questionReport.create({
+    data: {
+      questionId: id(50),
+      reporterId: USER,
+      reason: 'OFF_PLATFORM',
+      status: 'ACTIONED',
+      createdAt: IN,
+    },
+  } as never);
+  await db.listingQuestion.create({
+    data: {
+      id: id(50),
+      listingId: LISTING,
+      text: 'x',
+      locale: 'tr',
+      status: 'HIDDEN',
+      moderatedAt: IN,
+      createdAt: BEFORE,
+    },
+  } as never);
+
   for (const reason of ['PROHIBITED_ITEM: Reçeteli ilaç', 'FRAUD', 'bilinmeyen']) {
     await db.listingEvent.create({
       data: {
@@ -235,6 +256,7 @@ describe('TransparencyService', () => {
     });
     expect(report.userReports.messages.OFF_PLATFORM_PAYMENT).toMatchObject({ dismissed: 1 });
     expect(report.userReports.reviews.OFFENSIVE).toMatchObject({ total: 1, open: 1 });
+    expect(report.userReports.questions.OFF_PLATFORM).toMatchObject({ total: 1, actioned: 1 });
 
     expect(report.ownInitiative.listingRejections).toMatchObject({
       PROHIBITED_ITEM: 1,
@@ -250,6 +272,7 @@ describe('TransparencyService', () => {
     });
     expect(report.ownInitiative.reviewsHeld).toBe(1);
     expect(report.ownInitiative.reviewsHidden).toBe(1);
+    expect(report.ownInitiative.questionsHidden).toBe(1);
 
     expect(report.penalties.total).toBe(3);
     expect(report.penalties.byLevel.RESTRICTION).toEqual({ moderator: 1, automated: 1 });

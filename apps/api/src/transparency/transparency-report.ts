@@ -32,6 +32,7 @@ export const REPORT_REASONS = {
   listings: Object.values(ListingReportReason),
   messages: Object.values(MessageReportReason),
   reviews: Object.values(ReviewReportReason),
+  questions: Object.values(ReviewReportReason),
 } as const;
 export type ReportKind = keyof typeof REPORT_REASONS;
 export const REPORT_KINDS = Object.keys(REPORT_REASONS) as ReportKind[];
@@ -77,7 +78,7 @@ export interface TransparencyReport {
     /** Karar verirken satıcıya yaptırım da verilenler. */
     readonly withPenalty: number;
   };
-  /** Giriş yapmış kullanıcıların şikâyetleri (ilan, mesaj, yorum). */
+  /** Giriş yapmış kullanıcıların şikâyetleri (ilan, mesaj, yorum, soru). */
   readonly userReports: { readonly [K in ReportKind]: Record<string, Outcome> };
   /** Platformun kendi girişimiyle moderasyon (md. 15/1-c). */
   readonly ownInitiative: {
@@ -86,6 +87,7 @@ export interface TransparencyReport {
     readonly automatedFlags: Record<string, FlagOutcome>;
     readonly reviewsHeld: number;
     readonly reviewsHidden: number;
+    readonly questionsHidden: number;
   };
   /** Hesap yaptırımları (md. 17, 23). */
   readonly penalties: {
@@ -193,10 +195,12 @@ export async function buildTransparencyReport(
     listingReports,
     messageReports,
     reviewReports,
+    questionReports,
     rejections,
     flags,
     reviewsHeld,
     reviewsHidden,
+    questionsHidden,
     penaltyGroups,
     reasonGroups,
     revoked,
@@ -211,6 +215,7 @@ export async function buildTransparencyReport(
     db.listingReport.groupBy({ ...byReasonStatus, where: { createdAt: period } }),
     db.messageReport.groupBy({ ...byReasonStatus, where: { createdAt: period } }),
     db.reviewReport.groupBy({ ...byReasonStatus, where: { createdAt: period } }),
+    db.questionReport.groupBy({ ...byReasonStatus, where: { createdAt: period } }),
     db.listingEvent.findMany({
       where: { toStatus: 'REJECTED', createdAt: period },
       select: { reason: true },
@@ -222,6 +227,7 @@ export async function buildTransparencyReport(
     }),
     db.review.count({ where: { createdAt: period, flags: { isEmpty: false } } }),
     db.review.count({ where: { status: 'HIDDEN', moderatedAt: period } }),
+    db.listingQuestion.count({ where: { status: 'HIDDEN', moderatedAt: period } }),
     db.penalty.groupBy({
       by: ['level', 'source'],
       where: { createdAt: period },
@@ -306,8 +312,15 @@ export async function buildTransparencyReport(
       listings: outcomes(REPORT_REASONS.listings, listingReports as Grouped[]),
       messages: outcomes(REPORT_REASONS.messages, messageReports as Grouped[]),
       reviews: outcomes(REPORT_REASONS.reviews, reviewReports as Grouped[]),
+      questions: outcomes(REPORT_REASONS.questions, questionReports as Grouped[]),
     },
-    ownInitiative: { listingRejections, automatedFlags, reviewsHeld, reviewsHidden },
+    ownInitiative: {
+      listingRejections,
+      automatedFlags,
+      reviewsHeld,
+      reviewsHidden,
+      questionsHidden,
+    },
     penalties: { total: penaltyTotal, byLevel, byReason, revoked },
     appeals: {
       total: appeals.length,

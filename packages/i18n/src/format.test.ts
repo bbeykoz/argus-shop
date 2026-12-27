@@ -2,6 +2,7 @@ import { money } from '@argus/types';
 import { describe, expect, it } from 'vitest';
 import {
   currencySymbol,
+  deliveryParts,
   formatAmountInput,
   formatCount,
   formatMoneyCompact,
@@ -222,5 +223,19 @@ describe('tutar girişi', () => {
     expect(plainText(formatAmountInput(1_234_550, 'EUR', 'bg'))).toBe('12 345,50');
     expect(currencySymbol('TRY', 'tr')).toBe('₺');
     expect(currencySymbol('EUR', 'bg')).toBe('€');
+  });
+});
+
+describe('deliveryParts', () => {
+  it.each([
+    [0, 'seconds', 1],
+    [38, 'seconds', 38],
+    [120, 'minutes', 2],
+    [89 * 60, 'minutes', 89],
+    [5400, 'hours', 2],
+    [47 * 3600, 'hours', 47],
+    [3 * 86_400, 'days', 3],
+  ])('%i saniye', (seconds, unit, value) => {
+    expect(deliveryParts(seconds)).toEqual({ unit, value });
   });
 });

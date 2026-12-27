@@ -910,7 +910,6 @@ export class ListingsService {
       priceMinor: listing.priceMinor === null ? null : Number(listing.priceMinor),
       depositMinor: listing.depositMinor === null ? null : Number(listing.depositMinor),
       placeId: listing.placeId,
-      expiresAt: listing.expiresAt?.toISOString() ?? null,
       renewCount: listing.renewCount,
       rejectCode: listing.rejectCode,
       rejectReason: listing.rejectReason,
@@ -979,6 +978,8 @@ export class ListingsService {
           ? null
           : stockView(listing.stock, getMarketConfig(market).stores.stock),
       deliveryTime: await this.deliveryTime(market, listing, category.listingType),
+      /** Dijital ilanda satılabilir adet (giydirme e3); hesapta ve diğer ilanda null. */
+      digitalStock: await this.digitalStock(market, listing, category.listingType),
       parcelSize: listing.parcelSize,
       shippingPayer: listing.shippingPayer,
       /** Kapora (Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde" gösterilir. */
@@ -989,6 +990,7 @@ export class ListingsService {
       seller,
       publishedAt: listing.publishedAt?.toISOString() ?? null,
       updatedAt: listing.updatedAt.toISOString(),
+      expiresAt: listing.expiresAt?.toISOString() ?? null,
     };
   }
 
@@ -1001,6 +1003,16 @@ export class ListingsService {
       { id, sellerId, categoryId, delivery },
     ]);
     return times.get(id) ?? null;
+  }
+
+  /** Ödemedeki kuralla aynı: kodlu ilanda satıştaki kodlar, elle teslimde satıcının stoğu. */
+  private async digitalStock(market: Market, listing: ListingRow, listingType: string) {
+    const delivery = digitalDeliveryOf(listingType, listing.attributes);
+    if (delivery === 'MANUAL') return listing.stock ?? 0;
+    if (delivery !== 'INSTANT') return null;
+    return this.databases
+      .db(market)
+      .digitalCode.count({ where: { listingId: listing.id, status: 'AVAILABLE' } });
   }
 
   /** Mağaza ürününün gerçek fiyat düşüşü (ADR-0101): yayın geçmişiyle birlikte. */

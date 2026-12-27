@@ -352,6 +352,68 @@ describe('İlan ayrıntısı', () => {
     );
   });
 
+  it('dijital ilanda teslim süresi, stok ve bilgi kutucukları', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
+    const { fetch } = fakeFetch({
+      [`GET /v1/listings/${LISTING.id}`]: () => ({
+        status: 200,
+        body: {
+          ...LISTING,
+          category: { id: 'e', listingType: 'DIGITAL', path: [{ id: 'e', name: 'E-pin' }] },
+          attributes: [
+            {
+              key: 'game',
+              type: 'SELECT',
+              name: 'Oyun',
+              unit: null,
+              value: 'valorant',
+              label: 'Valorant',
+            },
+          ],
+          deliveryTime: { instant: true, medianSeconds: 240 },
+          digitalStock: 3,
+        },
+      }),
+      [`GET /v1/listings/${LISTING.id}/similar`]: () => ({
+        status: 200,
+        body: [
+          card(6, {
+            game: { name: 'PUBG', imageUrl: null },
+            deliveryTime: { instant: false, medianSeconds: 7200 },
+          }),
+        ],
+      }),
+    });
+    await renderApp(<ListingScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByText('Anında teslim')).toBeOnTheScreen();
+    expect(screen.getByText('Genelde teslim: 4 dk')).toBeOnTheScreen();
+    expect(screen.getByTestId('listing-digital-stock')).toHaveTextContent('Stokta 3 adet');
+    expect(within(screen.getByTestId('listing-tile-game')).getByText('Valorant')).toBeOnTheScreen();
+    // Benzer ilan kartı: fotoğraf yoksa oyunun adı, elle teslimde yalnızca süre.
+    expect(screen.getByText('PUBG')).toBeOnTheScreen();
+    expect(screen.getByText('Genelde teslim: 2 saat')).toBeOnTheScreen();
+  });
+
+  it('dijital stok bitince satın alma düğmesi yok', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
+    const { fetch } = fakeFetch({
+      [`GET /v1/listings/${LISTING.id}`]: () => ({
+        status: 200,
+        body: {
+          ...LISTING,
+          category: { id: 'e', listingType: 'DIGITAL', path: [{ id: 'e', name: 'E-pin' }] },
+          delivery: ['DIGITAL'],
+          digitalStock: 0,
+        },
+      }),
+    });
+    await renderApp(<ListingScreen />, { tokens: memoryTokens(), fetch });
+
+    expect(await screen.findByText('Şu an stokta yok')).toBeOnTheScreen();
+    expect(screen.queryByTestId('listing-buy')).not.toBeOnTheScreen();
+  });
+
   it('oturum yokken kalp giriş ekranını açar', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: LISTING.id });
     const { fetch } = fakeFetch({

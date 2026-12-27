@@ -157,6 +157,15 @@ export const MARKETS_CONFIG = {
       replyMax: 500,
       cacheMinutes: 15,
     },
+    // Soru-Cevap (giydirme e3): mesajlaşma gibi telefon doğrulaması ister.
+    questions: {
+      enabled: true,
+      textMax: 300,
+      answerMax: 500,
+      perMinute: 3,
+      perDay: 40,
+      maxOpenPerListing: 3,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -189,6 +198,12 @@ export const MARKETS_CONFIG = {
         messages: { available: ['email', 'push'], defaults: ['email', 'push'], locked: [] },
         offers: {
           available: ['inApp', 'email', 'sms', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        // İlana gelen soru ve satıcının cevabı (giydirme e3).
+        questions: {
+          available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email', 'push'],
           locked: [],
         },
@@ -613,6 +628,15 @@ export const MARKETS_CONFIG = {
       replyMax: 500,
       cacheMinutes: 15,
     },
+    // Soru-Cevap (giydirme e3): mesajlaşma gibi telefon doğrulaması ister.
+    questions: {
+      enabled: true,
+      textMax: 300,
+      answerMax: 500,
+      perMinute: 3,
+      perDay: 40,
+      maxOpenPerListing: 3,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -645,6 +669,12 @@ export const MARKETS_CONFIG = {
         messages: { available: ['email', 'push'], defaults: ['email', 'push'], locked: [] },
         offers: {
           available: ['inApp', 'email', 'sms', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        // İlana gelen soru ve satıcının cevabı (giydirme e3).
+        questions: {
+          available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email', 'push'],
           locked: [],
         },

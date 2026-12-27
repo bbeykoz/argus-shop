@@ -35,7 +35,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | Tamam |
 | e1    | Oyun kataloğu (108 oyun, 15 tür), oyun afişleri ve Tüm Oyunlar sayfası (itemsatis, itemci); deneme sunucusu                 | Tamam |
 | e2    | Oyun sayfası, oyun kartı ve teslim sayacı                                                                                   | Tamam |
-| e3    | Oyun ilan sayfası ve Soru-Cevap                                                                                             | Açık  |
+| e3    | Oyun ilan sayfası ve Soru-Cevap                                                                                             | Tamam |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
 ### a — yapılanlar (ADR-0094)
@@ -171,9 +171,28 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - CI: kod testleri ve kapsam eşiği yeşil; uçtan uca 99/99 (yeni: oyun sayfası, teslim süresi, oyun kartı).
 - Son inceleme (bağımsız) bulguları ayrı işlemede düzeltildi.
 
+### e3 — yapılanlar (ADR-0108)
+
+- Oyun ilanı sayfası: afiş ya da fotoğraf, simgeli bilgi kutucukları, teslimat tablosu, stok, kalan süre ve sekmeler (açıklama, değerlendirme, Güvenli Ticaret adımları, Soru-Cevap).
+- Soru-Cevap bütün ilanlarda: soruyu ilanın marketindeki hesap sorar, satıcı bir kez cevaplar. İletişim bilgisi ve yasaklı ifade reddedilir; günlük ve ilan başına sınır vardır. Ayarlar panelde.
+- Şikâyet ve moderatör kuyruğu, gizleme gerekçesi bildirimi, yeni bildirim kategorisi, şeffaflık raporu ve hesap silme akışı.
+- Mobil: kartta ve ilanda teslim süresi, dijital ilanda bilgi kutucukları ve stok, Soru-Cevap (sorma, cevaplama, şikâyet).
+
+### e3 — doğrulama (27.12.2026)
+
+- CI: kod testleri yeşil, API dal kapsamı %80 eşiğinin üstünde; uçtan uca 99/99.
+- Son inceleme (bağımsız) bulguları ayrı işlemede düzeltildi.
+
+### e3 — açık kalanlar
+
+- Mağaza ekibi üyesi soruyu cevaplayamaz; yalnızca mağaza sahibi.
+- Soran kendi sorusunu silemez (hesap silinince cevapsız soruları silinir).
+- Gizlenen soru panelden geri açılamaz (itirazda kullanıcı yeniden sorar).
+- Mobilde ayrı oyun duvarı ve oyun sayfası yok ("son" parçası); oyun, arama süzgecinden seçilir.
+- Mobilde bildirim ilanı açar, Soru-Cevap bölümüne kaydırmaz.
+
 ### e2 — açık kalanlar
 
-- İlan sayfasında teslim süresi (e3).
 - Teslim süresine göre sıralama ve süzme yok.
 - Deneme sunucusunda dijital sipariş örneği yok; süre ve bant orada boş görünür.
 

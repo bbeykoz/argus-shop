@@ -1,11 +1,16 @@
-import { columnsForCategoryKey } from '@argus/config';
+import { columnsForCategoryKey, getMarketConfig } from '@argus/config';
 import { formatMoney } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
 import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
+import type { CSSProperties } from 'react';
 import { AddToCart } from '../../../../components/cart/add-to-cart';
+import { GameCard } from '../../../../components/games/game-card';
+import { GameDetail } from '../../../../components/games/game-detail';
+import { TiltArea } from '../../../../components/games/tilt-area';
+import { SellerReviews } from '../../../../components/reviews/seller-reviews';
 import { StockNote } from '../../../../components/store/stock-note';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
@@ -16,6 +21,7 @@ import { ContactSeller, MakeOffer } from '../../../../components/messaging/conta
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { ProductDetail } from '../../../../components/secondhand/product-detail';
 import { RecentlyViewedTracker } from '../../../../components/listing/recently-viewed';
+import { Questions } from '../../../../components/listing/questions';
 import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
@@ -35,6 +41,9 @@ import {
   serializeJsonLd,
 } from '../../../../lib/listing-seo';
 import { checkoutFulfillments } from '../../../../lib/orders';
+import { gameOfListing } from '../../../../lib/game-detail';
+import { askState, questionCursor } from '../../../../lib/questions';
+import { posterStyle, type GameTile } from '../../../../lib/games';
 import { usesProductCard } from '../../../../lib/product-card';
 import { loadCartCount } from '../../../../server/cart';
 import { pageContext } from '../../../../server/context';
@@ -43,7 +52,12 @@ import {
   loadPublicListing,
   loadSellerListings,
   loadSimilar,
+  loadSimilarGame,
 } from '../../../../server/listings';
+import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
+import { loadQuestions } from '../../../../server/questions';
+import { loadSellerReviews } from '../../../../server/reviews';
+import { categoryPathname } from '../../../../server/search-pages';
 import { currentUser } from '../../../../server/session';
 import { loadFollowing, loadPublicStore } from '../../../../server/stores';
 import { StandingNote } from '../../../../components/standing';
@@ -94,7 +108,10 @@ export async function generateMetadata({
  * İlan sayfası (SSR): galeri, bilgiler, satıcı, yaklaşık konum, benzer ilanlar; favori, paylaş,
  * şikâyet. "Güvenli Öde ile Satın Al" yalnızca aynı markette ve ödeme altyapısı açıkken.
  */
-export default async function ListingPage({ params }: PageProps<'/[locale]/listing/[slug]'>) {
+export default async function ListingPage({
+  params,
+  searchParams,
+}: PageProps<'/[locale]/listing/[slug]'>) {
   const { slug } = await params;
   const listing = await load(slug);
   if (!listing) notFound();
@@ -105,6 +122,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     permanentRedirect(getPathname({ href: listingHref(canonicalSlug), locale }));
   }
 
+  const cursor = questionCursor((await searchParams).questions);
   const t = await getTranslations('web.listingPage');
   const me = await currentUser();
   // Dijital bölümün ilanında bölümün reklam yerleri (ADR-0059).
@@ -114,16 +132,32 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   // İkinci el ve modada ürün sayfası (giydirme c): dünyanın şablonu yapılandırmadan.
   const product = usesProductCard(listing.category.path[0]?.key);
   const tProduct = await getTranslations('web.product');
+  const tQuestions = await getTranslations('web.questions');
   const storeSlug = listing.seller.store?.slug;
-  const [similar, favorites, ads, others, store, following, cart] = await Promise.all([
-    loadSimilar(listing.id),
-    loadFavoriteIds([listing.id]),
-    loadPageAds('listing', { digital, categoryId: listing.category.id }),
-    product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
-    storeSlug ? loadPublicStore(storeSlug) : null,
-    storeSlug ? loadFollowing(storeSlug) : false,
-    loadCartCount(),
-  ]);
+  // Oyun ve e-pin ilanı (giydirme e3): oyunun afişi, yorumlar ve aynı oyunun ilanları.
+  const listingGame = digital ? gameOfListing(listing.attributes) : null;
+  const [similar, favorites, ads, others, store, following, cart, games, reviews, questionPage] =
+    await Promise.all([
+      digital
+        ? loadSimilarGame(listing.category.id, listingGame?.value ?? null, listing.id)
+        : loadSimilar(listing.id),
+      loadFavoriteIds([listing.id]),
+      loadPageAds('listing', { digital, categoryId: listing.category.id }),
+      product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
+      storeSlug ? loadPublicStore(storeSlug) : null,
+      storeSlug ? loadFollowing(storeSlug) : false,
+      loadCartCount(),
+      listingGame
+        ? cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery)
+        : null,
+      digital ? loadSellerReviews(listing.seller.id, undefined, undefined) : null,
+      loadQuestions(listing.id, cursor),
+    ]);
+  const game = listingGame && {
+    imageUrl: null,
+    ...listingGame,
+    ...(games?.ok ? games.data.items.find((item) => item.value === listingGame.value) : undefined),
+  };
   const similarFavorites = await loadFavoriteIds([...similar, ...others].map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
   const base = serverEnv().siteUrls[market];
@@ -143,8 +177,9 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
   const purchasable = fulfillments.length > 0;
   // Araç ve emlakta kapora (Faz 8h): düğme "Kapora öde", tutarı ilanda.
   const deposit = fulfillments.includes('DEPOSIT') ? listing.deposit : null;
-  // Mağaza stoğu bitti (giydirme d3): ilan durur, satın alma düğmeleri yerine "Tükendi".
-  const soldOut = listing.status === 'ACTIVE' && listing.stock?.max === 0;
+  // Mağaza stoğu (giydirme d3) ya da dijital stok (e3) bitti: ilan durur, satın alma düğmesi yok.
+  const soldOut =
+    listing.status === 'ACTIVE' && (listing.stock?.max === 0 || listing.digitalStock === 0);
   const safePay =
     purchasable &&
     !soldOut &&
@@ -164,6 +199,30 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
     contact: isBlocked(me?.status, 'startConversation'),
     favorite: isBlocked(me?.status, 'favorite'),
     report: isBlocked(me?.status, 'report'),
+  };
+
+  // Soru-Cevap (giydirme e3): dijital ilanda sekme, diğerlerinde kendi bölümü.
+  const questions = questionPage && {
+    count: questionPage.count,
+    content: (
+      <Questions
+        page={questionPage}
+        listing={{ id: listing.id, slugParam: canonicalSlug }}
+        ask={askState({
+          signedIn: me !== null,
+          sameMarket,
+          isOwner,
+          active: listing.status === 'ACTIVE',
+          blocked: closed.contact,
+        })}
+        isOwner={isOwner}
+        canAnswer={!closed.contact}
+        canReport={me !== null && sameMarket && !closed.report}
+        loginHref={login}
+        limits={config.questions}
+        date={date}
+      />
+    ),
   };
 
   // Sepete Ekle (giydirme d2): yalnızca mağaza ürününde; satın alma koşulları "Satın Al" ile aynı.
@@ -298,7 +357,7 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
 
   const page = (
     <div
-      className={`mx-auto flex ${classified || product ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
+      className={`mx-auto flex ${classified || product || digital ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
     >
       <script
         type="application/ld+json"
@@ -351,7 +410,51 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         </Alert>
       ) : null}
 
-      {classified ? (
+      {digital ? (
+        <GameDetail
+          listing={listing}
+          game={game}
+          gameHref={
+            game &&
+            categoryPathname(locale, [...listing.category.path.map((c) => c.slug), game.value])
+          }
+          locale={locale}
+          date={date}
+          gallery={<ListingGallery photos={listing.photos} title={listing.title} />}
+          actions={actions}
+          seller={seller}
+          reviews={
+            reviews ? (
+              <SellerReviews
+                page={reviews}
+                target={
+                  storeSlug
+                    ? { pathname: '/store/[slug]', params: { slug: storeSlug } }
+                    : { pathname: '/user/[id]', params: { id: listing.seller.id } }
+                }
+                baseQuery={storeSlug ? { tab: 'reviews' } : {}}
+                rating={undefined}
+                minCount={getMarketConfig(market).reviews.minCount}
+                canReport={me !== null}
+                date={date}
+              />
+            ) : null
+          }
+          questions={questions}
+          aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
+          summaryAction={
+            safePay && !closed.buy ? (
+              <Link
+                href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
+                className={buttonVariants({ variant: 'trust', size: 'sm' })}
+                data-testid="sticky-buy"
+              >
+                {tProduct('buy')}
+              </Link>
+            ) : null
+          }
+        />
+      ) : classified ? (
         <ClassifiedDetail
           listing={listing}
           locale={locale}
@@ -426,6 +529,19 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
         </div>
       )}
 
+      {questions && !digital ? (
+        <section
+          id="tab-questions"
+          aria-labelledby="questions-title"
+          className="flex scroll-mt-24 flex-col gap-3 print:hidden"
+        >
+          <h2 id="questions-title" className="text-xl font-bold">
+            {tQuestions('title')}
+          </h2>
+          <Card>{questions.content}</Card>
+        </section>
+      ) : null}
+
       {similar.length > 0 ? (
         <section aria-labelledby="similar" className="flex flex-col gap-3">
           <h2 id="similar" className="text-xl font-bold">
@@ -434,7 +550,9 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
           <CardGrid testId="similar-listings">
             {similar.map((card) => (
               <li key={card.id}>
-                {product ? (
+                {digital ? (
+                  <GameCard card={card} locale={locale} action={favoriteAction(card)} />
+                ) : product ? (
                   <ProductCard card={card} locale={locale} action={favoriteAction(card)} />
                 ) : (
                   <ListingCard card={card} locale={locale} action={favoriteAction(card)} />
@@ -461,10 +579,28 @@ export default async function ListingPage({ params }: PageProps<'/[locale]/listi
       ) : null}
     </div>
   );
+  if (digital) {
+    // Oyun dünyasının koyu teması ve oyunun ortam ışığı (giydirme e3).
+    const ambient = { '--ambient-hue': posterStyle(game?.value ?? 'other').vars['--gp-hue'] };
+    return (
+      <div
+        data-theme="dark"
+        data-world="games"
+        className="min-h-full bg-transparent"
+        style={ambient as CSSProperties}
+      >
+        {isOwner ? null : <ListingViewBeacon listingId={listing.id} />}
+        <TiltArea className="games-world">
+          <AdRails ads={ads}>{page}</AdRails>
+        </TiltArea>
+        <AdPopupArea ads={ads} />
+      </div>
+    );
+  }
   return (
     <>
       {isOwner ? null : <ListingViewBeacon listingId={listing.id} />}
-      {digital ? <AdRails ads={ads}>{page}</AdRails> : page}
+      {page}
       <AdPopupArea ads={ads} />
     </>
   );

@@ -127,7 +127,7 @@ describe('teslim süresi', () => {
       GIFT,
     );
     const empty = await listing(other, 'Satışsız kod', VALORANT);
-    await listing(shop, 'Ayakkabı', {}, SHOES);
+    const shoes = await listing(shop, 'Ayakkabı', {}, SHOES);
 
     // Tek gecikmiş sipariş ortancayı bozmaz.
     for (const seconds of [10, 40, 7200]) await delivered(shop, busy, seconds);
@@ -189,6 +189,14 @@ describe('teslim süresi', () => {
       instant: true,
       medianSeconds: 40,
     });
+    // Satılabilir adet: kodlu ilanda satıştaki kodlar, elle teslimde satıcının stoğu, diğerinde yok.
+    await db().listing.update({ where: { id: manual }, data: { stock: 4 } });
+    expect((await get(`/v1/listings/${busy}`)).body.digitalStock).toBe(0);
+    expect((await get(`/v1/listings/${manual}`)).body).toMatchObject({
+      digitalStock: 4,
+      expiresAt: expect.any(String),
+    });
+    expect((await get(`/v1/listings/${shoes}`)).body.digitalStock).toBeNull();
     expect((await get(`/v1/listings/${empty}`)).body.deliveryTime).toEqual({
       instant: true,
       medianSeconds: null,

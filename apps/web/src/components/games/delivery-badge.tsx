@@ -1,5 +1,5 @@
+import { deliveryParts } from '@argus/i18n';
 import { getTranslations } from 'next-intl/server';
-import { deliveryParts } from '../../lib/game-page';
 import type { DeliveryTime } from '../../lib/listing-api';
 import { Glyph } from '../world/glyph';
 

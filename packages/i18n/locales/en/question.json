@@ -1,0 +1,19 @@
+{
+  "errors": {
+    "disabled": "Questions are turned off in this market.",
+    "ownListing": "You cannot ask a question on your own listing.",
+    "notActive": "The listing is not active, so new questions are closed.",
+    "phoneRequired": "Verify your phone number before asking a question.",
+    "blocked": "You cannot ask this seller a question.",
+    "tooMany": "You have asked many questions in a short time. Try again in a moment.",
+    "tooManyOpen": "You have questions waiting for an answer on this listing. You can ask another once the seller answers.",
+    "alreadyAnswered": "You have already answered this question.",
+    "contactInfo": "{kind, select, phone {A phone number} iban {An IBAN} email {An email address} link {A link} social {A social media account} other {Contact information}} cannot be shared here: questions are public. Pay and receive your order through Argus.",
+    "prohibited": "The text contains an expression that breaks the platform rules. Correct the text.",
+    "ownQuestion": "You cannot report your own question.",
+    "alreadyReported": "You have already reported this question.",
+    "reportNoteRequired": "Write a short explanation for the reason \"Other\".",
+    "noAnswer": "This question has no answer to remove.",
+    "nothingToReview": "There is nothing to review on this question."
+  }
+}

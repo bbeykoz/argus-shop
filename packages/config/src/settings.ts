@@ -13,6 +13,7 @@ export const SETTING_SECTIONS = [
   'cashOnDelivery',
   'deposit',
   'reviews',
+  'questions',
   'support',
   'messaging',
   'notifications',
@@ -127,6 +128,19 @@ function objectShape(schema: z.ZodType | undefined): Shape | null {
   return def?.type === 'object' ? (def.shape as Shape) : null;
 }
 
+/**
+ * Anahtarları sabit ve hepsi zorunlu kayıt (`z.record(z.enum(…), …)`, ör. bildirim kategorileri).
+ * Dosyaya eklenen yeni anahtar, eskiden bütün yazılmış farkta eksik kalır.
+ */
+function isExhaustiveRecord(schema: z.ZodType | undefined): boolean {
+  const def = defOf(schema);
+  return (
+    def?.type === 'record' &&
+    def.partial !== true &&
+    defOf(def.keyType as z.ZodType)?.type === 'enum'
+  );
+}
+
 interface KeyedArray {
   /** Öğeyi tanıtan alan (ör. paket kodu). */
   readonly key: string;
@@ -176,7 +190,7 @@ function equal(a: unknown, b: unknown): boolean {
 
 /**
  * Varsayılanın üzerine fark: nesne alanları tek tek, anahtarlı dizi öğe öğe, diğerleri (kayıt,
- * dizi, sayıl) bütün.
+ * dizi, sayıl) bütün. Zorunlu anahtarlı kayıtta eksik anahtar varsayılandan gelir.
  */
 export function mergeValue(
   schema: z.ZodType | undefined,
@@ -193,6 +207,9 @@ export function mergeValue(
       ...[...baseItems].map(([id, item]) => mergeValue(keyed.element, item, items.get(id))),
       ...[...items].filter(([id]) => !baseItems.has(id)).map(([, item]) => item),
     ];
+  }
+  if (isExhaustiveRecord(schema) && isPlain(base) && isPlain(override)) {
+    return { ...base, ...override };
   }
   const shape = objectShape(schema);
   if (!shape || !isPlain(base) || !isPlain(override)) return override;

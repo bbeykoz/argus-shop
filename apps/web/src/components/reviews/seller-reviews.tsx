@@ -153,7 +153,7 @@ export async function SellerReviews({
                     <p className="whitespace-pre-line">{review.reply}</p>
                   </div>
                 ) : null}
-                {canReport ? <ReportForm reviewId={review.id} /> : null}
+                {canReport ? <ReportForm subjectId={review.id} /> : null}
               </Card>
             </li>
           ))}

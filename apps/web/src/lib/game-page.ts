@@ -21,18 +21,6 @@ export interface RecentDelivery {
   readonly deliveredAt: string;
 }
 
-export type DeliveryUnit = 'seconds' | 'minutes' | 'hours' | 'days';
-
-/** Teslim süresi okunur birimle: 90 saniyeye, 90 dakikaya ve 48 saate kadar alt birim. */
-export function deliveryParts(seconds: number): { unit: DeliveryUnit; value: number } {
-  if (seconds < 90) return { unit: 'seconds', value: Math.max(1, Math.round(seconds)) };
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 90) return { unit: 'minutes', value: minutes };
-  const hours = Math.round(seconds / 3600);
-  if (hours < 48) return { unit: 'hours', value: hours };
-  return { unit: 'days', value: Math.round(seconds / 86_400) };
-}
-
 /**
  * Oyun sayfası (giydirme e2, ADR-0107): dijital bölümde yolda tek oyun yazılıysa oyunun değeri.
  * Aynı adlı alt kategori yolda önce geldiği için burada hiç oyun olmaz.

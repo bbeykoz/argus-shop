@@ -2153,6 +2153,30 @@
       "editHint": "Satıcı yanıt verdikten sonra değerlendirme düzenlenemez."
     }
   },
+  "questions": {
+    "title": "Soru-Cevap",
+    "empty": "Henüz soru yok. İlk soruyu siz sorun.",
+    "emptyOwner": "Henüz soru yok.",
+    "removed": "Silinen kullanıcı",
+    "answer": "Satıcının cevabı",
+    "waiting": "Cevap bekliyor",
+    "more": "Daha eski sorular",
+    "login": "Soru sormak için giriş yapın",
+    "otherMarket": "Soruyu yalnızca ilanın pazarındaki hesaplar sorabilir. Satıcıya mesaj gönderebilirsiniz.",
+    "form": {
+      "label": "Sorunuz",
+      "hint": "Soru ve cevap herkese açıktır; adınız kısaltılır. Telefon, IBAN ve bağlantı yazmayın. En fazla {max, number} karakter.",
+      "submit": "Soruyu gönder",
+      "sent": "Sorunuz yayınlandı. Satıcı cevaplayınca bildirim alırsınız."
+    },
+    "reply": {
+      "open": "Cevapla",
+      "label": "Cevabınız",
+      "hint": "Bir kez cevaplayabilirsiniz; cevabınız herkese görünür. En fazla {max, number} karakter.",
+      "submit": "Cevabı gönder",
+      "sent": "Cevabınız yayınlandı."
+    }
+  },
   "support": {
     "title": "Destek talepleri",
     "description": "Hesap, sipariş, ödeme veya teknik sorunlarınız için destek ekibimize yazın. Yanıtlar burada ve bildirim olarak gelir.",
@@ -2337,6 +2361,40 @@
         "topRated": "Yüksek puanlı satıcılar",
         "fast": "Hızlı teslimat",
         "priceDrop": "Fiyatı düşenler"
+      }
+    },
+    "detail": {
+      "delivery": "Teslimat",
+      "deliveryTime": "Teslim süresi",
+      "updated": "Güncellenme",
+      "remaining": "Kalan süre",
+      "days": "{count, plural, other {# gün}}",
+      "stock": "{count, plural, =0 {Şu an stokta yok} other {Stokta {shown} adet}}",
+      "gameLink": "{game} {type} ilanları",
+      "tabs": {
+        "reviews": "Değerlendirme",
+        "safe": "Güvenli Ticaret",
+        "questions": "Soru-Cevap ({count, number})"
+      },
+      "safe": {
+        "pay": {
+          "title": "Güvenli Öde ile öde",
+          "text": "Paran satıcıya geçmez, lisanslı ödeme kuruluşunda bekler."
+        },
+        "deliver": {
+          "title": "Satıcı teslim eder",
+          "text": "Kodlar sipariş sayfanda açılır; elle teslimde satıcı not ve kanıt ekler."
+        },
+        "check": {
+          "title": "Kontrol et",
+          "text": "Kodu ya da hesabı dene. Sorun varsa onaylamadan uyuşmazlık aç."
+        },
+        "release": {
+          "title": "Onayla",
+          "text": "Onayınla ya da süre dolunca para satıcıya aktarılır."
+        },
+        "none": "Bu ilanda Güvenli Öde yok. Ödemeni koruyamayız; güvenli ödemeli ilanları seçmeni öneririz.",
+        "warning": "Hesap bilgisi, kod ya da ödeme için sizi başka bir siteye veya uygulamaya çağıran kişiye itibar etmeyin."
       }
     }
   },

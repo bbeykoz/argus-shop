@@ -8,6 +8,7 @@
     "reports": "İlan şikâyetleri",
     "messageReports": "Mesaj şikâyetleri",
     "reviews": "Yorumlar",
+    "questions": "Sorular",
     "mediation": "Aracılı devir",
     "support": "Destek",
     "disputes": "Hakem",
@@ -379,6 +380,30 @@
       "PUBLISH": "Yorum yayında; şikâyetler reddedildi.",
       "HIDE": "Yorum gizlendi ve ortalamadan çıkarıldı.",
       "REMOVE_REPLY": "Satıcının yanıtı kaldırıldı."
+    }
+  },
+  "questions": {
+    "title": "Sorular",
+    "body": "Şikâyet edilen sorular ve cevaplar, en eskisi önce. Yayında bırakın, gizleyin veya yalnızca satıcının cevabını kaldırın.",
+    "empty": "Şikâyet edilen soru yok.",
+    "asker": "Soran: {name}",
+    "removed": "silinen hesap",
+    "seller": "Satıcı: {name}",
+    "answer": "Satıcının cevabı",
+    "reports": "{count, plural, one {# şikâyet} other {# şikâyet}}",
+    "hideNote": "Gizleme gerekçesi",
+    "hideNoteHint": "Soruyu sorana, cevap varsa satıcıya da gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
+    "removeNote": "Kaldırma gerekçesi",
+    "removeNoteHint": "Satıcıya gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
+    "decision": {
+      "PUBLISH": "Yayında bırak",
+      "HIDE": "Gizle",
+      "REMOVE_ANSWER": "Cevabı kaldır"
+    },
+    "done": {
+      "PUBLISH": "Soru yayında; şikâyetler reddedildi.",
+      "HIDE": "Soru ve cevabı gizlendi.",
+      "REMOVE_ANSWER": "Satıcının cevabı kaldırıldı."
     }
   },
   "rules": {
@@ -1855,12 +1880,14 @@
       "reports": {
         "listings": "İlan şikâyeti",
         "messages": "Mesaj şikâyeti",
-        "reviews": "Yorum şikâyeti"
+        "reviews": "Yorum şikâyeti",
+        "questions": "Soru şikâyeti"
       },
       "listingRejections": "Reddedilen ilan",
       "automatedFlags": "Otomatik ilan işareti",
       "reviewsHeld": "Tarayıcının onaya bıraktığı yorum",
       "reviewsHidden": "Gizlenen yorum",
+      "questionsHidden": "Gizlenen soru",
       "penaltiesTotal": "Hesap yaptırımı",
       "penaltiesRevoked": "Sonradan kaldırılan yaptırım",
       "appealsTotal": "Yaptırım itirazı",
@@ -1872,12 +1899,14 @@
     "reportKinds": {
       "listings": "İlan",
       "messages": "Mesaj",
-      "reviews": "Yorum"
+      "reviews": "Yorum",
+      "questions": "Soru"
     },
     "categories": {
       "rejection": "İlan reddi",
       "flag": "Otomatik işaret",
       "review": "Yorum",
+      "question": "Soru",
       "level": "Seviye",
       "reason": "Gerekçe"
     }

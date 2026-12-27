@@ -39,6 +39,7 @@ void i18n
       'notifications',
       'profile',
       'listing',
+      'review',
     ],
     interpolation: { escapeValue: false },
     returnNull: false,

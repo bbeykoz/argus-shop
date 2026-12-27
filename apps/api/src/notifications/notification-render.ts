@@ -109,6 +109,13 @@ export interface StoreFollowDigestData extends DigestData {
   }[];
 }
 
+/** İlandaki soru (giydirme e3): ilanın adres parçası (`başlık-<uuid>`) ve gizleme gerekçesi. */
+export interface QuestionNotificationData {
+  readonly listing: string;
+  readonly listingTitle: string;
+  readonly note?: string;
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
@@ -120,7 +127,8 @@ export type NotificationData =
   | PenaltyNotificationData
   | BusinessReviewData
   | StoreNotificationData
-  | SupportNotificationData;
+  | SupportNotificationData
+  | QuestionNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -129,6 +137,16 @@ const CONVERSATION_TYPES = new Set<NotificationType>([
   'offerAccepted',
   'offerRejected',
 ]);
+
+const QUESTION_TYPES = new Set<NotificationType>([
+  'questionReceived',
+  'questionAnswered',
+  'questionHidden',
+  'questionAnswerRemoved',
+]);
+
+/** İlan sayfasında Soru-Cevap sekmesini açan parça. */
+const QUESTIONS_HASH = 'tab-questions';
 
 export const isConversationType = (type: NotificationType) => CONVERSATION_TYPES.has(type);
 
@@ -160,6 +178,10 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
   const conversationId = conversationIdOf(type, data);
   if (conversationId) return { page: 'conversation', params: { id: conversationId } };
+  const listing = (data as Partial<QuestionNotificationData> | null)?.listing;
+  if (QUESTION_TYPES.has(type) && typeof listing === 'string') {
+    return { page: 'listing', params: { slug: listing }, hash: QUESTIONS_HASH };
+  }
   const ticketId = (data as Partial<SupportNotificationData> | null)?.ticketId;
   if (categoryOf(type) === 'support' && typeof ticketId === 'string') {
     return { page: 'accountSupportTicket', params: { id: ticketId } };
@@ -183,7 +205,8 @@ function amountOf(type: NotificationType, data: unknown): AmountData | null {
 }
 
 export function targetUrl(baseUrl: string, locale: Locale, target: NotificationTarget): string {
-  return localizedUrl(baseUrl, locale, target.page as LocalizedPage, undefined, target.params);
+  const url = localizedUrl(baseUrl, locale, target.page as LocalizedPage, undefined, target.params);
+  return target.hash ? `${url}#${target.hash}` : url;
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
@@ -200,6 +223,9 @@ export function valuesOf(
     amount && locale ? { amount: formatMoney(amount, locale) } : {};
   if (isConversationType(type)) {
     return { from: text(d.from), listingTitle: text(d.listingTitle), ...money };
+  }
+  if (QUESTION_TYPES.has(type)) {
+    return { listingTitle: text(d.listingTitle), note: text(d.note) };
   }
   if (categoryOf(type) === 'orders') {
     return {
@@ -348,6 +374,10 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   penaltyApplied: 'penaltyApplied',
   appealDecided: 'appealDecided',
   reviewHidden: 'reviewHidden',
+  questionReceived: 'questionReceived',
+  questionAnswered: 'questionAnswered',
+  questionHidden: 'questionHidden',
+  questionAnswerRemoved: 'questionAnswerRemoved',
   businessReviewed: 'businessReviewed',
   supportReplied: 'supportReplied',
   supportClosed: 'supportClosed',
