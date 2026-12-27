@@ -238,7 +238,7 @@ describe('Oyun sayfası', () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ value: 'valorant' });
     const { fetch } = fakeFetch({});
     await renderApp(<GameScreen />, { tokens: memoryTokens(), fetch });
-    expect(await screen.findByRole('alert')).toBeOnTheScreen();
+    expect(await screen.findByTestId('game-error')).toBeOnTheScreen();
   });
 });
 

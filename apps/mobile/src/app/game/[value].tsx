@@ -43,7 +43,9 @@ export default function GameScreen() {
   if (!root) {
     return (
       <Screen>
-        <Notice tone="error">{t('states.error')}</Notice>
+        <Notice tone="error" testID="game-error">
+          {t('states.error')}
+        </Notice>
       </Screen>
     );
   }
