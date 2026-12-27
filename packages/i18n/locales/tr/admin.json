@@ -1791,6 +1791,42 @@
         "seats": "Çalışan sayısı",
         "quotas": "İlan kotası"
       }
+    },
+    "slides": {
+      "hint": "Afişler ana sayfanın en üstünde döner. Boş bıraktığın dilde hazır metin (yeni afişte varsayılan dilin metni) görünür. Yandaki ürünler gösterilen bölümün son ilanlarından gelir.",
+      "order": "Sıra",
+      "enabled": "Yayında",
+      "disabled": "Kapalı",
+      "theme": "Renk",
+      "target": "Nereye gitsin",
+      "path": "Site içi adres",
+      "pathHint": "Ör. /tr/arama?q=bisiklet",
+      "title": "Başlık",
+      "body": "Alt metin",
+      "cta": "Düğme yazısı",
+      "builtIn": "Hazır metin",
+      "add": "Yeni afiş ekle",
+      "remove": "Afişi sil",
+      "name": "Afiş {index}",
+      "themes": {
+        "ember": "Turuncu",
+        "ocean": "Mavi",
+        "forest": "Yeşil",
+        "violet": "Mor",
+        "rose": "Kırmızı",
+        "gold": "Altın"
+      },
+      "targets": {
+        "STORES": "Mağazalar",
+        "PRICE_DROPS": "Fiyatı düşenler",
+        "BEST_SELLERS": "Çok satanlar",
+        "CLASSIFIEDS": "Vasıta ve emlak",
+        "SECONDHAND": "İkinci el",
+        "GAMES": "Oyun ve e-pin",
+        "SELL": "İlan ver",
+        "SAFETY": "Güvenli alışveriş",
+        "CUSTOM": "Kendi adresim"
+      }
     }
   },
   "transparency": {

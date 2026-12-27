@@ -13,8 +13,8 @@ test.describe('geniş ekran', () => {
     await page.goto(`${WEB.TR}/tr/kesfet/magazalar`);
     const bar = page.getByTestId('store-toolbar');
     await expect(bar.getByTestId('departments-bar').getByRole('link')).toHaveCount(DEPARTMENTS);
-    // Çubukta yalnızca bölüm adları vardır ve hepsi kaydırmadan sığar (görsel 4).
-    await expect(bar.getByTestId('departments-bar').locator('svg')).toHaveCount(0);
+    // Bölümler yalnızca addır ve hepsi kaydırmadan sığar (görsel 4). Raf düğmelerinin simgesi ayrı.
+    await expect(bar.locator('[data-testid^="department-"] svg')).toHaveCount(0);
     expect(
       await bar
         .getByTestId('departments-bar')

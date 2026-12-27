@@ -61,6 +61,8 @@ export type FieldNode =
   | { readonly kind: 'text'; readonly path: string }
   /** Mağaza paketleri: fiyat tablosu (giydirme d5). */
   | { readonly kind: 'plans'; readonly path: string }
+  /** Ana sayfa afişleri (vitrin 1). */
+  | { readonly kind: 'slides'; readonly path: string }
   | { readonly kind: 'json'; readonly path: string };
 
 /**
@@ -94,6 +96,7 @@ export function fieldTree(schema: JsonSchema, path: string): FieldNode {
   if (schema.type === 'boolean') return { kind: 'boolean', path };
   if (schema.type === 'string') return { kind: 'text', path };
   if (schema.type === 'array' && schema.mergeBy === 'code') return { kind: 'plans', path };
+  if (schema.type === 'array' && schema.mergeBy === 'id') return { kind: 'slides', path };
   return { kind: 'json', path };
 }
 
@@ -153,10 +156,12 @@ export interface ValueChange {
   readonly after: unknown;
 }
 
-/** Öğeleri `code` veya `months` ile tanınan dizi, anahtarı alan adı olan nesneye çevrilir. */
+/** Öğeleri `code`, `months` veya `id` ile tanınan dizi, anahtarı alan adı olan nesneye çevrilir. */
 function keyedItems(value: unknown): Plain | null {
   if (!Array.isArray(value) || value.length === 0) return null;
-  const key = ['code', 'months'].find((k) => value.every((item) => isPlain(item) && k in item));
+  const key = ['code', 'months', 'id'].find((k) =>
+    value.every((item) => isPlain(item) && k in item),
+  );
   if (!key) return null;
   return Object.fromEntries((value as Plain[]).map(({ [key]: id, ...rest }) => [String(id), rest]));
 }

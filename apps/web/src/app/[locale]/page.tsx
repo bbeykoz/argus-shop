@@ -9,6 +9,7 @@ import { AdArea, AdPopupArea, AdRails } from '../../components/ads/ad-area';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { SearchBox } from '../../components/search-box';
+import { HomeHero } from '../../components/world/home-hero';
 import { CategoryTiles } from '../../components/world/category-tiles';
 import { WorldChooser, type WorldChoice } from '../../components/world/world-chooser';
 import { WorldStrip } from '../../components/world/world-strip';
@@ -88,11 +89,12 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   const tWorlds = await getTranslations('web.worlds');
   const tree = await loadCategoryTree();
   const coverQueries = WORLDS.map((world) => coverQuery(world, tree));
-  const [me, counts, stores, popular, latest, showcase, { market }, ads, ...covers] =
+  const [me, counts, stores, drops, popular, latest, showcase, { market }, ads, ...covers] =
     await Promise.all([
       currentUser(),
       search('size=1'),
       search('store=true&size=1'),
+      search(`store=true&priceDrop=true&size=${COVER_COUNT}`),
       search(`sort=popular&size=${POPULAR_COUNT}`),
       search(`sort=newest&size=${LATEST_COUNT}`),
       api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
@@ -124,6 +126,18 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
       <WorldStrip roots={tree} label={t('categoriesTitle')} />
       <AdRails ads={ads} place="home">
         <div className="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-8 sm:py-10">
+          <HomeHero
+            products={{
+              ...Object.fromEntries(
+                WORLDS.map((world, i) => {
+                  const result = covers[i];
+                  return [world.id, result?.ok ? result.data.items : []];
+                }),
+              ),
+              drops: drops.ok ? drops.data.items : [],
+            }}
+          />
+
           <AdArea ads={ads} slot="HOME_TOP" />
 
           <section className="flex flex-col gap-6">

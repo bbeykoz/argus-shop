@@ -135,10 +135,29 @@ export function LiveChatButton() {
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className={cn(buttonVariants(), 'rounded-full shadow-lg')}
+        className="float-button bg-primary text-primary-foreground"
         data-testid="live-chat-button"
       >
-        {open ? t('hide') : t('button')}
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          width={22}
+          height={22}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path
+            d={
+              open
+                ? 'M6 6l12 12M18 6L6 18'
+                : 'M4 5h16v11H9l-5 4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01'
+            }
+          />
+        </svg>
+        <span className="float-button-text">{open ? t('hide') : t('button')}</span>
       </button>
     </div>
   );

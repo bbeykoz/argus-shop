@@ -165,7 +165,7 @@ export async function SiteFooter() {
         </Column>
       </div>
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5">
+        <div className="footer-end mx-auto flex max-w-7xl flex-col gap-2 px-4 pt-5">
           <p role="note">{t('safety')}</p>
           <p className="flex flex-wrap justify-between gap-x-6 gap-y-1">
             <span>{t('rights', { year: new Date().getFullYear() })}</span>

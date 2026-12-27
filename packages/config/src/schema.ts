@@ -1,5 +1,6 @@
 import { currencySchema, localeSchema, marketSchema } from '@argus/types';
 import { z } from 'zod';
+import { HERO_TARGETS, HERO_THEME_IDS, isBuiltInSlide } from './home-hero.config.js';
 
 /** Yasal metin sürümü: `2026-12-07` gibi yayın tarihi veya `v1.2`. */
 const legalVersion = z.string().regex(/^[\w.-]{1,20}$/);
@@ -1098,6 +1099,58 @@ export const gamesSchema = z.object({
 });
 export type GamesConfig = z.infer<typeof gamesSchema>;
 
+const heroTextSchema = z.strictObject({
+  title: z.string().trim().min(3).max(70),
+  body: z.string().trim().min(3).max(160),
+  cta: z.string().trim().min(2).max(30),
+});
+export type HeroText = z.infer<typeof heroTextSchema>;
+
+export const heroSlideSchema = z
+  .strictObject({
+    id: z.string().regex(/^[a-z][a-z0-9-]{1,30}$/),
+    enabled: z.boolean(),
+    /** Küçükten büyüğe sıralanır. */
+    order: z.number().int().min(1).max(99),
+    theme: z.enum(HERO_THEME_IDS),
+    target: z.enum(HERO_TARGETS),
+    /** `CUSTOM` hedefinin adresi: yalnızca site içi (`/tr/arama?q=bisiklet`). */
+    path: z
+      .string()
+      .max(300)
+      .regex(/^\/(?![/\\])[^\s\\]*$/)
+      .nullable(),
+    /** Panelde yazılan metin; boş dil hazır metni ya da marketin varsayılan dilini kullanır. */
+    texts: z.strictObject({
+      tr: heroTextSchema.nullable(),
+      bg: heroTextSchema.nullable(),
+      en: heroTextSchema.nullable(),
+    }),
+  })
+  .refine((slide) => slide.target !== 'CUSTOM' || slide.path !== null, {
+    message: 'Kendi adresine giden afişin adresi yazılmalı',
+    path: ['path'],
+  })
+  .refine(
+    (slide) => isBuiltInSlide(slide.id) || Object.values(slide.texts).some((text) => text !== null),
+    { message: 'Yeni afişin en az bir dilde metni olmalı', path: ['texts'] },
+  );
+export type HeroSlide = z.infer<typeof heroSlideSchema>;
+
+export const homeHeroSchema = z.strictObject({
+  enabled: z.boolean(),
+  /** Kendiliğinden geçiş süresi (saniye). */
+  autoplaySeconds: z.number().int().min(4).max(30),
+  slides: z
+    .array(heroSlideSchema)
+    .max(12)
+    .refine((slides) => new Set(slides.map((s) => s.id)).size === slides.length, {
+      message: 'Afiş kimliği tekil olmalı',
+    })
+    .meta({ mergeBy: 'id' }),
+});
+export type HomeHeroConfig = z.infer<typeof homeHeroSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -1175,6 +1228,7 @@ export const marketConfigSchema = z
     stores: storesSchema,
     ads: adsSchema,
     games: gamesSchema,
+    homeHero: homeHeroSchema,
   })
   .refine(
     (c) =>
