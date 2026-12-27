@@ -32,8 +32,10 @@ test('TR: üye bağlantısını paylaşır, arkadaşı davetle üye olur', async
   await expect(friend.getByTestId('invite-page')).toContainText('Ece');
   await friend.getByTestId('invite-join').click();
   await expect(friend.getByTestId('register-invite')).toBeVisible();
-  await friend.getByLabel(t('auth.register.displayName')).fill('Deniz');
-  await friend.getByLabel(t('auth.register.email')).fill(uniqueEmail('e2e-davetli'));
+  await friend.getByLabel(t('auth.register.displayName'), { exact: true }).fill('Deniz');
+  await friend
+    .getByLabel(t('auth.register.email'), { exact: true })
+    .fill(uniqueEmail('e2e-davetli'));
   await friend.getByLabel(t('auth.register.password'), { exact: true }).fill(PASSWORD);
   await friend.locator('input[name="acceptTerms"]').check();
   await friend.getByRole('button', { name: t('auth.register.submit') }).click();
