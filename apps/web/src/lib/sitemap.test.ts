@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   categoryEntries,
+  gameEntries,
   listingEntries,
   pageEntries,
   parseSitemapFile,
@@ -122,5 +123,25 @@ describe('pageEntries', () => {
       },
       lastModified: '2026-12-18T10:00:00.000Z',
     });
+  });
+});
+
+describe('gameEntries', () => {
+  it('ilanı olan oyunlar dijital kökün altında, her dilde', () => {
+    const root = { id: 'digital', paths: { bg: ['igri'], tr: ['e-pin-ve-oyun'] } };
+    const games = [
+      { value: 'valorant', count: 3 },
+      { value: 'zula', count: 0 },
+      { value: 'cs2', count: null },
+    ];
+    expect(gameEntries(BASE, ['bg', 'tr'], root, games)).toEqual([
+      {
+        urls: {
+          bg: 'https://argus.bg/bg/igri/valorant',
+          tr: 'https://argus.bg/tr/e-pin-ve-oyun/valorant',
+        },
+      },
+    ]);
+    expect(gameEntries(BASE, ['bg'], undefined, games)).toEqual([]);
   });
 });

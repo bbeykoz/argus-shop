@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { walkCategoryPath } from '../lib/category-path';
 import { isUuid, type CategoryNode, type PlaceView, type SearchResult } from '../lib/listing-api';
 import {
   mapScope,
@@ -16,26 +17,9 @@ import { cachedPublic, PUBLIC_TTL } from './public-cache';
 /** Arama sayfasında bir sayfadaki ilan sayısı. */
 export const SEARCH_PAGE_SIZE = 24;
 
-/**
- * Kök adresin kategori kısmı: parçalar kökten ağaçta yürünür (`vasita/otomobil`); kalan parçalar
- * (marka, model) ayrıca döner. İlk parça kök kategori değilse null.
- */
-export const resolveCategoryPath = cache(
-  async (
-    joined: string,
-  ): Promise<{ trail: readonly CategoryNode[]; rest: readonly string[] } | null> => {
-    const segments = joined.split('/').filter(Boolean);
-    let nodes = await loadCategoryTree();
-    const trail: CategoryNode[] = [];
-    let index = 0;
-    for (; index < segments.length; index += 1) {
-      const node = nodes.find((n) => n.slug === segments[index]);
-      if (!node) break;
-      trail.push(node);
-      nodes = node.children;
-    }
-    return trail.length > 0 ? { trail, rest: segments.slice(index) } : null;
-  },
+/** Kök adresin kategorileri ve kalan parçaları (istek başına bir kez). */
+export const resolveCategoryPath = cache(async (joined: string) =>
+  walkCategoryPath(await loadCategoryTree(), joined),
 );
 
 /** Kategori kimliğinden kökten düğümler (kayıtlı aramadan kategori sayfasına). */

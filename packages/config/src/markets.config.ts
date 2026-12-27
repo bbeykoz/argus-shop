@@ -251,6 +251,7 @@ export const MARKETS_CONFIG = {
       accountBannedGames: [],
       // Proje sahibinin kararı (10.12.2026): destek doğrulaması için ayrı süre.
       mediationVerifyHours: 24,
+      deliveryStats: { windowDays: 30, minOrders: 3, cacheMinutes: 5 },
       // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
       proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },
@@ -706,6 +707,7 @@ export const MARKETS_CONFIG = {
       accountBannedGames: [],
       // Proje sahibinin kararı (10.12.2026): destek doğrulaması için ayrı süre.
       mediationVerifyHours: 24,
+      deliveryStats: { windowDays: 30, minOrders: 3, cacheMinutes: 5 },
       // Proje sahibinin kararı (09.12.2026): teslim notu zorunlu, ekran görüntüsü isteğe bağlı.
       proofs: { max: 5, maxBytes: 10 * 1024 * 1024 },
     },

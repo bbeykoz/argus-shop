@@ -1,6 +1,7 @@
 import type { Locale } from '@argus/types';
 import {
   categoryEntries,
+  gameEntries,
   listingEntries,
   pageEntries,
   parseSitemapFile,
@@ -8,7 +9,13 @@ import {
   type SitemapCategory,
   type SitemapListing,
 } from '../../../../lib/sitemap';
-import { legalIndex, sitemapApi, sitemapContext, xmlResponse } from '../../../../server/sitemap';
+import {
+  gameIndex,
+  legalIndex,
+  sitemapApi,
+  sitemapContext,
+  xmlResponse,
+} from '../../../../server/sitemap';
 
 /** Bir dilin kategori veya ilan sitemap dosyası; her adreste hreflang karşılıkları. */
 export async function GET(
@@ -21,8 +28,21 @@ export async function GET(
   if (!file || !locales.includes(locale as Locale)) return new Response(null, { status: 404 });
   const entries =
     file.kind === 'categories'
-      ? await sitemapApi<SitemapCategory[]>(market, '/categories').then(
-          (data) => data && categoryEntries(baseUrl, locales, data),
+      ? await Promise.all([
+          sitemapApi<SitemapCategory[]>(market, '/categories'),
+          gameIndex(market),
+        ]).then(
+          ([data, games]) =>
+            data && [
+              ...categoryEntries(baseUrl, locales, data),
+              // Oyun sayfaları (giydirme e2): dijital kökün altında.
+              ...gameEntries(
+                baseUrl,
+                locales,
+                data.find((category) => category.key === config.ads.digitalRoot),
+                games,
+              ),
+            ],
         )
       : file.kind === 'pages'
         ? await legalIndex(market).then((data) => data && pageEntries(baseUrl, locales, data.items))

@@ -33,8 +33,8 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 | d3    | Mağaza stoğu (aynı üründen çok adet), Çok Satanlar ve Fiyatı Düşenler rafları                                               | Tamam |
 | d4    | Mağazalar araç çubuğu ve bölüm kategorileri (trendyol menüsü)                                                               | Tamam |
 | d5    | Sepet: d2'den sonraya kalanlar, ziyaretçi ve mobil sepet, perakende mağaza paketi (proje sahibinin isteği, 25.12.2026)      | Tamam |
-| e1    | Oyun kataloğu (108 oyun, 15 tür), oyun afişleri ve Tüm Oyunlar sayfası (itemsatis, itemci); deneme sunucusu                 | PR'da |
-| e2    | Oyun sayfası, oyun kartı ve teslim sayacı                                                                                   | Açık  |
+| e1    | Oyun kataloğu (108 oyun, 15 tür), oyun afişleri ve Tüm Oyunlar sayfası (itemsatis, itemci); deneme sunucusu                 | Tamam |
+| e2    | Oyun sayfası, oyun kartı ve teslim sayacı                                                                                   | Tamam |
 | e3    | Oyun ilan sayfası ve Soru-Cevap                                                                                             | Açık  |
 | son   | Sayfa geçişleri, Lighthouse ve kontrast denetimi, zengin demo verisi, tam mobil başlık                                      | Açık  |
 
@@ -157,6 +157,25 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Tüm Oyunlar: yazdıkça süzülen arama (kısaltma ve Kiril yazım dahil), afiş yelpazesi, sayılı tür şeridi, popülerler, harf çubuğu ve A–Z afiş duvarı. Afişler fareyle eğilir, üstünde parıltı gezer, sayfanın ışığı oyunun rengine döner.
 - Sponsorlu afiş için yeni reklam yeri (`GAMES_SPONSORED`).
 - Yük testi verisi: oyun ilanlarında gerçek oyun adları ve fiyatlar.
+
+### e2 — yapılanlar (ADR-0107)
+
+- Teslim süresi: gerçek siparişlerin ortancası (ilan, yoksa satıcının aynı türü). Az veride hiçbir süre yazılmaz. Ayarlar market bazında ve panelde.
+- Oyun kartı: kapak ya da oyunun afişi, tür, fiyat, "Anında teslim" ve teslim süresi, satıcı ve puanı. Ücretli yerde altın çerçeve.
+- Oyun sayfası: afişli giriş, oyunun içinde arama, sayılı tür karoları, güven kutuları, hızlı süzgeçler ve bağlantılı sıralama.
+- "Son teslimatlar" bandı: gerçek teslimatlar; kişi bilgisi yok, durdurulabilir.
+- Site haritasında ilanı olan oyunlar; ilansız oyun sayfası `noindex`.
+
+### e2 — doğrulama (27.12.2026)
+
+- CI: kod testleri ve kapsam eşiği yeşil; uçtan uca 99/99 (yeni: oyun sayfası, teslim süresi, oyun kartı).
+- Son inceleme (bağımsız) bulguları ayrı işlemede düzeltildi.
+
+### e2 — açık kalanlar
+
+- İlan sayfasında teslim süresi (e3).
+- Teslim süresine göre sıralama ve süzme yok.
+- Deneme sunucusunda dijital sipariş örneği yok; süre ve bant orada boş görünür.
 
 ### Deneme sunucusu — yapılanlar (ADR-0109)
 

@@ -40,6 +40,10 @@ const source = (id: string, extra: Record<string, unknown> = {}) => ({
 const FUTURE = '2999-01-01T00:00:00.000Z';
 const PAST = '2000-01-01T00:00:00.000Z';
 
+const DELIVERY = { instant: true, medianSeconds: 38 };
+const GAME = { value: 'valorant', name: 'Valorant', imageUrl: null };
+const SELLER = { name: 'Deniz K.', rating: 4.8, reviewCount: 12 };
+
 function setup(options: { promotedFails?: boolean } = {}) {
   const search = vi.fn(async (request: estypes.SearchRequest) => {
     // Öne çıkanlar sorgusu: sayım yok.
@@ -146,10 +150,21 @@ function setup(options: { promotedFails?: boolean } = {}) {
       id === 'kad' ? ['Kadıköy', 'İstanbul'] : [byId.get(id)?.name ?? '?'],
   } as unknown as PlacesService;
   const storage = { publicUrl: (key: string) => `https://cdn/${key}` } as StorageService;
-  const service = new SearchService(index, catalog, places, storage, {
-    forSellers: vi.fn(async () => new Map()),
-    qualifying: vi.fn(async () => []),
-  } as never);
+  const service = new SearchService(
+    index,
+    catalog,
+    places,
+    storage,
+    {
+      forSellers: vi.fn(async () => new Map()),
+      qualifying: vi.fn(async () => []),
+    } as never,
+    {
+      forHits: vi.fn(
+        async () => new Map([['b', { deliveryTime: DELIVERY, game: GAME, seller: SELLER }]]),
+      ),
+    } as never,
+  );
   const main = () => search.mock.calls.filter((c) => c[0].track_total_hits !== false);
   const last = () => main().at(-1)![0];
   const promotedCalls = () => search.mock.calls.filter((c) => c[0].track_total_hits === false);
@@ -202,7 +217,16 @@ describe('SearchService.search', () => {
         favoriteCount: 0,
         freeShipping: false,
       },
-      expect.objectContaining({ id: 'b', cover: null, photos: [], summary: {} }),
+      // Dijital ilanda teslim süresi ve satıcı (giydirme e2); diğerinde (yukarıda) alan yok.
+      expect.objectContaining({
+        id: 'b',
+        cover: null,
+        photos: [],
+        summary: {},
+        deliveryTime: DELIVERY,
+        game: GAME,
+        seller: SELLER,
+      }),
     ]);
     // Tablo sütunları: yapılandırma sırası, ad ve birim kategori şemasından; şemada olmayan
     // (model, yıl) düşer.

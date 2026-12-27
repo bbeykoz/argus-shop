@@ -534,6 +534,15 @@ export const digitalSchema = z.object({
     .int()
     .min(1)
     .max(24 * 7),
+  /**
+   * Teslim süresi ve "Son teslimatlar" (giydirme e2, ADR-0107): son `windowDays` günün gerçek
+   * siparişlerinden; `minOrders` altında hiç gösterilmez.
+   */
+  deliveryStats: z.object({
+    windowDays: z.number().int().min(1).max(365),
+    minOrders: z.number().int().min(1).max(100),
+    cacheMinutes: z.number().int().min(1).max(1440),
+  }),
   /** Elle teslimli ilanda satıcının girebileceği en çok stok. */
   maxStock: z.number().int().min(1).max(1_000_000),
   /** Elle teslim kanıtı: ekran görüntüsü sayısı ve dosya boyutu sınırı (isteğe bağlı). */

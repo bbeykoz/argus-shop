@@ -149,6 +149,66 @@ for (const [market, locale, path, width] of [
   });
 }
 
+test('TR: ilanı olmayan oyunun sayfası açılır ama dizine girmez', async ({ page, request }) => {
+  const headers = { 'X-Argus-Market': 'TR', 'X-Argus-Locale': 'tr' };
+  const { items } = (await (await request.get(`${API}/v1/games`, { headers })).json()) as {
+    items: Game[];
+  };
+  const empty = items.find((game) => game.count === 0)!;
+  await page.goto(`${WEB.TR}/tr/e-pin-ve-oyun/${empty.value}`);
+  await expect(page.getByTestId('category-title')).toHaveText(empty.name);
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.getByTestId('game-tiles').getByRole('link')).toHaveCount(1);
+  const sitemap = await (await request.get(`${WEB.TR}/sitemaps/tr/categories.xml`)).text();
+  expect(sitemap).toContain('/tr/e-pin-ve-oyun<');
+  expect(sitemap).not.toContain(`/tr/e-pin-ve-oyun/${empty.value}<`);
+});
+
+test('TR: sunucu sayfası sunucunun adını başlıkta ve yolda taşır', async ({ page }) => {
+  await page.goto(`${WEB.TR}/tr/e-pin-ve-oyun/metin2-pvp/ahir2`);
+  await expect(page.getByTestId('category-title')).toHaveText('Metin2 PvP Ahir2');
+  await expect(page).toHaveTitle(/Metin2 PvP Ahir2/);
+  const crumbs = page.getByRole('navigation', { name: messages('tr')('search.breadcrumb') });
+  await expect(crumbs.getByRole('link', { name: 'Metin2 PvP', exact: true })).toHaveAttribute(
+    'href',
+    /\/tr\/e-pin-ve-oyun\/metin2-pvp$/,
+  );
+});
+
+for (const [market, path, width] of [
+  ['TR', 'tr/e-pin-ve-oyun/valorant', 390],
+  ['TR', 'tr/e-pin-ve-oyun/valorant', 1440],
+  ['BG', null, 390],
+] as const) {
+  test(`${market} ${width}px: oyun sayfası yana kaymaz, süzgeçler bağlantı`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    if (path) {
+      await page.goto(`${WEB[market]}/${path}`);
+    } else {
+      await page.goto(`${WEB.BG}/bg/razgledai/igri`);
+      const tile = page.getByTestId('game-wall').locator('[data-game="valorant"] a');
+      await page.goto(new URL((await tile.getAttribute('href'))!, page.url()).href);
+    }
+    const locale = market === 'TR' ? 'tr' : 'bg';
+    await expect(page.getByTestId('game-hub')).toBeVisible();
+    const search = page.getByRole('searchbox', {
+      name: messages(locale)('games.page.search').replace('{game}', 'Valorant'),
+    });
+    await expect(search.locator('visible=true')).toHaveCount(1);
+    const [scroll, client] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.clientWidth,
+    ]);
+    expect(scroll).toBeLessThanOrEqual(client!);
+    const chip = page.getByTestId('game-chips').locator('[data-chip="safePay"]');
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('game-hub')).toBeVisible();
+    await chip.click();
+    await expect(chip).not.toHaveAttribute('aria-current', 'true');
+  });
+}
+
 test('Bulgarca duvar Kiril yazımla da süzülür', async ({ page }) => {
   await page.goto(`${WEB.BG}/bg/razgledai/igri`);
   await page.getByTestId('game-search').getByRole('searchbox').fill('валорант');

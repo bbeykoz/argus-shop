@@ -51,6 +51,23 @@ export async function sitemapApi<T>(market: Market, path: string): Promise<T | n
   }
 }
 
+/** Marketin oyunları ve ilan sayıları (`GET /v1/games`, oturumsuz). Hata boş liste döner. */
+export async function gameIndex(
+  market: Market,
+): Promise<readonly { readonly value: string; readonly count: number | null }[]> {
+  try {
+    const response = await fetch(`${serverEnv().apiUrl}/v1/games`, {
+      headers: { 'X-Argus-Market': market },
+      cache: 'no-store',
+    });
+    return response.ok
+      ? ((await response.json()) as { items: { value: string; count: number | null }[] }).items
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Yasal metin dizini (`GET /v1/legal`, oturumsuz). Hata null döner. */
 export async function legalIndex(
   market: Market,

@@ -151,6 +151,8 @@ export interface ListingView {
     readonly approximate: { readonly lat: number; readonly lng: number } | null;
   } | null;
   readonly seller: SellerView;
+  /** Dijital ilanın gerçek siparişlerden teslim süresi (giydirme e2); diğer ilanda null. */
+  readonly deliveryTime?: DeliveryTime | null;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
 }
@@ -158,6 +160,12 @@ export interface ListingView {
 /** Herkese açık ilan sayfası: yalnızca hazır fotoğraflar. */
 export interface PublicListing extends ListingView {
   readonly photos: readonly PhotoView[];
+}
+
+/** Dijital teslim süresi: `medianSeconds` gerçek teslimlerin ortancası; az veride null. */
+export interface DeliveryTime {
+  readonly instant: boolean;
+  readonly medianSeconds: number | null;
 }
 
 /** Karttaki mağaza (giydirme d1): puan yeterli yorumla, yoksa null; `verified` mavi tik. */
@@ -207,6 +215,19 @@ export interface ListingCard {
   readonly soldCount?: number;
   readonly previousPrice?: MoneyView | null;
   readonly stock?: { readonly left: number | null } | null;
+  /** Dijital ilan (giydirme e2; arama kartı): teslim süresi, oyunu, türü ve satıcısı. */
+  readonly deliveryTime?: DeliveryTime;
+  readonly game?: {
+    readonly value: string;
+    readonly name: string;
+    readonly imageUrl: string | null;
+  } | null;
+  readonly category?: string | null;
+  readonly seller?: {
+    readonly name: string;
+    readonly rating: number | null;
+    readonly reviewCount: number;
+  } | null;
 }
 
 /** Tablo görünümü sütunu (arama yanıtı; ad ve birim katalogdan, çevrilmiş). */

@@ -42,7 +42,7 @@ export function GamePoster({
       ) : (
         <>
           <span className="game-poster-scene">
-            <svg viewBox="0 0 300 400" focusable="false">
+            <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" focusable="false">
               <use href={`${scenes.src}#${genre}`} />
             </svg>
           </span>

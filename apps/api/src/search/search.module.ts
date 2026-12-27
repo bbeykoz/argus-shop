@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module.js';
+import { DeliveryStatsService } from '../digital/delivery-stats.service.js';
 import { PlacesModule } from '../places/places.module.js';
 import { StoreSignalsService } from '../stores/store-signals.service.js';
+import { DigitalCardsService } from './digital-cards.service.js';
 import { GamesController } from './games.controller.js';
 import { GamesService } from './games.service.js';
 import { SearchIndexService } from './search-index.service.js';
@@ -27,6 +29,8 @@ import { SitemapService } from './sitemap.service.js';
     GamesService,
     SitemapService,
     StoreSignalsService,
+    DeliveryStatsService,
+    DigitalCardsService,
   ],
   exports: [SearchIndexService, SearchIndexer, SearchService, StoreSignalsService],
 })

@@ -1,5 +1,6 @@
 import type { Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
 import { arrangeGames, digitalTypeIcon, type GameTile } from '../../lib/games';
 import type { CategoryNode } from '../../lib/listing-api';
@@ -104,6 +105,7 @@ export async function GamesWorld({
   games,
   typeCounts,
   ads,
+  ticker,
   locale,
   searchAction,
   title,
@@ -114,6 +116,8 @@ export async function GamesWorld({
   readonly games: readonly GameTile[];
   readonly typeCounts: ReadonlyMap<string, number>;
   readonly ads: PageAds;
+  /** "Son teslimatlar" bandı (giydirme e2). */
+  readonly ticker: ReactNode;
   readonly locale: Locale;
   readonly searchAction: string;
   readonly title: string;
@@ -159,6 +163,7 @@ export async function GamesWorld({
             ) : null}
           </header>
 
+          {ticker}
           <TypeStrip root={root} counts={typeCounts} label={stripLabel} t={t} />
 
           {popular.length > 0 ? (

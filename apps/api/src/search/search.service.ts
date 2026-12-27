@@ -18,6 +18,7 @@ import { PlacesService } from '../places/places.service.js';
 import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StoreSignalsService } from '../stores/store-signals.service.js';
+import { DigitalCardsService } from './digital-cards.service.js';
 import { PlaceMatcher } from './place-matcher.js';
 import { attrField } from './search-document.js';
 import { SearchIndexService } from './search-index.service.js';
@@ -129,6 +130,7 @@ export class SearchService {
     private readonly places: PlacesService,
     private readonly storage: StorageService,
     private readonly signals: StoreSignalsService,
+    private readonly digital: DigitalCardsService,
   ) {}
 
   /**
@@ -394,7 +396,7 @@ export class SearchService {
     const { lowAt } = getMarketConfig(market).stores.stock;
     const storeActive = (hit: CardSource) =>
       Boolean(hit.storeSlug && hit.storeName && hit.storeUntil && new Date(hit.storeUntil) > now);
-    const [factsOf, keys, signals] = await Promise.all([
+    const [factsOf, keys, signals, digital] = await Promise.all([
       this.cardFacts(market, locale, hits),
       this.catalog.keysById(
         market,
@@ -403,6 +405,7 @@ export class SearchService {
       this.signals.forSellers(market, [
         ...new Set(hits.filter(storeActive).map((hit) => hit.sellerId)),
       ]),
+      this.digital.forHits(market, locale, hits),
     ]);
     return Promise.all(
       hits.map(async (hit) => ({
@@ -443,6 +446,8 @@ export class SearchService {
         freeShipping: hit.freeShipping ?? false,
         ...(storeActive(hit) ? shelfFacts(hit, lowAt, now) : {}),
         ...factsOf(hit),
+        // Dijital ilan (giydirme e2): teslim süresi, oyunu, türü ve satıcısı.
+        ...digital.get(hit.id),
       })),
     );
   }
