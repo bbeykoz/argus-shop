@@ -190,7 +190,7 @@ export class ListingVideosService {
     meta: RequestMeta,
     data: {
       readonly status: 'READY' | 'REJECTED';
-      readonly rejectCode?: string;
+      readonly rejectCode?: RejectCode;
       readonly rejectNote?: string | null;
     },
   ): Promise<boolean> {
