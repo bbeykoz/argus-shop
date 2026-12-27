@@ -608,7 +608,9 @@ export default async function ListingPage({
       >
         {isOwner ? null : <ListingViewBeacon listingId={listing.id} />}
         <TiltArea className="games-world">
-          <AdRails ads={ads}>{page}</AdRails>
+          <AdRails ads={ads} place="digital">
+            {page}
+          </AdRails>
         </TiltArea>
         <AdPopupArea ads={ads} />
       </div>

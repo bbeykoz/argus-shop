@@ -33,6 +33,13 @@ Dört dünya giydirildi. Kalanlar: karttan ilana geçişte görsel bağ yoktu, t
 - `AD_PLACEHOLDERS=true` iken boş reklam yerleri sınırı, boyutu ve sahibiyle çizilir: turuncu Argus'un sattığı yer, mavi Google'ın dolduracağı yer. Köşedeki düğme sayfadaki yerleri listeler.
 - Varsayılan kapalıdır ve yalnızca deneme sunucusunda açılır. Gerçek ziyaretçi boş kutu görmez.
 
+### Reklam yerlerinin azaltılması ve ana sayfanın yanları
+
+- Proje sahibi yerleri deneme sitesinde görünce oyun bölümünü kalabalık buldu. Vitrinin üstündeki ve altındaki altı kare kapatıldı; bölümde üst bant, iki yan banner ve açılış penceresi kaldı. Kareler panelden (`ads.slots`) yeniden açılabilir.
+- Ana sayfaya sol ve sağ dikey banner eklendi (`HOME_LEFT`, `HOME_RIGHT`, 160×600, doğrudan satış). Üst bant sayfanın en üstüne taşındı.
+- Ana sayfanın yan bannerları 1400 px'ten itibaren görünür: 1440 ve 1512 px genişliğindeki dizüstü ekranlar da görür. İçerik o genişlikte 1024 px ekrandaki düzene iner.
+- İki yan da boşsa yer ayrılmaz, içerik kendi genişliğinde kalır.
+
 ### Kontrast ve hız ölçümü
 
 - Belirteç testi genişledi: saydam kart, arkasındaki her zeminle karıştırılıp ölçülür; çipler kendi soluk zemininde denetlenir. Zemin belirtecinin yazı rengi olması testle yasaktır.
@@ -55,4 +62,4 @@ Baloncuklar durunca ana sayfa masaüstünde 304 ms, telefonda 4 687 ms: baloncuk
 
 - CI bir iş daha çalıştırır; yığın ikinci kez kurulur. Duman testiyle aynı işe sığmaz: o iş süre sınırına yakındır.
 - Geçişi olmayan tarayıcıda sayfa eskisi gibi açılır.
-- Dünya sayfalarında yalnızca oyun dünyasının sponsorlu afişi reklam yeridir. Yeni yer açmak proje sahibinin kararıdır.
+- Dünya sayfalarında yalnızca oyun dünyasının sponsorlu afişi reklam yeridir. Ana sayfa bu sayının dışındadır (yukarıda). Yeni yer açmak proje sahibinin kararıdır.

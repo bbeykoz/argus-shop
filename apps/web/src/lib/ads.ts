@@ -40,11 +40,27 @@ export interface PageSlots {
   readonly popup: AdSlot | null;
 }
 
+/**
+ * Sayfanın iki yanındaki dikey bannerlar ve göründükleri en dar ekran (px). Sınıflar
+ * `components/ads/rails.ts` içindedir.
+ */
+export const AD_RAILS = {
+  home: { left: 'HOME_LEFT', right: 'HOME_RIGHT', minWidth: 1400 },
+  digital: { left: 'DIGITAL_LEFT', right: 'DIGITAL_RIGHT', minWidth: 1536 },
+} as const satisfies Record<string, { left: AdSlot; right: AdSlot; minWidth: number }>;
+export type AdRailPlace = keyof typeof AD_RAILS;
+
+/** Yer yan banner ise hangi sayfanınki; değilse `null`. */
+export function railOf(slot: AdSlot): AdRailPlace | null {
+  const places = Object.keys(AD_RAILS) as AdRailPlace[];
+  return places.find((p) => AD_RAILS[p].left === slot || AD_RAILS[p].right === slot) ?? null;
+}
+
 export function pageSlots(page: AdPage, digital: boolean): PageSlots {
   // Tüm Oyunlar: yalnızca duvardaki sponsorlu afiş.
   if (page === 'games') return { banners: ['GAMES_SPONSORED'], popup: null };
   if (digital) {
-    const rails: AdSlot[] = ['DIGITAL_LEFT', 'DIGITAL_RIGHT'];
+    const rails: AdSlot[] = [AD_RAILS.digital.left, AD_RAILS.digital.right];
     if (page === 'category') {
       return {
         banners: ['DIGITAL_TOP', ...rails, 'DIGITAL_SQUARE_ABOVE', 'DIGITAL_SQUARE_BELOW'],
@@ -53,7 +69,8 @@ export function pageSlots(page: AdPage, digital: boolean): PageSlots {
     }
     if (page === 'listing') return { banners: ['LISTING_SIDE', ...rails], popup: 'DIGITAL_POPUP' };
   }
-  if (page === 'home') return { banners: ['HOME_TOP'], popup: 'SITE_POPUP' };
+  if (page === 'home')
+    return { banners: ['HOME_TOP', AD_RAILS.home.left, AD_RAILS.home.right], popup: 'SITE_POPUP' };
   if (page === 'category') return { banners: ['CATEGORY_TOP'], popup: 'SITE_POPUP' };
   return { banners: ['LISTING_SIDE'], popup: 'SITE_POPUP' };
 }
@@ -126,6 +143,25 @@ export function emptyPlaces(
       },
     ];
   });
+}
+
+/** Yerde çizilecek bir şey var mı: reklam, reklam ağının kutusu ya da deneme sitesinin işareti? */
+export function hasAd(
+  ads: {
+    readonly direct: AdItems;
+    readonly network: readonly AdSlot[];
+    readonly adNetwork: AdNetwork;
+    readonly places: readonly AdPlace[];
+  },
+  slot: AdSlot,
+): boolean {
+  if ((ads.direct[slot]?.length ?? 0) > 0 || ads.places.some((p) => p.slot === slot)) return true;
+  if (!ads.network.includes(slot)) return false;
+  const { adNetwork } = ads;
+  return (
+    adNetwork.kind === 'stub' ||
+    (adNetwork.kind === 'adsense' && adNetwork.units[slot] !== undefined)
+  );
 }
 
 // --- Çerez onayı ----------------------------------------------------------------------------------

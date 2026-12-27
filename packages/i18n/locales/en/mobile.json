@@ -211,6 +211,18 @@
       "settings": "Open Settings"
     }
   },
+  "games": {
+    "title": "All games",
+    "strip": "Games",
+    "search": "Search for a game or platform",
+    "none": "There is no game or platform called “{query}”.",
+    "count": "{count, plural, =0 {No listings} one {# listing} other {# listings}}",
+    "new": "New",
+    "types": "Types",
+    "allTypes": "All ({count})",
+    "instant": "Instant delivery",
+    "empty": "There are no listings for this game yet."
+  },
   "listing": {
     "safePay": "Safe Pay",
     "urgent": "Urgent",

@@ -383,7 +383,9 @@ export default async function CategorySearchPage(props: Props) {
       >
         <TiltArea className="games-world">
           <GameHub page={gamePage} locale={locale} />
-          <AdRails ads={ads}>{shell}</AdRails>
+          <AdRails ads={ads} place="digital">
+            {shell}
+          </AdRails>
         </TiltArea>
         <AdPopupArea ads={ads} />
       </div>
@@ -392,7 +394,13 @@ export default async function CategorySearchPage(props: Props) {
   return (
     <>
       {storeView ? <StoreToolbar state={state} /> : null}
-      {digital ? <AdRails ads={ads}>{shell}</AdRails> : shell}
+      {digital ? (
+        <AdRails ads={ads} place="digital">
+          {shell}
+        </AdRails>
+      ) : (
+        shell
+      )}
       <AdPopupArea ads={ads} />
     </>
   );

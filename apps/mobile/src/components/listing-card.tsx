@@ -8,6 +8,7 @@ import { usePreferences } from '../lib/preferences';
 import { RADIUS, SPACE, TYPE, usePalette } from '../theme';
 import { DeliveryBadge } from './delivery-badge';
 import { FavoriteButton } from './favorite-button';
+import { GameArt } from './game-tile';
 
 /** Izgara kartı: kapak, fiyat, başlık, yer, Güvenli Öde rozeti, kalp. */
 export function ListingCardView({ card }: { readonly card: ListingCard }) {
@@ -17,8 +18,6 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
   const price = priceText(card.price, locale);
   const place = placeText(card.place);
   const framed = card.highlights?.frame;
-  // Fotoğrafsız oyun ilanında oyunun afişi (web ile aynı kural).
-  const cover = card.cover ?? card.game?.imageUrl ?? null;
 
   return (
     <Pressable
@@ -36,9 +35,9 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
       ]}
     >
       <View style={[styles.cover, { backgroundColor: palette.muted }]}>
-        {cover ? (
+        {card.cover ? (
           <Image
-            source={cover}
+            source={card.cover}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={150}
@@ -46,12 +45,8 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
             accessibilityIgnoresInvertColors
           />
         ) : card.game ? (
-          <Text
-            style={[TYPE.label, styles.game, { color: palette.mutedForeground }]}
-            numberOfLines={3}
-          >
-            {card.game.name}
-          </Text>
+          // Fotoğrafsız oyun ilanında oyunun afişi (web ile aynı kural).
+          <GameArt game={card.game} />
         ) : null}
         <View style={styles.heart}>
           <FavoriteButton listingId={card.id} />
@@ -99,7 +94,6 @@ export function ListingCardView({ card }: { readonly card: ListingCard }) {
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: RADIUS.md, overflow: 'hidden' },
   cover: { aspectRatio: 1, width: '100%' },
-  game: { margin: 'auto', padding: SPACE.sm, textAlign: 'center' },
   heart: { position: 'absolute', top: SPACE.xs, right: SPACE.xs },
   badge: {
     position: 'absolute',

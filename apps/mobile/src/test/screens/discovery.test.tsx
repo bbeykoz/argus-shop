@@ -378,7 +378,7 @@ describe('İlan ayrıntısı', () => {
         status: 200,
         body: [
           card(6, {
-            game: { name: 'PUBG', imageUrl: null },
+            game: { value: 'pubg', name: 'PUBG', imageUrl: null },
             deliveryTime: { instant: false, medianSeconds: 7200 },
           }),
         ],

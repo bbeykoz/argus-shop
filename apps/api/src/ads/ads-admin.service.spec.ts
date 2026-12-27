@@ -1,3 +1,4 @@
+import { applyMarketOverrides, marketDefaults } from '@argus/config';
 import { encodeId } from '@argus/types';
 import sharp from 'sharp';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -127,6 +128,14 @@ function setup(
     },
   };
 }
+
+/** Kare yer varsayılanda kapalı; panelden açılmış gibi denenir. */
+beforeEach(() => {
+  applyMarketOverrides('TR', {
+    ads: { slots: { ...marketDefaults('TR').ads.slots, DIGITAL_SQUARE_ABOVE: 'DIRECT' } },
+  });
+});
+afterEach(() => applyMarketOverrides('TR', {}));
 
 describe('AdsAdminService', () => {
   it('biçim: tam boyut ya da iki katı; hedef adres yalnızca https', () => {

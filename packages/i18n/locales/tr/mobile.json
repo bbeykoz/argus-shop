@@ -211,6 +211,18 @@
       "settings": "Ayarları aç"
     }
   },
+  "games": {
+    "title": "Tüm Oyunlar",
+    "strip": "Oyunlar",
+    "search": "Oyun ya da platform ara",
+    "none": "“{query}” adında bir oyun ya da platform yok.",
+    "count": "{count, plural, =0 {İlan yok} other {# ilan}}",
+    "new": "Yeni",
+    "types": "Türler",
+    "allTypes": "Tümü ({count})",
+    "instant": "Anında teslim",
+    "empty": "Bu oyunda henüz ilan yok."
+  },
   "listing": {
     "safePay": "Güvenli Öde",
     "urgent": "Acil",

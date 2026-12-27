@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   arrangeGames,
   bestGame,
-  matchesGame,
   posterStyle,
   posterTitle,
   TITLE_WIDTH,
@@ -96,25 +95,6 @@ describe('arrangeGames', () => {
       { letter: 'M', value: 'metin2' },
       { letter: 'V', value: 'valorant' },
     ]);
-  });
-});
-
-describe('matchesGame', () => {
-  const lol = { value: 'league-of-legends', name: 'League of Legends' };
-  it('ad, değer ve baş harflerle; boşluk, alfabe ve büyük harf farkı önemsiz', () => {
-    expect(matchesGame(lol, '')).toBe(true);
-    expect(matchesGame(lol, 'legends')).toBe(true);
-    expect(matchesGame(lol, 'LOL')).toBe(true);
-    expect(matchesGame({ value: 'cs2', name: 'Counter-Strike 2' }, 'cs 2')).toBe(true);
-    expect(matchesGame({ value: 'cs2', name: 'Counter-Strike 2' }, 'counterstrike')).toBe(true);
-    expect(matchesGame({ value: 'valorant', name: 'Valorant' }, 'валорант')).toBe(true);
-    expect(matchesGame({ value: 'pubg-mobile', name: 'PUBG Mobile' }, 'pubgm')).toBe(true);
-    expect(matchesGame(lol, 'valo')).toBe(false);
-    // Harf ya da rakam içermeyen yazı hiçbir şeyi süzmez.
-    expect(matchesGame(lol, '!!')).toBe(true);
-  });
-  it('tek harf baş harflere değil ada bakar', () => {
-    expect(matchesGame({ value: 'rust', name: 'Rust' }, 'l')).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { gameArt, type GameGenre } from '@argus/config';
-import { foldForComparison } from '@argus/i18n';
+import { foldForComparison, matchesGame, squeezeName } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 
 /** Başlığın sığdığı genişlik ve en büyük harf, afiş genişliğinin yüzdesi (`cqw`). */
@@ -121,20 +121,6 @@ export function arrangeGames(items: readonly GameTile[]): {
   };
 }
 
-const squeeze = (text: string) => foldForComparison(text).replaceAll(' ', '');
-
-/** Yazılan metin oyunun adına, kısa değerine ("cs2") ya da baş harflerine ("lol") uyuyor mu? */
-export function matchesGame(game: Pick<GameTile, 'value' | 'name'>, query: string): boolean {
-  const wanted = squeeze(query);
-  if (!wanted) return true;
-  if (squeeze(game.name).includes(wanted) || squeeze(game.value).includes(wanted)) return true;
-  const initials = foldForComparison(game.name)
-    .split(' ')
-    .map((word) => word.charAt(0))
-    .join('');
-  return wanted.length > 1 && initials.startsWith(wanted);
-}
-
 /** Dijital türlerin simgeleri (`components/world/glyph`). */
 const TYPE_ICONS: Readonly<Record<string, string>> = {
   epin: 'key',
@@ -164,10 +150,10 @@ export function bestGame(
   games: readonly Pick<GameTile, 'value' | 'name'>[],
   query: string,
 ): string | null {
-  const wanted = squeeze(query);
+  const wanted = squeezeName(query);
   if (!wanted) return null;
   const found = games.filter((game) => matchesGame(game, query));
-  const keys = (game: (typeof found)[number]) => [squeeze(game.name), squeeze(game.value)];
+  const keys = (game: (typeof found)[number]) => [squeezeName(game.name), squeezeName(game.value)];
   const best =
     found.find((game) => keys(game).includes(wanted)) ??
     found.find((game) => keys(game).some((key) => key.startsWith(wanted))) ??

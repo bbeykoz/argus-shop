@@ -1,3 +1,4 @@
+import { applyMarketOverrides, marketDefaults } from '@argus/config';
 import { fakeRedisService } from '../../test/fake-redis.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import { verifyAdToken } from './ad-token.js';
@@ -69,6 +70,14 @@ function setup(rows = [campaignRow(1), campaignRow(2)], totals: unknown[] = []) 
   return { db, service, redis };
 }
 
+/** Kare yer varsayılanda kapalı; panelden açılmış gibi denenir. */
+beforeEach(() => {
+  applyMarketOverrides('TR', {
+    ads: { slots: { ...marketDefaults('TR').ads.slots, DIGITAL_SQUARE_ABOVE: 'DIRECT' } },
+  });
+});
+afterEach(() => applyMarketOverrides('TR', {}));
+
 describe('AdsService', () => {
   it('yalnızca doğrudan yerleri doldurur; ağ yerine dokunmaz; kampanya sayfada tekrarlanmaz', async () => {
     const { service, db } = setup();
@@ -96,6 +105,31 @@ describe('AdsService', () => {
     service.invalidate('TR');
     await service.serve(TR, ['HOME_TOP'], null);
     expect(db.adCampaign.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('kapalı yer doldurulmaz; tek kampanya ana sayfanın iki yanında da çıkar', async () => {
+    applyMarketOverrides('TR', {});
+    const sides = campaignRow(1, {
+      slots: ['HOME_LEFT', 'HOME_RIGHT', 'DIGITAL_SQUARE_ABOVE'],
+      creatives: [
+        {
+          id: id(101),
+          format: 'SKYSCRAPER',
+          locale: null,
+          imageKey: 'public/ads/tr/s.webp',
+          alt: 's',
+        },
+      ],
+    });
+    const { service } = setup([sides]);
+    const { items } = await service.serve(
+      TR,
+      ['HOME_LEFT', 'HOME_RIGHT', 'DIGITAL_SQUARE_ABOVE'],
+      null,
+    );
+    expect(Object.keys(items)).toEqual(['HOME_LEFT', 'HOME_RIGHT']);
+    expect(items.HOME_LEFT).toHaveLength(1);
+    expect(items.HOME_RIGHT).toHaveLength(1);
   });
 
   it('kategori hedefi sayfanın kategorisiyle; gösterim tavanı dolan kampanya seçilmez', async () => {

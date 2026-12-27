@@ -1,5 +1,6 @@
 'use client';
 
+import { matchesGame } from '@argus/i18n';
 import { useTranslations } from 'next-intl';
 import {
   createContext,
@@ -11,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { bestGame, matchesGame, wallState, type GameTile } from '../../lib/games';
+import { bestGame, wallState, type GameTile } from '../../lib/games';
 
 type GameName = Pick<GameTile, 'value' | 'name'>;
 

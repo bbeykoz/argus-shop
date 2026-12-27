@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ListingCardView } from '../components/listing-card';
 import { ListingGrid } from '../components/listing-grid';
+import { PromotedStrip } from '../components/promoted-strip';
 import { SaveSearchSheet } from '../components/save-search-sheet';
 import { FilterSheet, SortSheet } from '../components/search-sheets';
 import type { Suggestions } from '../lib/api/listing-types';
@@ -108,19 +108,7 @@ export default function SearchScreen() {
           iconOnly
         />
       </View>
-      {search.promoted.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.promoted}
-        >
-          {search.promoted.map((card) => (
-            <View key={card.id} style={styles.promotedCard}>
-              <ListingCardView card={card} />
-            </View>
-          ))}
-        </ScrollView>
-      ) : null}
+      <PromotedStrip cards={search.promoted} />
     </View>
   );
 
@@ -357,8 +345,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: RADIUS.full,
   },
-  promoted: { gap: SPACE.md },
-  promotedCard: { width: 150 },
   suggestion: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',

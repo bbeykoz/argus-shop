@@ -37,7 +37,24 @@ export interface ListingCard {
   };
   /** Dijital ilan (arama kartı, giydirme e2): teslim süresi ve oyunu. */
   readonly deliveryTime?: DeliveryTime | null;
-  readonly game?: { readonly name: string; readonly imageUrl: string | null } | null;
+  readonly game?: {
+    readonly value: string;
+    readonly name: string;
+    readonly imageUrl: string | null;
+  } | null;
+}
+
+/** `GET /v1/games` satırı (Tüm Oyunlar). */
+export interface GameItem {
+  readonly value: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  /** Yayındaki ilan sayısı; bilinmiyorsa null. */
+  readonly count: number | null;
+  readonly isNew: boolean;
+  readonly isPopular: boolean;
+  /** Hesap satışı yasak oyun: hesap türleri gösterilmez. */
+  readonly accountsBanned: boolean;
 }
 
 /** Dijital teslim süresi: `medianSeconds` gerçek teslimlerin ortancası; az veride null. */

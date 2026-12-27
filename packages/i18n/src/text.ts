@@ -85,6 +85,26 @@ export function matchesName(names: readonly string[], query: string): boolean {
   return !wanted || names.some((name) => ` ${foldForComparison(name)}`.includes(` ${wanted}`));
 }
 
+/** Karşılaştırma için bitişik yazım: "Counter-Strike 2" ve "counterstrike2" aynıdır. */
+export const squeezeName = (text: string): string => foldForComparison(text).replaceAll(' ', '');
+
+/** Yazılan metin oyunun adına, kısa değerine ("cs2") ya da baş harflerine ("lol") uyuyor mu? */
+export function matchesGame(
+  game: { readonly value: string; readonly name: string },
+  query: string,
+): boolean {
+  const wanted = squeezeName(query);
+  if (!wanted) return true;
+  if (squeezeName(game.name).includes(wanted) || squeezeName(game.value).includes(wanted)) {
+    return true;
+  }
+  const initials = foldForComparison(game.name)
+    .split(' ')
+    .map((word) => word.charAt(0))
+    .join('');
+  return wanted.length > 1 && initials.startsWith(wanted);
+}
+
 /** İki kişi adı aynı kelimelerden mi oluşuyor (sıra ve yazım farkı önemsiz)? */
 export function sameName(a: string, b: string): boolean {
   const tokens = (s: string) => foldForComparison(s).split(' ').filter(Boolean).sort().join(' ');

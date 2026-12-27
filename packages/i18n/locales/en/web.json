@@ -2105,11 +2105,13 @@
       "map": "{count, plural, other {Ad spaces (#)}}",
       "mapTitle": "Ad spaces on this page",
       "mapNote": "Orange: ads that we sell. Blue: Google ads. These marks are visible only on the trial site.",
-      "wideOnly": "Visible only on wide screens (1536 pixels and up).",
+      "wideOnly": "Visible only on wide screens ({width} pixels and up).",
       "popup": "Opens as a window when the page loads:"
     },
     "slots": {
       "HOME_TOP": "Home page banner",
+      "HOME_LEFT": "Left banner on the home page",
+      "HOME_RIGHT": "Right banner on the home page",
       "CATEGORY_TOP": "Top of the category page",
       "LISTING_SIDE": "Side of the listing page",
       "SITE_POPUP": "Window on site opening",

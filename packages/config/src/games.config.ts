@@ -193,3 +193,9 @@ function genreOf(value: string): GameGenre {
 export function gameArt(value: string): GameArt {
   return { genre: genreOf(value), hue: HUES.get(value) ?? hashHue(value) };
 }
+
+/** Hesap satılan türler: hesap satışı yasak oyunda (`digital.accountBannedGames`) gösterilmez. */
+export const ACCOUNT_SALE_TYPES: readonly string[] = [
+  'digital.gameAccount',
+  'digital.randomAccounts',
+];

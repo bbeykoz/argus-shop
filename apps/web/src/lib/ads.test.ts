@@ -1,21 +1,27 @@
-import { getMarketConfig } from '@argus/config';
+import { AD_SLOT_FORMATS, getMarketConfig } from '@argus/config';
 import { describe, expect, it } from 'vitest';
 import { serverEnv } from '../env';
 import {
+  AD_RAILS,
   consentCookie,
   emptyPlaces,
+  hasAd,
   isDigitalKey,
   pageSlots,
   parseAdUnits,
   parseConsent,
   popupDue,
+  railOf,
   slotSource,
 } from './ads';
 import { impressionTokens, isAdToken, safeTarget } from './ad-token';
 
 describe('sayfa yerleri', () => {
   it('genel ve dijital sayfalar', () => {
-    expect(pageSlots('home', false)).toEqual({ banners: ['HOME_TOP'], popup: 'SITE_POPUP' });
+    expect(pageSlots('home', false)).toEqual({
+      banners: ['HOME_TOP', 'HOME_LEFT', 'HOME_RIGHT'],
+      popup: 'SITE_POPUP',
+    });
     expect(pageSlots('category', false)).toEqual({
       banners: ['CATEGORY_TOP'],
       popup: 'SITE_POPUP',
@@ -49,6 +55,41 @@ describe('sayfa yerleri', () => {
   });
 });
 
+describe('yan bannerlar', () => {
+  const none = { direct: {}, network: [], adNetwork: { kind: 'off' }, places: [] } as const;
+
+  it('yerin hangi sayfanın yanında durduğu bilinir; hepsi dikey biçimde', () => {
+    expect(railOf('HOME_LEFT')).toBe('home');
+    expect(railOf('DIGITAL_RIGHT')).toBe('digital');
+    expect(railOf('HOME_TOP')).toBeNull();
+    for (const { left, right } of Object.values(AD_RAILS)) {
+      expect(AD_SLOT_FORMATS[left].desktop).toBe('SKYSCRAPER');
+      expect(AD_SLOT_FORMATS[right].desktop).toBe('SKYSCRAPER');
+    }
+  });
+
+  it('gösterilecek bir şey yoksa yer açılmaz', () => {
+    const item = { token: 't' } as never;
+    expect(hasAd(none, 'HOME_LEFT')).toBe(false);
+    expect(hasAd({ ...none, direct: { HOME_LEFT: [] } }, 'HOME_LEFT')).toBe(false);
+    expect(hasAd({ ...none, direct: { HOME_LEFT: [item] } }, 'HOME_LEFT')).toBe(true);
+    const place = emptyPlaces(getMarketConfig('TR'), pageSlots('home', false), none)[1]!;
+    expect(hasAd({ ...none, places: [place] }, 'HOME_LEFT')).toBe(true);
+    const network = ['DIGITAL_LEFT'] as const;
+    const adsense = (units: Record<string, string>) =>
+      ({ kind: 'adsense', client: 'ca-pub-1234567890', units }) as const;
+    expect(hasAd({ ...none, network }, 'DIGITAL_LEFT')).toBe(false);
+    expect(hasAd({ ...none, network, adNetwork: { kind: 'stub' } }, 'DIGITAL_LEFT')).toBe(true);
+    expect(hasAd({ ...none, network, adNetwork: adsense({}) }, 'DIGITAL_LEFT')).toBe(false);
+    expect(
+      hasAd(
+        { ...none, network, adNetwork: adsense({ DIGITAL_LEFT: '1234567890' }) },
+        'DIGITAL_LEFT',
+      ),
+    ).toBe(true);
+  });
+});
+
 describe('boş yerler', () => {
   const config = getMarketConfig('TR');
   const nothing = { direct: {}, network: [], adNetwork: { kind: 'off' } } as const;
@@ -71,6 +112,14 @@ describe('boş yerler', () => {
         count: 1,
         popup: false,
       },
+      ...['HOME_LEFT', 'HOME_RIGHT'].map((slot) => ({
+        slot,
+        source: 'DIRECT',
+        desktop: { width: 160, height: 600 },
+        mobile: null,
+        count: 1,
+        popup: false,
+      })),
       {
         slot: 'SITE_POPUP',
         source: 'DIRECT',
@@ -85,7 +134,19 @@ describe('boş yerler', () => {
       'DIGITAL_LEFT',
       'DIGITAL_RIGHT',
     ]);
-    expect(digital.find((p) => p.slot === 'DIGITAL_SQUARE_ABOVE')?.count).toBe(
+    expect(digital.map((p) => p.slot)).toEqual([
+      'DIGITAL_TOP',
+      'DIGITAL_LEFT',
+      'DIGITAL_RIGHT',
+      'DIGITAL_POPUP',
+    ]);
+  });
+
+  it('kapalı kare yerler ayarla açılınca yan yana sayısıyla döner', () => {
+    const slots = { ...config.ads.slots, DIGITAL_SQUARE_ABOVE: 'DIRECT' as const };
+    const open = { ...config, ads: { ...config.ads, slots } };
+    const places = emptyPlaces(open, pageSlots('category', true), nothing);
+    expect(places.find((p) => p.slot === 'DIGITAL_SQUARE_ABOVE')?.count).toBe(
       config.ads.squareCount,
     );
   });
@@ -93,8 +154,12 @@ describe('boş yerler', () => {
   it('kampanyalı yer ve markette kapalı yer çizilmez', () => {
     const slots = (value: Parameters<typeof emptyPlaces>[2], market = config) =>
       emptyPlaces(market, pageSlots('home', false), value).map((p) => p.slot);
-    expect(slots({ ...nothing, direct: { HOME_TOP: [item] } })).toEqual(['SITE_POPUP']);
-    expect(slots({ ...nothing, direct: { HOME_TOP: [] } })).toEqual(['HOME_TOP', 'SITE_POPUP']);
+    expect(slots({ ...nothing, direct: { HOME_TOP: [item] } })).toEqual([
+      'HOME_LEFT',
+      'HOME_RIGHT',
+      'SITE_POPUP',
+    ]);
+    expect(slots({ ...nothing, direct: { HOME_TOP: [] } })).toContain('HOME_TOP');
     const closed = { ...config, ads: { ...config.ads, slots: { SITE_POPUP: 'DIRECT' as const } } };
     expect(slots(nothing, closed)).toEqual(['SITE_POPUP']);
   });

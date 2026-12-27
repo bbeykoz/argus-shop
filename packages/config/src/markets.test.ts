@@ -80,6 +80,13 @@ describe('market yapılandırması', () => {
     expect(() => loadMarketConfigs(broken)).toThrow(/Pop-up/);
     for (const slot of AD_SLOTS) expect(AD_FORMATS[AD_SLOT_FORMATS[slot].desktop]).toBeDefined();
     expect(getMarketConfig('BG').ads.slots.LISTING_SIDE).toBe('NETWORK');
+    for (const market of ['TR', 'BG'] as const) {
+      const { slots } = getMarketConfig(market).ads;
+      expect(slots.HOME_LEFT).toBe('DIRECT');
+      expect(slots.HOME_RIGHT).toBe('DIRECT');
+      expect(slots).not.toHaveProperty('DIGITAL_SQUARE_ABOVE');
+      expect(slots).not.toHaveProperty('DIGITAL_SQUARE_BELOW');
+    }
   });
 
   it('eksik marketi reddeder', () => {

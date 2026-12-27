@@ -104,14 +104,25 @@ const DEPOSIT: readonly Fulfillment[] = ['DEPOSIT'];
 const due = (deadline: Date | null, now: Date): GuardError | null =>
   deadline && now >= deadline ? null : 'payment.errors.notYet';
 
+/** Defter satırlarının okuduğu sipariş alanları. */
+export type OrderMoney = Pick<
+  Order,
+  | 'sellerId'
+  | 'buyerTotalMinor'
+  | 'buyerServiceFeeMinor'
+  | 'shippingMinor'
+  | 'sellerCommissionMinor'
+  | 'sellerNetMinor'
+>;
+
 /** Alıcı ödemesi kuruluşta bloke: tahsilat hesabından emanete. */
-const holdLines = (o: Order): LedgerLine[] => [
+export const holdLines = (o: OrderMoney): LedgerLine[] => [
   { account: account.buyerPayments, amountMinor: -o.buyerTotalMinor },
   { account: account.escrow, amountMinor: o.buyerTotalMinor },
 ];
 
 /** Tamamlanma: emanetten satıcı bakiyesine, komisyona ve kargoya. */
-export const releaseLines = (o: Order): LedgerLine[] => [
+export const releaseLines = (o: OrderMoney): LedgerLine[] => [
   { account: account.escrow, amountMinor: -o.buyerTotalMinor },
   { account: account.sellerAvailable(o.sellerId), amountMinor: o.sellerNetMinor },
   { account: account.commission, amountMinor: o.sellerCommissionMinor + o.buyerServiceFeeMinor },

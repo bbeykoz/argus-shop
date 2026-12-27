@@ -1,3 +1,4 @@
+import { getMarketConfig } from '@argus/config';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -57,6 +58,14 @@ export default function CategoryScreen() {
         onPress={showAll}
         testID="category-all"
       />
+      {node.key === getMarketConfig(market ?? suggestedMarket).ads.digitalRoot ? (
+        <Button
+          label={t('games.title')}
+          variant="secondary"
+          onPress={() => router.push('/games')}
+          testID="category-games"
+        />
+      ) : null}
       {node.children.length > 0 ? (
         <Card>
           {node.children.map((child) => (

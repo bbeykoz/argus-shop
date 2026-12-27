@@ -200,24 +200,34 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Son inceleme (bağımsız) sekiz bulgu verdi, hepsi giderildi: yüzde yuvarlaması, Esc ve "Temizle" sonrası öneri paneli, yavaş tıklamada kapanan panel, klavyeyle seçilen aramanın hatırlanması, kendiliğinden kapanan ve eski tarayıcıda sayfayı bozan telefon menüsü.
 - Deneme sunucusuna kuruldu.
 
+### son2 — yapılanlar
+
+- Örnek veri canlandı: ilanların çevresinde tamamlanmış siparişler (farklı teslim süreleri), yorumlar ve satıcı yanıtları, sorular ve cevaplar, favoriler, mağaza takipçileri; TR ve BG kendi dilinde. Defter kayıtları sipariş akışının kurallarıyla yazılır ve dengelidir. İkinci çalıştırma bir şey eklemez.
+- Mobil: Tüm Oyunlar (yazdıkça süzülen afişler), oyun sayfası (sayılı türler, anında teslim, öne çıkan ilanlar), Keşfet'te oyun şeridi, dijital kategoride giriş. Fotoğrafsız oyun ilanı oyunun renginde karo gösterir.
+- `GET /v1/games` satırında hesap satışı yasağı (`accountsBanned`): mobil uygulama panelden değişen ayarı görür.
+- Reklam yerleri (proje sahibinin isteği): oyun bölümündeki altı kare kapatıldı (panelden açılabilir); ana sayfada üst bant en üste taşındı, sol ve sağ dikey banner eklendi (1400 px ve üstü).
+
+### son2 — açık kalanlar
+
+- Örnek siparişlerin ödeme kaydı yoktur; panelde ödeme ayrıntısı boş görünür. 30 günden eski örnek siparişler teslim süresinde sayılmaz ve yeniden üretilmez.
+- Mobilde oyunların afişi web'deki sahneler değil, renkli karo ve simgedir.
+
 ### son1 — açık kalanlar
 
 - Yavaş telefon benzetiminde ana sayfanın LCP değeri 4,7 sn (hedef 2,5); en büyük öğe CI'da aranıyor.
 - Tarayıcının geri düğmesinde geçiş canlandırması yok.
-- Dünya sayfalarında oyun dışında reklam yeri yok; yeni yerler proje sahibinin kararını bekler.
+- Dünya sayfalarında (İlanlar, İkinci El, Mağazalar) reklam yeri yok; yeni yerler proje sahibinin kararını bekler.
 
 ### e3 — açık kalanlar
 
 - Mağaza ekibi üyesi soruyu cevaplayamaz; yalnızca mağaza sahibi.
 - Soran kendi sorusunu silemez (hesap silinince cevapsız soruları silinir).
 - Gizlenen soru panelden geri açılamaz (itirazda kullanıcı yeniden sorar).
-- Mobilde ayrı oyun duvarı ve oyun sayfası yok ("son" parçası); oyun, arama süzgecinden seçilir.
 - Mobilde bildirim ilanı açar, Soru-Cevap bölümüne kaydırmaz.
 
 ### e2 — açık kalanlar
 
 - Teslim süresine göre sıralama ve süzme yok.
-- Deneme sunucusunda dijital sipariş örneği yok; süre ve bant orada boş görünür.
 
 ### Deneme sunucusu — yapılanlar (ADR-0109)
 
@@ -228,7 +238,6 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 
 - Türlere yüklenen afişler e2'deki oyun sayfasında görünecek; şimdilik yalnızca oyun afişleri gösterilir.
 - Eski afiş dosyaları depodan silinmez.
-- Mobilde Tüm Oyunlar sayfası yok.
 - Deneme sunucusunun yedeği yok ve mobil uygulama ona bağlanamaz (API dışarı kapalı).
 
 ### c — yapılanlar (ADR-0097)

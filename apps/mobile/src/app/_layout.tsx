@@ -73,6 +73,8 @@ function RootStack() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ headerShown: false }} />
           <Stack.Screen name="category/[id]" options={{ title: '' }} />
+          <Stack.Screen name="games" options={{ title: t('games.title') }} />
+          <Stack.Screen name="game/[value]" options={{ title: '' }} />
           <Stack.Screen
             name="listing/[id]"
             options={{ title: '', headerRight: () => <CartButton /> }}
