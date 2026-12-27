@@ -36,9 +36,9 @@ targets=(
   "api|http://localhost:4000/v1/categories|"
 )
 
-for entry in "${targets[@]}"; do
-  IFS='|' read -r name url cookie_var <<<"$entry"
-  if [[ -n "${ZAP_ONLY:-}" && " $ZAP_ONLY " != *" $name "* ]]; then continue; fi
+# ad, adres, çerez değişkeni
+scan() {
+  local name=$1 url=$2 cookie_var=$3 zap_options cookie volumes extra
   zap_options=${limits:-}
   cookie=${cookie_var:+${!cookie_var:-}}
   if [[ -n "$cookie" ]]; then
@@ -62,6 +62,29 @@ for entry in "${targets[@]}"; do
     "$script" -t "$url" -m "$minutes" -I -J "$name.json" -r "$name.html" ${extra[@]+"${extra[@]}"} || true
   if [[ -n "${home:-}" ]]; then rm -rf "$out/.zap-$name"; fi
   echo "::endgroup::"
+}
+
+names=()
+for entry in "${targets[@]}"; do
+  IFS='|' read -r name url cookie_var <<<"$entry"
+  if [[ -n "${ZAP_ONLY:-}" && " $ZAP_ONLY " != *" $name "* ]]; then continue; fi
+  names+=("$name")
+  rm -f "$out/$name.json"
+  if [[ "$mode" == baseline ]]; then
+    # Pasif taramada süreyi ZAP'ın kendi işi belirler (web başına ~11 dk): hedefler aynı anda.
+    scan "$name" "$url" "$cookie_var" >"$out/$name.log" 2>&1 &
+  else
+    scan "$name" "$url" "$cookie_var"
+  fi
+done
+wait
+for name in "${names[@]}"; do
+  if [[ "$mode" == baseline ]]; then cat "$out/$name.log"; fi
+  # Yarıda kalan tarama "bulgu yok" sayılmasın.
+  if [[ ! -s "$out/$name.json" ]]; then
+    echo "$name taranamadı: rapor yok" >&2
+    exit 1
+  fi
 done
 
 node "$here/check.mjs" "$here/accepted.tsv" "$out"/*.json
