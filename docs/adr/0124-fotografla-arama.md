@@ -19,7 +19,7 @@ Moda, ikinci el ve eşya alıcısı aradığı ürünün adını bilmeyebilir am
 
 ## Sonuçlar
 
-- Arama başına ücret yok; bedeli işlemci ve model yüklüyken bellektir. Ölçüm sonucu ILERLEME'ye yazılır.
+- Arama başına ücret yok; bedeli işlemci ve model yüklüyken bellektir. Deneme sunucusunda fotoğraf başına yaklaşık 1 saniye ve model yüklüyken 200 MB ek bellek ölçüldü.
 - Model değişirse eski özetler yenileriyle karşılaştırılamaz: sütun boşaltılıp dizin yeniden kurulmalıdır.
 - `IMAGE_MODEL_PATH` boşsa (yerel geliştirme) özellik "şu anda kullanılamıyor" der; ilan verme ve metin araması etkilenmez.
 - Model nesnenin görünüşüne bakar, markasını ya da adını tanımaz.

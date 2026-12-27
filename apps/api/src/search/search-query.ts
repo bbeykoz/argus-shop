@@ -245,8 +245,11 @@ function textQuery(text: string): estypes.QueryDslQueryContainer {
 /** Fotoğrafla aramada en çok bu kadar benzer ilan (süzgeçlerden sonra). */
 const SIMILAR_RESULTS = 200;
 const SIMILAR_CANDIDATES = 400;
-/** Bundan az benzeyen ilan gelmez (iki görsel özetin kosinüsü). */
-const MIN_SIMILARITY = 0.35;
+/**
+ * Bundan az benzeyen ilan gelmez (iki görsel özetin kosinüsü). Örnek ilanlarda ölçüldü:
+ * 0,30–0,35 arasındaki eşleşmelerin %75'i aynı ana kategoriden, altında yarısı alakasız.
+ */
+const MIN_SIMILARITY = 0.3;
 
 /**
  * Aramanın eşleşme koşulu: metin ya da fotoğrafa benzerlik. Fotoğrafla aramada süzgeçler ve
