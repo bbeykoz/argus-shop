@@ -15,8 +15,9 @@ const TRUST = [
   { id: 'instant', icon: 'bolt' },
   { id: 'dispute', icon: 'user' },
 ] as const;
-const LINK =
-  'inline-block py-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const LINK_BASE =
+  'py-1 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const LINK = `inline-block ${LINK_BASE}`;
 
 function Column({
   id,
@@ -81,7 +82,7 @@ export async function SiteFooter() {
                   <Link
                     href={{ pathname: '/[...path]', params: { path: [category.slug] } }}
                     prefetch={false}
-                    className={`${LINK} flex items-center gap-2.5`}
+                    className={`${LINK_BASE} flex items-center gap-2.5`}
                   >
                     <CategoryIcon {...categoryLook(category.key)} className="size-7 rounded-lg" />
                     {category.name}

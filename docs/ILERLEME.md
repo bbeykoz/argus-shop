@@ -221,6 +221,15 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Satıcı kutusunda puan kendi satırında; dijital teslimat süzgecinde çevrilmemiş seçenek ve örnek ilan başlığında "other" yok.
 - Arama ve dijital sayfalar başlıkla aynı genişlikte.
 
+### görsel 3 — yapılanlar (ADR-0113)
+
+- Hesabım özetle açılır; menü gruplu, telefonda kapalı. Siparişlerde ürün görseli, favoriler küçük kartlarda.
+- Mesajlar boşken yönlendirme; deneme hesabında örnek sohbetler.
+- Ürün kartları kare, seçim kutuları ve dosya alanları sitenin görünüşünde.
+- İlan ver ekranında kategoriler renkli ve simgeli.
+- Örnek ilanlarda çizim yerine CC0 lisanslı fotoğraflar (`demo-seed --photos`); dosyalar yalnızca deneme sunucusunda.
+- Ekran incelemesinden gelen düzeltmeler: alt bilgi simgeleri, büyük karolarda simge ile yazının üst üste gelmesi, yatay şeritlerin sol kenarı, oyun ilanında yan sütunun yanındaki boşluk.
+
 ### görsel 2 — yapılanlar (ADR-0112)
 
 - İlan sayfasında galerinin altı dolu: üründe açıklama, ayrıntılar ve sorular; araç ve emlakta öne çıkan bilgi kutuları ve sekmeler; oyunda sekmeler.

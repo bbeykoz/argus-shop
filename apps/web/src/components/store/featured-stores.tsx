@@ -18,7 +18,7 @@ export async function FeaturedStores({ stores }: { readonly stores: readonly Fea
         <p className="text-sm text-muted-foreground">{t('featured.subtitle')}</p>
       </div>
       <ul
-        className="flex snap-x gap-3 overflow-x-auto px-1 pb-3 pt-1"
+        className="flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pb-3 pt-1"
         data-testid="featured-stores"
       >
         {stores.map((store) => (

@@ -29,6 +29,7 @@ export interface DemoListing {
   readonly id: string;
   readonly sellerId: string;
   readonly categoryId: string;
+  readonly categoryKey: string;
   readonly title: string;
   readonly description: string;
   readonly attributes: Readonly<Record<string, unknown>>;
@@ -218,6 +219,7 @@ export function createDemoListings(options: {
         id: stableId(`demo:${market}:listing:${category.key}:${n}`),
         sellerId: seller.id,
         categoryId: category.id,
+        categoryKey: category.key,
         title,
         description: [title, body[first]!, body[(first + 1) % body.length]!].join('\n'),
         attributes: values,

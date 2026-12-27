@@ -1,7 +1,12 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import sharp from 'sharp';
 import request from 'supertest';
 import { PasswordService } from '../src/auth/password.service.js';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { PiiCrypto } from '../src/crypto/pii-crypto.service.js';
+import type { PhotoLibrary } from '../src/demo/demo-photos.js';
 import { seedDemo } from '../src/demo/demo-seed.js';
 import { DigitalCrypto } from '../src/digital/digital-crypto.service.js';
 import { ledger } from '../src/ledger/ledger.js';
@@ -14,7 +19,7 @@ const TR = 'tr.localhost';
 let h: Harness;
 const http = () => request(h.app.getHttpServer());
 
-const run = () =>
+const run = (library?: PhotoLibrary) =>
   seedDemo(
     {
       databases: h.databases,
@@ -31,6 +36,7 @@ const run = () =>
       password: 'deneme',
       now: new Date(),
       maxPerCategory: 1,
+      ...(library && { library }),
     },
   );
 
@@ -114,5 +120,25 @@ describe('örnek veri', () => {
       conversations: 0,
     });
     expect(await db.journalEntry.count()).toBe(first.orders * 2);
+
+    // Gerçek fotoğraflar çizimlerin yerine geçer; eski dosyalar silinir, tekrarı bir şey yapmaz.
+    const dir = await mkdtemp(join(tmpdir(), 'argus-photos-'));
+    try {
+      const file = join(dir, 'car.jpg');
+      await sharp({ create: { width: 1200, height: 900, channels: 3, background: '#2266aa' } })
+        .jpeg()
+        .toFile(file);
+      const library = new Map([['cars', [file]]]);
+      const replaced = await run(library);
+      expect(replaced.realPhotos).toBeGreaterThan(0);
+      const after = await http().get(`/v1/listings/${row.id}`).set('Host', TR).expect(200);
+      const ids = (body: { photos: { id: string }[] }) => body.photos.map((photo) => photo.id);
+      expect(after.body.photos).toHaveLength(detail.body.photos.length);
+      expect(ids(after.body)).not.toEqual(ids(detail.body));
+      expect(h.storage.objects.size).toBe(first.photos * 3);
+      await expect(run(library)).resolves.toMatchObject({ realPhotos: 0, photos: 0 });
+    } finally {
+      await rm(dir, { recursive: true });
+    }
   }, 180_000);
 });

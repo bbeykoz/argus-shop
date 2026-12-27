@@ -2,7 +2,7 @@ import type { Currency, Locale } from '@argus/types';
 import type { SceneKey } from './demo-scenes.js';
 
 /** Örnek ilanların metni, fiyatı ve görsel eşlemesi. Anahtarlar kategori yolunun başlangıcıdır. */
-type ByPrefix<T> = readonly (readonly [prefix: string, value: T])[];
+export type ByPrefix<T> = readonly (readonly [prefix: string, value: T])[];
 
 /** En uzun eşleşen önek. */
 export function byPrefix<T>(table: ByPrefix<T>, key: string): T | undefined {

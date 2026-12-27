@@ -8,6 +8,7 @@ import {
 
 const node = (id: string, name: string, children: CategoryTreeNode[] = []): CategoryTreeNode => ({
   id,
+  key: `key.${id}`,
   name,
   listingType: 'PHYSICAL' as const,
   children,
@@ -25,7 +26,7 @@ describe('kategori araması', () => {
 
   it('yalnızca yapraklar, yollarıyla', () => {
     expect(leaves.map((l) => l.id)).toEqual(['v.c', 'v.m', 'f.k', 'f.s', 'bg.c', 'e']);
-    expect(leaves.find((l) => l.id === 'f.k')?.parents).toEqual(['Moda']);
+    expect(leaves.find((l) => l.id === 'f.k')).toMatchObject({ key: 'key.f.k', parents: ['Moda'] });
   });
 
   it('aksan, harf büyüklüğü ve Kiril/Latin farkı önemsiz', () => {

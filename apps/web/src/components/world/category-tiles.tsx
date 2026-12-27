@@ -63,7 +63,7 @@ export function CategoryTiles({
             style={tintStyle(look.tint)}
             className={cn(
               'category-face category-tile group flex flex-col justify-end gap-2.5 overflow-hidden rounded-2xl p-4 text-white',
-              large ? 'min-h-44 sm:p-5' : 'min-h-32',
+              large ? 'min-h-44 sm:p-5' : 'min-h-36',
               SPANS[span],
             )}
           >
@@ -72,10 +72,10 @@ export function CategoryTiles({
               strokeWidth={1.5}
               className={cn(
                 'category-tile-glyph pointer-events-none absolute',
-                large ? 'right-4 top-3 size-24 sm:size-28' : 'right-3 top-3 size-14',
+                large ? 'right-4 top-3 size-20 sm:size-24' : 'right-3 top-3 size-12',
               )}
             />
-            <span className="flex flex-col gap-0.5">
+            <span className={cn('flex flex-col gap-0.5', large && 'pr-20 sm:pr-28')}>
               {/* Karonun tamamı kategori bağlantısıdır; alt kategoriler onun üstünde durur. */}
               <Link
                 href={{ pathname: '/[...path]', params: { path: [...item.path] } }}
@@ -89,7 +89,7 @@ export function CategoryTiles({
               <span className="text-xs font-semibold tabular-nums">{item.count}</span>
             </span>
             {children.length > 0 ? (
-              <ul className="relative z-10 flex flex-wrap gap-1.5">
+              <ul className="relative z-10 flex flex-wrap gap-1.5 sm:pr-28">
                 {children.map((child) => (
                   <li key={child.id} className="max-sm:[&:nth-child(n+5)]:hidden">
                     <Link
