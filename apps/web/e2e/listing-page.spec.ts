@@ -48,11 +48,12 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   await page.goto(`${WEB.BG}/bg/obyava/${id}`);
   await expect(page).toHaveURL(url);
 
-  // Girişsiz ziyaretçi: kalp giriş sayfasına götürür; dijital ilanda Güvenli Öde düğmesi var
-  // (Faz 6g; satın alma girişten sonra).
+  // Girişsiz ziyaretçi: kalp giriş sayfasına götürür. Satıcı kod yüklemediği için stok 0'dır:
+  // satın alma düğmesi yerine stok durumu yazar (e3); düğmenin kendisi `digital.spec`te.
   const anonymous = await browser.newPage();
   await anonymous.goto(url);
-  await expect(anonymous.getByTestId('safe-pay')).toBeVisible();
+  await expect(anonymous.getByTestId('game-stock')).toHaveAttribute('data-stock', '0');
+  await expect(anonymous.getByTestId('safe-pay')).toHaveCount(0);
   await anonymous.getByTestId('listing-actions').getByTestId('favorite-login').click();
   await expect(anonymous).toHaveURL(/\/bg\/vhod\?next=/);
   await anonymous.close();
