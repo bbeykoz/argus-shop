@@ -41,12 +41,13 @@ describe('categoryLook', () => {
   });
 
   it('aynı üst kategorinin komşu çocukları aynı renkte değildir', () => {
-    const byParent = Map.groupBy(CATEGORY_LOOK_KEYS, (key) => key.slice(0, key.lastIndexOf('.')));
-    for (const [parent, keys] of byParent) {
+    const parentOf = (key: string) => key.slice(0, Math.max(0, key.lastIndexOf('.')));
+    for (const parent of new Set(CATEGORY_LOOK_KEYS.map(parentOf))) {
       if (!parent) continue;
-      keys.slice(1).forEach((key, i) => {
-        expect(categoryLook(key).tint, key).not.toBe(categoryLook(keys[i]!).tint);
-      });
+      const tints = CATEGORY_LOOK_KEYS.filter((key) => parentOf(key) === parent).map(
+        (key) => categoryLook(key).tint,
+      );
+      tints.slice(1).forEach((tint, i) => expect(tint, `${parent} ${i}`).not.toBe(tints[i]));
     }
   });
 });
