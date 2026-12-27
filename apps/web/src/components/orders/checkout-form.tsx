@@ -256,13 +256,15 @@ export function CheckoutForm(props: CheckoutFormProps) {
                 <dd className="text-right">{money(amounts.buyerServiceFee)}</dd>
               </>
             ) : null}
-            <dt className="border-t border-border pt-2 font-semibold">{t('amounts.total')}</dt>
-            <dd
-              className="border-t border-border pt-2 text-right text-2xl font-extrabold tabular-nums text-price"
-              data-testid="checkout-total"
-            >
-              {money(amounts.buyerTotal)}
-            </dd>
+            <div className="col-span-2 grid grid-cols-subgrid items-baseline border-t border-border pt-2">
+              <dt className="font-semibold">{t('amounts.total')}</dt>
+              <dd
+                className="text-right text-2xl font-extrabold tabular-nums text-price"
+                data-testid="checkout-total"
+              >
+                {money(amounts.buyerTotal)}
+              </dd>
+            </div>
           </dl>
           <p className="text-xs text-muted-foreground">
             {cod

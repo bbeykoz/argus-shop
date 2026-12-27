@@ -22,7 +22,8 @@ describe('tasarım belirteçleri', () => {
   const css = readFileSync(join(__dirname, '../../../../packages/ui/src/styles.css'), 'utf8');
 
   it.each([
-    ['light', ":root,\n[data-theme='light']"],
+    // Uygulamanın gündüz görünümü sitenin varsayılan temasıdır (uzay grisi, ADR-0116).
+    ['light', ":root,\n[data-theme='space']"],
     ['dark', "[data-theme='dark']"],
   ] as const)('%s palet web ile aynı', (name, selector) => {
     const web = cssBlock(css, selector);
