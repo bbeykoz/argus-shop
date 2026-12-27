@@ -46,7 +46,7 @@ export function WorldChooser({
   return (
     <nav aria-label={label} data-testid="world-chooser" className="@container">
       <style>{tintCss(worlds)}</style>
-      <ul className="grid grid-cols-2 gap-3 md:flex md:h-[26rem] md:gap-4">
+      <ul className="world-panels grid grid-cols-2 gap-3 md:h-[26rem] md:gap-4">
         {worlds.map((world) => (
           <li
             key={world.config.id}
