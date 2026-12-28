@@ -1,5 +1,6 @@
 import { slugify } from '@argus/i18n';
 import type { SellerLevel } from '@argus/config';
+import { decodeId, STORE_SLUG } from '@argus/types';
 import type { MoneyView } from './listing-api';
 
 /** Kurumsal mağaza (Faz 8f, ADR-0057, ADR-0058): API `StoresService` görünümleri. */
@@ -104,6 +105,29 @@ export interface FeaturedStore {
   readonly reviewCount: number;
   readonly verified: boolean;
   readonly level: SellerLevel | null;
+}
+
+/** Takip düğmesinin hedefi: mağaza ya da mağazası olmayan satıcı (ADR-0133). */
+export type FollowTarget =
+  | { readonly kind: 'store'; readonly slug: string }
+  | { readonly kind: 'seller'; readonly id: string };
+
+/** Takip ucunun yolu; bozuk hedefte null (yol ekleme denemelerine karşı). */
+export function followPath(target: FollowTarget): string | null {
+  if (target.kind === 'store') {
+    return STORE_SLUG.test(target.slug) ? `/v1/stores/${target.slug}/follow` : null;
+  }
+  return decodeId(target.id) ? `/v1/users/${target.id}/follow` : null;
+}
+
+/** `GET /v1/me/followed-sellers` öğesi. */
+export interface FollowedSeller {
+  readonly id: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+  readonly listingCount: number;
+  readonly followedAt: string;
+  readonly active: boolean;
 }
 
 export interface FollowedStore {

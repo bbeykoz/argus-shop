@@ -106,10 +106,15 @@ export interface SupportNotificationData {
   readonly days?: number;
 }
 
-/** Takip edilen mağazaların yeni ürün özeti (giydirme d1): mağaza başına yeni ilan sayısı. */
+/** Takip edilenlerin yeni ilan özeti (giydirme d1, ADR-0133): mağaza ve satıcı başına sayı. */
 export interface StoreFollowDigestData extends DigestData {
   readonly stores: readonly {
     readonly slug: string;
+    readonly name: string;
+    readonly count: number;
+  }[];
+  readonly sellers: readonly {
+    readonly id: string;
     readonly name: string;
     readonly count: number;
   }[];

@@ -75,7 +75,7 @@ export async function StoreBox({
       </div>
       <SellerLevelBadge level={store.level} sales={store.sales} />
       <FollowButton
-        slug={store.slug}
+        target={{ kind: 'store', slug: store.slug }}
         name={store.name}
         initial={following}
         followers={store.followers}

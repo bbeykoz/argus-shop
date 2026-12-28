@@ -41,8 +41,8 @@
       "body": "{count, plural, one {Kayıtlı bir aramanızda} other {Kayıtlı # aramanızda}} yeni ilan var."
     },
     "storeNewListings": {
-      "title": "Takip ettiğiniz mağazalarda yeni ürünler",
-      "body": "{count, plural, one {Takip ettiğiniz bir mağazada} other {Takip ettiğiniz # mağazada}} yeni ürün var."
+      "title": "Takip ettiklerinizden yeni ilanlar",
+      "body": "{count, plural, one {Takip ettiğiniz bir satıcı} other {Takip ettiğiniz # satıcı}} yeni ilan ekledi."
     },
     "newSignIn": {
       "title": "Yeni cihazdan giriş",
@@ -282,8 +282,8 @@
       "hint": "Kayıtlı aramalarınızdaki yeni ilanlar için günlük özet."
     },
     "storeFollows": {
-      "label": "Takip edilen mağazalar",
-      "hint": "Takip ettiğiniz mağazaların yeni ürünleri için günlük özet."
+      "label": "Takip ettiklerim",
+      "hint": "Takip ettiğiniz mağaza ve satıcıların yeni ilanları için günlük özet."
     },
     "security": {
       "label": "Güvenlik",

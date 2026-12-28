@@ -4,6 +4,7 @@ import {
   ACTIVITY_ACTIONS,
   activityKey,
   activityTarget,
+  followPath,
   isActivityAction,
   isDelegablePath,
   isQuotaError,
@@ -17,6 +18,15 @@ import {
 } from './stores';
 
 const ID = '0193a5b2-7c1e-7f00-8a00-000000000001';
+
+describe('followPath', () => {
+  it('mağaza ve satıcı takibinin ucu; bozuk hedefte istek atılmaz', () => {
+    expect(followPath({ kind: 'store', slug: 'velo-bg' })).toBe('/v1/stores/velo-bg/follow');
+    expect(followPath({ kind: 'seller', id: `tr_${ID}` })).toBe(`/v1/users/tr_${ID}/follow`);
+    expect(followPath({ kind: 'store', slug: '../me' })).toBeNull();
+    expect(followPath({ kind: 'seller', id: 'tr_1/../x' })).toBeNull();
+  });
+});
 
 describe('isDelegablePath', () => {
   it('ilan ve mesaj uçları mağaza adına gider', () => {

@@ -43,6 +43,7 @@ const activity = (market: Market) => {
     parcelMinor: config.shipping.parcelPrices.M,
     listings: LISTINGS,
     stores: ['shop'],
+    sellers: ['buyer-0', 'person'],
     people: PEOPLE,
     now: NOW,
   });
@@ -127,5 +128,7 @@ describe.each(MARKETS)('createDemoActivity (%s)', (market) => {
     expect(result.favorites.some((f) => f.userId === byId.get(f.listingId)!.sellerId)).toBe(false);
     expect(result.follows.length).toBeGreaterThan(2);
     expect(result.follows.some((f) => f.userId === f.storeUserId)).toBe(false);
+    expect(result.sellerFollows.length).toBeGreaterThan(0);
+    expect(result.sellerFollows.some((f) => f.userId === f.sellerId)).toBe(false);
   });
 });

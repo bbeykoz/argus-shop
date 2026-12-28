@@ -62,6 +62,7 @@ function setup(
       findUnique: vi.fn(async (): Promise<{ slug: string; name: string } | null> => null),
     },
     storeSubscription: { count: vi.fn(async () => 0) },
+    sellerFollow: { count: vi.fn(async () => 7) },
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
   };
   const storage = {
@@ -348,6 +349,7 @@ describe('UsersService.publicProfile', () => {
       },
       presence: { online: true, lastSeenAt: null },
       store: null,
+      followers: 7,
     });
     expect(JSON.stringify(profile)).not.toContain('example.bg');
   });

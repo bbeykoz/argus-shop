@@ -3,15 +3,17 @@ import { cache } from 'react';
 import { serverEnv } from '../env';
 import { actAsCookieName, validActAs } from '../lib/act-as-cookie';
 import type {
+  FollowedSeller,
   FollowedStore,
+  FollowTarget,
   MyStore,
   PublicStore,
   StoreActivityPage,
   StoreMembership,
   StoreTeam,
 } from '../lib/stores';
-import { STORE_SLUG } from '../lib/stores';
-import type { SearchResult } from '../lib/listing-api';
+import { followPath, STORE_SLUG } from '../lib/stores';
+import type { ListingCard, SearchResult } from '../lib/listing-api';
 import { api } from './api';
 import { currentUser } from './session';
 
@@ -47,15 +49,27 @@ export const loadPublicStore = cache(async (slug: string): Promise<PublicStore |
   return result.ok ? result.data : null;
 });
 
-/** Giriş yapmış kullanıcı bu mağazayı takip ediyor mu; girişsizse istek atılmaz. */
-export async function loadFollowing(slug: string): Promise<boolean> {
-  if (!STORE_SLUG.test(slug) || !(await currentUser())) return false;
-  const result = await api<{ following: boolean }>(`/v1/stores/${slug}/follow`);
+/** Giriş yapmış kullanıcı bu mağazayı ya da satıcıyı takip ediyor mu; girişsizse istek atılmaz. */
+export async function loadFollowing(target: FollowTarget): Promise<boolean> {
+  const path = followPath(target);
+  if (!path || !(await currentUser())) return false;
+  const result = await api<{ following: boolean }>(path);
   return result.ok && result.data.following;
 }
 
 export async function loadFollowedStores(): Promise<readonly FollowedStore[]> {
   const result = await api<{ items: FollowedStore[] }>('/v1/me/followed-stores');
+  return result.ok ? result.data.items : [];
+}
+
+export async function loadFollowedSellers(): Promise<readonly FollowedSeller[]> {
+  const result = await api<{ items: FollowedSeller[] }>('/v1/me/followed-sellers');
+  return result.ok ? result.data.items : [];
+}
+
+/** Takip edilen satıcı ve mağazaların en yeni ilanları. */
+export async function loadFollowedListings(): Promise<readonly ListingCard[]> {
+  const result = await api<{ items: ListingCard[] }>('/v1/me/followed-listings');
   return result.ok ? result.data.items : [];
 }
 

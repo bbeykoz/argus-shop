@@ -107,6 +107,8 @@ model User {
   store                 Store?
   storeSubscriptions    StoreSubscription[]
   storeFollows          StoreFollow[]
+  sellerFollows         SellerFollow[]         @relation("SellerFollows")
+  followers             SellerFollow[]         @relation("SellerFollowers")
   cartItems             CartItem[]
   taxInfo               SellerTaxInfo?
   dataRequests          DataRequest[]
@@ -2757,6 +2759,21 @@ model StoreFollow {
 
   @@id([userId, storeUserId])
   @@index([storeUserId])
+}
+
+/// Satıcı takibi (rakip farkı 5, ADR-0133): mağazası olmayan satıcı da takip edilir. Bildirimi mağaza
+/// takibiyle aynı günlük özettedir.
+model SellerFollow {
+  userId         String    @db.Uuid
+  user           User      @relation("SellerFollows", fields: [userId], references: [id], onDelete: Cascade)
+  sellerId       String    @db.Uuid
+  seller         User      @relation("SellerFollowers", fields: [sellerId], references: [id], onDelete: Cascade)
+  /// Son özetin zamanı; yoksa takip anından sonraki ilanlar sayılır
+  lastNotifiedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@id([userId, sellerId])
+  @@index([sellerId])
 }
 
 /// Plan başına abonelik durumu. Süre peşin alımlarla uzar; geçmiş `StorePurchase` kayıtlarında.

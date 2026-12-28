@@ -106,6 +106,11 @@ export interface DemoActivity {
     readonly storeUserId: string;
     readonly createdAt: Date;
   }[];
+  readonly sellerFollows: readonly {
+    readonly userId: string;
+    readonly sellerId: string;
+    readonly createdAt: Date;
+  }[];
 }
 
 export interface ActivityOptions {
@@ -118,6 +123,8 @@ export interface ActivityOptions {
   readonly listings: readonly ActivityListing[];
   /** Takip edilebilen mağazalar (sahibinin kimliği). */
   readonly stores: readonly string[];
+  /** Mağazası olmayan, takip edilebilen satıcılar. */
+  readonly sellers: readonly string[];
   /** Alışveriş yapan, soru soran, favorileyen hesaplar. */
   readonly people: readonly string[];
   readonly now: Date;
@@ -149,7 +156,7 @@ const chainOf = (key: string) =>
  * teslim edilen dijital ürünler satılır. Kimlikler ilandan türetilir; aynı girdi aynı kaydı verir.
  */
 export function createDemoActivity(options: ActivityOptions): DemoActivity {
-  const { market, listings, people, stores } = options;
+  const { market, listings, people, stores, sellers } = options;
   const now = options.now.getTime();
   const orders: DemoOrder[] = [];
   const reviews: DemoReview[] = [];
@@ -211,7 +218,14 @@ export function createDemoActivity(options: ActivityOptions): DemoActivity {
       .filter((userId) => userId !== storeUserId && random() < share)
       .map((userId) => ({ userId, storeUserId, createdAt: moment(now - 40 * DAY, now) }));
   });
-  return { orders, reviews, questions, favorites, follows };
+  const sellerFollows = sellers.flatMap((sellerId) => {
+    const { random, moment } = dice(stableId(`demo:${market}:followers:${sellerId}`));
+    const share = 0.1 + random() * 0.4;
+    return people
+      .filter((userId) => userId !== sellerId && random() < share)
+      .map((userId) => ({ userId, sellerId, createdAt: moment(now - 40 * DAY, now) }));
+  });
+  return { orders, reviews, questions, favorites, follows, sellerFollows };
 }
 
 /** Tamamlanmış sipariş; ilan yayımlanalı beri bu kadar zaman geçmediyse null. */
@@ -461,6 +475,9 @@ export async function writeDemoActivity(
   );
   await inChunks(activity.follows, BATCH * 5, (rows) =>
     add('follows', db.storeFollow.createMany({ data: rows, skipDuplicates: true })),
+  );
+  await inChunks(activity.sellerFollows, BATCH * 5, (rows) =>
+    add('follows', db.sellerFollow.createMany({ data: rows, skipDuplicates: true })),
   );
   return counts;
 }

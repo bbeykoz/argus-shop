@@ -256,6 +256,17 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 5 — yapılanlar (ADR-0133)
+
+- Satıcı takibi: ilan sayfasındaki satıcı kartında ve profilde "Takip et". Profilde takipçi sayısı; takip edenler gösterilmez.
+- "Takip ettiklerim" sayfası mağaza ve satıcıları birlikte listeler, altında onların en yeni ilanları vardır.
+- Günlük özet iki takibi tek bildirimde toplar; metinler üç dilde genişledi.
+- Örnek veride mağazasız satıcıların da takipçileri var.
+
+### rakip farkı 5 — açık kalanlar
+
+- Mobil uygulamada satıcı takibi ve akış yok; bildirimi gelir.
+
 ### rakip farkı 4 — yapılanlar (ADR-0132)
 
 - Emlak endeksi: ülke, il ve ilçe sayfası. Satılık ve kiralık konutun ortanca metrekare fiyatı, kirayla geri dönüş süresi, fiyat haritası, sıralama, haftalık geçmiş ve "evinizin değeri" hesabı.

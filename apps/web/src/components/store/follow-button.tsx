@@ -3,22 +3,23 @@
 import { buttonVariants, cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
-import { followStoreAction } from '../../server/actions/stores';
+import type { FollowTarget } from '../../lib/stores';
+import { followAction } from '../../server/actions/stores';
 
 /**
- * Mağaza takibi (giydirme d1): takipçi sayısı ve "Takip et". Hemen döner, sunucu hata verirse
+ * Mağaza ve satıcı takibi (giydirme d1, ADR-0133): takipçi sayısı ve "Takip et". Hemen döner, sunucu hata verirse
  * geri alınır. Girişsiz kullanıcı giriş sayfasına gider ve bu sayfaya döner. `readOnly`: kendi
  * mağazası ya da başka marketin kullanıcısı; yalnızca sayı.
  */
 export function FollowButton({
-  slug,
+  target,
   name,
   initial,
   followers,
   loginHref,
   readOnly = false,
 }: {
-  readonly slug: string;
+  readonly target: FollowTarget;
   readonly name: string;
   readonly initial: boolean;
   /** Verilmezse sayı çizilmez (takip listesi). */
@@ -38,7 +39,8 @@ export function FollowButton({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {count !== null ? (
+      {/* Takipçisi olmayan satıcıda sıfır yazılmaz. */}
+      {count !== null && (count > 0 || target.kind === 'store') ? (
         <span className="text-sm font-medium tabular-nums" data-testid="store-followers">
           {t('followers', { count })}
         </span>
@@ -66,7 +68,7 @@ export function FollowButton({
             setFollowing(next);
             setError(null);
             startTransition(async () => {
-              const result = await followStoreAction(slug, next);
+              const result = await followAction(target, next);
               if (result.status === 'error') {
                 setFollowing(!next);
                 setError(result.message ?? null);

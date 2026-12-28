@@ -374,7 +374,7 @@
       "privacy": "Privacy and data",
       "favorites": "Favorites",
       "savedSearches": "Saved searches",
-      "followedStores": "Followed stores",
+      "followedStores": "Following",
       "notifications": "Notifications",
       "orders": "My orders",
       "coupons": "My coupons",
@@ -2467,12 +2467,16 @@
       "speed": "Delivery"
     },
     "followed": {
-      "title": "Followed stores",
-      "description": "When they add new products, you get at most one digest a day.",
-      "empty": "You don’t follow any stores yet.",
+      "title": "Following",
+      "description": "When the stores and sellers you follow add new listings, you get at most one digest a day.",
+      "empty": "You don’t follow anyone yet. Tap “Follow” on a listing from a seller you like.",
       "explore": "Explore stores",
-      "closed": "This store is closed at the moment; you will not get new product updates.",
-      "since": "Following since {date}"
+      "closed": "This store is closed at the moment; you will not get new listing updates.",
+      "since": "Following since {date}",
+      "inactive": "This seller’s account is closed.",
+      "listings": "{count, plural, =0 {No active listings} one {# listing} other {# listings}}",
+      "feed": "New listings from them",
+      "feedEmpty": "The people you follow have no active listings."
     },
     "stock": {
       "soldOut": "Sold out",
