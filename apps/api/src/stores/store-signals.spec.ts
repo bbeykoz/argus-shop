@@ -5,8 +5,8 @@ const rules = {
   storeStats: { windowDays: 90, minOrders: 5 },
   signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
   sellerLevels: [
-    { level: 'bronze', minSales: 5, minSuccessRate: 0, minRating: 0 },
-    { level: 'silver', minSales: 25, minSuccessRate: 0.9, minRating: 4 },
+    { level: 'bronze' as const, minSales: 5, minSuccessRate: 0, minRating: 0 },
+    { level: 'silver' as const, minSales: 25, minSuccessRate: 0.9, minRating: 4 },
   ],
 };
 const row = (over: Partial<StoreSignalRow> = {}): StoreSignalRow => ({
