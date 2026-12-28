@@ -28,7 +28,9 @@ export function LevelMedal({
   const [face, edge, ribbon] = METAL[level];
   return (
     <svg
-      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
       viewBox="0 0 24 24"
       width={size}
       height={size}

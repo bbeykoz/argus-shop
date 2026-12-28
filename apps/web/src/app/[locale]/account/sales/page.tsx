@@ -1,5 +1,5 @@
 import { getMarketConfig, nextSellerLevel } from '@argus/config';
-import { formatDate, formatMoney, formatNumber, slugify } from '@argus/i18n';
+import { formatCount, formatDate, formatMoney, slugify } from '@argus/i18n';
 import { listingSlugParam } from '@argus/types';
 import { Alert, Badge, buttonVariants, Card, cn, trendOf } from '@argus/ui';
 import { TrendChart } from '@argus/ui/trend-chart';
@@ -60,7 +60,7 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
     );
   }
   const data = result.data;
-  const number = (value: number) => formatNumber(value, locale);
+  const number = (value: number) => formatCount(value, locale);
   const money = (amountMinor: number) =>
     formatMoney({ amountMinor, currency: data.currency }, locale);
   const valueOf = (metric: SellerMetric, amount: number) =>
