@@ -227,7 +227,7 @@ export function createDemoListings(options: {
           own,
         text('storage'),
         size && `(${size})`,
-        model && String(values.year),
+        model ? String(values.year) : undefined,
       );
     }
     const head = parts.filter(Boolean).join(' ').slice(0, 70).trim();
