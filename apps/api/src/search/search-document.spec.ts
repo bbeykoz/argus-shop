@@ -69,6 +69,16 @@ describe('arama belgesi', () => {
     expect(buildDocument(source())).not.toHaveProperty('coverVector');
   });
 
+  it('fiyat düşüşünün önceki fiyatı, bitişi ve yüzdesi; düşüş yoksa boş', () => {
+    const until = new Date('2026-12-30T00:00:00.000Z');
+    expect(buildDocument(source({ priceDrop: { from: 100_000_000, until } }))).toMatchObject({
+      dropFromMinor: 100_000_000,
+      dropUntil: until.toISOString(),
+      dropPercent: 15,
+    });
+    expect(buildDocument(source())).toMatchObject({ dropUntil: null, dropPercent: null });
+  });
+
   it('alan adları tipe göre önek alır; metin alanı süzülmez', () => {
     expect(attrField('year', 'NUMBER')).toBe('n_year');
     expect(attrField('brand', 'SELECT')).toBe('k_brand');

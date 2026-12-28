@@ -20,7 +20,7 @@ import { VECTOR_SIZE } from '../photo-search/photo-vector.js';
  * 7: ürün kartı markası ve kargo bedava (giydirme c). 8: stok, satış adedi, fiyat düşüşü (d3).
  * 9: ilan videosu rozeti (rakip 3b). 10: vitrin fotoğrafının görsel özeti (rakip 3c).
  */
-export const INDEX_MAPPING_VERSION = 10;
+export const INDEX_MAPPING_VERSION = 11;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -234,6 +234,7 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     soldCount: { type: 'integer' },
     dropFromMinor: { type: 'long', index: false, doc_values: false },
     dropUntil: { type: 'date' },
+    dropPercent: { type: 'short' },
     coverKey: { type: 'keyword', index: false, doc_values: false },
     coverVector: {
       type: 'dense_vector',

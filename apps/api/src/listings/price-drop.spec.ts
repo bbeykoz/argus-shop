@@ -1,4 +1,4 @@
-import { priceDrop, type PriceChange } from './price-drop.js';
+import { dropPercent, priceDrop, type PriceChange } from './price-drop.js';
 
 const DAY = 86_400_000;
 const now = new Date('2026-12-25T12:00:00Z');
@@ -24,6 +24,14 @@ const drop = (publishedDaysAgo: number, first: number, ...steps: [number, number
   const listing = { priceMinor, publishedAt: ago(publishedDaysAgo), events: [] };
   return priceDrop(changes, listing, rules, now);
 };
+
+describe('dropPercent', () => {
+  it('aşağı yuvarlar', () => {
+    expect(dropPercent(1000, 800)).toBe(20);
+    expect(dropPercent(299, 200)).toBe(33);
+    expect(dropPercent(1000, 999)).toBe(0);
+  });
+});
 
 describe('priceDrop', () => {
   it('yeterince süren fiyattan yapılan indirim: önceki fiyat ve rozetin bitişi', () => {

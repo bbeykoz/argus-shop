@@ -96,6 +96,7 @@ export const MARKETS_CONFIG = {
       renewWindowDays: 7,
       expiredRenewDays: 30,
       priceDropBadgeDays: 14,
+      weeklyDeals: { enabled: true, days: 7, minPercent: 10 },
       maxDrafts: 20,
       maxPriceMinor: 1_000_000_000_000,
       photos: {
@@ -654,6 +655,7 @@ export const MARKETS_CONFIG = {
       renewWindowDays: 7,
       expiredRenewDays: 30,
       priceDropBadgeDays: 14,
+      weeklyDeals: { enabled: true, days: 7, minPercent: 10 },
       maxDrafts: 20,
       maxPriceMinor: 100_000_000_000,
       photos: {

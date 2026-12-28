@@ -22,6 +22,9 @@ import { PALETTE_KEYS, PALETTES, type PaletteKey, type SceneKey } from './demo-s
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
+/** İndirimden önceki fiyat, bugünkünün kaç katı: üründe değişken, araç ve emlakta ölçülü. */
+const PRODUCT_DROPS = [1.25, 1.4, 1.2, 1.6, 1.3];
+const BIG_DROPS = [1.15, 1.2, 1.18];
 
 export interface ListingSeller {
   readonly id: string;
@@ -38,7 +41,7 @@ export interface DemoListing {
   readonly description: string;
   readonly attributes: Readonly<Record<string, unknown>>;
   readonly priceMinor: bigint;
-  /** Üç gün önceki fiyat ("Fiyatı düşenler"). */
+  /** İndirimden önceki fiyat ("Fiyatı düşenler", haftanın fırsatları). */
   readonly oldPriceMinor: bigint | null;
   readonly negotiable: boolean;
   readonly swap: boolean;
@@ -280,7 +283,11 @@ export function createDemoListings(options: {
                 : random,
           );
       const priceMinor = BigInt(price) * 100n;
-      const dropped = physical && store && random() < 0.3;
+      const shopDrop = physical && store && random() < 0.3;
+      // Mağaza dışında altıda bir: haftanın fırsatlarında her dünyadan ilan olur (ADR-0131).
+      const dropped = shopDrop || (!digital && !store && n % 6 === 2);
+      const rates = physical ? PRODUCT_DROPS : BIG_DROPS;
+      const rate = rates[n % rates.length]!;
       const color =
         typeof values.color === 'string' && values.color in PALETTES
           ? (values.color as PaletteKey)
@@ -300,7 +307,7 @@ export function createDemoListings(options: {
         description: [title, body[first]!, body[(first + 1) % body.length]!].join('\n'),
         attributes: values,
         priceMinor,
-        oldPriceMinor: dropped ? BigInt(Math.round(price * 1.25)) * 100n : null,
+        oldPriceMinor: dropped ? BigInt(Math.round(price * rate)) * 100n : null,
         negotiable: tone === 'vehicle' || tone === 'property' ? random() < 0.5 : random() < 0.15,
         swap: tone === 'vehicle' && random() < 0.15,
         delivery: digital

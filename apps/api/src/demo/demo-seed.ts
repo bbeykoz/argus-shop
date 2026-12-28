@@ -33,6 +33,7 @@ import { createDemoConversations, writeDemoConversations } from './demo-conversa
 import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
 import { createDemoListings, type DemoListing } from './demo-listings.js';
 import { loadPhotoLibrary, photoPlan, writeDemoPhotos, type PhotoLibrary } from './demo-photos.js';
+import { writeDemoDrops } from './demo-drops.js';
 import { refreshDemoListings } from './demo-refresh.js';
 import { sceneSvg } from './demo-scenes.js';
 import { writeDemoCoupons } from './demo-coupons.js';
@@ -93,6 +94,8 @@ export interface DemoResult extends ActivityCounts {
   readonly coupons: number;
   /** Eklenen günlük görüntülenme kaydı. */
   readonly views: number;
+  /** Fiyatı düşmüş görünen örnek ilan sayısı; günleri her çalıştırmada yenilenir. */
+  readonly drops: number;
 }
 
 const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
@@ -288,20 +291,6 @@ async function seedListings(
         })),
       }),
       db.listingPhoto.createMany({ data: photos.filter((photo) => ids.has(photo.listingId)) }),
-      db.listingPriceChange.createMany({
-        data: chunk.flatMap((listing) =>
-          listing.oldPriceMinor === null
-            ? []
-            : [
-                {
-                  listingId: listing.id,
-                  oldPriceMinor: listing.oldPriceMinor,
-                  newPriceMinor: listing.priceMinor,
-                  createdAt: new Date(now.getTime() - 3 * DAY),
-                },
-              ],
-        ),
-      }),
       db.digitalCode.createMany({ data: codes }),
     ]);
   });
@@ -386,6 +375,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
   });
   const written = await seedListings(db, deps, options, listings);
   const refreshed = await refreshDemoListings(db, listings);
+  const drops = await writeDemoDrops(db, listings, options.now);
   const plan = options.library ? photoPlan(listings, options.library) : null;
   const realPhotos = plan ? await writeDemoPhotos(db, deps.storage, market, plan) : 0;
   const videos =
@@ -445,6 +435,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     storeBrands,
     coupons,
     views,
+    drops,
   };
 }
 
@@ -493,7 +484,7 @@ async function main(): Promise<void> {
         `${market}: ${result.users} hesap, +${result.listings} ilan, ${result.refreshed} yenilenen, +${result.photos} çizim, ` +
           `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
-          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü`,
+          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim`,
       );
     }
   } finally {

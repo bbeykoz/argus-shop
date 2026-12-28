@@ -115,6 +115,12 @@ export const HOME_TOPICS: readonly string[] = [
   'services',
 ];
 
+/**
+ * Haftanın fırsatlarına girmeyen kökler (ADR-0131): iş ilanında tutar maaştır, düşmesi fırsat
+ * değildir; hayvan ucuzluğuyla öne çıkarılmaz.
+ */
+export const DEALS_EXCLUDED_ROOTS: readonly string[] = ['jobs', 'animals'];
+
 /** Mağazalar dünyasında gösterilmeyen kök kategoriler. */
 export const STORES_EXCLUDED_ROOTS: readonly string[] =
   WORLDS.find((world) => world.storesOnly)?.excludedRootKeys ?? [];

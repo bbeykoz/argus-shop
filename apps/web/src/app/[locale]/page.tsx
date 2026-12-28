@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { AdArea, AdPopupArea, AdRails } from '../../components/ads/ad-area';
+import { DealsRail } from '../../components/deals/deals-rail';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { SearchBox } from '../../components/search-box';
@@ -21,6 +22,7 @@ import type {
   ListingCard as ListingCardData,
   SearchResult,
 } from '../../lib/listing-api';
+import type { DealsResult } from '../../lib/deals';
 import { homeTopics } from '../../lib/home-topics';
 import { alternateLanguages } from '../../lib/listing-seo';
 import { worldCounts } from '../../lib/worlds';
@@ -36,6 +38,8 @@ const STEPS = ['pay', 'ship', 'release'] as const;
 
 /** Ana sayfada son eklenen ilan sayısı (iki satır). */
 const LATEST_COUNT = 8;
+/** Haftanın fırsatları şeridi: satıcı başına en çok bir ilan. */
+const DEALS_QUERY = '/v1/search/deals?size=12&distinct=true';
 /** Yatay kayan popüler şeridindeki ilan sayısı. */
 const POPULAR_COUNT = 12;
 /** Popüler kategorinin kapağı için bakılan ilan sayısı (ilkinin fotoğrafı olmayabilir). */
@@ -100,6 +104,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     counts,
     stores,
     drops,
+    deals,
     popular,
     latest,
     showcase,
@@ -114,6 +119,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     search('size=1'),
     search('store=true&size=1'),
     search(`store=true&priceDrop=true&size=${COVER_COUNT}`),
+    cachedPublic<DealsResult>(DEALS_QUERY, PUBLIC_TTL.discovery),
     search(`sort=popular&size=${POPULAR_COUNT}`),
     search(`sort=newest&size=${LATEST_COUNT}`),
     api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
@@ -200,6 +206,8 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
               <HomeTopics topics={topics} />
             </section>
           ) : null}
+
+          <DealsRail deals={deals.ok ? deals.data : null} locale={locale} />
 
           {popular.ok && popular.data.items.length > 0 ? (
             <section aria-labelledby="popular" className="flex flex-col gap-4">

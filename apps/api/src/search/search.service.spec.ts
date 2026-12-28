@@ -1,4 +1,5 @@
 import type { estypes } from '@elastic/elasticsearch';
+import { applyMarketOverrides } from '@argus/config';
 import { HttpStatus } from '@nestjs/common';
 import { rejection } from '../../test/kyc-helpers.js';
 import type { CatalogService, FacetSchema } from '../catalog/catalog.service.js';
@@ -132,6 +133,7 @@ function setup(options: { promotedFails?: boolean } = {}) {
   const catalog = {
     facetSchema: vi.fn(async () => facets),
     categoryKeys: vi.fn(async () => ['vehicles', 'vehicles.cars']),
+    idsByKeys: vi.fn(async (_market: string, keys: readonly string[]) => [...keys]),
     keysById: vi.fn(async () => new Map<string, string>()),
     optionLabels: vi.fn(async () => new Map<string, Map<string, string>>()),
     children: vi.fn(async () => [
@@ -491,5 +493,37 @@ describe('SearchService tablo görünümü', () => {
     const result = await service.search('TR', 'tr', params({ category: CAT }));
     expect(result).not.toHaveProperty('columns');
     expect(result.items[0]).not.toHaveProperty('summary');
+  });
+});
+
+describe('SearchService.deals', () => {
+  const query = { page: 1, size: 24, distinct: false };
+
+  it('önceki fiyat mağazasız ilanda da gelir; dünya bu marketin kökleriyle süzülür', async () => {
+    const { service, search, last } = setup();
+    search.mockResolvedValueOnce({
+      hits: {
+        total: { value: 1, relation: 'eq' },
+        hits: [{ _source: source('d', { dropFromMinor: 60_000_000, dropUntil: FUTURE }) }],
+      },
+      aggregations: { best: { value: 16 }, w_classifieds: { doc_count: 1 } },
+    } as never);
+    const result = await service.deals('TR', 'tr', { ...query, world: 'classifieds' });
+    expect(result).toMatchObject({ total: 1, best: 16, page: 1, size: 24 });
+    expect(result.worlds).toEqual({ classifieds: 1, secondhand: 0, stores: 0, games: 0 });
+    expect(result.items[0]).toMatchObject({
+      id: 'd',
+      store: null,
+      previousPrice: { amountMinor: 60_000_000, currency: 'TRY' },
+    });
+    expect(JSON.stringify(last().post_filter)).toContain('"vehicles"');
+  });
+
+  it('kapalı markette arama yapılmaz', async () => {
+    const { service, search } = setup();
+    applyMarketOverrides('TR', { listing: { weeklyDeals: { enabled: false } } });
+    expect(await service.deals('TR', 'tr', query)).toMatchObject({ items: [], total: 0 });
+    expect(search).not.toHaveBeenCalled();
+    applyMarketOverrides('TR', {});
   });
 });
