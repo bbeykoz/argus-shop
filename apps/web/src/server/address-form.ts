@@ -17,5 +17,8 @@ export function readAddress(form: FormData): AddressForm {
   const kind = value('kind') === 'POINT' ? 'POINT' : 'ADDRESS';
   const address: Record<string, string> = { kind };
   for (const field of FIELDS[kind]) if (value(field)) address[field] = value(field);
-  return { values: Object.fromEntries(ALL.map((f) => [`address.${f}`, value(f)])), address };
+  const values = Object.fromEntries(ALL.map((f) => [`address.${f}`, value(f)]));
+  // "Bu adresi kaydet" kutusu (yalnızca yeni adreste).
+  if (form.get('saveAddress') === '1') values.saveAddress = '1';
+  return { values, address };
 }

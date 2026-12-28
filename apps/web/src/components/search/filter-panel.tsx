@@ -3,6 +3,7 @@ import type { Currency, Locale } from '@argus/types';
 import { Button, buttonVariants, Card, Field, Input, Select } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { FacetView, PlaceView, SearchResult } from '../../lib/listing-api';
+import type { SearchFocus } from '../../server/search-pages';
 import {
   defaultSort,
   paramNames,
@@ -37,13 +38,14 @@ export async function FilterPanel({
   action,
   clearHref,
   state,
-  attributes,
+  attributes: own,
   facets,
   places,
   currency,
   locale,
   bodyChips = false,
   chainKeys,
+  focus = null,
 }: {
   readonly action: string;
   readonly clearHref: string;
@@ -57,10 +59,14 @@ export async function FilterPanel({
   readonly bodyChips?: boolean;
   /** Sol ağaçta adım adım seçilen alanlar (marka, seri, model): burada kapalı durur. */
   readonly chainKeys?: ReadonlySet<string>;
+  /** Metin aramasının hedef kategorisi: süzgeci seçilince arama o kategoride sürer. */
+  readonly focus?: SearchFocus | null;
 }) {
   const t = await getTranslations('web.search');
+  const attributes = focus?.attributes ?? own;
+  const counted = focus?.facets ?? facets?.attributes;
   const names = paramNames(attributes);
-  const facetOf = (key: string) => facets?.attributes.find((f) => f.key === key);
+  const facetOf = (key: string) => counted?.find((f) => f.key === key);
   const symbol = currencySymbol(currency, locale);
   const first = defaultSort(state);
   const ranked = first === 'recommended';
@@ -135,6 +141,17 @@ export async function FilterPanel({
           labels={[t('min'), t('max')]}
         />
 
+        {focus ? (
+          <>
+            <input type="hidden" name="in" value={focus.id} />
+            <h3
+              className="border-t border-border pt-4 text-sm font-semibold"
+              data-testid="focus-title"
+            >
+              {t('focusTitle', { category: focus.name })}
+            </h3>
+          </>
+        ) : null}
         {attributes.map((attribute) => {
           const name = names.get(attribute.key)!;
           const facet = facetOf(attribute.key);

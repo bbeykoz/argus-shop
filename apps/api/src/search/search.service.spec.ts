@@ -105,6 +105,15 @@ function setup(options: { promotedFails?: boolean } = {}) {
           },
         },
         a_km: { inner: { min: 10, max: 20 } },
+        focus: {
+          doc_count: 2,
+          terms: {
+            buckets: [
+              { key: 'v', doc_count: 2 },
+              { key: 'c1', doc_count: 2 },
+            ],
+          },
+        },
       },
     };
   });
@@ -288,6 +297,16 @@ describe('SearchService.search', () => {
         { key: 'km', type: 'NUMBER', name: 'KM', unit: 'km', dependsOn: null, min: 10, max: 20 },
       ],
     });
+  });
+
+  it('metin araması tek kategoride toplanıyorsa o kategori döner; kategori seçiliyken dönmez', async () => {
+    const { service } = setup();
+    const byText = await service.search('TR', 'tr', params({ q: 'clio' }));
+    expect(byText.facets.focus).toEqual({ id: 'c1', name: 'Otomobil' });
+    for (const query of [{ q: 'clio', category: CAT }, {}] as Record<string, string>[]) {
+      const result = await service.search('TR', 'tr', params(query));
+      expect(result.facets).not.toHaveProperty('focus');
+    }
   });
 
   it('üst kategorinin şemasında olmayan seçeneğin adı katalogdan gelir', async () => {

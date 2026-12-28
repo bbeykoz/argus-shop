@@ -103,6 +103,14 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     favorites: [{ listingId: 'l9', listId: 'fl1', notify: true, createdAt: at }],
     storeFollows: [{ createdAt: at, store: { slug: 'velo', name: 'Вело' } }],
     cartItems: [{ listingId: 'l7', quantity: 2, addedPriceMinor: 1_500n, createdAt: at }],
+    savedAddresses: [
+      {
+        label: 'Дом',
+        dataEnc: pii.encrypt('BG', JSON.stringify({ kind: 'ADDRESS', line: 'ул. Шипка 1' })),
+        isDefault: true,
+        createdAt: at,
+      },
+    ],
     savedSearches: [
       {
         name: 'Колела',
@@ -219,6 +227,7 @@ function setup(
       favorite: { deleteMany: vi.fn() },
       favoriteList: { deleteMany: vi.fn() },
       savedSearch: { deleteMany: vi.fn() },
+      savedAddress: { deleteMany: vi.fn() },
       storeFollow: { deleteMany: vi.fn() },
       cartItem: { deleteMany: vi.fn() },
       coupon: {
@@ -425,6 +434,14 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.cart).toEqual([
       { listingId: 'l7', quantity: 2, addedPriceMinor: 1500, createdAt: expect.any(String) },
     ]);
+    expect(file.savedAddresses).toEqual([
+      {
+        label: 'Дом',
+        address: { kind: 'ADDRESS', line: 'ул. Шипка 1' },
+        isDefault: true,
+        createdAt: expect.any(String),
+      },
+    ]);
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.reviews).toEqual([
@@ -557,6 +574,7 @@ describe('PrivacyJobs.anonymize', () => {
       'favorite',
       'favoriteList',
       'savedSearch',
+      'savedAddress',
       'storeFollow',
       'cartItem',
     ] as const) {

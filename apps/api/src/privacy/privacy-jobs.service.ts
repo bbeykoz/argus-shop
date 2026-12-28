@@ -70,6 +70,7 @@ export class PrivacyJobs {
         favoriteLists: { orderBy: { createdAt: 'asc' } },
         favorites: { orderBy: { createdAt: 'asc' } },
         savedSearches: { orderBy: { createdAt: 'asc' } },
+        savedAddresses: { orderBy: { createdAt: 'asc' } },
         storeFollows: {
           orderBy: { createdAt: 'asc' },
           select: { createdAt: true, store: { select: { slug: true, name: true } } },
@@ -289,6 +290,12 @@ export class PrivacyJobs {
         filters: s.filters,
         notify: s.notify,
         createdAt: s.createdAt,
+      })),
+      savedAddresses: user.savedAddresses.map((a) => ({
+        label: a.label,
+        address: JSON.parse(this.pii.decrypt(market, a.dataEnc)) as unknown,
+        isDefault: a.isDefault,
+        createdAt: a.createdAt,
       })),
       storeFollows: user.storeFollows.map((f) => ({
         slug: f.store.slug,
@@ -549,6 +556,7 @@ export class PrivacyJobs {
       await tx.favorite.deleteMany({ where });
       await tx.favoriteList.deleteMany({ where });
       await tx.savedSearch.deleteMany({ where });
+      await tx.savedAddress.deleteMany({ where });
       await tx.storeFollow.deleteMany({ where });
       await tx.cartItem.deleteMany({ where });
       // Kuponlar kapanır, kaydı kalır: kullanıldığı siparişin tutar dökümü onunla açıklanır.

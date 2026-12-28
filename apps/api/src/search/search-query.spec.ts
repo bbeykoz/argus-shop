@@ -443,6 +443,26 @@ describe('readSearchResponse', () => {
     );
   });
 
+  it('hedef kategori sayımı yalnızca istenince', () => {
+    const p = plan({ q: 'telefon', priceMax: '100' }, { focus: true });
+    const built = buildSearchQuery(p);
+    // Seçilen süzgeçler dağılıma da uygulanır.
+    expect(built.request.aggs?.focus).toEqual({
+      filter: { bool: { filter: [{ range: { priceMinor: { lte: 100 } } }] } },
+      aggs: { terms: { terms: { field: 'categoryPath', size: 100 } } },
+    });
+    const answer = response([hit('a')], 1, {
+      focus: { doc_count: 4, terms: { buckets: [{ key: 'c1', doc_count: 3 }] } },
+    });
+    expect(readSearchResponse(p, built, answer).focus).toEqual({
+      total: 4,
+      counts: new Map([['c1', 3]]),
+    });
+    const plain = plan({ q: 'telefon' });
+    expect(buildSearchQuery(plain).request.aggs).not.toHaveProperty('focus');
+    expect(readSearchResponse(plain, buildSearchQuery(plain), answer)).not.toHaveProperty('focus');
+  });
+
   it('son sayfada imleç yok; kesin olmayan toplamda var', () => {
     const p = plan({ size: '2', page: '2' });
     const built = buildSearchQuery(p);

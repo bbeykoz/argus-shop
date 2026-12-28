@@ -256,6 +256,16 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### göze çarpanlar 3 — yapılanlar (ADR-0126)
+
+- Mesajlar geniş ekranda iki bölme: solda sohbet listesi, sağda açık sohbet. Telefonda eskisi gibi tek bölme.
+- Adres defteri: Hesabım > Adreslerim (en çok 10, şifreli). Ödeme ve sepet sayfasında kayıtlı adres tek dokunuşla seçilir; yeni adres istenirse kaydedilir.
+- Metin aramasında ("telefon") sonuçların en az %60'ı bir kategorideyse o kategorinin süzgeçleri (marka, hafıza) sayılarıyla sol sütunda. Seçilince arama o kategorinin sayfasında sürer.
+
+### göze çarpanlar 3 — açık kalanlar
+
+- Mobil uygulamada adres defteri yok. Uyuşmazlıktaki iade adresi defterden seçilemez.
+
 ### göze çarpanlar 2 — yapılanlar (ADR-0125)
 
 - Hesabım > Satış özeti: görüntülenme, favoriye ekleyen, yeni mesajlaşma, satış ve net kazanç; 7, 30 ve 90 gün, önceki dönemle karşılaştırma, iki grafik, gün gün tablo ve ilan ilan ilgi. Yayındaki ilana tek öneri (fotoğraf, fiyat, öne çıkarma).

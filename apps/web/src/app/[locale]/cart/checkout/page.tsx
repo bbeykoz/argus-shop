@@ -15,6 +15,7 @@ import { couponParam, couponSuggestions, listPrice } from '../../../../lib/coupo
 import { loadCart } from '../../../../server/cart';
 import { loadMyCoupons } from '../../../../server/coupons';
 import { pageContext } from '../../../../server/context';
+import { loadAddressBook } from '../../../../server/addresses';
 import { loadPlaces } from '../../../../server/listings';
 import { requireUser } from '../../../../server/require-user';
 
@@ -61,7 +62,10 @@ export default async function CartCheckoutPage({
   if (!cart || cart.stores.length === 0) redirect(getPathname({ href: '/cart', locale }));
   const t = await getTranslations('web.cart');
   const tOrders = await getTranslations('web.orders');
-  const regions = cart.needsAddress ? await loadPlaces() : [];
+  const [regions, book] = await Promise.all([
+    cart.needsAddress ? loadPlaces() : [],
+    loadAddressBook(),
+  ]);
   const summary = (
     <Card className="flex flex-col gap-4">
       <h2 className="font-semibold">{t('summary')}</h2>
@@ -104,6 +108,7 @@ export default async function CartCheckoutPage({
           coupon={cart.coupon?.error === null ? cart.coupon.code : null}
           totalText={formatMoney(cart.totals.total, locale)}
           needsAddress={cart.needsAddress}
+          book={book}
           regions={regions}
           pointCarriers={cart.pointDelivery.enabled ? cart.pointDelivery.carriers : []}
           postalCode={cart.postalCode}

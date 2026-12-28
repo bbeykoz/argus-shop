@@ -35,10 +35,26 @@ async function addToCart(page: Page, url: string, count: number): Promise<void> 
   await expect(page.getByTestId('nav-cart-count')).toHaveText(String(count));
 }
 
-/** Sepeti onaylar, adresi doldurur ve ödeme kuruluşunun sayfasına geçer. */
-async function approveAndPay(buyer: Page, total: string): Promise<void> {
+/**
+ * Sepeti onaylar, adresi doldurup kaydeder (`saved` ise kayıtlı adresle devam eder) ve ödeme
+ * kuruluşunun sayfasına geçer.
+ */
+async function approveAndPay(buyer: Page, total: string, saved = false): Promise<void> {
   await buyer.getByTestId('cart-approve').click();
   await expect(buyer.getByTestId('cart-checkout')).toBeVisible();
+  if (saved) {
+    // Adres defteri: varsayılan adres seçili gelir, form gösterilmez (ADR-0126).
+    await expect(buyer.getByTestId('saved-addresses')).toContainText('Bahariye Cad. No: 5');
+    await expect(buyer.getByTestId('address-region')).toHaveCount(0);
+  } else {
+    await fillAddress(buyer);
+  }
+  await expect(buyer.getByTestId('cart-pay')).toContainText(total);
+  await buyer.getByTestId('cart-pay').click();
+  await expect(buyer.getByTestId('dev-payment-amount')).toHaveText(total);
+}
+
+async function fillAddress(buyer: Page): Promise<void> {
   await buyer.getByLabel(t('orders.checkout.fullName'), { exact: true }).fill('Mehmet Demir');
   await buyer.getByLabel(t('orders.checkout.phone'), { exact: true }).fill('0533 123 45 67');
   await buyer.getByTestId('address-region').selectOption({ label: 'İstanbul' });
@@ -47,9 +63,7 @@ async function approveAndPay(buyer: Page, total: string): Promise<void> {
   ).toHaveCount(1);
   await buyer.getByTestId('address-place').selectOption({ label: 'Kadıköy' });
   await buyer.getByLabel(t('orders.checkout.line'), { exact: true }).fill('Bahariye Cad. No: 5');
-  await expect(buyer.getByTestId('cart-pay')).toContainText(total);
-  await buyer.getByTestId('cart-pay').click();
-  await expect(buyer.getByTestId('dev-payment-amount')).toHaveText(total);
+  await buyer.getByTestId('address-remember').check();
 }
 
 test('TR: iki mağaza, tek ödeme, iki sipariş; red, vazgeçme ve yeniden ödeme', async ({
@@ -123,7 +137,7 @@ test('TR: iki mağaza, tek ödeme, iki sipariş; red, vazgeçme ve yeniden ödem
   await buyer.getByTestId('cart-pending-cancel').click();
   await expect(buyer.getByTestId('cart-line')).toHaveCount(2);
   await expect(buyer.getByTestId('cart-pending')).toHaveCount(0);
-  await approveAndPay(buyer, total);
+  await approveAndPay(buyer, total, true);
   await buyer.getByTestId('dev-pay-failure').click();
   await expect(buyer.getByTestId('group-cancel')).toBeVisible();
   await buyer.getByTestId('nav-cart').click();
@@ -293,4 +307,44 @@ test('BG: iki mağazadan avroyla sepet, tek ödeme, iki sipariş', async ({ brow
       tb('orders.status.PAID'),
     );
   }
+});
+
+test('TR: adres defteri: ekle, düzenle, varsayılan yap, sil', async ({ browser }) => {
+  test.setTimeout(180_000);
+  const buyer = await orderBuyer(browser);
+  const save = () => buyer.getByTestId('address-save').click();
+  const item = (text: string) => buyer.getByTestId('address-item').filter({ hasText: text });
+  await buyer.goto(`${WEB.TR}/tr/hesabim/adreslerim`);
+  await expect(buyer.getByTestId('no-addresses')).toBeVisible();
+  for (const [label, line] of [
+    ['Ev', 'Bahariye Cad. No: 5'],
+    ['İş', 'Moda Cad. No: 12'],
+  ] as const) {
+    await buyer.getByTestId('address-add').click();
+    await buyer.getByLabel(t('addresses.label'), { exact: true }).fill(label);
+    await buyer.getByLabel(t('orders.checkout.fullName'), { exact: true }).fill('Mehmet Demir');
+    await buyer.getByLabel(t('orders.checkout.phone'), { exact: true }).fill('0533 123 45 67');
+    await buyer.getByTestId('address-region').selectOption({ label: 'İstanbul' });
+    await buyer.getByTestId('address-place').selectOption({ label: 'Kadıköy' });
+    await buyer.getByLabel(t('orders.checkout.line'), { exact: true }).fill(line);
+    await save();
+    await expect(item(line)).toContainText('Kadıköy, İstanbul');
+  }
+  await expect(item('Bahariye')).toContainText(t('addresses.default'));
+
+  await item('Moda').getByTestId('address-default').click();
+  await expect(item('Moda')).toContainText(t('addresses.default'));
+
+  // Kayıtlı il ve ilçe seçili gelir.
+  await item('Bahariye').getByTestId('address-edit').click();
+  await expect(buyer.getByTestId('address-place').locator('option:checked')).toHaveText('Kadıköy');
+  await buyer.getByLabel(t('orders.checkout.line'), { exact: true }).fill('Bahariye Cad. No: 7');
+  await save();
+  await expect(item('Bahariye Cad. No: 7')).toBeVisible();
+
+  buyer.on('dialog', (dialog) => void dialog.accept());
+  await item('Moda').getByTestId('address-delete').click();
+  await expect(buyer.getByTestId('address-item')).toHaveCount(1);
+  await expect(item('Bahariye')).toContainText(t('addresses.default'));
+  await buyer.context().close();
 });

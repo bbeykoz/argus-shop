@@ -29,6 +29,8 @@
     "storeInviteInvalid": "The invite code is invalid or has expired.",
     "storeMemberExists": "You are already an employee of this store.",
     "storeSeatsFull": "The store has no free employee seats.",
-    "storeOwnFollow": "You can’t follow your own store."
+    "storeOwnFollow": "You can’t follow your own store.",
+    "addressNotFound": "Address not found.",
+    "addressLimit": "You can save up to {max, number} addresses. Delete one to add another."
   }
 }

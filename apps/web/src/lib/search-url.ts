@@ -130,6 +130,8 @@ const GENERIC = [
   'tab',
   'interpret',
   'category',
+  // Arama sayfasındaki süzgeçlerin ait olduğu kategori (`loadSearchPage` kategori sayfasına taşır).
+  'in',
 ] as const;
 const VALUE = /^[a-z0-9][a-z0-9-]{0,99}$/;
 const SELECTABLE: readonly AttributeType[] = ['SELECT', 'MULTISELECT'];

@@ -58,6 +58,7 @@ import { ReviewsModule } from './reviews/reviews.module.js';
 import { SupportModule } from './support/support.module.js';
 import { PhishingModule } from './phishing/phishing.module.js';
 import { StaffAdminModule } from './staff-admin/staff-admin.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { RequireKycGuard } from './kyc/require-kyc.guard.js';
@@ -147,6 +148,7 @@ export class AppModule implements NestModule {
         MessagingModule,
         PaymentsModule,
         OrdersModule,
+        AddressesModule,
         CartModule,
         DigitalModule,
         ArbitrationModule,
