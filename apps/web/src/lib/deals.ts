@@ -1,9 +1,14 @@
 import { WORLD_IDS, type WorldId } from '@argus/config';
 import type { ListingCard, MoneyView } from './listing-api';
 
-/** `/v1/search/deals` yanıtı (ADR-0131). */
+/** `/v1/search/deals` öğesi ve yanıtı (ADR-0131). */
+export interface DealListing extends ListingCard {
+  /** Geniş kartın kapağı (800 piksel). */
+  readonly coverMedium?: string | null;
+}
+
 export interface DealsResult {
-  readonly items: readonly ListingCard[];
+  readonly items: readonly DealListing[];
   readonly total: number;
   /** Bu haftanın en büyük düşüşü (yüzde). */
   readonly best: number | null;

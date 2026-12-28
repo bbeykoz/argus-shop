@@ -2293,6 +2293,11 @@ a:focus-visible .game-poster-shine {
     align-self: flex-end;
     margin-top: 0.5rem;
   }
+
+  /* İp metnin üstünden geçmesin. */
+  .deals-swing::before {
+    height: 2.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

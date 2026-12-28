@@ -2,8 +2,7 @@ import { formatMoney } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
-import { dealSaving } from '../../lib/deals';
-import type { ListingCard } from '../../lib/listing-api';
+import { dealSaving, type DealListing } from '../../lib/deals';
 import { dropPercent } from '../../lib/store-card';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
@@ -17,7 +16,7 @@ export async function DealCard({
   locale,
   layout = 'card',
 }: {
-  readonly card: ListingCard;
+  readonly card: DealListing;
   readonly locale: Locale;
   readonly layout?: 'card' | 'lead' | 'wide';
 }) {
@@ -42,11 +41,17 @@ export async function DealCard({
           data-testid="deal-card"
         >
           {card.cover ? (
-            // Depodaki 320 px küçük görsel; boyut sabit, yerleşim kaymaz.
+            // Depodaki 320 px küçük görsel, büyük kartta 800 px; boyut sabit, yerleşim kaymaz.
             <MorphSource>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={card.cover}
+                {...(lead && card.coverMedium
+                  ? {
+                      srcSet: `${card.cover} 320w, ${card.coverMedium} 800w`,
+                      sizes: '(min-width: 64rem) 44rem, (min-width: 40rem) 40vw, 100vw',
+                    }
+                  : {})}
                 alt=""
                 width={320}
                 height={320}
