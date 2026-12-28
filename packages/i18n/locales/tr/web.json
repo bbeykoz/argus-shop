@@ -50,6 +50,12 @@
       "again": "Başka fotoğraf seç",
       "unreadable": "Bu fotoğraf açılamadı. JPEG, PNG veya WebP bir fotoğraf dene.",
       "failed": "Şu anda fotoğrafla arama yapılamadı. Biraz sonra yeniden dene."
+    },
+    "bottom": {
+      "label": "Alt menü",
+      "search": "Ara",
+      "account": "Hesabım",
+      "home": "Ana sayfa"
     }
   },
   "footer": {
@@ -115,7 +121,8 @@
     },
     "popularTitle": "Popüler ilanlar",
     "popularNote": "En çok favoriye eklenenler",
-    "categoriesNote": "Tüm kategoriler ve ilan sayıları"
+    "topicsTitle": "Popüler kategoriler",
+    "topicsNote": "En çok aranan bölümlere doğrudan geç"
   },
   "hero": {
     "label": "Öne çıkanlar",
@@ -828,7 +835,11 @@
     "similar": "Benzer ilanlar",
     "reportIllegal": "Yasa dışı içerik bildir",
     "depositPay": "{amount} kapora öde",
-    "depositNote": "Kalan tutarı noterde veya tapuda ödersiniz. Kapora randevuya kadar lisanslı ödeme kuruluşunda bekler."
+    "depositNote": "Kalan tutarı noterde veya tapuda ödersiniz. Kapora randevuya kadar lisanslı ödeme kuruluşunda bekler.",
+    "bar": {
+      "label": "Hızlı işlemler",
+      "message": "Mesaj"
+    }
   },
   "favorites": {
     "title": "Favorilerim",
@@ -3040,5 +3051,9 @@
     "success": "Bültenden çıktın. Fikrini değiştirirsen hesabındaki gizlilik sayfasından yeniden açabilirsin.",
     "missing": "Bağlantı eksik. E-postadaki bağlantıyı yeniden aç.",
     "home": "Ana sayfaya dön"
+  },
+  "rail": {
+    "prev": "Geri kaydır",
+    "next": "İleri kaydır"
   }
 }

@@ -1,6 +1,6 @@
 import { getMarketConfig, localizedUrl, type LocalizedPage } from '@argus/config';
 import { formatDate, formatDateTime } from '@argus/i18n';
-import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
+import { decodeId, deviceLabel, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AppException } from '../common/app.exception.js';
@@ -460,17 +460,18 @@ export class AuthService {
     });
     if (newDevice) {
       const now = new Date();
+      const device = deviceLabel(meta.userAgent) ?? (meta.userAgent ?? '—').slice(0, 120);
       this.sendEmail(user.locale, this.pii.decrypt(market, user.emailEnc), 'newSignIn', {
         name: '',
         actionUrl: this.siteUrl(market, user.locale, 'forgotPassword'),
         values: {
           date: formatDateTime(now, user.locale, getMarketConfig(market).timeZone),
-          device: (meta.userAgent ?? '—').slice(0, 120),
+          device,
         },
       });
       await this.notifications.notifySafely(
         { market, userId: user.id },
-        { type: 'newSignIn', data: { device: (meta.userAgent ?? '—').slice(0, 120) }, now },
+        { type: 'newSignIn', data: { device }, now },
       );
     }
     return {

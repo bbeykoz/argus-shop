@@ -367,6 +367,22 @@ export class CatalogService {
     return rows.filter((r) => r.path.startsWith(row.path)).map((r) => r.id);
   }
 
+  /**
+   * Kategorinin kendisi, üst kategorisi ve köke kadar öbür üstleri: her biri görünür alt
+   * kategorileriyle, dardan genişe (benzer ilanlar). Gizli kategoride yalnızca kendisi.
+   */
+  async branches(market: Market, categoryId: string): Promise<string[][]> {
+    const rows = await this.visible(market);
+    const row = rows.find((r) => r.id === categoryId);
+    if (!row) return [[categoryId]];
+    return row.path
+      .split('/')
+      .filter(Boolean)
+      .reverse()
+      .flatMap((id) => rows.find((r) => r.id === id) ?? [])
+      .map((above) => rows.filter((r) => r.path.startsWith(above.path)).map((r) => r.id));
+  }
+
   /** Kategori kimliğinden anahtar (görünür kategoriler); bilinmeyen kimlik yok sayılır. */
   async keysById(market: Market, ids: readonly string[]): Promise<Map<string, string>> {
     const wanted = new Set(ids);

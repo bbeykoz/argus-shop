@@ -30,6 +30,8 @@ import { ShareButton } from '../../../../components/listing/share-button';
 import { StoreBox } from '../../../../components/store/store-box';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
 import { ClassifiedDetail } from '../../../../components/detail/classified-detail';
+import { ListingBar } from '../../../../components/detail/listing-bar';
+import { MessageJump } from '../../../../components/detail/message-jump';
 import { LoanCalculator } from '../../../../components/detail/loan-calculator';
 import { PriceInsight } from '../../../../components/detail/price-insight';
 import { isDigitalKey } from '../../../../lib/ads';
@@ -253,14 +255,14 @@ export default async function ListingPage({
   };
 
   // Sepete Ekle (giydirme d2): yalnızca mağaza ürününde; satın alma koşulları "Satın Al" ile aynı.
-  const addToCart = (compact: boolean) =>
+  const addToCart = (compact?: 'sticky' | 'bar') =>
     listing.cartable && safePay && !closed.buy ? (
       <AddToCart
         listingId={listing.id}
         photo={listing.photos[0]?.thumb ?? null}
         initial={cart.listingIds.includes(listing.id)}
         maxQuantity={listing.stock?.max ?? 1}
-        compact={compact}
+        {...(compact && { compact })}
       />
     ) : null;
 
@@ -273,7 +275,7 @@ export default async function ListingPage({
       {safePay && !closed.buy && !deposit && listing.price ? (
         <ProductCoupons coupons={coupons} price={listing.price} />
       ) : null}
-      {addToCart(false)}
+      {addToCart()}
       {safePay && !closed.buy ? (
         <Link
           href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
@@ -359,6 +361,40 @@ export default async function ListingPage({
     </Card>
   );
   const canContact = !isOwner && listing.status === 'ACTIVE' && !closed.contact;
+  // Telefonda alttaki işlem çubuğu: fiyat ve eylemler uzun bilgi tablosunun altında kalmaz.
+  const barBuy = safePay && !closed.buy && !deposit;
+  const barCart = addToCart('bar');
+  const actionBar =
+    canContact || barBuy ? (
+      <ListingBar price={listing.price ? formatMoney(listing.price, locale) : null}>
+        {barCart}
+        {canContact && !barCart ? (
+          login ? (
+            <a
+              href={login}
+              className={buttonVariants({ variant: barBuy ? 'outline' : 'default' })}
+              data-testid="bar-message"
+            >
+              {t('bar.message')}
+            </a>
+          ) : (
+            <MessageJump
+              label={t('bar.message')}
+              className={buttonVariants({ variant: barBuy ? 'outline' : 'default' })}
+            />
+          )
+        ) : null}
+        {barBuy ? (
+          <Link
+            href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
+            className={buttonVariants({ variant: 'trust' })}
+            data-testid="bar-buy"
+          >
+            {tProduct('buy')}
+          </Link>
+        ) : null}
+      </ListingBar>
+    ) : null;
   // Etkin mağazanın ilanında satıcı kartı yerine mağaza kutusu (giydirme d1; her dünyada).
   const storeBox = store ? (
     <StoreBox
@@ -593,7 +629,7 @@ export default async function ListingPage({
           summaryAction={
             safePay && !closed.buy ? (
               <div className="flex shrink-0 items-center gap-2">
-                {addToCart(true)}
+                {addToCart('sticky')}
                 <Link
                   href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
                   className={buttonVariants({ variant: 'trust', size: 'sm' })}
@@ -681,6 +717,7 @@ export default async function ListingPage({
           </AdRails>
         </TiltArea>
         <AdPopupArea ads={ads} />
+        {actionBar}
       </div>
     );
   }
@@ -689,6 +726,7 @@ export default async function ListingPage({
       {isOwner ? null : <ListingViewBeacon listingId={listing.id} />}
       {page}
       <AdPopupArea ads={ads} />
+      {actionBar}
     </>
   );
 }

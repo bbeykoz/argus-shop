@@ -1,3 +1,4 @@
+import { deviceLabel } from '@argus/types';
 import { Badge, Button } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
@@ -42,7 +43,7 @@ export default async function SecurityPage() {
             <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">
-                  {session.deviceName ?? session.userAgent ?? t('unknownDevice')}
+                  {session.deviceName ?? deviceLabel(session.userAgent) ?? t('unknownDevice')}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {t('lastUsed', { date: dateTime(session.lastUsedAt) })}

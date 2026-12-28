@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 /**
  * Sabit özet çubuğu (giydirme b2, sahibinden deseni): fiyat bloğu ekranın üstünden çıkınca
- * üstte fiyat, öne çıkan alanlar ve satıcı adı görünür. "Hareketi azalt"ta kaymadan belirir.
+ * üstte fiyat, öne çıkan alanlar ve satıcı adı görünür (telefonda alttaki işlem çubuğu vardır). "Hareketi azalt"ta kaymadan belirir.
  * Ürün sayfasında (giydirme d1) küçük fotoğraf ve ana eylem de gösterilir.
  */
 export function StickySummary({
@@ -44,7 +44,7 @@ export function StickySummary({
       data-testid="sticky-summary"
       data-shown={shown ? 'true' : 'false'}
       className={cn(
-        'fixed inset-x-0 top-0 z-30 print:hidden border-b border-border bg-card-solid/95 shadow-lg shadow-black/30 backdrop-blur transition-transform duration-200 motion-reduce:transition-none',
+        'fixed inset-x-0 top-0 z-30 max-lg:hidden print:hidden border-b border-border bg-card-solid/95 shadow-lg shadow-black/30 backdrop-blur transition-transform duration-200 motion-reduce:transition-none',
         shown ? 'translate-y-0' : '-translate-y-full',
       )}
     >
@@ -62,7 +62,7 @@ export function StickySummary({
           />
         ) : null}
         <p className="min-w-0 flex-1 truncate font-medium">{title}</p>
-        <ul className="hidden items-center gap-3 text-xs text-muted-foreground md:flex">
+        <ul className="flex items-center gap-3 text-xs text-muted-foreground">
           {facts.map((fact) => (
             <li key={fact}>{fact}</li>
           ))}

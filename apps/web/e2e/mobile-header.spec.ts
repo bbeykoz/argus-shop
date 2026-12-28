@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { messages, PASSWORD, registerAndLogin, uniqueEmail, WEB } from './support';
 
-/** Birinci satırdaki öğeler: logo, sepet, "İlan ver" ve menü aynı yükseklikte durur. */
+/** Birinci satırdaki öğeler: logo, sepet ve menü aynı yükseklikte durur. */
 async function firstRow(page: Page, extra: readonly string[] = []) {
   const centers: number[] = [];
-  for (const id of ['nav-logo', 'nav-cart', 'nav-post-listing', 'menu-open', ...extra]) {
+  for (const id of ['nav-logo', 'nav-cart', 'menu-open', ...extra]) {
     const box = (await page.getByTestId(id).boundingBox())!;
     centers.push(box.y + box.height / 2);
     expect(box.x, `${id} soldan taşıyor`).toBeGreaterThanOrEqual(0);
@@ -126,4 +126,41 @@ test('geniş ekranda menü düğmesi yok, dil ve tema başlıkta', async ({ page
   await expect(
     page.getByRole('combobox', { name: messages('tr')('nav.theme.label') }),
   ).toBeVisible();
+});
+
+test('telefonda alt menü: beş öğe, etkin sayfa, taşma yok; geniş ekranda yok', async ({ page }) => {
+  const t = messages('bg');
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(`${WEB.BG}/bg`);
+  const nav = page.getByTestId('bottom-nav');
+  await expect(nav).toBeVisible();
+  // "İlan ver" bir kez: alt menüde, başlıkta değil.
+  await expect(page.getByTestId('nav-post-listing')).toBeHidden();
+  for (const id of ['home', 'search', 'post', 'messages', 'account']) {
+    const box = (await nav.getByTestId(`bottom-nav-${id}`).boundingBox())!;
+    expect(box.width, id).toBeGreaterThanOrEqual(44);
+    expect(box.height, id).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width, id).toBeLessThanOrEqual(320);
+  }
+  await expect(nav.getByTestId('bottom-nav-home')).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByTestId('bottom-nav-account')).toHaveText(t('nav.login'));
+
+  // Sayfanın sonu menünün altında kalmaz.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = (await page.locator('footer').boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual((await nav.boundingBox())!.y + 1);
+
+  // Yazarken yer kaplamaz.
+  await page.getByTestId('header-search').getByRole('combobox').focus();
+  await expect(nav).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('header-search').getByRole('combobox').blur();
+
+  await nav.getByTestId('bottom-nav-search').click();
+  await expect(page).toHaveURL(/\/bg\/[a-z]+$/);
+  await expect(nav.getByTestId('bottom-nav-search')).toHaveAttribute('aria-current', 'page');
+
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(nav).toBeHidden();
+  await expect(page.getByTestId('nav-post-listing')).toBeVisible();
 });

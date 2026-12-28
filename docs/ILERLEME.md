@@ -237,6 +237,25 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Yalnızca vitrin fotoğrafı karşılaştırılır.
 - Fotoğraf araması kayıtlı arama yapılamaz: arama bir saat sonra silinir.
 
+### göze çarpanlar — plan (28.12.2026)
+
+Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" ve "rakip farkı" paketleri. Çekiliş, plaka hasar sorgusu, ekspertiz ve yapay zekâ asistanı beklemede.
+
+- 1: telefonun alt menüsü ve ilan çubuğu, ana sayfa, benzer ilanlar, kaydırma okları, küçük kusurlar
+- 2: satıcı özet ekranı, ilanlarda toplu işlem, dosya seçme alanları
+- 3: iki bölmeli mesajlar, adres defteri, aramada kategori süzgeçleri
+- 4: Hakkımızda, İletişim, SSS, alt bilgi, bağımlılık güncellemesi
+- 5: örnek ilanlarda başlık ve fotoğraf uyumu
+
+### göze çarpanlar 1 — yapılanlar
+
+- Telefonda alt menü: ana sayfa, arama, "İlan ver", mesajlar, hesap. "İlan ver" alt menüdeyken başlıkta yinelenmez. Yazı alanına yazılırken gizlenir.
+- İlan sayfasında telefonda işlem çubuğu (fiyat, mesaj, satın alma, sepet); alt menünün yerini alır. Üstteki özet çubuğu artık yalnızca geniş ekranda.
+- Ana sayfada kökleri yineleyen büyük karolar yerine fotoğraflı sekiz popüler alt kategori (`HOME_TOPICS`). Üst şerit aynı.
+- Benzer ilanlar bir satırı doldurmazsa üst kategoriden tamamlanır (`CatalogService.branches`).
+- Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
+- Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
+
 ### rakip 3b — ilan videosu, yapılanlar (ADR-0123)
 
 - İlan verirken fotoğrafların altında video: en fazla 60 saniye ve 50 MB, gerçek ilerleme çubuğu, durum ve silme. Boyut ve süre yüklemeden önce söylenir.

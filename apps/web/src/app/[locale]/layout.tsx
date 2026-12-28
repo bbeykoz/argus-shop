@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { preconnect } from 'react-dom';
+import { BottomNav } from '../../components/bottom-nav';
 import { ConsentBanner } from '../../components/ads/consent-banner';
 import { MarketSettings } from '../../components/market-settings';
 import { SiteFooter } from '../../components/site-footer';
@@ -91,6 +92,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
               {children}
             </main>
             <SiteFooter />
+            <BottomNav />
             <LiveChatEntry />
             <ConsentBanner consent={consent} />
           </NextIntlClientProvider>

@@ -9,8 +9,9 @@ import { AdArea, AdPopupArea, AdRails } from '../../components/ads/ad-area';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { SearchBox } from '../../components/search-box';
+import { ScrollRail } from '../../components/scroll-rail';
 import { HomeHero } from '../../components/world/home-hero';
-import { CategoryTiles } from '../../components/world/category-tiles';
+import { HomeTopics, type HomeTopicTile } from '../../components/world/home-topics';
 import { WorldChooser, type WorldChoice } from '../../components/world/world-chooser';
 import { WorldStrip } from '../../components/world/world-strip';
 import { getPathname, Link } from '../../i18n/navigation';
@@ -20,6 +21,7 @@ import type {
   ListingCard as ListingCardData,
   SearchResult,
 } from '../../lib/listing-api';
+import { homeTopics } from '../../lib/home-topics';
 import { alternateLanguages } from '../../lib/listing-seo';
 import { worldCounts } from '../../lib/worlds';
 import { serverEnv } from '../../env';
@@ -36,6 +38,8 @@ const STEPS = ['pay', 'ship', 'release'] as const;
 const LATEST_COUNT = 8;
 /** Yatay kayan popüler şeridindeki ilan sayısı. */
 const POPULAR_COUNT = 12;
+/** Popüler kategorinin kapağı için bakılan ilan sayısı (ilkinin fotoğrafı olmayabilir). */
+const TOPIC_CHOICES = 4;
 /** Dünya panelinin kayan şeridindeki kapak sayısı. */
 const COVER_COUNT = 6;
 
@@ -67,8 +71,8 @@ export async function generateMetadata({ params }: PageProps<'/[locale]'>): Prom
 
 /**
  * Ana sayfa (giydirme a, ADR-0094). İlk ziyarette dünya seçimi; seçilen dünya çerezde durur ve
- * sonraki ziyaretler doğrudan o dünyaya gider. Logo `?sec=1` ile seçime döner. Aşağıda kategoriler,
- * popüler, vitrin ve son eklenen ilanlar kategoriden bağımsız listelenir.
+ * sonraki ziyaretler doğrudan o dünyaya gider. Logo `?sec=1` ile seçime döner. Aşağıda popüler
+ * kategoriler, popüler, vitrin ve son eklenen ilanlar kategoriden bağımsız listelenir.
  */
 export default async function HomePage({ params, searchParams }: PageProps<'/[locale]'>) {
   const { locale } = await params;
@@ -89,23 +93,47 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   const tWorlds = await getTranslations('web.worlds');
   const tree = await loadCategoryTree();
   const coverQueries = WORLDS.map((world) => coverQuery(world, tree));
-  const [me, counts, stores, drops, popular, latest, showcase, { market, config }, ads, ...covers] =
-    await Promise.all([
-      currentUser(),
-      search('size=1'),
-      search('store=true&size=1'),
-      search(`store=true&priceDrop=true&size=${COVER_COUNT}`),
-      search(`sort=popular&size=${POPULAR_COUNT}`),
-      search(`sort=newest&size=${LATEST_COUNT}`),
-      api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
-      pageContext(),
-      loadPageAds('home'),
-      ...coverQueries.map((query) => (query ? search(query) : Promise.resolve(null))),
-    ]);
+  const topicList = homeTopics(tree);
+  const [
+    topicResults,
+    me,
+    counts,
+    stores,
+    drops,
+    popular,
+    latest,
+    showcase,
+    context,
+    ads,
+    ...covers
+  ] = await Promise.all([
+    Promise.all(
+      topicList.map((topic) => search(`category=${topic.id}&sort=popular&size=${TOPIC_CHOICES}`)),
+    ),
+    currentUser(),
+    search('size=1'),
+    search('store=true&size=1'),
+    search(`store=true&priceDrop=true&size=${COVER_COUNT}`),
+    search(`sort=popular&size=${POPULAR_COUNT}`),
+    search(`sort=newest&size=${LATEST_COUNT}`),
+    api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
+    pageContext(),
+    loadPageAds('home'),
+    ...coverQueries.map((query) => (query ? search(query) : Promise.resolve(null))),
+  ]);
+  const { market, config } = context;
+  const topics = topicList.map((topic, i): HomeTopicTile => {
+    const result = topicResults[i];
+    const total = result?.ok ? result.data.total.value : 0;
+    return {
+      ...topic,
+      count: total > 0 ? tWorlds('count', { count: total }) : null,
+      cover: result?.ok ? (result.data.items.find((card) => card.cover)?.cover ?? null) : null,
+    };
+  });
   const searchPath = getPathname({ href: '/search', locale });
   const facets = counts.ok ? counts.data.facets.categories : [];
   const perWorld = worldCounts(facets, tree, stores.ok ? stores.data.total.value : 0);
-  const countOf = new Map(facets.map((c) => [c.id, c.count]));
   const choices: WorldChoice[] = WORLDS.map((world, i) => {
     const result = covers[i];
     return {
@@ -161,26 +189,17 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             <WorldChooser worlds={choices} label={t('choose.label')} />
           </section>
 
-          <section aria-labelledby="categories" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-2">
-              <h2 id="categories" className="text-2xl font-bold">
-                {t('categoriesTitle')}
-              </h2>
-              <p className="text-xs text-muted-foreground">{t('categoriesNote')}</p>
-            </div>
-            <CategoryTiles
-              testId="home-categories"
-              items={tree.map((category) => ({
-                id: category.id,
-                key: category.key,
-                name: category.name,
-                icon: category.icon,
-                path: [category.slug],
-                count: tWorlds('count', { count: countOf.get(category.id) ?? 0 }),
-                children: category.children,
-              }))}
-            />
-          </section>
+          {topics.length > 0 ? (
+            <section aria-labelledby="topics" className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <h2 id="topics" className="text-2xl font-bold">
+                  {t('topicsTitle')}
+                </h2>
+                <p className="text-xs text-muted-foreground">{t('topicsNote')}</p>
+              </div>
+              <HomeTopics topics={topics} />
+            </section>
+          ) : null}
 
           {popular.ok && popular.data.items.length > 0 ? (
             <section aria-labelledby="popular" className="flex flex-col gap-4">
@@ -197,16 +216,16 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                   {t('latestAll')}
                 </Link>
               </div>
-              <ul
-                className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto scroll-smooth px-4 pb-4 pt-2"
-                data-testid="home-popular"
+              <ScrollRail
+                className="snap-mandatory gap-3 pb-4 pt-2 max-lg:-mx-4 max-lg:scroll-px-4 max-lg:px-4"
+                testId="home-popular"
               >
                 {popular.data.items.map((card) => (
                   <li key={card.id} className="flex w-48 shrink-0 snap-start sm:w-56">
                     <ListingCard card={card} locale={locale} />
                   </li>
                 ))}
-              </ul>
+              </ScrollRail>
             </section>
           ) : null}
 

@@ -55,7 +55,7 @@ export function CompareTray({
       <div aria-hidden className="h-20" />
       <aside
         aria-label={t('tray')}
-        className="fixed inset-x-0 bottom-3 z-30 mx-auto flex w-[min(40rem,calc(100vw-1.5rem))] items-center gap-2 sm:gap-3 rounded-2xl border border-border bg-card-solid/95 p-2 shadow-2xl shadow-black/40 backdrop-blur"
+        className="compare-tray fixed inset-x-0 bottom-3 z-30 mx-auto flex w-[min(40rem,calc(100vw-1.5rem))] items-center gap-2 sm:gap-3 rounded-2xl border border-border bg-card-solid/95 p-2 shadow-2xl shadow-black/40 backdrop-blur"
         data-testid="compare-tray"
       >
         {items.length >= COMPARE_MAX ? (

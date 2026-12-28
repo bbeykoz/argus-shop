@@ -180,13 +180,45 @@
   }
 }
 
+/*
+ * Telefonun alt menüsü (göze çarpanlar 1): sayfa sonu ve yüzen düğmeler üstünde kalır. "İlan ver"
+ * alt menüdeyken başlıkta yinelenmez. Yazı alanına yazılırken klavyenin üstünde yer kaplamaz.
+ */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: 5.5rem;
+  }
+
+  body:has(.bottom-nav) {
+    padding-bottom: 4rem;
+  }
+
+  body:has(.bottom-nav) :is(.live-chat, .ad-map-button, .compare-tray) {
+    bottom: 5.5rem;
+  }
+
+  body:has(.bottom-nav) .ad-map {
+    bottom: 8.5rem;
+  }
+
+  body:has(.bottom-nav):not(:has([data-bottom-bar])) .nav-post {
+    display: none;
+  }
+
+  body:has([data-bottom-bar]) .bottom-nav,
+  body:has(:is(textarea, input:not([type='checkbox'], [type='radio'], [type='file'])):focus)
+    :is(.bottom-nav, .listing-bar) {
+    display: none;
+  }
+}
+
 /* Telefonda alta sabitlenen işlem çubuğu (ör. sepet onayı): alt bilgi ve canlı destek üstünde kalır. */
 @media (max-width: 1023px) {
   body:has([data-bottom-bar]) {
     padding-bottom: 4.75rem;
   }
 
-  body:has([data-bottom-bar]) .live-chat {
+  body:has([data-bottom-bar]) :is(.live-chat, .ad-map-button) {
     bottom: 5.75rem;
   }
 }

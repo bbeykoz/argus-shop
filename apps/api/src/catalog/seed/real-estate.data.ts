@@ -67,6 +67,7 @@ const duesMonthly = number(
   t('Aidat (aylık)', 'Месечна такса поддръжка', 'Monthly service charge'),
   0,
   1_000_000,
+  { currencyUnit: true },
 );
 
 const heating: SeedAttribute = {

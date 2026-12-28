@@ -3,6 +3,7 @@ import {
   BODY_STATES,
   DEPARTMENTS,
   hasBodyParts,
+  HOME_TOPICS,
   resolveDepartments,
   SEARCH_START_TOPICS,
   STORE_ONLY_CATEGORIES,
@@ -240,8 +241,9 @@ describe('ikinci el ve moda ağacı (giydirme c2)', () => {
     expect(find(CATALOG, 'secondHand.electronics.computers')).toBeDefined();
   });
 
-  it('ana sayfa aramasının önerdiği kategoriler katalogda vardır', () => {
-    for (const key of SEARCH_START_TOPICS) expect(find(CATALOG, key), key).toBeDefined();
+  it('ana sayfanın ve aramasının önerdiği kategoriler katalogda vardır', () => {
+    for (const key of [...SEARCH_START_TOPICS, ...HOME_TOPICS])
+      expect(find(CATALOG, key), key).toBeDefined();
   });
 
   it('bütün anahtarlar tekil; her adın üç dili dolu', () => {

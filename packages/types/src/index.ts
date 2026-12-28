@@ -15,3 +15,4 @@ export * from './recently-viewed.js';
 export * from './store.js';
 export * from './cart.js';
 export * from './social.js';
+export * from './device.js';

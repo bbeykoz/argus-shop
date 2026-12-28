@@ -77,13 +77,14 @@ describe('herkese açık listeler', () => {
     const other = await signedUp(h, TR, 'diger@example.com');
     const main = await listing(seller, { title: 'Siyah deri bot' });
     const sibling = await listing(other);
-    await listing(seller, { categoryId: MEN });
+    const tshirt = await listing(seller, { categoryId: MEN });
     await listing(seller, { status: 'SOLD' });
 
     const view = await http().get(`/v1/listings/${main}`).set('Host', TR).expect(200);
     expect(view.body.slug).toBe('siyah-deri-bot');
     const similar = await http().get(`/v1/listings/${main}/similar`).set('Host', TR).expect(200);
-    expect(similar.body.map((i: { id: string }) => i.id)).toEqual([sibling]);
+    // Aynı kategorideki önce; satırı doldurmadığı için üst kategoriden (moda) tamamlanır.
+    expect(similar.body.map((i: { id: string }) => i.id)).toEqual([sibling, tshirt]);
 
     const own = await http()
       .get(`/v1/users/${seller.user.id}/listings`)

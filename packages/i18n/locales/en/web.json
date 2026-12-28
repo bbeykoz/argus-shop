@@ -50,6 +50,12 @@
       "again": "Choose another photo",
       "unreadable": "This photo couldn't be opened. Try a JPEG, PNG or WebP photo.",
       "failed": "The photo search didn't work. Try again in a moment."
+    },
+    "bottom": {
+      "label": "Bottom menu",
+      "search": "Search",
+      "account": "Account",
+      "home": "Home"
     }
   },
   "footer": {
@@ -115,7 +121,8 @@
     },
     "popularTitle": "Popular listings",
     "popularNote": "Most added to favorites",
-    "categoriesNote": "All categories and listing counts"
+    "topicsTitle": "Popular categories",
+    "topicsNote": "Jump straight to the most searched sections"
   },
   "hero": {
     "label": "Highlights",
@@ -828,7 +835,11 @@
     "similar": "Similar listings",
     "reportIllegal": "Report illegal content",
     "depositPay": "Pay {amount} deposit",
-    "depositNote": "You pay the rest at the notary or land registry. The deposit is held by a licensed payment institution until the appointment."
+    "depositNote": "You pay the rest at the notary or land registry. The deposit is held by a licensed payment institution until the appointment.",
+    "bar": {
+      "label": "Quick actions",
+      "message": "Message"
+    }
   },
   "favorites": {
     "title": "Favorites",
@@ -3040,5 +3051,9 @@
     "success": "You are unsubscribed. If you change your mind, turn it on again on the privacy page of your account.",
     "missing": "The link is incomplete. Open the link in the email again.",
     "home": "Back to the home page"
+  },
+  "rail": {
+    "prev": "Scroll back",
+    "next": "Scroll forward"
   }
 }
