@@ -69,7 +69,10 @@ export default async function StorePage({
   const { market, locale } = await pageContext();
   const query = await searchParams;
   const tab = storeTab(query);
-  const [me, following] = await Promise.all([currentUser(), loadFollowing(slug)]);
+  const [me, following] = await Promise.all([
+    currentUser(),
+    loadFollowing({ kind: 'store', slug }),
+  ]);
   const here = getPathname({ href: { pathname: '/store/[slug]', params: { slug } }, locale });
   const login = me
     ? undefined

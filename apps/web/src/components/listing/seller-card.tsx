@@ -1,5 +1,6 @@
 import { Avatar, Badge, Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
 import type { SellerView } from '../../lib/listing-api';
 import { Stars } from '../reviews/stars';
@@ -9,9 +10,12 @@ import { SellerLevelBadge } from '../store/seller-level';
 export async function SellerCard({
   seller,
   date,
+  follow,
 }: {
   readonly seller: SellerView;
   readonly date: (value: string) => string;
+  /** Takip düğmesi (ADR-0133); kendi ilanında ve başka markette yok. */
+  readonly follow?: ReactNode;
 }) {
   const t = await getTranslations('web.listingPage');
   const tUser = await getTranslations('web.user');
@@ -68,6 +72,7 @@ export async function SellerCard({
           ))}
         </ul>
       ) : null}
+      {follow}
       {seller.store ? (
         <Link
           href={{ pathname: '/store/[slug]', params: { slug: seller.store.slug } }}

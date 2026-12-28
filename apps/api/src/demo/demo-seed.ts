@@ -411,6 +411,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     parcelMinor: config.shipping.parcelPrices.M,
     listings: active,
     stores: sellers.filter((seller) => seller.store).map(idOf),
+    sellers: sellers.filter((seller) => !seller.store).map(idOf),
     people,
     now: options.now,
   });

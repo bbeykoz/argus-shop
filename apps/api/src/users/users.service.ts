@@ -232,12 +232,13 @@ export class UsersService {
     if (!user || (user.status !== 'ACTIVE' && user.status !== 'RESTRICTED')) throw notFound();
     const id = encodeId(decoded.market, decoded.uuid);
     const now = new Date();
-    const [facts, stats, rating, presence, store] = await Promise.all([
+    const [facts, stats, rating, presence, store, followers] = await Promise.all([
       this.facts(decoded.market, decoded.uuid),
       this.stats.forSeller(decoded.market, decoded.uuid),
       this.reviews.forSeller(decoded.market, decoded.uuid),
       user.profile?.showOnlineStatus === false ? null : this.presence.status(id),
       this.activeStore(decoded.market, decoded.uuid, now),
+      this.databases.db(decoded.market).sellerFollow.count({ where: { sellerId: decoded.uuid } }),
     ]);
     const config = getMarketConfig(decoded.market);
     return {
@@ -263,6 +264,8 @@ export class UsersService {
       presence,
       // Etkin abonelikli mağaza (ADR-0057); satıcı kartından mağaza sayfasına bağlantı.
       store,
+      // Yalnızca sayı; takip edenler kimseye gösterilmez (ADR-0133).
+      followers,
     };
   }
 
@@ -327,7 +330,7 @@ export class UsersService {
     }
   }
 
-  private avatarUrl(key: string | null | undefined): Promise<string | null> {
+  avatarUrl(key: string | null | undefined): Promise<string | null> {
     return key ? this.storage.createDownload(key, AVATAR_URL_TTL_SECONDS) : Promise.resolve(null);
   }
 

@@ -64,11 +64,11 @@
     "item": "{name}: {count, plural, one {# new listing} other {# new listings}}"
   },
   "storeFollows": {
-    "subject": "New products from stores you follow",
-    "body": "{count, plural, one {A store you follow has} other {# stores you follow have}} new products:",
-    "action": "Open followed stores",
-    "note": "You can turn these emails off in Account > Notification settings or unfollow the store. We send at most one digest a day.",
-    "item": "{name}: {count, plural, one {# new product} other {# new products}}"
+    "subject": "New listings from people you follow",
+    "body": "{count, plural, one {A seller you follow} other {# sellers you follow}} added new listings:",
+    "action": "Open the people I follow",
+    "note": "You can turn these emails off in Account > Notification settings or unfollow the seller. We send at most one digest a day.",
+    "item": "{name}: {count, plural, one {# new listing} other {# new listings}}"
   },
   "messageNew": {
     "subject": "You have a new message",

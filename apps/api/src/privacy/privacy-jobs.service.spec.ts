@@ -102,6 +102,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     favoriteLists: [{ id: 'fl1', name: 'Колела', createdAt: at }],
     favorites: [{ listingId: 'l9', listId: 'fl1', notify: true, createdAt: at }],
     storeFollows: [{ createdAt: at, store: { slug: 'velo', name: 'Вело' } }],
+    sellerFollows: [{ createdAt: at, seller: { profile: { displayName: 'Мария' } } }],
     cartItems: [{ listingId: 'l7', quantity: 2, addedPriceMinor: 1_500n, createdAt: at }],
     savedAddresses: [
       {
@@ -229,6 +230,7 @@ function setup(
       savedSearch: { deleteMany: vi.fn() },
       savedAddress: { deleteMany: vi.fn() },
       storeFollow: { deleteMany: vi.fn() },
+      sellerFollow: { deleteMany: vi.fn() },
       cartItem: { deleteMany: vi.fn() },
       coupon: {
         updateMany: vi.fn(),
@@ -431,6 +433,7 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.storeFollows).toEqual([
       { slug: 'velo', name: 'Вело', createdAt: expect.any(String) },
     ]);
+    expect(file.sellerFollows).toEqual([{ name: 'Мария', createdAt: expect.any(String) }]);
     expect(file.cart).toEqual([
       { listingId: 'l7', quantity: 2, addedPriceMinor: 1500, createdAt: expect.any(String) },
     ]);
@@ -581,6 +584,10 @@ describe('PrivacyJobs.anonymize', () => {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
+    // Takip iki yönde de silinir (ADR-0133).
+    expect(db.sellerFollow.deleteMany).toHaveBeenCalledWith({
+      where: { OR: [{ userId: USER_ID }, { sellerId: USER_ID }] },
+    });
     expect(db.invite.deleteMany).toHaveBeenCalledWith({
       where: { inviteeId: USER_ID, status: 'PENDING' },
     });

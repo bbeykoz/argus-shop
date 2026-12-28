@@ -527,6 +527,10 @@ const SPECS: Record<string, TableSpec> = {
     uniques: [['userId', 'storeUserId']],
     defaults: () => ({ lastNotifiedAt: null, createdAt: now() }),
   },
+  sellerFollow: {
+    uniques: [['userId', 'sellerId']],
+    defaults: () => ({ lastNotifiedAt: null, createdAt: now() }),
+  },
   storeSubscription: {
     uniques: [['id'], ['userId', 'plan']],
     touch: true,
@@ -1275,6 +1279,7 @@ export class MemoryDb {
   readonly store: Table;
   readonly storeSubscription: Table;
   readonly storeFollow: Table;
+  readonly sellerFollow: Table;
   readonly favorite: Table;
   readonly storePurchase: Table;
   readonly storeCreditGrant: Table;
@@ -1367,6 +1372,7 @@ export class MemoryDb {
     this.store = table('store');
     this.storeSubscription = table('storeSubscription');
     this.storeFollow = table('storeFollow');
+    this.sellerFollow = table('sellerFollow');
     this.favorite = table('favorite');
     this.storePurchase = table('storePurchase');
     this.storeCreditGrant = table('storeCreditGrant');

@@ -30,6 +30,8 @@
     "storeMemberExists": "Bu mağazanın zaten çalışanısınız.",
     "storeSeatsFull": "Mağazanın çalışan kontenjanı dolu.",
     "storeOwnFollow": "Kendi mağazanızı takip edemezsiniz.",
+    "ownFollow": "Kendinizi takip edemezsiniz.",
+    "followLimit": "En fazla {max, number} satıcı takip edebilirsiniz. Yeni birini eklemek için birini bırakın.",
     "addressNotFound": "Adres bulunamadı.",
     "addressLimit": "En çok {max, number} adres kaydedebilirsiniz. Yenisi için birini silin."
   }

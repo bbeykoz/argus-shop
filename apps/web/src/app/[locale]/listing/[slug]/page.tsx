@@ -32,6 +32,7 @@ import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
 import { ShareButton } from '../../../../components/listing/share-button';
+import { FollowButton } from '../../../../components/store/follow-button';
 import { StoreBox } from '../../../../components/store/store-box';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
 import { ClassifiedDetail } from '../../../../components/detail/classified-detail';
@@ -176,7 +177,9 @@ export default async function ListingPage({
     loadPageAds('listing', { digital, categoryId: listing.category.id }),
     product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
     storeSlug ? loadPublicStore(storeSlug) : null,
-    storeSlug ? loadFollowing(storeSlug) : false,
+    loadFollowing(
+      storeSlug ? { kind: 'store', slug: storeSlug } : { kind: 'seller', id: listing.seller.id },
+    ),
     loadCartCount(),
     listingGame
       ? cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery)
@@ -440,7 +443,22 @@ export default async function ListingPage({
       askHref={canContact ? (login ?? '#contact-text') : undefined}
     />
   ) : null;
-  const seller = storeBox ?? <SellerCard seller={listing.seller} date={date} />;
+  const seller = storeBox ?? (
+    <SellerCard
+      seller={listing.seller}
+      date={date}
+      follow={
+        isOwner || !sameMarket || listing.seller.store ? null : (
+          <FollowButton
+            target={{ kind: 'seller', id: listing.seller.id }}
+            name={listing.seller.displayName}
+            initial={following}
+            loginHref={login}
+          />
+        )
+      }
+    />
+  );
   const mapNode =
     point && mapStyle ? (
       <ListingMap lat={point.lat} lng={point.lng} styleUrl={mapStyle} label={t('mapLabel')} />

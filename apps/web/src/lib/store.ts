@@ -32,6 +32,10 @@ export interface PublicProfile {
   readonly stats: StoreStats;
   /** Satıcı çevrimiçi durumunu gizlediyse null. */
   readonly presence: PresenceState | null;
+  /** Etkin mağazası (ADR-0057). */
+  readonly store?: { readonly slug: string; readonly name: string } | null;
+  /** Satıcı takipçisi sayısı (ADR-0133). */
+  readonly followers?: number;
 }
 
 export type DurationUnit = 'minutes' | 'hours' | 'days';
