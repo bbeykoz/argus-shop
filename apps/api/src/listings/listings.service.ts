@@ -725,7 +725,18 @@ export class ListingsService {
       take: PAGE_SIZE + 1,
       ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
     });
-    return this.page(auth.market, locale, rows);
+    const page = await this.page(auth.market, locale, rows);
+    // Favorilere özel fiyat bağlantısı için (ADR-0130): kaç kişi favoriledi, kim olduğu değil.
+    const favorites = await this.databases.db(auth.market).favorite.groupBy({
+      by: ['listingId'],
+      where: { listingId: { in: page.items.map((item) => item.id) } },
+      _count: { _all: true },
+    });
+    const counts = new Map(favorites.map((row) => [row.listingId, row._count._all]));
+    return {
+      ...page,
+      items: page.items.map((item) => ({ ...item, favorites: counts.get(item.id) ?? 0 })),
+    };
   }
 
   /** Durumlara göre ilan sayıları (İlanlarım sekmeleri). */

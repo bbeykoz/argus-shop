@@ -965,6 +965,47 @@
     "priceAtSave": "When added: {price}",
     "more": "More"
   },
+  "favoriteOffer": {
+    "title": "Special price for favourites",
+    "description": "Give a short-lived price to people who added your listing to their favourites. Only they see it; your listing price does not change.",
+    "back": "Back to my listings",
+    "audience": "{count, plural, one {# person added this listing to their favourites} other {# people added this listing to their favourites}}",
+    "privacy": "We do not show who they are. When a buyer accepts the price, a conversation opens.",
+    "noAudience": "Nobody has added this listing to their favourites yet. You can give a special price after the first one.",
+    "notActive": "Special prices are only for active listings with a price.",
+    "disabled": "Special prices are currently turned off.",
+    "priceTooLow": "This listing's price is too low for a special price.",
+    "wait": "You can give a new special price after {time}.",
+    "amount": "Special price",
+    "range": "Enter an amount between {min} and {max}.",
+    "presets": "Quick discounts",
+    "preset": "{rate, number, percent} off",
+    "reference": "The discount is measured against the lowest price of the last {days, plural, one {# day} other {# days}}.",
+    "preview": "What the buyer sees",
+    "submit": "{count, plural, one {Send to # person} other {Send to # people}}",
+    "sent": "Special price sent.",
+    "history": "Your special prices",
+    "status": {
+      "LIVE": "Live",
+      "EXPIRED": "Expired",
+      "CANCELLED": "Stopped"
+    },
+    "result": "Sent to {recipients, plural, one {# person} other {# people}}, {accepted, plural, =0 {none accepted yet} one {# accepted} other {# accepted}}",
+    "cancel": "Stop",
+    "confirmCancel": "Stop the special price? Prices already accepted stay valid.",
+    "cancelled": "Special price stopped.",
+    "link": "Give a special price to the {count, plural, one {# person} other {# people}} who saved this",
+    "badge": "Special price for you",
+    "reason": "The seller gave you a special price because you added this listing to your favourites.",
+    "listPrice": "Listing price: {price}",
+    "saving": "{rate, number, percent} cheaper",
+    "until": "Valid until {time}",
+    "buy": "Buy at this price",
+    "accept": "Accept the price",
+    "accepted": "You accepted this price.",
+    "checkout": "Go to checkout",
+    "chat": "Go to conversation"
+  },
   "savedSearches": {
     "title": "Saved searches",
     "description": "Return to saved categories and filters in one click. New listing alerts are coming soon.",
@@ -1252,7 +1293,8 @@
     "system": {
       "offerAccepted": "Offer accepted.",
       "offerRejected": "Offer declined.",
-      "offerWithdrawn": "Offer withdrawn."
+      "offerWithdrawn": "Offer withdrawn.",
+      "favoriteOfferAccepted": "Special price for favourites accepted."
     },
     "warningTitle": "Be careful",
     "offerTitle": "Make an offer",

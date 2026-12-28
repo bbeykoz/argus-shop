@@ -256,6 +256,16 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 2 — yapılanlar (ADR-0130)
+
+- Favorilere özel fiyat: satıcı İlanlarım'dan, ilanı favorileyenlere 24 saatlik bir fiyat verir. Kaç kişiye gideceğini görür, kimler olduğunu görmez.
+- Hazır indirimler ve alıcının göreceği kutunun önizlemesi. İndirim son 30 günün en düşük fiyatına göre ölçülür.
+- Alıcı fiyatı ilan sayfasında ve favorilerinde görür, bildirim alır. "Bu fiyata al" kilitli tutarla ödemeye, araç ve emlakta sohbete götürür.
+
+### rakip farkı 2 — açık kalanlar
+
+- Mobil uygulamada özel fiyat kutusu yok; bildirimi ve sohbetteki teklif kartı görünür.
+
 ### rakip farkı 1 — yapılanlar (ADR-0129)
 
 - Satıcı seviyesi: bronz, gümüş, altın, elmas. Toplam satış, teslim oranı ve puandan hesaplanır; eşikler panelden değişir.

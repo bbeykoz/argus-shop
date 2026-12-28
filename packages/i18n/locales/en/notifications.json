@@ -20,6 +20,10 @@
       "title": "Offer declined",
       "body": "The offer of {amount} for \"{listingTitle}\" was declined."
     },
+    "favoriteOffer": {
+      "title": "A special price for you",
+      "body": "\"{listingTitle}\" from your favourites is {amount} just for you. The price is valid for {hours, plural, one {# hour} other {# hours}}."
+    },
     "questionReceived": {
       "title": "New question on your listing",
       "body": "There is a new question on \"{listingTitle}\". Your answer is visible to everyone on the listing page."

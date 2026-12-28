@@ -8,6 +8,8 @@ import {
   FavoriteControls,
   NotifyAllButtons,
 } from '../../../../components/favorites';
+import { AcceptFavoriteOffer } from '../../../../components/favorite-offer/accept-favorite-offer';
+import { FavoriteOfferCard } from '../../../../components/favorite-offer/favorite-offer-card';
 import { OrderThumb } from '../../../../components/orders/order-thumb';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
@@ -37,7 +39,7 @@ export default async function FavoritesPage({
   const list = query.list === 'none' || isUuid(query.list) ? query.list : undefined;
   const cursor = isUuid(query.cursor) ? query.cursor : undefined;
   const t = await getTranslations('web.favorites');
-  const { locale } = await pageContext();
+  const { locale, config } = await pageContext();
 
   const params = new URLSearchParams();
   if (list) params.set('list', list);
@@ -128,6 +130,22 @@ export default async function FavoritesPage({
                 lists={listItems}
               />
             </div>
+            {item.offer ? (
+              <div className="col-span-full" data-testid="favorite-offer">
+                <FavoriteOfferCard
+                  compact
+                  amount={item.offer.amount}
+                  price={item.listing?.price ?? null}
+                  expiresAt={item.offer.expiresAt}
+                  locale={locale}
+                  timeZone={config.timeZone}
+                >
+                  <div className="sm:self-start">
+                    <AcceptFavoriteOffer offer={item.offer} />
+                  </div>
+                </FavoriteOfferCard>
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>

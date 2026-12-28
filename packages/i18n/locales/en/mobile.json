@@ -463,7 +463,8 @@
     "system": {
       "offerAccepted": "Offer accepted.",
       "offerRejected": "Offer declined.",
-      "offerWithdrawn": "Offer withdrawn."
+      "offerWithdrawn": "Offer withdrawn.",
+      "favoriteOfferAccepted": "Special price for favourites accepted."
     },
     "warningTitle": "Be careful",
     "offerTitle": "Make an offer",

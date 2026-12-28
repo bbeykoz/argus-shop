@@ -12,6 +12,11 @@ export const favoriteUpdateSchema = z
   .partial()
   .refine((value) => Object.keys(value).length > 0, { message: 'argus.too_small' });
 
+/** Favorilere özel fiyat (kuruş/cent). */
+export const favoriteOfferSchema = z.strictObject({
+  amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+});
+
 export const favoriteListSchema = z.strictObject({ name: listName });
 
 /** Kalp düğmeleri için toplu sorgu: `?ids=a,b,c` (en fazla 50). */

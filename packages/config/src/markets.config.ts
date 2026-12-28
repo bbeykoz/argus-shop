@@ -214,6 +214,15 @@ export const MARKETS_CONFIG = {
       minKycLevel: 1,
       newConversationsPerHour: 30,
       offerHours: 48,
+      // Favorilere özel fiyat (ADR-0130): %5–50 indirim, bir gün geçerli, üç günde bir.
+      favoriteOffer: {
+        enabled: true,
+        hours: 24,
+        cooldownHours: 72,
+        minDiscountBps: 500,
+        maxDiscountBps: 5000,
+        referenceDays: 30,
+      },
       // Telefon uyarı bandı çıkarır ama ihlal sayılmaz: elden satışta numara paylaşımı olağan.
       fraud: {
         strikeKinds: ['iban', 'paymentLink', 'messenger', 'email', 'social'],
@@ -764,6 +773,15 @@ export const MARKETS_CONFIG = {
       minKycLevel: 1,
       newConversationsPerHour: 30,
       offerHours: 48,
+      // Favorilere özel fiyat (ADR-0130): %5–50 indirim, bir gün geçerli, üç günde bir.
+      favoriteOffer: {
+        enabled: true,
+        hours: 24,
+        cooldownHours: 72,
+        minDiscountBps: 500,
+        maxDiscountBps: 5000,
+        referenceDays: 30,
+      },
       // Telefon uyarı bandı çıkarır ama ihlal sayılmaz: elden satışta numara paylaşımı olağan.
       fraud: {
         strikeKinds: ['iban', 'paymentLink', 'messenger', 'email', 'social'],

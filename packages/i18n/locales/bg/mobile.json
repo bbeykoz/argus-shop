@@ -463,7 +463,8 @@
     "system": {
       "offerAccepted": "Офертата е приета.",
       "offerRejected": "Офертата е отказана.",
-      "offerWithdrawn": "Офертата е оттеглена."
+      "offerWithdrawn": "Офертата е оттеглена.",
+      "favoriteOfferAccepted": "Специалната цена за любими е приета."
     },
     "warningTitle": "Внимание",
     "offerTitle": "Направете оферта",

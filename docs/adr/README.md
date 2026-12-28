@@ -136,3 +136,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0127](0127-kurumsal-sayfalar.md)                                             | Kurumsal sayfalar; şirket bilgisi panelden, boş alan gösterilmez                       | Kabul edildi |
 | [0128](0128-ornek-arac-ilanlari.md)                                           | Örnek ilan fotoğrafındaki üründür; yeniden çalıştırma eski örnekleri yeniler           | Kabul edildi |
 | [0129](0129-satici-seviyeleri.md)                                             | Satıcı seviyeleri satış, teslim oranı ve puandan hesaplanır; saklanmaz                 | Kabul edildi |
+| [0130](0130-favorilere-ozel-fiyat.md)                                         | Satıcı favorileyenlere süreli fiyat verir; kimlikleri görmez, kabul bilinen tekliftir  | Kabul edildi |

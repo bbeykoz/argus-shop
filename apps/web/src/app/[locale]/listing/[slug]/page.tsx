@@ -70,6 +70,9 @@ import { loadFollowing, loadPublicStore } from '../../../../server/stores';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
 import { PhishingNotice } from '../../../../components/phishing-notice';
+import { AcceptFavoriteOffer } from '../../../../components/favorite-offer/accept-favorite-offer';
+import { FavoriteOfferCard } from '../../../../components/favorite-offer/favorite-offer-card';
+import { loadFavoriteOffer } from '../../../../server/favorite-offers';
 
 const listingHref = (slug: string) => ({ pathname: '/listing/[slug]' as const, params: { slug } });
 
@@ -189,6 +192,11 @@ export default async function ListingPage({
   };
   const similarFavorites = await loadFavoriteIds([...similar, ...others].map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
+  // Favorileyene özel fiyat (ADR-0130): yalnızca ilanı favorisine eklemiş alıcıya sorulur.
+  const favoriteOffer =
+    favorites.has(listing.id) && listing.status === 'ACTIVE'
+      ? await loadFavoriteOffer(listing.id)
+      : null;
   const base = serverEnv().siteUrls[market];
   const url = `${base}${getPathname({ href: listingHref(canonicalSlug), locale })}`;
   const login = me
@@ -270,6 +278,19 @@ export default async function ListingPage({
     <Card className="flex flex-col gap-3" data-testid="listing-actions">
       {listing.stock && listing.stock.left !== null && listing.status === 'ACTIVE' ? (
         <StockNote left={listing.stock.left} />
+      ) : null}
+      {favoriteOffer && !closed.contact && !closed.buy ? (
+        <div id="favorite-offer" className="scroll-mt-24" data-testid="favorite-offer">
+          <FavoriteOfferCard
+            amount={favoriteOffer.amount}
+            price={listing.price}
+            expiresAt={favoriteOffer.expiresAt}
+            locale={locale}
+            timeZone={config.timeZone}
+          >
+            <AcceptFavoriteOffer offer={favoriteOffer} />
+          </FavoriteOfferCard>
+        </div>
       ) : null}
       {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
       {safePay && !closed.buy && !deposit && listing.price ? (

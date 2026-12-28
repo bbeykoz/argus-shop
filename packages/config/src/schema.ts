@@ -107,6 +107,25 @@ export const messagingSchema = z.object({
   /** Teklifin yanıtlanmazsa düştüğü süre (saat). */
   offerHours: z.number().int().min(1).max(720),
   /**
+   * Favorilere özel fiyat (ADR-0130): satıcının ilanı favorileyenlere verdiği süreli teklif.
+   * İndirim, güncel fiyat ile `referenceDays` içindeki en düşük fiyattan küçük olana göre ölçülür.
+   */
+  favoriteOffer: z
+    .object({
+      enabled: z.boolean(),
+      /** Teklifin geçerlilik süresi (saat). */
+      hours: z.number().int().min(1).max(168),
+      /** Aynı ilana iki teklif arasındaki en kısa süre (saat). */
+      cooldownHours: z.number().int().min(1).max(720),
+      minDiscountBps: z.number().int().min(100).max(9000),
+      maxDiscountBps: z.number().int().min(100).max(9000),
+      referenceDays: z.number().int().min(0).max(90),
+    })
+    .refine((o) => o.maxDiscountBps > o.minDiscountBps, {
+      message: 'maxDiscountBps minDiscountBps değerinden büyük olmalı',
+      path: ['maxDiscountBps'],
+    }),
+  /**
    * Dolandırıcılık önleme (ADR-0025): iletide platform dışı iletişim veya ödeme bulgusu uyarı
    * bandı çıkarır. `strikeKinds` içindeki bulgular ihlal sayılır; `strikeWindowDays` içinde
    * `restrictAfter` farklı sohbette ihlal eden hesap `restrictHours` saat mesaj gönderemez.
@@ -150,6 +169,8 @@ export const NOTIFICATION_TYPES = {
   offerCountered: 'offers',
   offerAccepted: 'offers',
   offerRejected: 'offers',
+  /** Satıcının ilanı favorileyenlere verdiği süreli özel fiyat (ADR-0130). */
+  favoriteOffer: 'offers',
   /** İlandaki soru ve satıcının cevabı (giydirme e3, ADR-0108). */
   questionReceived: 'questions',
   questionAnswered: 'questions',
