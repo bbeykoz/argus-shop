@@ -82,7 +82,13 @@
         "title": "Adil inceleme",
         "text": "Sorun çıkarsa iki taraf da kanıt sunar, ekibimiz inceler."
       }
-    }
+    },
+    "corporate": "Kurumsal",
+    "about": "Hakkımızda",
+    "contact": "İletişim",
+    "faq": "Sık sorulan sorular",
+    "cards": "Kabul edilen kartlar",
+    "social": "Sosyal hesaplarımız"
   },
   "home": {
     "heroBody": "Araçtan emlağa, ikinci elden e-pine kadar her şey tek yerde. Paran, ürün eline ulaşıp onaylayana kadar lisanslı ödeme kuruluşunda güvende bekler.",

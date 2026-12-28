@@ -272,6 +272,8 @@ export const payoutsSchema = z.object({
   reviewFirst: z.boolean(),
 });
 
+export const PAYMENT_CARDS = ['visa', 'mastercard', 'troy', 'amex'] as const;
+
 /** Güvenli Öde (Faz 5). Kapalıyken ilan sayfasında satın alma düğmesi gösterilmez. */
 export const paymentsSchema = z.object({
   enabled: z.boolean(),
@@ -289,6 +291,8 @@ export const paymentsSchema = z.object({
    */
   mediatedCategoryFees: z.record(z.string().min(1), feeRuleSchema.partial()),
   handover: handoverSchema,
+  /** Alt bilgide gösterilen kabul edilen kartlar. */
+  cards: z.array(z.enum(PAYMENT_CARDS)).refine((c) => new Set(c).size === c.length),
   /** Sepette aynı anda en fazla ürün satırı (giydirme d2, ADR-0100). */
   cart: z.object({ maxItems: z.number().int().min(1).max(50) }),
   payouts: payoutsSchema,
@@ -1275,6 +1279,57 @@ export const newsletterSchema = z.object({
 });
 export type NewsletterConfig = z.infer<typeof newsletterSchema>;
 
+/** Alt bilgide görünen sosyal hesaplar ve adreslerinin alan adları. */
+export const SOCIAL_LINKS = {
+  instagram: ['instagram.com'],
+  facebook: ['facebook.com'],
+  x: ['x.com', 'twitter.com'],
+  youtube: ['youtube.com'],
+  tiktok: ['tiktok.com'],
+  linkedin: ['linkedin.com'],
+} as const;
+export type SocialLink = keyof typeof SOCIAL_LINKS;
+
+/** Boş (hesap yok) ya da o platformun https adresi. */
+const socialUrl = (name: SocialLink) =>
+  z
+    .string()
+    .max(200)
+    .refine((value) => {
+      if (value === '') return true;
+      const hosts: readonly string[] = SOCIAL_LINKS[name];
+      const pattern = hosts.map((host) => host.replace('.', '\\.')).join('|');
+      const hostname = new RegExp(`^(www\\.)?(${pattern})$`);
+      return z.url({ protocol: /^https$/, hostname }).safeParse(value).success;
+    }, 'Platformun https adresi olmalı');
+
+/**
+ * Şirket bilgileri (göze çarpanlar 4, ADR-0127): iletişim sayfasında ve alt bilgide. Boş alan
+ * gösterilmez; e-ticaret mevzuatı yayından önce doldurulmasını ister (panelden).
+ */
+export const companySchema = z.object({
+  legalName: z.string().max(200),
+  address: z.string().max(300),
+  /** TR MERSİS, BG ЕИК. */
+  registryNumber: z.string().max(40),
+  /** TR vergi dairesi ve no, BG ДДС no. */
+  taxNumber: z.string().max(80),
+  email: z
+    .string()
+    .max(120)
+    .refine((value) => value === '' || z.email().safeParse(value).success, 'Geçersiz e-posta'),
+  phone: z.string().max(30),
+  social: z.object({
+    instagram: socialUrl('instagram'),
+    facebook: socialUrl('facebook'),
+    x: socialUrl('x'),
+    youtube: socialUrl('youtube'),
+    tiktok: socialUrl('tiktok'),
+    linkedin: socialUrl('linkedin'),
+  }),
+});
+export type CompanyConfig = z.infer<typeof companySchema>;
+
 /** Google / Apple ile giriş (rakip 3a, ADR-0121): giriş sayfasındaki düğmeler, bu sırayla. */
 export const socialLoginSchema = z.object({
   providers: z.array(z.enum(SOCIAL_PROVIDERS)).refine((p) => new Set(p).size === p.length),
@@ -1364,6 +1419,7 @@ export const marketConfigSchema = z
     coupons: couponsSchema,
     invites: invitesSchema,
     newsletter: newsletterSchema,
+    company: companySchema,
     socialLogin: socialLoginSchema,
   })
   .refine(

@@ -25,6 +25,26 @@ describe('market ayarları: birleştirme ve fark', () => {
     expect(SETTING_SECTIONS).toContain('games');
   });
 
+  it('şirket bilgileri boş başlar; sosyal hesap yalnızca kendi alan adını kabul eder', () => {
+    const schema = sectionSchema('company');
+    for (const market of ['TR', 'BG'] as const) {
+      const { company } = marketDefaults(market);
+      expect(Object.values(company.social).every((url) => url === '')).toBe(true);
+      expect(company.legalName).toBe('');
+      expect(schema.safeParse(company).success).toBe(true);
+    }
+    const company = marketDefaults('TR').company;
+    const withX = (x: string) =>
+      schema.safeParse({ ...company, social: { ...company.social, x } }).success;
+    expect(withX('https://x.com/ornek')).toBe(true);
+    expect(withX('https://www.twitter.com/ornek')).toBe(true);
+    expect(withX('http://x.com/ornek')).toBe(false);
+    expect(withX('https://x.com.example.net/ornek')).toBe(false);
+    expect(withX('javascript:alert(1)')).toBe(false);
+    expect(schema.safeParse({ ...company, email: 'destek' }).success).toBe(false);
+    expect(schema.safeParse({ ...company, email: 'destek@example.com' }).success).toBe(true);
+  });
+
   it('nesne alanlarını tek tek birleştirir, kayıtları bütün değiştirir', () => {
     const defaults = marketDefaults('TR');
     const listing = mergeValue(sectionSchema('listing'), defaults.listing, {

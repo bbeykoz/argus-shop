@@ -1,0 +1,168 @@
+{
+  "about": {
+    "title": "About Argus",
+    "description": "Argus brings classifieds, second-hand, stores and digital goods together, with a protected payment option.",
+    "lead": "We built it so you can buy from someone you have never met and still feel at ease.",
+    "body": "Cars, homes, the jacket you never wear, a game code: it is all bought and sold in one place. The difference is how the money travels. With Safe Pay, the seller is paid only after you have seen and approved the item.",
+    "stats": {
+      "listings": "active listings",
+      "safePay": "items with Safe Pay",
+      "stores": "store products"
+    },
+    "howTitle": "How your money is protected",
+    "how": {
+      "pay": {
+        "title": "You pay",
+        "text": "You pay on the page of a licensed payment provider. Your card details never pass through Argus."
+      },
+      "hold": {
+        "title": "It waits safely",
+        "text": "The payment provider holds the amount. The seller ships and you track the parcel."
+      },
+      "release": {
+        "title": "You approve",
+        "text": "You check the item and approve it. Only then does the seller receive the money."
+      }
+    },
+    "worldsTitle": "Four worlds, one account",
+    "valuesTitle": "What we promise",
+    "values": {
+      "price": {
+        "title": "You pay the price you see",
+        "text": "Shipping and any service fee are listed separately before you pay."
+      },
+      "fair": {
+        "title": "Both sides are heard",
+        "text": "If something goes wrong, buyer and seller both submit evidence and our team reviews it. Decisions can be appealed."
+      },
+      "privacy": {
+        "title": "Your data stays yours",
+        "text": "Your address and identity details are stored encrypted. You can delete your account and data at any time."
+      }
+    },
+    "cta": "Post your first listing",
+    "ctaFaq": "Got questions?"
+  },
+  "contact": {
+    "title": "Contact",
+    "description": "How to reach Argus: support tickets, live chat, fake site and illegal content reports.",
+    "lead": "Pick the route that fits your topic for the fastest answer.",
+    "ways": {
+      "support": {
+        "title": "Support ticket",
+        "text": "Anything about orders, payments or your account. The conversation is kept in your account.",
+        "action": "Open a ticket"
+      },
+      "faq": {
+        "title": "Frequently asked questions",
+        "text": "Most answers are here: payment, shipping, returns, commission.",
+        "action": "See answers"
+      },
+      "phishing": {
+        "title": "Report a fake site",
+        "text": "Tell us if you see a site or message imitating Argus. No account needed.",
+        "action": "Report"
+      },
+      "illegal": {
+        "title": "Illegal content",
+        "text": "Tell us if a listing or message breaks the law. No account needed.",
+        "action": "Report"
+      }
+    },
+    "liveChat": "When signed in, you can also use the live chat button at the bottom right. We are available {from}–{to}; outside those hours, open a support ticket.",
+    "company": {
+      "title": "Company details",
+      "legalName": "Legal name",
+      "address": "Address",
+      "registryNumber": "Registry number",
+      "taxNumber": "Tax number",
+      "email": "Email",
+      "phone": "Phone"
+    }
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "description": "Short answers about Safe Pay, shipping, returns, commission, e-pins and account safety.",
+    "search": "Search questions",
+    "empty": "No question matches your search.",
+    "more": "Could not find the answer?",
+    "ask": "Write to us",
+    "groups": {
+      "buying": "Buying",
+      "selling": "Selling",
+      "digital": "E-pins and games",
+      "safety": "Safety",
+      "account": "Account"
+    },
+    "items": {
+      "safePay": {
+        "q": "How does Safe Pay work?",
+        "a": "Your payment waits with a licensed payment provider. The seller ships or hands over the item, you check it and approve. Only then does the money reach the seller."
+      },
+      "approve": {
+        "q": "My item arrived. What should I do?",
+        "a": "Check it and approve it on the order page. If you do not report a problem within {approveHours} hours of delivery, the order is approved automatically."
+      },
+      "notShipped": {
+        "q": "What if the seller does not ship?",
+        "a": "The seller has {shipDays} business days. After that you can cancel the order and get all your money back. If you do not cancel, the refund is made automatically shortly afterwards."
+      },
+      "problem": {
+        "q": "The item is damaged or not as described.",
+        "a": "Do not approve the order. Choose “Report a problem” on the order page and add photos. The seller replies; if you cannot agree, our team decides based on evidence from both sides. The money stays on hold meanwhile."
+      },
+      "withdrawal": {
+        "q": "Can I return an item if I change my mind?",
+        "a": "When you buy from a business seller you generally have 14 days to withdraw. This does not apply to private sellers, but you can still report a problem if the item is not as described."
+      },
+      "cod": {
+        "q": "Is cash on delivery available?",
+        "a": "Yes. You open and check the item at the courier office and pay if you like it. You can use it when the listing offers cash on delivery."
+      },
+      "listingFee": {
+        "q": "Does posting a listing cost anything?",
+        "a": "No, posting is free. Paid packages that promote your listing are optional."
+      },
+      "commission": {
+        "q": "How much is deducted from a sale?",
+        "a": "Safe Pay sales have a {commission, number, ::percent .#} commission. Some categories have a different rate. You see your net earnings before you publish."
+      },
+      "payout": {
+        "q": "When do I get my money?",
+        "a": "Once the buyer approves, your earnings move to your wallet. From {minPayout} you can withdraw to an IBAN in your own name."
+      },
+      "store": {
+        "q": "How do I open a store?",
+        "a": "Apply for a business account first. Once approved, set up your store under Account › My store."
+      },
+      "instant": {
+        "q": "When do I get my e-pin code?",
+        "a": "For products marked “Instant delivery”, the code appears on your order page right after payment. If it does not work, report a problem from the order page."
+      },
+      "account": {
+        "q": "What should I watch for when buying a game account?",
+        "a": "When the details arrive, change the password and email first, complete the checklist, then approve. If the game’s own rules forbid transfers, the listing shows a warning."
+      },
+      "offPlatform": {
+        "q": "The seller wants a bank transfer. Should I pay?",
+        "a": "No. We cannot protect or refund payments made outside the site. Report such a request from the chat."
+      },
+      "fakeSite": {
+        "q": "How do I know I am on the real Argus site?",
+        "a": "Look at the address bar. Our official addresses are listed on the safe shopping page. Argus never sends payment links in messages."
+      },
+      "report": {
+        "q": "How do I report a suspicious listing?",
+        "a": "Use the report button on the listing page. Our team will review it."
+      },
+      "phone": {
+        "q": "Why do I need to verify my phone?",
+        "a": "To reduce fake accounts. You verify once, before posting or buying. Your number is not shown to other members."
+      },
+      "delete": {
+        "q": "Can I delete my account and data?",
+        "a": "Yes. Under Account › Privacy and data you can download your data or delete your account. {deleteDays, plural, =0 {Deletion takes effect immediately.} one {You can undo the deletion within # day.} other {You can undo the deletion within # days.}}"
+      }
+    }
+  }
+}

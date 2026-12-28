@@ -256,6 +256,18 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### göze çarpanlar 4 — yapılanlar (ADR-0127)
+
+- Üç yeni sayfa, üç dilde: Hakkımızda (paranın yolu, dört dünya, canlı ilan sayıları), İletişim (konuya göre yol, canlı destek saatleri, şirket bilgileri), Sık sorulan sorular (18 soru, anında süzme, arama motoru verisi).
+- Sorulardaki süre, oran ve tutarlar panel ayarlarından gelir. Kapıda ödeme sorusu yalnızca açık olduğu markette görünür.
+- Alt bilgide "Kurumsal" sütunu, kabul edilen kartlar ve sosyal hesaplar.
+- Panelde yeni bölüm: Ayarlar > Şirket bilgileri. Kabul edilen kartlar Ödeme bölümünde.
+
+### göze çarpanlar 4 — açık kalanlar
+
+- **Proje sahibi dolduracak:** ticaret unvanı, adres, MERSİS / ЕИК, vergi no, e-posta, telefon ve sosyal hesaplar. Boş alan sitede görünmez. 6563 sayılı Kanun ve AB e-ticaret kuralları bu bilgilerin yayından önce sitede olmasını ister.
+- Soru metinleri çeviri dosyasındadır, panelden düzenlenmez. Yayından önce hukukçu cayma ve kapıda ödeme yanıtlarını okumalı.
+
 ### göze çarpanlar 3 — yapılanlar (ADR-0126)
 
 - Mesajlar geniş ekranda iki bölme: solda sohbet listesi, sağda açık sohbet. Telefonda eskisi gibi tek bölme.

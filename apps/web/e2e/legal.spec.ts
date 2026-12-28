@@ -52,3 +52,30 @@ test('kayıt formu ve çerez bandı yasal metinlere bağlanır', async ({ browse
   await expect(form.locator('a[href="/tr/yasal/marketing-consent"]')).toBeVisible();
   await context.close();
 });
+
+test('kurumsal sayfalar: alt bilgiden Hakkımızda, İletişim ve süzülen Sık sorulan sorular', async ({
+  page,
+}) => {
+  const tInfo = messages('tr', 'info');
+  await page.goto(`${WEB.TR}/tr/hakkimizda`);
+  await expect(page.getByTestId('info-title')).toHaveText(tInfo('about.title'));
+  await expect(page.getByTestId('money-path').getByRole('listitem')).toHaveCount(3);
+
+  await page.getByTestId('footer-contact').click();
+  await expect(page).toHaveURL(`${WEB.TR}/tr/iletisim`);
+  await expect(page.getByTestId('contact-ways').getByRole('link')).toHaveCount(4);
+  // Şirket kurulmadan boş bilgi satırı gösterilmez.
+  await expect(page.getByTestId('company-details')).toHaveCount(0);
+
+  await page.getByTestId('contact-faq').click();
+  await expect(page).toHaveURL(`${WEB.TR}/tr/sss`);
+  await expect(page.getByTestId('faq-safePay')).toBeVisible();
+  // Kapıda ödeme yalnızca açık olduğu markette sorulur.
+  await expect(page.getByTestId('faq-cod')).toHaveCount(0);
+  await page.getByTestId('faq-search').fill('KOMISYON');
+  await expect(page.getByTestId('faq-safePay')).toHaveCount(0);
+  await expect(page.getByTestId('faq-commission')).toContainText('%5');
+
+  await page.goto(`${WEB.BG}/bg/vaprosi`);
+  await expect(page.getByTestId('faq-cod')).toBeVisible();
+});

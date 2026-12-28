@@ -199,7 +199,9 @@ export function pageEntries(
   const each = (url: (locale: Locale) => string) =>
     Object.fromEntries(locales.map((locale) => [locale, url(locale)]));
   return [
-    { urls: each((locale) => localizedUrl(baseUrl, locale, 'safety')) },
+    ...(['safety', 'about', 'contact', 'faq'] as const).map((page) => ({
+      urls: each((locale) => localizedUrl(baseUrl, locale, page)),
+    })),
     { urls: each((locale) => localizedUrl(baseUrl, locale, 'legal')) },
     ...legal.map((item) => ({
       urls: each((locale) =>
