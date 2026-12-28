@@ -36,18 +36,29 @@ export function TextInput({
   );
 }
 
+/** Düzenlenen adresin yeri: seçili il, seçili ilçe ve ilin ilçeleri. */
+export interface InitialPlace {
+  readonly regionId: string;
+  readonly placeId: string;
+  readonly children: readonly PlaceView[];
+}
+
 /** İl → ilçe (TR) veya област → град (BG). Gönderilen değer en alt seçili yer. */
 export function PlacePicker({
   regions,
   state,
+  initial,
 }: {
   readonly regions: readonly PlaceView[];
   readonly state: FormState;
+  readonly initial?: InitialPlace;
 }) {
   const t = useTranslations('web.orders');
-  const [region, setRegion] = useState('');
-  const [children, setChildren] = useState<readonly PlaceView[]>([]);
-  const [place, setPlace] = useState('');
+  const [region, setRegion] = useState(initial?.regionId ?? '');
+  const [children, setChildren] = useState<readonly PlaceView[]>(initial?.children ?? []);
+  const [place, setPlace] = useState(
+    initial && initial.placeId !== initial.regionId ? initial.placeId : '',
+  );
   const [loading, startLoad] = useTransition();
   const error = state.fields?.['address.placeId'];
 

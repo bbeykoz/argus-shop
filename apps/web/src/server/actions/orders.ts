@@ -18,6 +18,7 @@ import {
   type QuoteResult,
 } from '../../lib/orders';
 import { readAddress } from '../address-form';
+import { rememberAddress } from '../addresses';
 import { api } from '../api';
 import { pageContext } from '../context';
 import { failure, refreshPages, success } from '../form';
@@ -115,6 +116,7 @@ export async function createOrderAction(
     },
   });
   if (!result.ok) return failure(result.error, values);
+  if (values.saveAddress && !NO_ADDRESS.includes(fulfillment)) await rememberAddress(address);
   refreshPages();
   const target = result.data.checkout ? safeRedirectUrl(result.data.checkout.redirectUrl) : null;
   redirect(target ?? (await orderPath(result.data.order.id)));

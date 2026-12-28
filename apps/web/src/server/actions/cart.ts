@@ -11,6 +11,7 @@ import { couponParam } from '../../lib/coupons';
 import { isUuid } from '../../lib/listing-api';
 import { PUBLIC_ID, safeRedirectUrl } from '../../lib/orders';
 import { readAddress } from '../address-form';
+import { rememberAddress } from '../addresses';
 import { api } from '../api';
 import { pageContext } from '../context';
 import { failure, refreshPages, success } from '../form';
@@ -152,6 +153,7 @@ export async function cartCheckoutAction(_: FormState, form: FormData): Promise<
   if (!KEY.test(key) || !Number.isInteger(expectedTotalMinor)) return invalid();
   const { values, address } = readAddress(form);
   const coupon = couponParam(String(form.get('coupon') ?? ''));
+  const needsAddress = form.get('needsAddress') === '1';
   const result = await api<{
     group: CheckoutGroupView;
     checkout: { redirectUrl: string } | null;
@@ -161,13 +163,14 @@ export async function cartCheckoutAction(_: FormState, form: FormData): Promise<
     body: {
       expectedTotalMinor,
       ...(coupon ? { coupon } : {}),
-      ...(form.get('needsAddress') === '1' ? { address } : {}),
+      ...(needsAddress ? { address } : {}),
     },
   });
   if (!result.ok) {
     if (result.error.status === 409) refreshPages();
     return failure(result.error, values);
   }
+  if (needsAddress && values.saveAddress) await rememberAddress(address);
   refreshPages();
   const target = result.data.checkout ? safeRedirectUrl(result.data.checkout.redirectUrl) : null;
   redirect(target ?? (await groupPath(result.data.group.id)));

@@ -342,6 +342,8 @@ export interface SearchResult {
     }[];
     readonly price: { readonly min: number | null; readonly max: number | null };
     readonly attributes: readonly FacetView[];
+    /** Metin aramasının sonuçlarının toplandığı kategori. */
+    readonly focus?: { readonly id: string; readonly name: string };
   };
 }
 

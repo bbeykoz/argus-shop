@@ -18,6 +18,10 @@ describe('readAddress', () => {
       line: 'Sokak 5',
     });
     expect(home.values['address.carrier']).toBe('econt');
+    expect(home.values.saveAddress).toBeUndefined();
+    const remembered = form(base);
+    remembered.set('saveAddress', '1');
+    expect(readAddress(remembered).values.saveAddress).toBe('1');
     const point = readAddress(form({ ...base, kind: 'POINT', pointCode: '1234' }));
     expect(point.address).toEqual({
       kind: 'POINT',

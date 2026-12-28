@@ -1,7 +1,7 @@
 import type { Locale } from '@argus/types';
 import { cache } from 'react';
 import { getPathname } from '../i18n/navigation';
-import type { CategoryPage, SearchResult } from '../lib/listing-api';
+import type { CategoryPage, FacetView, SearchResult } from '../lib/listing-api';
 import { withAttribute } from '../lib/active-filters';
 import { settleChain } from '../lib/attribute-chain';
 import { filterAttributes } from '../lib/filter-attributes';
@@ -163,6 +163,49 @@ export async function loadOptionLabels(data: Extract<CategorySearch, { kind: 'ok
   });
 }
 
+async function focusRedirect(query: QueryInput): Promise<string | null> {
+  if (typeof query.in !== 'string') return null;
+  const { locale, config } = await pageContext();
+  const trail = await categoryTrailById(query.in);
+  const category = trail.length > 0 ? await loadCategoryPage(trail.at(-1)!.slug) : null;
+  if (!category) return null;
+  const attributes = filterAttributes(await loadCategorySchema(category.id));
+  const options = { attributes, currency: config.currency, locale };
+  const state = decodeSearch({ query, categoryId: category.id, ...options })!;
+  if (Object.keys(state.attributes).length === 0) return null;
+  const encoded = encodeSearch(state, options);
+  const basePath = category.paths[locale] ?? trail.map((n) => n.slug);
+  return categoryPathname(locale, [...basePath, ...encoded.segments], encoded.query);
+}
+
+/** Arama sayfasında gösterilen kategori süzgeçleri. */
+export interface SearchFocus {
+  readonly id: string;
+  readonly name: string;
+  readonly attributes: readonly FilterAttribute[];
+  readonly facets: readonly FacetView[];
+}
+
+/**
+ * Metin araması tek kategoride toplanıyorsa ("telefon") o kategorinin süzgeçleri ve sayıları;
+ * yoksa ya da okunamazsa null (arama sayfası genel süzgeçlerle çalışır).
+ */
+export async function loadSearchFocus(
+  state: SearchState,
+  result: ApiResult<SearchResult>,
+): Promise<SearchFocus | null> {
+  const focus = result.ok ? result.data.facets.focus : undefined;
+  if (!focus) return null;
+  const { page: _page, ...rest } = state;
+  const [schema, counted] = await Promise.all([
+    loadCategorySchema(focus.id),
+    loadSearch({ ...rest, categoryId: focus.id }),
+  ]);
+  const attributes = filterAttributes(schema);
+  if (!counted.ok || attributes.length === 0) return null;
+  return { ...focus, attributes, facets: counted.data.facets.attributes };
+}
+
 export type SearchPage =
   | { readonly kind: 'redirect'; readonly href: string }
   | {
@@ -204,6 +247,11 @@ export const loadSearchPage = cache(async (queryJson: string): Promise<SearchPag
       };
     }
   }
+
+  // Hedef kategorinin süzgeci seçildi: arama o kategorinin sayfasında sürer. Seçilmediyse
+  // (yalnızca fiyat, yer) arama sayfasında kalınır, `in` adresten düşer.
+  const focused = await focusRedirect(query);
+  if (focused) return { kind: 'redirect', href: focused };
 
   const hrefFor = (next: SearchState) =>
     searchPathname(locale, encodeSearch(next, { currency: config.currency, locale }).query);

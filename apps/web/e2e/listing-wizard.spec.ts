@@ -325,4 +325,13 @@ test('TR: otomobil ilanı (marka → seri → model, yıl, km, güç) yayında v
   await expect(page.getByTestId('search-interpreted')).toContainText('Kadıköy, İstanbul');
   await expect(card()).toBeVisible();
   await expect(page.getByTestId('search-total')).toHaveText('1 ilan');
+  // Sonuçlar otomobilde toplanır: özellikleri kategori seçmeden süzülür, arama orada sürer.
+  await expect(filters.getByTestId('focus-title')).toContainText('Otomobil');
+  await filters
+    .getByTestId('facet-marka')
+    .getByLabel(/^Renault/)
+    .check();
+  await filters.getByRole('button', { name: t('search.apply') }).click();
+  await expect(page).toHaveURL(/\/tr\/vasita\/otomobil\/renault\?q=/);
+  await expect(card()).toBeVisible();
 });

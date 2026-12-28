@@ -408,6 +408,14 @@ describe('süzgeçler ve sayımlar', () => {
     expect(body.items.find((i: { id: string }) => i.id === car)).not.toHaveProperty('facts');
   });
 
+  it('metin araması tek kategoride toplanınca o kategoriyi söyler (göze çarpanlar 3)', async () => {
+    await cars();
+    await sync();
+    expect((await search({ q: 'clio' })).facets.focus).toMatchObject({ id: CARS });
+    expect((await search({ q: 'clio', category: CARS })).facets).not.toHaveProperty('focus');
+    expect((await search({ q: 'bulunmayanurun' })).facets).not.toHaveProperty('focus');
+  });
+
   it('üst kategori, alt kategori sayımı, fiyat, yer, anahtarlar', async () => {
     const c = await cars();
     await sync();

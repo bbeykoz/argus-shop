@@ -72,6 +72,8 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/sledvani-magazini',
     en: '/account/followed-stores',
   },
+  /** Adres defteri (ADR-0126). */
+  accountAddresses: { tr: '/hesabim/adreslerim', bg: '/profil/adresi', en: '/account/addresses' },
   accountSavedSearches: {
     tr: '/hesabim/aramalar',
     bg: '/profil/tarseniya',
