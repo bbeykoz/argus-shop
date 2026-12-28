@@ -126,12 +126,16 @@ describe('Mağaza istatistikleri', () => {
     const res = await http().get(`/v1/users/${user.id}`).expect(200);
     expect(res.body.stats).toEqual({
       windowDays: 90,
+      // Dönemden önceki satış yalnızca toplamda sayılır.
+      totalSales: 7,
       completedSales: 6,
       successRate: 0.75,
       digitalDeliveryMinutes: 2,
       shippingMinutes: null,
       rating: null,
       reviewCount: 0,
+      // 7 satış bronza yeter; başarı oranı 0,8'in altında olduğu için seviye yok.
+      level: null,
     });
 
     // Sonuç önbellekte: yeni sipariş süre dolana kadar görünmez.
@@ -144,6 +148,8 @@ describe('Mağaza istatistikleri', () => {
     const { user } = await withPhone(h, TR, 'yeni@example.com', '+905321234568');
     const res = await http().get(`/v1/users/${user.id}`).expect(200);
     expect(res.body.stats).toMatchObject({
+      totalSales: 0,
+      level: null,
       completedSales: 0,
       successRate: null,
       digitalDeliveryMinutes: null,

@@ -74,6 +74,12 @@ export const MARKETS_CONFIG = {
     newMemberDays: 30,
     // Proje sahibinin kararı (10.12.2026): son 90 gün, en az 5 sipariş.
     storeStats: { windowDays: 90, minOrders: 5, cacheMinutes: 15 },
+    sellerLevels: [
+      { level: 'bronze', minSales: 5, minSuccessRate: 0.8, minRating: 0 },
+      { level: 'silver', minSales: 25, minSuccessRate: 0.9, minRating: 4 },
+      { level: 'gold', minSales: 100, minSuccessRate: 0.95, minRating: 4.3 },
+      { level: 'diamond', minSales: 500, minSuccessRate: 0.97, minRating: 4.5 },
+    ],
     trustWeights: {
       emailVerified: 10,
       phoneVerified: 15,
@@ -617,6 +623,12 @@ export const MARKETS_CONFIG = {
     newMemberDays: 30,
     // Proje sahibinin kararı (10.12.2026): son 90 gün, en az 5 sipariş.
     storeStats: { windowDays: 90, minOrders: 5, cacheMinutes: 15 },
+    sellerLevels: [
+      { level: 'bronze', minSales: 5, minSuccessRate: 0.8, minRating: 0 },
+      { level: 'silver', minSales: 25, minSuccessRate: 0.9, minRating: 4 },
+      { level: 'gold', minSales: 100, minSuccessRate: 0.95, minRating: 4.3 },
+      { level: 'diamond', minSales: 500, minSuccessRate: 0.97, minRating: 4.5 },
+    ],
     trustWeights: {
       emailVerified: 10,
       phoneVerified: 15,

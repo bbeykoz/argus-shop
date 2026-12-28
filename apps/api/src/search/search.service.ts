@@ -18,7 +18,7 @@ import { PhotoSearchService } from '../photo-search/photo-search.service.js';
 import { PlacesService } from '../places/places.service.js';
 import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
-import { StoreSignalsService } from '../stores/store-signals.service.js';
+import { StoreSignalsService, type StoreSignal } from '../stores/store-signals.service.js';
 import { DigitalCardsService } from './digital-cards.service.js';
 import { PlaceMatcher } from './place-matcher.js';
 import { attrField } from './search-document.js';
@@ -94,7 +94,14 @@ interface SuggestCategory {
  * kart ve süzgeç sayımlarına çevirir. Dizinde yalnızca herkese açık ilanlar vardır (ADR-0019).
  */
 /** Sinyali henüz hesaplanmamış (ya da yeni bitmiş) mağaza. */
-const NO_SIGNAL = { rating: null, reviewCount: 0, verified: false, fast: false } as const;
+const NO_SIGNAL: StoreSignal = {
+  rating: null,
+  reviewCount: 0,
+  verified: false,
+  fast: false,
+  sales: 0,
+  level: null,
+};
 
 /**
  * Mağaza ürününün kart bilgileri (giydirme d3): satış adedi, süren fiyat düşüşünün önceki fiyatı ve

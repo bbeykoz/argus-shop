@@ -13,6 +13,7 @@ import { durationParts, type PublicProfile } from '../../../../lib/store';
 import { pageContext } from '../../../../server/context';
 import { SellerReviews } from '../../../../components/reviews/seller-reviews';
 import { Stars } from '../../../../components/reviews/stars';
+import { SellerLevelBadge } from '../../../../components/store/seller-level';
 import { isReviewId, ratingFilter } from '../../../../lib/reviews';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { currentUser } from '../../../../server/session';
@@ -106,6 +107,7 @@ export default async function PublicProfilePage({
               </span>
             </a>
           ) : null}
+          <SellerLevelBadge level={stats.level} sales={stats.totalSales} />
           {profile.bio ? <p className="whitespace-pre-line text-sm">{profile.bio}</p> : null}
         </div>
         <div className="flex flex-col items-center rounded-xl bg-trust-muted px-6 py-4">

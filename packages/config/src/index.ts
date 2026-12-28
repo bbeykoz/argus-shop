@@ -91,7 +91,10 @@ export {
   type ListingRules,
   type MarketConfig,
   type TrustWeights,
+  SELLER_LEVELS,
+  type SellerLevelRule,
 } from './schema.js';
+export * from './seller-level.js';
 export * from './sync.js';
 export * from './worlds.config.js';
 export * from './departments.config.js';

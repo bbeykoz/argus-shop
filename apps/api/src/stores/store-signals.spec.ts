@@ -4,6 +4,10 @@ const rules = {
   reviews: { minCount: 3 },
   storeStats: { windowDays: 90, minOrders: 5 },
   signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
+  sellerLevels: [
+    { level: 'bronze', minSales: 5, minSuccessRate: 0, minRating: 0 },
+    { level: 'silver', minSales: 25, minSuccessRate: 0.9, minRating: 4 },
+  ],
 };
 const row = (over: Partial<StoreSignalRow> = {}): StoreSignalRow => ({
   id: 'u1',
@@ -13,6 +17,9 @@ const row = (over: Partial<StoreSignalRow> = {}): StoreSignalRow => ({
   digitalSeconds: null,
   physicalCount: null,
   physicalSeconds: null,
+  totalSales: null,
+  completed: null,
+  failed: null,
   ...over,
 });
 
@@ -23,7 +30,17 @@ describe('mağaza sinyalleri', () => {
       reviewCount: 0,
       verified: false,
       fast: false,
+      sales: 0,
+      level: null,
     });
+  });
+
+  it('seviye: toplam satış, dönemin teslim oranı ve puan birlikte', () => {
+    const busy = { totalSales: 40, completed: 20, failed: 0 };
+    expect(toSignal(row(busy), rules)).toMatchObject({ sales: 40, level: 'silver' });
+    expect(toSignal(row({ ...busy, failed: 5 }), rules).level).toBe('bronze');
+    const ratings = [{ rating: 3, count: 5 }];
+    expect(toSignal(row({ ...busy, ratings }), rules).level).toBe('bronze');
   });
 
   it('yeterli yorumla ortalama; minCount altında puan yok ama sayı var', () => {

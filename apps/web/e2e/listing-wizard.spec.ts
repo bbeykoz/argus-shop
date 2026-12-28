@@ -121,6 +121,9 @@ test('TR: kıyafet ilanı sihirbazla (arama, alanlar, fotoğraf, fiyat, konum, t
   await expect(page.getByTestId('sales-views')).toBeVisible();
   await expect(page.getByTestId('sales-listings')).toContainText(title);
   await expect(page.getByTestId('sales-tip')).toHaveText(t('sales.tips.PHOTOS'));
+  // Seviye yolu: satışı olmayan satıcıda ilk basamağa kalan.
+  await expect(page.getByTestId('level-path').getByRole('listitem')).toHaveCount(4);
+  await expect(page.getByTestId('level-next')).toContainText('Bronz satıcı');
   await page.getByTestId('sales-days-7').click();
   await expect(page.getByTestId('sales-days-7')).toHaveAttribute('aria-current', 'page');
 });

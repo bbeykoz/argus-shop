@@ -52,6 +52,7 @@ function setup() {
     deliveries as never,
     catalog as never,
     storage as never,
+    { forSeller: vi.fn(async () => ({ totalSales: 120, successRate: 0.99 })) } as never,
   );
   return { service, db };
 }
@@ -76,7 +77,7 @@ describe('DigitalCardsService', () => {
         imageUrl: 'https://cdn.test/games/valorant/1/poster.webp',
       },
       category: 'E-Pin',
-      seller: { name: 'Kod Evi', rating: 5, reviewCount: 3 },
+      seller: { name: 'Kod Evi', rating: 5, reviewCount: 3, sales: 120, level: 'gold' },
     });
   });
 

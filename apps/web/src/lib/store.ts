@@ -1,8 +1,11 @@
+import type { SellerLevel } from '@argus/config';
 import type { PresenceState } from '@argus/types';
 
 /** Satıcı mağaza sayfası istatistikleri (API `publicProfile.stats`, ADR-0043). */
 export interface StoreStats {
   readonly windowDays: number;
+  /** Açılıştan bugüne tamamlanan satış. */
+  readonly totalSales: number;
   readonly completedSales: number;
   /** Başarılı teslim oranı (0–1); yeterli sipariş yoksa null. */
   readonly successRate: number | null;
@@ -13,6 +16,8 @@ export interface StoreStats {
   /** Ortalama puan (Faz 8i); yeterli yorum yoksa null. */
   readonly rating: number | null;
   readonly reviewCount: number;
+  /** Satıcı seviyesi (ADR-0129); yoksa null. */
+  readonly level: SellerLevel | null;
 }
 
 export interface PublicProfile {

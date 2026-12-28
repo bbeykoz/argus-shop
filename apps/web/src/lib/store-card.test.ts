@@ -27,6 +27,8 @@ const card = (over: Partial<ListingCard> = {}): ListingCard => ({
     rating: 4.8,
     reviewCount: 12,
     fast: false,
+    sales: 40,
+    level: 'silver',
   },
   ...over,
 });

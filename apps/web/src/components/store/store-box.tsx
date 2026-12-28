@@ -4,6 +4,7 @@ import { Link } from '../../i18n/navigation';
 import type { PublicStore } from '../../lib/stores';
 import { FollowButton } from './follow-button';
 import { RatingBadge } from './rating-badge';
+import { SellerLevelBadge } from './seller-level';
 import { VerifiedTick } from './verified-tick';
 
 /**
@@ -69,6 +70,7 @@ export async function StoreBox({
           </p>
         </div>
       </div>
+      <SellerLevelBadge level={store.level} sales={store.sales} />
       <FollowButton
         slug={store.slug}
         name={store.name}

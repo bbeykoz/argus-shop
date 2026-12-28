@@ -256,6 +256,16 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 1 — yapılanlar (ADR-0129)
+
+- Satıcı seviyesi: bronz, gümüş, altın, elmas. Toplam satış, teslim oranı ve puandan hesaplanır; eşikler panelden değişir.
+- Seviye ve satış sayısı ilan sayfasında, mağaza ve profil sayfalarında; madalya oyun kartında ve öne çıkan mağazalarda.
+- Satış özetinde seviye yolu: bulunulan basamak ve bir üstüne kalanlar.
+
+### rakip farkı 1 — açık kalanlar
+
+- Mobil uygulamada seviye yok. Seviyeye bağlı komisyon indirimi yok.
+
 ### göze çarpanlar 5 — yapılanlar (ADR-0128)
 
 - Örnek araç ilanları artık fotoğraflarındaki araçtır: 125 araç, marka, model, renk, yıl ve fiyatıyla. Her otomobil ve SUV ilanının fotoğrafı başkadır.

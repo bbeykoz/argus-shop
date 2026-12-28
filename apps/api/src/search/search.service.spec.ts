@@ -43,7 +43,7 @@ const PAST = '2000-01-01T00:00:00.000Z';
 
 const DELIVERY = { instant: true, medianSeconds: 38 };
 const GAME = { value: 'valorant', name: 'Valorant', imageUrl: null };
-const SELLER = { name: 'Deniz K.', rating: 4.8, reviewCount: 12 };
+const SELLER = { name: 'Deniz K.', rating: 4.8, reviewCount: 12, sales: 40, level: null };
 
 function setup(options: { promotedFails?: boolean } = {}) {
   const search = vi.fn(async (request: estypes.SearchRequest) => {

@@ -179,7 +179,7 @@ describe('teslim süresi', () => {
     });
     // Puan az yorumda yazılmaz (yorum kuralı); ad ilan sayfasındaki görünen addır.
     expect(items.find((item) => item.title === 'Çok satan kod')).toMatchObject({
-      seller: { name: 'Test Kullanıcı', rating: null, reviewCount: 1 },
+      seller: { name: 'Test Kullanıcı', rating: null, reviewCount: 1, sales: 11, level: 'bronze' },
       game: { value: 'valorant', name: 'Valorant', imageUrl: null },
       category: 'E-pin',
     });

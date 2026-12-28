@@ -36,6 +36,7 @@ export const SETTING_SECTIONS = [
   'ads',
   'analytics',
   'storeStats',
+  'sellerLevels',
   'trustWeights',
   'newMemberDays',
   'accountDeletionGraceDays',
