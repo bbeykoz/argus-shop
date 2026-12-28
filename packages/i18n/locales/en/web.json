@@ -130,6 +130,25 @@
     "topicsTitle": "Popular categories",
     "topicsNote": "Jump straight to the most searched sections"
   },
+  "deals": {
+    "title": "Deals of the Week",
+    "lead": "Listings whose price really dropped in the last {days, plural, one {# day} other {# days}}: from cars to shoes, all in one place.",
+    "railNote": "Listings whose price really dropped this week",
+    "best": "Biggest drop",
+    "percent": "{percent}%",
+    "tabs": "Sections",
+    "all": "All",
+    "allCount": "{count, plural, one {See # deal} other {See all # deals}}",
+    "topTitle": "The three biggest drops",
+    "restTitle": "More deals",
+    "previous": "Previous price:",
+    "saving": "{amount} cheaper",
+    "empty": "No price drops in this section this week. New ones will appear here.",
+    "unavailable": "Deals could not be loaded right now. Please try again shortly.",
+    "browse": "Browse all listings",
+    "howTitle": "How are deals chosen?",
+    "how": "The old price is the lowest price of the {days} days before the drop, and it must have been in the listing for at least {held} days. Raising a price and then lowering it does not get a listing here. Deals are sorted by discount only; there are no paid places."
+  },
   "hero": {
     "label": "Highlights",
     "role": "carousel",

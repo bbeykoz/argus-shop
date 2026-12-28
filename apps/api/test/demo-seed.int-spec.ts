@@ -61,6 +61,7 @@ describe('örnek veri', () => {
     expect(first.storeBrands).toBeGreaterThan(5);
     expect(first.coupons).toBeGreaterThan(5);
     expect(first.refreshed).toBe(0);
+    expect(first.drops).toBeGreaterThan(5);
     expect(first.views).toBeGreaterThan(first.listings / 2);
     // Fotoğraf başına üç boy, mağaza başına logo ve kapak.
     const files = first.photos * 3 + first.storeBrands * 2;
@@ -129,7 +130,15 @@ describe('örnek veri', () => {
       coupons: 0,
       refreshed: 0,
       views: 0,
+      // İndirimlerin günü yenilenir, sayısı değişmez.
+      drops: first.drops,
     });
+    const changed = await db.listingPriceChange.groupBy({
+      by: ['listingId'],
+      _count: { _all: true },
+    });
+    expect(changed).toHaveLength(first.drops);
+    expect(changed.every((change) => change._count._all === 1)).toBe(true);
     expect(await db.journalEntry.count()).toBe(first.orders * 2);
 
     // Önceki sürümden kalan ilan yenilenir; başlığını sahibinin değiştirdiği ilan kalır.

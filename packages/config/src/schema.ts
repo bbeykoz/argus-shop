@@ -35,6 +35,15 @@ export const listingRulesSchema = z.object({
   expiredRenewDays: z.number().int().min(0).max(365),
   /** "Fiyatı düştü" rozetinin son fiyat düşüşünden sonra gösterildiği gün. */
   priceDropBadgeDays: z.number().int().min(0).max(90),
+  /**
+   * Haftanın fırsatları (ADR-0131): son `days` günde fiyatı en az `minPercent` düşen ilanlar. Düşüş
+   * `stores.priceDrop` kuralıyla ölçülür; onun `windowDays` süresinden eski düşüş görünmez.
+   */
+  weeklyDeals: z.object({
+    enabled: z.boolean(),
+    days: z.number().int().min(1).max(30),
+    minPercent: z.number().int().min(1).max(90),
+  }),
   /** Kullanıcı başına taslak sınırı (kötüye kullanım ve depolama için). */
   maxDrafts: z.number().int().min(1).max(1000),
   /** Fiyat üst sınırı (kuruş/cent). */

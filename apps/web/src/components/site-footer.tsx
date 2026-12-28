@@ -56,11 +56,12 @@ function Column({
  * sütunlarda. Telefonda iki sütun.
  */
 export async function SiteFooter() {
-  const [t, tSafety, tLegal, tWorlds, locale, tree, { config }] = await Promise.all([
+  const [t, tSafety, tLegal, tWorlds, tDeals, locale, tree, { config }] = await Promise.all([
     getTranslations('web.footer'),
     getTranslations('safety.page'),
     getTranslations('legal.types'),
     getTranslations('web.worlds'),
+    getTranslations('web.deals'),
     getLocale() as Promise<Locale>,
     loadCategoryTree(),
     pageContext(),
@@ -109,6 +110,13 @@ export async function SiteFooter() {
         ) : null}
         <Column id="explore" title={t('explore')}>
           <ul>
+            {config.listing.weeklyDeals.enabled ? (
+              <li>
+                <Link href="/deals" prefetch={false} className={LINK}>
+                  {tDeals('title')}
+                </Link>
+              </li>
+            ) : null}
             {WORLDS.map((world) => (
               <li key={world.id}>
                 <Link

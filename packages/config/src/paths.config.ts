@@ -173,6 +173,8 @@ export const LOCALIZED_PATHS = {
     bg: '/bezopasno-pazaruvane',
     en: '/safe-shopping',
   },
+  /** Haftanın fırsatları (rakip farkı 3, ADR-0131). */
+  deals: { tr: '/haftanin-firsatlari', bg: '/oferti-na-sedmitsata', en: '/deals' },
   /** Kurumsal sayfalar (göze çarpanlar 4). */
   about: { tr: '/hakkimizda', bg: '/za-nas', en: '/about' },
   contact: { tr: '/iletisim', bg: '/kontakti', en: '/contact' },

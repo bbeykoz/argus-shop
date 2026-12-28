@@ -2,11 +2,15 @@ import type { estypes } from '@elastic/elasticsearch';
 import {
   cardFieldsForCategoryKey,
   columnsForCategoryKey,
+  DEALS_EXCLUDED_ROOTS,
   getMarketConfig,
   STORES_EXCLUDED_ROOTS,
   UNIT_PRICE,
   unitPriceMinor,
+  WORLD_IDS,
+  WORLDS,
   type CardField,
+  type WorldId,
 } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
 import { decodeId, type Locale, type Market } from '@argus/types';
@@ -19,6 +23,7 @@ import { PlacesService } from '../places/places.service.js';
 import { highlightsAt, rotationSeed } from '../promotions/promotion-plan.js';
 import { StorageService } from '../storage/storage.service.js';
 import { StoreSignalsService, type StoreSignal } from '../stores/store-signals.service.js';
+import { buildDealsQuery, readDeals, type DealWorlds } from './deals-query.js';
 import { DigitalCardsService } from './digital-cards.service.js';
 import { PlaceMatcher } from './place-matcher.js';
 import { attrField } from './search-document.js';
@@ -103,6 +108,12 @@ const NO_SIGNAL: StoreSignal = {
   level: null,
 };
 
+/** Süren gerçek fiyat düşüşünün önceki fiyatı; süresi dolduysa null. */
+const previousPrice = (hit: CardSource, now: Date) =>
+  hit.dropFromMinor && hit.dropUntil && new Date(hit.dropUntil) > now
+    ? { amountMinor: hit.dropFromMinor, currency: hit.currency }
+    : null;
+
 /**
  * Mağaza ürününün kart bilgileri (giydirme d3): satış adedi, süren fiyat düşüşünün önceki fiyatı ve
  * stok. Kalan adet yalnızca azaldıysa söylenir; stoksuz (tek) üründe `stock` null.
@@ -111,10 +122,7 @@ function shelfFacts(hit: CardSource, lowAt: number, now: Date) {
   const stock = hit.stock ?? null;
   return {
     soldCount: hit.soldCount ?? 0,
-    previousPrice:
-      hit.dropFromMinor && hit.dropUntil && new Date(hit.dropUntil) > now
-        ? { amountMinor: hit.dropFromMinor, currency: hit.currency }
-        : null,
+    previousPrice: previousPrice(hit, now),
     stock: stock === null ? null : { left: stock <= lowAt ? stock : null },
   };
 }
@@ -311,6 +319,63 @@ export class SearchService {
         await this.promoted(market, 'showcaseUntil', undefined, category, size),
       ),
     };
+  }
+
+  /**
+   * Haftanın fırsatları (ADR-0131): bütün dünyalarda son günlerde fiyatı gerçekten düşen ilanlar.
+   * Kapalı markette boş döner.
+   */
+  async deals(
+    market: Market,
+    locale: Locale,
+    query: {
+      readonly world?: WorldId | undefined;
+      readonly page: number;
+      readonly size: number;
+      readonly distinct: boolean;
+    },
+  ) {
+    const { listing, stores } = getMarketConfig(market);
+    const { page, size, distinct, world } = query;
+    if (!listing.weeklyDeals.enabled) {
+      const worlds = Object.fromEntries(WORLD_IDS.map((id) => [id, 0])) as Record<WorldId, number>;
+      return { items: [], total: 0, best: null, worlds, page, size };
+    }
+    const now = new Date();
+    const request = buildDealsQuery(
+      {
+        rules: listing.weeklyDeals,
+        windowDays: stores.priceDrop.windowDays,
+        worlds: await this.dealWorlds(market),
+        ...(world ? { world } : {}),
+        page,
+        size,
+        distinct,
+      },
+      now,
+    );
+    const { hits, ...counts } = readDeals(await this.run(market, { request }));
+    const cards = await this.cards(market, locale, hits);
+    return {
+      items: cards.map((card, i) => ({ ...card, previousPrice: previousPrice(hits[i]!, now) })),
+      ...counts,
+      page,
+      size,
+    };
+  }
+
+  /** Dünyaların bu markette açık kök kategorileri. */
+  private async dealWorlds(market: Market): Promise<DealWorlds> {
+    const roots = async (id: WorldId) =>
+      this.catalog.idsByKeys(market, WORLDS.find((world) => world.id === id)!.rootKeys);
+    const [classifieds, secondhand, games, storesExcluded, excluded] = await Promise.all([
+      roots('classifieds'),
+      roots('secondhand'),
+      roots('games'),
+      this.catalog.idsByKeys(market, STORES_EXCLUDED_ROOTS),
+      this.catalog.idsByKeys(market, DEALS_EXCLUDED_ROOTS),
+    ]);
+    return { roots: { classifieds, secondhand, games }, storesExcluded, excluded };
   }
 
   /**
