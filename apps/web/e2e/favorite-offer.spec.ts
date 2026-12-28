@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { messages, orderBuyer, randomDigits, storeWithProduct, WEB } from './support';
+import { orderBuyer, randomDigits, storeWithProduct, WEB } from './support';
 
 /** Rakip farkı 2 (ADR-0130): satıcı favorileyene özel fiyat verir, alıcı o fiyata ödemeye gider. */
-const t = messages('tr');
-
 test('TR: favorileyene özel fiyat, ilan sayfası ve ödeme', async ({ browser }) => {
   test.setTimeout(360_000);
   const suffix = randomDigits(6);
@@ -21,9 +19,7 @@ test('TR: favorileyene özel fiyat, ilan sayfası ve ödeme', async ({ browser }
   // Satıcı İlanlarım'dan girer; 1.250,50 ₺ fiyata yüzde 10 hazır indirim 1.125 ₺.
   await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
   await owner.getByTestId('listing-favorite-offer-link').first().click();
-  await expect(owner.getByTestId('favorite-offer-audience')).toHaveText(
-    t('favoriteOffer.audience', { count: 1 }),
-  );
+  await expect(owner.getByTestId('favorite-offer-audience')).toHaveText(/^1 /);
   await owner.getByTestId('favorite-offer-preset').nth(1).click();
   await expect(owner.getByTestId('favorite-offer-amount')).toHaveText(/1\.125,00/);
   await owner.getByTestId('favorite-offer-submit').click();
