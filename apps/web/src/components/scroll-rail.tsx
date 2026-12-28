@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 const ARROW =
   'absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-card-solid text-foreground shadow-xl shadow-black/40 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none lg:grid';
 
+const SIDES = ['prev', 'next'] as const;
+
 /**
  * Yatay kayan kart satırı (göze çarpanlar 1). Geniş ekranda iki yanında ok vardır: kaydırılacak yer
  * kalmayınca o yöndeki ok kaybolur. Telefonda parmakla kayar; betik yoksa da kaydırılabilir.
@@ -55,7 +57,7 @@ export function ScrollRail({
       <ul ref={list} className={cn('flex snap-x overflow-x-auto', className)} data-testid={testId}>
         {children}
       </ul>
-      {(['prev', 'next'] as const).map((side) => (
+      {SIDES.map((side) => (
         <button
           key={side}
           type="button"

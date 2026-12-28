@@ -78,6 +78,20 @@ export function BottomNavBar({
     </li>
   );
 
+  const unreadBadge =
+    unread > 0 ? (
+      <span className="absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[0.625rem] font-bold leading-4 text-danger-foreground">
+        <span aria-hidden>{unread > 99 ? '99+' : unread}</span>
+        <span className="sr-only">{t('unread', { count: unread })}</span>
+      </span>
+    ) : null;
+  const links = {
+    home: link('home', t('bottom.home')),
+    search: link('search', t('bottom.search')),
+    messages: link('messages', t('messages'), unreadBadge),
+    account: link('account', signedIn ? t('bottom.account') : t('login')),
+  };
+
   const postFace = (
     <>
       <span className="-mt-5 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-4 ring-card-solid">
@@ -94,8 +108,8 @@ export function BottomNavBar({
       data-testid="bottom-nav"
     >
       <ul className="mx-auto flex max-w-md items-end px-1">
-        {link('home', t('bottom.home'))}
-        {link('search', t('bottom.search'))}
+        {links.home}
+        {links.search}
         <li className="flex min-w-0 flex-1">
           {publishClosed ? (
             <button
@@ -119,17 +133,8 @@ export function BottomNavBar({
             </Link>
           )}
         </li>
-        {link(
-          'messages',
-          t('messages'),
-          unread > 0 ? (
-            <span className="absolute left-1/2 top-1 ml-1.5 min-w-4 rounded-full bg-danger px-1 text-center text-[0.625rem] font-bold leading-4 text-danger-foreground">
-              <span aria-hidden>{unread > 99 ? '99+' : unread}</span>
-              <span className="sr-only">{t('unread', { count: unread })}</span>
-            </span>
-          ) : null,
-        )}
-        {link('account', signedIn ? t('bottom.account') : t('login'))}
+        {links.messages}
+        {links.account}
       </ul>
     </nav>
   );
