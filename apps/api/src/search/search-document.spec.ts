@@ -79,6 +79,25 @@ describe('arama belgesi', () => {
     expect(buildDocument(source())).toMatchObject({ dropUntil: null, dropPercent: null });
   });
 
+  it('metrekare fiyatı yalnızca satılık ve kiralık konutta, alanı ve fiyatı varsa', () => {
+    const home = (key: string, area: unknown, priceMinor: bigint | null = 600_000_000n) => {
+      const base = source();
+      return buildDocument({
+        ...base,
+        category: { ...base.category, key },
+        attributes: [{ key: 'area', type: 'NUMBER', labels: new Map() }],
+        listing: { ...base.listing, priceMinor, attributes: { area } },
+      }).areaPriceMinor;
+    };
+    expect(home('realEstate.housing.sale', 110)).toBe(5_454_545);
+    expect(home('realEstate.housing.rent', 100, 2_500_000n)).toBe(25_000);
+    expect(home('realEstate.land.sale', 110)).toBeNull();
+    expect(home('realEstate.housing.sale', 0)).toBeNull();
+    expect(home('realEstate.housing.sale', undefined)).toBeNull();
+    expect(home('realEstate.housing.sale', 110, null)).toBeNull();
+    expect(buildDocument(source()).areaPriceMinor).toBeNull();
+  });
+
   it('alan adları tipe göre önek alır; metin alanı süzülmez', () => {
     expect(attrField('year', 'NUMBER')).toBe('n_year');
     expect(attrField('brand', 'SELECT')).toBe('k_brand');

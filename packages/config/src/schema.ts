@@ -1250,6 +1250,15 @@ export const priceInsightSchema = z
     greatBelowBps: z.number().int().min(100).max(9_000),
     goodBelowBps: z.number().int().min(100).max(9_000),
     highAboveBps: z.number().int().min(100).max(20_000),
+    /** Emlak endeksi: il ve ilçelerin metrekare fiyatı (rakip farkı 4, ADR-0132). */
+    propertyIndex: z.object({
+      enabled: z.boolean(),
+      /** Bir yerin fiyatı bu kadar ilandan ve bu kadar satıcıdan azsa gösterilmez. */
+      minSample: z.number().int().min(3).max(200),
+      minSellers: z.number().int().min(1).max(50),
+      /** Grafikteki hafta sayısı. */
+      historyWeeks: z.number().int().min(8).max(156),
+    }),
   })
   .refine((c) => c.goodBelowBps < c.greatBelowBps && c.greatBelowBps < c.suspiciousBelowBps, {
     message: 'Eşikler sıralı olmalı: iyi < çok iyi < şüpheli',

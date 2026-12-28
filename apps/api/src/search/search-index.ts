@@ -19,8 +19,9 @@ import { VECTOR_SIZE } from '../photo-search/photo-vector.js';
  * 5: satır önizleme fotoğrafları `photoKeys` (giydirme b1). 6: boya/değişen özeti (giydirme b2).
  * 7: ürün kartı markası ve kargo bedava (giydirme c). 8: stok, satış adedi, fiyat düşüşü (d3).
  * 9: ilan videosu rozeti (rakip 3b). 10: vitrin fotoğrafının görsel özeti (rakip 3c).
+ * 11: düşüşün yüzdesi (rakip farkı 3). 12: konutun metrekare fiyatı (rakip farkı 4).
  */
-export const INDEX_MAPPING_VERSION = 11;
+export const INDEX_MAPPING_VERSION = 12;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -235,6 +236,7 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     dropFromMinor: { type: 'long', index: false, doc_values: false },
     dropUntil: { type: 'date' },
     dropPercent: { type: 'short' },
+    areaPriceMinor: { type: 'long' },
     coverKey: { type: 'keyword', index: false, doc_values: false },
     coverVector: {
       type: 'dense_vector',

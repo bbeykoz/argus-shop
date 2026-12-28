@@ -16,6 +16,7 @@ const DAY_MS = 86_400_000;
 
 interface CategoryRow {
   readonly id: string;
+  readonly key: string;
   readonly path: string;
   readonly listingType: string;
   readonly enabled: boolean;
@@ -56,7 +57,14 @@ export class SearchSourceLoader {
         select: { id: true, status: true, type: true },
       }),
       db.category.findMany({
-        select: { id: true, path: true, listingType: true, enabled: true, archivedAt: true },
+        select: {
+          id: true,
+          key: true,
+          path: true,
+          listingType: true,
+          enabled: true,
+          archivedAt: true,
+        },
       }) as Promise<CategoryRow[]>,
     ]);
     const sellerById = new Map(sellers.map((s) => [s.id, s]));
@@ -263,6 +271,7 @@ export class SearchSourceLoader {
       result.set(listing.id, {
         listing: { ...listing, delivery: listing.delivery as string[] },
         category: {
+          key: categoryById.get(listing.categoryId)!.key,
           path: chain,
           listingType: categoryById.get(listing.categoryId)!.listingType,
           names: chain.flatMap((id) => allNames(categoryNames, id)),

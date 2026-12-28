@@ -67,6 +67,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { RedisService } from './infra/redis.service.js';
 import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
 import { PlacesModule } from './places/places.module.js';
+import { PropertyIndexModule } from './property-index/property-index.module.js';
 import { SearchModule } from './search/search.module.js';
 import { PhoneModule } from './phone/phone.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
@@ -140,6 +141,7 @@ export class AppModule implements NestModule {
         ListingsModule,
         ListingVideosModule,
         SearchModule,
+        PropertyIndexModule,
         FavoritesModule,
         SavedSearchesModule,
         ReportsModule,

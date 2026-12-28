@@ -256,6 +256,18 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 4 — yapılanlar (ADR-0132)
+
+- Emlak endeksi: ülke, il ve ilçe sayfası. Satılık ve kiralık konutun ortanca metrekare fiyatı, kirayla geri dönüş süresi, fiyat haritası, sıralama, haftalık geçmiş ve "evinizin değeri" hesabı.
+- Harita kendi yer verimizden çizilir; dış harita servisi kullanılmaz. Beş ilan ve üç satıcıdan azı olan yer fiyat almaz.
+- Haftalık kayıt işi (pazartesi 04.40) ve `PropertyIndexPoint` tablosu. Arama dizini eşlemesi 12.
+- Emlak girişinde bant, konut ilanında ve alt bilgide bağlantı; fiyatı bilinen yerler site haritasında.
+
+### rakip farkı 4 — açık kalanlar
+
+- Mobil uygulamada endeks sayfası yok.
+- Grafik yayına alındıktan dört hafta sonra dolmaya başlar; geçmiş geriye dönük üretilemez.
+
 ### rakip farkı 3 — yapılanlar (ADR-0131)
 
 - Haftanın fırsatları sayfası: bütün dünyalarda son 7 günde fiyatı en az %10 düşen ilanlar; dünya sekmeleri, ilk üç indirim, sayfalama.

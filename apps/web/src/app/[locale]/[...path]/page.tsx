@@ -17,6 +17,7 @@ import { GameHub } from '../../../components/games/game-hub';
 import { GameTools } from '../../../components/games/game-tools';
 import { TiltArea } from '../../../components/games/tilt-area';
 import { PropertyHero } from '../../../components/property/property-hero';
+import { IndexTeaser } from '../../../components/property-index/index-teaser';
 import { ActiveFilters } from '../../../components/search/active-filters';
 import { BrandWall } from '../../../components/search/brand-wall';
 import { CategoryShowcase } from '../../../components/search/category-showcase';
@@ -311,6 +312,7 @@ export default async function CategorySearchPage(props: Props) {
                 hrefOf={(tab) => hrefFor({ ...state, tab })}
               />
             ) : null}
+            {landing?.panel ? <IndexTeaser locale={locale} /> : null}
             {landing?.finder && finderSchema ? (
               <VehicleFinder
                 categories={finder}

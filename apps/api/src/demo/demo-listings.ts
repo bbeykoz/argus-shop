@@ -5,6 +5,8 @@ import { stableId } from '../catalog/seed/stable-id.js';
 import {
   BIG_CITIES,
   demoPrice,
+  HOME_SPOTS,
+  HOMES_PER_SPOT,
   ITEM_NAMES,
   levelOf,
   listingCount,
@@ -86,6 +88,16 @@ const MODEL_KEYS = [
 /** Konut ilanlarının çoğu bu şehirlerde: aynı şehirde karşılaştırılacak ilan bulunur. */
 const FOCUS_CITIES: ReadonlySet<string> = new Set(['İstanbul', 'София']);
 
+/** Örnek konut yerleri bu marketin birimlerinden; ilçenin altı varsa merkezi (aynı adlı yer) seçilir. */
+function homeSpots(places: BenchCorpus['places']) {
+  return HOME_SPOTS.flatMap(([city, district, level]) => {
+    const inside = places.filter((p) => p.names[0] === city && p.names[2] === district);
+    const named = (fits: (name: string) => boolean) => inside.find((p) => fits(p.names.at(-2)!));
+    const place = named((name) => name === district) ?? named((name) => city.startsWith(name));
+    return place ? [{ place, level }] : [];
+  });
+}
+
 const covers = (sells: readonly string[], key: string) =>
   sells.some((prefix) => key === prefix || key.startsWith(`${prefix}.`));
 
@@ -112,6 +124,7 @@ export function createDemoListings(options: {
       (place.path.length === 2 && BIG_CITIES.has(place.names[0] ?? '')),
   );
   const focus = cities.filter((place) => place.names.some((name) => FOCUS_CITIES.has(name)));
+  const spots = homeSpots(corpus.places);
   const people = sellers.filter((seller) => seller.sells.length === 0);
 
   const sellerFor = (key: string): { seller: ListingSeller; store: boolean } => {
@@ -241,7 +254,6 @@ export function createDemoListings(options: {
   for (const category of corpus.categories) {
     const seed = options.seed + Math.floor(levelOf(category.key) * 1_000_000_000);
     random = seededRandom(seed);
-    const count = Math.min(listingCount(category.key), options.maxPerCategory ?? Infinity);
     const generator = createGenerator(
       { categories: [category], places: corpus.places },
       market,
@@ -253,15 +265,22 @@ export function createDemoListings(options: {
     const physical = category.listingType === 'PHYSICAL';
     const chained = category.attributes.some((a) => a.key === 'series');
     const housing = category.key.startsWith('realEstate.housing.');
+    const base = listingCount(category.key);
+    const count = Math.min(
+      base + (housing ? spots.length * HOMES_PER_SPOT : 0),
+      options.maxPerCategory ?? Infinity,
+    );
     const models = demoModels(category);
     for (let n = 0; n < count; n += 1) {
       const model = models[n % models.length];
       const drawn = realistic(category, generator.listing(n).attributes as Record<string, unknown>);
       const values: Record<string, unknown> = model ? asModel(drawn, model) : drawn;
       const nearby = housing && focus.length > 0 && random() < 0.6 ? focus : cities;
+      // Asıl ilanlardan sonrakiler sırayla endeksin yerlerine dağılır.
+      const spot = n >= base ? spots[(n - base) % spots.length] : undefined;
       const place = digital
         ? null
-        : pick(random() < 0.75 && nearby.length > 0 ? nearby : corpus.places);
+        : (spot?.place ?? pick(random() < 0.75 && nearby.length > 0 ? nearby : corpus.places));
       const { seller, store } = sellerFor(category.key);
       const price = model?.price
         ? modelPrice(model.price, model.years, Number(values.year))
@@ -278,9 +297,11 @@ export function createDemoListings(options: {
                     },
                     random,
                   )
-              : housing
-                ? () => priceLevel({ group: place?.path[0] ?? '' }, random)
-                : random,
+              : spot
+                ? () => Math.min(1, Math.max(0, spot.level + (random() - 0.5) * 0.3))
+                : housing
+                  ? () => priceLevel({ group: place?.path[0] ?? '' }, random)
+                  : random,
           );
       const priceMinor = BigInt(price) * 100n;
       const shopDrop = physical && store && random() < 0.3;
