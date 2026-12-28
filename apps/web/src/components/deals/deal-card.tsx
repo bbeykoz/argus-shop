@@ -6,6 +6,9 @@ import { dealSaving, type DealListing } from '../../lib/deals';
 import { dropPercent } from '../../lib/store-card';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
+/** Kürsünün birincisindeki kapağın ekrandaki genişliği. */
+const LEAD_SIZES = '(min-width: 64rem) 44rem, (min-width: 40rem) 40vw, 100vw';
+
 /**
  * Fırsat kartı (ADR-0131): köşede düşüş yüzdesi yazan fiyat etiketi, üstü çizili eski fiyat, yeni
  * fiyat ve aradaki fark. `lead` kürsünün birincisi (geniş ekranda büyük), `wide` ikinci ve üçüncüsü
@@ -49,7 +52,7 @@ export async function DealCard({
                 {...(lead && card.coverMedium
                   ? {
                       srcSet: `${card.cover} 320w, ${card.coverMedium} 800w`,
-                      sizes: '(min-width: 64rem) 44rem, (min-width: 40rem) 40vw, 100vw',
+                      sizes: LEAD_SIZES,
                     }
                   : {})}
                 alt=""
