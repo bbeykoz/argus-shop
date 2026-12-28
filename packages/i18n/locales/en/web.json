@@ -82,7 +82,13 @@
         "title": "Fair review",
         "text": "If something goes wrong, both sides show evidence and our team reviews it."
       }
-    }
+    },
+    "corporate": "Company",
+    "about": "About us",
+    "contact": "Contact",
+    "faq": "Frequently asked questions",
+    "cards": "Accepted cards",
+    "social": "Our social accounts"
   },
   "home": {
     "heroBody": "From cars and homes to second-hand items and game codes, everything in one place. Your money waits safely with a licensed payment institution until you receive and approve the item.",

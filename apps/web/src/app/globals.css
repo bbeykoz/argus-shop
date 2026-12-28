@@ -2058,3 +2058,151 @@ a:focus-visible .game-poster-shine {
     transition: transform 700ms ease-out;
   }
 }
+
+/* Kurumsal sayfalar (göze çarpanlar 4): kart kalkması, soru işareti ve paranın yolu. */
+.info-card,
+.about-world {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.info-card:hover,
+.about-world:hover {
+  border-color: var(--argus-foreground);
+  box-shadow: 0 12px 28px -16px rgb(0 0 0 / 0.45);
+}
+
+.about-world:hover {
+  border-color: var(--world-tint);
+}
+
+.about-world-icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--world-tint) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--world-tint);
+}
+
+.faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-mark {
+  position: relative;
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.faq-mark::before,
+.faq-mark::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.faq-mark::after {
+  transform: rotate(90deg);
+}
+
+.faq-item[open] .faq-mark::after {
+  transform: none;
+}
+
+.money-path {
+  position: relative;
+}
+
+.money-stop {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border: 2px solid var(--argus-trust);
+  border-radius: 9999px;
+  background: var(--argus-background);
+  color: var(--argus-trust);
+}
+
+.money-coin {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  /* Çizgi ilk durağın ortasından son durağın ortasına gider (üç eş sütun). */
+  .money-path::before {
+    content: '';
+    position: absolute;
+    top: 2rem;
+    left: 16.6667%;
+    right: 16.6667%;
+    border-top: 2px dashed var(--argus-trust);
+  }
+
+  .money-coin {
+    position: absolute;
+    z-index: 2;
+    top: -0.75rem;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    margin-left: -1rem;
+    border-radius: 9999px;
+    background: var(--argus-primary);
+    color: var(--argus-primary-foreground);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .info-card:hover,
+  .about-world:hover {
+    transform: translateY(-3px);
+  }
+
+  .faq-mark::after {
+    transition: transform 160ms ease;
+  }
+
+  .money-coin {
+    animation: money-path 7s ease-in-out infinite;
+  }
+}
+
+@keyframes money-path {
+  0%,
+  10% {
+    left: 16.6667%;
+    opacity: 1;
+  }
+
+  /* Ödeme kuruluşunda bekler. */
+  30%,
+  65% {
+    left: 50%;
+  }
+
+  85%,
+  94% {
+    left: 83.3333%;
+    opacity: 1;
+  }
+
+  100% {
+    left: 83.3333%;
+    opacity: 0;
+  }
+}

@@ -10,6 +10,17 @@ const HERO_SLIDES: HomeHeroConfig['slides'] = [
   { id: 'safety', theme: 'ocean', target: 'SAFETY' } as const,
 ].map((slide, i) => ({ ...slide, enabled: true, order: i + 1, path: null, texts: NO_TEXTS }));
 
+/** Şirket kurulunca panelden doldurulur; boş alan sitede gösterilmez. */
+const NO_COMPANY = {
+  legalName: '',
+  address: '',
+  registryNumber: '',
+  taxNumber: '',
+  email: '',
+  phone: '',
+  social: { instagram: '', facebook: '', x: '', youtube: '', tiktok: '', linkedin: '' },
+};
+
 /**
  * Market'e özgü ayarlar. Uygulama kodu bu değerleri doğrudan kullanmaz; `getMarketConfig()`
  * üzerinden, şemayla doğrulanmış hâliyle okur. Faz 8'de bu tablo veritabanına ve admin
@@ -110,6 +121,7 @@ export const MARKETS_CONFIG = {
       categoryFees: { 'digital.gameAccount': { sellerCommissionBps: 600 } },
       mediatedCategoryFees: { 'digital.gameAccount': { sellerCommissionBps: 1_000 } },
       handover: { maxAttempts: 5 },
+      cards: ['visa', 'mastercard', 'troy'],
       cart: { maxItems: 20 },
       // Proje sahibinin kararı (09.12.2026): en az 100 ₺, ücretsiz; büyük tutar ve ilk çekim elle.
       payouts: { minMinor: 10_000, feeMinor: 0, reviewAboveMinor: 2_500_000, reviewFirst: true },
@@ -554,6 +566,7 @@ export const MARKETS_CONFIG = {
     },
     // Kapalı gelir; panelden önizlenip açılır. Perşembe 10.00.
     newsletter: { enabled: false, weekday: 4, hour: 10, maxItems: 6, minItems: 4 },
+    company: NO_COMPANY,
   },
   BG: {
     code: 'BG',
@@ -651,6 +664,7 @@ export const MARKETS_CONFIG = {
       categoryFees: { 'digital.gameAccount': { sellerCommissionBps: 600 } },
       mediatedCategoryFees: { 'digital.gameAccount': { sellerCommissionBps: 1_000 } },
       handover: { maxAttempts: 5 },
+      cards: ['visa', 'mastercard'],
       cart: { maxItems: 20 },
       // Proje sahibinin kararı (09.12.2026): en az 10 €, ücretsiz; büyük tutar ve ilk çekim elle.
       payouts: { minMinor: 1_000, feeMinor: 0, reviewAboveMinor: 100_000, reviewFirst: true },
@@ -1087,5 +1101,6 @@ export const MARKETS_CONFIG = {
     },
     // Kapalı gelir; panelden önizlenip açılır. Perşembe 10.00.
     newsletter: { enabled: false, weekday: 4, hour: 10, maxItems: 6, minItems: 4 },
+    company: NO_COMPANY,
   },
 } as const satisfies Record<string, MarketConfigInput>;
