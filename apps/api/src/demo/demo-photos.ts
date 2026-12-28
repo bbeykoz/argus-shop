@@ -216,6 +216,8 @@ export function photoPlan(
   listings: readonly {
     readonly id: string;
     readonly categoryKey: string;
+    /** Aracın kendi klasörü; varsa ortak konulara bakılmaz. */
+    readonly subject?: string;
     readonly photos: readonly unknown[];
   }[],
   library: PhotoLibrary,
@@ -232,6 +234,19 @@ export function photoPlan(
   };
   const plan = new Map<string, PlannedPhoto[]>();
   for (const listing of listings) {
+    const own = listing.subject === undefined ? undefined : library.get(listing.subject);
+    if (own?.[0]) {
+      const [first] = own;
+      plan.set(
+        listing.id,
+        listing.photos
+          .slice(0, 3)
+          .map((_, view): PlannedPhoto =>
+            own[view] ? { file: own[view], crop: 0 } : { file: first, crop: view as 0 | 1 | 2 },
+          ),
+      );
+      continue;
+    }
     const file = next(photoSubjects(listing.categoryKey));
     if (!file) continue;
     const rooms = byPrefix(ROOMS_OF, listing.categoryKey);

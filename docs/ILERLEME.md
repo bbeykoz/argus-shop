@@ -256,6 +256,13 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### göze çarpanlar 5 — yapılanlar (ADR-0128)
+
+- Örnek araç ilanları artık fotoğraflarındaki araçtır: 125 araç, marka, model, renk, yıl ve fiyatıyla. Her otomobil ve SUV ilanının fotoğrafı başkadır.
+- Çok ürünlü kategorilerde ürün adları; hasarlı ve kiralık araç, arsa, kiralık konut ve iş ilanlarında uygun cümleler.
+- Örnek veri yeniden çalışınca eski örnek ilanlar yenilenir, elle düzenlenen kalır. Satış özetinde örnek görüntülenmeler.
+- Grafikte uzun eksen etiketleri ("100.000") artık kesilmez; Hakkımızda'daki sayılar binlik ayırıcılı.
+
 ### göze çarpanlar 4 — yapılanlar (ADR-0127)
 
 - Üç yeni sayfa, üç dilde: Hakkımızda (paranın yolu, dört dünya, canlı ilan sayıları), İletişim (konuya göre yol, canlı destek saatleri, şirket bilgileri), Sık sorulan sorular (18 soru, anında süzme, arama motoru verisi).

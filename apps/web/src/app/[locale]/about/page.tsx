@@ -1,5 +1,5 @@
 import { WORLDS } from '@argus/config';
-import { formatNumber } from '@argus/i18n';
+import { formatCount } from '@argus/i18n';
 import { buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -41,7 +41,7 @@ export default async function AboutPage() {
   const stats = STATS.flatMap(({ id }, i) => {
     const result = results[i];
     const total = result?.ok ? result.data.total.value : 0;
-    return total > 0 ? [{ id, total: formatNumber(total, locale) }] : [];
+    return total > 0 ? [{ id, total: formatCount(total, locale) }] : [];
   });
   const step = (id: 'pay' | 'hold' | 'release') => ({
     title: t(`how.${id}.title`),

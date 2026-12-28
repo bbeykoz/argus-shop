@@ -11,6 +11,11 @@ export function niceMax(max: number): number {
   return 10 * power;
 }
 
+/** Eksen etiketleri için sol boşluk: en uzun etiket (11 px rakam) sığar, "100.000" kesilmez. */
+export function axisWidth(labels: readonly string[]): number {
+  return Math.max(44, 14 + Math.ceil(7 * Math.max(0, ...labels.map((label) => label.length))));
+}
+
 export interface TrendFormat {
   readonly day: (value: string) => string;
   /** Noktanın değeri (ipucu, uç etiketi). */
