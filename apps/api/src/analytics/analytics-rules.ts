@@ -25,6 +25,16 @@ export const activeKey = (market: Market, day: string) =>
   `analytics:${market.toLowerCase()}:active:${day}`;
 export const viewsKey = (market: Market, day: string) =>
   `analytics:${market.toLowerCase()}:views:${day}`;
+/** Aynı günün ilan başına sayacı (satıcının özeti, ADR-0125). */
+export const listingViewsKey = (market: Market, day: string) =>
+  `analytics:${market.toLowerCase()}:listing-views:${day}`;
+
+/**
+ * İlan başına görüntülemenin saklandığı gün sayısı: özetin en uzun dönemi ve karşılaştırdığı
+ * önceki dönem.
+ */
+export const listingViewRetention = (config: Pick<AnalyticsConfig, 'maxRangeDays'>): number =>
+  config.maxRangeDays * 2;
 
 /** Günün ve önceki 29 günün anahtarları (aylık tekil aktif kullanıcı). */
 export const monthKeys = (market: Market, day: string): string[] =>

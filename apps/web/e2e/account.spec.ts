@@ -46,6 +46,7 @@ test('TR: kayıt → doğrulama → giriş → SMS → profil ve fotoğraf → a
     mimeType: 'image/png',
     buffer: PNG,
   });
+  await expect(page.getByText('avatar.png', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: t('profile.avatarChange') }).click();
   await expect(page.getByText(t('profile.avatarSaved'))).toBeVisible();
 

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition, type ChangeEvent } from 'react';
 import { megabytes } from '../../lib/disputes';
 import { attachmentProblem, SUPPORT_ACCEPT, type AttachmentLimits } from '../../lib/support';
+import { FilePicker } from '../file-picker';
 import { uploadAttachmentAction } from '../../server/actions/support';
 
 interface Uploaded {
@@ -75,14 +76,12 @@ export function AttachmentField({
           pdf: megabytes(limits.pdfMaxBytes),
         })}
       </p>
-      <input
+      <FilePicker
         id={id}
-        type="file"
         accept={SUPPORT_ACCEPT}
         multiple
         onChange={pick}
         disabled={uploading || files.length >= limits.max}
-        className="text-sm"
         data-testid="support-attachment-input"
       />
       {files.length > 0 ? (

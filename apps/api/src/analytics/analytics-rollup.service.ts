@@ -5,6 +5,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { addDays } from '../finance/finance-dashboard.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { localDate } from '../orders/deadlines.js';
+import { listingViewRetention } from './analytics-rules.js';
 import { AnalyticsTracker } from './analytics-tracker.service.js';
 
 const asDate = (day: string) => new Date(`${day}T00:00:00Z`);
@@ -55,12 +56,25 @@ export class AnalyticsRollupService {
             "updatedAt" = now()`);
         views += rows.length;
       }
+      const listings = await this.tracker.listingViews(market, day);
+      if (listings && listings.size > 0) {
+        // Arada silinmiş ilanın sayısı atlanır (birleştirme yalnızca var olan ilanı bırakır).
+        await db.$executeRaw(Prisma.sql`
+          INSERT INTO "ListingViewDay" ("listingId", "day", "views")
+          SELECT l.id, ${asDate(day)}::date, v.views
+          FROM unnest(${[...listings.keys()]}::uuid[], ${[...listings.values()]}::int[]) AS v(id, views)
+          JOIN "Listing" l ON l.id = v.id
+          ON CONFLICT ("listingId", "day") DO UPDATE SET
+            "views" = GREATEST("ListingViewDay"."views", EXCLUDED."views")`);
+      }
     }
     const cutoff = asDate(addDays(today, -config.analytics.retentionDays));
-    const [a, v] = await Promise.all([
+    const listingCutoff = asDate(addDays(today, -listingViewRetention(config.analytics)));
+    const [a, v, l] = await Promise.all([
       db.analyticsActiveDay.deleteMany({ where: { day: { lt: cutoff } } }),
       db.analyticsViewDay.deleteMany({ where: { day: { lt: cutoff } } }),
+      db.listingViewDay.deleteMany({ where: { day: { lt: listingCutoff } } }),
     ]);
-    return { days, views, removed: a.count + v.count };
+    return { days, views, removed: a.count + v.count + l.count };
   }
 }

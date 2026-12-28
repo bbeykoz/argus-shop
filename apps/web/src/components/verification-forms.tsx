@@ -1,6 +1,6 @@
 'use client';
 
-import { Field, fieldAria, Input, Select } from '@argus/ui';
+import { Field, fieldAria, Select } from '@argus/ui';
 import { EU_COUNTRIES } from '@argus/config';
 import { useLocale, useTranslations } from 'next-intl';
 import { useActionState } from 'react';
@@ -13,6 +13,7 @@ import {
   submitBusinessAction,
   verifyIdentityAction,
 } from '../server/actions/verification';
+import { FilePicker } from './file-picker';
 import { FormAlert, SubmitButton, TextField } from './form-parts';
 
 export function IdentityForm({ nationalIdType }: { readonly nationalIdType: 'TCKN' | 'EGN' }) {
@@ -198,12 +199,10 @@ export function BusinessDocumentForm() {
     <form action={action} className="flex flex-col gap-4">
       <FormAlert state={state} />
       <Field id="field-document" label={t('document')} hint={hint} error={error}>
-        <Input
-          type="file"
+        <FilePicker
           name="document"
           accept={LIMITS.documentTypes}
           required
-          className="h-auto py-2"
           {...fieldAria('field-document', error, hint)}
         />
       </Field>

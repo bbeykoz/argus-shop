@@ -3,7 +3,7 @@
 import { IDLE, type FormState } from '@argus/bff';
 import { formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
-import { Card, Field, fieldAria, Input, Textarea } from '@argus/ui';
+import { Card, Field, fieldAria, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
 import { LIMITS } from '../../lib/limits';
@@ -22,6 +22,7 @@ import {
   saveStoreAction,
   uploadStoreImageAction,
 } from '../../server/actions/stores';
+import { FilePicker } from '../file-picker';
 import { FormAlert, SubmitButton, TextField } from '../form-parts';
 
 /** Vitrin formu: ad yazılınca adres önerilir (adres elle değiştirilmediyse). */
@@ -97,12 +98,10 @@ export function StoreImageForm({ image }: { readonly image: 'logo' | 'cover' }) 
     <form action={action} className="flex flex-col gap-2" data-testid={`store-${image}-form`}>
       <FormAlert state={state} />
       <Field id={id} label={t(image)} hint={hint} error={error}>
-        <Input
-          type="file"
+        <FilePicker
           name="image"
           accept={LIMITS.avatarTypes}
           required
-          className="h-auto py-2"
           {...fieldAria(id, error, hint)}
         />
       </Field>

@@ -272,6 +272,7 @@
     "nav": {
       "profile": "Genel bakış",
       "listings": "İlanlarım",
+      "sales": "Satış özeti",
       "phone": "Telefon",
       "security": "Güvenlik",
       "verification": "Doğrulama",
@@ -814,7 +815,74 @@
       "sold": "İlan satıldı olarak işaretlendi.",
       "delete": "Taslak silindi."
     },
-    "promote": "Öne çıkar"
+    "promote": "Öne çıkar",
+    "sales": "Satış özeti",
+    "bulk": {
+      "all": "Sayfadakilerin tümünü seç",
+      "select": "{title} ilanını seç",
+      "label": "Seçili ilanlar için işlemler",
+      "selected": "{count, plural, one {# ilan seçildi} other {# ilan seçildi}}",
+      "button": "{label} ({count})",
+      "clear": "Seçimi kaldır",
+      "price": "Fiyatı değiştir",
+      "direction": "Fiyat yönü",
+      "down": "İndir",
+      "up": "Artır",
+      "percent": "Yüzde",
+      "percentInvalid": "1 ile {max} arasında tam sayı girin.",
+      "apply": "{count, plural, one {# ilanın fiyatını değiştir} other {# ilanın fiyatını değiştir}}",
+      "cancel": "Vazgeç",
+      "confirmSold": "{count, plural, one {# ilan} other {# ilan}} satıldı olarak işaretlensin mi? Bu işlem geri alınamaz.",
+      "done": "{count, plural, one {# ilanda} other {# ilanda}} işlem tamamlandı.",
+      "failed": "{count, plural, one {# ilanda} other {# ilanda}} işlem yapılamadı:"
+    }
+  },
+  "sales": {
+    "title": "Satış özeti",
+    "description": "İlanlarınız ne kadar ilgi görüyor, ne kadar satıyor.",
+    "disabled": "Satış özeti şu anda kapalı.",
+    "period": "Dönem",
+    "days": "Son {days} gün",
+    "range": "{from} – {to}",
+    "metrics": {
+      "views": "Görüntülenme",
+      "favorites": "Favoriye ekleyen",
+      "conversations": "Yeni mesajlaşma",
+      "orders": "Satış",
+      "netMinor": "Net kazanç"
+    },
+    "short": {
+      "views": "Görülme",
+      "favorites": "Favori",
+      "conversations": "Mesaj",
+      "orders": "Satış"
+    },
+    "change": {
+      "up": "Önceki döneme göre {rate, number, ::percent .#} arttı",
+      "down": "Önceki döneme göre {rate, number, ::percent .#} azaldı",
+      "flat": "Önceki dönemle aynı",
+      "none": "Önceki dönemde veri yok"
+    },
+    "quiet": "Bu dönemde henüz hareket yok. İlanlarınız görüldükçe burada grafik oluşur.",
+    "note": "Görüntülenme saatte bir güncellenir ve sizin bakışlarınız sayılmaz. Net kazanç, komisyon düşüldükten sonra size kalan tutardır; iptal ve iadeler dahil değildir.",
+    "charts": {
+      "views": "Günlük görüntülenme",
+      "sales": "Günlük net kazanç",
+      "empty": "Bu dönemde veri yok."
+    },
+    "table": "Gün gün tablo",
+    "day": "Gün",
+    "listings": {
+      "title": "İlan ilan ilgi",
+      "description": "En çok görülen ilanlarınız önce gelir.",
+      "empty": "Yayında ilanınız yok.",
+      "new": "İlan ver"
+    },
+    "tips": {
+      "PHOTOS": "Fotoğraf ekleyin: az fotoğraflı ilan az ilgi görür",
+      "PRICE": "Çok bakılıyor, mesaj gelmiyor: fiyatı gözden geçirin",
+      "PROMOTE": "Az görülüyor: ilanı öne çıkarın"
+    }
   },
   "listingPage": {
     "breadcrumb": "Kategori yolu",

@@ -1,7 +1,7 @@
 'use client';
 
 import { LOCALES, type Locale } from '@argus/types';
-import { Avatar, Button, Field, fieldAria, Input, Label, Select, Textarea } from '@argus/ui';
+import { Avatar, Button, Field, fieldAria, Label, Select, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
@@ -14,6 +14,7 @@ import {
   verifyPhoneAction,
   type PhoneSent,
 } from '../server/actions/account';
+import { FilePicker } from './file-picker';
 import { FormAlert, SubmitButton, TextField } from './form-parts';
 
 export function ProfileForm({
@@ -107,12 +108,10 @@ export function AvatarForm({
         <form action={action} className="flex flex-col gap-3">
           <FormAlert state={state} />
           <Field id="field-avatar" label={t('avatarTitle')} hint={hint} error={error}>
-            <Input
-              type="file"
+            <FilePicker
               name="avatar"
               accept={LIMITS.avatarTypes}
               required
-              className="h-auto py-2"
               {...fieldAria('field-avatar', error, hint)}
             />
           </Field>

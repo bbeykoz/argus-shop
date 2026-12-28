@@ -1,12 +1,12 @@
 import type { Market } from '@argus/types';
-import { Card, cn } from '@argus/ui';
+import { Card, cn, trendOf } from '@argus/ui';
+import { TrendChart } from '@argus/ui/trend-chart';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
-import { changeOf, trendOf } from '../../lib/analytics';
+import { changeOf } from '../../lib/analytics';
 import { marketSegment } from '../../lib/staff';
 import { loadAnalytics } from '../../server/analytics';
 import { formatters } from '../../server/format';
-import { TrendChart } from '../analytics/trend-chart';
 
 const METRICS = ['gmvMinor', 'orders', 'newUsers', 'listings'] as const;
 const CHANGE_TONE = {

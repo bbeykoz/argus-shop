@@ -2,6 +2,7 @@ import { formatMoney, slugify } from '@argus/i18n';
 import { LISTING_STATUSES, listingSlugParam, type ListingStatus } from '@argus/types';
 import { Alert, Badge, buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
+import { BulkCheckbox, BulkListings } from '../../../../components/listing/bulk-listings';
 import { MyListingActions } from '../../../../components/listing/my-listing-actions';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
@@ -50,6 +51,12 @@ export default async function MyListingsPage({
   const items = list.ok ? list.data.items : [];
   const total = counts.ok ? Object.values(counts.data).reduce((a, b) => a + (b ?? 0), 0) : 0;
   const now = new Date();
+  const actionsOf = new Map(
+    items.map((item) => [
+      item.id,
+      allowedListingActions(me.status, listingActions(item, config.listing, now)),
+    ]),
+  );
   const tabs = [undefined, ...LISTING_STATUSES.filter((s) => counts.ok && counts.data[s])];
 
   return (
@@ -84,9 +91,20 @@ export default async function MyListingsPage({
             );
           })}
         </nav>
-        <Link href="/post-listing" className={buttonVariants({ size: 'sm' })}>
-          {t('new')}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {acting ? null : (
+            <Link
+              href="/account/sales"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              data-testid="sales-link"
+            >
+              {t('sales')}
+            </Link>
+          )}
+          <Link href="/post-listing" className={buttonVariants({ size: 'sm' })}>
+            {t('new')}
+          </Link>
+        </div>
       </div>
       {!list.ok ? <Alert tone="danger">{list.error.message}</Alert> : null}
       {list.ok && items.length === 0 ? (
@@ -94,102 +112,118 @@ export default async function MyListingsPage({
           {t('empty')}
         </p>
       ) : null}
-      <ul className="flex flex-col divide-y divide-border" data-testid="my-listings">
-        {items.map((item) => (
-          <li
-            key={item.id}
-            className="flex flex-col gap-3 py-4 sm:flex-row"
-            data-status={item.status}
-          >
-            {item.cover ? (
-              // Depodaki 320 px küçük görsel.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.cover}
-                alt=""
-                width={112}
-                height={112}
-                loading="lazy"
-                className="h-28 w-28 shrink-0 rounded-md bg-muted object-cover"
-              />
-            ) : (
-              <div aria-hidden className="h-28 w-28 shrink-0 rounded-md bg-muted" />
-            )}
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={TONES[item.status] ?? 'neutral'}>{tStatus(item.status)}</Badge>
-                <span className="text-xs text-muted-foreground">{item.category.name}</span>
-              </div>
-              {item.status === 'ACTIVE' || item.status === 'SOLD' ? (
-                <Link
-                  href={{
-                    pathname: '/listing/[slug]',
-                    params: { slug: listingSlugParam(slugify(item.title), item.id) },
-                  }}
-                  className="truncate font-semibold hover:underline"
-                  data-testid="my-listing-title"
-                >
-                  {item.title}
-                </Link>
-              ) : (
-                <p className="truncate font-semibold" data-testid="my-listing-title">
-                  {item.title}
-                </p>
-              )}
-              {item.price ? (
-                <p className="font-semibold text-accent">{formatMoney(item.price, locale)}</p>
-              ) : null}
-              <p className="text-xs text-muted-foreground">
-                {item.expiresAt
-                  ? t('expires', { date: date(item.expiresAt) })
-                  : t('updated', { date: date(item.updatedAt) })}
-              </p>
-              {!acting && item.digital && item.digital.delivery !== 'ACCOUNT' ? (
-                <Link
-                  href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
-                  className="self-start text-sm text-primary hover:underline"
-                  data-testid="listing-stock-link"
-                >
-                  {item.digital.delivery === 'INSTANT'
-                    ? tDigital('codes.manage')
-                    : tDigital('stock.manage', { stock: item.digital.stock ?? 0 })}
-                </Link>
-              ) : null}
-              {!acting && !item.digital && item.storeStock ? (
-                <Link
-                  href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
-                  className="self-start text-sm text-primary hover:underline"
-                  data-testid="listing-stock-link"
-                >
-                  {item.storeStock.count === null
-                    ? tDigital('stock.add')
-                    : tDigital('stock.manage', { stock: item.storeStock.count })}
-                </Link>
-              ) : null}
-              {!acting && item.status === 'ACTIVE' ? (
-                <Link
-                  href={{ pathname: '/account/listings/[id]/promote', params: { id: item.id } }}
-                  className="self-start text-sm font-medium text-accent hover:underline"
-                  data-testid="listing-promote-link"
-                >
-                  {t('promote')}
-                </Link>
-              ) : null}
-              {item.status === 'REJECTED' && item.rejectCode ? (
-                <p className="text-xs text-danger">
-                  {t('rejected', { reason: tReject(item.rejectCode) })}
-                  {item.rejectReason ? ` ${item.rejectReason}` : null}
-                </p>
-              ) : null}
-            </div>
-            <MyListingActions
-              id={item.id}
-              status={item.status}
-              actions={allowedListingActions(me.status, listingActions(item, config.listing, now))}
-            />
-          </li>
-        ))}
-      </ul>
+      {items.length > 0 ? (
+        <BulkListings
+          items={items.map((item) => ({
+            id: item.id,
+            title: item.title,
+            priceMinor: item.price?.amountMinor ?? null,
+            actions: actionsOf.get(item.id) ?? [],
+          }))}
+          currency={config.currency}
+          locale={locale}
+        >
+          <ul className="flex flex-col divide-y divide-border" data-testid="my-listings">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col gap-3 py-4 sm:flex-row"
+                data-status={item.status}
+              >
+                <div className="flex shrink-0 gap-3">
+                  <BulkCheckbox id={item.id} label={t('bulk.select', { title: item.title })} />
+                  {item.cover ? (
+                    // Depodaki 320 px küçük görsel.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.cover}
+                      alt=""
+                      width={112}
+                      height={112}
+                      loading="lazy"
+                      className="h-28 w-28 shrink-0 rounded-md bg-muted object-cover"
+                    />
+                  ) : (
+                    <div aria-hidden className="h-28 w-28 shrink-0 rounded-md bg-muted" />
+                  )}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={TONES[item.status] ?? 'neutral'}>{tStatus(item.status)}</Badge>
+                    <span className="text-xs text-muted-foreground">{item.category.name}</span>
+                  </div>
+                  {item.status === 'ACTIVE' || item.status === 'SOLD' ? (
+                    <Link
+                      href={{
+                        pathname: '/listing/[slug]',
+                        params: { slug: listingSlugParam(slugify(item.title), item.id) },
+                      }}
+                      className="truncate font-semibold hover:underline"
+                      data-testid="my-listing-title"
+                    >
+                      {item.title}
+                    </Link>
+                  ) : (
+                    <p className="truncate font-semibold" data-testid="my-listing-title">
+                      {item.title}
+                    </p>
+                  )}
+                  {item.price ? (
+                    <p className="font-semibold text-accent">{formatMoney(item.price, locale)}</p>
+                  ) : null}
+                  <p className="text-xs text-muted-foreground">
+                    {item.expiresAt
+                      ? t('expires', { date: date(item.expiresAt) })
+                      : t('updated', { date: date(item.updatedAt) })}
+                  </p>
+                  {!acting && item.digital && item.digital.delivery !== 'ACCOUNT' ? (
+                    <Link
+                      href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
+                      className="self-start text-sm text-primary hover:underline"
+                      data-testid="listing-stock-link"
+                    >
+                      {item.digital.delivery === 'INSTANT'
+                        ? tDigital('codes.manage')
+                        : tDigital('stock.manage', { stock: item.digital.stock ?? 0 })}
+                    </Link>
+                  ) : null}
+                  {!acting && !item.digital && item.storeStock ? (
+                    <Link
+                      href={{ pathname: '/account/listings/[id]/stock', params: { id: item.id } }}
+                      className="self-start text-sm text-primary hover:underline"
+                      data-testid="listing-stock-link"
+                    >
+                      {item.storeStock.count === null
+                        ? tDigital('stock.add')
+                        : tDigital('stock.manage', { stock: item.storeStock.count })}
+                    </Link>
+                  ) : null}
+                  {!acting && item.status === 'ACTIVE' ? (
+                    <Link
+                      href={{ pathname: '/account/listings/[id]/promote', params: { id: item.id } }}
+                      className="self-start text-sm font-medium text-accent hover:underline"
+                      data-testid="listing-promote-link"
+                    >
+                      {t('promote')}
+                    </Link>
+                  ) : null}
+                  {item.status === 'REJECTED' && item.rejectCode ? (
+                    <p className="text-xs text-danger">
+                      {t('rejected', { reason: tReject(item.rejectCode) })}
+                      {item.rejectReason ? ` ${item.rejectReason}` : null}
+                    </p>
+                  ) : null}
+                </div>
+                <MyListingActions
+                  id={item.id}
+                  status={item.status}
+                  actions={actionsOf.get(item.id) ?? []}
+                />
+              </li>
+            ))}
+          </ul>
+        </BulkListings>
+      ) : null}
       {list.ok && list.data.nextCursor ? (
         <Link
           href={{
