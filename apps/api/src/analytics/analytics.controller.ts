@@ -1,12 +1,14 @@
 import type { Market } from '@argus/types';
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { Public } from '../auth/decorators.js';
+import type { AuthUser } from '../auth/auth.types.js';
+import { CurrentUser, Public } from '../auth/decorators.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { RequireStaff } from '../staff/staff.guard.js';
 import { AnalyticsTracker } from './analytics-tracker.service.js';
 import { AnalyticsService } from './analytics.service.js';
+import { SellerSummaryService } from './seller-summary.service.js';
 
 const marketOf = (value: string) => value.toUpperCase() as Market;
 
@@ -28,6 +30,17 @@ export class AnalyticsController {
     @Body(new ZodBodyPipe(listingViewSchema)) body: z.output<typeof listingViewSchema>,
   ) {
     return { counted: await this.tracker.recordView(ctx.market, body.listingId) };
+  }
+}
+
+/** Satıcının kendi özeti (ADR-0125). Mağaza çalışanına kapalı: satış tutarı sahibindir. */
+@Controller('v1/me/seller-summary')
+export class SellerSummaryController {
+  constructor(private readonly summaries: SellerSummaryService) {}
+
+  @Get()
+  summary(@CurrentUser() user: AuthUser, @Query('days') days: unknown) {
+    return this.summaries.summary(user, days);
   }
 }
 

@@ -256,6 +256,18 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### göze çarpanlar 2 — yapılanlar (ADR-0125)
+
+- Hesabım > Satış özeti: görüntülenme, favoriye ekleyen, yeni mesajlaşma, satış ve net kazanç; 7, 30 ve 90 gün, önceki dönemle karşılaştırma, iki grafik, gün gün tablo ve ilan ilan ilgi. Yayındaki ilana tek öneri (fotoğraf, fiyat, öne çıkarma).
+- İlanlarım'da toplu işlem: seç, yüzdeyle fiyat değiştir (yeni fiyat önce gösterilir), yenile, yayından kaldır, yeniden yayına al, satıldı işaretle. Yapılamayan ilan nedeniyle yazılır.
+- Bütün dosya alanları (site ve panel) sitenin dilinde ve görünümünde: `FileInput` (`@argus/ui/file-input`); sürükleyip bırakılabilir.
+- Günlük grafik ortak pakete taşındı (`@argus/ui/trend-chart`).
+
+### göze çarpanlar 2 — açık kalanlar
+
+- Görüntüleme saatte bir yazılır; bugünün sayısı en çok bir saat geriden gelir. Önceki günlerin ilan bazında verisi yok.
+- Satış özeti ve toplu işlem mobil uygulamada yok.
+
 ### rakip 3b — ilan videosu, yapılanlar (ADR-0123)
 
 - İlan verirken fotoğrafların altında video: en fazla 60 saniye ve 50 MB, gerçek ilerleme çubuğu, durum ve silme. Boyut ve süre yüklemeden önce söylenir.

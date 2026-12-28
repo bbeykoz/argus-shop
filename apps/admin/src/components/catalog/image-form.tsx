@@ -5,6 +5,7 @@ import { Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId } from 'react';
 import { removeImageAction, setImageAction } from '../../server/actions/catalog';
+import { FilePicker } from '../file-picker';
 import { FormAlert, SubmitButton } from '../form-parts';
 
 /** Oyun ya da dijital tür afişi: yüklenmezse site kendi çizimini gösterir (ADR-0106). */
@@ -43,12 +44,10 @@ export function ImageForm({
         <label htmlFor={fileId} className="text-sm font-medium">
           {t('title')}
         </label>
-        <input
+        <FilePicker
           id={fileId}
-          type="file"
           name="file"
           accept="image/jpeg,image/png,image/webp"
-          className="text-sm"
           aria-describedby={`${fileId}-hint`}
         />
         <p id={`${fileId}-hint`} className="text-xs text-muted-foreground">

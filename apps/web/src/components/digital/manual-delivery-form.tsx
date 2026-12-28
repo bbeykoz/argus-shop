@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState, useState, useTransition, type ChangeEvent } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
 import { deliverManualAction, uploadProofAction } from '../../server/actions/digital';
+import { FilePicker } from '../file-picker';
 import { FormAlert, SubmitButton } from '../form-parts';
 
 const PROOF_TYPES = 'image/jpeg,image/png,image/webp';
@@ -77,14 +78,12 @@ export function ManualDeliveryForm({
           <label htmlFor="proof-input" className="text-sm font-medium">
             {t('proofs', { max: maxProofs })}
           </label>
-          <input
+          <FilePicker
             id="proof-input"
-            type="file"
             accept={PROOF_TYPES}
             multiple
             onChange={pick}
             disabled={uploading || proofs.length >= maxProofs}
-            className="text-sm"
             data-testid="proof-input"
           />
           {proofs.length > 0 ? (

@@ -6,6 +6,7 @@ import { useActionState } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
 import type { CodeUploadResult } from '../../lib/digital';
 import { uploadCodesAction } from '../../server/actions/digital';
+import { FilePicker } from '../file-picker';
 import { FormAlert, SubmitButton } from '../form-parts';
 
 /**
@@ -43,12 +44,10 @@ export function CodeUploadForm({
           <label htmlFor="codes-file" className="text-sm font-medium">
             {t('file')}
           </label>
-          <input
+          <FilePicker
             id="codes-file"
             name="file"
-            type="file"
             accept=".csv,.txt,text/csv,text/plain"
-            className="text-sm"
             data-testid="codes-file"
           />
         </div>

@@ -272,6 +272,7 @@
     "nav": {
       "profile": "Overview",
       "listings": "My listings",
+      "sales": "Sales summary",
       "phone": "Phone",
       "security": "Security",
       "verification": "Verification",
@@ -814,7 +815,74 @@
       "sold": "The listing was marked as sold.",
       "delete": "The draft was deleted."
     },
-    "promote": "Promote"
+    "promote": "Promote",
+    "sales": "Sales summary",
+    "bulk": {
+      "all": "Select all on this page",
+      "select": "Select the listing {title}",
+      "label": "Actions for the selected listings",
+      "selected": "{count, plural, one {# listing selected} other {# listings selected}}",
+      "button": "{label} ({count})",
+      "clear": "Clear selection",
+      "price": "Change price",
+      "direction": "Price direction",
+      "down": "Lower",
+      "up": "Raise",
+      "percent": "Percent",
+      "percentInvalid": "Enter a whole number from 1 to {max}.",
+      "apply": "{count, plural, one {Change the price of # listing} other {Change the price of # listings}}",
+      "cancel": "Cancel",
+      "confirmSold": "Mark {count, plural, one {# listing} other {# listings}} as sold? This cannot be undone.",
+      "done": "Done for {count, plural, one {# listing} other {# listings}}.",
+      "failed": "Failed for {count, plural, one {# listing} other {# listings}}:"
+    }
+  },
+  "sales": {
+    "title": "Sales summary",
+    "description": "How much attention your listings get and how much they sell.",
+    "disabled": "The sales summary is currently turned off.",
+    "period": "Period",
+    "days": "Last {days} days",
+    "range": "{from} – {to}",
+    "metrics": {
+      "views": "Views",
+      "favorites": "Added to favourites",
+      "conversations": "New conversations",
+      "orders": "Sales",
+      "netMinor": "Net earnings"
+    },
+    "short": {
+      "views": "Views",
+      "favorites": "Saves",
+      "conversations": "Chats",
+      "orders": "Sales"
+    },
+    "change": {
+      "up": "Up {rate, number, ::percent .#} on the previous period",
+      "down": "Down {rate, number, ::percent .#} on the previous period",
+      "flat": "Same as the previous period",
+      "none": "No data for the previous period"
+    },
+    "quiet": "No activity in this period yet. A chart appears here once your listings are viewed.",
+    "note": "Views are updated hourly and your own visits are not counted. Net earnings are what you keep after commission; cancelled and refunded orders are not included.",
+    "charts": {
+      "views": "Views per day",
+      "sales": "Net earnings per day",
+      "empty": "No data for this period."
+    },
+    "table": "Day-by-day table",
+    "day": "Day",
+    "listings": {
+      "title": "Interest per listing",
+      "description": "Your most viewed listings come first.",
+      "empty": "You have no active listings.",
+      "new": "Post a listing"
+    },
+    "tips": {
+      "PHOTOS": "Add photos: listings with few photos get less attention",
+      "PRICE": "Many views but no messages: review the price",
+      "PROMOTE": "Few views: promote the listing"
+    }
   },
   "listingPage": {
     "breadcrumb": "Category path",

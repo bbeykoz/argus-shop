@@ -10,6 +10,7 @@ import {
   megabytes,
   type EvidenceLimits,
 } from '../../lib/disputes';
+import { FilePicker } from '../file-picker';
 import { uploadEvidenceAction } from '../../server/actions/disputes';
 
 interface Uploaded {
@@ -81,14 +82,12 @@ export function EvidenceField({
           video: megabytes(evidenceMaxBytes('VIDEO', limits)),
         })}
       </p>
-      <input
+      <FilePicker
         id={`evidence-${orderId}`}
-        type="file"
         accept={EVIDENCE_ACCEPT}
         multiple
         onChange={pick}
         disabled={uploading || files.length >= limits.max}
-        className="text-sm"
         data-testid="evidence-input"
       />
       {files.length > 0 ? (

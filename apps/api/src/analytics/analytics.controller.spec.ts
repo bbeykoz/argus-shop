@@ -3,6 +3,7 @@ import {
   AnalyticsAdminController,
   AnalyticsController,
   listingViewSchema,
+  SellerSummaryController,
 } from './analytics.controller.js';
 
 const LISTING = '0193a000-0000-7000-8000-000000000001';
@@ -18,6 +19,14 @@ describe('analitik uçları', () => {
     expect(recordView).toHaveBeenCalledWith('TR', LISTING);
     expect(listingViewSchema.safeParse({ listingId: 'abc' }).success).toBe(false);
     expect(listingViewSchema.safeParse({ listingId: LISTING, extra: 1 }).success).toBe(false);
+  });
+
+  it('satıcı özeti oturumdaki kullanıcı ve seçilen dönemle istenir', async () => {
+    const summary = vi.fn(async () => ({ enabled: false }));
+    const controller = new SellerSummaryController({ summary } as never);
+    const user = { market: 'BG', userId: 'u1' } as never;
+    await controller.summary(user, '90');
+    expect(summary).toHaveBeenCalledWith(user, '90');
   });
 
   it('pano yol marketini ve isteğin dilini kullanır', async () => {
