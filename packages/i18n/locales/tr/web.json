@@ -891,6 +891,29 @@
       "PROMOTE": "Az görülüyor: ilanı öne çıkarın"
     }
   },
+  "sellerLevel": {
+    "title": "Satıcı seviyeniz",
+    "rules": "Seviye; tamamlanan satışlardan, son {days} günün başarılı teslim oranından ve ortalama puandan hesaplanır. Oran veya puan düşerse seviye de düşer.",
+    "levels": {
+      "bronze": "Bronz satıcı",
+      "silver": "Gümüş satıcı",
+      "gold": "Altın satıcı",
+      "diamond": "Elmas satıcı"
+    },
+    "short": {
+      "bronze": "Bronz",
+      "silver": "Gümüş",
+      "gold": "Altın",
+      "diamond": "Elmas"
+    },
+    "sales": "{count, plural, one {# satış} other {# satış}}",
+    "from": "{count, number}+ satış",
+    "next": "{level} olmanıza {count, plural, one {# satış} other {# satış}} kaldı",
+    "almost": "{level} olmak için satış sayınız yeterli; eksik kalanlar:",
+    "top": "En üst seviyedesiniz. Oranınızı ve puanınızı koruyun.",
+    "needSuccess": "Son {days} günün başarılı teslim oranı en az {rate, number, percent} olmalı.",
+    "needRating": "Ortalama puan en az {value, number} olmalı."
+  },
   "listingPage": {
     "breadcrumb": "Kategori yolu",
     "sold": "Bu ilan satıldı. Benzer ilanlara aşağıdan göz atabilirsiniz.",

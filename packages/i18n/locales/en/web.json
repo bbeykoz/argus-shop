@@ -891,6 +891,29 @@
       "PROMOTE": "Few views: promote the listing"
     }
   },
+  "sellerLevel": {
+    "title": "Your seller level",
+    "rules": "The level comes from completed sales, the successful delivery rate of the last {days} days and the average rating. If the rate or the rating drops, so does the level.",
+    "levels": {
+      "bronze": "Bronze seller",
+      "silver": "Silver seller",
+      "gold": "Gold seller",
+      "diamond": "Diamond seller"
+    },
+    "short": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "diamond": "Diamond"
+    },
+    "sales": "{count, plural, one {# sale} other {# sales}}",
+    "from": "{count, number}+ sales",
+    "next": "{level}: {count, plural, one {# sale} other {# sales}} to go",
+    "almost": "{level}: you have enough sales; what is missing:",
+    "top": "You are at the top level. Keep your delivery rate and rating up.",
+    "needSuccess": "The successful delivery rate of the last {days} days must be at least {rate, number, percent}.",
+    "needRating": "The average rating must be at least {value, number}."
+  },
   "listingPage": {
     "breadcrumb": "Category path",
     "sold": "This listing has been sold. Browse similar listings below.",

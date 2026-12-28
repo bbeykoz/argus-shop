@@ -185,6 +185,8 @@ export class StoresService {
       reviewCount: signal?.reviewCount ?? 0,
       verified: signal?.verified ?? false,
       fast: signal?.fast ?? false,
+      sales: signal?.sales ?? 0,
+      level: signal?.level ?? null,
       collage: view.coverUrl ? [] : await this.collage(market, store.userId),
     };
   }
@@ -230,6 +232,7 @@ export class StoresService {
             rating: signal?.rating ?? null,
             reviewCount: signal?.reviewCount ?? 0,
             verified: signal?.verified ?? false,
+            level: signal?.level ?? null,
           };
         }),
       ),

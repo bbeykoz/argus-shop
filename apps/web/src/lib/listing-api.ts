@@ -1,4 +1,4 @@
-import type { ParcelSize, ShippingPayer } from '@argus/config';
+import type { ParcelSize, SellerLevel, ShippingPayer } from '@argus/config';
 import type {
   AttributeType,
   Currency,
@@ -120,7 +120,12 @@ export interface SellerView {
   readonly badges: readonly string[];
   readonly trustScore: number;
   /** Puan (Faz 8i): ortalama yeterli yorumla, yoksa null. */
-  readonly stats?: { readonly rating: number | null; readonly reviewCount: number };
+  readonly stats?: {
+    readonly rating: number | null;
+    readonly reviewCount: number;
+    readonly totalSales: number;
+    readonly level: SellerLevel | null;
+  };
   /** Etkin abonelikli mağaza (ADR-0057); yoksa null. */
   readonly store?: { readonly slug: string; readonly name: string } | null;
 }
@@ -201,6 +206,8 @@ export interface CardStore {
   readonly rating: number | null;
   readonly reviewCount: number;
   readonly fast: boolean;
+  readonly sales: number;
+  readonly level: SellerLevel | null;
 }
 
 /** Vitrin kartı (liste, benzer ilanlar, favoriler, profil). */
@@ -254,6 +261,8 @@ export interface ListingCard {
     readonly name: string;
     readonly rating: number | null;
     readonly reviewCount: number;
+    readonly sales: number;
+    readonly level: SellerLevel | null;
   } | null;
 }
 

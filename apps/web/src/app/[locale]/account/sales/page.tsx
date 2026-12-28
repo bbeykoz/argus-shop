@@ -1,9 +1,11 @@
+import { getMarketConfig, nextSellerLevel } from '@argus/config';
 import { formatDate, formatMoney, formatNumber, slugify } from '@argus/i18n';
 import { listingSlugParam } from '@argus/types';
 import { Alert, Badge, buttonVariants, Card, cn, trendOf } from '@argus/ui';
 import { TrendChart } from '@argus/ui/trend-chart';
 import { getTranslations } from 'next-intl/server';
 import { Section } from '../../../../components/page-shell';
+import { SellerLevelPath } from '../../../../components/store/seller-level';
 import { CategoryIcon } from '../../../../components/world/category-icon';
 import { Link } from '../../../../i18n/navigation';
 import {
@@ -16,6 +18,7 @@ import {
   type SellerMetric,
   type SellerSummary,
 } from '../../../../lib/seller-summary';
+import type { PublicProfile } from '../../../../lib/store';
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
@@ -37,13 +40,15 @@ const CHANGE_TONE = {
 
 /** Satış özeti (ADR-0125): dönem sayıları, iki günlük grafik ve ilan ilan ilgi. */
 export default async function SalesPage({ searchParams }: PageProps<'/[locale]/account/sales'>) {
-  await requireUser('/account/sales');
+  const me = await requireUser('/account/sales');
   const { days } = await searchParams;
-  const [t, tStatus, { locale }, result] = await Promise.all([
+  const [t, tStatus, { locale }, result, profile] = await Promise.all([
     getTranslations('web.sales'),
     getTranslations('listing.status'),
     pageContext(),
     api<SellerSummary>(`/v1/me/seller-summary${summaryQuery(days)}`),
+    // Seviye herkese açık profildekiyle aynıdır; özet yalnızca bir üst basamağa kalanı ekler.
+    api<PublicProfile>(`/v1/users/${me.id}`, { auth: false }),
   ]);
   if (!result.ok || !result.data.enabled) {
     return (
@@ -72,6 +77,8 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
     noData,
   });
   const quiet = isQuiet(data.totals);
+  const { sellerLevels } = getMarketConfig(me.market);
+  const standing = profile.ok ? profile.data.stats : null;
 
   return (
     <>
@@ -209,6 +216,16 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
           </details>
         </Card>
       )}
+
+      {standing ? (
+        <SellerLevelPath
+          level={standing.level}
+          sales={standing.totalSales}
+          next={nextSellerLevel(standing, sellerLevels)}
+          rules={sellerLevels}
+          windowDays={standing.windowDays}
+        />
+      ) : null}
 
       <Section title={t('listings.title')} description={t('listings.description')}>
         {data.listings.length === 0 ? (

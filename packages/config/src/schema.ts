@@ -430,6 +430,38 @@ export type DepositConfig = z.infer<typeof depositSchema>;
  * düzenler. Ortalama en az `minCount` yorumla gösterilir; satıcı başına `cacheMinutes`
  * önbellekte.
  */
+/** Satıcı seviyeleri, en düşükten en yükseğe. */
+export const SELLER_LEVELS = ['bronze', 'silver', 'gold', 'diamond'] as const;
+
+const sellerLevelRuleSchema = z.object({
+  level: z.enum(SELLER_LEVELS),
+  /** Tamamlanmış toplam satış. */
+  minSales: z.number().int().min(1).max(1_000_000),
+  /** Son dönemin başarılı teslim oranı (0–1); yeterli sipariş yoksa aranmaz. */
+  minSuccessRate: z.number().min(0).max(1),
+  /** Ortalama puan (0–5); yeterli yorum yoksa aranmaz. */
+  minRating: z.number().min(0).max(5),
+});
+
+/** Satıcı seviyeleri (ADR-0129): boş liste seviyeleri kapatır. */
+export const sellerLevelsSchema = z
+  .array(sellerLevelRuleSchema)
+  .max(SELLER_LEVELS.length)
+  .refine(
+    (rules) =>
+      rules.every((rule, i) => {
+        const before = rules[i - 1];
+        return (
+          !before ||
+          (SELLER_LEVELS.indexOf(rule.level) > SELLER_LEVELS.indexOf(before.level) &&
+            rule.minSales > before.minSales &&
+            rule.minSuccessRate >= before.minSuccessRate &&
+            rule.minRating >= before.minRating)
+        );
+      }),
+    { message: 'Basamaklar bronzdan elmasa sıralı ve her biri öncekinden zor olmalı' },
+  );
+
 export const reviewsSchema = z.object({
   enabled: z.boolean(),
   windowDays: z.number().int().min(1).max(365),
@@ -1391,6 +1423,7 @@ export const marketConfigSchema = z
       minOrders: z.number().int().min(1).max(100),
       cacheMinutes: z.number().int().min(1).max(1440),
     }),
+    sellerLevels: sellerLevelsSchema,
     trustWeights: trustWeightsSchema,
     listing: listingRulesSchema,
     payments: paymentsSchema,
@@ -1476,5 +1509,6 @@ export const marketConfigSchema = z
 
 export type MarketConfigInput = z.input<typeof marketConfigSchema>;
 export type MarketConfig = z.output<typeof marketConfigSchema>;
+export type SellerLevelRule = z.output<typeof sellerLevelRuleSchema>;
 export type TrustWeights = z.output<typeof trustWeightsSchema>;
 export type ListingRules = z.output<typeof listingRulesSchema>;

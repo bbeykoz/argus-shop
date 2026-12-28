@@ -167,6 +167,8 @@ describe('mağaza sinyalleri', () => {
       reviewCount: 4,
       verified: true,
       fast: true,
+      sales: 5,
+      level: 'bronze',
     });
     // Yorumu yetersiz mağaza: puan yok; "Yüksek puanlı" süzgecine de girmez.
     expect(cards.find((c) => c.title === 'Yeşil terlik')!.store).toMatchObject({
@@ -199,6 +201,8 @@ describe('mağaza sinyalleri', () => {
       reviewCount: 4,
       verified: true,
       fast: true,
+      sales: 5,
+      level: 'bronze',
       followers: 0,
       listingCount: 2,
       collage: [],
