@@ -45,7 +45,8 @@
       "money": "Money",
       "revenue": "Revenue and promotion",
       "system": "System"
-    }
+    },
+    "newsletter": "Newsletter"
   },
   "market": {
     "selector": "Select market"
@@ -2077,5 +2078,36 @@
     "publish": "Publish",
     "immutable": "A published version cannot be changed; publish a new version to fix a mistake.",
     "published": "Version {version} published."
+  },
+  "newsletter": {
+    "title": "Weekly newsletter",
+    "body": "Sent once a week to members who agreed to offers and verified their email: price drops, popular products and Argus coupons.",
+    "on": "On",
+    "off": "Off",
+    "schedule": "{day}, {hour}:00",
+    "settings": "Turn on or off and set up",
+    "recipients": "{count, plural, one {# recipient} other {# recipients}}",
+    "preview": {
+      "title": "Preview",
+      "hint": "The email that would be sent right now.",
+      "subject": "Subject: {subject}",
+      "languages": "Preview language",
+      "frame": "Newsletter preview",
+      "thin": "There are {items} items now and at least {min} are needed. If this does not change, no newsletter goes out this week."
+    },
+    "test": "Send me a test",
+    "testSent": "The test email was sent to your address.",
+    "invalid": "The market or language is not valid.",
+    "issues": {
+      "title": "Past issues",
+      "empty": "No newsletter has been sent yet.",
+      "week": "{year}, week {week}",
+      "summary": "{items} items, {sent} emails"
+    },
+    "status": {
+      "SENDING": "Sending",
+      "SENT": "Sent",
+      "SKIPPED": "Too little content, not sent"
+    }
   }
 }

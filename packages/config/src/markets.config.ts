@@ -533,6 +533,7 @@ export const MARKETS_CONFIG = {
         ],
       },
     },
+    socialLogin: { providers: ['google', 'apple'] },
     coupons: {
       enabled: true,
       maxActivePerStore: 10,
@@ -549,6 +550,8 @@ export const MARKETS_CONFIG = {
       delayDays: 14,
       monthlyLimit: 10,
     },
+    // Kapalı gelir; panelden önizlenip açılır. Perşembe 10.00.
+    newsletter: { enabled: false, weekday: 4, hour: 10, maxItems: 6, minItems: 4 },
   },
   BG: {
     code: 'BG',
@@ -1061,6 +1064,7 @@ export const MARKETS_CONFIG = {
         tiers: [{ upToMinor: null, maxShareBps: 8_500, maxMonths: 360 }],
       },
     },
+    socialLogin: { providers: ['google', 'apple'] },
     coupons: {
       enabled: true,
       maxActivePerStore: 10,
@@ -1077,5 +1081,7 @@ export const MARKETS_CONFIG = {
       delayDays: 14,
       monthlyLimit: 10,
     },
+    // Kapalı gelir; panelden önizlenip açılır. Perşembe 10.00.
+    newsletter: { enabled: false, weekday: 4, hour: 10, maxItems: 6, minItems: 4 },
   },
 } as const satisfies Record<string, MarketConfigInput>;

@@ -7,6 +7,7 @@ export type EmailTemplate =
   | 'passwordReset'
   | 'passwordChanged'
   | 'newSignIn'
+  | 'socialLinked'
   | 'dataExportReady'
   | 'accountDeletionScheduled'
   | 'accountDeletionCancelled'
@@ -90,6 +91,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   passwordReset: { warning: false, ignore: true },
   passwordChanged: { warning: true, ignore: false },
   newSignIn: { warning: true, ignore: false },
+  socialLinked: { warning: true, ignore: false },
   dataExportReady: { warning: false, ignore: false },
   accountDeletionScheduled: { warning: true, ignore: false },
   accountDeletionCancelled: { warning: false, ignore: false },

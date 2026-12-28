@@ -153,6 +153,17 @@ export class CouponsService {
     return result;
   }
 
+  /** Argus'un herkese açık kuponları (bülten, rakip 3a). */
+  async platform(market: Market, limit: number, now = new Date()) {
+    if (!getMarketConfig(market).coupons.enabled) return [];
+    const rows = await this.databases.db(market).coupon.findMany({
+      where: { ...open(now), source: 'PLATFORM', ownerId: null, listed: true },
+      orderBy: [{ endsAt: 'asc' }, { id: 'asc' }],
+      take: LISTED_MAX,
+    });
+    return (await this.withStock(market, rows)).slice(0, limit).map((row) => couponView(row, null));
+  }
+
   /** Mağaza sayfasının ve ürününün kuponları; bilinmeyen mağazada boş. */
   async ofSlug(market: Market, slug: string, now = new Date()) {
     const store = await this.databases

@@ -24,6 +24,7 @@ export const SETTING_SECTIONS = [
   'loan',
   'coupons',
   'invites',
+  'newsletter',
   'disputes',
   'fraud',
   'penalties',

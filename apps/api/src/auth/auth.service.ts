@@ -40,6 +40,20 @@ export interface RegisterInput {
   readonly inviteCode?: string | undefined;
 }
 
+/** Yeni hesabın kaydı: parola ile (e-posta doğrulaması bekler) veya sosyal girişle. */
+export interface AccountInput {
+  readonly email: string;
+  readonly displayName: string;
+  readonly locale: Locale;
+  /** Sosyal girişle açılan hesapta boş: parola ile girilemez, "Şifremi unuttum" ile belirlenir. */
+  readonly passwordHash: string;
+  readonly marketingOptIn?: boolean | undefined;
+  readonly inviteCode?: string | undefined;
+  readonly emailVerifiedAt?: Date;
+  readonly verification?: { readonly hash: string; readonly expiresAt: Date };
+  readonly social?: { readonly provider: string; readonly subjectHash: string };
+}
+
 export interface LoginInput {
   readonly email: string;
   readonly password: string;
@@ -67,6 +81,9 @@ export interface SessionView {
   readonly lastUsedAt: Date;
   readonly current: boolean;
 }
+
+/** Oturumu açan ilk adım; ikinci adım sayılmaz (personel uçları ikinci adım ister). */
+type FirstFactor = 'password' | 'social';
 
 type UserWithProfile = User & { profile: Profile | null };
 
@@ -145,24 +162,60 @@ export class AuthService {
     const locale = input.locale ?? ctx.locale;
     const passwordHash = await this.passwords.hash(input.password);
     const verification = this.tokens.newOpaqueToken(market);
-    const now = Date.now();
+    const user = await this.createAccount(
+      market,
+      {
+        email,
+        displayName: input.displayName,
+        locale,
+        passwordHash,
+        marketingOptIn: input.marketingOptIn,
+        inviteCode: input.inviteCode,
+        verification: {
+          hash: verification.hash,
+          expiresAt: new Date(Date.now() + this.env.EMAIL_VERIFY_TTL_HOURS * HOUR_MS),
+        },
+      },
+      meta,
+    );
+    // Aynı e-postayla eşzamanlı kayıt: diğer istek kazandı, yanıt aynı kalır.
+    if (!user) return;
+    this.sendVerification(market, locale, email, input.displayName, verification.token);
+  }
+
+  /**
+   * Hesabı, rıza kayıtlarını ve daveti tek işlemde oluşturur. Aynı e-posta (veya sosyal hesap)
+   * eşzamanlı kaydedildiyse `undefined`.
+   */
+  async createAccount(
+    market: Market,
+    input: AccountInput,
+    meta: RequestMeta,
+  ): Promise<User | undefined> {
+    const { verification, social } = input;
     try {
-      await this.databases.db(market).$transaction(async (tx) => {
+      return await this.databases.db(market).$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
             market,
-            locale,
-            emailHash: this.pii.hash(market, 'email', email),
-            emailEnc: this.pii.encrypt(market, email),
-            passwordHash,
+            locale: input.locale,
+            emailHash: this.pii.hash(market, 'email', input.email),
+            emailEnc: this.pii.encrypt(market, input.email),
+            passwordHash: input.passwordHash,
+            ...(input.emailVerifiedAt ? { emailVerifiedAt: input.emailVerifiedAt } : {}),
             profile: { create: { displayName: input.displayName } },
-            oneTimeTokens: {
-              create: {
-                purpose: 'EMAIL_VERIFY',
-                tokenHash: verification.hash,
-                expiresAt: new Date(now + this.env.EMAIL_VERIFY_TTL_HOURS * HOUR_MS),
-              },
-            },
+            ...(verification
+              ? {
+                  oneTimeTokens: {
+                    create: {
+                      purpose: 'EMAIL_VERIFY',
+                      tokenHash: verification.hash,
+                      expiresAt: verification.expiresAt,
+                    },
+                  },
+                }
+              : {}),
+            ...(social ? { socialAccounts: { create: social } } : {}),
           },
         });
         // Kullanım koşulları onayı ve aydınlatma metninin okunduğu, sürümüyle kaydedilir.
@@ -171,7 +224,7 @@ export class AuthService {
           {
             market,
             userId: user.id,
-            locale,
+            locale: input.locale,
             ipHash: this.pii.hash(market, 'ip', meta.ip),
             userAgent: meta.userAgent ?? null,
           },
@@ -189,14 +242,14 @@ export class AuthService {
           actorId: user.id,
           targetId: user.id,
           meta,
+          ...(social ? { metadata: { provider: social.provider } } : {}),
         });
+        return user;
       });
     } catch (error) {
-      // Aynı e-postayla eşzamanlı kayıt: diğer istek kazandı, yanıt aynı kalır.
-      if (isUniqueViolation(error)) return;
+      if (isUniqueViolation(error)) return undefined;
       throw error;
     }
-    this.sendVerification(market, locale, email, input.displayName, verification.token);
   }
 
   async verifyEmail(token: string, meta: RequestMeta): Promise<void> {
@@ -268,6 +321,20 @@ export class AuthService {
     ctx: RequestContext,
     meta: RequestMeta,
   ): Promise<LoginResult | MfaRequired> {
+    const { market, user } = await this.authenticate(input, ctx, meta, true);
+    return this.finishFirstStep(market, user, meta, input.deviceName, 'password');
+  }
+
+  /**
+   * E-posta ve parolayı kaba kuvvet kilidiyle denetler; hesabı ve marketini döner. Sosyal hesap
+   * bağlanırken e-postanın sahipliğini sağlayıcı kanıtlar, orada doğrulama şartı aranmaz.
+   */
+  async authenticate(
+    input: Pick<LoginInput, 'email' | 'password'>,
+    ctx: RequestContext,
+    meta: RequestMeta,
+    requireVerified = false,
+  ): Promise<{ market: Market; user: UserWithProfile }> {
     await this.loginGuard.assertAllowed(input.email, meta.ip);
     const found = await this.findUserByEmail(normalizeEmail(input.email), ctx.market);
     const valid = found
@@ -291,27 +358,49 @@ export class AuthService {
     if (!canSignIn(user.status)) {
       throw new AppException('auth.errors.accountSuspended', HttpStatus.FORBIDDEN);
     }
-    if (!user.emailVerifiedAt) {
+    if (requireVerified && !user.emailVerifiedAt) {
       throw new AppException('auth.errors.emailNotVerified', HttpStatus.FORBIDDEN);
     }
     await this.loginGuard.recordSuccess(input.email, meta.ip);
 
-    const db = this.databases.db(market);
     if (this.passwords.needsRehash(user.passwordHash)) {
-      await db.user.update({
+      await this.databases.db(market).user.update({
         where: { id: user.id },
         data: { passwordHash: await this.passwords.hash(input.password) },
       });
     }
+    return { market, user };
+  }
+
+  /** Kimliği sosyal sağlayıcıyla kanıtlanmış kullanıcının girişi; ikinci adım yine istenir. */
+  async externalLogin(
+    market: Market,
+    user: User,
+    meta: RequestMeta,
+    deviceName: string | undefined,
+  ): Promise<LoginResult | MfaRequired> {
+    if (!canSignIn(user.status)) {
+      throw new AppException('auth.errors.accountSuspended', HttpStatus.FORBIDDEN);
+    }
+    return this.finishFirstStep(market, user, meta, deviceName, 'social');
+  }
+
+  private async finishFirstStep(
+    market: Market,
+    user: User,
+    meta: RequestMeta,
+    deviceName: string | undefined,
+    method: FirstFactor,
+  ): Promise<LoginResult | MfaRequired> {
     if (user.totpEnabledAt) {
       return {
         mfaRequired: true,
-        mfaToken: await this.mfaChallenges.create(market, user.id, input.deviceName),
+        mfaToken: await this.mfaChallenges.create(market, user.id, deviceName),
         methods: ['totp', 'recovery'],
         expiresIn: this.env.MFA_CHALLENGE_TTL_SECONDS,
       };
     }
-    return this.completeLogin(market, user, meta, input.deviceName, 'password');
+    return this.completeLogin(market, user, meta, deviceName, method);
   }
 
   /** İkinci adım: TOTP veya yedek kod. Deneme hakkı bitince yeniden giriş gerekir. */
@@ -350,7 +439,7 @@ export class AuthService {
     user: User,
     meta: RequestMeta,
     deviceName: string | undefined,
-    method: 'password' | SecondFactor,
+    method: FirstFactor | SecondFactor,
   ): Promise<LoginResult> {
     const db = this.databases.db(market);
     const newDevice = await this.loginAlert.isNewDevice(db, market, user.id, meta);
@@ -360,7 +449,7 @@ export class AuthService {
       user.id,
       meta,
       deviceName,
-      method !== 'password',
+      method === 'totp' || method === 'recovery',
     );
     await this.audit.record(db, market, {
       action: AUDIT_ACTIONS.login,
@@ -614,7 +703,7 @@ export class AuthService {
    * paralel; yanıt süresi kullanıcının hangi markette olduğunu ele vermez. İki markette de
    * bulunursa (olmamalı) isteğin marketi önceliklidir.
    */
-  private async findUserByEmail(
+  async findUserByEmail(
     email: string,
     preferred: Market,
   ): Promise<{ market: Market; user: UserWithProfile } | undefined> {

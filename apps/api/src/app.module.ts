@@ -22,6 +22,8 @@ import { FinanceReportsModule } from './finance-reports/finance-reports.module.j
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { CouponsModule } from './coupons/coupons.module.js';
 import { InvitesModule } from './invites/invites.module.js';
+import { NewsletterModule } from './newsletter/newsletter.module.js';
+import { SocialModule } from './social/social.module.js';
 import { PromotionsModule } from './promotions/promotions.module.js';
 import { StoreActivityInterceptor } from './stores/store-activity.interceptor.js';
 import { ActivityInterceptor } from './analytics/activity.interceptor.js';
@@ -157,6 +159,8 @@ export class AppModule implements NestModule {
         InvoicesModule,
         CouponsModule,
         InvitesModule,
+        SocialModule,
+        NewsletterModule,
         PromotionsModule,
         StoresModule,
         AdsModule,

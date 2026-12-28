@@ -95,6 +95,7 @@ describe('personel yetkileri', () => {
       'coupons',
       'stores',
       'ads',
+      'newsletter',
       'rules',
       'fees',
       'settings',

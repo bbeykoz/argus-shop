@@ -9,6 +9,20 @@ export const LOCALIZED_PATHS = {
   register: { tr: '/kayit', bg: '/registratsiya', en: '/register' },
   login: { tr: '/giris', bg: '/vhod', en: '/login' },
   verifyEmail: { tr: '/e-posta-dogrula', bg: '/potvardi-imeyl', en: '/verify-email' },
+  /** Google / Apple'dan dönüş (rakip 3a, ADR-0121); sağlayıcıda kayıtlı adresle aynı olmalı. */
+  socialCallback: { tr: '/giris/donus', bg: '/vhod/vrashtane', en: '/login/callback' },
+  /** Geliştirme onay sayfası; gerçek sağlayıcıda kendi ekranı açılır. */
+  devSocial: {
+    tr: '/dev-social/[provider]',
+    bg: '/dev-social/[provider]',
+    en: '/dev-social/[provider]',
+  },
+  /** Bültenden çıkış (rakip 3a, ADR-0122); anahtar URL parçasında gelir. */
+  newsletterUnsubscribe: {
+    tr: '/bulten-iptal',
+    bg: '/otkaz-ot-byuletin',
+    en: '/newsletter/unsubscribe',
+  },
   forgotPassword: { tr: '/sifremi-unuttum', bg: '/zabravena-parola', en: '/forgot-password' },
   resetPassword: { tr: '/sifre-sifirla', bg: '/nova-parola', en: '/reset-password' },
   account: { tr: '/hesabim', bg: '/profil', en: '/account' },

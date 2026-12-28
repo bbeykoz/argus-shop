@@ -216,6 +216,39 @@
         "title": "Fırsatı kaçırma",
         "text": "Favorine eklediğin ilanın fiyatı düşünce haber veririz."
       }
+    },
+    "social": {
+      "or": "veya",
+      "with": {
+        "google": "Google ile devam et",
+        "apple": "Apple ile devam et"
+      },
+      "cancel": "Vazgeç",
+      "callback": {
+        "title": "Giriş tamamlanıyor",
+        "working": "Bilgilerin doğrulanıyor…",
+        "cancelled": "Giriş tamamlanmadı. İstersen yeniden dene ya da e-posta ve şifrenle gir.",
+        "back": "Giriş sayfasına dön"
+      },
+      "signup": {
+        "title": "Az kaldı",
+        "body": "{provider} hesabın doğrulandı: {email}. Argus'ta görünecek adını seç, üyeliğin açılsın.",
+        "submit": "Üyeliği tamamla"
+      },
+      "link": {
+        "title": "Bu e-postayla üyeliğin var",
+        "body": "{email} adresiyle bir Argus üyeliğin bulunuyor. {provider} ile girebilmek için Argus şifreni bir kez gir.",
+        "submit": "Bağla ve giriş yap",
+        "noPassword": "Bu hesabın henüz şifresi yok. Önce şifre belirle, sonra {provider} ile yeniden dene.",
+        "setPassword": "Şifre belirle"
+      },
+      "dev": {
+        "title": "{provider} onay ekranı (deneme)",
+        "banner": "Bu ekran {provider} onay sayfasının deneme taklididir. Gerçek hesap bilgilerini yazma.",
+        "email": "Hesabın e-postası",
+        "name": "Hesaptaki ad (isteğe bağlı)",
+        "submit": "Devam et"
+      }
     }
   },
   "account": {
@@ -328,7 +361,16 @@
     "regenerate": "Yeni yedek kodlar oluştur",
     "regenerateBody": "Yeni kodlar oluşturulunca eski kodların hiçbiri çalışmaz. Parolanı ve uygulamadaki kodu (veya bir yedek kodu) gir.",
     "regenerateSubmit": "Yeni kodları oluştur",
-    "disabled": "İki adımlı doğrulama kapatıldı."
+    "disabled": "İki adımlı doğrulama kapatıldı.",
+    "passwordMissing": "Hesabının henüz şifresi yok. E-postana göndereceğimiz bağlantıyla belirleyebilirsin.",
+    "socialTitle": "Google ve Apple ile giriş",
+    "socialBody": "Bağlı hesaplarla şifre yazmadan girebilirsin. İki adımlı doğrulama açıksa kod yine istenir.",
+    "socialSince": "Bağlandı: {date}",
+    "socialNone": "Bağlı değil",
+    "socialLinked": "Bağlı",
+    "socialUnlink": "Bağlantıyı kaldır",
+    "socialHow": "Bağlamak için çıkış yap, giriş sayfasında ilgili düğmeye dokun ve aynı e-postayı kullan.",
+    "socialPasswordFirst": "Bağlantıyı kaldırabilmek için önce hesabına şifre belirle."
   },
   "verification": {
     "title": "Doğrulama",
@@ -467,7 +509,8 @@
     "confirm": "Hesabımın ve verilerimin silineceğini anladım.",
     "deleteSubmit": "Hesabımı sil",
     "deleteScheduled": "Silme talebin alındı. Hesabın {date} tarihinde silinecek.",
-    "read": "Metni oku"
+    "read": "Metni oku",
+    "deleteNeedsPassword": "Hesabını silmek için şifre gerekir. Hesabının henüz şifresi yok; önce şifre belirle."
   },
   "user": {
     "memberSince": "{date} tarihinden beri üye",
@@ -2939,5 +2982,13 @@
     "body": "Adres yanlış yazılmış ya da ilan yayından kalkmış olabilir. Aradığını buradan bul:",
     "home": "Ana sayfaya dön",
     "categories": "Ya da bir kategoriden başla"
+  },
+  "newsletter": {
+    "title": "Bültenden çık",
+    "body": "Kampanya ve fırsat e-postaları artık gelmesin mi? Sipariş ve güvenlik e-postaların gelmeye devam eder.",
+    "submit": "Bültenden çık",
+    "success": "Bültenden çıktın. Fikrini değiştirirsen hesabındaki gizlilik sayfasından yeniden açabilirsin.",
+    "missing": "Bağlantı eksik. E-postadaki bağlantıyı yeniden aç.",
+    "home": "Ana sayfaya dön"
   }
 }

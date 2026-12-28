@@ -39,7 +39,8 @@
     "newMemberDays": "Значка „нов член“ (дни)",
     "accountDeletionGraceDays": "Срок преди изтриване на акаунта (дни)",
     "dataExportLinkDays": "Валидност на връзката за експорт на данни (дни)",
-    "holidays": "Официални празници (ГГГГ-ММ-ДД)"
+    "holidays": "Официални празници (ГГГГ-ММ-ДД)",
+    "newsletter": "Седмичен бюлетин"
   },
   "fields": {
     "listing__durationDays": "Срок на публикуване (дни)",
@@ -333,6 +334,11 @@
     "invites__minBasketMinor": "Минимална кошница за наградния купон",
     "invites__validDays": "Срок на наградния купон (дни)",
     "invites__delayDays": "Изчакване след първата завършена поръчка (дни)",
-    "invites__monthlyLimit": "Най-много награди на човек за 30 дни"
+    "invites__monthlyLimit": "Най-много награди на човек за 30 дни",
+    "newsletter__enabled": "Бюлетинът е включен",
+    "newsletter__weekday": "Ден на изпращане (1 = понеделник, 7 = неделя)",
+    "newsletter__hour": "Час на изпращане (8-20)",
+    "newsletter__maxItems": "Най-много продукти в раздел",
+    "newsletter__minItems": "Минимално съдържание за изпращане"
   }
 }

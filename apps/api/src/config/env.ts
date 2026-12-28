@@ -233,6 +233,11 @@ export const envSchema = z
      * kategorileri önerir. Gerçek yapay zekâ sağlayıcısı şirket sözleşmesiyle eklenecek.
      */
     IMAGE_SUGGESTER: z.enum(['dev']).default('dev'),
+    /**
+     * Google / Apple ile giriş (rakip 3a, ADR-0121). `dev`: onay sayfası sitenin içindeki
+     * taklittir; herkes istediği e-postayı yazabilir, gerçek sitede kullanılamaz.
+     */
+    SOCIAL_PROVIDER: z.enum(['dev']).default('dev'),
     /** Kullanıcı başına günlük öneri sınırı (sağlayıcı ücretli olacak). */
     LISTING_SUGGESTIONS_PER_DAY: z.coerce.number().int().min(1).max(1000).default(30),
     /** Tarayıcının belge yüklediği S3 adresi (konteyner içi adres dışarıdan erişilemiyorsa). */
@@ -360,6 +365,7 @@ export const envSchema = z
       const devOnly = [
         ['SMS_PROVIDER', env.SMS_PROVIDER === 'dev'],
         ['IMAGE_SUGGESTER', env.IMAGE_SUGGESTER === 'dev'],
+        ['SOCIAL_PROVIDER', env.SOCIAL_PROVIDER === 'dev'],
         ['PUSH_PROVIDER', env.PUSH_PROVIDER === 'dev'],
         ['IP_REPUTATION_PROVIDER', env.IP_REPUTATION_PROVIDER === 'dev'],
         ['DOMAIN_RESOLVER', env.DOMAIN_RESOLVER === 'dev'],

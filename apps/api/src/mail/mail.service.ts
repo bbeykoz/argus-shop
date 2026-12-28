@@ -15,6 +15,8 @@ export interface OutgoingMail {
   readonly subject: string;
   readonly text: string;
   readonly html: string;
+  /** Ek başlıklar (ör. bültende `List-Unsubscribe`). */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 export const MAIL_QUEUE = 'mail';

@@ -45,7 +45,8 @@
       "money": "Para",
       "revenue": "Gelir ve tanıtım",
       "system": "Sistem"
-    }
+    },
+    "newsletter": "Bülten"
   },
   "market": {
     "selector": "Market seç"
@@ -2077,5 +2078,36 @@
     "publish": "Yayımla",
     "immutable": "Yayımlanan sürüm değiştirilemez; hata için yeni sürüm yayımlanır.",
     "published": "Sürüm {version} yayımlandı."
+  },
+  "newsletter": {
+    "title": "Haftalık bülten",
+    "body": "Kampanya izni açık ve e-postası doğrulanmış üyelere haftada bir gider: fiyatı düşenler, çok ilgi görenler ve Argus kuponları.",
+    "on": "Açık",
+    "off": "Kapalı",
+    "schedule": "{day}, saat {hour}.00",
+    "settings": "Aç, kapat ve ayarla",
+    "recipients": "{count, plural, one {# alıcı} other {# alıcı}}",
+    "preview": {
+      "title": "Önizleme",
+      "hint": "Şu an gönderilse gidecek e-posta.",
+      "subject": "Konu: {subject}",
+      "languages": "Önizleme dili",
+      "frame": "Bülten önizlemesi",
+      "thin": "Şu an {items} içerik var, en az {min} gerekiyor. Böyle kalırsa bu hafta bülten gitmez."
+    },
+    "test": "Kendime deneme gönder",
+    "testSent": "Deneme e-postası adresinize gönderildi.",
+    "invalid": "Market veya dil geçersiz.",
+    "issues": {
+      "title": "Gönderilen sayılar",
+      "empty": "Henüz bülten gönderilmedi.",
+      "week": "{year}, {week}. hafta",
+      "summary": "{items} içerik, {sent} e-posta"
+    },
+    "status": {
+      "SENDING": "Gönderiliyor",
+      "SENT": "Gönderildi",
+      "SKIPPED": "İçerik azdı, gitmedi"
+    }
   }
 }

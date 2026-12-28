@@ -56,6 +56,7 @@ export class PrivacyJobs {
       include: {
         profile: true,
         sessions: { orderBy: { createdAt: 'asc' } },
+        socialAccounts: { orderBy: { createdAt: 'asc' } },
         consents: { include: { document: true }, orderBy: { createdAt: 'asc' } },
         bankAccounts: { orderBy: { createdAt: 'asc' } },
         business: true,
@@ -202,6 +203,11 @@ export class PrivacyJobs {
         createdAt: s.createdAt,
         lastUsedAt: s.lastUsedAt,
         revokedAt: s.revokedAt,
+      })),
+      socialAccounts: user.socialAccounts.map((a) => ({
+        provider: a.provider,
+        createdAt: a.createdAt,
+        lastUsedAt: a.lastUsedAt,
       })),
       consents: user.consents.map((c) => ({
         document: c.document.type,
@@ -520,6 +526,7 @@ export class PrivacyJobs {
       await tx.session.deleteMany({ where });
       await tx.oneTimeToken.deleteMany({ where });
       await tx.recoveryCode.deleteMany({ where });
+      await tx.socialAccount.deleteMany({ where });
       await tx.bankAccount.deleteMany({ where });
       await tx.businessProfile.deleteMany({ where });
       // Mağaza vitrini ve abonelik durumu gider; abonelik alımları mali kayıt olarak kalır.

@@ -39,7 +39,8 @@
     "newMemberDays": "New member badge (days)",
     "accountDeletionGraceDays": "Account deletion grace period (days)",
     "dataExportLinkDays": "Data export link validity (days)",
-    "holidays": "Public holidays (YYYY-MM-DD)"
+    "holidays": "Public holidays (YYYY-MM-DD)",
+    "newsletter": "Weekly newsletter"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",
@@ -333,6 +334,11 @@
     "invites__minBasketMinor": "Minimum basket of the reward coupon",
     "invites__validDays": "Reward coupon period (days)",
     "invites__delayDays": "Wait after the first completed order (days)",
-    "invites__monthlyLimit": "Most rewards per person in 30 days"
+    "invites__monthlyLimit": "Most rewards per person in 30 days",
+    "newsletter__enabled": "Newsletter on",
+    "newsletter__weekday": "Sending day (1 = Monday, 7 = Sunday)",
+    "newsletter__hour": "Sending hour (8-20)",
+    "newsletter__maxItems": "Most products per section",
+    "newsletter__minItems": "Minimum content to send"
   }
 }

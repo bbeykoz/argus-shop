@@ -127,3 +127,5 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0118](0118-fiyat-gostergesi-kredi-ve-beden.md)                               | Fiyat göstergesi, kredi hesaplama ve beden tablosu                                     | Kabul edildi |
 | [0119](0119-indirim-kuponlari.md)                                             | Mağaza ve Argus kuponları, indirimi kimin karşıladığı                                  | Kabul edildi |
 | [0120](0120-arkadas-daveti.md)                                                | Arkadaş daveti: iki tarafa komisyondan karşılanan kupon                                | Kabul edildi |
+| [0121](0121-google-ve-apple-ile-giris.md)                                     | Google ve Apple ile giriş: hesap şifre sorulmadan bağlanmaz                            | Kabul edildi |
+| [0122](0122-haftalik-bulten.md)                                               | Haftalık bülten: yalnızca izinli üyelere, tek dokunuşla çıkış                          | Kabul edildi |

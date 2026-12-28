@@ -15,6 +15,7 @@ export type {
   InvitesConfig,
   LoanConfig,
   LoanProduct,
+  NewsletterConfig,
   PriceInsightConfig,
 } from './schema.js';
 export {

@@ -143,6 +143,56 @@ async function rejection(promise: Promise<unknown>): Promise<AppException> {
 const future = () => new Date(Date.now() + 60_000);
 const past = () => new Date(Date.now() - 60_000);
 
+describe('AuthService.externalLogin', () => {
+  it('oturumu açar ama ikinci adım yapılmış saymaz', async () => {
+    const { service, dbs, audit } = setup();
+    const result = (await service.externalLogin(
+      'BG',
+      user('BG') as never,
+      meta,
+      'telefon',
+    )) as LoginResult;
+    expect(result.user).toEqual({ id: `bg_${USER_ID}`, market: 'BG', locale: 'bg' });
+    expect(dbs.BG.session.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ secondFactorAt: null, deviceName: 'telefon' }),
+    });
+    expect(audit.record).toHaveBeenCalledWith(
+      dbs.BG,
+      'BG',
+      expect.objectContaining({ metadata: { method: 'social', newDevice: false } }),
+    );
+  });
+
+  it('iki adımlı doğrulama açıksa kod ister; kapalı hesabı almaz', async () => {
+    const { service, dbs } = setup();
+    await expect(
+      service.externalLogin('TR', user('TR', { totpEnabledAt: past() }) as never, meta, undefined),
+    ).resolves.toMatchObject({ mfaRequired: true, mfaToken: 'tr.mfa-token' });
+    expect(dbs.TR.session.create).not.toHaveBeenCalled();
+    const error = await rejection(
+      service.externalLogin('TR', user('TR', { status: 'DELETED' }) as never, meta, undefined),
+    );
+    expect(error.key).toBe('auth.errors.accountSuspended');
+  });
+});
+
+describe('AuthService.authenticate', () => {
+  it('sosyal hesap bağlanırken doğrulanmamış e-postayı kabul eder, yanlış parolayı etmez', async () => {
+    const { service, dbs, loginGuard } = setup();
+    dbs.TR.user.findUnique.mockResolvedValue(user('TR', { emailVerifiedAt: null }));
+    const input = { email: 'ali@example.com', password: 'dogru-parola-123' };
+    await expect(service.authenticate(input, trCtx, meta)).resolves.toMatchObject({
+      market: 'TR',
+    });
+    expect(loginGuard.recordSuccess).toHaveBeenCalledOnce();
+    const error = await rejection(
+      service.authenticate({ ...input, password: 'yanlis-parola' }, trCtx, meta),
+    );
+    expect(error.key).toBe('auth.errors.invalidCredentials');
+    expect(loginGuard.recordFailure).toHaveBeenCalledOnce();
+  });
+});
+
 describe('AuthService.register', () => {
   const input = { email: ' Ali@Example.com ', password: 'dogru-parola-123', displayName: 'Ali' };
 

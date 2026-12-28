@@ -91,6 +91,7 @@ export type NavKey =
   | 'coupons'
   | 'stores'
   | 'ads'
+  | 'newsletter'
   | 'settings'
   | 'legal'
   | 'auditLog';
@@ -135,6 +136,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'coupons', group: 'revenue', role: 'FINANCE', path: '/coupons' },
   { key: 'stores', group: 'revenue', role: 'FINANCE', path: '/stores' },
   { key: 'ads', group: 'revenue', role: 'ADMIN', path: '/ads' },
+  { key: 'newsletter', group: 'revenue', role: 'ADMIN', path: '/newsletter' },
   { key: 'rules', group: 'system', role: 'ADMIN', path: '/rules' },
   { key: 'fees', group: 'system', role: 'ADMIN', path: '/fees' },
   { key: 'settings', group: 'system', role: 'ADMIN', path: '/settings' },

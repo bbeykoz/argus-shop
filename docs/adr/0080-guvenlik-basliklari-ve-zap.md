@@ -92,5 +92,5 @@ Girişli tarama yapılamadı. Sabit `Cookie` başlığıyla verilen oturum ilk i
 
 - Bir XSS açığı bulunsa bile saldırganın betiği nonce'u bilmediği için çalışmaz.
 - Yeni bir dış kaynak (CDN, analitik, ödeme sayfası) eklemek ortam değişkeni veya `csp.ts` değişikliği ister. E2E testi (`e2e/security-headers.spec.ts`) bir CSP ihlalinde kırılır.
-- Her PR'da ZAP pasif tarama yaklaşık 4 dakika ekler.
+- Her PR'da ZAP pasif tarama yaklaşık 4 dakika ekler. Site büyüyünce süre 24 dakikaya çıktı (27.12.2026); CI'daki pasif tarama o günden beri hedefleri aynı anda gezer.
 - Yeni bir orta riskli ZAP bulgusu ya düzeltilir ya da `accepted.tsv` dosyasına gerekçesiyle yazılır.

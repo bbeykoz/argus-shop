@@ -391,5 +391,26 @@
     "body": "Mağaza sayfanız ve rozetiniz kaldırıldı. Ücretsiz kotanın üstündeki ilanlarınız süreleri dolana kadar yayında kalır; yeni ilan ve yenileme için aboneliğinizi yenileyin.",
     "action": "Mağazama git",
     "note": "Sipariş e-postaları kapatılamaz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "socialLinked": {
+    "subject": "{provider} hesabınız Argus'a bağlandı",
+    "body": "Artık Argus hesabınıza {provider} ile giriş yapabilirsiniz.",
+    "warning": "Bu bağlantıyı siz kurmadıysanız hemen şifrenizi değiştirin ve güvenlik sayfasından bağlantıyı kaldırın.",
+    "action": "Güvenlik ayarlarım"
+  },
+  "newsletter": {
+    "subject": "Bu hafta fiyatı düşen {count, plural, one {# ürün} other {# ürün}} sizi bekliyor",
+    "subjectPopular": "Bu hafta Argus'ta çok ilgi görenler",
+    "intro": "Mağazalarda bu haftanın öne çıkanları: fiyatı düşenler, çok ilgi görenler ve kuponlar.",
+    "drops": "Fiyatı düşenler",
+    "popular": "Çok ilgi görenler",
+    "coupons": "Kuponlar",
+    "percent": "%{value} indirim",
+    "discount": "%{percent} indirim",
+    "minBasket": "En az {amount} sepet",
+    "ends": "Son gün {date}",
+    "visit": "Argus'a git",
+    "reason": "Bu e-postayı Argus'ta kampanya izni verdiğiniz için aldınız. Fiyatlar ve stok değişebilir.",
+    "unsubscribe": "Bültenden çık"
   }
 }
