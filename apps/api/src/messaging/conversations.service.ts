@@ -230,11 +230,12 @@ export class ConversationsService {
   /**
    * Yeni iletiyi iki tarafın bütün bağlantılarına duyurur (ADR-0026) ve karşı tarafa bildirim
    * üretir (ADR-0028). İşlem kaydedildikten sonra çağrılır. Görünüm her tarafın kendi
-   * bakışıyladır (`fromMe`).
+   * bakışıyladır (`fromMe`). `notify: false` yalnızca canlı ekranı günceller.
    */
   async publishMessage(
     located: Pick<Located, 'market' | 'conversation'>,
     row: MessageRow,
+    { notify = true }: { readonly notify?: boolean } = {},
   ): Promise<void> {
     const conversationId = encodeId(located.market, located.conversation.id);
     const photos = row.photoKey ? await this.photoUrls([row]) : undefined;
@@ -250,6 +251,7 @@ export class ConversationsService {
         side === 'SELLER',
       );
     }
+    if (!notify) return;
     // Bildirim hatası iletiyi geri almaz (ileti kaydedildi ve yayınlandı).
     await this.notifier.onMessage(located, row).catch((error: unknown) => {
       this.logger.error(`Mesaj bildirimi oluşturulamadı: ${String(error)}`);

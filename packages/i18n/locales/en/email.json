@@ -100,6 +100,12 @@
     "action": "Open conversation",
     "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
   },
+  "favoriteOffer": {
+    "subject": "Special price on a favourite: {amount}",
+    "body": "The seller gave a special price to people who added \"{listingTitle}\" to their favourites: {amount}. The price is valid for {hours, plural, one {# hour} other {# hours}}; on the listing page only you and the others who saved it can see it.",
+    "action": "See the special price",
+    "note": "You can turn these emails off under Account > Notification settings. Argus never asks you to pay through a link in an email; pay only with Argus Safe Pay."
+  },
   "orderPaid": {
     "subject": "Your item sold",
     "body": "\"{listingTitle}\" sold with Safe Pay. Your earnings: {amount}. Ship or hand over the order in time.",

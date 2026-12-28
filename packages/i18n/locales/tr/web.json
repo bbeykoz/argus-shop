@@ -965,6 +965,47 @@
     "priceAtSave": "Eklediğinizde: {price}",
     "more": "Daha fazla"
   },
+  "favoriteOffer": {
+    "title": "Favorileyenlere özel fiyat",
+    "description": "İlanınızı favorisine ekleyenlere kısa süreli bir fiyat verin. Fiyatı yalnızca onlar görür; ilan fiyatınız değişmez.",
+    "back": "İlanlarıma dön",
+    "audience": "{count, plural, one {# kişi bu ilanı favorisine ekledi} other {# kişi bu ilanı favorisine ekledi}}",
+    "privacy": "Kimlerin eklediği gösterilmez. Bir alıcı fiyatı kabul edince sohbetiniz açılır.",
+    "noAudience": "Bu ilanı henüz kimse favorisine eklemedi. İlk ekleyenden sonra özel fiyat verebilirsiniz.",
+    "notActive": "Özel fiyat yalnızca yayındaki, fiyatı yazılı ilanlarda verilir.",
+    "disabled": "Özel fiyat şu anda kapalı.",
+    "priceTooLow": "Bu ilanın fiyatı özel fiyat vermek için çok düşük.",
+    "wait": "Yeni özel fiyatı {time} tarihinden sonra verebilirsiniz.",
+    "amount": "Özel fiyat",
+    "range": "{min} ile {max} arasında bir tutar yazın.",
+    "presets": "Hazır indirimler",
+    "preset": "{rate, number, percent} indirim",
+    "reference": "İndirim, son {days, plural, one {# günün} other {# günün}} en düşük fiyatına göre hesaplanır.",
+    "preview": "Alıcı böyle görecek",
+    "submit": "{count, plural, one {# kişiye gönder} other {# kişiye gönder}}",
+    "sent": "Özel fiyat gönderildi.",
+    "history": "Verdiğiniz özel fiyatlar",
+    "status": {
+      "LIVE": "Sürüyor",
+      "EXPIRED": "Süresi doldu",
+      "CANCELLED": "Durduruldu"
+    },
+    "result": "{recipients, plural, one {# kişiye} other {# kişiye}} gitti, {accepted, plural, =0 {henüz kabul eden yok} one {# kişi kabul etti} other {# kişi kabul etti}}",
+    "cancel": "Durdur",
+    "confirmCancel": "Özel fiyat durdurulsun mu? Kabul edilmiş fiyatlar geçerli kalır.",
+    "cancelled": "Özel fiyat durduruldu.",
+    "link": "Favorileyen {count, plural, one {# kişiye} other {# kişiye}} özel fiyat ver",
+    "badge": "Size özel fiyat",
+    "reason": "Bu ilanı favorinize eklediğiniz için satıcı size özel fiyat verdi.",
+    "listPrice": "İlan fiyatı: {price}",
+    "saving": "{rate, number, percent} daha ucuz",
+    "until": "{time} tarihine kadar geçerli",
+    "buy": "Bu fiyata al",
+    "accept": "Fiyatı kabul et",
+    "accepted": "Bu fiyatı kabul ettiniz.",
+    "checkout": "Ödemeye geç",
+    "chat": "Sohbete git"
+  },
   "savedSearches": {
     "title": "Kayıtlı aramalarım",
     "description": "Kaydettiğiniz kategori ve filtrelere tek tıkla dönün. Yeni ilan bildirimleri yakında.",
@@ -1252,7 +1293,8 @@
     "system": {
       "offerAccepted": "Teklif kabul edildi.",
       "offerRejected": "Teklif reddedildi.",
-      "offerWithdrawn": "Teklif geri çekildi."
+      "offerWithdrawn": "Teklif geri çekildi.",
+      "favoriteOfferAccepted": "Favorilere özel fiyat kabul edildi."
     },
     "warningTitle": "Dikkat",
     "offerTitle": "Teklif ver",

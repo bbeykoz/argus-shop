@@ -96,6 +96,15 @@
       "duplicateList": "Bu adda bir listeniz zaten var."
     }
   },
+  "favoriteOffer": {
+    "errors": {
+      "gone": "Bu özel fiyatın süresi doldu veya satıcı fiyatı geri çekti.",
+      "notActive": "Özel fiyat yalnızca yayındaki, fiyatı yazılı ilanlarda verilir.",
+      "noAudience": "Bu ilanı henüz kimse favorisine eklemedi.",
+      "tooSoon": "Bu ilan için kısa süre önce özel fiyat verdiniz. Biraz sonra tekrar deneyin.",
+      "priceTooLow": "Bu ilanın fiyatı özel fiyat vermek için çok düşük."
+    }
+  },
   "savedSearches": {
     "errors": {
       "notFound": "Kayıtlı arama bulunamadı.",

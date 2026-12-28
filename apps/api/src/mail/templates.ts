@@ -59,6 +59,7 @@ export type EmailTemplate =
   | 'penaltyApplied'
   | 'appealDecided'
   | 'reviewHidden'
+  | 'favoriteOffer'
   | 'questionReceived'
   | 'questionAnswered'
   | 'questionHidden'
@@ -143,6 +144,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   penaltyApplied: { warning: false, ignore: false, note: true },
   appealDecided: { warning: false, ignore: false },
   reviewHidden: { warning: false, ignore: false, note: true },
+  favoriteOffer: { warning: false, ignore: false, note: true },
   questionReceived: { warning: false, ignore: false, note: true },
   questionAnswered: { warning: false, ignore: false, note: true },
   questionHidden: { warning: false, ignore: false, note: true },

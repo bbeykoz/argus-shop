@@ -20,6 +20,10 @@
       "title": "Офертата е отказана",
       "body": "Офертата от {amount} за „{listingTitle}“ е отказана."
     },
+    "favoriteOffer": {
+      "title": "Специална цена за вас",
+      "body": "„{listingTitle}“ от любимите ви е на специална цена {amount}. Цената важи {hours, plural, one {# час} other {# часа}}."
+    },
     "questionReceived": {
       "title": "Нов въпрос към обявата ви",
       "body": "Има нов въпрос към „{listingTitle}“. Отговорът ви се вижда от всички на страницата на обявата."

@@ -49,6 +49,12 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/obyavi/[id]/promotsiya',
     en: '/account/listings/[id]/promote',
   },
+  /** Favorilere özel fiyat (rakip farkı 2, ADR-0130). */
+  accountListingFavoriteOffer: {
+    tr: '/hesabim/ilanlar/[id]/ozel-fiyat',
+    bg: '/profil/obyavi/[id]/spetsialna-tsena',
+    en: '/account/listings/[id]/favorite-offer',
+  },
   /** Mağazam: mağaza bilgileri, abonelik planları ve otomatik yenileme (Faz 8f). */
   accountStore: { tr: '/hesabim/magaza', bg: '/profil/magazin', en: '/account/store' },
   accountStoreCoupons: {
