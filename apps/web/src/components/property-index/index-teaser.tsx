@@ -16,6 +16,7 @@ export async function IndexTeaser({ locale }: { readonly locale: Locale }) {
   ]);
   if (!result.ok || !result.data.sale) return null;
   const { sale, areas } = result.data;
+  const top = indexRows(areas, 'sale', null).slice(0, PLACES);
   const price = (value: typeof sale.median) =>
     t('perArea', { price: formatMoney(value, locale, { trimZeros: true }) });
   return (
@@ -32,20 +33,18 @@ export async function IndexTeaser({ locale }: { readonly locale: Locale }) {
         <p className="text-sm text-muted-foreground">{t('teaser')}</p>
       </div>
       <ul className="flex flex-wrap gap-2">
-        {indexRows(areas, 'sale', null)
-          .slice(0, PLACES)
-          .map((row) => (
-            <li key={row.slug}>
-              <Link
-                href={indexHref([row.slug])}
-                prefetch={false}
-                className="flex min-h-11 flex-col rounded-xl border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-chart"
-              >
-                <span className="font-semibold">{row.name}</span>
-                <span className="tabular-nums text-muted-foreground">{price(row.median)}</span>
-              </Link>
-            </li>
-          ))}
+        {top.map((row) => (
+          <li key={row.slug}>
+            <Link
+              href={indexHref([row.slug])}
+              prefetch={false}
+              className="flex min-h-11 flex-col rounded-xl border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-chart"
+            >
+              <span className="font-semibold">{row.name}</span>
+              <span className="tabular-nums text-muted-foreground">{price(row.median)}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
       <Link
         href={indexHref([])}
