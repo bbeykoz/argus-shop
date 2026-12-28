@@ -36,15 +36,18 @@ export async function StoreBox({
       <div className="flex items-center gap-3 rounded-lg bg-info/10 p-3">
         <Avatar name={store.name} src={store.logoUrl} size={48} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="flex items-center gap-1.5">
-            <Link
-              href={href}
-              className="truncate font-bold hover:underline"
-              data-testid="seller-store"
-            >
-              {store.name}
-            </Link>
-            {store.verified ? <VerifiedTick label={t('verified')} size={16} /> : null}
+          {/* Dar sütunda puan alta iner, mağaza adı kesilmez. */}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="flex min-w-0 max-w-full items-center gap-1.5">
+              <Link
+                href={href}
+                className="truncate font-bold hover:underline"
+                data-testid="seller-store"
+              >
+                {store.name}
+              </Link>
+              {store.verified ? <VerifiedTick label={t('verified')} size={16} /> : null}
+            </span>
             {store.rating !== null ? (
               <Link
                 href={{ ...href, query: { tab: 'reviews' } }}

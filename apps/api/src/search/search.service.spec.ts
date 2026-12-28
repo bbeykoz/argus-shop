@@ -515,6 +515,8 @@ describe('SearchService.deals', () => {
       id: 'd',
       store: null,
       previousPrice: { amountMinor: 60_000_000, currency: 'TRY' },
+      cover: 'https://cdn/public/listings/x/p1-320.webp',
+      coverMedium: 'https://cdn/public/listings/x/p1-800.webp',
     });
     expect(JSON.stringify(last().post_filter)).toContain('"vehicles"');
   });

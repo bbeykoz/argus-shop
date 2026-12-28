@@ -357,7 +357,15 @@ export class SearchService {
     const { hits, ...counts } = readDeals(await this.run(market, { request }));
     const cards = await this.cards(market, locale, hits);
     return {
-      items: cards.map((card, i) => ({ ...card, previousPrice: previousPrice(hits[i]!, now) })),
+      items: cards.map((card, i) => {
+        const { coverKey } = hits[i]!;
+        return {
+          ...card,
+          previousPrice: previousPrice(hits[i]!, now),
+          // Kürsünün birincisi geniştir: 320 piksellik kapak orada bulanık durur.
+          coverMedium: coverKey ? this.storage.publicUrl(variantKey(coverKey, 800)) : null,
+        };
+      }),
       ...counts,
       page,
       size,
