@@ -1254,7 +1254,9 @@
     "checkoutUnavailable": "İlan artık satışta değil.",
     "checkoutSeller": "Satıcı",
     "backToConversation": "Sohbete dön",
-    "browse": "İlanlara göz at"
+    "browse": "İlanlara göz at",
+    "pick": "Bir sohbet seçin",
+    "pickHint": "Soldaki listeden açtığınız sohbet burada görünür."
   },
   "orders": {
     "checkout": {
