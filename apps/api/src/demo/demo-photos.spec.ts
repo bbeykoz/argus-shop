@@ -56,6 +56,23 @@ describe('photoPlan', () => {
     ]);
   });
 
+  it('aracın kendi klasörü varsa fotoğraflar oradan; eksik kalan yakın plandır', () => {
+    const own = new Map([...library, ['vw-golf', ['/p/vw-golf/0.jpg', '/p/vw-golf/1.jpg']]]);
+    const plan = photoPlan(
+      [
+        { ...listing('a', 'vehicles.cars', 3), subject: 'vw-golf' },
+        { ...listing('b', 'vehicles.cars'), subject: 'klasörü-yok' },
+      ],
+      own,
+    );
+    expect(plan.get('a')).toEqual([
+      { file: '/p/vw-golf/0.jpg', crop: 0 },
+      { file: '/p/vw-golf/1.jpg', crop: 0 },
+      { file: '/p/vw-golf/0.jpg', crop: 2 },
+    ]);
+    expect(plan.get('b')).toEqual([{ file: '/p/cars/1.jpg', crop: 0 }]);
+  });
+
   it('konusunun dosyası olmayan ilan plana girmez (çizimle kalır)', () => {
     const plan = photoPlan([listing('a', 'animals'), listing('b', 'digital.epin')], library);
     expect(plan.size).toBe(0);

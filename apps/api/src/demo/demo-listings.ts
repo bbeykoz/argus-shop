@@ -6,15 +6,18 @@ import {
   BIG_CITIES,
   demoPrice,
   ITEM_NAMES,
+  levelOf,
   listingCount,
-  PHRASES,
+  phrasesOf,
   priceLevel,
+  scalePrice,
   scenesOf,
   storeOnly,
   TEXT_VALUES,
   toneOf,
   type DemoLocale,
 } from './demo-content.js';
+import { demoModels, type DemoModel } from './demo-models.js';
 import { PALETTE_KEYS, PALETTES, type PaletteKey, type SceneKey } from './demo-scenes.js';
 
 const DAY = 86_400_000;
@@ -44,6 +47,8 @@ export interface DemoListing {
   readonly stock: number | null;
   readonly placeId: string | null;
   readonly publishedAt: Date;
+  /** İlandaki aracın fotoğraf klasörü. */
+  readonly subject?: string;
   readonly photos: readonly { scene: SceneKey; color: PaletteKey; view: number }[];
   /** Anında teslim edilen dijital üründe yüklenecek kod sayısı. */
   readonly codes: number;
@@ -60,9 +65,20 @@ const ROOM_AREA: Readonly<Record<string, number>> = {
   '5-plus': 240,
 };
 
-/** Aynı modelin ilanları: gerçek pazardaki gibi ilanların çoğu birkaç popüler modeldendir. */
-const POPULAR_MODELS = 3;
-const MODEL_KEYS = ['brand', 'series', 'model'] as const;
+/** Fotoğraftaki araçtan gelen alanlar: üreticinin rastgele değerleri bunlarda kullanılmaz. */
+const MODEL_KEYS = [
+  'brand',
+  'series',
+  'model',
+  'body',
+  'color',
+  'fuel',
+  'gear',
+  'powerHp',
+  'engineCc',
+  'drive',
+  'damageType',
+];
 
 /** Konut ilanlarının çoğu bu şehirlerde: aynı şehirde karşılaştırılacak ilan bulunur. */
 const FOCUS_CITIES: ReadonlySet<string> = new Set(['İstanbul', 'София']);
@@ -83,7 +99,8 @@ export function createDemoListings(options: {
   readonly maxPerCategory?: number;
 }): DemoListing[] {
   const { corpus, market, currency, locale, sellers, now } = options;
-  const random = seededRandom(options.seed);
+  // Her kategorinin kendi tohumu vardır: bir kategoride yapılan değişiklik öbürlerini kaydırmaz.
+  let random = seededRandom(options.seed);
   const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
   const between = (min: number, max: number) => Math.round(min + random() * (max - min));
   const cities = corpus.places.filter(
@@ -149,7 +166,30 @@ export function createDemoListings(options: {
     return values;
   };
 
-  const titleFor = (category: BenchCategory, values: Readonly<Record<string, unknown>>) => {
+  /** İlan, fotoğraftaki araçtır; yıl ve kilometre birbirine uyar. */
+  const asModel = (values: Record<string, unknown>, model: DemoModel) => {
+    for (const key of MODEL_KEYS) delete values[key];
+    const year = between(...model.years);
+    const age = now.getUTCFullYear() - year + 0.4;
+    // Klasik araç az yol yapar: yaşla sonsuza kadar artmaz.
+    const km = Math.round(Math.min(age, 16) * between(7_000, 14_000));
+    return { ...values, ...model.attributes, year, km };
+  };
+
+  const modelPrice = (
+    [low, high]: readonly [number, number],
+    [from, to]: readonly [number, number],
+    year: number,
+  ) => {
+    const level = to > from ? (year - from) / (to - from) : random();
+    return scalePrice((low + (high - low) * level) * (0.92 + random() * 0.14), currency);
+  };
+
+  const titleFor = (
+    category: BenchCategory,
+    values: Readonly<Record<string, unknown>>,
+    turn: number,
+  ) => {
     const attribute = (key: string) => category.attributes.find((a) => a.key === key);
     const text = (key: string) => {
       const value = values[key];
@@ -170,7 +210,9 @@ export function createDemoListings(options: {
       const amount = values.denomination ?? values.amount;
       parts.push(text('game'), own, amount === undefined ? undefined : String(amount));
     } else {
+      // Adlar sırayla: aynı kategorideki ilanlar aynı adı ancak liste bitince alır.
       const names = ITEM_NAMES[locale][category.key];
+      const model = attribute('model')?.type === 'TEXT' ? values.model : undefined;
       const subtype = SUBTYPES.map(text).find(Boolean);
       const size = text('size');
       parts.push(
@@ -179,72 +221,64 @@ export function createDemoListings(options: {
           ((tone === 'item' || tone === 'unused') && values.brand !== 'other'
             ? (values.brand as string | undefined)
             : undefined),
-        (values.subject as string | undefined) ?? (names ? pick(names) : (subtype ?? own)),
+        ((values.subject ?? model) as string | undefined) ??
+          names?.[turn % names.length] ??
+          subtype ??
+          own,
         text('storage'),
         size && `(${size})`,
+        model && String(values.year),
       );
     }
     const head = parts.filter(Boolean).join(' ').slice(0, 70).trim();
-    return `${head}, ${pick(PHRASES[locale][tone].title)}`;
+    return `${head}, ${pick(phrasesOf(locale, category.key).title)}`;
   };
 
   const listings: DemoListing[] = [];
-  corpus.categories.forEach((category, index) => {
+  for (const category of corpus.categories) {
+    const seed = options.seed + Math.floor(levelOf(category.key) * 1_000_000_000);
+    random = seededRandom(seed);
     const count = Math.min(listingCount(category.key), options.maxPerCategory ?? Infinity);
     const generator = createGenerator(
       { categories: [category], places: corpus.places },
       market,
       currency,
-      { seed: options.seed + index + 1, now, days: 1, sellers: [''] },
+      { seed: seed + 1, now, days: 1, sellers: [''] },
     );
     const tone = toneOf(category.key);
     const digital = category.listingType === 'DIGITAL';
     const physical = category.listingType === 'PHYSICAL';
     const chained = category.attributes.some((a) => a.key === 'series');
     const housing = category.key.startsWith('realEstate.housing.');
-    const popular: Record<string, unknown>[] = [];
+    const models = demoModels(category);
     for (let n = 0; n < count; n += 1) {
-      const values = realistic(
-        category,
-        generator.listing(n).attributes as Record<string, unknown>,
-      );
-      if (chained && popular.length < POPULAR_MODELS) {
-        if (values.series) popular.push(values);
-      } else if (chained && count > 20 && random() < 0.7) {
-        const like = pick(popular);
-        for (const key of MODEL_KEYS) {
-          if (like[key] === undefined) delete values[key];
-          else values[key] = like[key];
-        }
-        if (typeof like.year === 'number') {
-          values.year = Math.min(now.getUTCFullYear(), like.year + between(-2, 2));
-          values.km = Math.round(
-            (now.getUTCFullYear() - Number(values.year) + 0.4) * between(9_000, 16_000),
-          );
-        }
-      }
+      const model = models[n % models.length];
+      const drawn = realistic(category, generator.listing(n).attributes as Record<string, unknown>);
+      const values: Record<string, unknown> = model ? asModel(drawn, model) : drawn;
       const nearby = housing && focus.length > 0 && random() < 0.6 ? focus : cities;
       const place = digital
         ? null
         : pick(random() < 0.75 && nearby.length > 0 ? nearby : corpus.places);
       const { seller, store } = sellerFor(category.key);
-      const price = demoPrice(
-        category.key,
-        typeof values.area === 'number' ? values.area : undefined,
-        currency,
-        chained
-          ? () =>
-              priceLevel(
-                {
-                  group: `${String(values.brand)} ${String(values.series)}`,
-                  age: now.getUTCFullYear() - Number(values.year ?? now.getUTCFullYear()),
-                },
-                random,
-              )
-          : housing
-            ? () => priceLevel({ group: place?.path[0] ?? '' }, random)
-            : random,
-      );
+      const price = model?.price
+        ? modelPrice(model.price, model.years, Number(values.year))
+        : demoPrice(
+            category.key,
+            typeof values.area === 'number' ? values.area : undefined,
+            currency,
+            chained
+              ? () =>
+                  priceLevel(
+                    {
+                      group: `${String(values.brand)} ${String(values.series)}`,
+                      age: now.getUTCFullYear() - Number(values.year ?? now.getUTCFullYear()),
+                    },
+                    random,
+                  )
+              : housing
+                ? () => priceLevel({ group: place?.path[0] ?? '' }, random)
+                : random,
+          );
       const priceMinor = BigInt(price) * 100n;
       const dropped = physical && store && random() < 0.3;
       const color =
@@ -253,9 +287,9 @@ export function createDemoListings(options: {
           : pick(PALETTE_KEYS);
       const scenes = scenesOf(category.key);
       const scene = pick(scenes);
-      const photoCount = digital ? 1 : between(1, 3);
-      const title = titleFor(category, values);
-      const body = PHRASES[locale][tone].body;
+      const photoCount = digital ? 1 : model ? 3 : between(1, 3);
+      const title = titleFor(category, values, n);
+      const { body } = phrasesOf(locale, category.key);
       const first = Math.floor(random() * body.length);
       listings.push({
         id: stableId(`demo:${market}:listing:${category.key}:${n}`),
@@ -289,10 +323,11 @@ export function createDemoListings(options: {
         publishedAt: new Date(
           now.getTime() - (dropped ? between(16, 24) * DAY : between(1, 14 * 24) * HOUR),
         ),
+        ...(model && { subject: model.photo }),
         photos: Array.from({ length: photoCount }, (_, view) => ({ scene, color, view })),
         codes: digital && values.deliveryType === 'instant' ? 12 : 0,
       });
     }
-  });
+  }
   return listings;
 }

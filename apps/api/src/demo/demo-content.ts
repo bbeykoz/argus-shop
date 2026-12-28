@@ -1,4 +1,5 @@
 import type { Currency, Locale } from '@argus/types';
+import { PRODUCT_NAMES } from './demo-names.js';
 import type { SceneKey } from './demo-scenes.js';
 
 /** Örnek ilanların metni, fiyatı ve görsel eşlemesi. Anahtarlar kategori yolunun başlangıcıdır. */
@@ -134,6 +135,10 @@ export function priceLevel(
   return Math.min(1, Math.max(0.05 * random(), level));
 }
 
+/** TRY tutarını yuvarlar, para birimine çevirir. */
+export const scalePrice = (value: number, currency: Currency): number =>
+  Math.max(1, Math.round(roundPrice(value * SCALE[currency])));
+
 /** Fiyat, para biriminin tam biriminde. */
 export function demoPrice(
   key: string,
@@ -144,7 +149,7 @@ export function demoPrice(
   const perArea = byPrefix(AREA_PRICES, key);
   const [low, high] = perArea ?? byPrefix(PRICES, key) ?? [100, 2_000];
   const base = low * (high / low) ** random() * (perArea && area ? area : 1);
-  return Math.max(1, Math.round(roundPrice(base * SCALE[currency])));
+  return scalePrice(base, currency);
 }
 
 const SCENE_OF: ByPrefix<readonly SceneKey[]> = [
@@ -284,7 +289,7 @@ const TONES: ByPrefix<Tone> = [
 export const toneOf = (key: string): Tone => byPrefix(TONES, key) ?? 'item';
 
 /** Başlığın sonundaki kısa ek ve açıklama cümleleri. */
-export const PHRASES: Readonly<
+const PHRASES: Readonly<
   Record<
     DemoLocale,
     Readonly<Record<Tone, { readonly title: readonly string[]; readonly body: readonly string[] }>>
@@ -458,10 +463,11 @@ export const PHRASES: Readonly<
   },
 };
 
-/** Tek başlıklı geniş kategorilerde ürün adları (kategori adı ilan başlığı olamayacak kadar genel). */
+/** Çok ürünlü kategorilerde ürün adları (kategori adı ilan başlığı olamayacak kadar genel). */
 export const ITEM_NAMES: Readonly<Record<DemoLocale, Readonly<Record<string, readonly string[]>>>> =
   {
     tr: {
+      ...PRODUCT_NAMES.tr,
       animals: [
         'Kedi tırmalama evi',
         'Köpek tasması ve kayışı',
@@ -512,6 +518,7 @@ export const ITEM_NAMES: Readonly<Record<DemoLocale, Readonly<Record<string, rea
       ],
     },
     bg: {
+      ...PRODUCT_NAMES.bg,
       animals: [
         'Катерушка за котки',
         'Нашийник и повод за куче',
@@ -686,3 +693,133 @@ export const BIG_CITIES: ReadonlySet<string> = new Set([
   'Русе',
   'Стара Загора',
 ]);
+
+interface Phrases {
+  readonly title: readonly string[];
+  readonly body: readonly string[];
+}
+
+const RENT: Readonly<Record<DemoLocale, Phrases>> = {
+  tr: {
+    title: ['ferah ve aydınlık', 'ulaşıma yakın', 'manzaralı', 'hemen taşınmaya hazır'],
+    body: [
+      'Okul, market ve toplu taşımaya yürüme mesafesindedir.',
+      'Güneş alan, ferah bir konumdadır.',
+      'Yerinde görmek için uygulama içinden mesaj atabilirsiniz.',
+    ],
+  },
+  bg: {
+    title: ['светъл и просторен', 'близо до транспорт', 'с хубава гледка', 'свободен веднага'],
+    body: [
+      'Училище, магазини и градски транспорт са на пешеходно разстояние.',
+      'Слънчево и тихо място.',
+      'За оглед пишете ни през приложението.',
+    ],
+  },
+};
+const LAND: Readonly<Record<DemoLocale, Phrases>> = {
+  tr: {
+    title: ['yola cepheli', 'imarlı', 'yatırımlık', 'köşe parsel', 'tapusu hazır'],
+    body: [
+      'Elektrik ve su hattı parselin önünden geçer.',
+      'İmar durumunu belediyeden sorgulayabilirsiniz.',
+      'Yerinde göstermek için uygun gününüzü yazın.',
+    ],
+  },
+  bg: {
+    title: ['с лице към път', 'в регулация', 'за инвестиция', 'ъглов парцел', 'готови документи'],
+    body: [
+      'Ток и вода има до границата на имота.',
+      'Статутът може да се провери в общината.',
+      'За оглед напишете кога ви е удобно.',
+    ],
+  },
+};
+
+/** Türün genel cümlelerinin uymadığı kategoriler: hasarlı araç "masrafsız", arsa "aydınlık" olmaz. */
+const OWN_PHRASES: Readonly<Record<DemoLocale, ByPrefix<Phrases>>> = {
+  tr: [
+    [
+      'vehicles.damaged',
+      {
+        title: ['onarıma uygun', 'parça için ideal', 'olduğu gibi satılık', 'evrakları tam'],
+        body: [
+          'Hasarı fotoğraflarda görünür, gizlenen bir kusur yoktur.',
+          'Araç kendi yürümez, çekiciyle alınmalıdır.',
+          'Parça parça satılmaz, bütün olarak verilir.',
+        ],
+      },
+    ],
+    [
+      'vehicles.rental',
+      {
+        title: ['kasko dahil', 'havalimanına teslim', 'sınırsız kilometre', 'depozitosuz'],
+        body: [
+          'Teslimden önce iç ve dış temizliği yapılır.',
+          'Fiyat, seçilen kira dönemi içindir.',
+          'En az iki yıllık ehliyet gerekir.',
+        ],
+      },
+    ],
+    ['realEstate.housing.rent', RENT.tr],
+    ['realEstate.commercial.rent', RENT.tr],
+    ['realEstate.building.rent', RENT.tr],
+    ['realEstate.tourism.rent', RENT.tr],
+    ['realEstate.land', LAND.tr],
+    [
+      'jobs',
+      {
+        title: ['tam zamanlı', 'yarı zamanlı', 'sigortalı', 'hemen başlayacak'],
+        body: [
+          'Deneyim tercih sebebidir, şart değildir.',
+          'Yemek ve yol ücreti karşılanır.',
+          'Özgeçmişinizi mesajla iletebilirsiniz.',
+        ],
+      },
+    ],
+  ],
+  bg: [
+    [
+      'vehicles.damaged',
+      {
+        title: ['подходящ за ремонт', 'идеален за части', 'продава се както е', 'с документи'],
+        body: [
+          'Щетите се виждат на снимките, няма скрити дефекти.',
+          'Не се движи на собствен ход, нужна е пътна помощ.',
+          'Не се продава на части, само цял.',
+        ],
+      },
+    ],
+    [
+      'vehicles.rental',
+      {
+        title: ['с автокаско', 'доставка до летището', 'без лимит на километрите', 'без депозит'],
+        body: [
+          'Почиства се отвътре и отвън преди предаване.',
+          'Цената е за избрания период на наем.',
+          'Нужна е шофьорска книжка от поне две години.',
+        ],
+      },
+    ],
+    ['realEstate.housing.rent', RENT.bg],
+    ['realEstate.commercial.rent', RENT.bg],
+    ['realEstate.building.rent', RENT.bg],
+    ['realEstate.tourism.rent', RENT.bg],
+    ['realEstate.land', LAND.bg],
+    [
+      'jobs',
+      {
+        title: ['пълен работен ден', 'непълен работен ден', 'с осигуровки', 'започване веднага'],
+        body: [
+          'Опитът е предимство, но не е задължителен.',
+          'Осигуряваме храна и пътни разходи.',
+          'Изпратете автобиография със съобщение.',
+        ],
+      },
+    ],
+  ],
+};
+
+/** Kategorinin başlık eki ve açıklama cümleleri. */
+export const phrasesOf = (locale: DemoLocale, key: string): Phrases =>
+  byPrefix(OWN_PHRASES[locale], key) ?? PHRASES[locale][toneOf(key)];

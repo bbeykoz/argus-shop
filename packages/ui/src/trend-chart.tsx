@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { axisWidth } from './trend.js';
 
 export interface TrendPoint {
   readonly day: string;
@@ -18,7 +19,7 @@ export interface TrendTick {
 }
 
 const HEIGHT = 160;
-const PAD = { top: 12, right: 12, bottom: 4, left: 44 };
+const PAD = { top: 12, right: 12, bottom: 4 };
 const BAR_MAX = 24;
 const GAP = 2;
 
@@ -63,17 +64,18 @@ export function TrendChart({
   }, []);
 
   const empty = points.every((p) => !p.value);
-  const plotWidth = Math.max(0, width - PAD.left - PAD.right);
+  const left = axisWidth(ticks.map((tick) => tick.label));
+  const plotWidth = Math.max(0, width - left - PAD.right);
   const plotHeight = HEIGHT - PAD.top - PAD.bottom;
   const band = points.length > 0 ? plotWidth / points.length : 0;
-  const x = (index: number) => PAD.left + band * index + band / 2;
+  const x = (index: number) => left + band * index + band / 2;
   const y = (value: number) => PAD.top + plotHeight - (Math.min(value, max) / max) * plotHeight;
   const base = PAD.top + plotHeight;
 
   const pick = (clientX: number) => {
     const rect = box.current?.getBoundingClientRect();
     if (!rect || band === 0) return;
-    const index = Math.floor((clientX - rect.left - PAD.left) / band);
+    const index = Math.floor((clientX - rect.left - left) / band);
     setActive(Math.max(0, Math.min(points.length - 1, index)));
   };
   const onKey = (event: KeyboardEvent) => {
@@ -127,7 +129,7 @@ export function TrendChart({
               {ticks.map((tick) => (
                 <g key={tick.value}>
                   <line
-                    x1={PAD.left}
+                    x1={left}
                     x2={width - PAD.right}
                     y1={y(tick.value)}
                     y2={y(tick.value)}
@@ -136,7 +138,7 @@ export function TrendChart({
                     shapeRendering="crispEdges"
                   />
                   <text
-                    x={PAD.left - 6}
+                    x={left - 6}
                     y={y(tick.value)}
                     textAnchor="end"
                     dominantBaseline="middle"
@@ -150,12 +152,12 @@ export function TrendChart({
                 ? points.map((p, index) => {
                     if (!p.value) return null;
                     const top = y(p.value);
-                    const left = x(index) - barWidth / 2;
+                    const start = x(index) - barWidth / 2;
                     const r = Math.min(4, barWidth / 2, base - top);
                     return (
                       <path
                         key={p.day}
-                        d={`M${left},${base}V${top + r}Q${left},${top} ${left + r},${top}H${left + barWidth - r}Q${left + barWidth},${top} ${left + barWidth},${top + r}V${base}Z`}
+                        d={`M${start},${base}V${top + r}Q${start},${top} ${start + r},${top}H${start + barWidth - r}Q${start + barWidth},${top} ${start + barWidth},${top + r}V${base}Z`}
                         className={active === index ? 'fill-chart' : 'fill-chart/80'}
                       />
                     );
@@ -235,7 +237,10 @@ export function TrendChart({
         </div>
       )}
       {!empty && points[0] && last ? (
-        <div className="flex justify-between pl-11 text-xs text-muted-foreground">
+        <div
+          className="flex justify-between text-xs text-muted-foreground"
+          style={{ paddingLeft: left }}
+        >
           <span>{points[0].label}</span>
           <span>
             {points.at(-1)?.label}

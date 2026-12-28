@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { niceMax, trendOf } from './trend.js';
+import { axisWidth, niceMax, trendOf } from './trend.js';
 
 describe('grafik serisi', () => {
   it('eksen üst sınırı yuvarlak sayı', () => {
@@ -9,6 +9,12 @@ describe('grafik serisi', () => {
     expect(niceMax(12)).toBe(20);
     expect(niceMax(480)).toBe(500);
     expect(niceMax(501)).toBe(1000);
+  });
+
+  it('eksen boşluğu en uzun etikete göre büyür', () => {
+    expect(axisWidth([])).toBe(44);
+    expect(axisWidth(['0', '50'])).toBe(44);
+    expect(axisWidth(['0', '50.000', '100.000'])).toBe(63);
   });
 
   it('veri yoksa boşluk, eksen tam sayı', () => {

@@ -16,6 +16,7 @@ import {
   type DemoLocale,
 } from './demo-content.js';
 import { createDemoListings } from './demo-listings.js';
+import { demoModels } from './demo-models.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
 import { seedDemo, type DemoDeps } from './demo-seed.js';
@@ -149,15 +150,64 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
     expect(invalid).toEqual([]);
   });
 
-  it('otomobilde birkaç popüler model kümelenir: fiyat göstergesine benzer ilan çıkar', async () => {
-    const { listings } = await listingsOf(market, 60);
+  it('araç ilanı fotoğrafındaki araçtır; bir modelin çok ilanı vardır (fiyat göstergesi)', async () => {
+    const { corpus, listings } = await listingsOf(market, 60);
     const cars = listings.filter((l) => l.categoryKey === 'vehicles.cars');
+    const category = corpus.categories.find((c) => c.key === 'vehicles.cars')!;
+    const models = new Map(demoModels(category).map((model) => [model.photo, model]));
+    // Her otomobil ilanının fotoğrafı başkadır.
+    expect(models.size).toBeGreaterThanOrEqual(cars.length);
+    expect(new Set(cars.map((car) => car.subject)).size).toBe(cars.length);
+    for (const car of cars) {
+      const model = models.get(car.subject!)!;
+      expect(car.attributes, car.subject).toMatchObject(model.attributes);
+      expect(car.attributes.year).toBeGreaterThanOrEqual(model.years[0]);
+      expect(car.attributes.year).toBeLessThanOrEqual(model.years[1]);
+      expect(car.title).toContain(String(car.attributes.year));
+    }
     const bySeries = new Map<string, number>();
     for (const { attributes: a } of cars) {
       const series = `${String(a.brand)} ${String(a.series)}`;
       bySeries.set(series, (bySeries.get(series) ?? 0) + 1);
     }
     expect(Math.max(...bySeries.values())).toBeGreaterThanOrEqual(8);
+  });
+
+  it('tablodaki her aracın markası, serisi ve seçenekleri katalogda vardır', async () => {
+    const { corpus } = await listingsOf(market, 1);
+    const counts = Object.fromEntries(
+      corpus.categories.map((c) => [c.key, demoModels(c).length] as const).filter(([, n]) => n > 0),
+    );
+    expect(counts).toEqual({
+      'vehicles.cars': 60,
+      'vehicles.suv': 24,
+      'vehicles.electric': 6,
+      'vehicles.vans': 6,
+      'vehicles.classic': 6,
+      'vehicles.damaged': 6,
+      'vehicles.rental': 6,
+      'vehicles.motorcycles': 11,
+    });
+    for (const key of ['cars', 'suv', 'vans']) {
+      const category = corpus.categories.find((c) => c.key === `vehicles.${key}`)!;
+      for (const { photo, attributes } of demoModels(category)) {
+        expect(Object.keys(attributes), photo).toEqual(
+          expect.arrayContaining(['brand', 'series', 'body', 'color', 'fuel', 'gear', 'powerHp']),
+        );
+      }
+    }
+  });
+
+  it('aynı kategorideki ürünlerin adları sırayla değişir; hasarlı araç övülmez', async () => {
+    const { listings } = await listingsOf(market, 3);
+    const strollers = listings.filter((l) => l.categoryKey === 'fashion.kids.baby.strollers');
+    const names = strollers.map((l) => l.title.split(',')[0]!.split(' ').slice(1).join(' '));
+    expect(new Set(names).size).toBe(3);
+    const damaged = listings.filter((l) => l.categoryKey === 'vehicles.damaged');
+    expect(damaged).toHaveLength(3);
+    for (const { title } of damaged) {
+      expect(title).not.toMatch(/masrafsız|bakımları|обслужен|без забележки/);
+    }
   });
 
   it('aynı tohum aynı ilanları üretir', async () => {
