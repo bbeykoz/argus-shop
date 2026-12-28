@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { blockPng, messages, orderSeller, publishFashion, randomDigits, WEB } from './support';
+import { ballPng, messages, orderSeller, publishFashion, randomDigits, WEB } from './support';
 
 /** Rakip 3c (ADR-0124): kamera düğmesiyle aranan fotoğraf, gerçek modelle ilanını bulur. */
 test('BG: fotoğrafla arama benzer ilanı getirir', async ({ page }) => {
   test.setTimeout(240_000);
   const t = messages('bg');
-  const photo = blockPng();
-  const title = `Рокля ${randomDigits(6)}`;
+  const photo = ballPng();
+  const title = `Червена топка ${randomDigits(6)}`;
   await orderSeller(page, 'BG');
   await publishFashion(page, title, ['SHIPPING'], 'BG', photo);
 
@@ -32,13 +32,14 @@ test('BG: fotoğrafla arama benzer ilanı getirir', async ({ page }) => {
   await expect(page.getByTestId('search-title')).toHaveText(t('search.photoTitle'));
   await expect(page.getByTestId('searched-photo')).toBeVisible();
 
-  // İlanın fotoğrafı arka planda işlenir; aynı fotoğraf ilk sıradadır.
+  // İlanın fotoğrafı arka planda işlenir; aynı fotoğraf öbür ilanların önündedir. Test yeniden
+  // denenirse ilk denemenin ilanı aynı fotoğrafla eşit puandadır, bu yüzden sıra ada değil öneke bakar.
+  const cards = page.getByTestId('search-results').getByTestId('listing-card');
   await expect(async () => {
     await page.reload();
-    await expect(
-      page.getByTestId('search-results').getByTestId('listing-card').first(),
-    ).toContainText(title, { timeout: 5000 });
+    await expect(cards.filter({ hasText: title })).toBeVisible({ timeout: 5000 });
   }).toPass({ timeout: 90_000 });
+  await expect(cards.first()).toContainText('Червена топка');
 
   // Süresi dolmuş arama ne yapılacağını söyler.
   await page.goto(`${WEB.BG}/bg/tarsene?like=0190a000-0000-4000-8000-000000000001`);

@@ -229,6 +229,7 @@ Proje sahibinin kararı (24.12.2026): proje sonu bağlamasından önce web aray�
 - Market ayarından kapatılabilir (`listing.photoSearch.enabled`).
 - Deneme sunucusunda ölçüldü (4 çekirdek, 4 GB): fotoğraf başına yaklaşık 1 saniye, arama sorgusu 15 ms. API'nin belleği model yüklüyken 220 MB'tan 420 MB'a çıkar, beş dakika boşta kalınca geri iner. 1413 ilanlık iki pazarın ilk işlenmesi 45 dakika sürdü.
 - 60 saniyelik 4K video yaklaşık bir dakikada dönüşür ve 190 MB ek bellek ister; API'nin sınırı deneme sunucusunda 900 MB yapıldı.
+- Eşleşme ölçümü (28.12.2026, deneme sunucusu): kırpılmış, döndürülmüş ve aydınlatılmış 21 gerçek fotoğrafın 21'inde kendi ilanı ilk sırada (benzerlik 0,90; en yakın yanlış ilan 0,21). İlan görselindeki filigran sonucu bozmuyor. Rastgele renkli kareleri model birbirinden ayıramaz; E2E bu yüzden tek nesneli çizim kullanır.
 
 ### rakip 3c — açık kalanlar
 

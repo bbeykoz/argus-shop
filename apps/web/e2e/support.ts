@@ -235,12 +235,38 @@ export async function verifyPhone(page: Page, locale: 'tr' | 'bg', local: string
  */
 export function blockPng(width = 640, height = 480): Buffer {
   const colors = Array.from({ length: 64 }, () => Array.from({ length: 3 }, () => randomInt(256)));
+  return png(
+    width,
+    height,
+    (x, y) => colors[Math.floor((y * 8) / height) * 8 + Math.floor((x * 8) / width)]!,
+  );
+}
+
+/**
+ * Tek nesneli çizim (açık zeminde kırmızı top, mavi masa): görsel model renkli kareleri birbirinden
+ * ayıramaz, bunu ayırır (ADR-0124). Hafif ton farkları her çağrıda değişir: kopya fotoğraf tespiti
+ * önceki denemenin ilanıyla eşleştirmez.
+ */
+export function ballPng(width = 640, height = 480): Buffer {
+  const tones = Array.from({ length: 64 }, () => randomInt(24));
+  return png(width, height, (x, y) => {
+    const tone = tones[Math.floor((y * 8) / height) * 8 + Math.floor((x * 8) / width)]!;
+    const ball = Math.hypot(x - width / 2, y - height * 0.42) < height * 0.28;
+    const color = ball ? [200, 30, 40] : y > height * 0.7 ? [40, 70, 150] : [230, 228, 222];
+    return color.map((value) => value + tone);
+  });
+}
+
+function png(
+  width: number,
+  height: number,
+  colorAt: (x: number, y: number) => readonly number[],
+): Buffer {
   const row = width * 3 + 1;
   const raw = Buffer.alloc(row * height);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const color = colors[Math.floor((y * 8) / height) * 8 + Math.floor((x * 8) / width)]!;
-      raw.set(color, y * row + 1 + x * 3);
+      raw.set(colorAt(x, y), y * row + 1 + x * 3);
     }
   }
   const chunk = (type: string, data: Buffer) => {
