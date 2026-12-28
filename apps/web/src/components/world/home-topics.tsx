@@ -40,10 +40,13 @@ export function HomeTopics({ topics }: { readonly topics: readonly HomeTopicTile
               aria-hidden
               className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/5"
             />
-            <CategoryIcon
-              {...topic.look}
-              className="absolute left-3 top-3 size-9 rounded-xl shadow-md shadow-black/40"
-            />
+            {/* Simgenin kendi konumu `relative`dir (`.category-face`): köşeye saran öğe yerleştirir. */}
+            <span className="absolute left-3 top-3">
+              <CategoryIcon
+                {...topic.look}
+                className="size-9 rounded-xl shadow-md shadow-black/40"
+              />
+            </span>
             <span className="relative hyphens-auto text-balance break-words text-base font-extrabold leading-tight sm:text-lg">
               {topic.name}
             </span>
