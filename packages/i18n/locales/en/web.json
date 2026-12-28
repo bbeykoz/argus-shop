@@ -1254,7 +1254,9 @@
     "checkoutUnavailable": "This listing is no longer for sale.",
     "checkoutSeller": "Seller",
     "backToConversation": "Back to conversation",
-    "browse": "Browse listings"
+    "browse": "Browse listings",
+    "pick": "Pick a conversation",
+    "pickHint": "The conversation you open from the list on the left appears here."
   },
   "orders": {
     "checkout": {
