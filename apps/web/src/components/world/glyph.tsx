@@ -21,6 +21,12 @@ const PATHS: Record<string, readonly string[]> = {
   ],
   home: ['M3 11l9-7 9 7', 'M5 9.5V20h14V9.5', 'M10 20v-6h4v6'],
   'shopping-bag': ['M5 8h14l-1.2 12H6.2z', 'M9 8V6a3 3 0 0 1 6 0v2'],
+  ticket: [
+    'M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3z',
+    'M14 7v2',
+    'M14 11v2',
+    'M14 15v2',
+  ],
   shirt: ['M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3a4 4 0 0 1-8 0z'],
   wrench: ['M15 4a5 5 0 0 0-4.6 6.9L4 17.3 6.7 20l6.4-6.4A5 5 0 0 0 20 9l-3 1-2-2 1-3z'],
   truck: [

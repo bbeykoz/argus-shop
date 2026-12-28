@@ -1,7 +1,7 @@
 'use client';
 
 import type { Currency } from '@argus/types';
-import { buttonVariants, Field, fieldAria, Input, Textarea } from '@argus/ui';
+import { buttonVariants, cn, Field, fieldAria, Input, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
 import { IDLE } from '@argus/bff';
@@ -25,7 +25,8 @@ export function ContactSeller({
     return (
       <a
         href={loginHref}
-        className={buttonVariants({ variant: 'default' })}
+        // Bulgarca metin iki satıra taşar: düğme uzar, yazı sıkışmaz.
+        className={cn(buttonVariants(), 'h-auto min-h-10 py-2 text-center')}
         data-testid="contact-login"
       >
         {t('contactLogin')}

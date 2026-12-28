@@ -16,6 +16,7 @@ import {
   type SearchState,
 } from '../../lib/search-url';
 import { categorySchemaAction } from '../../server/actions/listings';
+import { useHydrated } from '../form-parts';
 import { useDependentOptions } from '../listing/use-dependent-options';
 import { VehicleOutline } from './vehicle-outline';
 
@@ -148,6 +149,8 @@ function FinderForm({
   const [to, setTo] = useState('');
   const valueOf = (key: string) => values[key] ?? '';
   const lists = useDependentOptions(category.id, steps, valueOf);
+  // Hidrasyondan önce kilitli: erken seçim kaybolur, sonraki liste hiç açılmazdı.
+  const hydrated = useHydrated();
 
   function set(key: string, value: string) {
     const index = steps.findIndex((s) => s.key === key);
@@ -228,7 +231,7 @@ function FinderForm({
                 id={id}
                 name={names.get(step.key)}
                 value={valueOf(step.key)}
-                disabled={list !== null && options.length === 0}
+                disabled={!hydrated || (list !== null && options.length === 0)}
                 onChange={(event) => set(step.key, event.target.value)}
                 className={cn(list?.status === 'loading' && 'animate-pulse')}
               >
@@ -259,6 +262,7 @@ function FinderForm({
                   id={`finder-year-${side}`}
                   name={`${names.get(rangeKey)}_${side}`}
                   value={value}
+                  disabled={!hydrated}
                   onChange={(event) => update(event.target.value)}
                 >
                   <option value="">{t('any')}</option>

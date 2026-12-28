@@ -31,6 +31,8 @@
     "homeHero": "Банери на началната страница",
     "priceInsight": "Индикатор за цената",
     "loan": "Кредитен калкулатор",
+    "coupons": "Купони",
+    "invites": "Покани приятел",
     "analytics": "Анализи",
     "storeStats": "Статистика на магазина",
     "trustWeights": "Тегла на оценката за доверие",
@@ -320,6 +322,17 @@
     "trustWeights__twoFactor": "Двуфакторна проверка",
     "trustWeights__accountAgePerMonth": "Възраст на акаунта (на месец)",
     "trustWeights__accountAgeMax": "Възраст на акаунта (максимум)",
-    "trustWeights__ratingPenaltyMax": "Наказание за ниска оценка (максимум)"
+    "trustWeights__ratingPenaltyMax": "Наказание за ниска оценка (максимум)",
+    "coupons__enabled": "Купоните са включени",
+    "coupons__maxActivePerStore": "Активни купони на магазин",
+    "coupons__maxStoreShareBps": "Максимален дял на отстъпката при купон на магазин",
+    "coupons__maxDays": "Най-дълъг срок на купон (дни)",
+    "coupons__returnDays": "Допълнителен срок след отказ (дни)",
+    "invites__enabled": "Наградата за покана е включена",
+    "invites__rewardMinor": "Стойност на наградния купон",
+    "invites__minBasketMinor": "Минимална кошница за наградния купон",
+    "invites__validDays": "Срок на наградния купон (дни)",
+    "invites__delayDays": "Изчакване след първата завършена поръчка (дни)",
+    "invites__monthlyLimit": "Най-много награди на човек за 30 дни"
   }
 }

@@ -345,6 +345,11 @@
     "body": "{decision, select, APPROVED {Kurumsal belgeleriniz onaylandı; hesabınız artık kurumsal mağaza.} other {Kurumsal belgeleriniz onaylanmadı. Gerekçeyi Doğrulama sayfasında görüp bilgilerinizi düzelterek yeniden gönderebilirsiniz.}}",
     "action": "Doğrulama sayfasını aç"
   },
+  "inviteReward": {
+    "subject": "Davet kuponunuz hazır",
+    "body": "{amount} değerindeki kuponunuz hesabınıza tanımlandı. {days} gün içinde kullanın.",
+    "action": "Kuponlarımı gör"
+  },
   "supportReplied": {
     "subject": "Destek talebinize yanıt var ({number})",
     "body": "{number} numaralı destek talebinize ekibimiz yanıt verdi. Yanıtı okumak ve yazışmayı sürdürmek için talebi açın.",

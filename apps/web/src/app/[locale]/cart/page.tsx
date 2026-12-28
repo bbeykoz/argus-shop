@@ -10,8 +10,12 @@ import { CartDropped } from '../../../components/cart/cart-dropped';
 import { CartLine } from '../../../components/cart/cart-line';
 import { CartTotals } from '../../../components/cart/cart-totals';
 import { CartUndo } from '../../../components/cart/cart-undo';
+import { CartCoupon } from '../../../components/coupons/cart-coupon';
+import { CartStoreCoupons } from '../../../components/coupons/store-coupons';
 import { Link } from '../../../i18n/navigation';
+import { couponParam, couponSuggestions, listPrice } from '../../../lib/coupons';
 import { loadCart, loadGuestCart } from '../../../server/cart';
+import { loadMyCoupons } from '../../../server/coupons';
 import { pageContext } from '../../../server/context';
 import { signedInUser } from '../../../server/session';
 
@@ -26,13 +30,19 @@ const storesWorld = WORLDS.find((world) => world.id === 'stores')!;
 async function ApproveLink({
   testId,
   guest,
+  coupon,
 }: {
   readonly testId: string;
   readonly guest: boolean;
+  readonly coupon: string | undefined;
 }) {
   const t = await getTranslations('web.cart');
   return (
-    <Link href="/cart/checkout" className={buttonVariants({ size: 'lg' })} data-testid={testId}>
+    <Link
+      href={{ pathname: '/cart/checkout', ...(coupon ? { query: { coupon } } : {}) }}
+      className={buttonVariants({ size: 'lg' })}
+      data-testid={testId}
+    >
       {t(guest ? 'approveGuest' : 'approve')}
     </Link>
   );
@@ -43,13 +53,14 @@ async function ApproveLink({
  * değişimi, alınamayanlar nedeniyle, ödeme bekleyen sepetler ve tek özet. Mobilde özet altta sabit.
  * Ziyaretçinin sepeti çerezdedir ve aynı görünür; ödeme giriş ister (giydirme d5).
  */
-export default async function CartPage() {
+export default async function CartPage({ searchParams }: PageProps<'/[locale]/cart'>) {
+  const code = couponParam((await searchParams).coupon);
   const me = await signedInUser();
   const t = await getTranslations('web.cart');
   const { market, locale, dateTime } = await pageContext();
   const guest = me === null;
   const sameMarket = guest || me.market === market;
-  const cart = guest ? await loadGuestCart() : sameMarket ? await loadCart() : null;
+  const cart = guest ? await loadGuestCart() : sameMarket ? await loadCart(code) : null;
   if (!cart) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10" data-testid="cart-page">
@@ -61,11 +72,15 @@ export default async function CartPage() {
     );
   }
   const messages = await getTranslations();
+  const tCoupons = await getTranslations('web.coupons');
   /** API nedeni çeviri anahtarı olarak gelir (`payment.errors.*`, `digital.errors.*`). */
   const reasonText = (key: string) =>
     messages((messages.has(key as never) ? key : 'payment.errors.listingUnavailable') as never);
   const buyable = cart.stores.reduce((sum, store) => sum + store.items.length, 0);
   const total = formatMoney(cart.totals.total, locale);
+  // Kupon hesap ister: ziyaretçinin kodu girişten sonra ödeme sayfasında uygulanır.
+  const coupon = guest ? code : cart.coupon?.error === null ? cart.coupon.code : undefined;
+  const suggestions = guest || buyable === 0 ? [] : couponSuggestions(await loadMyCoupons(), []);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8" data-testid="cart-page">
@@ -143,6 +158,14 @@ export default async function CartPage() {
                     {store.name}
                   </Link>
                 </h2>
+                <CartStoreCoupons
+                  coupons={store.coupons}
+                  basketMinor={store.items.reduce(
+                    (sum, line) => sum + listPrice(line.amounts!).amountMinor,
+                    0,
+                  )}
+                  applied={coupon}
+                />
                 <ul className="divide-y divide-border">
                   {store.items.map((line) => (
                     <CartLine key={line.listingId} line={line} locale={locale} />
@@ -171,10 +194,24 @@ export default async function CartPage() {
           {buyable > 0 ? (
             <Card className="flex flex-col gap-4 lg:sticky lg:top-6" data-testid="cart-summary">
               <h2 className="font-semibold">{t('summary')}</h2>
+              {guest ? (
+                code ? (
+                  <p className="text-sm text-trust" data-testid="cart-coupon-guest">
+                    {tCoupons('guest', { code })}
+                  </p>
+                ) : null
+              ) : (
+                <CartCoupon
+                  page="/cart"
+                  outcome={cart.coupon}
+                  suggestions={suggestions}
+                  locale={locale}
+                />
+              )}
               <CartTotals totals={cart.totals} locale={locale} />
               <p className="rounded-lg bg-trust/10 p-3 text-xs text-trust">{t('escrow')}</p>
               <div className="hidden flex-col gap-2 lg:flex">
-                <ApproveLink testId="cart-approve" guest={guest} />
+                <ApproveLink testId="cart-approve" guest={guest} coupon={coupon} />
               </div>
               {guest ? (
                 <p className="text-center text-xs text-muted-foreground" data-testid="cart-guest">
@@ -193,7 +230,7 @@ export default async function CartPage() {
           data-testid="cart-bar"
         >
           <p className="flex-1 text-xl font-extrabold tabular-nums text-price">{total}</p>
-          <ApproveLink testId="cart-approve-mobile" guest={guest} />
+          <ApproveLink testId="cart-approve-mobile" guest={guest} coupon={coupon} />
         </div>
       ) : null}
     </div>

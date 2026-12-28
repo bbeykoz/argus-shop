@@ -64,7 +64,7 @@ export function ListingGallery({
         </MorphTarget>
         {counter && photos.length > 1 ? (
           <p
-            className="absolute bottom-3 right-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
+            className="absolute bottom-3 left-3 rounded-full bg-black/65 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
             aria-hidden
             data-testid="gallery-counter"
           >

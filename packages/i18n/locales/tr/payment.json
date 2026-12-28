@@ -48,7 +48,20 @@
     "cartNotEligible": "Bu ürün sepete eklenemiyor. Yalnızca mağaza ürünleri sepete eklenir.",
     "cartFull": "Sepetinizde en fazla {max} ürün olabilir.",
     "cartEmpty": "Sepetinizde satın alınabilecek ürün yok.",
-    "cartChanged": "Sepetiniz değişti. Güncel fiyatları kontrol edip tekrar deneyin."
+    "cartChanged": "Sepetiniz değişti. Güncel fiyatları kontrol edip tekrar deneyin.",
+    "couponNotFound": "Bu kod geçerli değil. Yazımını kontrol edin.",
+    "couponExpired": "Bu kuponun süresi doldu.",
+    "couponUsed": "Bu kuponu daha önce kullandınız.",
+    "couponSoldOut": "Bu kuponun kullanım hakkı bitti.",
+    "couponMinBasket": "Sepetiniz bu kuponun alt sınırına ulaşmadı.",
+    "couponOtherStore": "Bu kupon başka bir mağazanın ürünlerinde geçer.",
+    "couponNotForOrder": "Kupon kapıda ödeme ve kaporada kullanılamaz.",
+    "couponNotWithOffer": "Mağaza kuponu, teklifle anlaşılan fiyatta kullanılamaz.",
+    "couponLimit": "Aynı anda en fazla {max} kuponunuz açık olabilir. Önce birini kapatın.",
+    "couponCodeTaken": "Bu kod kullanılıyor. Başka bir kod seçin.",
+    "couponsDisabled": "Kuponlar şu anda kapalı.",
+    "couponStoreInactive": "Kupon açmak için etkin bir mağaza paketiniz olmalı.",
+    "inviteNotFound": "Bu davet geçerli değil."
   },
   "invoice": {
     "title": "FATURA",

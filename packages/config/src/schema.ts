@@ -190,6 +190,8 @@ export const NOTIFICATION_TYPES = {
   penaltyApplied: 'account',
   appealDecided: 'account',
   businessReviewed: 'account',
+  /** Davet ödülü kuponu hazır (rakip 2, ADR-0120). */
+  inviteReward: 'account',
   supportReplied: 'support',
   supportClosed: 'support',
 } as const satisfies Record<string, NotificationCategory>;
@@ -1215,6 +1217,34 @@ export const loanSchema = z.object({
 });
 export type LoanConfig = z.infer<typeof loanSchema>;
 
+/** Kuponlar (rakip 2, ADR-0119). Mağaza kuponunu satıcı, Argus kuponunu komisyon karşılar. */
+export const couponsSchema = z.object({
+  enabled: z.boolean(),
+  /** Mağazanın aynı anda açık tutabileceği kupon. */
+  maxActivePerStore: z.number().int().min(1).max(100),
+  /** Mağaza kuponu ürün fiyatının en çok bu payı (baz puan). */
+  maxStoreShareBps: z.number().int().min(100).max(9_000),
+  /** Kuponun en uzun süresi (gün). */
+  maxDays: z.number().int().min(1).max(365),
+  /** Kişiye özel kupon iptalden dönünce en az bu kadar gün daha geçerlidir. */
+  returnDays: z.number().int().min(1).max(90),
+});
+export type CouponsConfig = z.infer<typeof couponsSchema>;
+
+/** Arkadaşını davet et (rakip 2, ADR-0120): ödül iki tarafa kişiye özel Argus kuponudur. */
+export const invitesSchema = z.object({
+  enabled: z.boolean(),
+  rewardMinor: minorAmount,
+  minBasketMinor: minorAmount,
+  /** Ödül kuponunun geçerlilik süresi (gün). */
+  validDays: z.number().int().min(1).max(365),
+  /** Davet edilenin ilk siparişi tamamlandıktan sonra beklenen süre (iade süresi, gün). */
+  delayDays: z.number().int().min(0).max(90),
+  /** Davet edenin 30 günde alabileceği en çok ödül. */
+  monthlyLimit: z.number().int().min(1).max(1_000),
+});
+export type InvitesConfig = z.infer<typeof invitesSchema>;
+
 export const marketConfigSchema = z
   .object({
     code: marketSchema,
@@ -1295,6 +1325,8 @@ export const marketConfigSchema = z
     homeHero: homeHeroSchema,
     priceInsight: priceInsightSchema,
     loan: loanSchema,
+    coupons: couponsSchema,
+    invites: invitesSchema,
   })
   .refine(
     (c) =>

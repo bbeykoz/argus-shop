@@ -31,6 +31,8 @@
     "homeHero": "Ana sayfa afişi",
     "priceInsight": "Fiyat göstergesi",
     "loan": "Kredi hesaplama",
+    "coupons": "Kuponlar",
+    "invites": "Arkadaşını davet et",
     "analytics": "Analitik",
     "storeStats": "Mağaza istatistikleri",
     "trustWeights": "Güven puanı ağırlıkları",
@@ -320,6 +322,17 @@
     "trustWeights__twoFactor": "İki adımlı doğrulama",
     "trustWeights__accountAgePerMonth": "Hesap yaşı (aylık)",
     "trustWeights__accountAgeMax": "Hesap yaşı (en çok)",
-    "trustWeights__ratingPenaltyMax": "Düşük puan cezası (en çok)"
+    "trustWeights__ratingPenaltyMax": "Düşük puan cezası (en çok)",
+    "coupons__enabled": "Kuponlar açık",
+    "coupons__maxActivePerStore": "Mağaza başına açık kupon",
+    "coupons__maxStoreShareBps": "Mağaza kuponunda en yüksek indirim payı",
+    "coupons__maxDays": "En uzun kupon süresi (gün)",
+    "coupons__returnDays": "İptalden dönen kuponun ek süresi (gün)",
+    "invites__enabled": "Davet ödülü açık",
+    "invites__rewardMinor": "Ödül kuponu tutarı",
+    "invites__minBasketMinor": "Ödül kuponunun en az sepeti",
+    "invites__validDays": "Ödül kuponunun süresi (gün)",
+    "invites__delayDays": "İlk sipariş tamamlandıktan sonra bekleme (gün)",
+    "invites__monthlyLimit": "Kişi başına 30 günde en çok ödül"
   }
 }

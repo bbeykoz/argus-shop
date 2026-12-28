@@ -4,6 +4,7 @@ export const ACCOUNT_GROUPS = [
     key: 'shopping',
     items: [
       { href: '/account/orders', key: 'orders', icon: 'shopping-bag', tint: '#c2410c' },
+      { href: '/account/coupons', key: 'coupons', icon: 'ticket', tint: '#b91c1c' },
       { href: '/account/favorites', key: 'favorites', icon: 'heart', tint: '#db2777' },
       { href: '/account/saved-searches', key: 'savedSearches', icon: 'search', tint: '#0369a1' },
       { href: '/account/followed-stores', key: 'followedStores', icon: 'store', tint: '#0f766e' },

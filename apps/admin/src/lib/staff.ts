@@ -88,6 +88,7 @@ export type NavKey =
   | 'financeReports'
   | 'invoices'
   | 'promotions'
+  | 'coupons'
   | 'stores'
   | 'ads'
   | 'settings'
@@ -131,6 +132,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'financeReports', group: 'money', role: 'FINANCE', path: '/finance-reports' },
   { key: 'invoices', group: 'money', role: 'FINANCE', path: '/invoices' },
   { key: 'promotions', group: 'revenue', role: 'FINANCE', path: '/promotions' },
+  { key: 'coupons', group: 'revenue', role: 'FINANCE', path: '/coupons' },
   { key: 'stores', group: 'revenue', role: 'FINANCE', path: '/stores' },
   { key: 'ads', group: 'revenue', role: 'ADMIN', path: '/ads' },
   { key: 'rules', group: 'system', role: 'ADMIN', path: '/rules' },

@@ -7,6 +7,7 @@ describe('accountItem', () => {
     expect(accountItem('/account/orders')?.key).toBe('orders');
     expect(accountItem('/account/orders/[id]')?.key).toBe('orders');
     expect(accountItem('/account/store')?.key).toBe('store');
+    expect(accountItem('/account/store/coupons')?.key).toBe('store');
     expect(accountItem('/messages')).toBeNull();
   });
 

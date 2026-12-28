@@ -48,6 +48,8 @@ export function notificationHref(target: NotificationTarget) {
       return { pathname: '/account/orders/[id]' as const, params: { id: target.params?.id ?? '' } };
     case 'accountWallet':
       return '/account/wallet' as const;
+    case 'accountCoupons':
+      return '/account/coupons' as const;
     case 'accountSupportTicket':
       return {
         pathname: '/account/support/[id]' as const,

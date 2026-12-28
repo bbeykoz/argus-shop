@@ -2,7 +2,7 @@
 
 import { cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, usePathname } from '../i18n/navigation';
 import { NavIcon, type NavIconName } from './nav-icon';
 
@@ -33,6 +33,18 @@ export function AdminNav({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const id = useId();
+  const menu = useRef<HTMLElement>(null);
+
+  // Alttaki bir bölüm açıkken menü onu gösterecek kadar kayar; sayfanın kendisi kaymaz.
+  useEffect(() => {
+    const nav = menu.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (!nav || !active) return;
+    const [box, item] = [nav.getBoundingClientRect(), active.getBoundingClientRect()];
+    if (item.top < box.top || item.bottom > box.bottom) {
+      nav.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+    }
+  }, [pathname]);
 
   const link = ({ href, label, icon }: AdminNavItem) => {
     // Özet yalnızca kendi adresinde, bölümler alt sayfalarında da etkindir.
@@ -69,6 +81,7 @@ export function AdminNav({
         {t('menu')}
       </button>
       <nav
+        ref={menu}
         id={id}
         aria-label={t('label')}
         className={cn(

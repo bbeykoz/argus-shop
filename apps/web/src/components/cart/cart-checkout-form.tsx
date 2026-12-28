@@ -20,6 +20,7 @@ export function CartCheckoutForm({
   idempotencyKey,
   totalMinor,
   totalText,
+  coupon,
   needsAddress,
   regions,
   pointCarriers,
@@ -29,6 +30,8 @@ export function CartCheckoutForm({
   readonly idempotencyKey: string;
   readonly totalMinor: number;
   readonly totalText: string;
+  /** Geçen kupon; geçmeyen kupon gönderilmez. */
+  readonly coupon: string | null;
   /** Yalnızca dijital üründen oluşan sepette adres sorulmaz. */
   readonly needsAddress: boolean;
   readonly regions: readonly PlaceView[];
@@ -48,6 +51,7 @@ export function CartCheckoutForm({
     >
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="expectedTotalMinor" value={totalMinor} />
+      {coupon ? <input type="hidden" name="coupon" value={coupon} /> : null}
       <input type="hidden" name="needsAddress" value={needsAddress ? '1' : '0'} />
       {needsAddress ? (
         <AddressCard

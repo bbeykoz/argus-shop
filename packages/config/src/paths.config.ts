@@ -35,6 +35,14 @@ export const LOCALIZED_PATHS = {
   },
   /** Mağazam: mağaza bilgileri, abonelik planları ve otomatik yenileme (Faz 8f). */
   accountStore: { tr: '/hesabim/magaza', bg: '/profil/magazin', en: '/account/store' },
+  accountStoreCoupons: {
+    tr: '/hesabim/magaza/kuponlar',
+    bg: '/profil/magazin/kuponi',
+    en: '/account/store/coupons',
+  },
+  accountCoupons: { tr: '/hesabim/kuponlar', bg: '/profil/kuponi', en: '/account/coupons' },
+  /** Arkadaş daveti (rakip 2, ADR-0120). */
+  invite: { tr: '/davet/[code]', bg: '/pokana/[code]', en: '/invite/[code]' },
   /** Herkese açık mağaza sayfası (Faz 8f). */
   store: { tr: '/magaza/[slug]', bg: '/magazin/[slug]', en: '/store/[slug]' },
   accountFavorites: { tr: '/hesabim/favoriler', bg: '/profil/lyubimi', en: '/account/favorites' },

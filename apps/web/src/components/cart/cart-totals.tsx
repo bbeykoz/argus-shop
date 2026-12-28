@@ -15,6 +15,14 @@ export async function CartTotals({
   const tAmounts = await getTranslations('web.orders.amounts');
   const rows = [
     [t('items'), totals.items],
+    ...(totals.discount.amountMinor > 0
+      ? [
+          [
+            tAmounts('coupon'),
+            { ...totals.discount, amountMinor: -totals.discount.amountMinor },
+          ] as const,
+        ]
+      : []),
     ...(totals.shipping.amountMinor > 0 ? [[tAmounts('shipping'), totals.shipping] as const] : []),
     ...(totals.serviceFee.amountMinor > 0
       ? [[tAmounts('serviceFee'), totals.serviceFee] as const]

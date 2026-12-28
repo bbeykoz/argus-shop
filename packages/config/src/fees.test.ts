@@ -36,6 +36,49 @@ describe('quoteOrder', () => {
     expect(quote.sellerNet).toEqual(TRY(100_000 - 5_000 - 8_000));
   });
 
+  it('mağaza kuponu: komisyon indirimli fiyattan, indirimi satıcı karşılar', () => {
+    const quote = quoteOrder(tr, {
+      item: TRY(100_000),
+      shipping: TRY(8_000),
+      shippingPayer: 'BUYER',
+      categoryKeys: [],
+      discount: { source: 'STORE', amountMinor: 20_000 },
+    });
+    expect(quote).toMatchObject({
+      item: TRY(80_000),
+      discount: TRY(20_000),
+      discountSource: 'STORE',
+      buyerTotal: TRY(88_000),
+      sellerCommission: TRY(4_000),
+      sellerNet: TRY(76_000),
+    });
+  });
+
+  it('Argus kuponu: satıcının eline geçen değişmez, indirim komisyondan düşer ve onu aşamaz', () => {
+    const input = {
+      item: TRY(100_000),
+      shipping: TRY(8_000),
+      shippingPayer: 'BUYER' as const,
+      categoryKeys: [],
+    };
+    const plain = quoteOrder(tr, input);
+    const off = (amountMinor: number) =>
+      quoteOrder(tr, { ...input, discount: { source: 'PLATFORM', amountMinor } });
+    const quote = off(5_000);
+    expect(quote).toMatchObject({
+      item: TRY(95_000),
+      buyerTotal: TRY(103_000),
+      sellerCommission: TRY(0),
+      sellerNet: plain.sellerNet,
+    });
+    // Emanetteki tutar yine tam bölünür: satıcı + komisyon + kargo.
+    expect(quote.buyerTotal.amountMinor).toBe(
+      quote.sellerNet.amountMinor + quote.sellerCommission.amountMinor + quote.shipping.amountMinor,
+    );
+    expect(() => off(5_001)).toThrow(QuoteError);
+    expect(() => off(-1)).toThrow(QuoteError);
+  });
+
   it('komisyon alt sınırı: BG 0,50 €; satıcıya kalan sıfırsa güvenli ödeme yok', () => {
     expect(
       quoteOrder(bg, { item: EUR(500), shipping: EUR(0), shippingPayer: 'BUYER', categoryKeys: [] })

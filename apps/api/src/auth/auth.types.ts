@@ -136,6 +136,8 @@ export const AUDIT_ACTIONS = {
   invoiceCancelled: 'finance.invoice_cancelled',
   invoiceDownloaded: 'finance.invoice_downloaded',
   storeUpdated: 'store.updated',
+  couponCreated: 'coupon.created',
+  couponDisabled: 'coupon.disabled',
   storeImageChanged: 'store.image_changed',
   storeSubscriptionExtended: 'finance.store_subscription_extended',
   storeSubscriptionCancelled: 'finance.store_subscription_cancelled',

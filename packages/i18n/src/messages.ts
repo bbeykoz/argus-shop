@@ -1,5 +1,5 @@
 import { LOCALES, type Locale } from '@argus/types';
-import { MESSAGES } from './generated/messages.js';
+import { MESSAGES, type SourceMessages } from './generated/messages.js';
 
 /** Çeviri ad alanları: locales/{tr,bg,en}/{namespace}.json */
 export const NAMESPACES = [
@@ -34,7 +34,7 @@ export const NAMESPACES = [
 export type Namespace = (typeof NAMESPACES)[number];
 
 /** Türkçe dosyalar kaynak dildir; diğer diller aynı yapıda olmak zorundadır (i18n:check). */
-export type Messages = (typeof MESSAGES)['tr'];
+export type Messages = SourceMessages;
 
 type Leaves<T, Prefix extends string = ''> = {
   [K in keyof T & string]: T[K] extends string ? `${Prefix}${K}` : Leaves<T[K], `${Prefix}${K}.`>;
@@ -44,7 +44,7 @@ type Leaves<T, Prefix extends string = ''> = {
 export type MessageKey = Leaves<Messages>;
 
 export function getMessages(locale: Locale): Messages {
-  return MESSAGES[locale] as Messages;
+  return MESSAGES[locale];
 }
 
 export const SUPPORTED_LOCALES = LOCALES;

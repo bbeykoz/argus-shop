@@ -4,12 +4,15 @@ export * from './paths.config.js';
 export * from './fees.js';
 export * from './deposit.js';
 export * from './links.js';
+export * from './invites.js';
 export * from './games.config.js';
 export * from './home-hero.config.js';
 export type {
+  CouponsConfig,
   HeroSlide,
   HeroText,
   HomeHeroConfig,
+  InvitesConfig,
   LoanConfig,
   LoanProduct,
   PriceInsightConfig,
@@ -98,4 +101,5 @@ export * from './property-panel.config.js';
 export * from './unit-price.config.js';
 export * from './price-insight.config.js';
 export * from './loan.js';
+export * from './coupons.js';
 export * from './size-guide.config.js';

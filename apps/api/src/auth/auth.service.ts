@@ -10,6 +10,7 @@ import type { RequestContext } from '../context/request-context.js';
 import { normalizeEmail } from '../crypto/normalize.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { Profile, User, UserStatus } from '../generated/prisma/client.js';
+import { recordInvite } from '../invites/invite-record.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { MailService } from '../mail/mail.service.js';
@@ -35,6 +36,8 @@ export interface RegisterInput {
   readonly locale?: Locale | undefined;
   /** Ticari elektronik ileti / pazarlama izni (isteğe bağlı, varsayılan kapalı). */
   readonly marketingOptIn?: boolean | undefined;
+  /** Davet bağlantısındaki kod (ADR-0120). */
+  readonly inviteCode?: string | undefined;
 }
 
 export interface LoginInput {
@@ -180,6 +183,7 @@ export class AuthService {
               : []),
           ],
         );
+        await recordInvite(tx, market, user.id, input.inviteCode);
         await this.audit.record(tx, market, {
           action: AUDIT_ACTIONS.register,
           actorId: user.id,

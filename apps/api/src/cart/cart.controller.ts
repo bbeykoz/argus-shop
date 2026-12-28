@@ -9,11 +9,13 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Public } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
+import { couponCodeSchema } from '../coupons/coupons.schemas.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import { RequireCurrentTerms } from '../legal/current-terms.guard.js';
@@ -35,8 +37,9 @@ export class CartController {
   constructor(private readonly cart: CartService) {}
 
   @Get()
-  view(@CurrentUser() user: AuthUser) {
-    return this.cart.view(user);
+  view(@CurrentUser() user: AuthUser, @Query('coupon') coupon: unknown) {
+    const code = couponCodeSchema.safeParse(coupon);
+    return this.cart.view(user, code.success ? code.data : undefined);
   }
 
   @Get('count')

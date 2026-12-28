@@ -1,6 +1,6 @@
 'use server';
 
-import type { InternalPath } from '@argus/config';
+import { normalizeInviteCode, type InternalPath } from '@argus/config';
 import type { Locale } from '@argus/types';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -25,6 +25,7 @@ export async function registerAction(
   form: FormData,
 ): Promise<FormState<{ email: string }>> {
   const values = { email: text(form, 'email') ?? '', displayName: text(form, 'displayName') ?? '' };
+  const inviteCode = normalizeInviteCode(form.get('inviteCode'));
   const result = await api('/v1/auth/register', {
     method: 'POST',
     auth: false,
@@ -34,6 +35,7 @@ export async function registerAction(
       acceptTerms: form.get('acceptTerms') === 'on',
       marketingOptIn: form.get('marketingOptIn') === 'on',
       locale: await getLocale(),
+      ...(inviteCode ? { inviteCode } : {}),
     },
   });
   if (!result.ok) return failure(result.error, values);

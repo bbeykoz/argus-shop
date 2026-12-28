@@ -7,10 +7,13 @@ import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { CartCheckoutForm } from '../../../../components/cart/cart-checkout-form';
 import { CartTotals } from '../../../../components/cart/cart-totals';
+import { CartCoupon } from '../../../../components/coupons/cart-coupon';
 import { PhishingNotice } from '../../../../components/phishing-notice';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import type { CartLine } from '../../../../lib/cart';
+import { couponParam, couponSuggestions, listPrice } from '../../../../lib/coupons';
 import { loadCart } from '../../../../server/cart';
+import { loadMyCoupons } from '../../../../server/coupons';
 import { pageContext } from '../../../../server/context';
 import { loadPlaces } from '../../../../server/listings';
 import { requireUser } from '../../../../server/require-user';
@@ -38,16 +41,22 @@ function SummaryLine({ line, locale }: { readonly line: CartLine; readonly local
         {line.title}
         {line.quantity > 1 ? ` × ${line.quantity}` : ''}
       </span>
-      <span className="shrink-0 tabular-nums">{formatMoney(line.amounts!.item, locale)}</span>
+      <span className="shrink-0 tabular-nums">{formatMoney(listPrice(line.amounts!), locale)}</span>
     </li>
   );
 }
 
 /** Sepet ödemesi (giydirme d2): tek adres, mağazaya göre özet, tek "öde" düğmesi. */
-export default async function CartCheckoutPage() {
-  const me = await requireUser('/cart/checkout');
+export default async function CartCheckoutPage({
+  searchParams,
+}: PageProps<'/[locale]/cart/checkout'>) {
+  const code = couponParam((await searchParams).coupon);
+  const me = await requireUser({
+    pathname: '/cart/checkout',
+    ...(code ? { query: { coupon: code } } : {}),
+  });
   const { market, locale } = await pageContext();
-  const cart = me.market === market ? await loadCart() : null;
+  const cart = me.market === market ? await loadCart(code) : null;
   // Sepet boşaldıysa (ürünler satıldı, başka sekmede ödendi) nedeni sepet sayfası söyler.
   if (!cart || cart.stores.length === 0) redirect(getPathname({ href: '/cart', locale }));
   const t = await getTranslations('web.cart');
@@ -66,6 +75,15 @@ export default async function CartCheckoutPage() {
           </ul>
         </section>
       ))}
+      <CartCoupon
+        page="/cart/checkout"
+        outcome={cart.coupon}
+        suggestions={couponSuggestions(
+          await loadMyCoupons(),
+          cart.stores.flatMap((store) => store.coupons),
+        )}
+        locale={locale}
+      />
       <CartTotals totals={cart.totals} locale={locale} />
       <p className="rounded-lg bg-trust/10 p-3 text-xs text-trust">{t('escrow')}</p>
       <p className="text-xs text-muted-foreground">{tOrders('checkout.cardNote')}</p>
@@ -83,6 +101,7 @@ export default async function CartCheckoutPage() {
         <CartCheckoutForm
           idempotencyKey={randomUUID()}
           totalMinor={cart.totals.total.amountMinor}
+          coupon={cart.coupon?.error === null ? cart.coupon.code : null}
           totalText={formatMoney(cart.totals.total, locale)}
           needsAddress={cart.needsAddress}
           regions={regions}

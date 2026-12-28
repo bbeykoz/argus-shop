@@ -7,10 +7,12 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { CheckoutForm } from '../../../../components/orders/checkout-form';
 import { Link } from '../../../../i18n/navigation';
+import { couponParam, couponSuggestions } from '../../../../lib/coupons';
 import { isUuid } from '../../../../lib/listing-api';
 import { canSafePay } from '../../../../lib/listing-seo';
 import { checkoutFulfillments, PUBLIC_ID } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
+import { loadMyCoupons, loadStoreCoupons } from '../../../../server/coupons';
 import { loadPlaces, loadPublicListing } from '../../../../server/listings';
 import { loadQuote } from '../../../../server/orders';
 import { requireUser } from '../../../../server/require-user';
@@ -33,10 +35,11 @@ export default async function BuyPage({
   const query = await searchParams;
   const offerId =
     typeof query.offer === 'string' && PUBLIC_ID.test(query.offer) ? query.offer : undefined;
+  const coupon = couponParam(query.coupon);
   const me = await requireUser({
     pathname: '/buy/[listingId]',
     params: { listingId },
-    ...(offerId ? { query: { offer: offerId } } : {}),
+    query: { ...(offerId ? { offer: offerId } : {}), ...(coupon ? { coupon } : {}) },
   });
   if (!isUuid(listingId)) notFound();
   const listing = await loadPublicListing(listingId);
@@ -60,7 +63,10 @@ export default async function BuyPage({
   const first = fulfillments[0];
   const [quote, regions] =
     allowed && first
-      ? await Promise.all([loadQuote(listing.id, offerId, first), loadPlaces()])
+      ? await Promise.all([
+          loadQuote(listing.id, offerId, first, deposit ? undefined : coupon),
+          loadPlaces(),
+        ])
       : [null, []];
   const cover = listing.photos[0]?.thumb;
   const product = (
@@ -94,6 +100,12 @@ export default async function BuyPage({
       </div>
     </div>
   );
+  // Teklifle alımda mağaza kuponu geçmez: önerilmez.
+  const storeSlug = offerId ? undefined : listing.seller.store?.slug;
+  const [mine, ofStore] =
+    allowed && !deposit
+      ? await Promise.all([loadMyCoupons(), storeSlug ? loadStoreCoupons(storeSlug) : []])
+      : [[], []];
   const ready = allowed && first && quote?.ok ? { first, quote: quote.data } : null;
 
   return (
@@ -128,6 +140,7 @@ export default async function BuyPage({
           idempotencyKey={randomUUID()}
           fulfillments={fulfillments}
           initial={{ fulfillment: ready.first, quote: ready.quote }}
+          coupons={couponSuggestions(mine, ofStore)}
           regions={regions}
           codCarriers={config.cashOnDelivery.carriers}
           {...(deposit

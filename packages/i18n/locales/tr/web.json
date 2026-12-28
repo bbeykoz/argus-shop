@@ -160,7 +160,8 @@
       "submit": "Üye ol",
       "haveAccount": "Zaten üye misin?",
       "sentTitle": "E-postanı kontrol et",
-      "sentBody": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayarak hesabını etkinleştir."
+      "sentBody": "{email} adresine bir doğrulama bağlantısı gönderdik. Bağlantıya tıklayarak hesabını etkinleştir.",
+      "invited": "{name} seni davet etti. İlk alışverişin tamamlandıktan sonra {amount} kuponun gelecek."
     },
     "login": {
       "title": "Giriş yap",
@@ -231,6 +232,7 @@
       "followedStores": "Takip edilen mağazalar",
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
+      "coupons": "Kuponlarım",
       "wallet": "Cüzdanım",
       "penalties": "Yaptırımlar",
       "store": "Mağazam",
@@ -1169,7 +1171,8 @@
       "commission": "Komisyon",
       "net": "Size geçecek",
       "quantity": "Adet",
-      "deposit": "Kapora"
+      "deposit": "Kapora",
+      "coupon": "Kupon indirimi"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -2055,7 +2058,8 @@
       "join": "Katıl",
       "codeInvalid": "Davet kodu geçersiz.",
       "joined": "Mağaza ekibine katıldın."
-    }
+    },
+    "coupons": "Kuponlarımı yönet"
   },
   "storePage": {
     "badge": "Mağaza",
@@ -2802,6 +2806,132 @@
       "close": "Kapat",
       "titleFull": "Sepetiniz dolu",
       "full": "{count, plural, one {# ürün} other {# ürün}} sepetiniz dolu olduğu için eklenemedi. Yer açıp yeniden giriş yaptığınızda eklenir."
+    }
+  },
+  "coupons": {
+    "percent": "%{value}",
+    "discount": "indirim",
+    "platform": "Argus kuponu",
+    "personal": "Sana özel kupon",
+    "minBasket": "{amount} ve üzeri",
+    "noMinBasket": "Alt sınır yok",
+    "maxDiscount": "En çok {amount}",
+    "platformLimit": "Tutar üst sınırdır, siparişe göre azalabilir",
+    "ends": "Son gün {date}",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyOf": "{code} kodunu kopyala",
+    "label": "Kupon kodu",
+    "apply": "Uygula",
+    "applied": "Uygulandı",
+    "remove": "Kaldır",
+    "saved": "{amount} indirim uygulandı",
+    "malformed": "Kod 4-20 harf ve rakamdan oluşur.",
+    "missing": "{amount} daha ekle.",
+    "suggestions": "Kullanabileceğin kuponlar",
+    "suggestion": "{code} · {value} indirim",
+    "guest": "{code} kuponu, giriş yapınca ödeme sayfasında uygulanır.",
+    "storeTitle": "Mağaza kuponları",
+    "withCoupon": "Kuponla",
+    "allOfStore": "Mağazanın {count} kuponunu gör",
+    "mine": {
+      "title": "Kuponlarım",
+      "description": "Sana özel kuponlar, Argus kuponları ve takip ettiğin mağazaların kuponları. Kodu sepette ya da ödeme sayfasında kullan.",
+      "empty": "Şu anda kuponun yok. Mağazaları takip et, kuponları burada toplansın.",
+      "followed": "Takip ettiğim mağazalar",
+      "visit": "Mağazaya git"
+    },
+    "state": {
+      "ACTIVE": "Açık",
+      "SOLD_OUT": "Tükendi",
+      "ENDED": "Süresi doldu",
+      "DISABLED": "Kapatıldı"
+    },
+    "manage": {
+      "title": "Mağaza kuponların",
+      "description": "Kupon aç, mağaza sayfanda ve ürünlerinde bilet olarak görünsün.",
+      "back": "Mağazam",
+      "off": "Kuponlar şu anda kapalı.",
+      "needPlan": "Kupon açmak için etkin bir mağaza paketin olmalı.",
+      "list": "Kuponların",
+      "hidden": "Gizli",
+      "used": "{used, plural, =0 {Henüz kullanılmadı} other {# kez kullanıldı}}",
+      "usedOf": "{used} / {limit} kullanım",
+      "given": "verilen indirim {amount}",
+      "disable": "Kapat",
+      "disableOf": "{code} kuponunu kapat"
+    },
+    "form": {
+      "kind": "İndirim türü",
+      "kinds": {
+        "PERCENT": "Yüzde",
+        "FIXED": "Sabit tutar"
+      },
+      "code": "Kupon kodu",
+      "codeHint": "4-20 harf ve rakam, örneğin YAZ20.",
+      "codeExample": "YAZ20",
+      "percent": "İndirim yüzdesi",
+      "percentHint": "1 ile {max} arasında tam sayı.",
+      "amount": "İndirim tutarı ({currency})",
+      "maxDiscount": "En yüksek indirim ({currency})",
+      "optional": "İsteğe bağlı.",
+      "minBasket": "En az sepet tutarı ({currency})",
+      "minBasketHint": "Boş bırakırsan alt sınır olmaz.",
+      "days": "Geçerlilik (gün)",
+      "daysHint": "En çok {max} gün.",
+      "usageLimit": "Toplam kullanım hakkı",
+      "usageLimitHint": "Boş bırakırsan sınırsız. Her alıcı bir kez kullanır.",
+      "listed": "Mağaza sayfamda ve ürünlerimde göster. Kapalıysa yalnızca kodu verdiğin kişiler kullanır.",
+      "cost": "İndirimi sen karşılarsın. Komisyon indirimli fiyattan alınır.",
+      "create": "Kuponu aç",
+      "created": "Kuponun açıldı.",
+      "errors": {
+        "title": "İşaretli alanları düzelt.",
+        "code": "Kod 4-20 harf ve rakam olmalı ve ARGUS ile başlamamalı.",
+        "percent": "1 ile {max} arasında bir tam sayı yaz.",
+        "amount": "Geçerli bir tutar yaz.",
+        "minBasket": "Bu indirim için en az sepet {amount} olmalı.",
+        "days": "1 ile {max} gün arasında yaz.",
+        "usageLimit": "1 veya daha büyük bir sayı yaz ya da boş bırak."
+      }
+    }
+  },
+  "invites": {
+    "title": "Arkadaşını çağır, ikinize de {amount} kupon",
+    "body": "Arkadaşın bağlantından üye olup ilk alışverişini yapsın. İkinize de {min} ve üzeri alışverişte geçen {amount} kupon tanımlayalım.",
+    "link": "Davet bağlantın",
+    "shareTitle": "Argus’a gel, ilk alışverişinden sonra {amount} kupon kazan",
+    "steps": {
+      "share": {
+        "title": "Bağlantı",
+        "text": "Davet bağlantısıyla üye olunur."
+      },
+      "shop": {
+        "title": "İlk alışveriş",
+        "text": "Güvenli ödemeyle ilk sipariş tamamlanır."
+      },
+      "win": {
+        "title": "Kuponlar gelir",
+        "text": "{days} gün sonra iki tarafa da kupon tanımlanır."
+      }
+    },
+    "stats": {
+      "joined": "üye oldu",
+      "waiting": "bekliyor",
+      "rewards": "kazandığın kupon"
+    },
+    "rules": "30 günde en çok {count} ödül. Aynı telefon, IBAN ya da cihazla açılan hesaplarda ödül verilmez. Senden alınan ürünler sayılmaz.",
+    "landing": {
+      "metaTitle": "Davetlisin",
+      "title": "{name} seni Argus’a çağırıyor",
+      "body": "Üye ol, güvenli ödemeyle ilk alışverişini yap, {amount} kuponun hesabına gelsin.",
+      "cta": "Üye ol, kuponunu kap",
+      "valid": "Tanımlandıktan sonra {days} gün geçerli",
+      "member": "Zaten üyesin. Davet ödülü yeni üyeler içindir; sen de arkadaşlarını Kuponlarım sayfasından çağırabilirsin.",
+      "unknownTitle": "Bu davet artık geçerli değil",
+      "unknownBody": "Bağlantı eksik kopyalanmış ya da davet kapanmış olabilir. Argus’a yine de üye olabilirsin.",
+      "join": "Üye ol",
+      "home": "Ana sayfa"
     }
   },
   "notFound": {

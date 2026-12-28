@@ -7,6 +7,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { AddToCart } from '../../../../components/cart/add-to-cart';
+import { ProductCoupons } from '../../../../components/coupons/store-coupons';
 import { GameCard } from '../../../../components/games/game-card';
 import { GameDetail } from '../../../../components/games/game-detail';
 import { TiltArea } from '../../../../components/games/tilt-area';
@@ -33,6 +34,7 @@ import { LoanCalculator } from '../../../../components/detail/loan-calculator';
 import { PriceInsight } from '../../../../components/detail/price-insight';
 import { isDigitalKey } from '../../../../lib/ads';
 import { loadPageAds } from '../../../../server/ads';
+import { loadStoreCoupons } from '../../../../server/coupons';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import {
@@ -153,6 +155,7 @@ export default async function ListingPage({
     reviews,
     questionPage,
     insight,
+    coupons,
   ] = await Promise.all([
     digital
       ? loadSimilarGame(listing.category.id, listingGame?.value ?? null, listing.id)
@@ -171,6 +174,7 @@ export default async function ListingPage({
     classified && listing.price && listing.status === 'ACTIVE'
       ? loadPriceInsight(listing.id)
       : null,
+    storeSlug ? loadStoreCoupons(storeSlug) : [],
   ]);
   const loan = loanKind(
     config.loan,
@@ -266,6 +270,9 @@ export default async function ListingPage({
         <StockNote left={listing.stock.left} />
       ) : null}
       {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
+      {safePay && !closed.buy && !deposit && listing.price ? (
+        <ProductCoupons coupons={coupons} price={listing.price} />
+      ) : null}
       {addToCart(false)}
       {safePay && !closed.buy ? (
         <Link

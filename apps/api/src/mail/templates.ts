@@ -63,6 +63,7 @@ export type EmailTemplate =
   | 'questionHidden'
   | 'questionAnswerRemoved'
   | 'businessReviewed'
+  | 'inviteReward'
   | 'supportReplied'
   | 'supportClosed'
   | 'dsaNoticeConfirm'
@@ -145,6 +146,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   questionHidden: { warning: false, ignore: false, note: true },
   questionAnswerRemoved: { warning: false, ignore: false, note: true },
   businessReviewed: { warning: false, ignore: false },
+  inviteReward: { warning: false, ignore: false },
   supportReplied: { warning: false, ignore: false, note: true },
   supportClosed: { warning: false, ignore: false, note: true },
   // DSA bildirimi (Faz 7e): bildiren hesap sahibi olmayabilir; kapanış ve not yok.

@@ -12,6 +12,8 @@ import {
   type Listing,
   type Order,
 } from '../generated/prisma/client.js';
+import { CouponError } from '../coupons/coupon-apply.js';
+import { CouponsService } from '../coupons/coupons.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { listingCovers } from '../listings/listing-covers.js';
 import { addMinutes } from '../orders/deadlines.js';
@@ -62,6 +64,14 @@ const conflict = (key: MessageKey, values?: Record<string, number>) =>
   new AppException(key, HttpStatus.CONFLICT, values ? { values } : {});
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
 const isReady = (line: CheckedLine): line is ReadyLine => line.reason === null;
+/** Alınabilir satırlara sırayla kuponlu koşulları koyar; diğerleri değişmez. */
+const withPrepared = (
+  lines: readonly CheckedLine[],
+  prepared: readonly PreparedOrder[],
+): CheckedLine[] => {
+  const next = prepared.values();
+  return lines.map((line) => (isReady(line) ? { ...line, prepared: next.next().value! } : line));
+};
 const isConflict = (error: unknown): error is AppException =>
   error instanceof AppException && error.getStatus() === HttpStatus.CONFLICT;
 
@@ -80,6 +90,7 @@ export class CartService {
     private readonly catalog: CatalogService,
     private readonly stores: StoresService,
     private readonly storage: StorageService,
+    private readonly coupons: CouponsService,
   ) {}
 
   /** Üst şeritteki sayaç ve ilan sayfasındaki "sepette" bilgisi. */
@@ -171,9 +182,9 @@ export class CartService {
   }
 
   /** Sepet: mağazaya göre gruplu satırlar, alınamayanlar, ödeme bekleyenler ve toplam. */
-  async view(auth: AuthUser, now = new Date()) {
+  async view(auth: AuthUser, coupon?: string, now = new Date()) {
     const { rows, pending } = await this.load(auth);
-    return this.render(auth, rows, pending, now);
+    return this.render(auth, rows, pending, now, undefined, coupon ? { auth, code: coupon } : null);
   }
 
   /**
@@ -239,10 +250,21 @@ export class CartService {
     pending: Awaited<ReturnType<CartService['load']>>['pending'],
     now: Date,
     context?: OrderContext,
+    /** Kupon hesap ister: girişsiz önizlemede yoktur. */
+    coupon: { readonly auth: AuthUser; readonly code: string } | null = null,
   ) {
     const market = buyer.market;
     const config = getMarketConfig(market);
-    const lines = await this.check(buyer, rows, now, context);
+    const checked = await this.check(buyer, rows, now, context);
+    const outcome = coupon
+      ? await this.orders.previewCoupon(
+          coupon.auth,
+          checked.filter(isReady).map((line) => line.prepared),
+          coupon.code,
+          now,
+        )
+      : null;
+    const lines = outcome ? withPrepared(checked, outcome.lines) : checked;
     const covers = await listingCovers(
       this.databases.db(market),
       this.storage,
@@ -253,6 +275,7 @@ export class CartService {
     for (const line of ready) {
       groups.set(line.store.userId, [...(groups.get(line.store.userId) ?? []), line]);
     }
+    const coupons = await this.coupons.listed(market, [...groups.keys()], now);
     const lineView = (line: CheckedLine) => this.lineView(line, covers);
     const sum = (pick: (line: ReadyLine) => number) => ({
       amountMinor: ready.reduce((total, line) => total + pick(line), 0),
@@ -268,6 +291,7 @@ export class CartService {
             slug: store.slug,
             name: store.name,
             logoUrl: await this.stores.logoUrl(store),
+            coupons: coupons.get(store.userId) ?? [],
             items: items.map(lineView),
           };
         }),
@@ -280,7 +304,11 @@ export class CartService {
         count: orders.length,
       })),
       totals: {
-        items: sum((line) => line.prepared.quote.item.amountMinor),
+        // Kuponsuz ürün toplamı; indirim ayrı satırda.
+        items: sum(
+          ({ prepared: { quote } }) => quote.item.amountMinor + quote.discount.amountMinor,
+        ),
+        discount: sum((line) => line.prepared.quote.discount.amountMinor),
         // Kargoyu satıcı ödüyorsa alıcının toplamına girmez.
         shipping: sum(({ prepared: { quote } }) =>
           quote.shippingPayer === 'BUYER' ? quote.shipping.amountMinor : 0,
@@ -288,6 +316,7 @@ export class CartService {
         serviceFee: sum((line) => line.prepared.quote.buyerServiceFee.amountMinor),
         total: sum((line) => line.prepared.quote.buyerTotal.amountMinor),
       },
+      coupon: outcome?.coupon ?? null,
       needsAddress: ready.some((line) => line.fulfillment === 'SHIPPING'),
       pointDelivery: config.shipping.pointDelivery,
       postalCode: config.shipping.postalCode,
@@ -311,8 +340,15 @@ export class CartService {
     const db = this.databases.db(market);
     return idempotent(db, `cart.checkout:${auth.userId}`, key, requestHash(input), async () => {
       const { rows } = await this.load(auth);
-      const lines = (await this.check(auth, rows, now)).filter(isReady);
-      if (lines.length === 0) throw conflict('payment.errors.cartEmpty');
+      const ready = (await this.check(auth, rows, now)).filter(isReady);
+      if (ready.length === 0) throw conflict('payment.errors.cartEmpty');
+      const { lines: priced, use } = await this.orders.applyCoupon(
+        auth,
+        ready.map((line) => line.prepared),
+        input.coupon,
+        now,
+      );
+      const lines = withPrepared(ready, priced).filter(isReady);
       const total = lines.reduce((s, line) => s + line.prepared.quote.buyerTotal.amountMinor, 0);
       if (total !== input.expectedTotalMinor) throw conflict('payment.errors.cartChanged');
 
@@ -335,12 +371,18 @@ export class CartService {
             ),
           ),
         );
+        const { currency, payments } = getMarketConfig(market);
         placed = await this.orders.place(market, auth.userId, drafts, now, {
-          currency: getMarketConfig(market).currency,
-          totalMinor: BigInt(total),
-          paymentDeadline: addMinutes(now, getMarketConfig(market).payments.timers.paymentMinutes),
+          checkoutGroup: {
+            currency,
+            totalMinor: BigInt(total),
+            paymentDeadline: addMinutes(now, payments.timers.paymentMinutes),
+          },
+          coupon: use,
         });
       } catch (error) {
+        // Kuponun son hakkı bu arada gitti: alıcı nedenini görür, sepeti değişmemiştir.
+        if (error instanceof CouponError) throw error;
         // Denetimle yazım arasında bir ürün gitti: alıcı güncel sepeti görür.
         if (isConflict(error)) throw conflict('payment.errors.cartChanged');
         throw error;

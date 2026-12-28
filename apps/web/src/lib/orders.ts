@@ -1,4 +1,4 @@
-import type { AppointmentKind, Carrier, ParcelSize } from '@argus/config';
+import type { AppointmentKind, Carrier, CouponSource, ParcelSize } from '@argus/config';
 import type {
   Currency,
   DigitalDelivery,
@@ -8,6 +8,7 @@ import type {
   OrderStatus,
   ShipmentStatus,
 } from '@argus/types';
+import type { CouponOutcome } from './coupons';
 import type { DisputeLink } from './disputes';
 
 /** Sipariş görünümleri (API `orderSummary` / `detail`, ADR-0032). Tutarlar alt birimde. */
@@ -55,7 +56,10 @@ export interface Money {
 }
 
 export interface OrderAmounts {
+  /** Ödenen fiyat; kupon varsa ilk fiyat `item + discount` (`listPrice`). */
   readonly item: Money;
+  readonly discount: Money;
+  readonly discountSource: CouponSource | null;
   readonly shipping: Money;
   readonly shippingPayer: 'BUYER' | 'SELLER';
   readonly buyerServiceFee: Money;
@@ -155,6 +159,8 @@ export interface OrderPage {
 
 export interface QuoteResult {
   readonly amounts: OrderAmounts;
+  /** Yazılan kuponun sonucu; kupon yoksa null. */
+  readonly coupon: CouponOutcome | null;
   /** Seçilebilen en çok adet: dijital stok, mağaza stoğu veya 1. */
   readonly maxQuantity: number;
   /** Stoklu mağaza ürünü (giydirme d3): fiziksel üründe adet seçilir. */

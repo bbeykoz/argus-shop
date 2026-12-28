@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { couponCodeSchema } from '../coupons/coupons.schemas.js';
 import { addressSchema } from '../orders/orders.schemas.js';
 
 export const cartItemSchema = z.strictObject({
@@ -23,6 +24,8 @@ export const cartCheckoutSchema = z.strictObject({
   address: addressSchema.optional(),
   /** Alıcının ekranda gördüğü toplam: sunucunun hesabından farklıysa sipariş açılmaz. */
   expectedTotalMinor: z.number().int().min(1),
+  /** Kupon kodu; geçmezse sipariş açılmaz ve nedeni döner. */
+  coupon: couponCodeSchema.optional(),
 });
 
 export type CartItemInput = z.output<typeof cartItemSchema>;
