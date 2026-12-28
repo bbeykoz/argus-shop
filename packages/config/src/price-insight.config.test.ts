@@ -1,7 +1,12 @@
 import { MARKETS } from '@argus/types';
 import { describe, expect, it } from 'vitest';
 import { marketDefaults } from './markets.js';
-import { PRICE_COMPARISONS, priceVerdict } from './price-insight.config.js';
+import {
+  isPropertyIndexCategory,
+  PRICE_COMPARISONS,
+  priceVerdict,
+  PROPERTY_INDEX_CATEGORIES,
+} from './price-insight.config.js';
 import { priceInsightSchema } from './schema.js';
 import { UNIT_PRICE } from './unit-price.config.js';
 
@@ -46,5 +51,14 @@ describe('fiyat göstergesi', () => {
         false,
       );
     }
+  });
+
+  it('emlak endeksi yalnızca satılık ve kiralık konuttan; ikisinde de alan karşılaştırılabilir', () => {
+    for (const key of Object.values(PROPERTY_INDEX_CATEGORIES)) {
+      expect(isPropertyIndexCategory(key)).toBe(true);
+      expect(PRICE_COMPARISONS[key]).toBeDefined();
+    }
+    expect(isPropertyIndexCategory('realEstate.land.sale')).toBe(false);
+    expect(isPropertyIndexCategory(undefined)).toBe(false);
   });
 });

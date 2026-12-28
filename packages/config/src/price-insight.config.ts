@@ -103,6 +103,16 @@ export const PRICE_COMPARISONS: Readonly<Record<string, PriceComparison>> = {
   'realEstate.housing.rent': homes('TOTAL'),
 };
 
+/** Emlak endeksinin saydığı ilanlar (ADR-0132): satılık ve kiralık konut. */
+export const PROPERTY_INDEX_CATEGORIES = {
+  SALE: 'realEstate.housing.sale',
+  RENT: 'realEstate.housing.rent',
+} as const;
+export type PropertyIndexKind = keyof typeof PROPERTY_INDEX_CATEGORIES;
+
+export const isPropertyIndexCategory = (key: string | undefined): boolean =>
+  Object.values(PROPERTY_INDEX_CATEGORIES).some((category) => category === key);
+
 export const PRICE_VERDICTS = ['suspicious', 'great', 'good', 'fair', 'high'] as const;
 export type PriceVerdict = (typeof PRICE_VERDICTS)[number];
 

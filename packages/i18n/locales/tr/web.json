@@ -149,6 +149,76 @@
     "howTitle": "Fırsatlar nasıl seçiliyor?",
     "how": "Eski fiyat, indirimden önceki {days} günün en düşük fiyatıdır ve ilanda en az {held} gün kalmış olmalıdır. Fiyatı önce yükseltip sonra düşürmek ilanı buraya getirmez. Sıralama yalnızca indirim oranına göredir, ücretli yer yoktur."
   },
+  "propertyIndex": {
+    "title": "Emlak Endeksi",
+    "metaTitle": "{place}: konut metrekare fiyatları",
+    "metaDescription": "{place}: satılık ve kiralık konutların ortanca metrekare fiyatı, fiyat haritası, haftalık geçmiş ve ev değeri hesabı.",
+    "lead": "{place}: konutların metrekaresi kaç para? Haritada bir ile dokunun, ilçelerine inin.",
+    "placeLead": "Yayındaki satılık ve kiralık konutların metrekare fiyatı, ilçe ilçe.",
+    "breadcrumb": "Bulunduğunuz yer",
+    "perArea": "{price}/m²",
+    "count": "{count, plural, one {{shown} ilan} other {{shown} ilan}}",
+    "kind": "İlan türü",
+    "kinds": {
+      "sale": "Satılık",
+      "rent": "Kiralık"
+    },
+    "citiesTitle": "İl il fiyat haritası",
+    "districtsTitle": "{place}: ilçe ilçe fiyatlar",
+    "cheap": "Ucuz",
+    "dear": "Pahalı",
+    "sizeNote": "Daire büyüdükçe ilan sayısı artar.",
+    "ranking": "Pahalıdan ucuza",
+    "showAll": "{count, plural, one {# yeri göster} other {# yerin tümünü göster}}",
+    "missing": "Yeterli ilanı olmayan yerler listede yer almaz.",
+    "noAreas": "Bu türde fiyat verecek kadar ilan yok.",
+    "tiles": {
+      "sale": "Satılık konut",
+      "rent": "Kiralık konut (aylık)",
+      "years": "Kirayla geri dönüş",
+      "range": "İlanların yarısı {low} – {high} arasında",
+      "unknown": "Fiyat verecek kadar ilan yok.",
+      "browse": {
+        "sale": "{count, plural, one {{shown} satılık ilana bak} other {{shown} satılık ilana bak}}",
+        "rent": "{count, plural, one {{shown} kiralık ilana bak} other {{shown} kiralık ilana bak}}",
+        "any": "İlanlara bak"
+      },
+      "yearsValue": "{years, plural, one {{years, number} yıl} other {{years, number} yıl}}",
+      "yearsNote": "Bir evin fiyatı bu kadar yıllık kirasına denk geliyor."
+    },
+    "change": {
+      "up": "▲ Üç ayda {rate, number, ::percent .#} arttı",
+      "down": "▼ Üç ayda {rate, number, ::percent .#} düştü",
+      "flat": "Üç aydır değişmedi"
+    },
+    "value": {
+      "title": "Evinizin değeri ne kadar?",
+      "lead": "{place} için bugünkü ilan fiyatlarına göre.",
+      "label": "Evin büyüklüğü",
+      "area": "{area} m²",
+      "sale": "Satılık",
+      "rent": "Aylık kira",
+      "range": "{low} – {high}",
+      "unknown": "Fiyat verecek kadar ilan yok.",
+      "note": "İlan fiyatlarından yapılan kaba bir tahmindir; ekspertiz yerine geçmez.",
+      "sell": "Ücretsiz ilan ver"
+    },
+    "history": {
+      "title": "Fiyatlar nasıl değişti?",
+      "sale": "Satılık, m² fiyatı",
+      "rent": "Kiralık, m² fiyatı",
+      "none": "Fiyatlar her hafta kaydedilir. Grafik, birkaç haftalık kayıt birikince burada görünür.",
+      "table": "Haftalık değerleri tablo olarak göster",
+      "week": "Hafta",
+      "gap": "—"
+    },
+    "howTitle": "Bu fiyatlar nereden geliyor?",
+    "how": "Argus'ta yayında olan konut ilanlarının fiyatı metrekaresine bölünür ve ortadaki değer alınır. Bunlar satıcıların istediği fiyatlardır, tapudaki satış fiyatı değildir. Bir yerin fiyatı en az {sellers} satıcının {sample} ilanı olunca gösterilir.",
+    "unavailable": "Fiyatlar şu anda yüklenemedi. Biraz sonra tekrar deneyin.",
+    "teaser": "Satılık konutta ortanca metrekare fiyatı",
+    "open": "Fiyat haritasını aç",
+    "fromListing": "{place}: bütün m² fiyatlarını gör"
+  },
   "hero": {
     "label": "Öne çıkanlar",
     "role": "kayan afiş",

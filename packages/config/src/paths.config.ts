@@ -175,6 +175,18 @@ export const LOCALIZED_PATHS = {
   },
   /** Haftanın fırsatları (rakip farkı 3, ADR-0131). */
   deals: { tr: '/haftanin-firsatlari', bg: '/oferti-na-sedmitsata', en: '/deals' },
+  /** Emlak endeksi: ülke, il ve ilçenin metrekare fiyatı (rakip farkı 4, ADR-0132). */
+  propertyIndex: { tr: '/emlak-endeksi', bg: '/indeks-na-imotite', en: '/property-index' },
+  propertyIndexCity: {
+    tr: '/emlak-endeksi/[city]',
+    bg: '/indeks-na-imotite/[city]',
+    en: '/property-index/[city]',
+  },
+  propertyIndexDistrict: {
+    tr: '/emlak-endeksi/[city]/[district]',
+    bg: '/indeks-na-imotite/[city]/[district]',
+    en: '/property-index/[city]/[district]',
+  },
   /** Kurumsal sayfalar (göze çarpanlar 4). */
   about: { tr: '/hakkimizda', bg: '/za-nas', en: '/about' },
   contact: { tr: '/iletisim', bg: '/kontakti', en: '/contact' },

@@ -523,6 +523,7 @@ export const MARKETS_CONFIG = {
       greatBelowBps: 1_500,
       goodBelowBps: 500,
       highAboveBps: 1_000,
+      propertyIndex: { enabled: true, minSample: 5, minSellers: 3, historyWeeks: 52 },
     },
     // Örnek oranlar: 12.2026 banka karşılaştırmaları. Araçta KKDF %15 + BSMV %15; konutta yok.
     // Kademeler BDDK kararlarına göredir (araç 03.2025, konut 29.01.2026, enerji sınıfı A-B
@@ -1088,6 +1089,7 @@ export const MARKETS_CONFIG = {
       greatBelowBps: 1_500,
       goodBelowBps: 500,
       highAboveBps: 1_000,
+      propertyIndex: { enabled: true, minSample: 5, minSellers: 3, historyWeeks: 52 },
     },
     // Örnek yıllık oranlar. Konutta BNB sınırı: kredi/değer en çok %85, vade en çok 30 yıl.
     loan: {

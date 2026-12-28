@@ -5,6 +5,7 @@ import {
   listingEntries,
   pageEntries,
   parseSitemapFile,
+  propertyIndexEntries,
   urlsetXml,
   type SitemapCategory,
   type SitemapListing,
@@ -12,6 +13,7 @@ import {
 import {
   gameIndex,
   legalIndex,
+  propertyIndexPlaces,
   sitemapApi,
   sitemapContext,
   xmlResponse,
@@ -45,7 +47,13 @@ export async function GET(
             ],
         )
       : file.kind === 'pages'
-        ? await legalIndex(market).then((data) => data && pageEntries(baseUrl, locales, data.items))
+        ? await Promise.all([legalIndex(market), propertyIndexPlaces(market)]).then(
+            ([data, places]) =>
+              data && [
+                ...pageEntries(baseUrl, locales, data.items),
+                ...propertyIndexEntries(baseUrl, locales, places),
+              ],
+          )
         : await sitemapApi<SitemapListing[]>(market, `/listings/${file.day}/${file.page}`).then(
             (data) => data && listingEntries(baseUrl, locales, data),
           );

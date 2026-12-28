@@ -69,6 +69,19 @@ export async function gameIndex(
   }
 }
 
+/** Emlak endeksinde fiyatı bilinen yerler (`GET /v1/property-index/places`). Hata boş liste döner. */
+export async function propertyIndexPlaces(market: Market): Promise<readonly (readonly string[])[]> {
+  try {
+    const response = await fetch(`${serverEnv().apiUrl}/v1/property-index/places`, {
+      headers: { 'X-Argus-Market': market },
+      cache: 'no-store',
+    });
+    return response.ok ? ((await response.json()) as { items: string[][] }).items : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Yasal metin dizini (`GET /v1/legal`, oturumsuz). Hata null döner. */
 export async function legalIndex(
   market: Market,

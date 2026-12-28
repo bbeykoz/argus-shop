@@ -1,4 +1,10 @@
-import { BODY_PARTS, BODY_STATES, type BodyState, type PromotionKind } from '@argus/config';
+import {
+  BODY_PARTS,
+  BODY_STATES,
+  isPropertyIndexCategory,
+  type BodyState,
+  type PromotionKind,
+} from '@argus/config';
 import type { AttributeType } from '../catalog/attribute-schema.js';
 import { dropPercent, type PriceDrop } from '../listings/price-drop.js';
 import { unpackVector } from '../photo-search/photo-vector.js';
@@ -47,6 +53,8 @@ export interface ListingDocument {
   readonly dropUntil: string | null;
   /** Düşüşün yüzdesi: haftanın fırsatlarının sırası (ADR-0131). */
   readonly dropPercent: number | null;
+  /** Satılık ve kiralık konutta metrekare fiyatı: emlak endeksi (ADR-0132). */
+  readonly areaPriceMinor: number | null;
   readonly coverKey: string | null;
   /** Vitrin fotoğrafının görsel özeti (rakip 3c); henüz yoksa alan da yok. */
   readonly coverVector?: readonly number[];
@@ -108,6 +116,8 @@ export interface DocumentSource {
     readonly updatedAt: Date;
   };
   readonly category: {
+    /** İlanın kategorisinin anahtarı (eski kaynakta yok). */
+    readonly key?: string;
     /** Kökten ilanın kategorisine kimlikler. */
     readonly path: readonly string[];
     readonly listingType: string;
@@ -230,6 +240,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
       source.priceDrop && listing.priceMinor !== null
         ? dropPercent(source.priceDrop.from, Number(listing.priceMinor))
         : null,
+    areaPriceMinor: areaPrice(source, attrs),
     coverKey: source.photos.coverKey,
     ...(coverVector ? { coverVector } : {}),
     photoKeys: (
@@ -253,6 +264,16 @@ export function buildDocument(source: DocumentSource): ListingDocument {
 
 const until = (source: DocumentSource, kind: PromotionKind) =>
   source.promotions?.get(kind)?.toISOString() ?? null;
+
+function areaPrice(
+  { category, listing }: DocumentSource,
+  attrs: ListingDocument['attrs'],
+): number | null {
+  if (!isPropertyIndexCategory(category.key) || listing.priceMinor === null) return null;
+  const area = attrs.n_area;
+  if (typeof area !== 'number' || area <= 0) return null;
+  return Math.round(Number(listing.priceMinor) / area) || null;
+}
 
 /** Kart markası: `brand` alanı; metinse kendisi, seçimse ilk etiketi. */
 function brandOf(
