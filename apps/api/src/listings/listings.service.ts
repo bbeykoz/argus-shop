@@ -48,6 +48,12 @@ import { minPhotos } from './listing-photos.service.js';
 import { ownPhotoView, photoFiles, photoView, type PhotoRow } from './listing-photos.js';
 import { listingCovers } from './listing-covers.js';
 import { PhotoProcessor } from './photo-processor.service.js';
+import {
+  ownVideoView,
+  publicVideoView,
+  reviewVideoView,
+  videoFiles,
+} from '../listing-videos/listing-video.js';
 
 type Tx = Prisma.TransactionClient;
 type ListingRow = Prisma.ListingGetPayload<object>;
@@ -532,6 +538,7 @@ export class ListingsService {
     if (listing.status !== 'DRAFT') throw invalidTransition();
     const db = this.databases.db(auth.market);
     const photos = (await db.listingPhoto.findMany({ where: { listingId: id } })) as PhotoRow[];
+    const video = await this.video(auth.market, id);
     const count = await db.$transaction(async (tx) => {
       const deleted = await tx.listing.deleteMany({ where: { id, status: 'DRAFT' } });
       // Taslağa yüklenmiş dijital kodlar (taslak hiç satılmadı).
@@ -539,7 +546,10 @@ export class ListingsService {
       return deleted.count;
     });
     if (count === 0) throw invalidTransition();
-    await this.processor.removeFiles(photos.flatMap(photoFiles));
+    await this.processor.removeFiles([
+      ...photos.flatMap(photoFiles),
+      ...(video ? videoFiles(auth.market, video) : []),
+    ]);
   }
 
   // --- Moderasyon (MODERATOR) ---------------------------------------------------------------
@@ -659,9 +669,10 @@ export class ListingsService {
   async moderationView(market: Market, id: string) {
     const listing = await this.byId(market, id);
     const db = this.databases.db(market);
-    const [view, photos, flags, events] = await Promise.all([
+    const [view, photos, video, flags, events] = await Promise.all([
       this.view(market, getMarketConfig(market).defaultLocale, listing),
       this.photos(market, id, false),
+      this.video(market, id),
       db.listingFlag.findMany({
         where: { listingId: id },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -675,6 +686,7 @@ export class ListingsService {
     return {
       ...view,
       photos: photos.map((p) => ownPhotoView(this.storage, p)),
+      video: await reviewVideoView(this.storage, market, video),
       sellerId: listing.sellerId,
       openFlags: listing.openFlags,
       rejectCode: listing.rejectCode,
@@ -802,6 +814,10 @@ export class ListingsService {
     })) as PhotoRow[];
   }
 
+  private video(market: Market, listingId: string) {
+    return this.databases.db(market).listingVideo.findUnique({ where: { listingId } });
+  }
+
   // --- Herkese açık listeler -----------------------------------------------------------------
 
   /** İlan sayfasındaki benzer ilanlar: aynı kategoride yayındaki en yeni ilanlar. */
@@ -845,10 +861,15 @@ export class ListingsService {
   /** Vitrin kartı: liste, favoriler ve benzer ilanlarda ortak. */
   async cards(market: Market, locale: Locale, rows: readonly ListingRow[]) {
     const ids = rows.map((r) => r.id);
-    const [covers, highlights] = await Promise.all([
+    const [covers, highlights, videos] = await Promise.all([
       listingCovers(this.databases.db(market), this.storage, ids),
       cardHighlights(this.databases.db(market), ids),
+      this.databases.db(market).listingVideo.findMany({
+        where: { listingId: { in: ids }, status: 'READY' },
+        select: { listingId: true },
+      }),
     ]);
+    const withVideo = new Set(videos.map((v) => v.listingId));
     return Promise.all(
       rows.map(async (r) => ({
         id: r.id,
@@ -861,6 +882,7 @@ export class ListingsService {
         safePayment: r.safePayment,
         publishedAt: r.publishedAt?.toISOString() ?? null,
         highlights: highlights.get(r.id) ?? NO_HIGHLIGHTS,
+        hasVideo: withVideo.has(r.id),
       })),
     );
   }
@@ -879,14 +901,16 @@ export class ListingsService {
   /** Sahibinin görünümü: her durumda; düzenleme formu için ham değerlerle. */
   async ownView(auth: AuthUser, locale: Locale, id: string) {
     const listing = await this.owned(auth, id);
-    const [view, photos] = await Promise.all([
+    const [view, photos, video] = await Promise.all([
       this.view(auth.market, locale, listing),
       this.photos(auth.market, listing.id, false),
+      this.video(auth.market, listing.id),
     ]);
     return {
       ...view,
       // Sahibi işlenmekte olan ve işlenemeyen fotoğrafları da görür.
       photos: photos.map((p) => ownPhotoView(this.storage, p)),
+      video: await ownVideoView(this.storage, auth.market, video),
       values: listing.attributes,
       priceMinor: listing.priceMinor === null ? null : Number(listing.priceMinor),
       depositMinor: listing.depositMinor === null ? null : Number(listing.depositMinor),
@@ -901,7 +925,7 @@ export class ListingsService {
 
   private async view(market: Market, locale: Locale, listing: ListingRow) {
     const db = this.databases.db(market);
-    const [category, attributes, changes, seller, location, photos, favoriteCount] =
+    const [category, attributes, changes, seller, location, photos, video, favoriteCount] =
       await Promise.all([
         this.catalog.listingCategory(market, locale, listing.categoryId),
         this.catalog.displayAttributes(
@@ -917,6 +941,7 @@ export class ListingsService {
         this.users.publicProfile(encodeId(market, listing.sellerId)),
         this.location(market, locale, listing),
         this.photos(market, listing.id, true),
+        this.video(market, listing.id),
         db.favorite.count({ where: { listingId: listing.id } }),
       ]);
     // Mağaza ürününde kartla aynı kural: şişirilmiş fiyattan "indirim" gösterilmez (ADR-0101).
@@ -938,6 +963,8 @@ export class ListingsService {
       category: { id: category.id, listingType: category.listingType, path: category.path },
       attributes,
       photos: photos.map((p) => photoView(this.storage, p)),
+      /** Onaylanmış ilan videosu (rakip 3b); yoksa null. */
+      video: publicVideoView(this.storage, market, video),
       price: this.price(listing.priceMinor, listing.currency),
       /** Fiyat geçmişi (giydirme b2): ilk fiyat ve her değişiklik; değişiklik yoksa boş. */
       priceHistory: priceHistory(changes, listing.publishedAt ?? listing.createdAt),

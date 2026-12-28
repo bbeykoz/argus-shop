@@ -8,7 +8,7 @@
  */
 
 export interface CspSources {
-  /** Görsel kökenleri: fotoğraf CDN'i, imzalı depolama adresleri. */
+  /** Görsel ve video kökenleri: CDN, imzalı depolama adresleri. */
   readonly images?: readonly (string | null | undefined)[];
   /** fetch/WebSocket kökenleri: gerçek zamanlı kanal, harita stili. */
   readonly connect?: readonly (string | null | undefined)[];
@@ -82,10 +82,8 @@ const unique = (values: readonly (string | null | undefined)[]) =>
 /** `Content-Security-Policy` değeri. */
 export function contentSecurityPolicy(options: CspOptions): string {
   const { sources = {}, ads } = options;
-  const images = unique([
-    ...(sources.images ?? []).map(originOf),
-    ...(ads ? AD_NETWORK_ORIGINS.images : []),
-  ]);
+  const media = unique((sources.images ?? []).map(originOf));
+  const images = unique([...media, ...(ads ? AD_NETWORK_ORIGINS.images : [])]);
   const connect = unique([
     // WebSocket kökenleri (`withWebSocket`) olduğu gibi; diğerleri kökene indirgenir.
     ...(sources.connect ?? []).map((value) =>
@@ -109,6 +107,8 @@ export function contentSecurityPolicy(options: CspOptions): string {
     // Satır içi `style` öznitelikleri (boyutlar, harita) nonce taşıyamaz.
     ['style-src', "'self'", "'unsafe-inline'"],
     ['img-src', "'self'", 'data:', 'blob:', ...images],
+    // İlan videosu; `blob:` yüklemeden önce süreyi okumak için.
+    ['media-src', "'self'", 'blob:', ...media],
     ['font-src', "'self'", 'data:'],
     ['connect-src', "'self'", ...connect],
     // Harita çizim işçisi (maplibre) blob ve kendi kökenden.

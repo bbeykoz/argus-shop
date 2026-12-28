@@ -20,7 +20,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { Alert, Badge, Button, Card } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { OwnPhoto } from '../../lib/listing-api';
 import { nextStep } from '../../lib/listing-wizard';
 import {
@@ -53,11 +53,14 @@ export function PhotosStep({
   initial,
   max,
   min,
+  children,
 }: {
   readonly context: StepContext;
   readonly initial: readonly OwnPhoto[];
   readonly max: number;
   readonly min: number;
+  /** Fotoğrafların altındaki ek alan (ilan videosu). */
+  readonly children?: ReactNode;
 }) {
   const t = useTranslations('web.wizard.photos');
   const tFail = useTranslations('listing.photoFailReasons');
@@ -267,6 +270,7 @@ export function PhotosStep({
           <p className="text-sm text-muted-foreground">{t('empty')}</p>
         ) : null}
       </Card>
+      {children}
       <StepFooter context={context} pending={step.pending} state={step.state} />
     </form>
   );

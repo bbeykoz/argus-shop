@@ -22,6 +22,7 @@ async function invalid<T = undefined>(): Promise<FormState<T>> {
 }
 
 function refreshModeration() {
+  revalidatePath('/[locale]/[market]/videos', 'page');
   revalidatePath('/[locale]/[market]/moderation', 'layout');
   revalidatePath('/[locale]/[market]/reports', 'page');
 }
@@ -74,6 +75,38 @@ export async function removePhotoAction(
   if (!result.ok) return failure(result.error);
   refreshModeration();
   return success();
+}
+
+export async function approveVideoAction(segment: string, videoId: string): Promise<FormState> {
+  const market = target(segment, videoId);
+  if (!market) return invalid();
+  const result = await api(adminPath(market, `/listing-videos/${videoId}/approve`), {
+    method: 'POST',
+  });
+  if (!result.ok) return failure(result.error);
+  refreshModeration();
+  const t = await getTranslations('admin.videos');
+  return success(t('approved'));
+}
+
+export async function rejectVideoAction(
+  segment: string,
+  videoId: string,
+  _state: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const market = target(segment, videoId);
+  if (!market) return invalid();
+  const code = String(form.get('code') ?? '');
+  const note = String(form.get('note') ?? '').trim();
+  const result = await api(adminPath(market, `/listing-videos/${videoId}/reject`), {
+    method: 'POST',
+    body: { code, ...(note ? { note } : {}) },
+  });
+  if (!result.ok) return failure(result.error, { code, note });
+  refreshModeration();
+  const t = await getTranslations('admin.videos');
+  return success(t('rejected'));
 }
 
 export async function resolveReportsAction(

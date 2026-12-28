@@ -302,7 +302,7 @@ describe('bekleyen işler (vitrin 3)', () => {
     // Yönetici bütün kuyrukları görür: her sorgu gerçek veritabanında çalışır.
     const admin = bearer(await staffSession(h, 'yonetici@example.com', ['ADMIN'], ['TR']));
     const all = await http().get('/v1/admin/tr/work-queues').set(admin).expect(200);
-    expect(all.body.items).toHaveLength(16);
+    expect(all.body.items).toHaveLength(17);
     await http().get('/v1/admin/tr/work-queues').set(bearer(seller.accessToken)).expect(403);
   });
 });

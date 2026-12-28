@@ -17,8 +17,9 @@ import type { Market } from '@argus/types';
  * 2: doping bitiş tarihleri (Faz 8e). 4: favori sayısı, popüler sıralaması (giydirme a).
  * 5: satır önizleme fotoğrafları `photoKeys` (giydirme b1). 6: boya/değişen özeti (giydirme b2).
  * 7: ürün kartı markası ve kargo bedava (giydirme c). 8: stok, satış adedi, fiyat düşüşü (d3).
+ * 9: ilan videosu rozeti (rakip 3b).
  */
-export const INDEX_MAPPING_VERSION = 8;
+export const INDEX_MAPPING_VERSION = 9;
 
 export function aliasName(prefix: string, market: Market): string {
   return `${prefix}-listings-${market.toLowerCase()}`;
@@ -226,6 +227,7 @@ export const INDEX_MAPPINGS: estypes.MappingTypeMapping = {
     sellerId: { type: 'keyword' },
     sellerBusiness: { type: 'boolean' },
     photoCount: { type: 'short' },
+    hasVideo: { type: 'boolean' },
     favoriteCount: { type: 'integer' },
     stock: { type: 'integer', index: false, doc_values: false },
     soldCount: { type: 'integer' },

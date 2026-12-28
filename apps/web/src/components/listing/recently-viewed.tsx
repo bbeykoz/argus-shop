@@ -81,6 +81,7 @@ export function RecentlyViewed({
     urgent: tl('urgent'),
     promoted: tl('promoted'),
     store: tl('store'),
+    video: tl('video'),
   };
   return (
     <section

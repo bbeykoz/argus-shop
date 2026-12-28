@@ -85,6 +85,8 @@ export const AUDIT_ACTIONS = {
   listingApproved: 'listing.approved',
   listingRejected: 'listing.rejected',
   listingPhotoRemoved: 'listing.photo_removed',
+  listingVideoApproved: 'listing.video_approved',
+  listingVideoRejected: 'listing.video_rejected',
   listingReportsResolved: 'listing.reports_resolved',
   moderationRuleCreated: 'moderation.rule_created',
   moderationRuleUpdated: 'moderation.rule_updated',

@@ -42,6 +42,42 @@ export type ModerationPhoto =
       readonly failReason: string | null;
     };
 
+/** İlan videosu: ilandan ayrı onaylanır (rakip 3b, ADR-0123). */
+export interface ModerationVideo {
+  readonly id: string;
+  readonly status: 'PROCESSING' | 'PENDING_REVIEW' | 'READY' | 'REJECTED' | 'FAILED';
+  readonly rejectCode: string | null;
+  readonly rejectNote: string | null;
+  readonly media: {
+    readonly url: string;
+    readonly poster: string;
+    readonly width: number;
+    readonly height: number;
+    readonly durationMs: number;
+  } | null;
+  /** Videodan eşit aralıklı kareler (süreli adres). */
+  readonly frames: readonly string[];
+}
+
+export interface VideoQueue {
+  readonly items: readonly {
+    readonly listing: {
+      readonly id: string;
+      readonly title: string;
+      readonly status: ListingStatus;
+    };
+    readonly updatedAt: string;
+    readonly video: ModerationVideo;
+  }[];
+  readonly hasMore: boolean;
+}
+
+/** Onaylanabilir: işlenmiş ve karar bekliyor. Yayındaki video da sonradan kaldırılabilir. */
+export const videoDecisions = (status: ModerationVideo['status']) => ({
+  approve: status === 'PENDING_REVIEW',
+  reject: status === 'PENDING_REVIEW' || status === 'READY',
+});
+
 export interface ModerationFlag {
   readonly id: string;
   readonly source: FlagSource;
@@ -94,6 +130,7 @@ export interface ModerationListing {
     readonly memberSince: string;
   };
   readonly photos: readonly ModerationPhoto[];
+  readonly video: ModerationVideo | null;
   readonly sellerId: string;
   readonly openFlags: number;
   readonly rejectCode: string | null;

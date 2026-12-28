@@ -638,6 +638,7 @@ model Listing {
   priceChanges   ListingPriceChange[]
   events         ListingEvent[]
   photos         ListingPhoto[]
+  video          ListingVideo?
   flags          ListingFlag[]
   favorites      Favorite[]
   reports        ListingReport[]
@@ -699,6 +700,39 @@ model ListingPhoto {
 
   @@index([listingId, sortOrder])
   @@index([dHash])
+}
+
+enum VideoStatus {
+  PROCESSING
+  PENDING_REVIEW
+  READY
+  REJECTED
+  FAILED
+}
+
+/// İlan videosu (rakip 3b, ADR-0123): ilan başına bir tane. İşlenen dosyalar moderatör onayına
+/// kadar özel önektedir; onayda herkese açık öneke kopyalanır. Anahtarlar kimlikten türer.
+model ListingVideo {
+  id         String             @id @default(uuid(7)) @db.Uuid
+  listingId  String             @unique @db.Uuid
+  listing    Listing            @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  status     VideoStatus        @default(PROCESSING)
+  /// İşlenmeyi bekleyen orijinal (işlenince silinir ve boşaltılır)
+  uploadKey  String?            @db.VarChar(200)
+  width      Int?
+  height     Int?
+  durationMs Int?
+  /// Moderatör için çıkarılan kare sayısı
+  frames     Int                @default(0)
+  /// İşlenemediyse kısa neden kodu
+  failReason String?            @db.VarChar(50)
+  rejectCode ListingRejectCode?
+  rejectNote String?            @db.VarChar(500)
+  reviewedAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@index([status, updatedAt])
 }
 
 /// Yayındaki ilanın fiyat değişiklikleri ("fiyatı düştü" rozeti, fiyat geçmişi).

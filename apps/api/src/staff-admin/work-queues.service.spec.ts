@@ -10,6 +10,7 @@ function setup(staffRoles: readonly string[]) {
   const home = { user: { findUnique: vi.fn(async () => ({ staffRoles })) } };
   const target = {
     listing: table,
+    listingVideo: table,
     listingReport: { groupBy: vi.fn(async () => [{ listingId: 'a' }, { listingId: 'b' }]) },
     messageReport: table,
     review: table,
@@ -46,7 +47,7 @@ describe('WorkQueuesService.counts', () => {
 
   it('birden çok rol birleşir, ADMIN hepsini görür, katalog yöneticisinin kuyruğu yoktur', async () => {
     expect(await keys(['SUPPORT', 'ARBITER'])).toEqual(['support', 'mediation', 'disputes']);
-    expect(await keys(['ADMIN'])).toHaveLength(16);
+    expect(await keys(['ADMIN'])).toHaveLength(17);
     expect(await keys(['CATALOG_ADMIN'])).toEqual([]);
   });
 

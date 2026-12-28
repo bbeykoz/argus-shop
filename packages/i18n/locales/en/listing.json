@@ -28,6 +28,13 @@
     "prohibited": "The listing contains content that can't be sold on the platform ({reason, select, WEAPONS {weapons and ammunition} DRUGS {drugs} PRESCRIPTION_DRUGS {prescription medicine} FAKE_DOCUMENTS {fake documents} COUNTERFEIT {counterfeit goods} PROTECTED_ANIMALS {protected animals} ALCOHOL {alcoholic drinks} HUMAN_ORGANS {human organs and tissue} GAMBLING {gambling and betting} OTHER {other} other {prohibited content}}). Edit the text. If you think this is a mistake, contact support.",
     "rejectNoteRequired": "Write a note to the seller when rejecting for another reason.",
     "photosBelowMinimum": "The listing doesn't have enough photos left. It can't be approved; reject it.",
+    "videoNotFound": "Video not found.",
+    "videoMissing": "The video was not uploaded. Try again.",
+    "videoExists": "This listing already has a video. Delete it before you upload a new one.",
+    "videoDisabled": "Video upload is currently turned off.",
+    "videoTypeInvalid": "The video must be MP4, MOV or WebM.",
+    "videoTooLarge": "The video can be at most {max} MB.",
+    "videoDailyLimit": "You have reached the number of videos you can upload today. Try again tomorrow.",
     "promotionNotActive": "Only published listings can be promoted.",
     "promotionUnavailable": "The selected product or duration is not sold in this market.",
     "promotionDuplicate": "You can choose only one duration per product in a purchase.",
@@ -53,6 +60,14 @@
     "too_many_pixels": "The image is too large.",
     "processing_error": "The photo couldn't be processed. Upload it again.",
     "contact_info": "The photo contains contact details (phone, IBAN, email or link)."
+  },
+  "videoFailReasons": {
+    "unsupported_format": "This file format is not supported. Upload MP4, MOV or WebM.",
+    "unreadable": "The video couldn't be read. Try another file.",
+    "too_long": "The video is longer than allowed.",
+    "too_many_pixels": "The video resolution is too high. Upload 4K at most.",
+    "processing_error": "The video couldn't be processed. Upload it again.",
+    "contact_info": "The video shows contact details (phone, IBAN or email)."
   },
   "status": {
     "DRAFT": "Draft",

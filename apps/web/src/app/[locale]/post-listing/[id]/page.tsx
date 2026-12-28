@@ -14,6 +14,7 @@ import { PriceStep } from '../../../../components/listing/price-step';
 import { PublishPanel } from '../../../../components/listing/publish-panel';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
+import { VideoField } from '../../../../components/listing/video-field';
 import { WizardFrame } from '../../../../components/listing/wizard-frame';
 import { redirect } from '../../../../i18n/navigation';
 import type { OwnListing, PhotoView } from '../../../../lib/listing-api';
@@ -97,7 +98,16 @@ export default async function EditListingPage({
             initial={listing.photos}
             max={rules.photos.max}
             min={rules.photos.minByType[type] ?? 0}
-          />
+          >
+            {rules.video.enabled || listing.video ? (
+              <VideoField
+                listingId={listing.id}
+                initial={listing.video}
+                maxSeconds={rules.video.maxSeconds}
+                maxMegabytes={Math.floor(rules.video.maxBytes / (1024 * 1024))}
+              />
+            ) : null}
+          </PhotosStep>
         );
       case 'price':
         return (

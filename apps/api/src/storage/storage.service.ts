@@ -8,7 +8,10 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
 import { Readable, Transform } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 
@@ -184,6 +187,46 @@ export class StorageService implements OnModuleDestroy {
         Body: patched,
         ContentType: contentType,
         ContentLength: size,
+      }),
+    );
+  }
+
+  /** Nesneyi akışla yerel dosyaya yazar; `maxBytes` aşılırsa hata (bellekte tutulmaz). */
+  async toFile(key: string, path: string, maxBytes: number): Promise<void> {
+    const source = await this.client.send(
+      new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }),
+    );
+    if (!(source.Body instanceof Readable)) throw new Error(`Nesne okunamadı: ${key}`);
+    let size = 0;
+    await pipeline(
+      source.Body,
+      new Transform({
+        transform(chunk: Buffer, _encoding, done) {
+          size += chunk.length;
+          if (size > maxBytes) done(new Error(`Nesne çok büyük: ${key}`));
+          else done(null, chunk);
+        },
+      }),
+      createWriteStream(path),
+    );
+  }
+
+  /** Yerel dosyayı akışla yazar. */
+  async fromFile(
+    key: string,
+    path: string,
+    contentType: string,
+    cacheControl?: string,
+  ): Promise<void> {
+    const { size } = await stat(path);
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.env.S3_BUCKET,
+        Key: key,
+        Body: createReadStream(path),
+        ContentType: contentType,
+        ContentLength: size,
+        ...(cacheControl ? { CacheControl: cacheControl } : {}),
       }),
     );
   }

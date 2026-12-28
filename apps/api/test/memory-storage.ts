@@ -1,3 +1,4 @@
+import { readFile, writeFile } from 'node:fs/promises';
 import type { UploadTicket } from '../src/storage/storage.service.js';
 
 /** S3 yerine bellek içi depo (birim ve entegrasyon testleri). */
@@ -59,6 +60,19 @@ export class MemoryStorage {
     this.objects.set(to, { contentType, size });
     this.binaries.set(to, copy);
     return Promise.resolve();
+  }
+  async toFile(key: string, path: string, maxBytes: number): Promise<void> {
+    const body = await this.get(key);
+    if (body.length > maxBytes) throw new Error(`Nesne çok büyük: ${key}`);
+    await writeFile(path, body);
+  }
+  async fromFile(
+    key: string,
+    path: string,
+    contentType: string,
+    cacheControl?: string,
+  ): Promise<void> {
+    await this.put(key, new Uint8Array(await readFile(path)), contentType, cacheControl);
   }
   copy(from: string, to: string): Promise<void> {
     const object = this.objects.get(from);

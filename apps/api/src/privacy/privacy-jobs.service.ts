@@ -5,6 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS } from '../auth/auth.types.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { videoFiles } from '../listing-videos/listing-video.js';
 import { photoFiles } from '../listings/listing-photos.js';
 import { MailService } from '../mail/mail.service.js';
 import { renderEmail } from '../mail/templates.js';
@@ -489,7 +490,9 @@ export class PrivacyJobs {
         business: true,
         store: true,
         dataRequests: true,
-        listings: { select: { photos: { select: { uploadKey: true, publicKey: true } } } },
+        listings: {
+          select: { photos: { select: { uploadKey: true, publicKey: true } }, video: true },
+        },
       },
     });
     if (!user || user.status !== 'PENDING_DELETION') return false;
@@ -517,7 +520,10 @@ export class PrivacyJobs {
       user.store?.coverKey,
       ...(user.business?.documentKeys ?? []),
       ...user.dataRequests.map((r) => r.fileKey),
-      ...user.listings.flatMap((l) => l.photos.flatMap(photoFiles)),
+      ...user.listings.flatMap((l) => [
+        ...l.photos.flatMap(photoFiles),
+        ...(l.video ? videoFiles(market, l.video) : []),
+      ]),
       ...supportFiles.map((f) => f.key),
     ].filter((key): key is string => Boolean(key));
 

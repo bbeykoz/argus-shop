@@ -225,6 +225,9 @@ export const envSchema = z
     LISTING_REVIEW_MODE: z.enum(['manual', 'auto']).optional(),
     /** Fotoğraf yazılarının okunması (OCR, tesseract.js). Kapalıysa fotoğraf metni taranmaz. */
     OCR_ENABLED: booleanString.default(true),
+    /** İlan videosunu işleyen programlar (API imajında kurulu; yerelde PATH'ten bulunur). */
+    FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
+    FFPROBE_PATH: z.string().min(1).default('ffprobe'),
     /** Süresi dolan ilanları kapatan taramanın aralığı. */
     LISTING_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),

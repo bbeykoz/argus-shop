@@ -4,6 +4,7 @@ import { cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import type { ListingCard } from '../../lib/listing-api';
+import { VideoBadge } from '../listing/video-badge';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
 /**
@@ -82,14 +83,19 @@ export async function DenseGrid({
                     <span className="truncate text-[11px] opacity-80">{card.place.join(', ')}</span>
                   ) : null}
                 </div>
-                {card.highlights?.urgent ? (
-                  <span
-                    className="absolute left-1.5 top-1.5 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground"
-                    data-testid="listing-card-urgent"
-                  >
-                    {t('urgent')}
-                  </span>
-                ) : null}
+                <div className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
+                  {card.highlights?.urgent ? (
+                    <span
+                      className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground"
+                      data-testid="listing-card-urgent"
+                    >
+                      {t('urgent')}
+                    </span>
+                  ) : null}
+                  {card.hasVideo ? (
+                    <VideoBadge label={t('video')} className="rounded text-[10px]" />
+                  ) : null}
+                </div>
               </div>
               <p
                 className={cn(

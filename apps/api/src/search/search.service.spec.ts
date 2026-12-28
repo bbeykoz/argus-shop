@@ -213,9 +213,10 @@ describe('SearchService.search', () => {
         ],
         // Seçim değeri etikete çevrilir; etiketi yoksa ham değer; sütun dışı alan yok.
         summary: { brand: 'Renault', km: 12_000, color: 'mavi' },
-        // Eski belge (eşleme 7 öncesi): favori sayısı 0, kargo bedava yok; araçta ürün bilgisi yok.
+        // Eski belge: favori sayısı 0, kargo bedava ve video yok; araçta ürün bilgisi yok.
         favoriteCount: 0,
         freeShipping: false,
+        hasVideo: false,
       },
       // Dijital ilanda teslim süresi ve satıcı (giydirme e2); diğerinde (yukarıda) alan yok.
       expect.objectContaining({

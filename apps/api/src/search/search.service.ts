@@ -444,6 +444,7 @@ export class SearchService {
           this.storage.publicUrl(variantKey(key, 320)),
         ),
         ...(summarize ? { summary: summarize(hit) } : {}),
+        hasVideo: hit.hasVideo ?? false,
         favoriteCount: hit.favoriteCount ?? 0,
         freeShipping: hit.freeShipping ?? false,
         ...(storeActive(hit) ? shelfFacts(hit, lowAt, now) : {}),

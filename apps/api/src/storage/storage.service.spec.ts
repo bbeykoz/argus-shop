@@ -1,3 +1,6 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { testEnv } from '../test-env.js';
 import { StorageService } from './storage.service.js';
@@ -94,6 +97,36 @@ describe('StorageService', () => {
     const inputs = send.mock.calls.map((c) => (c[0] as { input: Record<string, unknown> }).input);
     expect(inputs[0]).not.toHaveProperty('ContinuationToken');
     expect(inputs[1]).toMatchObject({ Prefix: 'uploads/', ContinuationToken: 't1' });
+  });
+
+  it('toFile ve fromFile: yerel dosyayla akış; sınırı aşan nesne yazılmaz', async () => {
+    const { service, send } = setup();
+    const dir = await mkdtemp(join(tmpdir(), 'argus-storage-'));
+    try {
+      const path = join(dir, 'video');
+      const body = () => ({ Body: Readable.from([Buffer.from('ab'), Buffer.from('cd')]) });
+      send.mockResolvedValueOnce(body());
+      await service.toFile('a', path, 4);
+      expect(await readFile(path, 'utf8')).toBe('abcd');
+      send.mockResolvedValueOnce(body());
+      await expect(service.toFile('a', path, 3)).rejects.toThrow('çok büyük');
+      send.mockResolvedValueOnce({ Body: undefined });
+      await expect(service.toFile('a', path, 3)).rejects.toThrow('okunamadı');
+
+      await writeFile(path, 'islenmis');
+      let written = '';
+      send.mockImplementation(async (command: { input: { Body: Readable } }) => {
+        for await (const part of command.input.Body) written += String(part);
+        return {};
+      });
+      await service.fromFile('b', path, 'video/mp4', 'public');
+      expect(written).toBe('islenmis');
+      const put = (send.mock.calls.at(-1)![0] as { input: Record<string, unknown> }).input;
+      expect(put).toMatchObject({ Key: 'b', ContentLength: 8, CacheControl: 'public' });
+      await service.fromFile('b', path, 'video/mp4');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('range ve rewrite: aralıklı okur, akışla yamalayıp yazar', async () => {

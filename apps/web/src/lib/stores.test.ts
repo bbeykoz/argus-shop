@@ -28,6 +28,10 @@ describe('isDelegablePath', () => {
     expect(isDelegablePath('POST', `/v1/me/listings/${ID}/photos/upload-url`)).toBe(true);
     expect(isDelegablePath('PUT', `/v1/me/listings/${ID}/photos/order`)).toBe(true);
     expect(isDelegablePath('DELETE', `/v1/me/listings/${ID}/photos/${ID}`)).toBe(true);
+    expect(isDelegablePath('GET', `/v1/me/listings/${ID}/video`)).toBe(true);
+    expect(isDelegablePath('POST', `/v1/me/listings/${ID}/video/upload-url`)).toBe(true);
+    expect(isDelegablePath('POST', `/v1/me/listings/${ID}/video`)).toBe(true);
+    expect(isDelegablePath('DELETE', `/v1/me/listings/${ID}/video`)).toBe(true);
     expect(isDelegablePath('GET', '/v1/conversations?page=2')).toBe(true);
     expect(isDelegablePath('POST', `/v1/conversations/${ID}/messages`)).toBe(true);
     expect(isDelegablePath('POST', `/v1/offers/${ID}/accept`)).toBe(true);

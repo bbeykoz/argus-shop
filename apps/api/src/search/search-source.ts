@@ -94,6 +94,7 @@ export class SearchSourceLoader {
       favorites,
       sales,
       priceChanges,
+      videos,
     ] = await Promise.all([
       loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
       db.attributeDefinition.findMany({
@@ -141,7 +142,12 @@ export class SearchSourceLoader {
         where: { listingId: { in: listingIds } },
         orderBy: [{ listingId: 'asc' }, { createdAt: 'asc' }],
       }),
+      db.listingVideo.findMany({
+        where: { listingId: { in: listingIds }, status: 'READY' },
+        select: { listingId: true },
+      }),
     ]);
+    const withVideo = new Set(videos.map((v) => v.listingId));
     const favoriteCount = new Map(favorites.map((f) => [f.listingId, f._count._all]));
     const soldCount = new Map(sales.map((s) => [s.listingId, s._sum.quantity ?? 0]));
     const changesOf = new Map<string, typeof priceChanges>();
@@ -257,6 +263,7 @@ export class SearchSourceLoader {
             : null,
         sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
         photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
+        hasVideo: withVideo.has(listing.id),
         favoriteCount: favoriteCount.get(listing.id) ?? 0,
         soldCount: soldCount.get(listing.id) ?? 0,
         priceDrop: priceDrop(

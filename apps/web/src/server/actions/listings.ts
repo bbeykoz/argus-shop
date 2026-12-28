@@ -8,6 +8,7 @@ import {
   isUuid,
   type CategorySchema,
   type OptionView,
+  type OwnListingVideo,
   type OwnPhoto,
   type PlaceView,
 } from '../../lib/listing-api';
@@ -171,6 +172,25 @@ export async function reorderListingPhotosAction(
 export async function removeListingPhotoAction(id: string, photoId: string): Promise<FormState> {
   if (!isUuid(id) || !isUuid(photoId)) return invalidId<undefined>();
   const result = await api(`/v1/me/listings/${id}/photos/${photoId}`, { method: 'DELETE' });
+  if (!result.ok) return failure(result.error);
+  refreshListings(id);
+  return success();
+}
+
+// --- Video (rakip 3b) -----------------------------------------------------------------------
+
+/** İşlenme ve onay durumunu yoklamak için; okunamazsa null. */
+export async function listingVideoAction(
+  id: string,
+): Promise<{ readonly video: OwnListingVideo | null } | null> {
+  if (!isUuid(id)) return null;
+  const result = await api<{ video: OwnListingVideo | null }>(`/v1/me/listings/${id}/video`);
+  return result.ok ? result.data : null;
+}
+
+export async function removeListingVideoAction(id: string): Promise<FormState> {
+  if (!isUuid(id)) return invalidId<undefined>();
+  const result = await api(`/v1/me/listings/${id}/video`, { method: 'DELETE' });
   if (!result.ok) return failure(result.error);
   refreshListings(id);
   return success();

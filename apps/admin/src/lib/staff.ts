@@ -64,6 +64,7 @@ export function marketSegment(market: Market): string {
 export type NavKey =
   | 'catalog'
   | 'moderation'
+  | 'videos'
   | 'reports'
   | 'messageReports'
   | 'reviews'
@@ -112,6 +113,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'users', group: 'people', role: USER_VIEW_ROLES, path: '/users' },
   { key: 'catalog', group: 'content', role: 'CATALOG_ADMIN', path: '/catalog' },
   { key: 'moderation', group: 'content', role: 'MODERATOR', path: '/moderation' },
+  { key: 'videos', group: 'content', role: 'MODERATOR', path: '/videos' },
   { key: 'reports', group: 'content', role: 'MODERATOR', path: '/reports' },
   { key: 'messageReports', group: 'content', role: 'MODERATOR', path: '/message-reports' },
   { key: 'reviews', group: 'content', role: 'MODERATOR', path: '/reviews' },

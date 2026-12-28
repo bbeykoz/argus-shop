@@ -37,6 +37,7 @@ import { StoreDelegationGuard } from './stores/store-delegation.js';
 import { StoresModule } from './stores/stores.module.js';
 import { AdsModule } from './ads/ads.module.js';
 import { FavoritesModule } from './favorites/favorites.module.js';
+import { ListingVideosModule } from './listing-videos/listing-videos.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
 import { OrdersModule } from './orders/orders.module.js';
@@ -136,6 +137,7 @@ export class AppModule implements NestModule {
         ListingSuggestionsModule,
         PlacesModule,
         ListingsModule,
+        ListingVideosModule,
         SearchModule,
         FavoritesModule,
         SavedSearchesModule,

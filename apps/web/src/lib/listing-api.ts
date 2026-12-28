@@ -80,6 +80,26 @@ export type OwnPhoto =
       readonly failReason: string | null;
     };
 
+/** Onaylanmış ilan videosu (rakip 3b): 720p MP4 ve kapağı. */
+export interface ListingVideo {
+  readonly id: string;
+  readonly url: string;
+  readonly poster: string;
+  readonly width: number;
+  readonly height: number;
+  readonly durationMs: number;
+}
+
+/** Satıcının gördüğü video: işlenme ve onay durumu; `media` yalnızca izlenebilirken. */
+export interface OwnListingVideo {
+  readonly id: string;
+  readonly status: 'PROCESSING' | 'PENDING_REVIEW' | 'READY' | 'REJECTED' | 'FAILED';
+  readonly failReason: string | null;
+  readonly rejectCode: string | null;
+  readonly rejectNote: string | null;
+  readonly media: ListingVideo | null;
+}
+
 export interface DisplayAttribute {
   readonly key: string;
   readonly type: AttributeType;
@@ -163,6 +183,8 @@ export interface ListingView {
 /** Herkese açık ilan sayfası: yalnızca hazır fotoğraflar. */
 export interface PublicListing extends ListingView {
   readonly photos: readonly PhotoView[];
+  /** Onaylanmış video; yoksa null. */
+  readonly video: ListingVideo | null;
 }
 
 /** Dijital teslim süresi: `medianSeconds` gerçek teslimlerin ortancası; az veride null. */
@@ -203,6 +225,8 @@ export interface ListingCard {
     readonly bold: boolean;
     readonly frame: boolean;
   };
+  /** Onaylanmış videosu var (rakip 3b); eski kayıtlarda (son gezilenler) yok. */
+  readonly hasVideo?: boolean;
   /** Satır önizlemesi küçük görselleri (arama kartı, en fazla 5; giydirme b1). */
   readonly photos?: readonly string[];
   /** Tablo sütunlarının değerleri (seçimlerde etiket); yalnızca `columns` varken. */
@@ -341,8 +365,9 @@ export type FacetView =
   | (FacetBase & { readonly min: number | null; readonly max: number | null });
 
 /** Sahibinin görünümü: düzenleme formu için ham değerlerle. */
-export interface OwnListing extends Omit<ListingView, 'photos'> {
+export interface OwnListing extends Omit<ListingView, 'photos' | 'video'> {
   readonly photos: readonly OwnPhoto[];
+  readonly video: OwnListingVideo | null;
   readonly values: Readonly<Record<string, unknown>>;
   readonly priceMinor: number | null;
   readonly depositMinor: number | null;

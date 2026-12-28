@@ -2,6 +2,7 @@ import type { Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { PENDING_VIDEOS } from '../listing-videos/listing-videos.service.js';
 import { HELD_STATUSES } from '../risk/risk-review.service.js';
 import type { StaffRole } from '../staff/staff.guard.js';
 
@@ -20,6 +21,11 @@ export const WORK_QUEUES: readonly WorkQueue[] = [
     key: 'moderation',
     role: 'MODERATOR',
     count: (db) => db.listing.count({ where: { status: 'PENDING_REVIEW' } }),
+  },
+  {
+    key: 'videos',
+    role: 'MODERATOR',
+    count: (db) => db.listingVideo.count({ where: PENDING_VIDEOS }),
   },
   {
     // Kuyruk ilan başına bir satırdır: aynı ilanın on şikâyeti tek iştir.

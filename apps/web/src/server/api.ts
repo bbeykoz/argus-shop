@@ -1,5 +1,6 @@
 import { clientIp, refreshTokens, type TokenPair } from '@argus/bff';
 import { cookies, headers } from 'next/headers';
+import type { Locale } from '@argus/types';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { serverEnv } from '../env';
 import { resolveRequestMarket } from '../lib/market';
@@ -33,15 +34,17 @@ export interface ApiOptions {
   readonly auth?: boolean;
   /** Ek başlıklar (ör. `Idempotency-Key`). */
   readonly headers?: Readonly<Record<string, string>>;
+  /** Dil öneki olmayan rotalarda (`/api/...`) sayfanın dili; verilmezse isteğin dili. */
+  readonly locale?: Locale | undefined;
 }
 
 /** API'ye gidecek bağlam başlıkları: market, dil, istemci IP'si ve tarayıcı. */
-export async function forwardHeaders(): Promise<Record<string, string>> {
+export async function forwardHeaders(locale?: Locale): Promise<Record<string, string>> {
   const incoming = await headers();
   const env = serverEnv();
   const result: Record<string, string> = {
     'X-Argus-Market': resolveRequestMarket(incoming, env),
-    'X-Argus-Locale': await getLocale(),
+    'X-Argus-Locale': locale ?? (await getLocale()),
     'X-Forwarded-For': clientIp(incoming, env.trustedProxyHops, env.clientIpHeader),
   };
   const userAgent = incoming.get('user-agent');
@@ -60,7 +63,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
   const env = serverEnv();
   const jar = await cookies();
   const names = cookieNames(env.cookieSecure);
-  const base = await forwardHeaders();
+  const base = await forwardHeaders(options.locale);
   const useAuth = options.auth ?? true;
 
   const method = options.method ?? 'GET';
@@ -93,7 +96,8 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
       }
     }
   } catch {
-    const t = await getTranslations('common');
+    const locale = options.locale ?? (await getLocale());
+    const t = await getTranslations({ locale, namespace: 'common' });
     return {
       ok: false,
       error: { status: 503, code: 'common.errors.unavailable', message: t('errors.unavailable') },

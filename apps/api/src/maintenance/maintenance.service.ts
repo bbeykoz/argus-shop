@@ -18,6 +18,7 @@ export const UPLOAD_GRACE_MS = 24 * 3_600_000;
 /** Tarayıcının yüklediği, kayda bağlanınca işlenip silinen geçici dosyaların türleri. */
 export const STAGING_KINDS = [
   'listings',
+  'listing-videos',
   'disputes',
   'suggestions',
   'support',
@@ -144,21 +145,28 @@ export class MaintenanceService {
   private roots(market: Market): UploadRoot[] {
     const db = this.databases.db(market);
     const m = market.toLowerCase();
+    const queued: Partial<Record<(typeof STAGING_KINDS)[number], UploadRoot['referenced']>> = {
+      listings: async (keys) =>
+        (
+          await db.listingPhoto.findMany({
+            where: { uploadKey: { in: keys } },
+            select: { uploadKey: true },
+          })
+        ).flatMap((p) => (p.uploadKey ? [p.uploadKey] : [])),
+      'listing-videos': async (keys) =>
+        (
+          await db.listingVideo.findMany({
+            where: { uploadKey: { in: keys } },
+            select: { uploadKey: true },
+          })
+        ).flatMap((v) => (v.uploadKey ? [v.uploadKey] : [])),
+    };
     return [
       ...STAGING_KINDS.map((kind): UploadRoot => ({
         prefix: stagingRoot(kind, market),
-        // İlan fotoğrafı kuyrukta işlenene kadar geçici dosyayı gösterir; diğerleri kayıtta
-        // eşzamanlı işlenip silinir.
-        referenced:
-          kind === 'listings'
-            ? async (keys) =>
-                (
-                  await db.listingPhoto.findMany({
-                    where: { uploadKey: { in: keys } },
-                    select: { uploadKey: true },
-                  })
-                ).flatMap((p) => (p.uploadKey ? [p.uploadKey] : []))
-            : none,
+        // İlan fotoğrafı ve videosu kuyrukta işlenene kadar geçici dosyayı gösterir; diğerleri
+        // kayıtta eşzamanlı işlenip silinir.
+        referenced: queued[kind] ?? none,
       })),
       {
         prefix: `avatars/${m}/`,

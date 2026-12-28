@@ -59,6 +59,7 @@ describe('personel yetkileri', () => {
     expect(navFor(staff({ staffRoles: ['MODERATOR'] })).map((i) => i.key)).toEqual([
       'users',
       'moderation',
+      'videos',
       'reports',
       'messageReports',
       'reviews',
@@ -71,6 +72,7 @@ describe('personel yetkileri', () => {
       'users',
       'catalog',
       'moderation',
+      'videos',
       'reports',
       'messageReports',
       'reviews',

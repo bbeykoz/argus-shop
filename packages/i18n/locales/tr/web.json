@@ -625,6 +625,35 @@
         "cancelled": "Sıralama iptal edildi."
       }
     },
+    "video": {
+      "title": "Video",
+      "optional": "İsteğe bağlı",
+      "hint": "Bir video: en fazla {seconds} saniye ve {max} MB. MP4, MOV veya WebM.",
+      "add": "Video ekle",
+      "replace": "Başka video yükle",
+      "remove": "Videoyu sil",
+      "cancel": "Vazgeç",
+      "progressLabel": "Video yükleniyor",
+      "uploading": "Yükleniyor: %{percent}. Bitene kadar bu adımda kalın.",
+      "saving": "Kaydediliyor…",
+      "failed": "Video yüklenemedi. Yeniden deneyin.",
+      "type": "Video MP4, MOV veya WebM olmalı.",
+      "tooLarge": "Video {size} MB. En fazla {max} MB yüklenebilir.",
+      "tooLong": "Video çok uzun. En fazla {max} saniye olabilir.",
+      "status": {
+        "PROCESSING": "Video hazırlanıyor",
+        "PENDING_REVIEW": "Onay bekliyor",
+        "READY": "Yayında",
+        "REJECTED": "Reddedildi",
+        "FAILED": "Yüklenemedi"
+      },
+      "explain": {
+        "PROCESSING": "Birkaç dakika sürebilir. Beklemeden sonraki adıma geçebilirsiniz.",
+        "PENDING_REVIEW": "Ekibimiz videoyu inceliyor. Onaylanınca ilanda görünür; ilanınız bu sırada yayında kalır.",
+        "READY": "Video ilan sayfasında görünüyor.",
+        "REJECTED": "Video kurallara uygun bulunmadı."
+      }
+    },
     "price": {
       "label": "Fiyat",
       "labelOptional": "Fiyat / ücret (isteğe bağlı)",
@@ -729,7 +758,10 @@
     "gallery": "Fotoğraf galerisi",
     "urgent": "Acil",
     "promoted": "Öne çıkan",
-    "store": "Mağaza"
+    "store": "Mağaza",
+    "video": "Video",
+    "watchVideo": "Videoyu izle",
+    "videoAlt": "{title}, video"
   },
   "myListings": {
     "title": "İlanlarım",
@@ -2065,6 +2097,8 @@
         "listing_photo_added": "İlana fotoğraf ekledi",
         "listing_photos_reordered": "Fotoğrafların sırasını değiştirdi",
         "listing_photo_removed": "İlandan fotoğraf sildi",
+        "listing_video_added": "İlana video ekledi",
+        "listing_video_removed": "İlandan video sildi",
         "message_sent": "Mesaj gönderdi",
         "message_photo_sent": "Mesajla fotoğraf gönderdi",
         "message_reported": "Mesajı şikâyet etti",
