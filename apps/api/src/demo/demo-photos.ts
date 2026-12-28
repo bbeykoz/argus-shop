@@ -99,7 +99,7 @@ const SUBJECTS_OF: ByPrefix<readonly string[]> = [
   ['fashion.kids.boys.shoes', ['kidsshoes', 'sneakers']],
   ['fashion.kids.baby', ['babyclothes', 'kidsclothes']],
   ['fashion.kids.baby.strollers', ['stroller']],
-  ['fashion.kids.baby.carSeats', ['stroller']],
+  ['fashion.kids.baby.carSeats', ['carseat']],
   ['fashion.kids.feeding', ['babyfeeding']],
   ['fashion.kids.nursery', ['nursery', 'toys']],
   ['cosmetics', ['skincare']],
