@@ -8,6 +8,7 @@ export * from './invites.js';
 export * from './games.config.js';
 export * from './home-hero.config.js';
 export type {
+  CompanyConfig,
   CouponsConfig,
   HeroSlide,
   HeroText,
@@ -81,6 +82,8 @@ export {
   NOTIFICATION_CHANNELS,
   NOTIFICATION_TYPES,
   marketConfigSchema,
+  SOCIAL_LINKS,
+  type SocialLink,
   type MessageWarning,
   type NotificationCategory,
   type NotificationChannel,
