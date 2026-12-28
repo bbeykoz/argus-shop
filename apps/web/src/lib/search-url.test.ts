@@ -3,6 +3,7 @@ import {
   apiAttributeFilters,
   apiQuery,
   decodeSearch,
+  defaultSort,
   defaultView,
   encodeSearch,
   paramNames,
@@ -267,6 +268,22 @@ describe('decodeSearch / encodeSearch', () => {
       min: '1500,50',
       godina_min: '2015',
     });
+  });
+});
+
+describe('fotoğrafla arama', () => {
+  it('kimlik adreste like, API sorgusunda similarTo; geçersiz kimlik yok sayılır', () => {
+    const state = decodeSearch({ query: { like: PLACE }, ...tr })!;
+    expect(state.like).toBe(PLACE);
+    expect(encodeSearch(state, tr).query).toEqual({ like: PLACE });
+    expect(apiQuery(state, 24).get('similarTo')).toBe(PLACE);
+    expect(decodeSearch({ query: { like: 'x' }, ...tr })).not.toHaveProperty('like');
+  });
+
+  it('varsayılan sıra: metin ve fotoğrafta uygunluk, diğerlerinde en yeni', () => {
+    expect(defaultSort({ like: PLACE })).toBe('recommended');
+    expect(defaultSort({ q: 'clio' })).toBe('recommended');
+    expect(defaultSort({})).toBe('newest');
   });
 });
 

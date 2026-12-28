@@ -69,6 +69,8 @@ export const listingRulesSchema = z.object({
     /** Bir satıcının günde yükleyebileceği video. */
     perDay: z.number().int().min(1).max(1000),
   }),
+  /** Arama kutusunda fotoğrafla arama (rakip 3c, ADR-0124). */
+  photoSearch: z.object({ enabled: z.boolean() }),
   /**
    * İlan incelemesi (ADR-0014). `auto`: temiz ilan doğrudan yayına çıkar, otomatik moderasyonun
    * işaretlediği ilan moderatöre düşer. `manual`: her yayın ve içerik değişikliği moderatör onayı

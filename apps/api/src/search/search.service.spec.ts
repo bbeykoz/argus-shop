@@ -3,6 +3,7 @@ import { HttpStatus } from '@nestjs/common';
 import { rejection } from '../../test/kyc-helpers.js';
 import type { CatalogService, FacetSchema } from '../catalog/catalog.service.js';
 import type { PlacesService, PlaceRow } from '../places/places.service.js';
+import type { PhotoSearchService } from '../photo-search/photo-search.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import type { SearchIndexService } from './search-index.service.js';
 import { encodeCursor } from './search-query.js';
@@ -150,6 +151,7 @@ function setup(options: { promotedFails?: boolean } = {}) {
       id === 'kad' ? ['Kadıköy', 'İstanbul'] : [byId.get(id)?.name ?? '?'],
   } as unknown as PlacesService;
   const storage = { publicUrl: (key: string) => `https://cdn/${key}` } as StorageService;
+  const photos = { vector: vi.fn(async (_market: string, _id: string) => [1, 2, 3]) };
   const service = new SearchService(
     index,
     catalog,
@@ -164,14 +166,36 @@ function setup(options: { promotedFails?: boolean } = {}) {
         async () => new Map([['b', { deliveryTime: DELIVERY, game: GAME, seller: SELLER }]]),
       ),
     } as never,
+    photos as unknown as PhotoSearchService,
   );
   const main = () => search.mock.calls.filter((c) => c[0].track_total_hits !== false);
   const last = () => main().at(-1)![0];
   const promotedCalls = () => search.mock.calls.filter((c) => c[0].track_total_hits === false);
-  return { service, search, last, promotedCalls, catalog, places, facets };
+  return { service, search, last, promotedCalls, catalog, places, facets, photos };
 }
 
 const params = (query: Record<string, string>) => searchQuerySchema.parse(query);
+
+describe('SearchService fotoğrafla arama', () => {
+  it('kimliğin görsel özetiyle arar; süresi dolmuşsa arama yapılmaz', async () => {
+    const { service, last, photos, search } = setup();
+    await service.search('BG', 'bg', params({ similarTo: PLACE }));
+    expect(photos.vector).toHaveBeenCalledWith('BG', PLACE);
+    expect(JSON.stringify(last().query)).toContain('"query_vector":[1,2,3]');
+    search.mockClear();
+    photos.vector.mockRejectedValueOnce(new Error('süresi doldu'));
+    await expect(service.search('BG', 'bg', params({ similarTo: PLACE }))).rejects.toThrow(
+      'süresi doldu',
+    );
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('fotoğrafsız aramada özete bakılmaz', async () => {
+    const { service, photos } = setup();
+    await service.search('TR', 'tr', params({ q: 'clio' }));
+    expect(photos.vector).not.toHaveBeenCalled();
+  });
+});
 
 describe('SearchService.search', () => {
   it('yer adını süzgece çevirir; kartlar, süzgeç sayımları ve etiketler', async () => {

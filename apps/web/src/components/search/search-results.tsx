@@ -161,8 +161,10 @@ export async function SearchResults({
 
       {items.length === 0 ? (
         <div className="py-10 text-center" data-testid="no-results">
-          <p className="font-medium">{t('empty')}</p>
-          <p className="text-sm text-muted-foreground">{t('emptyHint')}</p>
+          <p className="font-medium">{t(state.like ? 'photoEmpty' : 'empty')}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(state.like ? 'photoEmptyHint' : 'emptyHint')}
+          </p>
         </div>
       ) : map ? (
         <MapView result={result.data} data={map} state={state} hrefFor={hrefFor} locale={locale} />

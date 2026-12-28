@@ -1,6 +1,7 @@
 import { BODY_PARTS, BODY_STATES, type BodyState, type PromotionKind } from '@argus/config';
 import type { AttributeType } from '../catalog/attribute-schema.js';
 import type { PriceDrop } from '../listings/price-drop.js';
+import { unpackVector } from '../photo-search/photo-vector.js';
 
 /**
  * Bir ilanın arama dizinindeki belgesi (ADR-0019). Yalnızca arama, süzme, sıralama ve kart için
@@ -45,6 +46,8 @@ export interface ListingDocument {
   readonly dropFromMinor: number | null;
   readonly dropUntil: string | null;
   readonly coverKey: string | null;
+  /** Vitrin fotoğrafının görsel özeti (rakip 3c); henüz yoksa alan da yok. */
+  readonly coverVector?: readonly number[];
   /** Liste satırındaki önizleme fotoğrafları (en fazla `PREVIEW_PHOTOS`). */
   readonly photoKeys: readonly string[];
   /** Boya/değişen özeti (giydirme b2): en az bir parça belirtilmiş mi, değişen/boyalı var mı. */
@@ -121,6 +124,8 @@ export interface DocumentSource {
     readonly coverKey: string | null;
     /** Sıralı fotoğraf anahtarları (satır önizlemesi); verilmezse yalnızca kapak. */
     readonly keys?: readonly string[];
+    /** Vitrin fotoğrafı ve görsel özeti; `null` hesaplanmadı, boş değer okunamadı. */
+    readonly cover?: { readonly id: string; readonly embedding: Uint8Array | null };
   };
   /** Verilmezse videosuz. */
   readonly hasVideo?: boolean;
@@ -188,6 +193,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     }
   }
   const place = source.place;
+  const coverVector = unpackVector(source.photos.cover?.embedding);
   return {
     id: listing.id,
     title: listing.title,
@@ -219,6 +225,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     dropFromMinor: source.priceDrop?.from ?? null,
     dropUntil: source.priceDrop?.until.toISOString() ?? null,
     coverKey: source.photos.coverKey,
+    ...(coverVector ? { coverVector } : {}),
     photoKeys: (
       source.photos.keys ?? (source.photos.coverKey ? [source.photos.coverKey] : [])
     ).slice(0, PREVIEW_PHOTOS),

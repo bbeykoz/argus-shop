@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CatalogModule } from '../catalog/catalog.module.js';
 import { DeliveryStatsService } from '../digital/delivery-stats.service.js';
+import { PhotoSearchModule } from '../photo-search/photo-search.module.js';
 import { PlacesModule } from '../places/places.module.js';
 import { StoreSignalsService } from '../stores/store-signals.service.js';
 import { DigitalCardsService } from './digital-cards.service.js';
@@ -20,7 +21,7 @@ import { SitemapService } from './sitemap.service.js';
  * arama uç noktaları (ADR-0020), site haritası kaynağı (ADR-0022).
  */
 @Module({
-  imports: [CatalogModule, PlacesModule],
+  imports: [CatalogModule, PlacesModule, PhotoSearchModule],
   controllers: [SearchController, GamesController, SitemapController],
   providers: [
     SearchIndexService,

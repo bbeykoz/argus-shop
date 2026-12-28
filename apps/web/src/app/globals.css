@@ -210,6 +210,35 @@ html:has(dialog[data-fullscreen][open]) {
   }
 }
 
+/* Rakip 3c: fotoğrafa bakılırken üzerinden geçen ışık. */
+.photo-scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 35%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 65%
+  );
+  animation: photo-scan 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes photo-scan {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo-scan::after {
+    animation: none;
+  }
+}
+
 /*
  * Araç çubuğu paneli (giydirme b3): geniş ekranda düğmenin altında (yeri betikle), betik yoksa ya
  * da telefonda alttan açılır. Çift tutamaçta iki aralık girişi üst üste durur; yalnızca

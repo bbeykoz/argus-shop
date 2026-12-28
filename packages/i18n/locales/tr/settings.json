@@ -58,6 +58,8 @@
     "listing__video__maxSeconds": "En uzun süre (saniye)",
     "listing__video__maxBytes": "En büyük dosya boyutu",
     "listing__video__perDay": "Satıcı başına günlük video",
+    "listing__photoSearch": "Fotoğrafla arama",
+    "listing__photoSearch__enabled": "Arama kutusunda kamera düğmesi",
     "listing__reviewMode": "İlan inceleme modu",
     "listing__reportThreshold": "İncelemeye düşüren şikâyet sayısı",
     "listing__maxFavoriteLists": "En çok favori listesi",

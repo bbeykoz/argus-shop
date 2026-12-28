@@ -80,6 +80,12 @@ describe('activeFilters', () => {
     expect(next('noPaint')).not.toHaveProperty('noPaint');
   });
 
+  it('aranan fotoğraf da çip olarak kaldırılır', () => {
+    const [chip] = activeFilters({ like: 'f', attributes: {} }, CARS);
+    expect(chip).toMatchObject({ id: 'like', kind: 'flag' });
+    expect(chip!.next).toEqual({ attributes: {} });
+  });
+
   it('süzgeç yoksa boş', () => {
     expect(activeFilters({ categoryId: 'c', page: 2, attributes: {} }, CARS)).toEqual([]);
   });

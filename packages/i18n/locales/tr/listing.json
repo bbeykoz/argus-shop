@@ -41,7 +41,10 @@
     "promotionTooLong": "Bu ürünün süresi çok ileri uzanıyor. Mevcut süre bitmeye yaklaşınca yeniden alın.",
     "quotaExceeded": "Bu kategoride en fazla {limit} aktif ilanınız olabilir. Yeni ilan veya yenileme için bir ilanı yayından kaldırın ya da mağaza aboneliği alın.",
     "creditInsufficient": "Mağaza krediniz bu alımı karşılamıyor. Kart veya cüzdanla ödeyin.",
-    "suggestionLimit": "Bugünlük fotoğraf önerisi sınırına ulaştın. Kategoriyi kendin seçebilirsin."
+    "suggestionLimit": "Bugünlük fotoğraf önerisi sınırına ulaştın. Kategoriyi kendin seçebilirsin.",
+    "photoSearchUnavailable": "Fotoğrafla arama şu anda kullanılamıyor. Biraz sonra yeniden deneyin.",
+    "photoSearchUnreadable": "Bu fotoğraf okunamadı. Başka bir fotoğraf deneyin.",
+    "photoSearchExpired": "Fotoğraf aramasının süresi doldu. Aynı fotoğrafı yeniden seçin."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",

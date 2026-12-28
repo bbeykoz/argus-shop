@@ -33,6 +33,7 @@ export function withAttribute(
 
 /** Kategori alanı dışındaki süzgeçler, çip sırasıyla. */
 const FLAGS = [
+  'like',
   'business',
   'safePay',
   'store',

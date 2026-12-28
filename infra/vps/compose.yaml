@@ -73,7 +73,8 @@ services:
     image: ${IMAGE}:api-${TAG}
     environment: *vps-api-env
     ports: !override ['127.0.0.1:4340:4000']
-    mem_limit: 640m
+    # Görsel model yüklüyken ~420 MB, aynı anda dönüşen 4K video ~190 MB (rakip 3'te ölçüldü).
+    mem_limit: 900m
 
   web:
     <<: *guard

@@ -293,7 +293,7 @@ test('TR: otomobil ilanı (marka → seri → model, yıl, km, güç) yayında v
   const digits = title.split(' ').at(-1)!;
   const search = page.getByTestId('header-search');
   await search.getByRole('combobox').fill(`istanbul kadıköy clio ${digits}`);
-  await search.getByRole('button').click();
+  await search.locator('button[type=submit]').click();
   await expect(page).toHaveURL(/\/tr\/arama\?q=/);
   await expect(page.getByTestId('search-interpreted')).toContainText('Kadıköy, İstanbul');
   await expect(card()).toBeVisible();

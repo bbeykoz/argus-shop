@@ -4,6 +4,7 @@ import { Button, buttonVariants, Card, Field, Input, Select } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { FacetView, PlaceView, SearchResult } from '../../lib/listing-api';
 import {
+  defaultSort,
   paramNames,
   SINCE,
   type FilterAttribute,
@@ -61,8 +62,10 @@ export async function FilterPanel({
   const names = paramNames(attributes);
   const facetOf = (key: string) => facets?.attributes.find((f) => f.key === key);
   const symbol = currencySymbol(currency, locale);
+  const first = defaultSort(state);
+  const ranked = first === 'recommended';
   const sorts: Sort[] = [
-    ...(state.q ? (['recommended'] as const) : []),
+    ...(ranked ? (['recommended'] as const) : []),
     'newest',
     'popular',
     ...(state.store ? (['bestselling'] as const) : []),
@@ -277,9 +280,9 @@ export async function FilterPanel({
             name="sort"
             defaultValue={state.sort && sorts.includes(state.sort) ? state.sort : ''}
           >
-            <option value="">{t(`sorts.${state.q ? 'recommended' : 'newest'}`)}</option>
+            <option value="">{t(`sorts.${state.like ? 'similar' : first}`)}</option>
             {sorts
-              .filter((sort) => sort !== (state.q ? 'recommended' : 'newest'))
+              .filter((sort) => sort !== first)
               .map((sort) => (
                 <option key={sort} value={sort}>
                   {t(`sorts.${sort}`)}
@@ -287,6 +290,7 @@ export async function FilterPanel({
               ))}
           </Select>
         </Field>
+        {state.like ? <input type="hidden" name="like" value={state.like} /> : null}
         {state.view ? <input type="hidden" name="view" value={state.view} /> : null}
         {/* Hızlı filtre çipleri (giydirme d1) form gönderilince kaybolmaz. */}
         {state.department ? <input type="hidden" name="dept" value={state.department} /> : null}

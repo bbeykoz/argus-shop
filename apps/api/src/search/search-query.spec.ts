@@ -35,6 +35,31 @@ const ATTRS: QueryPlan['attributes'] = [
   { key: 'firstReg', type: 'DATE' },
 ];
 
+describe('fotoğrafla arama', () => {
+  const similarTo = [1, -2, 3];
+
+  it('benzerlik süzgeçlerin içinde aranır; sıra yalnızca benzerliktir', () => {
+    const built = buildSearchQuery(
+      plan({ q: 'ceket', category: CAT, safePay: 'true' }, { similarTo }),
+    );
+    expect(built.sortKey).toBe('recommended');
+    expect(built.origin).toBeUndefined();
+    const must = built.request.query!.bool!.must as estypes.QueryDslQueryContainer[];
+    expect(must).toHaveLength(1);
+    const knn = must[0]!.knn!;
+    expect(knn).toMatchObject({ field: 'coverVector', query_vector: similarTo });
+    const inside = JSON.stringify(knn.filter);
+    expect(inside).toContain(CAT);
+    expect(inside).toContain('"query":"ceket"');
+    expect(inside).toContain('safePayment');
+  });
+
+  it('metinsiz de varsayılan sıra benzerliktir; seçilen sıra geçerli kalır', () => {
+    expect(buildSearchQuery(plan({}, { similarTo })).sortKey).toBe('recommended');
+    expect(buildSearchQuery(plan({ sort: 'priceAsc' }, { similarTo })).sortKey).toBe('priceAsc');
+  });
+});
+
 describe('buildSearchQuery', () => {
   it('metinsiz: en yeni sırası, puanlama yok, ilk sayfa', () => {
     const built = buildSearchQuery(plan({}));

@@ -1,7 +1,7 @@
 import { ACCOUNT_SALE_TYPES } from '@argus/config';
 import { withAttribute } from './active-filters';
 import type { CategoryNode, SearchResult } from './listing-api';
-import type { FilterAttribute, SearchState, Sort } from './search-url';
+import { defaultSort, type FilterAttribute, type SearchState, type Sort } from './search-url';
 
 /** Oyunun alan anahtarı (dijital kökün ortak listesi; giydirme e1). */
 export const GAME = 'game';
@@ -164,7 +164,7 @@ export function gameSorts(
 ): { readonly sort: Sort; readonly active: boolean; readonly next: SearchState }[] {
   const { page: _page, sort: _sort, ...first } = state;
   const sorts: Sort[] = [
-    ...(state.q ? (['recommended'] as const) : []),
+    ...(defaultSort(state) === 'recommended' ? (['recommended'] as const) : []),
     'newest',
     'popular',
     'priceAsc',

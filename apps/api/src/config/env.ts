@@ -228,6 +228,8 @@ export const envSchema = z
     /** İlan videosunu işleyen programlar (API imajında kurulu; yerelde PATH'ten bulunur). */
     FFMPEG_PATH: z.string().min(1).default('ffmpeg'),
     FFPROBE_PATH: z.string().min(1).default('ffprobe'),
+    /** Fotoğrafla aramanın görsel modeli (ONNX; API imajında kurulu). Boşsa özellik çalışmaz. */
+    IMAGE_MODEL_PATH: z.string().min(1).optional(),
     /** Süresi dolan ilanları kapatan taramanın aralığı. */
     LISTING_SWEEP_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(1440).default(15),
     KYC_MAX_IDENTITY_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).default(5),

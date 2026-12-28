@@ -41,7 +41,16 @@
     "postListingShort": "Sell",
     "menu": "Menu",
     "menuClose": "Close menu",
-    "menuWorlds": "Sections"
+    "menuWorlds": "Sections",
+    "photoSearch": {
+      "label": "Search by photo",
+      "looking": "Looking for similar listings…",
+      "private": "Your photo is not saved or sent anywhere else.",
+      "cancel": "Cancel",
+      "again": "Choose another photo",
+      "unreadable": "This photo couldn't be opened. Try a JPEG, PNG or WebP photo.",
+      "failed": "The photo search didn't work. Try again in a moment."
+    }
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -924,7 +933,8 @@
       "bestselling": "Best sellers",
       "priceAsc": "Price (low to high)",
       "priceDesc": "Price (high to low)",
-      "nearest": "Nearest"
+      "nearest": "Nearest",
+      "similar": "Most similar"
     },
     "views": {
       "label": "View",
@@ -999,7 +1009,8 @@
       "topRated": "Top-rated seller",
       "fast": "Fast delivery",
       "priceDrop": "Price drop",
-      "photos": "With photos"
+      "photos": "With photos",
+      "like": "Photo"
     },
     "tree": {
       "label": "Category and make",
@@ -1062,7 +1073,12 @@
       "mobileHelp": "Use two fingers to move the map",
       "listings": "Listings"
     },
-    "showResults": "Show results"
+    "showResults": "Show results",
+    "photoTitle": "Listings that look like your photo",
+    "photoHint": "The most similar come first. Use the filters to narrow them down.",
+    "photoAlt": "The photo you searched with",
+    "photoEmpty": "No listings look like your photo.",
+    "photoEmptyHint": "Try a photo where the item is on its own and fills the frame, or use fewer filters."
   },
   "messages": {
     "title": "Messages",

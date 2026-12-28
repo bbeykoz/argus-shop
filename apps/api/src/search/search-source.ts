@@ -103,7 +103,7 @@ export class SearchSourceLoader {
       db.listingPhoto.findMany({
         where: { listingId: { in: listingIds }, status: 'READY' },
         orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
-        select: { listingId: true, publicKey: true },
+        select: { id: true, listingId: true, publicKey: true },
       }),
       db.listingPromotion.findMany({
         where: { listingId: { in: listingIds }, endsAt: { gt: now } },
@@ -223,11 +223,12 @@ export class SearchSourceLoader {
 
     const photoSummary = new Map<
       string,
-      { count: number; coverKey: string | null; keys: string[] }
+      { count: number; coverId: string; coverKey: string | null; keys: string[] }
     >();
     for (const photo of photos) {
       const summary = photoSummary.get(photo.listingId) ?? {
         count: 0,
+        coverId: photo.id,
         coverKey: photo.publicKey,
         keys: [],
       };
@@ -235,6 +236,20 @@ export class SearchSourceLoader {
       if (photo.publicKey) summary.keys.push(photo.publicKey);
       photoSummary.set(photo.listingId, summary);
     }
+    // Görsel özet yalnızca vitrin fotoğrafından (ADR-0124).
+    const covers = photoSummary.size
+      ? await db.listingPhoto.findMany({
+          where: { id: { in: [...photoSummary.values()].map((summary) => summary.coverId) } },
+          select: { id: true, embedding: true },
+        })
+      : [];
+    const embeddingOf = new Map(covers.map((cover) => [cover.id, cover.embedding ?? null]));
+    const photosOf = (listingId: string): DocumentSource['photos'] => {
+      const summary = photoSummary.get(listingId);
+      if (!summary) return { count: 0, coverKey: null };
+      const { coverId, ...rest } = summary;
+      return { ...rest, cover: { id: coverId, embedding: embeddingOf.get(coverId) ?? null } };
+    };
 
     for (const listing of publicListings) {
       const chain = visibleChain(listing.categoryId)!;
@@ -262,7 +277,7 @@ export class SearchSourceLoader {
               }
             : null,
         sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
-        photos: photoSummary.get(listing.id) ?? { count: 0, coverKey: null },
+        photos: photosOf(listing.id),
         hasVideo: withVideo.has(listing.id),
         favoriteCount: favoriteCount.get(listing.id) ?? 0,
         soldCount: soldCount.get(listing.id) ?? 0,

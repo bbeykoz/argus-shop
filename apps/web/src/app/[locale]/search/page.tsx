@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { storesWorldSlug } from '../../../lib/worlds';
 import { SearchShell } from '../../../components/search/search-shell';
+import { SearchedPhoto } from '../../../components/search/searched-photo';
 import { StoreToolbar } from '../../../components/store/store-toolbar';
 import { Link } from '../../../i18n/navigation';
 import { clearedSearch, isStoreSearch } from '../../../lib/store-card';
@@ -31,8 +32,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const t = await getTranslations('web.search');
   const q = data.kind === 'ok' ? data.state.q : undefined;
   const shelf = data.kind === 'ok' ? await storeTitle(data.state) : null;
+  const photo = data.kind === 'ok' && data.state.like !== undefined;
   return {
-    title: q ? t('metaTitle', { query: q }) : (shelf ?? t('title')),
+    title: photo ? t('photoTitle') : q ? t('metaTitle', { query: q }) : (shelf ?? t('title')),
     robots: { index: false, follow: true },
   };
 }
@@ -67,7 +69,11 @@ export default async function SearchPage(props: Props) {
     }),
   );
   const shelf = await storeTitle(state);
-  const title = state.q ? t('titleFor', { query: state.q }) : (shelf ?? t('title'));
+  const title = state.like
+    ? t('photoTitle')
+    : state.q
+      ? t('titleFor', { query: state.q })
+      : (shelf ?? t('title'));
   const store = isStoreSearch(state);
   const cleared = encodeSearch(clearedSearch(state), { currency: config.currency, locale }).query;
   const tWeb = await getTranslations('web');
@@ -99,9 +105,17 @@ export default async function SearchPage(props: Props) {
               </ol>
             </nav>
           ) : null}
-          <h1 className="text-3xl font-bold" data-testid="search-title">
-            {title}
-          </h1>
+          <div className="flex items-center gap-4">
+            {state.like ? <SearchedPhoto id={state.like} /> : null}
+            <div>
+              <h1 className="text-3xl font-bold" data-testid="search-title">
+                {title}
+              </h1>
+              {state.like ? (
+                <p className="text-sm text-muted-foreground">{t('photoHint')}</p>
+              ) : null}
+            </div>
+          </div>
         </div>
       }
       categories={categories}
