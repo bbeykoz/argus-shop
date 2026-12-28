@@ -88,11 +88,12 @@ export class SearchIndexService implements OnModuleDestroy {
 
   /**
    * Takma adı tek işlemde yeni dizine taşır, sonra eski asıl dizinleri siler. Okuyan ve yazan
-   * istekler arada boş dizin görmez.
+   * istekler arada boş dizin görmez: son yazılan ilanlar da takma ad taşınmadan aranabilir olur.
    */
   async swapAlias(market: Market, index: string): Promise<void> {
     const alias = this.alias(market);
     const current = await this.state(market);
+    await this.client.indices.refresh({ index });
     await this.client.indices.updateAliases({
       actions: [
         ...(current.index ? [{ remove: { index: current.index, alias } }] : []),

@@ -86,6 +86,11 @@ describe('dizin durumu', () => {
       ],
     });
     expect(indices.delete).toHaveBeenCalledWith({ index: ['argus-listings-tr-1'] });
+    // Yeni dizin, takma ad taşınmadan önce aranabilir olur.
+    expect(indices.refresh).toHaveBeenCalledWith({ index: 'argus-listings-tr-2' });
+    expect(indices.refresh!.mock.invocationCallOrder[0]).toBeLessThan(
+      indices.updateAliases!.mock.invocationCallOrder[0]!,
+    );
 
     // İlk kurulum: kaldırılacak takma ad ve silinecek dizin yok.
     indices.getAlias!.mockRejectedValueOnce(notFound());
