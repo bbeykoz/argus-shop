@@ -85,7 +85,8 @@ describe('CatalogSeeder', () => {
     ]);
     const units = async (market: 'TR' | 'BG') =>
       (await dbs[market].translation.findMany({ where: { field: 'unit' } })).map((u) => u.value);
-    expect(await units('TR')).toEqual(['₺', '₺', '₺']);
+    // Fiyatlarla aynı yazım: lira Bulgarca ve İngilizcede kısaltmasıyla gösterilir.
+    expect(await units('TR')).toEqual(['₺', 'TRY', 'TRY']);
     expect(await units('BG')).toEqual(['€', '€', '€']);
   });
 
