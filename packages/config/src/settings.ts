@@ -246,12 +246,11 @@ export function diffValue(schema: z.ZodType | undefined, base: unknown, value: u
   }
   const shape = objectShape(schema);
   if (shape && isPlain(base) && isPlain(value)) {
-    const out: Plain = {};
-    for (const [key, item] of Object.entries(value)) {
+    const out = Object.entries(value).flatMap(([key, item]) => {
       const diff = diffValue(shape[key], base[key], item);
-      if (diff !== undefined) out[key] = diff;
-    }
-    return Object.keys(out).length ? out : undefined;
+      return diff === undefined ? [] : [[key, diff] as const];
+    });
+    return out.length ? Object.fromEntries(out) : undefined;
   }
   return equal(base, value) ? undefined : value;
 }

@@ -301,7 +301,7 @@ export interface LocalizedMatch {
  * gibi tabloda olmayan yollar null; birden çok eşleşmede en az parametrelisi. Derin bağlantı ve push hedefi için (ADR-0072).
  */
 export function matchLocalizedPath(pathname: string): LocalizedMatch | null {
-  const [, prefix, ...rest] = pathname.replace(/\/+$/, '').split('/');
+  const [, prefix, ...rest] = pathname.split('/');
   const locale = LOCALES.find((l) => l === prefix);
   if (!locale) return null;
   const parts = rest.filter((part) => part !== '');

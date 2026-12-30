@@ -186,7 +186,7 @@ describe('Alım ilanı ayrıntısı', () => {
   });
 
   it('gizlenen, sahibi kapatılan, başka marketin ve bozuk kimlik 404', async () => {
-    const missing = (id = publicId) =>
+    const missing = (id: string = publicId) =>
       expect(t.service.one('TR', 'tr', id, now)).rejects.toMatchObject({ status: 404 });
     await missing('bozuk');
     await missing(encodeId('BG', REQUEST));
