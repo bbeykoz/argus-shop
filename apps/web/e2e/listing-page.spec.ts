@@ -71,6 +71,17 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
 
+  // Telefonda işlem çubuğu alt menünün yerindedir; "Mesaj" ileti alanını açar, yazarken gizlenir.
+  await buyer.setViewportSize({ width: 390, height: 844 });
+  const bar = buyer.getByTestId('listing-bar');
+  await expect(bar).toContainText('12,50');
+  await expect(buyer.getByTestId('bottom-nav')).toBeHidden();
+  await bar.getByTestId('bar-message').click();
+  await expect(buyer.locator('#contact-text')).toBeFocused();
+  await expect(buyer.locator('#contact-text')).toBeInViewport();
+  await expect(bar).toBeHidden();
+  await buyer.setViewportSize({ width: 1280, height: 720 });
+
   await buyer.getByTestId('report-open').click();
   const form = buyer.getByTestId('report-form');
   await form.getByLabel(tListing('reports.reasons.OTHER'), { exact: true }).check();

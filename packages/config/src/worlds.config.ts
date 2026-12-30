@@ -96,6 +96,25 @@ export const SEARCH_START_TOPICS: readonly string[] = [
   'jobs',
 ];
 
+/**
+ * Ana sayfadaki "Popüler kategoriler" (göze çarpanlar 1), gösterim sırasıyla: şeritte kökler vardır,
+ * burada doğrudan aranan alt kategoriler. Markette kapalı olanın yerini sıradaki alır.
+ */
+export const HOME_TOPICS: readonly string[] = [
+  'vehicles.cars',
+  'realEstate.housing.sale',
+  'secondHand.electronics.phones',
+  'fashion.women',
+  'digital.epin',
+  'secondHand.home.furniture',
+  'fashion.shoes',
+  'realEstate.housing.rent',
+  'vehicles.motorcycles',
+  'secondHand.hobby.bikes',
+  'jobs',
+  'services',
+];
+
 /** Mağazalar dünyasında gösterilmeyen kök kategoriler. */
 export const STORES_EXCLUDED_ROOTS: readonly string[] =
   WORLDS.find((world) => world.storesOnly)?.excludedRootKeys ?? [];

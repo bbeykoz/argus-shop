@@ -19,9 +19,7 @@ for (const [market, locale, path] of [
       await page.goto(`${WEB[market]}${path}`);
       const strip = page.getByTestId('world-strip');
       await expect(strip.getByRole('link').first()).toBeInViewport();
-      const tiles = page.getByTestId(
-        path.includes('sec=1') ? 'home-categories' : 'world-categories',
-      );
+      const tiles = page.getByTestId(path.includes('sec=1') ? 'home-topics' : 'world-categories');
       const shape = await tiles.evaluate((grid) => {
         const items = [...grid.children].map((item) => item.getBoundingClientRect());
         const last = Math.max(...items.map((item) => item.bottom));

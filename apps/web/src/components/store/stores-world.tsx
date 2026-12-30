@@ -9,6 +9,7 @@ import { loadDepartmentMenu } from '../../server/departments';
 import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
 import { searchPathname } from '../../server/search-pages';
 import { CardGrid } from '../listing/listing-card';
+import { ScrollRail } from '../scroll-rail';
 import { ProductCard } from '../secondhand/product-card';
 import { CategoryIcon, tintStyle } from '../world/category-icon';
 import { FeaturedStores } from './featured-stores';
@@ -199,7 +200,7 @@ function Rail({
           </a>
         ) : null}
       </div>
-      <ul className="flex snap-x gap-3 overflow-x-auto pb-3 pt-1" data-testid={id}>
+      <ScrollRail className="gap-3 pb-3 pt-1" testId={id}>
         {cards.map((card, index) => (
           <li key={card.id} className="w-44 shrink-0 snap-start sm:w-52">
             <ProductCard
@@ -210,7 +211,7 @@ function Rail({
             />
           </li>
         ))}
-      </ul>
+      </ScrollRail>
     </section>
   );
 }

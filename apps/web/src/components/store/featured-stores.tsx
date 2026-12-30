@@ -2,6 +2,7 @@ import { Avatar } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
 import type { FeaturedStore } from '../../lib/stores';
+import { ScrollRail } from '../scroll-rail';
 import { RatingBadge } from './rating-badge';
 import { VerifiedTick } from './verified-tick';
 
@@ -17,10 +18,7 @@ export async function FeaturedStores({ stores }: { readonly stores: readonly Fea
         </h2>
         <p className="text-sm text-muted-foreground">{t('featured.subtitle')}</p>
       </div>
-      <ul
-        className="flex snap-x scroll-px-1 gap-3 overflow-x-auto px-1 pb-3 pt-1"
-        data-testid="featured-stores"
-      >
+      <ScrollRail className="scroll-px-1 gap-3 px-1 pb-3 pt-1" testId="featured-stores">
         {stores.map((store) => (
           <li key={store.slug} className="w-52 shrink-0 snap-start">
             <Link
@@ -48,7 +46,7 @@ export async function FeaturedStores({ stores }: { readonly stores: readonly Fea
             </Link>
           </li>
         ))}
-      </ul>
+      </ScrollRail>
     </section>
   );
 }

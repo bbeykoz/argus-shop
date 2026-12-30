@@ -31,6 +31,8 @@ export interface SeedAttribute {
   readonly max?: number;
   readonly maxLength?: number;
   readonly unit?: Text;
+  /** Tutar alanı: birimi marketin para birimi simgesidir (`unit` yazılmaz). */
+  readonly currencyUnit?: true;
   readonly options?: readonly SeedOption[];
   /** Seçenekler bu kategorinin aynı anahtarlı alanından gelir (kopyalanmaz); `options` boştur. */
   readonly optionsFrom?: string;

@@ -94,6 +94,8 @@ const LIVE: readonly ListingStatus[] = ['ACTIVE', 'PASSIVE'];
 /** Satıcısı bu durumlardaysa ilanları herkese görünür. */
 const VISIBLE_SELLER: Prisma.UserWhereInput = { status: { in: ['ACTIVE', 'RESTRICTED'] } };
 export const SIMILAR_COUNT = 8;
+/** Benzer ilanların dolu bir satırı: aynı kategoride bundan azı varsa üst kategoriden tamamlanır. */
+export const SIMILAR_ROW = 4;
 /** Değişince elle incelemede yeniden onay gerektiren alanlar (serbest metinler dahil). */
 const CONTENT_FIELDS = [
   'categoryId',
@@ -820,20 +822,34 @@ export class ListingsService {
 
   // --- Herkese açık listeler -----------------------------------------------------------------
 
-  /** İlan sayfasındaki benzer ilanlar: aynı kategoride yayındaki en yeni ilanlar. */
+  /**
+   * İlan sayfasındaki benzer ilanlar: aynı kategoride yayındaki en yeni ilanlar. Bir satırı
+   * doldurmazsa üst kategorininkilerle (gerekirse köke kadar) satır tamamlanır.
+   */
   async similar(market: Market, locale: Locale, id: string) {
     const listing = await this.byId(market, id);
     if (!PUBLIC_STATUSES.includes(listing.status)) throw notFound();
-    const rows = await this.databases.db(market).listing.findMany({
-      where: {
-        status: 'ACTIVE',
-        categoryId: listing.categoryId,
-        id: { not: listing.id },
-        seller: VISIBLE_SELLER,
-      },
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-      take: SIMILAR_COUNT,
-    });
+    const rows: ListingRow[] = [];
+    let searched: readonly string[] = [];
+    for (const branch of await this.catalog.branches(market, listing.categoryId)) {
+      // Bir alt düzeyde bakılan kategoriler atlanır.
+      const added = branch.filter((category) => !searched.includes(category));
+      searched = branch;
+      if (added.length === 0) continue;
+      rows.push(
+        ...(await this.databases.db(market).listing.findMany({
+          where: {
+            status: 'ACTIVE',
+            categoryId: { in: added },
+            id: { not: listing.id },
+            seller: VISIBLE_SELLER,
+          },
+          orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+          take: (rows.length === 0 ? SIMILAR_COUNT : SIMILAR_ROW) - rows.length,
+        })),
+      );
+      if (rows.length >= SIMILAR_ROW) break;
+    }
     return this.cards(market, locale, rows);
   }
 

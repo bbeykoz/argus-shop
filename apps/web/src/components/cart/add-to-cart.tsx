@@ -20,7 +20,7 @@ export function AddToCart({
   photo,
   initial,
   maxQuantity = 1,
-  compact = false,
+  compact,
 }: {
   readonly listingId: string;
   readonly photo: string | null;
@@ -29,7 +29,7 @@ export function AddToCart({
   /** Mağaza stoğu (giydirme d3): 1'den çoksa adet seçilir. */
   readonly maxQuantity?: number;
   /** Sabit özet çubuğu: yalnızca simge. */
-  readonly compact?: boolean;
+  readonly compact?: 'sticky' | 'bar';
 }) {
   const t = useTranslations('web.cart');
   const [inCart, setInCart] = useState(initial);
@@ -51,7 +51,7 @@ export function AddToCart({
     }
   }, [added, inCart]);
   const size = compact ? 'sm' : 'lg';
-  const testId = compact ? 'sticky-add-to-cart' : 'add-to-cart';
+  const testId = compact ? `${compact}-add-to-cart` : 'add-to-cart';
   const label = (text: string) => (
     <>
       <CartIcon size={compact ? 18 : 20} />

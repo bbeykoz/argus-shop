@@ -1,6 +1,6 @@
+import { getMarketConfig, reservedSegments } from '@argus/config';
+import { currencySymbol, slugify } from '@argus/i18n';
 import { LOCALES, type Market } from '@argus/types';
-import { reservedSegments } from '@argus/config';
-import { slugify } from '@argus/i18n';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { AUDIT_ACTIONS } from '../../auth/auth.types.js';
@@ -20,6 +20,16 @@ interface ParentRow {
   readonly depth: number;
   readonly listingType: SeedCategory['listingType'] & string;
 }
+
+/** Marketin para birimi simgesi, her dilde. */
+const currencyText = (market: Market): Text => {
+  const { currency } = getMarketConfig(market);
+  return {
+    tr: currencySymbol(currency, 'tr'),
+    bg: currencySymbol(currency, 'bg'),
+    en: currencySymbol(currency, 'en'),
+  };
+};
 
 export interface SeedResult {
   categories: number;
@@ -118,8 +128,8 @@ export class CatalogSeeder {
         result.attributes += 1;
       }
       await this.missingTranslations(tx, 'ATTRIBUTE', def.id, 'name', attribute.name);
-      if (attribute.unit)
-        await this.missingTranslations(tx, 'ATTRIBUTE', def.id, 'unit', attribute.unit);
+      const unit = attribute.currencyUnit ? currencyText(market) : attribute.unit;
+      if (unit) await this.missingTranslations(tx, 'ATTRIBUTE', def.id, 'unit', unit);
 
       if (attribute.options) {
         await this.options(tx, node, attribute, def.id, row.id, result);

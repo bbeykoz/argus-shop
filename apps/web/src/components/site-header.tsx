@@ -20,7 +20,7 @@ import { ThemeSelect } from './theme-select';
 const WIDE_ONLY = 'max-md:hidden';
 
 /**
- * Başlık. Telefonda iki satır: logo, sepet, bildirim, "İlan ver" ve menü; altında tam genişlikte
+ * Başlık. Telefonda iki satır: logo, sepet, bildirim ve menü ("İlan ver" alt menüdedir); altında tam genişlikte
  * arama (giydirme son). Geniş ekranda her şey tek satırda.
  */
 export async function SiteHeader({ theme }: { readonly theme: Theme }) {
@@ -76,6 +76,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
               type="button"
               variant="trust"
               size="sm"
+              className="nav-post"
               disabled
               title={tStanding('postListingClosed')}
               data-testid="nav-post-listing"
@@ -85,7 +86,10 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
           ) : (
             <Link
               href="/post-listing"
-              className={buttonVariants({ size: 'sm', className: 'shadow-md shadow-primary/20' })}
+              className={buttonVariants({
+                size: 'sm',
+                className: 'nav-post shadow-md shadow-primary/20',
+              })}
               data-testid="nav-post-listing"
             >
               {postListing}

@@ -72,6 +72,24 @@ describe('CatalogSeeder', () => {
     );
   });
 
+  it('tutar alanının birimi marketin para birimidir', async () => {
+    const { dbs } = await seededCatalog([
+      {
+        key: 'home',
+        name: t('Ev', 'Дом', 'Home'),
+        listingType: 'PHYSICAL',
+        attributes: [
+          { key: 'dues', type: 'NUMBER', name: t('Aidat', 'Такса', 'Dues'), currencyUnit: true },
+        ],
+      },
+    ]);
+    const units = async (market: 'TR' | 'BG') =>
+      (await dbs[market].translation.findMany({ where: { field: 'unit' } })).map((u) => u.value);
+    // Fiyatlarla aynı yazım: lira Bulgarca ve İngilizcede kısaltmasıyla gösterilir.
+    expect(await units('TR')).toEqual(['₺', 'TRY', 'TRY']);
+    expect(await units('BG')).toEqual(['€', '€', '€']);
+  });
+
   it('adı slug üretmeyen kategori kimlikten adres alır', async () => {
     const { dbs } = await seededCatalog([
       { key: 'sym', name: t('—', '—', '—'), listingType: 'SERVICE' },
@@ -107,6 +125,16 @@ describe('CatalogService', () => {
     const hidden = (await catalog.tree('TR', 'tr')) as Node[];
     expect(find(hidden, 'vehicles')).toBeUndefined();
     expect(find(hidden, 'vehicles.cars')).toBeUndefined();
+  });
+
+  it('dallar: kategorinin kendisi, sonra köke kadar üstleri alt kategorileriyle', async () => {
+    const { catalog } = await seededCatalog();
+    const [own, root, ...rest] = await catalog.branches('TR', CARS);
+    expect(own).toEqual([CARS]);
+    expect(root).toEqual(await catalog.subtree('TR', stableId('category:vehicles')));
+    expect(rest).toEqual([]);
+    const unknown = stableId('category:yok');
+    expect(await catalog.branches('TR', unknown)).toEqual([[unknown]]);
   });
 
   it('çevirisi olmayan dil market diline, o da yoksa anahtara düşer', async () => {
