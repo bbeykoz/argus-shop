@@ -157,7 +157,7 @@ test('TR: panel özeti bekleyen işleri ve grafikleri gösterir, menü başlıkl
   browser,
 }) => {
   const admin = await adminSession(browser, 'ADMIN');
-  await expect(admin.getByTestId('home-queues').getByRole('link')).toHaveCount(17);
+  await expect(admin.getByTestId('home-queues').getByRole('link')).toHaveCount(18);
   await expect(admin.getByTestId('home-gmvMinor')).toBeVisible();
   const menu = admin.getByTestId('admin-menu');
   for (const group of ['content', 'care', 'people', 'money', 'revenue', 'system']) {
