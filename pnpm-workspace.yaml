@@ -17,7 +17,7 @@ overrides:
   'effect@3': ^3.22.6
   'ws@8': ^8.23.4
   # 9.x ve 10.x için yama yok; API aynı, 11.x'e çıkarılır.
-  'minimatch@>=7 <11.0.10': ^11.0.10
+  'minimatch@>=7 <11.0.25': ^11.0.25
   # jest kapsam ve rapor araçları (yalnızca geliştirme); 10.x ve 13.x için yama yok.
   'glob@>=10 <14.0.6': ^14.0.6
   # prisma CLI'nin MySQL sürücüsü (kullanılmıyor, yalnızca geliştirme aracı).
@@ -27,6 +27,8 @@ overrides:
   'plist@<5.0.1': ^5.0.1
   # jsdom 26 (test ortamı); 8.x ESM, aynı adlı dışa aktarımlar.
   'parse5@>=7 <8.1.1': ^8.1.1
+  # Expo CLI'nin sertifika aracı (yalnızca geliştirme makinesinde; uygulama paketine girmez).
+  'node-forge@<1.5.0': ^1.5.0
 
 # Kabul edilen bulgular (ADR-0079). Her biri gerekçeli; üst paket yamayı aldığında silinir.
 auditConfig:
