@@ -16,6 +16,7 @@ const PRIVATE_PAGES = [
   'newsletterUnsubscribe',
   'account',
   'postListing',
+  'buyRequestNew',
 ] as const;
 
 export interface SitemapContext {

@@ -15,6 +15,7 @@ function setup(staffRoles: readonly string[]) {
     messageReport: table,
     review: table,
     listingQuestion: table,
+    buyRequest: table,
     penaltyAppeal: table,
     dsaNotice: table,
     supportTicket: table,

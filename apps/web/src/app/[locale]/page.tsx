@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { AdArea, AdPopupArea, AdRails } from '../../components/ads/ad-area';
+import { RequestsRail } from '../../components/buy-requests/requests-rail';
 import { DealsRail } from '../../components/deals/deals-rail';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
@@ -28,6 +29,7 @@ import { alternateLanguages } from '../../lib/listing-seo';
 import { worldCounts } from '../../lib/worlds';
 import { serverEnv } from '../../env';
 import { loadPageAds } from '../../server/ads';
+import { loadBuyRequests } from '../../server/buy-requests';
 import { api } from '../../server/api';
 import { pageContext } from '../../server/context';
 import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
@@ -105,6 +107,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     stores,
     drops,
     deals,
+    wanted,
     popular,
     latest,
     showcase,
@@ -120,6 +123,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     search('store=true&size=1'),
     search(`store=true&priceDrop=true&size=${COVER_COUNT}`),
     cachedPublic<DealsResult>(DEALS_QUERY, PUBLIC_TTL.discovery),
+    loadBuyRequests({ root: null, page: 1 }),
     search(`sort=popular&size=${POPULAR_COUNT}`),
     search(`sort=newest&size=${LATEST_COUNT}`),
     api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
@@ -208,6 +212,8 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
           ) : null}
 
           <DealsRail deals={deals.ok ? deals.data : null} locale={locale} />
+
+          <RequestsRail page={wanted.ok ? wanted.data : null} locale={locale} />
 
           {popular.ok && popular.data.items.length > 0 ? (
             <section aria-labelledby="popular" className="flex flex-col gap-4">

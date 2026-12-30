@@ -124,6 +124,35 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
     }),
   },
+  buyRequest: {
+    uniques: [['id']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      placeId: null,
+      description: '',
+      budgetMinor: null,
+      status: 'ACTIVE',
+      closedAt: null,
+      moderatedAt: null,
+      moderatedById: null,
+      moderatedByMarket: null,
+      moderationNote: null,
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
+  buyRequestReport: {
+    uniques: [['id'], ['requestId', 'reporterId']],
+    defaults: () => ({
+      id: orderedId(),
+      note: null,
+      status: 'OPEN',
+      handledById: null,
+      handledAt: null,
+      createdAt: now(),
+    }),
+  },
   analyticsActiveDay: { uniques: [['day']], touch: true, defaults: () => ({ updatedAt: now() }) },
   legalDocument: {
     uniques: [['id'], ['type', 'version', 'locale']],
@@ -1308,6 +1337,8 @@ export class MemoryDb {
   readonly reviewReport: Table;
   readonly listingQuestion: Table;
   readonly questionReport: Table;
+  readonly buyRequest: Table;
+  readonly buyRequestReport: Table;
   readonly analyticsActiveDay: Table;
   readonly legalDocument: Table;
   readonly consent: Table;
@@ -1403,6 +1434,8 @@ export class MemoryDb {
     this.reviewReport = table('reviewReport');
     this.listingQuestion = table('listingQuestion');
     this.questionReport = table('questionReport');
+    this.buyRequest = table('buyRequest');
+    this.buyRequestReport = table('buyRequestReport');
     this.analyticsActiveDay = table('analyticsActiveDay');
     this.legalDocument = table('legalDocument');
     this.consent = table('consent');
@@ -1481,6 +1514,8 @@ export class MemoryDb {
       this.reviewReport,
       this.listingQuestion,
       this.questionReport,
+      this.buyRequest,
+      this.buyRequestReport,
       this.analyticsActiveDay,
     ];
   }

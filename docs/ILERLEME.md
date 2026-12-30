@@ -256,6 +256,18 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 6 — yapılanlar (ADR-0134)
+
+- Alım ilanı: alıcı aradığını, bütçesini ve ilini yazar; satıcılar aynı kategorideki ilanlarını tek dokunuşla önerir. Alışveriş önerilen ilanın sayfasında sürer.
+- Pano sayfası (kategori sekmeleri, sayfalama), önizlemeli form, ayrıntı sayfası ve hesapta "Alım ilanlarım". Ana sayfada şerit, sonuçsuz aramada yönlendirme, alt bilgide ve site haritasında bağlantı.
+- Bildirim ve e-posta (öneri, gizleme), üç dilde. Şikâyet, yönetim panelinde kuyruk ve karar, şeffaflık raporunda kendi satırı.
+- Sınırlar market ayarında (`buyRequests`) ve panelden değişir. Örnek veride 18 alım ilanı.
+
+### rakip farkı 6 — açık kalanlar
+
+- Mobil uygulamada alım ilanı yok; bildirimi web sayfasına götürür.
+- Süresi dolan alım ilanı yenilenmez, yeniden yazılır.
+
 ### rakip farkı 5 — yapılanlar (ADR-0133)
 
 - Satıcı takibi: ilan sayfasındaki satıcı kartında ve profilde "Takip et". Profilde takipçi sayısı; takip edenler gösterilmez.

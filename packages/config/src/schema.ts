@@ -183,6 +183,8 @@ export const NOTIFICATION_TYPES = {
   /** İlandaki soru ve satıcının cevabı (giydirme e3, ADR-0108). */
   questionReceived: 'questions',
   questionAnswered: 'questions',
+  /** Alım ilanına önerilen ilan (rakip farkı 6, ADR-0134). */
+  buyRequestOffer: 'offers',
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   storeNewListings: 'storeFollows',
@@ -226,6 +228,8 @@ export const NOTIFICATION_TYPES = {
   /** Soru gizlendi: gerekçe bildirimi (DSA md. 17). */
   questionHidden: 'account',
   questionAnswerRemoved: 'account',
+  /** Alım ilanı gizlendi: gerekçe bildirimi (DSA md. 17). */
+  buyRequestHidden: 'account',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',
@@ -522,6 +526,24 @@ export const questionsSchema = z.object({
 });
 
 export type QuestionsConfig = z.infer<typeof questionsSchema>;
+
+/**
+ * Alım ilanı (rakip farkı 6, ADR-0134). Alıcının aynı anda en çok `maxActive`, günde en çok `perDay`
+ * alım ilanı olur ve `days` gün yayında kalır. Satıcı bir alım ilanına en çok `offersPerRequest`,
+ * günde toplam `offersPerDay` ilan önerir.
+ */
+export const buyRequestsSchema = z.object({
+  enabled: z.boolean(),
+  days: z.number().int().min(1).max(180),
+  titleMax: z.number().int().min(20).max(100),
+  descriptionMax: z.number().int().min(50).max(2000),
+  maxActive: z.number().int().min(1).max(100),
+  perDay: z.number().int().min(1).max(100),
+  offersPerRequest: z.number().int().min(1).max(20),
+  offersPerDay: z.number().int().min(1).max(1000),
+});
+
+export type BuyRequestsConfig = z.infer<typeof buyRequestsSchema>;
 
 /** Destek talebi konuları (Faz 8j, ADR-0062); market açık olanları seçer. */
 export const SUPPORT_CATEGORIES = [
@@ -1471,6 +1493,7 @@ export const marketConfigSchema = z
     deposit: depositSchema,
     reviews: reviewsSchema,
     questions: questionsSchema,
+    buyRequests: buyRequestsSchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

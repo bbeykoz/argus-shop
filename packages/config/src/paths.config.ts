@@ -78,6 +78,11 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/sledvani-magazini',
     en: '/account/followed-stores',
   },
+  accountBuyRequests: {
+    tr: '/hesabim/alim-ilanlari',
+    bg: '/profil/tarsya-da-kupya',
+    en: '/account/wanted',
+  },
   /** Adres defteri (ADR-0126). */
   accountAddresses: { tr: '/hesabim/adreslerim', bg: '/profil/adresi', en: '/account/addresses' },
   accountSavedSearches: {
@@ -175,6 +180,14 @@ export const LOCALIZED_PATHS = {
   },
   /** Haftanın fırsatları (rakip farkı 3, ADR-0131). */
   deals: { tr: '/haftanin-firsatlari', bg: '/oferti-na-sedmitsata', en: '/deals' },
+  /** Alım ilanları (rakip farkı 6, ADR-0134). */
+  buyRequests: { tr: '/alim-ilanlari', bg: '/tarsya-da-kupya', en: '/wanted' },
+  buyRequestNew: { tr: '/alim-ilanlari/yeni', bg: '/tarsya-da-kupya/nova', en: '/wanted/new' },
+  buyRequest: {
+    tr: '/alim-ilanlari/[id]',
+    bg: '/tarsya-da-kupya/[id]',
+    en: '/wanted/[id]',
+  },
   /** Emlak endeksi: ülke, il ve ilçenin metrekare fiyatı (rakip farkı 4, ADR-0132). */
   propertyIndex: { tr: '/emlak-endeksi', bg: '/indeks-na-imotite', en: '/property-index' },
   propertyIndexCity: {

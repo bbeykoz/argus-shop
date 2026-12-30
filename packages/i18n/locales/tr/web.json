@@ -149,6 +149,109 @@
     "howTitle": "Fırsatlar nasıl seçiliyor?",
     "how": "Eski fiyat, indirimden önceki {days} günün en düşük fiyatıdır ve ilanda en az {held} gün kalmış olmalıdır. Fiyatı önce yükseltip sonra düşürmek ilanı buraya getirmez. Sıralama yalnızca indirim oranına göredir, ücretli yer yoktur."
   },
+  "buyRequests": {
+    "title": "Alım İlanları",
+    "lead": "Aradığınızı yazın, elinde olan satıcılar size ilanlarını önersin.",
+    "metaDescription": "Alıcıların aradıkları ürünler ve bütçeleri. Elinizde varsa ilanınızı önerin, yoksa kendi alım ilanınızı verin.",
+    "create": "Alım ilanı ver",
+    "steps": {
+      "title": "Nasıl işler?",
+      "write": {
+        "title": "Aradığını yaz",
+        "text": "Kategori, bütçe ve birkaç ayrıntı yeter."
+      },
+      "offers": {
+        "title": "Öneriler gelsin",
+        "text": "Satıcılar aynı kategorideki ilanlarını önerir."
+      },
+      "pay": {
+        "title": "Güvenle al",
+        "text": "Beğendiğin ilanı kendi sayfasından Güvenli Öde ile al."
+      }
+    },
+    "tabs": "Kategoriler",
+    "all": "Tümü",
+    "empty": "Bu bölümde şu anda alım ilanı yok. İlk yazan siz olun.",
+    "unavailable": "Alım ilanları şu anda yüklenemedi. Biraz sonra tekrar deneyin.",
+    "badge": "Aranıyor",
+    "budget": "Bütçe",
+    "openBudget": "Teklife açık",
+    "anywhere": "Her yer",
+    "offers": "{count, plural, =0 {Henüz öneri yok} one {# öneri} other {# öneri}}",
+    "daysLeft": "{days, plural, =0 {Bugün bitiyor} one {# gün kaldı} other {# gün kaldı}}",
+    "state": {
+      "ACTIVE": "Yayında",
+      "EXPIRED": "Süresi doldu",
+      "CLOSED": "Kapandı",
+      "HIDDEN": "Gizlendi"
+    },
+    "railTitle": "Alıcılar bunları arıyor",
+    "railNote": "Elinizde var mı? İlanınızı önerin.",
+    "railAll": "Bütün alım ilanları",
+    "detail": {
+      "author": "{name} arıyor",
+      "published": "{date} tarihinde yazıldı",
+      "category": "Kategori",
+      "place": "Konum",
+      "until": "Son gün",
+      "offersTitle": "Önerilen ilanlar ({count, number})",
+      "offersEmpty": "Henüz öneri yok. İlk öneren satıcı en üstte görünür.",
+      "offersEmptyOwner": "Henüz öneri gelmedi. Bir satıcı ilanını önerince bildirim alırsınız.",
+      "closed": "Bu alım ilanı kapandı; yeni öneri almıyor.",
+      "search": "Bu kategorideki ilanlara bak",
+      "searchBudget": "Bütçeye uyan ilanlara bak"
+    },
+    "offer": {
+      "title": "Sende var mı?",
+      "text": "Aynı kategorideki ilanını öner; alıcı ilan sayfana gelsin.",
+      "login": "Önermek için giriş yapın",
+      "otherMarket": "Öneriyi yalnızca bu pazarın satıcıları gönderebilir.",
+      "none": "Bu kategoride yayında ilanınız yok.",
+      "post": "Bu kategoride ilan ver",
+      "add": "Öner",
+      "added": "Önerildi",
+      "withdraw": "Öneriyi geri al: {title}",
+      "addOf": "Bu ilanı öner: {title}",
+      "limit": "En çok {max, number} ilan önerebilirsiniz.",
+      "noPrice": "Fiyat yazılmamış"
+    },
+    "owner": {
+      "title": "Bu sizin alım ilanınız",
+      "text": "Satıcılar öneri gönderdikçe aşağıda görünür. Aradığınızı bulunca kapatın.",
+      "close": "Alım ilanını kapat",
+      "confirm": "Alım ilanı kapatılsın mı? Kapanınca yeni öneri almaz.",
+      "closed": "Alım ilanı kapatıldı."
+    },
+    "form": {
+      "title": "Alım ilanı ver",
+      "lead": "Ne aradığınızı satıcının anlayacağı kadar anlatın.",
+      "categoryTitle": "Ne arıyorsunuz?",
+      "category": "Kategori: {path}",
+      "change": "Değiştir",
+      "name": "Aradığınız",
+      "nameHint": "Ör. \"iPhone 13, 128 GB, kutulu\". En fazla {max, number} karakter.",
+      "details": "Ayrıntılar",
+      "detailsHint": "Renk, beden, model yılı, durumu… Telefon, IBAN ve bağlantı yazmayın. En fazla {max, number} karakter.",
+      "budget": "En fazla ne kadar ödersiniz?",
+      "budgetHint": "Boş bırakırsanız \"Teklife açık\" görünür.",
+      "place": "Konum",
+      "anywhere": "Fark etmez",
+      "submit": "Yayınla",
+      "note": "Alım ilanınız {days, plural, one {# gün} other {# gün}} yayında kalır; adınız kısaltılarak gösterilir.",
+      "preview": "Satıcı böyle görecek",
+      "previewTitle": "Aradığınız burada görünür"
+    },
+    "mine": {
+      "title": "Alım ilanlarım",
+      "description": "Aradıklarınız ve gelen öneriler.",
+      "empty": "Henüz alım ilanınız yok. Aradığınızı yazın, satıcılar size gelsin.",
+      "reason": "Gizleme gerekçesi: {note}"
+    },
+    "search": {
+      "title": "Aradığınız burada yok mu?",
+      "text": "Alım ilanı verin; elinde olan satıcılar size ilanlarını önersin."
+    }
+  },
   "propertyIndex": {
     "title": "Emlak Endeksi",
     "metaTitle": "{place}: konut metrekare fiyatları",
@@ -375,6 +478,7 @@
       "favorites": "Favoriler",
       "savedSearches": "Kayıtlı aramalar",
       "followedStores": "Takip ettiklerim",
+      "buyRequests": "Alım ilanlarım",
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
       "coupons": "Kuponlarım",

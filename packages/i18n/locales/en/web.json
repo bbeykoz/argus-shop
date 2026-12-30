@@ -149,6 +149,109 @@
     "howTitle": "How are deals chosen?",
     "how": "The old price is the lowest price of the {days} days before the drop, and it must have been in the listing for at least {held} days. Raising a price and then lowering it does not get a listing here. Deals are sorted by discount only; there are no paid places."
   },
+  "buyRequests": {
+    "title": "Wanted",
+    "lead": "Write what you are looking for and sellers who have it will suggest their listings.",
+    "metaDescription": "What buyers are looking for and their budgets. Suggest your listing if you have it, or post your own wanted ad.",
+    "create": "Post a wanted ad",
+    "steps": {
+      "title": "How it works",
+      "write": {
+        "title": "Say what you want",
+        "text": "A category, a budget and a few details are enough."
+      },
+      "offers": {
+        "title": "Get suggestions",
+        "text": "Sellers suggest their listings from the same category."
+      },
+      "pay": {
+        "title": "Buy safely",
+        "text": "Buy the one you like from its own page with Safe Pay."
+      }
+    },
+    "tabs": "Categories",
+    "all": "All",
+    "empty": "There are no wanted ads in this section right now. Be the first.",
+    "unavailable": "Wanted ads could not be loaded right now. Please try again shortly.",
+    "badge": "Wanted",
+    "budget": "Budget",
+    "openBudget": "Open to offers",
+    "anywhere": "Anywhere",
+    "offers": "{count, plural, =0 {No suggestions yet} one {# suggestion} other {# suggestions}}",
+    "daysLeft": "{days, plural, =0 {Ends today} one {# day left} other {# days left}}",
+    "state": {
+      "ACTIVE": "Live",
+      "EXPIRED": "Expired",
+      "CLOSED": "Closed",
+      "HIDDEN": "Hidden"
+    },
+    "railTitle": "Buyers are looking for these",
+    "railNote": "Do you have one? Suggest your listing.",
+    "railAll": "All wanted ads",
+    "detail": {
+      "author": "{name} is looking for this",
+      "published": "Posted on {date}",
+      "category": "Category",
+      "place": "Location",
+      "until": "Last day",
+      "offersTitle": "Suggested listings ({count, number})",
+      "offersEmpty": "No suggestions yet. The first one will appear here.",
+      "offersEmptyOwner": "No suggestions yet. You will be notified when a seller suggests a listing.",
+      "closed": "This wanted ad is closed and takes no new suggestions.",
+      "search": "Browse listings in this category",
+      "searchBudget": "Browse listings within this budget"
+    },
+    "offer": {
+      "title": "Do you have it?",
+      "text": "Suggest your listing from the same category and bring the buyer to your page.",
+      "login": "Sign in to suggest a listing",
+      "otherMarket": "Only sellers of this market can send suggestions.",
+      "none": "You have no active listing in this category.",
+      "post": "Post a listing in this category",
+      "add": "Suggest",
+      "added": "Suggested",
+      "withdraw": "Withdraw suggestion: {title}",
+      "addOf": "Suggest this listing: {title}",
+      "limit": "You can suggest at most {max, number} listings.",
+      "noPrice": "No price given"
+    },
+    "owner": {
+      "title": "This is your wanted ad",
+      "text": "Suggestions from sellers appear below. Close it once you find what you need.",
+      "close": "Close wanted ad",
+      "confirm": "Close this wanted ad? It will take no new suggestions.",
+      "closed": "Wanted ad closed."
+    },
+    "form": {
+      "title": "Post a wanted ad",
+      "lead": "Describe what you want clearly enough for a seller.",
+      "categoryTitle": "What are you looking for?",
+      "category": "Category: {path}",
+      "change": "Change",
+      "name": "What you want",
+      "nameHint": "E.g. \"iPhone 13, 128 GB, boxed\". At most {max, number} characters.",
+      "details": "Details",
+      "detailsHint": "Colour, size, model year, condition… Do not write a phone number, IBAN or link. At most {max, number} characters.",
+      "budget": "What is the most you would pay?",
+      "budgetHint": "Leave it empty to show \"Open to offers\".",
+      "place": "Location",
+      "anywhere": "Any location",
+      "submit": "Publish",
+      "note": "Your wanted ad stays online for {days, plural, one {# day} other {# days}}; your name is shown shortened.",
+      "preview": "What the seller sees",
+      "previewTitle": "What you want appears here"
+    },
+    "mine": {
+      "title": "My wanted ads",
+      "description": "What you are looking for and the suggestions you received.",
+      "empty": "You have no wanted ads yet. Write what you need and let sellers come to you.",
+      "reason": "Reason for hiding: {note}"
+    },
+    "search": {
+      "title": "Can't find it here?",
+      "text": "Post a wanted ad and sellers who have it will suggest their listings."
+    }
+  },
   "propertyIndex": {
     "title": "Property Index",
     "metaTitle": "{place}: home prices per square metre",
@@ -375,6 +478,7 @@
       "favorites": "Favorites",
       "savedSearches": "Saved searches",
       "followedStores": "Following",
+      "buyRequests": "My wanted ads",
       "notifications": "Notifications",
       "orders": "My orders",
       "coupons": "My coupons",

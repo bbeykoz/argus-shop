@@ -115,6 +115,23 @@ async function setup() {
     },
   } as never);
 
+  await db.buyRequestReport.create({
+    data: { requestId: id(60), reporterId: USER, reason: 'FALSE_CLAIM', createdAt: IN },
+  } as never);
+  await db.buyRequest.create({
+    data: {
+      id: id(60),
+      buyerId: USER,
+      categoryId: id(61),
+      title: 'x',
+      locale: 'tr',
+      currency: 'TRY',
+      status: 'HIDDEN',
+      moderatedAt: IN,
+      expiresAt: IN,
+      createdAt: IN,
+    },
+  } as never);
   await db.questionReport.create({
     data: {
       questionId: id(50),
@@ -273,6 +290,8 @@ describe('TransparencyService', () => {
     expect(report.ownInitiative.reviewsHeld).toBe(1);
     expect(report.ownInitiative.reviewsHidden).toBe(1);
     expect(report.ownInitiative.questionsHidden).toBe(1);
+    expect(report.userReports.buyRequests.FALSE_CLAIM).toMatchObject({ total: 1, open: 1 });
+    expect(report.ownInitiative.buyRequestsHidden).toBe(1);
 
     expect(report.penalties.total).toBe(3);
     expect(report.penalties.byLevel.RESTRICTION).toEqual({ moderator: 1, automated: 1 });

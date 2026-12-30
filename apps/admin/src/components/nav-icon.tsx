@@ -13,6 +13,7 @@ const PATHS: Record<NavKey | 'home', string> = {
   reviews: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z',
   questions:
     'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 16.5h.01',
+  buyRequests: 'M3.5 4.5h2.5l2.2 10h9.3l2-7H7M9.5 19.5h.01M16.5 19.5h.01',
   penaltyAppeals: 'M12 4v16M7 20h10M5 7h14M5 7l-2.5 6h5zM19 7l-2.5 6h5z',
   dsaNotices: 'M6 3h9l4 4v14H6zM15 3v4h4M12 10.5v4M12 17h.01',
   transparency:

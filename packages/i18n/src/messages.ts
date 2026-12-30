@@ -28,6 +28,7 @@ export const NAMESPACES = [
   'info',
   'review',
   'question',
+  'buyRequest',
   'support',
   'settings',
   'mobile',

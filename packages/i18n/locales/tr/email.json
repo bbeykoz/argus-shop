@@ -333,6 +333,18 @@
     "action": "İlanı aç",
     "note": "Bu e-posta kapatılamaz: içeriğinize uygulanan her moderasyon kararı gerekçesiyle bildirilir."
   },
+  "buyRequestOffer": {
+    "subject": "Aradığınız için bir ilan önerildi",
+    "body": "Bir satıcı \"{requestTitle}\" alım ilanınıza \"{listingTitle}\" ilanını önerdi. İlana bakın; beğenirseniz ilan sayfasından Güvenli Öde ile alın.",
+    "action": "Önerileri gör",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
+  "buyRequestHidden": {
+    "subject": "Alım ilanınız gizlendi",
+    "body": "\"{requestTitle}\" alım ilanınız kurallarımıza aykırı bulunduğu için gizlendi; artık sitede görünmüyor. Gerekçe: {note} Karara katılmıyorsanız Yardım ve destek bölümünden talep açarak itiraz edebilirsiniz; itirazı kararı vermeyen bir görevli inceler.",
+    "action": "Alım ilanlarımı aç",
+    "note": "Bu e-posta kapatılamaz: içeriğinize uygulanan her moderasyon kararı gerekçesiyle bildirilir."
+  },
   "dsaNoticeConfirm": {
     "subject": "Bildiriminizi onaylayın",
     "body": "Argus'taki bir ilan için yasa dışı içerik bildiriminiz alındı. İncelemeye alınması için {hours} saat içinde onaylayın.",

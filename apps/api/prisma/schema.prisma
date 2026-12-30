@@ -109,6 +109,7 @@ model User {
   storeFollows          StoreFollow[]
   sellerFollows         SellerFollow[]         @relation("SellerFollows")
   followers             SellerFollow[]         @relation("SellerFollowers")
+  buyRequests           BuyRequest[]
   cartItems             CartItem[]
   taxInfo               SellerTaxInfo?
   dataRequests          DataRequest[]
@@ -454,6 +455,7 @@ model Category {
   slugs      CategorySlug[]
   attributes AttributeDefinition[]
   listings   Listing[]
+  requests   BuyRequest[]
 
   @@index([parentId, sortOrder])
   @@index([path(ops: raw("text_pattern_ops"))])
@@ -569,6 +571,7 @@ model Place {
   lat       Float?
   lng       Float?
   listings  Listing[]
+  requests  BuyRequest[]
 
   @@index([parentId, name])
 }
@@ -653,6 +656,7 @@ model Listing {
   cartItems      CartItem[]
   questions      ListingQuestion[]
   viewDays       ListingViewDay[]
+  requestOffers  BuyRequestOffer[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -3106,6 +3110,83 @@ model QuestionReport {
   createdAt   DateTime           @default(now())
 
   @@unique([questionId, reporterId])
+  @@index([status, createdAt])
+  @@index([reporterId])
+}
+
+// --- Alım ilanı (rakip farkı 6, ADR-0134) ----------------------------------------------------
+
+enum BuyRequestStatus {
+  ACTIVE
+  /// Alıcı kapattı (buldu ya da vazgeçti)
+  CLOSED
+  /// Moderatör gizledi
+  HIDDEN
+}
+
+/// "Şunu arıyorum": alıcının ne aradığı ve bütçesi. Satıcılar yayındaki ilanlarını önerir; alışveriş
+/// ilan üzerinden yapılır. Süresi `expiresAt` ile biter, ayrı durumu yoktur.
+model BuyRequest {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  buyerId           String           @db.Uuid
+  buyer             User             @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  /// Alt kategorisi olmayan kategori; yalnızca bu kategorinin ilanı önerilir
+  categoryId        String           @db.Uuid
+  category          Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// İsteğe bağlı il / област
+  placeId           String?          @db.Uuid
+  place             Place?           @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  title             String           @db.VarChar(100)
+  description       String           @default("") @db.VarChar(2000)
+  locale            Locale
+  /// En fazla ödeyeceği tutar (kuruş/cent); boşsa teklife açık
+  budgetMinor       BigInt?
+  currency          String           @db.Char(3)
+  status            BuyRequestStatus @default(ACTIVE)
+  expiresAt         DateTime
+  closedAt          DateTime?
+  moderatedAt       DateTime?
+  moderatedById     String?          @db.Uuid
+  moderatedByMarket Market?
+  /// Gizleme gerekçesi (sahibine gider)
+  moderationNote    String?          @db.VarChar(500)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  offers  BuyRequestOffer[]
+  reports BuyRequestReport[]
+
+  @@index([status, createdAt])
+  @@index([categoryId, status, createdAt])
+  @@index([buyerId, createdAt])
+}
+
+/// Satıcının alım ilanına önerdiği kendi ilanı
+model BuyRequestOffer {
+  requestId String     @db.Uuid
+  request   BuyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  listingId String     @db.Uuid
+  listing   Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@id([requestId, listingId])
+  @@index([listingId, createdAt])
+}
+
+/// Alım ilanı şikâyeti: kullanıcı başına bir şikâyet
+model BuyRequestReport {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  requestId   String             @db.Uuid
+  request     BuyRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  reporterId  String             @db.Uuid
+  reason      ReviewReportReason
+  note        String?            @db.VarChar(500)
+  status      ReviewReportStatus @default(OPEN)
+  handledById String?            @db.Uuid
+  handledAt   DateTime?
+  createdAt   DateTime           @default(now())
+
+  @@unique([requestId, reporterId])
   @@index([status, createdAt])
   @@index([reporterId])
 }

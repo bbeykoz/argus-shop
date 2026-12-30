@@ -6,6 +6,7 @@ import request from 'supertest';
 import { PasswordService } from '../src/auth/password.service.js';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { PiiCrypto } from '../src/crypto/pii-crypto.service.js';
+import { DEMO_REQUESTS } from '../src/demo/demo-requests.js';
 import type { PhotoLibrary } from '../src/demo/demo-photos.js';
 import { seedDemo } from '../src/demo/demo-seed.js';
 import { DigitalCrypto } from '../src/digital/digital-crypto.service.js';
@@ -61,6 +62,7 @@ describe('örnek veri', () => {
     expect(first.storeBrands).toBeGreaterThan(5);
     expect(first.coupons).toBeGreaterThan(5);
     expect(first.refreshed).toBe(0);
+    expect(first.requests).toBe(DEMO_REQUESTS.length);
     expect(first.drops).toBeGreaterThan(5);
     expect(first.views).toBeGreaterThan(first.listings / 2);
     // Fotoğraf başına üç boy, mağaza başına logo ve kapak.
@@ -77,6 +79,9 @@ describe('örnek veri', () => {
     expect(me.body).toMatchObject({ staffMarkets: ['TR', 'BG'], kycLevel: 2 });
     // Personel ucu ikinci adım istemeden yanıt verir.
     await http().get('/v1/admin/tr/catalog/categories').set('Host', TR).set(auth).expect(200);
+
+    const wanted = await http().get('/v1/buy-requests').set('Host', TR).expect(200);
+    expect(wanted.body).toMatchObject({ enabled: true, total: DEMO_REQUESTS.length });
 
     const row = await h.databases.db('TR').listing.findFirstOrThrow({
       where: { status: 'ACTIVE', category: { key: 'vehicles.cars' } },
@@ -130,6 +135,7 @@ describe('örnek veri', () => {
       coupons: 0,
       refreshed: 0,
       views: 0,
+      requests: 0,
       // İndirimlerin günü yenilenir, sayısı değişmez.
       drops: first.drops,
     });

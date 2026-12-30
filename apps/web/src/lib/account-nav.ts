@@ -9,6 +9,7 @@ export const ACCOUNT_GROUPS = [
       { href: '/account/favorites', key: 'favorites', icon: 'heart', tint: '#db2777' },
       { href: '/account/saved-searches', key: 'savedSearches', icon: 'search', tint: '#0369a1' },
       { href: '/account/followed-stores', key: 'followedStores', icon: 'store', tint: '#0f766e' },
+      { href: '/account/wanted', key: 'buyRequests', icon: 'megaphone', tint: '#7c3aed' },
     ],
   },
   {

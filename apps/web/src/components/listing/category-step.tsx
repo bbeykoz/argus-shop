@@ -23,10 +23,13 @@ export function CategoryStep({
   tree,
   context,
   currentId,
+  target = '/post-listing',
 }: {
   readonly tree: readonly CategoryTreeNode[];
   readonly context: StepContext | null;
   readonly currentId: string | null;
+  /** Seçimin yazılacağı sayfa (`?category=`); taslağı olan ilanda kullanılmaz. */
+  readonly target?: '/post-listing' | '/wanted/new';
 }) {
   const t = useTranslations('web.wizard.category');
   const router = useRouter();
@@ -43,7 +46,7 @@ export function CategoryStep({
 
   const choose = (id: string) => {
     if (!context) {
-      router.push({ pathname: '/post-listing', query: { category: id } });
+      router.push({ pathname: target, query: { category: id } });
       return;
     }
     if (id === currentId) {

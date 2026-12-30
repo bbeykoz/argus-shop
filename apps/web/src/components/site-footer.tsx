@@ -56,19 +56,19 @@ function Column({
  * sütunlarda. Telefonda iki sütun.
  */
 export async function SiteFooter() {
-  const [t, tSafety, tLegal, tWorlds, tDeals, tIndex, locale, tree, { config }] = await Promise.all(
-    [
+  const [t, tSafety, tLegal, tWorlds, tDeals, tIndex, tWanted, locale, tree, { config }] =
+    await Promise.all([
       getTranslations('web.footer'),
       getTranslations('safety.page'),
       getTranslations('legal.types'),
       getTranslations('web.worlds'),
       getTranslations('web.deals'),
       getTranslations('web.propertyIndex'),
+      getTranslations('web.buyRequests'),
       getLocale() as Promise<Locale>,
       loadCategoryTree(),
       pageContext(),
-    ],
-  );
+    ]);
   return (
     <footer className="mt-16 bg-[image:var(--argus-band-gradient)] text-sm text-band-foreground">
       <div className="border-b border-current/10">
@@ -124,6 +124,13 @@ export async function SiteFooter() {
               <li>
                 <Link href="/property-index" prefetch={false} className={LINK}>
                   {tIndex('title')}
+                </Link>
+              </li>
+            ) : null}
+            {config.buyRequests.enabled ? (
+              <li>
+                <Link href="/wanted" prefetch={false} className={LINK}>
+                  {tWanted('title')}
                 </Link>
               </li>
             ) : null}

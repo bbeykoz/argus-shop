@@ -14,6 +14,7 @@ export const SETTING_SECTIONS = [
   'deposit',
   'reviews',
   'questions',
+  'buyRequests',
   'support',
   'messaging',
   'notifications',

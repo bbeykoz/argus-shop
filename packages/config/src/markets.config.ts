@@ -197,6 +197,17 @@ export const MARKETS_CONFIG = {
       perDay: 40,
       maxOpenPerListing: 3,
     },
+    // Alım ilanı (rakip farkı 6): alıcı ne aradığını yazar, satıcı ilanını önerir.
+    buyRequests: {
+      enabled: true,
+      days: 30,
+      titleMax: 80,
+      descriptionMax: 600,
+      maxActive: 10,
+      perDay: 5,
+      offersPerRequest: 3,
+      offersPerDay: 50,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -757,6 +768,17 @@ export const MARKETS_CONFIG = {
       perMinute: 3,
       perDay: 40,
       maxOpenPerListing: 3,
+    },
+    // Alım ilanı (rakip farkı 6): alıcı ne aradığını yazar, satıcı ilanını önerir.
+    buyRequests: {
+      enabled: true,
+      days: 30,
+      titleMax: 80,
+      descriptionMax: 600,
+      maxActive: 10,
+      perDay: 5,
+      offersPerRequest: 3,
+      offersPerDay: 50,
     },
     deposit: {
       enabled: true,

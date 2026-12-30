@@ -22,7 +22,13 @@ export interface FlagOutcome {
   readonly open: number;
 }
 
-export const REPORT_KINDS = ['listings', 'messages', 'reviews', 'questions'] as const;
+export const REPORT_KINDS = [
+  'listings',
+  'messages',
+  'reviews',
+  'questions',
+  'buyRequests',
+] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
 export interface TransparencyReport {
@@ -42,6 +48,7 @@ export interface TransparencyReport {
     readonly reviewsHeld: number;
     readonly reviewsHidden: number;
     readonly questionsHidden: number;
+    readonly buyRequestsHidden: number;
   };
   readonly penalties: {
     readonly total: number;

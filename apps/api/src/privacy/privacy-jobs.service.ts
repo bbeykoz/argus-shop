@@ -99,6 +99,8 @@ export class PrivacyJobs {
       reviewReports,
       questions,
       questionReports,
+      buyRequests,
+      buyRequestReports,
       supportTickets,
       disputes,
       coupons,
@@ -132,6 +134,12 @@ export class PrivacyJobs {
         orderBy: { createdAt: 'asc' },
       }),
       db.questionReport.findMany({
+        where: { reporterId: user.id },
+        orderBy: { createdAt: 'asc' },
+      }),
+      // Alım ilanları (ADR-0134); gelen öneriler başka satıcıların ilanlarıdır, verilmez.
+      db.buyRequest.findMany({ where: { buyerId: user.id }, orderBy: { createdAt: 'asc' } }),
+      db.buyRequestReport.findMany({
         where: { reporterId: user.id },
         orderBy: { createdAt: 'asc' },
       }),
@@ -387,6 +395,24 @@ export class PrivacyJobs {
         status: r.status,
         createdAt: r.createdAt,
       })),
+      buyRequests: buyRequests.map((r) => ({
+        title: r.title,
+        description: r.description,
+        categoryId: r.categoryId,
+        placeId: r.placeId,
+        budgetMinor: r.budgetMinor === null ? null : Number(r.budgetMinor),
+        currency: r.currency,
+        status: r.status,
+        createdAt: r.createdAt,
+        expiresAt: r.expiresAt,
+      })),
+      buyRequestReports: buyRequestReports.map((r) => ({
+        requestId: r.requestId,
+        reason: r.reason,
+        note: r.note,
+        status: r.status,
+        createdAt: r.createdAt,
+      })),
       supportTickets: supportTickets.map((t) => ({
         number: t.number,
         category: t.category,
@@ -597,6 +623,9 @@ export class PrivacyJobs {
         where: { askerId: userId },
         data: { askerId: null },
       });
+      // Alım ilanları (ADR-0134): metin kişisel veri içerebilir; önerilerle birlikte silinir.
+      await tx.buyRequestReport.deleteMany({ where: { reporterId: userId } });
+      await tx.buyRequest.deleteMany({ where: { buyerId: userId } });
       // Destek talepleri (Faz 8j, ADR-0062): yazışma ve ekler kişisel veri; tümü silinir.
       await tx.supportTicket.deleteMany({ where });
       // İlanlardaki sohbetler (iki tarafın iletileri) ilanla birlikte silinir (ADR-0029).
