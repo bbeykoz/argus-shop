@@ -2393,8 +2393,6 @@ a:focus-visible .game-poster-shine {
 
 .index-mark-name {
   position: absolute;
-  top: calc(100% + 1px);
-  left: 50%;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1rem;
@@ -2403,7 +2401,30 @@ a:focus-visible .game-poster-shine {
     0 0 3px var(--argus-card),
     0 0 3px var(--argus-card),
     0 0 6px var(--argus-card);
+}
+
+.index-mark-name[data-side='below'] {
+  top: calc(100% + 1px);
+  left: 50%;
   translate: -50% 0;
+}
+
+.index-mark-name[data-side='above'] {
+  bottom: calc(100% + 1px);
+  left: 50%;
+  translate: -50% 0;
+}
+
+.index-mark-name[data-side='right'] {
+  top: 50%;
+  left: calc(100% + 3px);
+  translate: 0 -50%;
+}
+
+.index-mark-name[data-side='left'] {
+  top: 50%;
+  right: calc(100% + 3px);
+  translate: 0 -50%;
 }
 
 @media (width >= 40rem) {

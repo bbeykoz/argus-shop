@@ -201,10 +201,19 @@ export async function PropertyIndexPage({ slugs }: { readonly slugs: readonly st
         locale={locale}
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {view.sale || view.rent ? (
-          <HomeValue place={place} stats={{ sale: view.sale, rent: view.rent }} locale={locale} />
-        ) : null}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          {view.sale || view.rent ? (
+            <HomeValue place={place} stats={{ sale: view.sale, rent: view.rent }} locale={locale} />
+          ) : null}
+          <aside className="flex items-start gap-3 rounded-2xl bg-muted p-5 text-sm">
+            <Glyph name="search" className="size-6 shrink-0 text-trust" />
+            <div className="flex flex-col gap-1">
+              <h2 className="font-bold">{t('howTitle')}</h2>
+              <p>{t('how', { sample: limits.minSample, sellers: limits.minSellers })}</p>
+            </div>
+          </aside>
+        </div>
         <Card className="flex min-w-0 flex-col gap-6">
           <h2 className="text-xl font-bold sm:text-2xl">{t('history.title')}</h2>
           {INDEX_KINDS.some((kind) => hasHistory(view, kind)) ? (
@@ -221,14 +230,6 @@ export async function PropertyIndexPage({ slugs }: { readonly slugs: readonly st
           )}
         </Card>
       </div>
-
-      <aside className="flex items-start gap-3 rounded-2xl bg-muted p-5 text-sm">
-        <Glyph name="search" className="size-6 shrink-0 text-trust" />
-        <div className="flex flex-col gap-1">
-          <h2 className="font-bold">{t('howTitle')}</h2>
-          <p>{t('how', { sample: limits.minSample, sellers: limits.minSellers })}</p>
-        </div>
-      </aside>
     </div>
   );
 }

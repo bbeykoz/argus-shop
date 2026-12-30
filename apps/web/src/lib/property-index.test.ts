@@ -92,7 +92,7 @@ describe('indexRows', () => {
       ['ucuz', 25, 0],
     ]);
     expect(rows[1]!.mark).toBeNull();
-    expect(rows[0]!.mark).toMatchObject({ size: 44, wide: true, narrow: true });
+    expect(rows[0]!.mark).toMatchObject({ size: 44, wide: 'below', narrow: 'below' });
     expect(rows[2]!.mark!.size).toBe(30);
     expect(indexRows(areas, 'rent', map)).toEqual([]);
     expect(indexRows([areas[0]!], 'sale', null)[0]).toMatchObject({ shade: 4, mark: null });
@@ -110,9 +110,29 @@ describe('indexRows', () => {
       projection(near.map(({ lng, lat }) => [lng!, lat!] as const)),
     );
     expect(Object.fromEntries(rows.map((row) => [row.slug, row.mark!.wide]))).toEqual({
-      kadikoy: false,
-      uskudar: true,
-      silivri: true,
+      kadikoy: null,
+      uskudar: 'below',
+      silivri: 'below',
+    });
+  });
+
+  it('altı dolu dairenin adı üste, altı ve üstü dolu olanınki yana yazılır', () => {
+    const column = [
+      area('bati', [28, 40.5], stat(1_000, 1)),
+      area('dogu', [30, 41.5], stat(1_100, 1)),
+      area('ust', [29, 41.1], stat(1_200, 100)),
+      area('orta', [29, 41], stat(1_300, 95)),
+      area('alt', [29, 40.9], stat(1_400, 90)),
+    ];
+    const rows = indexRows(
+      column,
+      'sale',
+      projection(column.map(({ lng, lat }) => [lng!, lat!] as const)),
+    );
+    expect(Object.fromEntries(rows.map((row) => [row.slug, row.mark!.wide]))).toMatchObject({
+      ust: 'above',
+      orta: 'right',
+      alt: 'below',
     });
   });
 });

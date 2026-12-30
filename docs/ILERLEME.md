@@ -256,6 +256,13 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 7 — rötuşlar
+
+- Emlak endeksi haritasında yer adı dairenin altına sığmazsa üstüne ya da yanına yazılır. Sıralama ilk açılışta harita boyunda durur; liste açılınca harita ekranda kalır.
+- "Nasıl hesaplanır" kutusu ev değeri kartının altına taşındı, kart boşuna uzamıyor.
+- Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
+- "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
+
 ### rakip farkı 6 — yapılanlar (ADR-0134)
 
 - Alım ilanı: alıcı aradığını, bütçesini ve ilini yazar; satıcılar aynı kategorideki ilanlarını tek dokunuşla önerir. Alışveriş önerilen ilanın sayfasında sürer.

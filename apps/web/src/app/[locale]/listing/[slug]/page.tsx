@@ -622,9 +622,11 @@ export default async function ListingPage({
         <ClassifiedDetail
           questions={questionSection}
           insight={
-            insight ? (
+            insight || indexPlaces ? (
               <div className="flex flex-col gap-2">
-                <PriceInsight insight={insight} limits={config.priceInsight} locale={locale} />
+                {insight ? (
+                  <PriceInsight insight={insight} limits={config.priceInsight} locale={locale} />
+                ) : null}
                 {indexPlaces ? (
                   <Link
                     href={indexHref(indexPlaces.map((place) => slugify(place.name)))}
