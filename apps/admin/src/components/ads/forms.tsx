@@ -10,6 +10,7 @@ import {
   createCampaignAction,
   updateCampaignAction,
 } from '../../server/actions/ads';
+import { FilePicker } from '../file-picker';
 import {
   FormAlert,
   initial,
@@ -268,12 +269,10 @@ export function CreativeForm({
         <label htmlFor={fileId} className="text-sm font-medium">
           {t('creative.file')}
         </label>
-        <input
+        <FilePicker
           id={fileId}
-          type="file"
           name="file"
           accept="image/jpeg,image/png,image/webp"
-          className="text-sm"
           aria-invalid={fileError ? true : undefined}
           aria-describedby={fileError ? `${fileId}-hint ${fileId}-error` : `${fileId}-hint`}
         />

@@ -1,6 +1,6 @@
-import { Alert, Button, Card, cn, Input } from '@argus/ui';
+import { Alert, Button, Card, cn, Input, trendOf } from '@argus/ui';
+import { TrendChart } from '@argus/ui/trend-chart';
 import { getTranslations } from 'next-intl/server';
-import { TrendChart } from '../../../../components/analytics/trend-chart';
 import { NoAccess } from '../../../../components/shell';
 import { Link } from '../../../../i18n/navigation';
 import {
@@ -13,7 +13,6 @@ import {
   PRESETS,
   presetRange,
   shareWidths,
-  trendOf,
 } from '../../../../lib/analytics';
 import { marketSegment } from '../../../../lib/staff';
 import { loadAnalytics } from '../../../../server/analytics';

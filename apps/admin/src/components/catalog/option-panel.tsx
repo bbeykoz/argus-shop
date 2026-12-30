@@ -13,6 +13,7 @@ import {
   updateOptionAction,
 } from '../../server/actions/catalog';
 import { ImageForm } from './image-form';
+import { FilePicker } from '../file-picker';
 import { FormAlert, initial, SubmitButton, TextareaField, TextField } from '../form-parts';
 
 /** Yeni seçenek: değer ve üç dilde etiket; bağımlı alanda üst seçenek değeri. */
@@ -194,10 +195,8 @@ export function ImportOptionsForm({
       <p className="text-sm text-muted-foreground">{t('body')}</p>
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t('file')}
-        <input
-          type="file"
+        <FilePicker
           accept=".csv,text/csv"
-          className="text-sm"
           onChange={async (event) => {
             const file = event.target.files?.[0];
             const area = formRef.current?.elements.namedItem('csv');

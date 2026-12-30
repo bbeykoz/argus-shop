@@ -8,6 +8,7 @@ import { localDate } from '../orders/deadlines.js';
 import {
   ACTIVE_TTL_SECONDS,
   activeKey,
+  listingViewsKey,
   monthKeys,
   VIEWS_TTL_SECONDS,
   viewsKey,
@@ -26,7 +27,7 @@ export interface ActiveCount {
  * Çerezsiz ölçüm (Faz 8k, ADR-0063). Hiçbir sayım isteği bozmaz: Redis yoksa sayım atlanır.
  * - Aktif kullanıcı: giriş yapmış her istekte kullanıcı kimliği günün HyperLogLog'una eklenir.
  *   HyperLogLog yalnızca yaklaşık tekil sayı verir; kimlikler geri okunamaz ve saklanmaz.
- * - İlan görüntüleme: ilan sayfasından gelen bildirim, ilanın kategorisinin sayacını artırır.
+ * - İlan görüntüleme: ilan sayfasından gelen bildirim, ilanın ve kategorisinin sayacını artırır.
  *   Ziyaretçi tekilleştirilmez (toplam sayı); ilan sahibinin kendi görüntülemesini web göndermez.
  */
 @Injectable()
@@ -69,9 +70,14 @@ export class AnalyticsTracker {
     if (!listing || !PUBLIC_STATUSES.includes(listing.status)) return false;
     try {
       const client = await this.redis.ready();
-      const key = viewsKey(market, localDate(now, config.timeZone));
-      await client.hincrby(key, listing.categoryId, 1);
-      await client.expire(key, VIEWS_TTL_SECONDS);
+      const day = localDate(now, config.timeZone);
+      for (const [key, id] of [
+        [viewsKey(market, day), listing.categoryId],
+        [listingViewsKey(market, day), listingId],
+      ] as const) {
+        await client.hincrby(key, id, 1);
+        await client.expire(key, VIEWS_TTL_SECONDS);
+      }
       return true;
     } catch (error) {
       this.logger.warn(`Görüntüleme sayımı atlandı (Redis): ${String(error)}`);
@@ -94,14 +100,23 @@ export class AnalyticsTracker {
   }
 
   /** Günün kategori bazında görüntülemeleri (Redis'ten). Redis yoksa `null`. */
-  async views(market: Market, day: string): Promise<Map<string, number> | null> {
+  views(market: Market, day: string): Promise<Map<string, number> | null> {
+    return this.counts(viewsKey(market, day));
+  }
+
+  /** Günün ilan bazında görüntülemeleri (Redis'ten). Redis yoksa `null`. */
+  listingViews(market: Market, day: string): Promise<Map<string, number> | null> {
+    return this.counts(listingViewsKey(market, day));
+  }
+
+  private async counts(key: string): Promise<Map<string, number> | null> {
     try {
       const client = await this.redis.ready();
-      const hash = await client.hgetall(viewsKey(market, day));
+      const hash = await client.hgetall(key);
       return new Map(
         Object.entries(hash)
-          .filter(([categoryId]) => UUID.test(categoryId))
-          .map(([categoryId, value]) => [categoryId, Math.max(0, Number(value) || 0)]),
+          .filter(([id]) => UUID.test(id))
+          .map(([id, value]) => [id, Math.max(0, Number(value) || 0)]),
       );
     } catch (error) {
       this.logger.warn(`Görüntüleme okunamadı (Redis): ${String(error)}`);

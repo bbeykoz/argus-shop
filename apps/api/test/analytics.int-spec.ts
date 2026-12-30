@@ -161,6 +161,52 @@ describe('Analitik panosu', () => {
     });
   });
 
+  it('satıcının özeti: kendi ilanlarının görüntülenmesi, favorisi, mesajı ve satışı', async () => {
+    const seller = await signedUp(h, TR, 'satici@example.com');
+    const other = await signedUp(h, TR, 'baska-satici@example.com');
+    const buyer = await signedUp(h, TR, 'alici@example.com');
+    await db().user.update({ where: { id: uuid(buyer) }, data: { kycLevel: 1 } });
+    const listingId = await listing(seller);
+    const quiet = await listing(seller);
+    await listing(seller, 'DRAFT');
+    const foreign = await listing(other);
+    for (const id of [listingId, listingId, listingId, foreign]) {
+      await http()
+        .post('/v1/analytics/listing-views')
+        .set('Host', TR)
+        .send({ listingId: id })
+        .expect(202);
+    }
+    await db().favorite.create({ data: { userId: uuid(buyer), listingId } });
+    await http()
+      .post('/v1/conversations')
+      .set(bearer(buyer.accessToken))
+      .send({ listingId, text: 'Merhaba, hâlâ satılık mı?' })
+      .expect(201);
+    await paidOrder(listingId, seller, buyer);
+    await h.app.get(AnalyticsRollupService).rollup('TR');
+
+    await http().get('/v1/me/seller-summary').set('Host', TR).expect(401);
+    const res = await http()
+      .get('/v1/me/seller-summary')
+      .set(bearer(seller.accessToken))
+      .query({ days: '7' })
+      .expect(200);
+    const today = localDate(new Date(), 'Europe/Istanbul');
+    const counts = { views: 3, favorites: 1, conversations: 1, orders: 1, netMinor: 95_000 };
+    expect(res.body).toMatchObject({ enabled: true, days: 7, currency: 'TRY', totals: counts });
+    expect(res.body.daily).toHaveLength(7);
+    expect(res.body.daily.at(-1)).toEqual({ day: today, ...counts });
+    // Taslak listede yok; hiç görülmeyen yayındaki ilan sonda.
+    expect(res.body.listings.map((l: { id: string }) => l.id)).toEqual([listingId, quiet]);
+    expect(res.body.listings[0]).toMatchObject({ ...counts, status: 'ACTIVE', tip: 'PHOTOS' });
+
+    // Silinen ilanın sayısı da silinir; özet işi bozulmaz.
+    await db().listing.delete({ where: { id: foreign } });
+    await h.app.get(AnalyticsRollupService).rollup('TR');
+    expect(await db().listingViewDay.count()).toBe(1);
+  });
+
   it('yalnızca FINANCE ve ADMIN; yetkisiz market ve kullanıcı reddedilir', async () => {
     const user = await signedUp(h, TR, 'kullanici@example.com');
     const support = await staffSession(h, 'destek@example.com', ['SUPPORT'], ['TR']);

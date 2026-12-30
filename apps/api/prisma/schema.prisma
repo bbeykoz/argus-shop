@@ -648,6 +648,7 @@ model Listing {
   supportTickets SupportTicket[]
   cartItems      CartItem[]
   questions      ListingQuestion[]
+  viewDays       ListingViewDay[]
 
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
@@ -3182,6 +3183,18 @@ model AnalyticsViewDay {
   updatedAt  DateTime @updatedAt
 
   @@id([day, categoryId])
+}
+
+/// Günlük ilan görüntüleme, ilan başına: satıcının kendi özeti için (ADR-0125). Ziyaretçi bilgisi
+/// yoktur; satır, özetin karşılaştırabildiği en uzun dönemin sonunda silinir.
+model ListingViewDay {
+  listingId String   @db.Uuid
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  views     Int
+
+  @@id([listingId, day])
+  @@index([day])
 }
 
 /// Panelden düzenlenen market ayarları (Faz 8l, ADR-0064): bölüm başına dosyadaki varsayılandan

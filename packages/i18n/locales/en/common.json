@@ -27,5 +27,10 @@
   "errorPage": {
     "title": "Something went wrong",
     "retry": "Try again"
+  },
+  "file": {
+    "choose": "Choose file",
+    "chooseMany": "Choose files",
+    "empty": "Click or drop the file here"
   }
 }

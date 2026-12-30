@@ -27,5 +27,10 @@
   "errorPage": {
     "title": "Bir sorun oluştu",
     "retry": "Yeniden dene"
+  },
+  "file": {
+    "choose": "Dosya seç",
+    "chooseMany": "Dosyaları seç",
+    "empty": "Tıklayın ya da dosyayı buraya bırakın"
   }
 }

@@ -9,6 +9,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./file-input": {
+      "types": "./dist/file-input.d.ts",
+      "default": "./dist/file-input.js"
+    },
+    "./trend-chart": {
+      "types": "./dist/trend-chart.d.ts",
+      "default": "./dist/trend-chart.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "files": [

@@ -96,6 +96,33 @@ test('TR: kıyafet ilanı sihirbazla (arama, alanlar, fotoğraf, fiyat, konum, t
   await expect(row).toHaveAttribute('data-status', 'PASSIVE');
   await row.getByTestId('action-activate').click();
   await expect(row).toHaveAttribute('data-status', 'ACTIVE');
+
+  // Toplu işlem: seçince çubuk açılır, yüzdeyle yeni fiyat önce gösterilir sonra uygulanır.
+  await expect(page.getByTestId('bulk-bar')).toBeHidden();
+  await page.getByTestId('bulk-all').check();
+  await page.getByTestId('bulk-price').click();
+  await page.getByTestId('bulk-percent').fill('95');
+  await expect(page.getByTestId('bulk-price-apply')).toBeDisabled();
+  await page.getByTestId('bulk-percent').fill('10');
+  await expect(page.getByTestId('bulk-preview')).toContainText('1.125,00');
+  await page.getByTestId('bulk-price-apply').click();
+  await expect(page.getByTestId('bulk-done')).toBeVisible();
+  await expect(row).toContainText('1.125,00');
+  await expect(page.getByTestId('bulk-bar')).toBeHidden();
+  await row.getByTestId('bulk-select').check();
+  await page.getByTestId('bulk-deactivate').click();
+  await expect(row).toHaveAttribute('data-status', 'PASSIVE');
+  await page.getByTestId('bulk-all').check();
+  await page.getByTestId('bulk-activate').click();
+  await expect(row).toHaveAttribute('data-status', 'ACTIVE');
+
+  // Satış özeti: yeni ilan listede, tek fotoğraf için öneri var.
+  await page.getByTestId('sales-link').click();
+  await expect(page.getByTestId('sales-views')).toBeVisible();
+  await expect(page.getByTestId('sales-listings')).toContainText(title);
+  await expect(page.getByTestId('sales-tip')).toHaveText(t('sales.tips.PHOTOS'));
+  await page.getByTestId('sales-days-7').click();
+  await expect(page.getByTestId('sales-days-7')).toHaveAttribute('aria-current', 'page');
 });
 
 test('BG: е-пин без снимки; публикуване след потвърждение на телефона', async ({ page }) => {

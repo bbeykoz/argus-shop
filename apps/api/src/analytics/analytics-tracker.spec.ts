@@ -47,6 +47,7 @@ describe('AnalyticsTracker', () => {
     await expect(tracker.recordView('TR', LISTING, NOW)).resolves.toBe(false);
     await expect(tracker.active('TR', '2026-12-17')).resolves.toBeNull();
     await expect(tracker.views('TR', '2026-12-17')).resolves.toBeNull();
+    await expect(tracker.listingViews('TR', '2026-12-17')).resolves.toBeNull();
   });
 
   it('yayındaki ilanın görüntülemesi kategorisine sayılır', async () => {
@@ -56,6 +57,17 @@ describe('AnalyticsTracker', () => {
     expect(await redis.hgetall('analytics:tr:views:2026-12-17')).toEqual({ [CATEGORY]: '2' });
     expect(redis.ttls.get('analytics:tr:views:2026-12-17')).toBe(3 * 86_400);
     expect(await tracker.views('TR', '2026-12-17')).toEqual(new Map([[CATEGORY, 2]]));
+  });
+
+  it('görüntüleme ilanın kendi sayacına da yazılır (satıcının özeti)', async () => {
+    const { tracker, redis } = setup({ status: 'ACTIVE', categoryId: CATEGORY });
+    await tracker.recordView('TR', LISTING, NOW);
+    await tracker.recordView('TR', LISTING, NOW);
+    expect(await redis.hgetall('analytics:tr:listing-views:2026-12-17')).toEqual({
+      [LISTING]: '2',
+    });
+    expect(redis.ttls.get('analytics:tr:listing-views:2026-12-17')).toBe(3 * 86_400);
+    expect(await tracker.listingViews('TR', '2026-12-17')).toEqual(new Map([[LISTING, 2]]));
   });
 
   it('geçersiz kimlik, bulunmayan ve yayında olmayan ilan sayılmaz', async () => {
