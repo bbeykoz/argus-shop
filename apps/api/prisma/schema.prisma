@@ -3272,3 +3272,25 @@ model MarketSettingChange {
   @@index([section, createdAt])
   @@index([createdAt])
 }
+
+enum PropertyIndexKind {
+  SALE
+  RENT
+}
+
+/// Emlak endeksinin haftalık kaydı (ADR-0132): ülke, il ve ilçenin ortanca metrekare fiyatı.
+/// Yalnızca toplu sayıdır, ilan ya da kişi bilgisi yoktur.
+model PropertyIndexPoint {
+  /// `all` (ülke) ya da yer kimliği
+  scope       String            @db.VarChar(36)
+  kind        PropertyIndexKind
+  /// Haftanın pazartesi günü
+  week        DateTime          @db.Date
+  medianMinor BigInt
+  currency    String            @db.Char(3)
+  /// Sayılan ilan
+  count       Int
+
+  @@id([scope, kind, week])
+  @@index([week])
+}

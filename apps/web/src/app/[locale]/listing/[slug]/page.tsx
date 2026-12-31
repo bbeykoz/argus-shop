@@ -1,5 +1,10 @@
-import { columnsForCategoryKey, getMarketConfig, loanKind } from '@argus/config';
-import { formatMoney } from '@argus/i18n';
+import {
+  columnsForCategoryKey,
+  getMarketConfig,
+  isPropertyIndexCategory,
+  loanKind,
+} from '@argus/config';
+import { formatMoney, slugify } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
 import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
@@ -50,6 +55,7 @@ import { checkoutFulfillments } from '../../../../lib/orders';
 import { gameOfListing } from '../../../../lib/game-detail';
 import { askState, questionCursor } from '../../../../lib/questions';
 import { posterStyle, type GameTile } from '../../../../lib/games';
+import { indexHref } from '../../../../lib/property-index';
 import { usesProductCard } from '../../../../lib/product-card';
 import { loadCartCount } from '../../../../server/cart';
 import { pageContext } from '../../../../server/context';
@@ -143,6 +149,7 @@ export default async function ListingPage({
   const product = usesProductCard(listing.category.path[0]?.key);
   const tProduct = await getTranslations('web.product');
   const tQuestions = await getTranslations('web.questions');
+  const tIndex = await getTranslations('web.propertyIndex');
   const storeSlug = listing.seller.store?.slug;
   // Oyun ve e-pin ilanı (giydirme e3): oyunun afişi, yorumlar ve aynı oyunun ilanları.
   const listingGame = digital ? gameOfListing(listing.attributes) : null;
@@ -229,6 +236,13 @@ export default async function ListingPage({
       isOwner,
     });
   const point = listing.location?.approximate;
+  // Konut ilanından il ya da ilçenin emlak endeksine (ADR-0132).
+  const indexPlaces =
+    config.priceInsight.propertyIndex.enabled &&
+    isPropertyIndexCategory(listing.category.path.at(-1)?.key) &&
+    listing.location?.path.length
+      ? listing.location.path.slice(0, 2)
+      : null;
   const mapStyle = serverEnv().mapStyleUrl;
   // Yaptırım altındaki hesapta kapalı işlemler (Faz 7h): düğme yerine kısa açıklama.
   const closed = {
@@ -591,7 +605,19 @@ export default async function ListingPage({
           questions={questionSection}
           insight={
             insight ? (
-              <PriceInsight insight={insight} limits={config.priceInsight} locale={locale} />
+              <div className="flex flex-col gap-2">
+                <PriceInsight insight={insight} limits={config.priceInsight} locale={locale} />
+                {indexPlaces ? (
+                  <Link
+                    href={indexHref(indexPlaces.map((place) => slugify(place.name)))}
+                    prefetch={false}
+                    className="self-start text-sm font-semibold text-primary hover:underline print:hidden"
+                    data-testid="listing-index-link"
+                  >
+                    {tIndex('fromListing', { place: indexPlaces.at(-1)!.name })}
+                  </Link>
+                ) : null}
+              </div>
             ) : null
           }
           loan={

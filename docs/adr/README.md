@@ -138,3 +138,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0129](0129-satici-seviyeleri.md)                                             | Satıcı seviyeleri satış, teslim oranı ve puandan hesaplanır; saklanmaz                  | Kabul edildi |
 | [0130](0130-favorilere-ozel-fiyat.md)                                         | Satıcı favorileyenlere süreli fiyat verir; kimlikleri görmez, kabul bilinen tekliftir   | Kabul edildi |
 | [0131](0131-haftanin-firsatlari.md)                                           | Bütün dünyalarda bu hafta fiyatı gerçekten düşen ilanlar; geri sayım ve ücretli yer yok | Kabul edildi |
+| [0132](0132-emlak-endeksi.md)                                                 | Konutun ortanca m² fiyatı il ve ilçe bazında; istenen fiyattır, dış harita ve veri yok  | Kabul edildi |

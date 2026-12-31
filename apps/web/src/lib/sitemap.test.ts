@@ -5,6 +5,7 @@ import {
   listingEntries,
   pageEntries,
   parseSitemapFile,
+  propertyIndexEntries,
   robotsTxt,
   sitemapFileName,
   sitemapIndexXml,
@@ -106,12 +107,16 @@ describe('pageEntries', () => {
       ['bg', 'tr'],
       [{ type: 'TERMS', publishedAt: '2026-12-18T10:00:00.000Z' }],
     );
-    expect(entries).toHaveLength(11);
+    expect(entries).toHaveLength(12);
     expect(entries[1]!.urls).toEqual({
       bg: 'https://argus.bg/bg/oferti-na-sedmitsata',
       tr: 'https://argus.bg/tr/haftanin-firsatlari',
     });
     expect(entries[2]!.urls).toEqual({
+      bg: 'https://argus.bg/bg/indeks-na-imotite',
+      tr: 'https://argus.bg/tr/emlak-endeksi',
+    });
+    expect(entries[3]!.urls).toEqual({
       bg: 'https://argus.bg/bg/za-nas',
       tr: 'https://argus.bg/tr/hakkimizda',
     });
@@ -120,11 +125,11 @@ describe('pageEntries', () => {
       bg: 'https://argus.bg/bg/razgledai/igri',
       tr: 'https://argus.bg/tr/kesfet/oyun',
     });
-    expect(entries[5]!.urls).toEqual({
+    expect(entries[6]!.urls).toEqual({
       bg: 'https://argus.bg/bg/pravna-informatsiya',
       tr: 'https://argus.bg/tr/yasal',
     });
-    expect(entries[6]).toEqual({
+    expect(entries[7]).toEqual({
       urls: {
         bg: 'https://argus.bg/bg/pravna-informatsiya/terms',
         tr: 'https://argus.bg/tr/yasal/terms',
@@ -151,5 +156,25 @@ describe('gameEntries', () => {
       },
     ]);
     expect(gameEntries(BASE, ['bg'], undefined, games)).toEqual([]);
+  });
+});
+
+describe('propertyIndexEntries', () => {
+  it('il ve ilçe adresleri dile göre yolda, aynı parçalarla', () => {
+    expect(propertyIndexEntries(BASE, ['bg', 'en'], [['sofia'], ['sofia', 'samokov']])).toEqual([
+      {
+        urls: {
+          bg: 'https://argus.bg/bg/indeks-na-imotite/sofia',
+          en: 'https://argus.bg/en/property-index/sofia',
+        },
+      },
+      {
+        urls: {
+          bg: 'https://argus.bg/bg/indeks-na-imotite/sofia/samokov',
+          en: 'https://argus.bg/en/property-index/sofia/samokov',
+        },
+      },
+    ]);
+    expect(propertyIndexEntries(BASE, ['bg'], [[]])).toEqual([]);
   });
 });

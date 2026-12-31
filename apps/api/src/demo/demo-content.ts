@@ -694,6 +694,58 @@ export const BIG_CITIES: ReadonlySet<string> = new Set([
   'Стара Загора',
 ]);
 
+/**
+ * Emlak endeksinin (ADR-0132) örnek yerleri: il, ilçe ve konut fiyatının kategori aralığındaki yeri
+ * (0–1). Her yere aynı sayıda satılık ve kiralık ilan eklenir; harita ve sıralama boş kalmaz.
+ */
+export const HOME_SPOTS: readonly (readonly [city: string, district: string, level: number])[] = [
+  ['İstanbul', 'Beşiktaş', 0.97],
+  ['İstanbul', 'Kadıköy', 0.92],
+  ['İstanbul', 'Sarıyer', 0.88],
+  ['İstanbul', 'Şişli', 0.8],
+  ['İstanbul', 'Üsküdar', 0.74],
+  ['İstanbul', 'Ataşehir', 0.66],
+  ['İstanbul', 'Maltepe', 0.56],
+  ['İstanbul', 'Beylikdüzü', 0.34],
+  ['Ankara', 'Çankaya', 0.55],
+  ['Ankara', 'Yenimahalle', 0.36],
+  ['Ankara', 'Keçiören', 0.2],
+  ['İzmir', 'Karşıyaka', 0.68],
+  ['İzmir', 'Konak', 0.6],
+  ['İzmir', 'Bornova', 0.5],
+  ['Muğla', 'Bodrum', 0.95],
+  ['Antalya', 'Konyaaltı', 0.72],
+  ['Antalya', 'Muratpaşa', 0.58],
+  ['Bursa', 'Nilüfer', 0.44],
+  ['Mersin', 'Yenişehir', 0.38],
+  ['Eskişehir', 'Tepebaşı', 0.33],
+  ['Trabzon', 'Ortahisar', 0.31],
+  ['Samsun', 'Atakum', 0.27],
+  ['Kayseri', 'Melikgazi', 0.18],
+  ['Gaziantep', 'Şehitkâmil', 0.22],
+  ['Diyarbakır', 'Kayapınar', 0.12],
+  ['София (столица)', 'Столична', 0.95],
+  ['Пловдив', 'Пловдив', 0.66],
+  ['Варна', 'Варна', 0.78],
+  ['Варна', 'Аксаково', 0.5],
+  ['Бургас', 'Бургас', 0.64],
+  ['Бургас', 'Созопол', 0.72],
+  ['Бургас', 'Несебър', 0.56],
+  ['Благоевград', 'Банско', 0.6],
+  ['Благоевград', 'Благоевград', 0.42],
+  ['Русе', 'Русе', 0.4],
+  ['Стара Загора', 'Стара Загора', 0.46],
+  ['Велико Търново', 'Велико Търново', 0.38],
+  ['Плевен', 'Плевен', 0.26],
+  ['Шумен', 'Шумен', 0.22],
+  ['Хасково', 'Хасково', 0.24],
+  ['Добрич', 'Добрич', 0.18],
+  ['Перник', 'Перник', 0.3],
+  ['Сливен', 'Сливен', 0.12],
+];
+/** Yer başına satılık ve kiralık ilan. */
+export const HOMES_PER_SPOT = 7;
+
 interface Phrases {
   readonly title: readonly string[];
   readonly body: readonly string[];

@@ -2320,3 +2320,106 @@ a:focus-visible .game-poster-shine {
     transform: rotate(-4deg);
   }
 }
+
+/* Emlak endeksi (ADR-0132): tek renk, açık ucuz, koyu pahalı. */
+[data-shade='0'] {
+  --shade: color-mix(in oklab, var(--argus-chart) 24%, var(--argus-card));
+}
+
+[data-shade='1'] {
+  --shade: color-mix(in oklab, var(--argus-chart) 42%, var(--argus-card));
+}
+
+[data-shade='2'] {
+  --shade: color-mix(in oklab, var(--argus-chart) 60%, var(--argus-card));
+}
+
+[data-shade='3'] {
+  --shade: color-mix(in oklab, var(--argus-chart) 80%, var(--argus-card));
+}
+
+[data-shade='4'] {
+  --shade: var(--argus-chart);
+}
+
+.index-swatch {
+  background: var(--shade);
+}
+
+.index-band {
+  background:
+    radial-gradient(
+      28rem 14rem at 100% 0%,
+      color-mix(in oklab, var(--argus-chart) 22%, transparent),
+      transparent 70%
+    ),
+    var(--argus-card);
+}
+
+.index-ground {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 0.8;
+}
+
+.index-mark {
+  position: absolute;
+  width: calc(var(--size) * 0.6px);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--shade);
+  box-shadow:
+    inset 0 0 0 1.5px var(--argus-chart),
+    0 0 0 2px var(--argus-card);
+  translate: -50% -50%;
+}
+
+/* Küçük dairenin dokunma alanı en az 24 piksel. */
+.index-mark::before {
+  position: absolute;
+  inset: min(0px, calc((100% - 24px) / 2));
+  content: '';
+}
+
+.index-mark:hover,
+.index-mark[data-on] {
+  z-index: 10;
+  box-shadow:
+    inset 0 0 0 1.5px var(--argus-chart),
+    0 0 0 2px var(--argus-card),
+    0 0 0 4px var(--argus-foreground);
+}
+
+.index-mark-name {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--argus-card),
+    0 0 3px var(--argus-card),
+    0 0 6px var(--argus-card);
+  translate: -50% 0;
+}
+
+@media (width >= 40rem) {
+  .index-mark {
+    width: calc(var(--size) * 1px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .index-mark {
+    animation: index-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+}
+
+@keyframes index-pop {
+  from {
+    scale: 0;
+  }
+}

@@ -149,6 +149,76 @@
     "howTitle": "How are deals chosen?",
     "how": "The old price is the lowest price of the {days} days before the drop, and it must have been in the listing for at least {held} days. Raising a price and then lowering it does not get a listing here. Deals are sorted by discount only; there are no paid places."
   },
+  "propertyIndex": {
+    "title": "Property Index",
+    "metaTitle": "{place}: home prices per square metre",
+    "metaDescription": "{place}: median price per square metre for homes for sale and to rent, a price map, weekly history and a home value estimate.",
+    "lead": "{place}: what does a square metre cost? Pick a province on the map to see its districts.",
+    "placeLead": "Price per square metre of the homes listed for sale and to rent, district by district.",
+    "breadcrumb": "You are here",
+    "perArea": "{price}/m²",
+    "count": "{count, plural, one {{shown} listing} other {{shown} listings}}",
+    "kind": "Listing type",
+    "kinds": {
+      "sale": "For sale",
+      "rent": "To rent"
+    },
+    "citiesTitle": "Price map by province",
+    "districtsTitle": "{place}: prices by district",
+    "cheap": "Cheaper",
+    "dear": "Pricier",
+    "sizeNote": "A bigger circle means more listings.",
+    "ranking": "Most expensive first",
+    "showAll": "{count, plural, one {Show # place} other {Show all # places}}",
+    "missing": "Places without enough listings are not on the list.",
+    "noAreas": "There are not enough listings of this type to show a price.",
+    "tiles": {
+      "sale": "Homes for sale",
+      "rent": "Homes to rent (monthly)",
+      "years": "Payback through rent",
+      "range": "Half of the listings are between {low} and {high}",
+      "unknown": "Not enough listings to show a price.",
+      "browse": {
+        "sale": "{count, plural, one {See {shown} home for sale} other {See {shown} homes for sale}}",
+        "rent": "{count, plural, one {See {shown} home to rent} other {See {shown} homes to rent}}",
+        "any": "See the listings"
+      },
+      "yearsValue": "{years, plural, one {{years, number} year} other {{years, number} years}}",
+      "yearsNote": "The price of a home equals this many years of its rent."
+    },
+    "change": {
+      "up": "▲ Up {rate, number, ::percent .#} in three months",
+      "down": "▼ Down {rate, number, ::percent .#} in three months",
+      "flat": "Unchanged for three months"
+    },
+    "value": {
+      "title": "What is your home worth?",
+      "lead": "{place}: based on today's listing prices.",
+      "label": "Size of the home",
+      "area": "{area} m²",
+      "sale": "Sale",
+      "rent": "Monthly rent",
+      "range": "{low} – {high}",
+      "unknown": "Not enough listings to show a price.",
+      "note": "A rough estimate from listing prices; it does not replace a professional valuation.",
+      "sell": "Post a free listing"
+    },
+    "history": {
+      "title": "How have prices changed?",
+      "sale": "For sale, price per m²",
+      "rent": "To rent, price per m²",
+      "none": "Prices are recorded every week. The chart appears here once a few weeks have been collected.",
+      "table": "Show the weekly values as a table",
+      "week": "Week",
+      "gap": "—"
+    },
+    "howTitle": "Where do these prices come from?",
+    "how": "The price of every home listed on Argus is divided by its floor area and the middle value is taken. These are asking prices, not the prices recorded in the deeds. A place gets a price once it has at least {sample} listings from {sellers} sellers.",
+    "unavailable": "Prices could not be loaded. Please try again shortly.",
+    "teaser": "Median price per square metre for homes for sale",
+    "open": "Open the price map",
+    "fromListing": "{place}: see all prices per m²"
+  },
   "hero": {
     "label": "Highlights",
     "role": "carousel",

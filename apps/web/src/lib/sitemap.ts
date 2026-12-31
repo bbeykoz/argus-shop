@@ -175,6 +175,33 @@ export function listingEntries(
   }));
 }
 
+/** Emlak endeksinin il ve ilçe sayfaları (ADR-0132); adres parçaları her dilde aynı. */
+export function propertyIndexEntries(
+  baseUrl: string,
+  locales: readonly Locale[],
+  places: readonly (readonly string[])[],
+): SitemapEntry[] {
+  return places.flatMap(([city, district]) =>
+    city
+      ? [
+          {
+            urls: Object.fromEntries(
+              locales.map((locale) => [
+                locale,
+                district
+                  ? localizedUrl(baseUrl, locale, 'propertyIndexDistrict', undefined, {
+                      city,
+                      district,
+                    })
+                  : localizedUrl(baseUrl, locale, 'propertyIndexCity', undefined, { city }),
+              ]),
+            ),
+          },
+        ]
+      : [],
+  );
+}
+
 /** robots.txt: hesap ve form sayfaları dışarıda; sitemap dizini adresi. */
 export function robotsTxt(baseUrl: string, disallow: readonly string[]): string {
   return [
@@ -187,8 +214,8 @@ export function robotsTxt(baseUrl: string, disallow: readonly string[]): string 
 }
 
 /**
- * Sabit sayfalar: güvenli alışveriş, haftanın fırsatları, kurumsal sayfalar, yasal metin dizini, yayımlanmış yasal metinler (Faz 9a) ve
- * dünya sayfaları (giydirme a).
+ * Sabit sayfalar: güvenli alışveriş, haftanın fırsatları, emlak endeksi, kurumsal sayfalar, yasal metin
+ * dizini, yayımlanmış yasal metinler (Faz 9a) ve dünya sayfaları (giydirme a).
  * Metin listesi API'den; metni olmayan tür site haritasına girmez.
  */
 export function pageEntries(
@@ -199,7 +226,7 @@ export function pageEntries(
   const each = (url: (locale: Locale) => string) =>
     Object.fromEntries(locales.map((locale) => [locale, url(locale)]));
   return [
-    ...(['safety', 'deals', 'about', 'contact', 'faq'] as const).map((page) => ({
+    ...(['safety', 'deals', 'propertyIndex', 'about', 'contact', 'faq'] as const).map((page) => ({
       urls: each((locale) => localizedUrl(baseUrl, locale, page)),
     })),
     { urls: each((locale) => localizedUrl(baseUrl, locale, 'legal')) },
