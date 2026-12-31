@@ -104,6 +104,16 @@ function fullUser(overrides: Record<string, unknown> = {}) {
     storeFollows: [{ createdAt: at, store: { slug: 'velo', name: 'Вело' } }],
     sellerFollows: [{ createdAt: at, seller: { profile: { displayName: 'Мария' } } }],
     cartItems: [{ listingId: 'l7', quantity: 2, addedPriceMinor: 1_500n, createdAt: at }],
+    garageItems: [
+      {
+        name: 'Семейната',
+        categoryId: 'c2',
+        attributes: { brand: 'skoda', year: 2019 },
+        placeId: null,
+        dates: [{ kind: 'inspection', dueOn: at, sentDays: null }],
+        createdAt: at,
+      },
+    ],
     savedAddresses: [
       {
         label: 'Дом',
@@ -229,6 +239,7 @@ function setup(
       favoriteList: { deleteMany: vi.fn() },
       savedSearch: { deleteMany: vi.fn() },
       savedAddress: { deleteMany: vi.fn() },
+      garageItem: { deleteMany: vi.fn() },
       storeFollow: { deleteMany: vi.fn() },
       sellerFollow: { deleteMany: vi.fn() },
       cartItem: { deleteMany: vi.fn() },
@@ -470,6 +481,12 @@ describe('PrivacyJobs.processExport', () => {
         createdAt: expect.any(String),
       },
     ]);
+    expect(file.garage).toEqual([
+      expect.objectContaining({
+        name: 'Семейната',
+        dates: [{ kind: 'inspection', dueOn: expect.any(String) }],
+      }),
+    ]);
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.reviews).toEqual([
@@ -603,6 +620,7 @@ describe('PrivacyJobs.anonymize', () => {
       'favoriteList',
       'savedSearch',
       'savedAddress',
+      'garageItem',
       'storeFollow',
       'cartItem',
     ] as const) {

@@ -37,6 +37,12 @@ import { SitemapService } from './sitemap.service.js';
     DeliveryStatsService,
     DigitalCardsService,
   ],
-  exports: [SearchIndexService, SearchIndexer, SearchService, StoreSignalsService],
+  exports: [
+    PriceInsightService,
+    SearchIndexService,
+    SearchIndexer,
+    SearchService,
+    StoreSignalsService,
+  ],
 })
 export class SearchModule {}

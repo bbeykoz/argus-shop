@@ -195,7 +195,7 @@ export default async function MyStorePage({ searchParams }: PageProps<'/[locale]
             {STORE_IMAGES.map((image) => {
               const url = image === 'logo' ? mine.store!.logoUrl : mine.store!.coverUrl;
               return (
-                <div key={image} className="flex flex-col gap-2">
+                <div key={image} className="flex min-w-0 flex-col gap-2">
                   {url ? (
                     // İmzalı, süreli depo adresi.
                     // eslint-disable-next-line @next/next/no-img-element

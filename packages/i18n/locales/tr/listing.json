@@ -50,7 +50,9 @@
     "bulkCategory": "Toplu yükleme yalnızca kargoyla satılan ürünlerin alt kategorilerinde yapılır.",
     "bulkUnreadable": "Dosya okunamadı. Şablonu Excel (.xlsx) veya CSV olarak kaydedip yeniden yükleyin.",
     "bulkTooLarge": "Dosya en fazla {max} MB olabilir.",
-    "bulkTooManyRows": "Bir dosyada en fazla {max} satır olabilir. Kalanları ikinci bir dosyada yükleyin."
+    "bulkTooManyRows": "Bir dosyada en fazla {max} satır olabilir. Kalanları ikinci bir dosyada yükleyin.",
+    "garageNotFound": "Bu kayıt garajınızda yok.",
+    "garageFull": "En fazla {max} kayıt ekleyebilirsiniz. Yenisi için birini silin."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",
@@ -209,5 +211,8 @@
       "variantsTitle": "Birden çok beden veya renk",
       "variants": "Her beden veya renk için aynı ürün koduyla ayrı satır yazın; her satırda beden, renk ve stok olsun. Ürün adı, açıklama ve fiyat ilk satırdan okunur."
     }
+  },
+  "garage": {
+    "homeTitle": "{rooms} konut, {area} m²"
   }
 }

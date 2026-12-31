@@ -6,6 +6,8 @@ export {
   Alert,
   alertVariants,
   Avatar,
+  AVATAR_COLORS,
+  avatarColor,
   Badge,
   badgeVariants,
   LogoMark,

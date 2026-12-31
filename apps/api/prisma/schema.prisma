@@ -119,6 +119,7 @@ model User {
   favorites             Favorite[]
   favoriteLists         FavoriteList[]
   savedSearches         SavedSearch[]
+  garageItems           GarageItem[]
   savedAddresses        SavedAddress[]
   listingReports        ListingReport[]
   supportTickets        SupportTicket[]
@@ -627,6 +628,8 @@ model Listing {
   stock          Int?
   /// Beden veya renk seçenekleri var (ADR-0138): `stock` seçeneklerin toplamıdır, birlikte değişir
   hasVariants    Boolean            @default(false)
+  /// Alıcının gördüğü ilan numarası: tek ve sıralı (ADR-0140)
+  number         Int                @unique @default(autoincrement())
   /// Mağazanın kendi ürün kodu (toplu yükleme, ADR-0139): satıcıda tek
   sellerCode     String?            @db.VarChar(60)
   /// Kapora (araç, emlak; Faz 8h): satıcının belirlediği tutar, sınırlar market ayarında
@@ -967,6 +970,53 @@ model SavedSearch {
   createdAt      DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// Kullanıcının kendi aracı ya da evi (ADR-0141). Yalnızca sahibi görür; plaka ve açık adres
+/// tutulmaz.
+model GarageItem {
+  id         String           @id @default(uuid(7)) @db.Uuid
+  userId     String           @db.Uuid
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String           @db.Uuid
+  /// Kullanıcının verdiği ad ("Yazlık"); yoksa alanlarından yazılır
+  name       String?          @db.VarChar(40)
+  attributes Json             @default("{}")
+  /// Yalnızca evde: ilçe ya da mahalle birimi
+  placeId    String?          @db.Uuid
+  /// Buradan açılan ilan
+  listingId  String?          @db.Uuid
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  values     GarageValue[]
+  dates      GarageDate[]
+
+  @@index([userId, createdAt])
+}
+
+/// Haftalık tahmini değer (ADR-0141): benzer yayındaki ilanların ortancası.
+model GarageValue {
+  itemId      String     @db.Uuid
+  item        GarageItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  /// Haftanın pazartesi günü
+  week        DateTime   @db.Date
+  medianMinor BigInt
+  currency    String     @db.Char(3)
+
+  @@id([itemId, week])
+}
+
+/// Son günü hatırlatılan işlem (muayene, sigorta).
+model GarageDate {
+  itemId   String     @db.Uuid
+  item     GarageItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  kind     String     @db.VarChar(20)
+  dueOn    DateTime   @db.Date
+  /// Gönderilen son hatırlatmanın gün sayısı (30, 7, 1); tarih değişince sıfırlanır
+  sentDays Int?
+
+  @@id([itemId, kind])
+  @@index([dueOn])
 }
 
 enum ListingReportReason {

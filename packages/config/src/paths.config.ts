@@ -91,6 +91,8 @@ export const LOCALIZED_PATHS = {
   },
   /** Adres defteri (ADR-0126). */
   accountAddresses: { tr: '/hesabim/adreslerim', bg: '/profil/adresi', en: '/account/addresses' },
+  /** Garajım ve Evim (ADR-0141). */
+  accountGarage: { tr: '/hesabim/garajim', bg: '/profil/garazh', en: '/account/garage' },
   accountSavedSearches: {
     tr: '/hesabim/aramalar',
     bg: '/profil/tarseniya',

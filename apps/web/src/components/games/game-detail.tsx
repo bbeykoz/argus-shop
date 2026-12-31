@@ -75,12 +75,16 @@ export async function GameDetail({
   const tiles = detailTiles(listing.attributes);
 
   const rows: InfoRow[] = [
-    {
-      key: 'listingNo',
-      name: tDetail('listingNo'),
-      value: listing.id.slice(0, 8).toUpperCase(),
-      strong: true,
-    },
+    ...(listing.number
+      ? [
+          {
+            key: 'listingNo',
+            name: tDetail('listingNo'),
+            value: String(listing.number),
+            strong: true,
+          },
+        ]
+      : []),
     ...(deliveryType ? [{ key: 'delivery', name: t('delivery'), value: deliveryType }] : []),
     ...(time && time.medianSeconds !== null
       ? [

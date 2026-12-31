@@ -45,10 +45,27 @@ function setup(options: {
     { client: { search, get }, alias: () => 'idx' } as unknown as SearchIndexService,
     {
       categoryKeys: async () => ['vehicles', options.key ?? 'vehicles.cars'],
+      effectiveSchema: async () => ({
+        attributes: [
+          { key: 'brand', type: 'SELECT' },
+          { key: 'series', type: 'SELECT' },
+          { key: 'rooms', type: 'SELECT' },
+          { key: 'year', type: 'NUMBER' },
+          { key: 'km', type: 'NUMBER' },
+          { key: 'area', type: 'NUMBER' },
+        ],
+      }),
     } as unknown as CatalogService,
-    { shortName: async () => ['Kadıköy', 'İstanbul'] } as unknown as PlacesService,
+    {
+      shortName: async () => ['Kadıköy', 'İstanbul'],
+      lineage: async () => [{ id: 'ist' }, { id: 'kad' }],
+    } as unknown as PlacesService,
   );
-  return { search, insight: async () => (await service.forListing('TR', 'tr', 'own')).insight };
+  return {
+    search,
+    service,
+    insight: async () => (await service.forListing('TR', 'tr', 'own')).insight,
+  };
 }
 
 const MILLION = 100_000_000;
@@ -108,5 +125,50 @@ describe('PriceInsightService', () => {
 
   it('arama motoru yanıt vermezse sayfa düşmez', async () => {
     expect(await setup({ fails: true }).insight()).toBeNull();
+  });
+});
+
+describe('estimate (Garajım, ADR-0141)', () => {
+  const million = (values: readonly number[]) => values.map((n) => n * MILLION);
+
+  it('ilanı olmayan aracın değeri: aynı kapsamlar, toplam fiyat', async () => {
+    const { service, search } = setup({ found: [peers(million([0.9, 0.95, 1, 1.05, 1.1]))] });
+    expect(
+      await service.estimate('TR', {
+        categoryId: 'c',
+        attributes: { brand: 'renault', series: 'clio', year: 2020, km: 60_000 },
+        placeId: null,
+      }),
+    ).toEqual({
+      medianMinor: MILLION,
+      lowMinor: 95_000_000,
+      highMinor: 105_000_000,
+      count: 5,
+      scope: 'series',
+    });
+    // Modeli bilinmeyen araçta model kapsamı sorulmaz.
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+
+  it('evin değeri metrekare fiyatı ile alanın çarpımı', async () => {
+    const { service } = setup({
+      key: 'realEstate.housing.sale',
+      found: [peers(million([1, 1, 1, 1, 1]), { n_area: 100 })],
+    });
+    const home = { categoryId: 'c', placeId: 'kad' };
+    expect(
+      await service.estimate('TR', { ...home, attributes: { rooms: '3-1', area: 120 } }),
+    ).toMatchObject({ medianMinor: 1.2 * MILLION, scope: 'district' });
+    expect(await service.estimate('TR', { ...home, attributes: { rooms: '3-1' } })).toBeNull();
+  });
+
+  it('karşılaştırması olmayan kategoride ve arama motoru kapalıyken null', async () => {
+    const input = {
+      categoryId: 'c',
+      attributes: { brand: 'x', series: 'y', year: 1 },
+      placeId: null,
+    };
+    expect(await setup({ key: 'animals' }).service.estimate('TR', input)).toBeNull();
+    expect(await setup({ fails: true }).service.estimate('TR', input)).toBeNull();
   });
 });

@@ -259,6 +259,10 @@
     "sellerBack": {
       "title": "A seller is back from holiday",
       "body": "{seller} is back. \"{listingTitle}\" from your favourites is on sale again."
+    },
+    "garageReminder": {
+      "title": "A due date is coming up",
+      "body": "{item}: {reminder, select, inspection {inspection} insurance {traffic insurance} casco {comprehensive insurance} vignette {vignette} earthquake {earthquake insurance} homeInsurance {home insurance} other {due date}} – {days, plural, =0 {today is the last day} one {# day left} other {# days left}}."
     }
   },
   "sms": {
@@ -296,6 +300,10 @@
     "storeFollows": {
       "label": "Following",
       "hint": "A daily digest of new listings from the stores and sellers you follow. Sellers back from holiday are here too."
+    },
+    "garage": {
+      "label": "My garage and home",
+      "hint": "Reminders when an inspection or insurance date is near."
     },
     "security": {
       "label": "Security",

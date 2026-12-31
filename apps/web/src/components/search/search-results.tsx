@@ -13,6 +13,7 @@ import { CardGrid, ListingCard } from '../listing/listing-card';
 import { CompareToggle } from '../compare/compare-toggle';
 import { CompareTray } from '../compare/compare-tray';
 import { DenseGrid } from './dense-grid';
+import { EmptySuggestions } from './empty-suggestions';
 import { loadMapView } from '../../server/search';
 import { MapView } from './map-view';
 import { ListingTable } from './listing-table';
@@ -83,6 +84,15 @@ export async function SearchResults({
           />
         )
       : undefined;
+  // Sonuçsuz aramanın öneri kartı; bölümün kendi kart türüyle.
+  const suggested = (card: Card) =>
+    gameCards ? (
+      <GameCard card={card} locale={locale} />
+    ) : productCards ? (
+      <ProductCard card={card} locale={locale} store={storeCards} />
+    ) : (
+      <ListingCard card={card} locale={locale} />
+    );
   const { page: _page, ...firstPage } = state;
   const page = state.page ?? 1;
   const lastPage = Math.min(PAGE_MAX, Math.max(1, Math.ceil(total.value / result.data.size)));
@@ -162,14 +172,23 @@ export async function SearchResults({
       ) : null}
 
       {items.length === 0 ? (
-        <div className="py-10 text-center" data-testid="no-results">
-          <p className="font-medium">{t(state.like ? 'photoEmpty' : 'empty')}</p>
-          <p className="text-sm text-muted-foreground">
-            {t(state.like ? 'photoEmptyHint' : 'emptyHint')}
-          </p>
-          {getMarketConfig(market).buyRequests.enabled ? (
-            <RequestTeaser categoryId={state.categoryId} />
-          ) : null}
+        <div className="flex flex-col gap-10 py-8">
+          <div className="text-center" data-testid="no-results">
+            <p className="text-lg font-semibold">{t(state.like ? 'photoEmpty' : 'empty')}</p>
+            <p className="text-sm text-muted-foreground">
+              {t(state.like ? 'photoEmptyHint' : 'emptyHint')}
+            </p>
+            {getMarketConfig(market).buyRequests.enabled ? (
+              <RequestTeaser categoryId={state.categoryId} />
+            ) : null}
+          </div>
+          <EmptySuggestions
+            state={state}
+            hrefFor={hrefFor}
+            locale={locale}
+            market={market}
+            renderCard={suggested}
+          />
         </div>
       ) : map ? (
         <MapView result={result.data} data={map} state={state} hrefFor={hrefFor} locale={locale} />

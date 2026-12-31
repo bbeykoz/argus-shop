@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { seededCatalog } from '../../test/catalog-helpers.js';
 import { stableId } from '../catalog/seed/stable-id.js';
+import type { DeliveryStatsService, DeliveryTarget } from '../digital/delivery-stats.service.js';
 import type { PlacesService, PlaceRow } from '../places/places.service.js';
 import { SearchSourceLoader } from './search-source.js';
 
@@ -28,7 +29,19 @@ async function setup() {
       id === 'kadikoy' ? [place('istanbul', null, 41), place('kadikoy', 'istanbul', null)] : [],
     ),
   };
-  const loader = new SearchSourceLoader(base.databases, places as unknown as PlacesService);
+  const deliveries = {
+    forListings: vi.fn(
+      async (_market: string, targets: readonly DeliveryTarget[]) =>
+        new Map(
+          targets.map((t) => [t.id, { instant: t.delivery === 'INSTANT', medianSeconds: 90 }]),
+        ),
+    ),
+  };
+  const loader = new SearchSourceLoader(
+    base.databases,
+    places as unknown as PlacesService,
+    deliveries as unknown as DeliveryStatsService,
+  );
   const user = async (status = 'ACTIVE', type = 'INDIVIDUAL') =>
     (await db.user.create({ data: { id: randomUUID(), emailHash: randomUUID(), status, type } }))
       .id as string;
@@ -49,6 +62,24 @@ async function setup() {
 }
 
 describe('arama kaynağı', () => {
+  it('ilan numarası ve yalnızca dijital ilanda teslim süresi', async () => {
+    const { loader, user, listing } = await setup();
+    const sellerId = await user();
+    const code = await listing({
+      sellerId,
+      categoryId: EPIN,
+      attributes: { deliveryType: 'instant' },
+      delivery: ['DIGITAL'],
+    });
+    const car = await listing({ sellerId, categoryId: CARS });
+    const sources = await loader.load('TR', [code, car]);
+    expect(sources.get(code)).toMatchObject({
+      listing: { number: expect.any(Number) },
+      deliveryTime: { instant: true, medianSeconds: 90 },
+    });
+    expect(sources.get(car)!.deliveryTime).toBeUndefined();
+  });
+
   it('yayındaki ilanın kategori yolu, üç dilde adları, seçenek etiketleri, fotoğraf ve yeri', async () => {
     const { db, loader, user, listing } = await setup();
     const sellerId = await user('ACTIVE', 'BUSINESS');

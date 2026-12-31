@@ -12,6 +12,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { DeliveryTicker } from '../../../../components/games/delivery-ticker';
 import { GameCard } from '../../../../components/games/game-card';
 import { GamesWorld } from '../../../../components/games/games-world';
+import { GarageTeaser } from '../../../../components/garage/garage-teaser';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { StoreToolbar } from '../../../../components/store/store-toolbar';
@@ -226,6 +227,8 @@ export default async function WorldPage(props: Props) {
           <BudgetFinder scales={scales} currency={config.currency} initial={budget} />
         ) : null}
 
+        {world.template === 'table' && config.garage.enabled ? <GarageTeaser /> : null}
+
         {world.template === 'store' ? (
           <>
             <StoresWorld latest={sections[0]?.result ?? null} />
@@ -276,7 +279,7 @@ export default async function WorldPage(props: Props) {
                     </Link>
                   ) : null}
                 </div>
-                <CardGrid>
+                <CardGrid phoneRail>
                   {result.items.map((card) => (
                     <li key={card.id}>
                       {gameRoot ? (

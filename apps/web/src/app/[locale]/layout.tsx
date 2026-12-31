@@ -92,6 +92,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
                 >
               }
             />
+            {/* Sayfanın başında: uzun sayfada sonda dursaydı geç görünürdü (LCP). */}
+            <ConsentBanner consent={consent} />
             <SiteHeader theme={theme} />
             <ActingBanner />
             <StandingBanner />
@@ -103,7 +105,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
             <SiteFooter />
             <BottomNav />
             <LiveChatEntry />
-            <ConsentBanner consent={consent} />
           </NextIntlClientProvider>
         </div>
       </body>

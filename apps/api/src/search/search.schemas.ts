@@ -1,12 +1,13 @@
 import { DEPARTMENT_IDS, type DepartmentId } from '@argus/config';
 import { z } from 'zod';
 
-/** Sıralamalar. `nearest` konum ister; `attr:<anahtar>:asc|desc` kategorinin sayı alanına göre. */
+/** Sıralamalar. `nearest` konum ister; `fastest` dijital ilanın teslim süresidir; `attr:<anahtar>:asc|desc` kategorinin sayı alanına göre. */
 export const SEARCH_SORTS = [
   'recommended',
   'newest',
   'popular',
   'bestselling',
+  'fastest',
   'priceAsc',
   'priceDesc',
   'nearest',

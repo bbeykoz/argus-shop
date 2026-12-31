@@ -135,6 +135,13 @@ export interface FavoriteOfferData {
   readonly hours: number;
 }
 
+/** Garajdaki aracın ya da evin yaklaşan son günü (ADR-0141). */
+export interface GarageReminderData {
+  readonly item: string;
+  readonly reminder: string;
+  readonly days: number;
+}
+
 /** Tatilden dönen satıcı (ADR-0136): favoriye eklenen ilan ve satıcının adı. */
 export interface SellerBackData {
   readonly listing: string;
@@ -166,6 +173,7 @@ export type NotificationData =
   | QuestionNotificationData
   | FavoriteOfferData
   | SellerBackData
+  | GarageReminderData
   | BuyRequestNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
@@ -200,6 +208,7 @@ export function conversationIdOf(type: NotificationType, data: unknown): string 
 const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   priceDrop: 'accountFavorites',
   savedSearch: 'accountSavedSearches',
+  garageReminder: 'accountGarage',
   storeNewListings: 'accountFollowedStores',
   newSignIn: 'accountSecurity',
   passwordChanged: 'accountSecurity',
@@ -335,6 +344,13 @@ export function valuesOf(
     return { count: Number(d.count ?? 0) };
   if (type === 'sellerBack') {
     return { seller: text(d.seller), listingTitle: text(d.listingTitle) };
+  }
+  if (type === 'garageReminder') {
+    return {
+      item: text(d.item),
+      reminder: text(d.reminder),
+      days: typeof d.days === 'number' ? d.days : 0,
+    };
   }
   if (type === 'newSignIn') return { device: text(d.device) };
   return {};

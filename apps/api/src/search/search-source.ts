@@ -3,6 +3,8 @@ import { LOCALES, type Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import { mergeAttributes, optionsOwnerId, type AttributeDef } from '../catalog/attribute-schema.js';
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
+import { DeliveryStatsService, type DeliveryTarget } from '../digital/delivery-stats.service.js';
+import { digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import { isAway, sellsWhileAway } from '../holiday/holiday-rules.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { priceDrop } from '../listings/price-drop.js';
@@ -42,6 +44,7 @@ export class SearchSourceLoader {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly places: PlacesService,
+    private readonly deliveries: DeliveryStatsService,
   ) {}
 
   async load(market: Market, ids: readonly string[]): Promise<Map<string, DocumentSource | null>> {
@@ -258,6 +261,18 @@ export class SearchSourceLoader {
       labels.set(option.attributeId, byValue);
     }
 
+    const deliveryTimes = await this.deliveries.forListings(
+      market,
+      publicListings.flatMap((l): DeliveryTarget[] => {
+        const delivery = digitalDeliveryOf(
+          categoryById.get(l.categoryId)!.listingType,
+          l.attributes,
+        );
+        const { id, sellerId, categoryId } = l;
+        return delivery ? [{ id, sellerId, categoryId, delivery }] : [];
+      }),
+    );
+
     const photoSummary = new Map<
       string,
       { count: number; coverId: string; coverKey: string | null; keys: string[] }
@@ -320,6 +335,7 @@ export class SearchSourceLoader {
         hasVideo: withVideo.has(listing.id),
         favoriteCount: favoriteCount.get(listing.id) ?? 0,
         soldCount: soldCount.get(listing.id) ?? 0,
+        deliveryTime: deliveryTimes.get(listing.id),
         priceDrop: priceDrop(
           changesOf.get(listing.id) ?? [],
           { ...listing, events: statusEvents.filter((e) => e.listingId === listing.id) },

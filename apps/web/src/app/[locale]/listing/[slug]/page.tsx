@@ -177,7 +177,12 @@ export default async function ListingPage({
     coupons,
   ] = await Promise.all([
     digital
-      ? loadSimilarGame(listing.category.id, listingGame?.value ?? null, listing.id)
+      ? loadSimilarGame(
+          listing.category.id,
+          listing.category.path[0]?.id ?? listing.category.id,
+          listingGame?.value ?? null,
+          listing.id,
+        )
       : loadSimilar(listing.id),
     loadFavoriteIds([listing.id]),
     loadPageAds('listing', { digital, categoryId: listing.category.id }),

@@ -136,6 +136,8 @@ export interface SellerView {
 
 export interface ListingView {
   readonly id: string;
+  /** İlan numarası (ADR-0140); önbellekteki eski yanıtta yok. */
+  readonly number?: number;
   /** Başlıktan üretilen adres parçası (adres: `slug-id`). */
   readonly slug: string;
   readonly status: ListingStatus;

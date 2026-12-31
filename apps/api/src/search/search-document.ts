@@ -19,6 +19,8 @@ export const PREVIEW_PHOTOS = 5;
 
 export interface ListingDocument {
   readonly id: string;
+  /** İlan numarası (ADR-0140): aramaya yazılınca ilanı bulur. */
+  readonly number: string | null;
   readonly title: string;
   readonly description: string;
   readonly categoryText: readonly string[];
@@ -48,6 +50,8 @@ export interface ListingDocument {
   /** Mağaza rafları (giydirme d3): kalan stok (tek üründe ve dijitalde null), satış adedi. */
   readonly stock: number | null;
   readonly soldCount: number;
+  /** Dijital ilanın teslim süresi: kodluda 0, elle teslimde ortanca; bilinmiyorsa null. */
+  readonly deliverySeconds: number | null;
   /** Gerçek fiyat düşüşü: önceki fiyat ve rozetin bitişi. */
   readonly dropFromMinor: number | null;
   readonly dropUntil: string | null;
@@ -94,6 +98,8 @@ export interface DocumentAttribute {
 export interface DocumentSource {
   readonly listing: {
     readonly id: string;
+    /** Eski kaynakta yok. */
+    readonly number?: number;
     readonly title: string;
     readonly description: string;
     readonly originalLocale: string;
@@ -147,6 +153,9 @@ export interface DocumentSource {
   readonly favoriteCount?: number;
   /** Penceredeki satış adedi; verilmezse 0. */
   readonly soldCount?: number;
+  /** Dijital ilanın teslim süresi; dijital değilse verilmez. */
+  readonly deliveryTime?:
+    { readonly instant: boolean; readonly medianSeconds: number | null } | undefined;
   readonly priceDrop?: PriceDrop | null;
   /** Bitmemiş dopinglerin ürün başına en geç bitişi. */
   readonly promotions?: ReadonlyMap<PromotionKind, Date>;
@@ -215,6 +224,7 @@ export function buildDocument(source: DocumentSource): ListingDocument {
   const coverVector = unpackVector(source.photos.cover?.embedding);
   return {
     id: listing.id,
+    number: listing.number === undefined ? null : String(listing.number),
     title: listing.title,
     description: listing.description,
     categoryText: unique(source.category.names),
@@ -241,6 +251,9 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     favoriteCount: Math.max(0, source.favoriteCount ?? 0),
     stock: listing.delivery.includes('DIGITAL') ? null : (listing.stock ?? null),
     soldCount: source.soldCount ?? 0,
+    deliverySeconds: source.deliveryTime?.instant
+      ? 0
+      : (source.deliveryTime?.medianSeconds ?? null),
     dropFromMinor: source.priceDrop?.from ?? null,
     dropUntil: source.priceDrop?.until.toISOString() ?? null,
     dropPercent:

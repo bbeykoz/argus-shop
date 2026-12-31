@@ -263,6 +263,38 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Garajım ve Evim — yapılanlar (ADR-0141)
+
+- Hesabım altında yeni sayfa: kullanıcı aracını (otomobil, SUV, elektrikli, ticari, motosiklet) veya evini ekler, bugünkü tahmini değerini görür.
+- Değer fiyat göstergesiyle aynı hesaptan gelir: yayındaki benzer ilanların ortancası ve aralığı, kaç ilandan hesaplandığı yazılır. Yeterli ilan yoksa değer gösterilmez.
+- Değer her hafta kaydedilir; üçüncü haftadan sonra grafik ve ilk kayda göre değişim görünür. Araçta bir yaş büyüğünün bugünkü değeri de yazar.
+- Muayene, trafik sigortası, kasko (BG'de vinyet), DASK ve konut sigortası günleri; 30, 7 ve 1 gün kala bildirim (üç dilde, ayarlardan kapatılır).
+- "Tek dokunuşla ilana çevir": başlığı, özellikleri, konumu ve tahmini fiyatı dolu ilan taslağı açılır. Açık ilanı varsa yenisi açılmaz.
+- Vasıta ve emlak sayfalarında tanıtım kutusu. Plaka ve açık adres sorulmaz; sayfayı yalnızca sahibi görür, hesap silinince kayıtlar da silinir, veri dökümünde yer alır.
+- Yönetim panelinde ayarları: açık/kapalı, kişi başına kayıt, geçmiş süresi, hatırlatma günleri, yıllık kilometre.
+- Deneme hesabında geçmişi uydurma bir araç ve bir ev.
+- Hız: çerez bildirimi sayfanın başında gönderilir; uzun oyun sayfasında telefonda geç belirip LCP'yi uzatıyordu.
+
+### Garajım ve Evim — açık kalanlar
+
+- Kiralık ev, arsa ve diğer araç türleri (tekne, karavan) yok.
+- Mobil uygulamada sayfası yok; bildirim web sayfasını açar.
+
+### Göze çarpanlar 7 — yapılanlar (ADR-0140)
+
+- İlan numarası artık gerçekten benzersiz (önceden aynı dakikada açılan ilanlar aynı numarayı gösteriyordu) ve arama kutusuna yazılınca o ilan en üstte çıkar.
+- Oyun sayfalarında "En hızlı teslim" sıralaması; otomatik teslim önde, ölçümü olmayan sonda.
+- Sonuçsuz aramada boş sayfa yerine en yakın sonuçlar (süzgeçsiz veya tek kelimeyle), popüler ilanlar ve son gezilenler.
+- İlan verirken karanlık, bulanık veya küçük fotoğraf uyarısı. Ölçüm tarayıcıda yapılır, yayınlamayı engellemez; eşikler 81 fotoğrafta ayarlandı.
+- Oyun ilanının altında benzer ilan azsa oyunun ve bölümün diğer ilanları.
+- Telefon: vasıta ve emlak sayfalarındaki bölümler yana kayar, kartın özellik satırı kesilmez, Bulgarca kısa kelimeler hecelenmez, Mağazam görsel kutusu karttan taşmaz.
+- Baş harfli profil daireleri kişiye göre renklidir (kontrast en az 4,5:1). Yeniden kullanılan örnek fotoğrafın kapağı yakın plandır.
+
+### Göze çarpanlar 7 — açık kalanlar
+
+- Teslim süresi arama dizininde ilan yeniden dizinlendikçe yenilenir; satıcının ortancası değişince kendiliğinden dizinleme yok.
+- Az örnek fotoğraflı konulara (perde, parfüm, bebek) yeni CC0 fotoğraf eklenecek.
+
 ### Mağaza gücü 2 — yapılanlar (ADR-0138, ADR-0139)
 
 - Beden ve renk: mağaza stok sayfasında ürünün bedenlerini ve renklerini işaretler, her birleşimin adedini ayrı yazar. İlanın stoğu toplamlarıdır.
