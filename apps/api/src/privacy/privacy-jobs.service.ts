@@ -72,6 +72,7 @@ export class PrivacyJobs {
         favorites: { orderBy: { createdAt: 'asc' } },
         savedSearches: { orderBy: { createdAt: 'asc' } },
         savedAddresses: { orderBy: { createdAt: 'asc' } },
+        garageItems: { orderBy: { createdAt: 'asc' }, include: { dates: true } },
         storeFollows: {
           orderBy: { createdAt: 'asc' },
           select: { createdAt: true, store: { select: { slug: true, name: true } } },
@@ -307,6 +308,14 @@ export class PrivacyJobs {
         filters: s.filters,
         notify: s.notify,
         createdAt: s.createdAt,
+      })),
+      garage: user.garageItems.map((item) => ({
+        name: item.name,
+        categoryId: item.categoryId,
+        attributes: item.attributes,
+        placeId: item.placeId,
+        dates: item.dates.map(({ kind, dueOn }) => ({ kind, dueOn })),
+        createdAt: item.createdAt,
       })),
       savedAddresses: user.savedAddresses.map((a) => ({
         label: a.label,
@@ -603,6 +612,7 @@ export class PrivacyJobs {
       await tx.favoriteList.deleteMany({ where });
       await tx.savedSearch.deleteMany({ where });
       await tx.savedAddress.deleteMany({ where });
+      await tx.garageItem.deleteMany({ where });
       await tx.storeFollow.deleteMany({ where });
       await tx.sellerFollow.deleteMany({ where: { OR: [{ userId }, { sellerId: userId }] } });
       await tx.cartItem.deleteMany({ where });

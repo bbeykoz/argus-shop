@@ -484,6 +484,7 @@
       "orders": "Siparişlerim",
       "coupons": "Kuponlarım",
       "wallet": "Cüzdanım",
+      "garage": "Garajım ve Evim",
       "penalties": "Yaptırımlar",
       "store": "Mağazam",
       "support": "Destek",
@@ -3609,6 +3610,64 @@
       "save": "Seçenekleri kaydet",
       "saved": "Beden ve renk stokları kaydedildi.",
       "removed": "Seçenekler kaldırıldı."
+    }
+  },
+  "garage": {
+    "title": "Garajım ve Evim",
+    "description": "Aracınızı ya da evinizi kaydedin. Benzer ilanlardan bugünkü değerini görün, muayene ve sigorta günlerini kaçırmayın.",
+    "total": "Hepsinin tahmini değeri",
+    "first": "İlk olarak neyi ekleyelim?",
+    "add": "Yeni ekle",
+    "home": "Evim",
+    "full": "En fazla {max} kayıt ekleyebilirsiniz.",
+    "failed": "Garajınız şu anda açılamadı. Biraz sonra yeniden deneyin.",
+    "edit": "Düzenle",
+    "sell": "Tek dokunuşla ilana çevir",
+    "continueListing": "İlan taslağına devam et",
+    "openListing": "İlanına git",
+    "note": "Bu sayfayı yalnızca siz görürsünüz. Plaka ve açık adres sorulmaz. Değer, yayındaki benzer ilanların istenen fiyatlarından hesaplanır; ekspertiz ya da satış garantisi değildir.",
+    "value": {
+      "label": "Bugünkü tahmini değeri",
+      "range": "Benzer ilanların çoğu {low} ile {high} arasında.",
+      "basis": "{count, plural, one {# benzer ilandan} other {# benzer ilandan}} hesaplandı.",
+      "up": "{rate, number, percent} arttı",
+      "down": "{rate, number, percent} azaldı",
+      "nextYear": "Aynı aracın bir yaş büyüğü bugün yaklaşık {value}.",
+      "unknown": "Değer hesaplamak için yeterli benzer ilan yok. Yeni ilanlar geldikçe her hafta yeniden bakılır.",
+      "chart": "Haftalara göre değeri",
+      "none": "Henüz kayıt yok.",
+      "waiting": "Değer her hafta kaydedilir. Grafik üçüncü haftada burada görünür."
+    },
+    "dates": {
+      "label": "Son günler",
+      "inspection": "Araç muayenesi",
+      "insurance": "Trafik sigortası",
+      "casco": "Kasko",
+      "vignette": "Vinyet",
+      "earthquake": "DASK",
+      "homeInsurance": "Konut sigortası",
+      "unknown": "Tarih eklenmedi",
+      "late": "Süresi geçti",
+      "left": "{days, plural, =0 {Bugün son gün} one {# gün kaldı} other {# gün kaldı}}"
+    },
+    "form": {
+      "about": "Bilgileri",
+      "name": "Takma ad (isteğe bağlı)",
+      "nameHint": "Örneğin “Aile arabası”. Boş bırakırsanız bilgilerinden yazılır.",
+      "dates": "Son günleri",
+      "datesHint": "Yazdığınız günlerden 30, 7 ve 1 gün önce haber veririz. Hepsi isteğe bağlı.",
+      "addHint": "Birkaç bilgi yeter, değerini hemen gösterelim.",
+      "editHint": "Kilometreyi güncel tutarsanız değer daha doğru çıkar.",
+      "add": "Kaydet ve değerini gör",
+      "save": "Kaydet",
+      "cancel": "Vazgeç",
+      "delete": "Sil",
+      "confirmDelete": "Bu kayıt, değer geçmişi ve hatırlatmaları silinsin mi?"
+    },
+    "teaser": {
+      "title": "Aracınız bugün kaç para eder?",
+      "text": "Garajınıza ekleyin: değerini her hafta görün, muayene gününü unutmayın, satmak isteyince tek dokunuşla ilana çevirin.",
+      "action": "Değerini öğren"
     }
   }
 }

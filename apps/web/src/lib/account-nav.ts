@@ -17,6 +17,7 @@ export const ACCOUNT_GROUPS = [
     items: [
       { href: '/account/listings', key: 'listings', icon: 'tag', tint: '#2563eb' },
       { href: '/account/sales', key: 'sales', icon: 'trophy', tint: '#0f766e' },
+      { href: '/account/garage', key: 'garage', icon: 'car', tint: '#c2410c' },
       { href: '/account/store', key: 'store', icon: 'megaphone', tint: '#9333ea' },
       { href: '/account/wallet', key: 'wallet', icon: 'coins', tint: '#15803d' },
     ],

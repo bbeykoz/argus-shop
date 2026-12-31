@@ -137,6 +137,23 @@ describe('tatilden dönen satıcı (ADR-0136)', () => {
   });
 });
 
+describe('garaj hatırlatması (ADR-0141)', () => {
+  it('garaj sayfasına gider; işlem ve kalan gün üç dilde yazılır', () => {
+    expect(targetOf('garageReminder', {})).toEqual({ page: 'accountGarage' });
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      const push = (days: number) =>
+        renderPush(locale, 'garageReminder', { item: 'Clio', reminder: 'inspection', days }).body;
+      expect(push(7)).toContain('Clio');
+      expect(push(7)).toContain('7');
+      expect(new Set([push(0), push(1), push(7)]).size).toBe(3);
+    }
+    expect(
+      renderPush('tr', 'garageReminder', { item: 'Clio', reminder: 'inspection', days: 7 }).body,
+    ).toBe('Clio: muayene için 7 gün kaldı.');
+    expect(valuesOf('garageReminder', {}, 'tr')).toEqual({ item: '', reminder: '', days: 0 });
+  });
+});
+
 describe('sipariş bildirimleri (Faz 5g)', () => {
   it('sipariş sayfasına, çekim bildirimi cüzdana gider', () => {
     expect(targetOf('orderPaid', ORDER)).toEqual({

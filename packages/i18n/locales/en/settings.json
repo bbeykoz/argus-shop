@@ -44,7 +44,8 @@
     "holidays": "Public holidays (YYYY-MM-DD)",
     "newsletter": "Weekly newsletter",
     "company": "Company details",
-    "sellerHoliday": "Holiday mode"
+    "sellerHoliday": "Holiday mode",
+    "garage": "My garage and home"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",
@@ -395,6 +396,11 @@
     "company__social__linkedin": "LinkedIn address",
     "payments__cards": "Cards shown in the footer",
     "sellerHoliday__enabled": "Holiday mode enabled",
-    "sellerHoliday__maxDays": "Longest holiday (days)"
+    "sellerHoliday__maxDays": "Longest holiday (days)",
+    "garage__enabled": "Garage enabled",
+    "garage__maxItems": "Records per user",
+    "garage__historyWeeks": "Value history (weeks)",
+    "garage__remindDays": "Reminder days (before the due date)",
+    "garage__yearlyKm": "Yearly mileage in km (for the value in a year)"
   }
 }

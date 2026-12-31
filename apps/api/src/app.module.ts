@@ -19,6 +19,7 @@ import { HelloController } from './hello/hello.controller.js';
 import { InfraModule } from './infra/infra.module.js';
 import { FinanceModule } from './finance/finance.module.js';
 import { FinanceReportsModule } from './finance-reports/finance-reports.module.js';
+import { GarageModule } from './garage/garage.module.js';
 import { HolidayModule } from './holiday/holiday.module.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { CouponsModule } from './coupons/coupons.module.js';
@@ -137,6 +138,7 @@ export class AppModule implements NestModule {
         HealthModule,
         AuthModule,
         UsersModule,
+        GarageModule,
         HolidayModule,
         PhoneModule,
         KycModule,

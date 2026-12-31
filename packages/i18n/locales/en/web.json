@@ -484,6 +484,7 @@
       "orders": "My orders",
       "coupons": "My coupons",
       "wallet": "Wallet",
+      "garage": "My garage and home",
       "penalties": "Penalties",
       "store": "My store",
       "support": "Support",
@@ -3609,6 +3610,64 @@
       "save": "Save options",
       "saved": "Size and colour stock saved.",
       "removed": "Options removed."
+    }
+  },
+  "garage": {
+    "title": "My garage and home",
+    "description": "Save your car or your home. See what it is worth today from similar listings, and never miss an inspection or insurance date.",
+    "total": "Estimated value of everything",
+    "first": "What shall we add first?",
+    "add": "Add another",
+    "home": "My home",
+    "full": "You can add at most {max} records.",
+    "failed": "Your garage could not be opened right now. Try again in a moment.",
+    "edit": "Edit",
+    "sell": "Turn into a listing with one tap",
+    "continueListing": "Continue the draft listing",
+    "openListing": "Go to the listing",
+    "note": "Only you can see this page. We do not ask for the licence plate or the full address. The value comes from the asking prices of similar active listings; it is not an expert valuation or a sale guarantee.",
+    "value": {
+      "label": "Estimated value today",
+      "range": "Most similar listings are between {low} and {high}.",
+      "basis": "Calculated from {count, plural, one {# similar listing} other {# similar listings}}.",
+      "up": "up {rate, number, percent}",
+      "down": "down {rate, number, percent}",
+      "nextYear": "The same car, one year older, is about {value} today.",
+      "unknown": "There are not enough similar listings to estimate the value. We check again every week as new listings arrive.",
+      "chart": "Value by week",
+      "none": "No records yet.",
+      "waiting": "We record the value every week. The chart appears here in the third week."
+    },
+    "dates": {
+      "label": "Due dates",
+      "inspection": "Vehicle inspection",
+      "insurance": "Traffic insurance",
+      "casco": "Comprehensive insurance",
+      "vignette": "Vignette",
+      "earthquake": "Earthquake insurance (DASK)",
+      "homeInsurance": "Home insurance",
+      "unknown": "No date added",
+      "late": "Expired",
+      "left": "{days, plural, =0 {Today is the last day} one {# day left} other {# days left}}"
+    },
+    "form": {
+      "about": "Details",
+      "name": "Nickname (optional)",
+      "nameHint": "For example “Family car”. If empty, we write it from the details.",
+      "dates": "Due dates",
+      "datesHint": "We remind you 30, 7 and 1 day before the dates you enter. All are optional.",
+      "addHint": "A few details are enough to show the value right away.",
+      "editHint": "Keep the mileage up to date for a more accurate value.",
+      "add": "Save and see the value",
+      "save": "Save",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "confirmDelete": "Delete this record with its value history and reminders?"
+    },
+    "teaser": {
+      "title": "What is your car worth today?",
+      "text": "Add it to your garage: see its value every week, remember the inspection date, and turn it into a listing with one tap.",
+      "action": "See the value"
     }
   }
 }

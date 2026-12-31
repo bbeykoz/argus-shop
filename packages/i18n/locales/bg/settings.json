@@ -44,7 +44,8 @@
     "holidays": "Официални празници (ГГГГ-ММ-ДД)",
     "newsletter": "Седмичен бюлетин",
     "company": "Данни за фирмата",
-    "sellerHoliday": "Режим „Отпуск“"
+    "sellerHoliday": "Режим „Отпуск“",
+    "garage": "Моят гараж и дом"
   },
   "fields": {
     "listing__durationDays": "Срок на публикуване (дни)",
@@ -395,6 +396,11 @@
     "company__social__linkedin": "Адрес в LinkedIn",
     "payments__cards": "Карти, показани в долната част",
     "sellerHoliday__enabled": "Режимът „Отпуск“ е включен",
-    "sellerHoliday__maxDays": "Най-дълъг отпуск (дни)"
+    "sellerHoliday__maxDays": "Най-дълъг отпуск (дни)",
+    "garage__enabled": "Гаражът е включен",
+    "garage__maxItems": "Най-много записи на потребител",
+    "garage__historyWeeks": "История на стойността (седмици)",
+    "garage__remindDays": "Дни за напомняне (преди крайния срок)",
+    "garage__yearlyKm": "Годишен пробег в км (за стойността след година)"
   }
 }

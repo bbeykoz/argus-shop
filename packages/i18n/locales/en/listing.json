@@ -50,7 +50,9 @@
     "bulkCategory": "Bulk upload works only in the final categories of products that are shipped.",
     "bulkUnreadable": "The file could not be read. Save the template as Excel (.xlsx) or CSV and upload it again.",
     "bulkTooLarge": "The file can be at most {max} MB.",
-    "bulkTooManyRows": "One file can have at most {max} rows. Upload the rest in a second file."
+    "bulkTooManyRows": "One file can have at most {max} rows. Upload the rest in a second file.",
+    "garageNotFound": "This record is not in your garage.",
+    "garageFull": "You can add at most {max} records. Delete one to add another."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Item not allowed on the platform",
@@ -209,5 +211,8 @@
       "variantsTitle": "Several sizes or colours",
       "variants": "Add a separate row with the same product code for each size or colour; fill in size, colour and stock. Name, description and price are read from the first row."
     }
+  },
+  "garage": {
+    "homeTitle": "{rooms} home, {area} m²"
   }
 }

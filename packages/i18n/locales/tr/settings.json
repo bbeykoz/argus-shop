@@ -44,7 +44,8 @@
     "holidays": "Resmî tatiller (YYYY-AA-GG)",
     "newsletter": "Haftalık bülten",
     "company": "Şirket bilgileri",
-    "sellerHoliday": "Tatil modu"
+    "sellerHoliday": "Tatil modu",
+    "garage": "Garajım ve Evim"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
@@ -395,6 +396,11 @@
     "company__social__linkedin": "LinkedIn adresi",
     "payments__cards": "Alt bilgide gösterilen kartlar",
     "sellerHoliday__enabled": "Tatil modu açık",
-    "sellerHoliday__maxDays": "En uzun tatil (gün)"
+    "sellerHoliday__maxDays": "En uzun tatil (gün)",
+    "garage__enabled": "Garajım açık",
+    "garage__maxItems": "Kullanıcı başına en fazla kayıt",
+    "garage__historyWeeks": "Değer geçmişi (hafta)",
+    "garage__remindDays": "Hatırlatma günleri (son güne kalan)",
+    "garage__yearlyKm": "Yıllık kilometre (bir yıl sonraki değer için)"
   }
 }

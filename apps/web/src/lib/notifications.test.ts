@@ -34,6 +34,7 @@ describe('notificationHref', () => {
       params: { id: 'tr_3' },
     });
     expect(notificationHref({ page: 'accountSavedSearches' })).toBe('/account/saved-searches');
+    expect(notificationHref({ page: 'accountGarage' })).toBe('/account/garage');
     expect(notificationHref({ page: 'accountSecurity' })).toBe('/account/security');
     expect(notificationHref({ page: 'nope' })).toBe('/account');
   });

@@ -259,6 +259,10 @@
     "sellerBack": {
       "title": "Satıcı tatilden döndü",
       "body": "{seller} döndü. Favorinizdeki \"{listingTitle}\" yeniden satışta."
+    },
+    "garageReminder": {
+      "title": "Son gün yaklaşıyor",
+      "body": "{item}: {reminder, select, inspection {muayene} insurance {trafik sigortası} casco {kasko} vignette {vinyet} earthquake {DASK} homeInsurance {konut sigortası} other {işlem}} için {days, plural, =0 {bugün son gün} one {# gün kaldı} other {# gün kaldı}}."
     }
   },
   "sms": {
@@ -296,6 +300,10 @@
     "storeFollows": {
       "label": "Takip ettiklerim",
       "hint": "Takip ettiğiniz mağaza ve satıcıların yeni ilanları için günlük özet. Tatilden dönen satıcılar da burada."
+    },
+    "garage": {
+      "label": "Garajım ve Evim",
+      "hint": "Muayene, sigorta ve kasko günleri yaklaşınca hatırlatma."
     },
     "security": {
       "label": "Güvenlik",

@@ -211,6 +211,14 @@ export const MARKETS_CONFIG = {
     },
     // Tatil modu (ADR-0136): satıcı dönüş gününü seçer, ilanları o güne kadar satılmaz.
     sellerHoliday: { enabled: true, maxDays: 60 },
+    // Garajım ve Evim (ADR-0141): değer haftalık kaydedilir, son günler hatırlatılır.
+    garage: {
+      enabled: true,
+      maxItems: 10,
+      historyWeeks: 104,
+      remindDays: [30, 7, 1],
+      yearlyKm: 15_000,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -275,6 +283,12 @@ export const MARKETS_CONFIG = {
         storeFollows: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'push'],
+          locked: [],
+        },
+        // Garajdaki araç ve evin son günleri (ADR-0141).
+        garage: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
           locked: [],
         },
         // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.
@@ -787,6 +801,14 @@ export const MARKETS_CONFIG = {
     },
     // Tatil modu (ADR-0136): satıcı dönüş gününü seçer, ilanları o güne kadar satılmaz.
     sellerHoliday: { enabled: true, maxDays: 60 },
+    // Garajım ve Evim (ADR-0141): değer haftalık kaydedilir, son günler hatırlatılır.
+    garage: {
+      enabled: true,
+      maxItems: 10,
+      historyWeeks: 104,
+      remindDays: [30, 7, 1],
+      yearlyKm: 15_000,
+    },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -851,6 +873,12 @@ export const MARKETS_CONFIG = {
         storeFollows: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'push'],
+          locked: [],
+        },
+        // Garajdaki araç ve evin son günleri (ADR-0141).
+        garage: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
           locked: [],
         },
         // Güvenlik e-postaları (yeni giriş, şifre değişti) her zaman gider.

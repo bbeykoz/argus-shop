@@ -165,6 +165,7 @@ export const NOTIFICATION_CATEGORIES = [
   'priceDrops',
   'savedSearches',
   'storeFollows',
+  'garage',
   'security',
   'orders',
   'account',
@@ -190,6 +191,8 @@ export const NOTIFICATION_TYPES = {
   storeNewListings: 'storeFollows',
   /** Tatildeyken ilanı favoriye eklenen satıcı döndü (ADR-0136). */
   sellerBack: 'storeFollows',
+  /** Garajdaki aracın muayenesi, sigortası (ADR-0141). */
+  garageReminder: 'garage',
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
@@ -548,6 +551,18 @@ export const buyRequestsSchema = z.object({
 });
 
 export type BuyRequestsConfig = z.infer<typeof buyRequestsSchema>;
+
+/** Garajım ve Evim (ADR-0141): kullanıcının kendi aracı ve evi. */
+export const garageSchema = z.object({
+  enabled: z.boolean(),
+  maxItems: z.number().int().min(1).max(50),
+  /** Değer grafiğinin en uzun süresi; eskisi silinir. */
+  historyWeeks: z.number().int().min(4).max(260),
+  /** Son güne bu kadar gün kala hatırlatılır (büyükten küçüğe). */
+  remindDays: z.array(z.number().int().min(0).max(90)).nonempty().max(5),
+  /** Bir yıl sonraki değer hesabında eklenen kilometre. */
+  yearlyKm: z.number().int().min(0).max(100_000),
+});
 
 /** Satıcının tatil modu (ADR-0136): en uzun tatil. */
 export const sellerHolidaySchema = z.object({
@@ -1515,6 +1530,7 @@ export const marketConfigSchema = z
     questions: questionsSchema,
     buyRequests: buyRequestsSchema,
     sellerHoliday: sellerHolidaySchema,
+    garage: garageSchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

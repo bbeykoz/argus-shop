@@ -16,6 +16,7 @@ export const SETTING_SECTIONS = [
   'questions',
   'buyRequests',
   'sellerHoliday',
+  'garage',
   'support',
   'messaging',
   'notifications',
