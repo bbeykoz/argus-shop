@@ -10,7 +10,6 @@ import { RequestsRail } from '../../components/buy-requests/requests-rail';
 import { DealsRail } from '../../components/deals/deals-rail';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
-import { SearchBox } from '../../components/search-box';
 import { ScrollRail } from '../../components/scroll-rail';
 import { HomeHero } from '../../components/world/home-hero';
 import { HomeTopics, type HomeTopicTile } from '../../components/world/home-topics';
@@ -131,7 +130,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     loadPageAds('home'),
     ...coverQueries.map((query) => (query ? search(query) : Promise.resolve(null))),
   ]);
-  const { market, config } = context;
+  const { market } = context;
   const topics = topicList.map((topic, i): HomeTopicTile => {
     const result = topicResults[i];
     const total = result?.ok ? result.data.total.value : 0;
@@ -141,7 +140,6 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
       cover: result?.ok ? (result.data.items.find((card) => card.cover)?.cover ?? null) : null,
     };
   });
-  const searchPath = getPathname({ href: '/search', locale });
   const facets = counts.ok ? counts.data.facets.categories : [];
   const perWorld = worldCounts(facets, tree, stores.ok ? stores.data.total.value : 0);
   const choices: WorldChoice[] = WORLDS.map((world, i) => {
@@ -179,22 +177,14 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
           <AdArea ads={ads} slot="HOME_TOP" />
 
           <section className="flex flex-col gap-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex max-w-2xl flex-col gap-2">
-                <h1
-                  className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl"
-                  data-testid="hero-title"
-                >
-                  {t('choose.title')}
-                </h1>
-                <p className="text-muted-foreground">{t('choose.body')}</p>
-              </div>
-              <SearchBox
-                action={searchPath}
-                place="home"
-                photoSearch={config.listing.photoSearch.enabled}
-                className="w-full max-w-xl"
-              />
+            <div className="flex flex-col gap-2">
+              <h1
+                className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl"
+                data-testid="hero-title"
+              >
+                {t('choose.title')}
+              </h1>
+              <p className="text-muted-foreground">{t('choose.body')}</p>
             </div>
             <WorldChooser worlds={choices} label={t('choose.label')} />
           </section>

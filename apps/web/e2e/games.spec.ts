@@ -94,6 +94,34 @@ test.describe('JavaScript kapalı', () => {
   });
 });
 
+test.describe('telefon, JavaScript kapalı', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  test('duvar 18 oyunla açılır; "tümünü göster" ve harfler hepsini açar', async ({ page }) => {
+    await page.goto(`${WEB.TR}/tr/kesfet/oyun`);
+    const tiles = page.getByTestId('game-wall').locator('[data-game]:visible');
+    const more = page.getByTestId('game-wall-more');
+    await expect(tiles).toHaveCount(18);
+    await more.click();
+    await expect(more).toBeHidden();
+    expect(await tiles.count()).toBeGreaterThan(100);
+
+    await page.goto(`${WEB.TR}/tr/kesfet/oyun`);
+    await page.getByTestId('game-letters').getByRole('link', { name: 'V', exact: true }).click();
+    await expect(page.locator('#oyun-valorant')).toBeInViewport();
+  });
+});
+
+test('telefon: katlı duvarda gizli oyun da süzülür', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${WEB.TR}/tr/kesfet/oyun`);
+  const tiles = page.getByTestId('game-wall').locator('[data-game]:visible');
+  await expect(async () => {
+    await page.getByTestId('game-search').getByRole('searchbox').fill('valorant');
+    await expect(tiles).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
+  await expect(page.getByTestId('game-wall-more')).toBeHidden();
+});
+
 for (const width of [320, 360, 1024, 1280]) {
   test(`TR ${width}px: yelpaze sayfayı yana kaydırmaz, aramanın üstüne binmez`, async ({
     page,

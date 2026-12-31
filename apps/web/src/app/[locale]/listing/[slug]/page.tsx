@@ -4,7 +4,7 @@ import {
   isPropertyIndexCategory,
   loanKind,
 } from '@argus/config';
-import { formatMoney, slugify } from '@argus/i18n';
+import { formatMoney, formatPrice, slugify } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
 import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
@@ -73,6 +73,7 @@ import { loadQuestions } from '../../../../server/questions';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { categoryPathname } from '../../../../server/search-pages';
 import { currentUser } from '../../../../server/session';
+import { shareImage } from '../../../../server/share-image';
 import { loadFollowing, loadPublicStore } from '../../../../server/stores';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
@@ -116,7 +117,7 @@ export async function generateMetadata({
       locale,
       ...(image
         ? { images: [{ url: image.large, width: image.width, height: image.height }] }
-        : {}),
+        : { images: [shareImage(market, locale, { kind: 'home' })] }),
     },
   };
 }
@@ -404,7 +405,7 @@ export default async function ListingPage({
   const barCart = addToCart('bar');
   const actionBar =
     canContact || barBuy ? (
-      <ListingBar price={listing.price ? formatMoney(listing.price, locale) : null}>
+      <ListingBar price={listing.price ? formatPrice(listing.price, locale) : null}>
         {barCart}
         {canContact && !barCart ? (
           login ? (

@@ -1,5 +1,5 @@
 import type { estypes } from '@elastic/elasticsearch';
-import { applyMarketOverrides } from '@argus/config';
+import { applyMarketOverrides, STORE_SHELF_EXCLUDED_ROOTS } from '@argus/config';
 import { HttpStatus } from '@nestjs/common';
 import { rejection } from '../../test/kyc-helpers.js';
 import type { CatalogService, FacetSchema } from '../catalog/catalog.service.js';
@@ -485,6 +485,48 @@ describe('SearchService tablo görünümü', () => {
     expect(result).not.toHaveProperty('columns');
     expect(result.items[0]).not.toHaveProperty('summary');
     expect(result.promoted[0]!.photos).toEqual(['https://cdn/public/listings/x/p1-320.webp']);
+  });
+
+  it('araç kartında bilgi satırı: sayılar sayı, seçim etiketle, ayardaki sırayla', async () => {
+    const { service, catalog, search } = setup();
+    vi.mocked(catalog.keysById).mockResolvedValue(
+      new Map([
+        ['v', 'vehicles'],
+        ['m', 'fashion'],
+      ]),
+    );
+    vi.mocked(catalog.optionLabels).mockResolvedValue(
+      new Map([['fuel', new Map([['diesel', 'Dizel']])]]),
+    );
+    const attrs = { k_fuel: 'diesel', n_km: 84_500, n_year: 2022 };
+    search.mockResolvedValueOnce({
+      hits: {
+        total: { value: 2, relation: 'eq' },
+        hits: [
+          { _source: source('a', { categoryPath: ['v', CAT], attrs }), sort: [1, 'a'] },
+          { _source: source('b', { categoryPath: ['m', CAT], attrs }), sort: [1, 'b'] },
+        ],
+      },
+      aggregations: {},
+    } as never);
+    const { items } = await service.search('TR', 'tr', params({ category: CAT, page: '2' }));
+    expect(items[0]!.specs).toEqual([
+      { key: 'year', value: 2022 },
+      { key: 'km', value: 84_500 },
+      { key: 'fuel', value: 'Dizel' },
+    ]);
+    // Modada bu satır yok.
+    expect(items[1]).not.toHaveProperty('specs');
+  });
+
+  it('mağazalara gözatınca ev ve araç gelmez; kategori ya da metinle aranınca gelir', async () => {
+    const { service, catalog } = setup();
+    await service.search('TR', 'tr', params({ store: 'true' }));
+    expect(catalog.idsByKeys).toHaveBeenCalledWith('TR', STORE_SHELF_EXCLUDED_ROOTS);
+    vi.mocked(catalog.idsByKeys).mockClear();
+    await service.search('TR', 'tr', params({ store: 'true', category: CAT }));
+    await service.search('TR', 'tr', params({ store: 'true', q: 'clio' }));
+    expect(catalog.idsByKeys).not.toHaveBeenCalledWith('TR', STORE_SHELF_EXCLUDED_ROOTS);
   });
 
   it('sütunsuz kök kategoride (ör. ikinci el) sütun yok', async () => {

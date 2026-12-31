@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney } from '@argus/i18n/client';
+import { formatPrice } from '@argus/i18n/client';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { buttonVariants } from '@argus/ui';
 import { useTranslations } from 'next-intl';
@@ -178,7 +178,7 @@ export function QuickLook({
                   </h2>
                   {card.price ? (
                     <p className="text-2xl font-extrabold text-price">
-                      {formatMoney(card.price, locale)}
+                      {formatPrice(card.price, locale)}
                     </p>
                   ) : null}
                   <ul className="flex flex-wrap gap-1.5">

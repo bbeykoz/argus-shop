@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { Alert } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -102,7 +102,7 @@ export async function MapView({
                       <span className="line-clamp-2 text-sm leading-snug">{card.title}</span>
                       {card.price ? (
                         <span className="text-sm font-bold tabular-nums text-price">
-                          {formatMoney(card.price, locale)}
+                          {formatPrice(card.price, locale)}
                         </span>
                       ) : null}
                     </span>
@@ -127,7 +127,7 @@ export async function MapView({
                     <span className="text-xs text-muted-foreground">
                       {t('districtCount', { count: place.count })}
                       {place.minPrice
-                        ? ` · ${t('cheapest', { price: formatMoney(place.minPrice, locale) })}`
+                        ? ` · ${t('cheapest', { price: formatPrice(place.minPrice, locale) })}`
                         : null}
                     </span>
                   </a>

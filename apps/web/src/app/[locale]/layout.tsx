@@ -23,6 +23,8 @@ import { CLIENT_NAMESPACES } from '../../i18n/client-namespaces';
 import { routing } from '../../i18n/routing';
 import { parseTheme, THEME_COOKIE } from '../../lib/theme';
 import { readConsent } from '../../server/ads';
+import { pageContext } from '../../server/context';
+import { shareImage } from '../../server/share-image';
 import '../globals.css';
 
 // Kiril alt kümesi zorunlu: Bulgarca arayüz (CLAUDE.md 6.2).
@@ -40,9 +42,16 @@ export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Pr
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: 'common' });
+  const { market } = await pageContext();
   return {
     title: { default: t('appName'), template: `%s · ${t('appName')}` },
     description: t('tagline'),
+    openGraph: {
+      type: 'website',
+      siteName: t('appName'),
+      locale: LOCALE_TAGS[locale].replace('-', '_'),
+      images: [shareImage(market, locale, { kind: 'home' })],
+    },
   };
 }
 

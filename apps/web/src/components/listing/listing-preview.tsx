@@ -1,4 +1,4 @@
-import { formatMoney, formatNumber } from '@argus/i18n';
+import { formatNumber, formatPrice } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Badge, Card } from '@argus/ui';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -102,14 +102,14 @@ export async function ListingPreview({
         <div className="flex flex-wrap items-baseline gap-3">
           {listing.price ? (
             <p className="text-2xl font-bold text-accent" data-testid="preview-price">
-              {formatMoney(listing.price, locale)}
+              {formatPrice(listing.price, locale)}
             </p>
           ) : (
             <p className="text-lg font-semibold text-muted-foreground">{t('noPrice')}</p>
           )}
           {listing.previousPrice ? (
             <p className="text-sm text-muted-foreground line-through">
-              {formatMoney(listing.previousPrice, locale)}
+              {formatPrice(listing.previousPrice, locale)}
             </p>
           ) : null}
         </div>

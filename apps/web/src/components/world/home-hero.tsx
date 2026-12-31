@@ -1,5 +1,5 @@
 import { HERO_THEMES, WORLDS, type HeroSlide, type WorldId } from '@argus/config';
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { CSSProperties } from 'react';
@@ -123,7 +123,7 @@ export async function HomeHero({
                         loading={i === 0 ? 'eager' : 'lazy'}
                       />
                       {percent ? <em>{tStore('drop', { percent })}</em> : null}
-                      {card.price ? <b>{formatMoney(card.price, locale)}</b> : null}
+                      {card.price ? <b>{formatPrice(card.price, locale)}</b> : null}
                     </span>
                   );
                 })

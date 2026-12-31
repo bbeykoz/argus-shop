@@ -9,12 +9,11 @@ import { loadUnread } from '../server/messaging';
 import { loadNotificationUnread } from '../server/notifications';
 import { currentUser } from '../server/session';
 import { CartLink } from './cart/cart-link';
-import { LocaleSelect } from './locale-select';
 import { MobileMenu } from './mobile-menu';
 import { NotificationBell } from './notifications/notification-bell';
+import { PreferenceMenu } from './preference-menu';
 import { SearchBox } from './search-box';
 import { pageContext } from '../server/context';
-import { ThemeSelect } from './theme-select';
 
 /** Telefonda menüde duran öğeler. */
 const WIDE_ONLY = 'max-md:hidden';
@@ -95,10 +94,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
               {postListing}
             </Link>
           )}
-          <div className="contents max-md:hidden">
-            <LocaleSelect />
-            <ThemeSelect initial={theme} />
-          </div>
+          <PreferenceMenu theme={theme} />
           <CartLink initial={cart.count} />
           {me ? (
             <>

@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { getFormatter, getNow, getTranslations } from 'next-intl/server';
 import type { CSSProperties, ReactNode } from 'react';
@@ -124,7 +124,7 @@ export async function GameCard({
             </h3>
             {card.price ? (
               <p className="text-lg font-black tabular-nums text-price">
-                {formatMoney(card.price, locale)}
+                {formatPrice(card.price, locale)}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">{t('noPrice')}</p>

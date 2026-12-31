@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Avatar, Badge, buttonVariants, Card, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -34,13 +34,13 @@ function Tile({
     <>
       <CategoryIcon icon={icon} tint={tint} />
       <span className="flex min-w-0 flex-col">
-        <span className="text-base font-black tabular-nums leading-tight [overflow-wrap:anywhere] sm:text-lg">
+        <span className="whitespace-nowrap text-base font-black tabular-nums leading-tight sm:text-lg">
           {value}
         </span>
         <span className="text-xs text-muted-foreground">{label}</span>
       </span>
     </>,
-    'flex h-full items-center gap-3 rounded-2xl border border-border bg-card p-3 transition hover:border-primary hover:shadow-lg motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'flex h-full items-center gap-3 max-sm:flex-col max-sm:items-start max-sm:gap-2 rounded-2xl border border-border bg-card p-3 transition hover:border-primary hover:shadow-lg motion-safe:hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
   );
 }
 
@@ -141,7 +141,7 @@ export async function AccountOverview({
             icon="coins"
             tint="#15803d"
             label={t('balance')}
-            value={wallet ? formatMoney(wallet.available, locale) : '–'}
+            value={wallet ? formatPrice(wallet.available, locale) : '–'}
           >
             {(content, className) => (
               <Link href="/account/wallet" className={className}>

@@ -18,6 +18,7 @@ const TR = 'tr.localhost';
 const SHOES = stableId('category:fashion.shoes.women.sneakers');
 const EPIN = stableId('category:digital.epin');
 const DIGITAL = stableId('category:digital');
+const CARS = stableId('category:vehicles.cars');
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -207,6 +208,22 @@ describe('mağaza sinyalleri', () => {
       listingCount: 2,
       collage: [],
     });
+  });
+
+  it('galerinin araçları mağaza ürünlerine karışmaz; sayfasında, kategoride ve aramada var', async () => {
+    const plain = { kycLevel: 2, ratings: [], shipHours: null };
+    const gallery = await shop({ slug: 'galeri', phone: '+905301120021', ...plain });
+    await listing(gallery.id, 'Renault Clio', 'BUYER', CARS);
+    await listing(gallery.id, 'Mavi bot', 'BUYER');
+    await indexer.drain('TR', { refresh: true });
+
+    expect(await titles('store=true')).toEqual(['Mavi bot']);
+    expect(await titles(`store=true&category=${CARS}`)).toEqual(['Renault Clio']);
+    expect(await titles('store=true&q=clio')).toEqual(['Renault Clio']);
+    expect(await titles(`seller=${gallery.publicId}`)).toEqual(['Mavi bot', 'Renault Clio']);
+    // Galeri mağaza olarak öne çıkar.
+    const featured = (await get('/v1/stores?size=5')).body.items as { slug: string }[];
+    expect(featured.map((s) => s.slug)).toContain('galeri');
   });
 
   it('mağazalar dünyasında oyun ve e-pin yok; kendi dünyasında ve aramada var', async () => {

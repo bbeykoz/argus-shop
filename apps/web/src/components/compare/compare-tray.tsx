@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney } from '@argus/i18n/client';
+import { formatPrice } from '@argus/i18n/client';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { Badge, Button, buttonVariants } from '@argus/ui';
 import { useTranslations } from 'next-intl';
@@ -169,7 +169,7 @@ export function CompareTray({
                     item,
                     item.price ? (
                       <span className="font-bold text-price">
-                        {formatMoney(item.price, locale)}
+                        {formatPrice(item.price, locale)}
                       </span>
                     ) : (
                       missing

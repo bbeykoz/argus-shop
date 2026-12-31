@@ -1,28 +1,18 @@
 'use client';
 
 import { WORLDS } from '@argus/config';
-import { LOCALES, type Locale } from '@argus/types';
-import { Avatar, Button, buttonVariants, cn } from '@argus/ui';
-import { useParams } from 'next/navigation';
+import type { Locale } from '@argus/types';
+import { Avatar, Button, buttonVariants } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties } from 'react';
+import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
 import { Link, usePathname } from '../i18n/navigation';
-import { THEMES, themeCookie, type Theme } from '../lib/theme';
+import type { Theme } from '../lib/theme';
 import { logoutAction } from '../server/actions/auth';
+import { closePanel, hasPopover } from './popover';
+import { Preferences } from './preferences';
 import { Glyph, WORLD_GLYPHS } from './world/glyph';
 
 const PANEL_ID = 'site-menu';
-const HEADING = 'text-xs font-semibold uppercase tracking-wide text-muted-foreground';
-const CHOICE =
-  'flex-1 rounded-lg border px-2 py-2 text-center text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring';
-const choice = (selected: boolean) =>
-  cn(CHOICE, selected ? 'border-primary bg-primary/15 font-semibold' : 'border-border');
-
-const hasPopover = () => 'popover' in HTMLElement.prototype;
-function closePanel(panel: HTMLElement | null) {
-  if (hasPopover()) panel?.hidePopover();
-  else panel?.removeAttribute('data-open');
-}
 
 /** Hesabın telefon menüsündeki sayfaları; tamamı hesap sayfasında. */
 const ACCOUNT = [
@@ -44,7 +34,7 @@ export interface MenuUser {
 export function MobileMenu({
   user,
   unread,
-  theme: initialTheme,
+  theme,
 }: {
   readonly user: MenuUser | null;
   readonly unread: number;
@@ -53,12 +43,9 @@ export function MobileMenu({
   const t = useTranslations('web.nav');
   const tWorlds = useTranslations('web.worlds');
   const tAccount = useTranslations('web.account.nav');
-  const tLanguage = useTranslations('common.language');
   const locale = useLocale() as Locale;
   const pathname = usePathname();
-  const params = useParams();
   const panel = useRef<HTMLDivElement>(null);
-  const [theme, setTheme] = useState(initialTheme);
 
   const hide = () => closePanel(panel.current);
   // Menü yerleşimde durur, sayfa değişince kendiliğinden kapanmaz. İlk çizimde dokunulmaz:
@@ -214,47 +201,7 @@ export function MobileMenu({
           </div>
         )}
 
-        <section aria-label={tLanguage('label')} className="flex flex-col gap-2">
-          <p className={HEADING}>{tLanguage('label')}</p>
-          <div className="flex gap-2">
-            {LOCALES.map((value) => (
-              <Link
-                key={value}
-                // Dinamik yollarda (/user/[id]) parametreler korunur.
-                href={{ pathname, params } as unknown as ComponentProps<typeof Link>['href']}
-                locale={value}
-                lang={value}
-                aria-current={value === locale ? 'true' : undefined}
-                className={choice(value === locale)}
-                data-testid={`menu-locale-${value}`}
-              >
-                {tLanguage(value)}
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <section aria-label={t('theme.label')} className="flex flex-col gap-2">
-          <p className={HEADING}>{t('theme.label')}</p>
-          <div className="grid grid-cols-2 gap-2">
-            {THEMES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={value === theme}
-                onClick={() => {
-                  setTheme(value);
-                  document.documentElement.dataset.theme = value;
-                  document.cookie = themeCookie(value);
-                }}
-                className={choice(value === theme)}
-                data-testid={`menu-theme-${value}`}
-              >
-                {t(`theme.${value}`)}
-              </button>
-            ))}
-          </div>
-        </section>
+        <Preferences theme={theme} testPrefix="menu" />
 
         {user ? (
           <form action={logoutAction}>

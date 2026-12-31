@@ -82,6 +82,7 @@ export function RecentlyViewed({
     promoted: tl('promoted'),
     store: tl('store'),
     video: tl('video'),
+    units: { km: tl('units.km'), area: tl('units.area'), hours: tl('units.hours') },
   };
   return (
     <section

@@ -3,7 +3,7 @@
 import { Button, cn, Input } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useRouter } from '../i18n/navigation';
+import { Link, usePathname, useRouter } from '../i18n/navigation';
 import {
   highlight,
   latestOnly,
@@ -28,9 +28,8 @@ const useShortcut = () =>
     () => null,
   );
 
-/** Kutunun yeri: başlık (mağaza önerileri, kısayol) ya da ana sayfa (her türden ilan). */
+/** Kutunun yeri: başlık (kısayollu) ya da sayfanın içindeki büyük kutu (bulunamadı sayfası). */
 export type SearchPlace = 'header' | 'home';
-const SCOPE: Record<SearchPlace, StartScope> = { header: 'store', home: 'general' };
 
 const PANEL =
   'absolute top-full z-50 mt-2 overflow-auto rounded-xl border border-border bg-card-solid text-foreground shadow-xl';
@@ -56,6 +55,11 @@ export function SearchBox({
   const t = useTranslations('web.nav');
   const tHome = useTranslations('web.home');
   const home = place === 'home';
+  // Ana sayfada tek arama kutusu başlıktakidir: her türden ilan önerir (göze çarpanlar 6). Öbür
+  // sayfalarda mağaza önerileri açılır.
+  const onHomePage = usePathname() === '/';
+  const general = home || onHomePage;
+  const scope: StartScope = general ? 'general' : 'store';
   const shortcut = useShortcut();
   const locale = useLocale();
   const router = useRouter();
@@ -175,14 +179,14 @@ export function SearchBox({
             name="q"
             type="search"
             role="combobox"
-            aria-label={home ? tHome('searchLabel') : t('search')}
+            aria-label={general ? tHome('searchLabel') : t('search')}
             aria-expanded={expanded || start}
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
             autoComplete="off"
             required={home}
-            placeholder={home ? tHome('searchPlaceholder') : t('searchPlaceholder')}
+            placeholder={general ? tHome('searchPlaceholder') : t('searchPlaceholder')}
             maxLength={200}
             // Denetimsiz alan: sayfa etkileşime hazır olmadan yazılan metin hidrasyonda silinmez.
             defaultValue=""
@@ -236,7 +240,7 @@ export function SearchBox({
       {start ? (
         <SearchStart
           id={listId}
-          scope={SCOPE[place]}
+          scope={scope}
           onPick={close}
           onForget={() => input.current?.focus()}
           className={cn(

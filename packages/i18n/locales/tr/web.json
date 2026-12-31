@@ -56,7 +56,8 @@
       "search": "Ara",
       "account": "Hesabım",
       "home": "Ana sayfa"
-    }
+    },
+    "preferences": "Dil ve tema"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -978,7 +979,12 @@
     "store": "Mağaza",
     "video": "Video",
     "watchVideo": "Videoyu izle",
-    "videoAlt": "{title}, video"
+    "videoAlt": "{title}, video",
+    "units": {
+      "km": "km",
+      "area": "m²",
+      "hours": "saat"
+    }
   },
   "myListings": {
     "title": "İlanlarım",
@@ -2990,7 +2996,8 @@
         "none": "Bu ilanda Güvenli Öde yok. Ödemeni koruyamayız; güvenli ödemeli ilanları seçmeni öneririz.",
         "warning": "Hesap bilgisi, kod ya da ödeme için sizi başka bir siteye veya uygulamaya çağıran kişiye itibar etmeyin."
       }
-    }
+    },
+    "showAll": "{count, plural, one {Tüm oyunları göster (#)} other {Tüm oyunları göster (#)}}"
   },
   "compare": {
     "toggle": "Karşılaştır",
@@ -3417,5 +3424,38 @@
     "save": "Kaydet",
     "cancel": "Vazgeç",
     "full": "En çok {max, number} adres kaydedebilirsiniz."
+  },
+  "budget": {
+    "title": "Bütçene göre bul",
+    "subtitle": "Tutarı kaydır, o paraya kaç araba ve ev olduğunu hemen gör.",
+    "modes": "Bütçe türü",
+    "mode": {
+      "buy": "Satın al",
+      "rent": "Kirala"
+    },
+    "label": {
+      "buy": "Bütçen",
+      "rent": "Aylık kira bütçen"
+    },
+    "monthly": "{amount} / ay",
+    "see": "Listeyi aç",
+    "none": "Bu bütçeye uygun ilan yok. Tutarı artırmayı dene.",
+    "noPhotos": "Bu ilanların fotoğrafı henüz yok.",
+    "failed": "Sonuçlar alınamadı. Tutarı yeniden kaydır."
+  },
+  "share": {
+    "category": "Güvenli Öde ile al, güvenle sat.",
+    "home": {
+      "title": "Al, sat, güvende kal",
+      "subtitle": "Vasıta, emlak, ikinci el, mağaza ürünleri ve oyun: hepsi Güvenli Öde ile."
+    },
+    "deals": {
+      "title": "Haftanın Fırsatları",
+      "subtitle": "Bu hafta fiyatı gerçekten düşen ilanlar."
+    },
+    "property-index": {
+      "title": "Emlak Endeksi",
+      "subtitle": "İl ve ilçelere göre metrekare fiyatları."
+    }
   }
 }

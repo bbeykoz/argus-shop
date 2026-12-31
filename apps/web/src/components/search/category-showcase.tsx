@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
@@ -105,7 +105,7 @@ function TileSection({
                 <span className="line-clamp-2 text-xs leading-snug">{card.title}</span>
                 {card.price ? (
                   <span className="mt-auto text-xs font-bold tabular-nums text-accent">
-                    {formatMoney(card.price, locale)}
+                    {formatPrice(card.price, locale)}
                   </span>
                 ) : null}
               </span>

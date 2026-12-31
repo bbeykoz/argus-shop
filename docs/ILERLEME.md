@@ -263,6 +263,23 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### göze çarpanlar 6 — yapılanlar (ADR-0135)
+
+- "Bütçene göre bul" (Vasıta & Emlak): tutar kaydırılır, o paraya kaç otomobil ve satılık ev olduğu en yakın üç ilanın fotoğrafıyla görünür. Kiralıklar aylık bütçeyle ayrı ölçekte. Duraklar market ayarında (`budget-finder.config.ts`).
+- Site simgesi (web ve panel) ve paylaşım görselleri: ana sayfa, dünyalar, kategoriler, fırsatlar, emlak endeksi; üç dilde, `/share/<dil>/<konu>.png`.
+- Mağazalar sayfasının ürün sıralarında ev, araç, iş makinesi, hizmet, ders, iş ve hayvan ilanı yok. Galeri ve emlakçının ilanları kendi sayfasında, kategorisinde ve aramada durur.
+- Vitrin fiyatları küsuratsız (`formatPrice`): ₺59.600. Ödeme, sepet, cüzdan ve siparişte kuruş yazılır.
+- Araç, emlak ve iş makinesi kartında bilgi satırı: "2022 · 84.500 km · Dizel", "3+1 · 152 m²".
+- Başlıkta dil ve tema tek düğmede; temaların renk örneği var. Betiksiz de açılır.
+- Ana sayfada tek arama kutusu (başlıkta), her türden ilan önerir.
+- Telefonda Tüm Oyunlar 18 afişle açılır; harf, "Tüm oyunları göster" ve süzgeç hepsini açar. Çekilebilir bakiye ortasından bölünmez.
+- Örnek veride epilatör, saç kurutma, beşik, ATV ve UTV ilanlarının fotoğrafı ürünüyle eşleşir.
+
+### göze çarpanlar 6 — açık kalanlar
+
+- Paylaşım görseli ve simge geçici logodan; gerçek logo gelince güncellenir.
+- Bütçe bulucu ve kart bilgi satırı mobil uygulamada yok.
+
 ### rakip farkı 6 — yapılanlar (ADR-0134)
 
 - Alım ilanı: alıcı aradığını, bütçesini ve ilini yazar; satıcılar aynı kategorideki ilanlarını tek dokunuşla önerir. Alışveriş önerilen ilanın sayfasında sürer.

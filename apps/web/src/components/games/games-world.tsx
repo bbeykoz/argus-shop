@@ -1,5 +1,6 @@
 import { categoryLook } from '@argus/config';
 import type { Locale } from '@argus/types';
+import { buttonVariants } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
@@ -19,6 +20,8 @@ import { TiltArea } from './tilt-area';
 const FLOATING = 5;
 /** Sponsorlu afiş popülerlerin arasında bu sıradan sonra gelir. */
 const SPONSORED_AFTER = 3;
+/** Telefonda "Tüm Oyunlar" bu kadar afişle açılır (`.game-wall-fold`): sayfa uzayıp gitmez. */
+const PHONE_FOLD = 18;
 
 type T = Awaited<ReturnType<typeof getTranslations<'web.games'>>>;
 
@@ -187,13 +190,23 @@ export async function GamesWorld({
                   </ul>
                 </nav>
               </div>
-              <ul className="game-wall" data-testid="game-wall">
+              <ul className="game-wall game-wall-fold" data-testid="game-wall">
                 {all.map((game) => (
                   <li key={game.value} id={`oyun-${game.value}`} data-game={game.value}>
                     <GameTile game={game} path={[root.slug, game.value]} locale={locale} t={t} />
                   </li>
                 ))}
               </ul>
+              {all[PHONE_FOLD] ? (
+                // Katlanan ilk oyuna iner: duvarı CSS açar, harf bağlantıları da aynı yolla açar.
+                <a
+                  href={`#oyun-${all[PHONE_FOLD].value}`}
+                  className={buttonVariants({ variant: 'outline', className: 'game-wall-more' })}
+                  data-testid="game-wall-more"
+                >
+                  {t('showAll', { count: all.length })}
+                </a>
+              ) : null}
               <GameWallEmpty action={searchAction} categoryId={root.id} total={games.length} />
             </section>
           </div>

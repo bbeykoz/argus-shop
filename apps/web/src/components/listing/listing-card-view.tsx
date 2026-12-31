@@ -1,7 +1,8 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { Badge } from '@argus/ui';
 import type { ReactNode } from 'react';
+import { specLine, type SpecUnits } from '../../lib/card-specs';
 import type { ListingCard as Card } from '../../lib/listing-api';
 import { VideoBadge } from './video-badge';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
@@ -22,6 +23,7 @@ export interface ListingCardViewProps {
     readonly promoted: string;
     readonly store: string;
     readonly video: string;
+    readonly units: SpecUnits;
   };
 }
 
@@ -39,6 +41,7 @@ export function ListingCardView({
 }: ListingCardViewProps) {
   const row = layout === 'row';
   const highlights = card.highlights;
+  const specs = specLine(card.specs, labels.units, locale);
   // Renkli çerçeve dopingi (Faz 8e): kalın vurgu rengi kenarlık.
   const border = highlights?.frame
     ? 'border-2 border-accent'
@@ -107,10 +110,18 @@ export function ListingCardView({
               {card.title}
             </h3>
             {card.price ? (
-              <p className="font-bold text-accent">{formatMoney(card.price, locale)}</p>
+              <p className="font-bold text-accent">{formatPrice(card.price, locale)}</p>
             ) : (
               <p className="text-sm text-muted-foreground">{labels.noPrice}</p>
             )}
+            {specs ? (
+              <p
+                className="truncate text-xs font-medium text-foreground/85"
+                data-testid="listing-card-specs"
+              >
+                {specs}
+              </p>
+            ) : null}
             {card.place.length > 0 ? (
               <p className="truncate text-xs text-muted-foreground">{card.place.join(', ')}</p>
             ) : null}

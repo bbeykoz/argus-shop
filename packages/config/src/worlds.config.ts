@@ -126,6 +126,17 @@ export const STORES_EXCLUDED_ROOTS: readonly string[] =
   WORLDS.find((world) => world.storesOnly)?.excludedRootKeys ?? [];
 
 /**
+ * Mağazaların ürün sıralarına ve sayımlarına girmeyen kökler (göze çarpanlar 6): kargoyla satılmayan
+ * ev, araç, iş makinesi, hizmet, ders, iş ve hayvan ilanları. Galeri ve emlakçı mağaza olarak öne
+ * çıkmaya devam eder; ilanları kendi sayfasında, kategorisinde ve adıyla aramada görünür. Yedek
+ * parça sepete eklenen bir üründür, kalır.
+ */
+export const STORE_SHELF_EXCLUDED_ROOTS: readonly string[] = [
+  ...STORES_EXCLUDED_ROOTS,
+  ...WORLDS.find((world) => world.id === 'classifieds')!.rootKeys.filter((key) => key !== 'parts'),
+];
+
+/**
  * Yalnızca etkin mağazası olan satıcının ilan verdiği kategoriler (giydirme d4, ADR-0102):
  * mağazalar dünyasının kendi kökleri ve hijyen nedeniyle iç giyim. İkinci El'de yoktur.
  */

@@ -22,6 +22,7 @@ import {
 } from '../../lib/property-index';
 import { changeOf } from '../../lib/seller-summary';
 import { pageContext } from '../../server/context';
+import { shareImage } from '../../server/share-image';
 import { loadPropertyIndex } from '../../server/property-index';
 import { categoryTrailById } from '../../server/search';
 import { Glyph } from '../world/glyph';
@@ -55,6 +56,10 @@ export async function indexMetadata(slugs: readonly string[]): Promise<Metadata>
     alternates: {
       canonical: `${base}${path(locale)}`,
       languages: alternateLanguages(base, config.defaultLocale, path),
+    },
+    openGraph: {
+      type: 'website',
+      images: [shareImage(market, locale, { kind: 'property-index' })],
     },
     // Fiyatı bilinmeyen yerin sayfası boştur; arama motoruna verilmez.
     ...(result.data.sale || result.data.rent ? {} : { robots: { index: false, follow: true } }),

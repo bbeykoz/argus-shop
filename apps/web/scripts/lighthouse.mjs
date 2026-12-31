@@ -192,8 +192,10 @@ try {
   await speeds(urls);
   say('\n## Baloncuklar duruyorken (hareketi azalt)');
   await stillBubbles(urls.get('ana-sayfa'));
-  say('\n## Telefonda ana sayfanın en büyük öğesi');
-  await largestOnPhone(urls.get('ana-sayfa'));
+  for (const name of ['ana-sayfa', 'dunya-oyun']) {
+    say(`\n## Telefonda en büyük öğe: ${name}`);
+    await largestOnPhone(urls.get(name));
+  }
 } finally {
   if (failures.length > 0) {
     say(`\n## Bütçeyi aşanlar\n${failures.map((one) => `- ${one}`).join('\n')}`);

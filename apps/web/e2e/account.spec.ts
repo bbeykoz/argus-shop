@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   accountNav,
+  chooseLanguage,
+  chooseTheme,
   messages,
   randomDigits,
   registerAndLogin,
@@ -84,7 +86,6 @@ test('TR: kayıt → doğrulama → giriş → SMS → profil ve fotoğraf → a
 });
 
 test('BG: Bulgarca arayüzle kayıt → doğrulama → giriş → SMS (+359) → profil', async ({ page }) => {
-  const t = messages('bg');
   const account = {
     email: uniqueEmail('e2e-bg'),
     password: 'E2e-Test-Parola-2026',
@@ -99,16 +100,12 @@ test('BG: Bulgarca arayüzle kayıt → doğrulama → giriş → SMS (+359) →
   await editProfile(page, 'bg', 'Мария Иванова', 'Профил за тестове');
 
   // Tema seçimi çerezde saklanır; sayfa yenilense de korunur.
-  await page.getByRole('combobox', { name: t('nav.theme.label') }).selectOption('dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await chooseTheme(page, 'dark');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // BG marketinde Türkçe arayüz: aynı sayfanın Türkçe yoluna gidilir.
-  await page
-    .getByRole('banner')
-    .getByRole('combobox', { name: messages('bg', 'common')('language.label') })
-    .selectOption('tr');
+  await chooseLanguage(page, 'tr');
   await expect(page).toHaveURL(`${WEB.BG}/tr/hesabim`);
 });
 
@@ -148,9 +145,7 @@ test('dil değiştirici aynı sayfanın çevrilmiş yoluna gider (TR marketinde 
   page,
 }) => {
   await page.goto(`${WEB.TR}/tr/kayit`);
-  await page
-    .getByRole('combobox', { name: messages('tr', 'common')('language.label') })
-    .selectOption('bg');
+  await chooseLanguage(page, 'bg');
   await expect(page).toHaveURL(`${WEB.TR}/bg/registratsiya`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     messages('bg')('auth.register.title'),

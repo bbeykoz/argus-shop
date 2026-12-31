@@ -1,4 +1,10 @@
-import { withoutStoreOnly, worldFromAnySlug, worldFromSlug, type WorldConfig } from '@argus/config';
+import {
+  BUDGET_SCALES,
+  withoutStoreOnly,
+  worldFromAnySlug,
+  worldFromSlug,
+  type WorldConfig,
+} from '@argus/config';
 import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -10,6 +16,7 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { StoreToolbar } from '../../../../components/store/store-toolbar';
 import { StoresWorld } from '../../../../components/store/stores-world';
+import { BudgetFinder } from '../../../../components/world/budget-finder';
 import { CategoryTiles } from '../../../../components/world/category-tiles';
 import { MegaMenu } from '../../../../components/world/mega-menu';
 import { RememberWorld } from '../../../../components/world/remember-world';
@@ -23,11 +30,13 @@ import type { CategoryNode, SearchResult } from '../../../../lib/listing-api';
 import { alternateLanguages } from '../../../../lib/listing-seo';
 import { interleave, worldRoots } from '../../../../lib/worlds';
 import { loadPageAds } from '../../../../server/ads';
+import { loadBudget } from '../../../../server/budget';
 import { pageContext } from '../../../../server/context';
 import { recentDeliveriesPath } from '../../../../server/game-page';
 import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
 import { loadCategoryTree } from '../../../../server/listings';
 import { searchPathname } from '../../../../server/search-pages';
+import { shareImage } from '../../../../server/share-image';
 
 type Props = PageProps<'/[locale]/explore/[world]'>;
 
@@ -70,6 +79,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       canonical: `${base}${path(locale)}`,
       languages: alternateLanguages(base, config.defaultLocale, path),
     },
+    openGraph: {
+      type: 'website',
+      images: [shareImage(market, locale, { kind: 'world', id: world.id })],
+    },
   };
 }
 
@@ -81,7 +94,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function WorldPage(props: Props) {
   const world = await resolve(props);
   setRequestLocale((await props.params).locale);
-  const { locale } = await pageContext();
+  const { market, locale, config } = await pageContext();
   const t = await getTranslations('web.worlds');
   const tree = await loadCategoryTree();
   const roots = worldRoots(world, tree);
@@ -115,6 +128,20 @@ export default async function WorldPage(props: Props) {
           ),
         )),
   ]);
+  const scales = BUDGET_SCALES[market];
+  // Bütçe bulucu; yanıt alınamazsa sayfa onsuz açılır.
+  const budget =
+    world.template === 'table'
+      ? await loadBudget(
+          market,
+          locale,
+          { mode: 'buy', step: scales.buy.start },
+          async <T,>(path: string) => {
+            const result = await cachedPublic<T>(path, PUBLIC_TTL.discovery);
+            return result.ok ? result.data : null;
+          },
+        )
+      : null;
   const countOf = new Map(
     counts.ok ? counts.data.facets.categories.map((c) => [c.id, c.count]) : [],
   );
@@ -193,6 +220,10 @@ export default async function WorldPage(props: Props) {
         {/* Mağazalarda kökler değil bölümler gösterilir (araç çubuğu ve karolar; giydirme d4). */}
         {roots.length > 0 && world.template !== 'store' && !gameRoot ? (
           <CategoryTiles testId="world-categories" even={discover !== null} items={tiles} />
+        ) : null}
+
+        {budget && budget.groups.length > 0 ? (
+          <BudgetFinder scales={scales} currency={config.currency} initial={budget} />
         ) : null}
 
         {world.template === 'store' ? (
