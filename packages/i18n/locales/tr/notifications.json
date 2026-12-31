@@ -20,6 +20,10 @@
       "title": "Teklif reddedildi",
       "body": "\"{listingTitle}\" için {amount} tutarındaki teklif reddedildi."
     },
+    "favoriteOffer": {
+      "title": "Satıcıdan size özel fiyat",
+      "body": "Favorinizdeki \"{listingTitle}\" size özel {amount}. Fiyat {hours, plural, one {# saat} other {# saat}} geçerli."
+    },
     "questionReceived": {
       "title": "İlanınıza soru soruldu",
       "body": "\"{listingTitle}\" ilanınızda yeni bir soru var. Cevabınız ilan sayfasında herkese görünür."

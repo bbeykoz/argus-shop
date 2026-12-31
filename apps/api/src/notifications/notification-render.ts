@@ -122,6 +122,14 @@ export interface QuestionNotificationData {
   readonly note?: string;
 }
 
+/** Favorilere özel fiyat (ADR-0130): ilanın adres parçası, tutar ve geçerlilik süresi. */
+export interface FavoriteOfferData {
+  readonly listing: string;
+  readonly listingTitle: string;
+  readonly amount: { readonly amountMinor: number; readonly currency: Currency };
+  readonly hours: number;
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
@@ -135,7 +143,8 @@ export type NotificationData =
   | InviteRewardData
   | StoreNotificationData
   | SupportNotificationData
-  | QuestionNotificationData;
+  | QuestionNotificationData
+  | FavoriteOfferData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -154,6 +163,8 @@ const QUESTION_TYPES = new Set<NotificationType>([
 
 /** İlan sayfasında Soru-Cevap sekmesini açan parça. */
 const QUESTIONS_HASH = 'tab-questions';
+/** İlan sayfasında özel fiyat kutusu. */
+const FAVORITE_OFFER_HASH = 'favorite-offer';
 
 export const isConversationType = (type: NotificationType) => CONVERSATION_TYPES.has(type);
 
@@ -190,6 +201,9 @@ export function targetOf(type: NotificationType, data: unknown): NotificationTar
   if (QUESTION_TYPES.has(type) && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing }, hash: QUESTIONS_HASH };
   }
+  if (type === 'favoriteOffer' && typeof listing === 'string') {
+    return { page: 'listing', params: { slug: listing }, hash: FAVORITE_OFFER_HASH };
+  }
   const ticketId = (data as Partial<SupportNotificationData> | null)?.ticketId;
   if (categoryOf(type) === 'support' && typeof ticketId === 'string') {
     return { page: 'accountSupportTicket', params: { id: ticketId } };
@@ -205,9 +219,8 @@ type AmountData = { readonly amountMinor: number; readonly currency: Currency };
 
 /** Bildirimdeki tutar (teklif, sipariş, çekim); yoksa null. */
 function amountOf(type: NotificationType, data: unknown): AmountData | null {
-  if (!isConversationType(type) && categoryOf(type) !== 'orders' && type !== 'inviteReward') {
-    return null;
-  }
+  const priced = type === 'inviteReward' || type === 'favoriteOffer';
+  if (!isConversationType(type) && categoryOf(type) !== 'orders' && !priced) return null;
   const amount = (data as { amount?: Partial<AmountData> } | null)?.amount;
   return typeof amount?.amountMinor === 'number' && typeof amount.currency === 'string'
     ? (amount as AmountData)
@@ -254,6 +267,13 @@ export function valuesOf(
   }
   if (type === 'inviteReward') {
     return { days: typeof d.days === 'number' ? d.days : 0, ...money };
+  }
+  if (type === 'favoriteOffer') {
+    return {
+      listingTitle: text(d.listingTitle),
+      hours: typeof d.hours === 'number' ? d.hours : 0,
+      ...money,
+    };
   }
   if (categoryOf(type) === 'account') {
     return {
@@ -345,6 +365,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   offerCountered: 'offerCountered',
   offerAccepted: 'offerAccepted',
   offerRejected: 'offerRejected',
+  favoriteOffer: 'favoriteOffer',
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   storeNewListings: 'storeFollows',

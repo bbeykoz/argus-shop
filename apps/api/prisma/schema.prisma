@@ -642,6 +642,7 @@ model Listing {
   video          ListingVideo?
   flags          ListingFlag[]
   favorites      Favorite[]
+  favoriteOffers FavoriteOffer[]
   reports        ListingReport[]
   conversations  Conversation[]
   offers         Offer[]
@@ -1098,25 +1099,52 @@ model Message {
 
 /// Fiyat teklifi. Sohbette bekleyen en fazla bir teklif olur; karşı teklif öncekini kapatır.
 model Offer {
-  id             String           @id @default(uuid(7)) @db.Uuid
-  conversationId String           @db.Uuid
-  conversation   Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  listingId      String           @db.Uuid
-  listing        Listing          @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  side           ConversationSide
-  amountMinor    BigInt
-  currency       String           @db.Char(3)
-  status         OfferStatus      @default(PENDING)
+  id              String           @id @default(uuid(7)) @db.Uuid
+  conversationId  String           @db.Uuid
+  conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  listingId       String           @db.Uuid
+  listing         Listing          @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  side            ConversationSide
+  amountMinor     BigInt
+  currency        String           @db.Char(3)
+  status          OfferStatus      @default(PENDING)
   /// Karşı teklifte yanıtlanan teklif
-  previousId     String?          @db.Uuid
-  expiresAt      DateTime
-  respondedAt    DateTime?
-  createdAt      DateTime         @default(now())
+  previousId      String?          @db.Uuid
+  /// Favorilere özel fiyattan kabul edildi (ADR-0130)
+  favoriteOfferId String?          @db.Uuid
+  favoriteOffer   FavoriteOffer?   @relation(fields: [favoriteOfferId], references: [id], onDelete: SetNull)
+  expiresAt       DateTime
+  respondedAt     DateTime?
+  createdAt       DateTime         @default(now())
 
   messages Message[]
 
+  /// Alıcı özel fiyatı bir kez kabul eder (çift tıklama)
+  @@unique([conversationId, favoriteOfferId])
   @@index([conversationId, status])
   @@index([listingId, status])
+  @@index([favoriteOfferId])
+}
+
+/// Satıcının ilanı favorileyenlere verdiği süreli özel fiyat (ADR-0130). Kimlerin favorilediği
+/// satıcıya gösterilmez; alıcı listesi tutulmaz: teklif anında favoride olan herkes görür.
+model FavoriteOffer {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  listingId   String    @db.Uuid
+  listing     Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  amountMinor BigInt
+  currency    String    @db.Char(3)
+  /// Teklif anında ilanı favorileyen hesap sayısı
+  recipients  Int
+  expiresAt   DateTime
+  cancelledAt DateTime?
+  /// Bildirimler gönderilmeye başladı (en çok bir kez)
+  notifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  offers Offer[]
+
+  @@index([listingId, createdAt])
 }
 
 /// Engelleme engelleyenin marketinde tutulur; engellenen başka marketten olabilir.

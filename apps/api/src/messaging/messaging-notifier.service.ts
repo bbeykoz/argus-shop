@@ -19,7 +19,10 @@ export function notificationTypeOf(row: MessageRow): NotificationType | null {
     case 'OFFER':
       return row.offer?.previousId ? 'offerCountered' : 'offerReceived';
     case 'SYSTEM':
-      if (row.systemCode === 'offerAccepted') return 'offerAccepted';
+      // Favorilere özel fiyatın kabulü de satıcı için kabul edilmiş tekliftir (ADR-0130).
+      if (row.systemCode === 'offerAccepted' || row.systemCode === 'favoriteOfferAccepted') {
+        return 'offerAccepted';
+      }
       if (row.systemCode === 'offerRejected') return 'offerRejected';
       return null;
     default:

@@ -37,6 +37,7 @@ export default async function MyListingsPage({
   const tStatus = await getTranslations('listing.status');
   const tReject = await getTranslations('listing.rejectReasons');
   const tDigital = await getTranslations('web.digital');
+  const tOffer = await getTranslations('web.favoriteOffer');
   const { locale, config, date } = await pageContext();
   // Mağaza adına çalışan (ADR-0058): stok ve doping sahibin işidir, bağlantılar gösterilmez.
   const acting = (await actingStore()) !== null;
@@ -205,6 +206,22 @@ export default async function MyListingsPage({
                       data-testid="listing-promote-link"
                     >
                       {t('promote')}
+                    </Link>
+                  ) : null}
+                  {!acting &&
+                  item.status === 'ACTIVE' &&
+                  item.price &&
+                  item.favorites > 0 &&
+                  config.messaging.favoriteOffer.enabled ? (
+                    <Link
+                      href={{
+                        pathname: '/account/listings/[id]/favorite-offer',
+                        params: { id: item.id },
+                      }}
+                      className="self-start text-sm font-medium text-trust hover:underline"
+                      data-testid="listing-favorite-offer-link"
+                    >
+                      {tOffer('link', { count: item.favorites })}
                     </Link>
                   ) : null}
                   {item.status === 'REJECTED' && item.rejectCode ? (

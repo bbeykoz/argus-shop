@@ -7,6 +7,7 @@ import { AppException } from '../common/app.exception.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PUBLIC_STATUSES } from '../listings/listing-rules.js';
 import { ListingsService, PAGE_SIZE } from '../listings/listings.service.js';
+import { FavoriteOffersService } from './favorite-offers.service.js';
 
 /** Kullanıcı başına favori sınırı (kötüye kullanım ve fiyat özeti taraması için). */
 export const MAX_FAVORITES = 1000;
@@ -29,6 +30,7 @@ export class FavoritesService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly listings: ListingsService,
+    private readonly offers: FavoriteOffersService,
   ) {}
 
   async list(auth: AuthUser, locale: Locale, list: ListFilter, cursor?: string) {
@@ -46,15 +48,18 @@ export class FavoritesService {
     });
     const page = rows.slice(0, PAGE_SIZE);
     const visible = page.filter((f) => PUBLIC_STATUSES.includes(f.listing.status));
-    const cards = new Map(
-      (
-        await this.listings.cards(
-          auth.market,
-          locale,
-          visible.map((f) => f.listing),
-        )
-      ).map((card) => [card.id, card]),
-    );
+    const [listingCards, offers] = await Promise.all([
+      this.listings.cards(
+        auth.market,
+        locale,
+        visible.map((f) => f.listing),
+      ),
+      this.offers.live(
+        auth,
+        visible.map((f) => f.listingId),
+      ),
+    ]);
+    const cards = new Map(listingCards.map((card) => [card.id, card]));
     return {
       items: page.map((f) => ({
         id: f.id,
@@ -68,6 +73,8 @@ export class FavoritesService {
             : { amountMinor: Number(f.priceAtSave), currency: f.listing.currency },
         // Yayından kalkan (veya reddedilen) ilanın içeriği gösterilmez.
         listing: cards.get(f.listingId) ?? null,
+        // Satıcının favorileyenlere verdiği süreli fiyat (ADR-0130).
+        offer: offers.get(f.listingId) ?? null,
       })),
       nextCursor: rows.length > PAGE_SIZE ? (page.at(-1)?.id ?? null) : null,
     };

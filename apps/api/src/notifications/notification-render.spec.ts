@@ -57,6 +57,30 @@ describe('Soru-Cevap bildirimleri (giydirme e3)', () => {
   });
 });
 
+describe('favorilere özel fiyat (ADR-0130)', () => {
+  const data = {
+    listing: 'siyah-deri-bot-0193a5b2-7c1e-7f00-8a00-000000000001',
+    listingTitle: 'Siyah deri bot',
+    amount: { amountMinor: 90_000, currency: 'TRY' as const },
+    hours: 24,
+  };
+
+  it('ilan sayfasındaki özel fiyat kutusuna gider; tutar ve süre üç dilde yazılır', () => {
+    expect(targetOf('favoriteOffer', data)).toEqual({
+      page: 'listing',
+      params: { slug: data.listing },
+      hash: 'favorite-offer',
+    });
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      expect(renderPush(locale, 'favoriteOffer', data).body).toMatch(/900/);
+      const mail = renderNotificationEmail(locale, 'favoriteOffer', data, 'Ayşe', 'https://x/y');
+      expect(mail?.text).toContain('24');
+      expect(renderSms(locale, 'favoriteOffer', data, 'https://x/y')).toBeNull();
+    }
+    expect(valuesOf('favoriteOffer', {}, 'tr')).toEqual({ listingTitle: '', hours: 0 });
+  });
+});
+
 describe('sipariş bildirimleri (Faz 5g)', () => {
   it('sipariş sayfasına, çekim bildirimi cüzdana gider', () => {
     expect(targetOf('orderPaid', ORDER)).toEqual({

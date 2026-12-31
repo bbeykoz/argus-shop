@@ -96,6 +96,15 @@
       "duplicateList": "You already have a list with this name."
     }
   },
+  "favoriteOffer": {
+    "errors": {
+      "gone": "This special price has expired or the seller withdrew it.",
+      "notActive": "Special prices are only for active listings with a price.",
+      "noAudience": "Nobody has added this listing to their favourites yet.",
+      "tooSoon": "You gave a special price for this listing recently. Try again later.",
+      "priceTooLow": "This listing's price is too low for a special price."
+    }
+  },
   "savedSearches": {
     "errors": {
       "notFound": "Saved search not found.",

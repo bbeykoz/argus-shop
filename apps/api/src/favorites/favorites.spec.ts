@@ -3,6 +3,7 @@ import type { DatabaseRouter } from '../infra/database-router.js';
 import type { ListingsService } from '../listings/listings.service.js';
 import { FavoriteListsController, FavoritesController } from './favorites.controller.js';
 import { favoriteIdsSchema, favoriteUpdateSchema } from './favorites.schemas.js';
+import type { FavoriteOffersService } from './favorite-offers.service.js';
 import { FavoritesService, MAX_FAVORITES } from './favorites.service.js';
 
 const LISTING = '0193a5b2-7c1e-7f00-8a00-000000000001';
@@ -45,11 +46,13 @@ function setup() {
       rows.map((r) => ({ id: r.id, title: 't' })),
     ),
   };
+  const offers = { live: vi.fn(async () => new Map([['a', { id: 'o1' }]])) };
   const service = new FavoritesService(
     { db: () => db } as unknown as DatabaseRouter,
     listings as unknown as ListingsService,
+    offers as unknown as FavoriteOffersService,
   );
-  return { db, listings, service };
+  return { db, listings, offers, service };
 }
 
 describe('FavoritesService', () => {
@@ -112,8 +115,9 @@ describe('FavoritesService', () => {
     expect(page.items[0]).toMatchObject({
       listing: { id: 'a' },
       priceAtSave: { amountMinor: 100, currency: 'TRY' },
+      offer: { id: 'o1' },
     });
-    expect(page.items[1]).toMatchObject({ listing: null, priceAtSave: null });
+    expect(page.items[1]).toMatchObject({ listing: null, priceAtSave: null, offer: null });
     expect(page.nextCursor).toBe('f-x17');
     expect(listings.cards.mock.calls[0]![2]).toHaveLength(19);
     expect(db.favorite.findMany).toHaveBeenLastCalledWith(

@@ -100,6 +100,12 @@
     "action": "Sohbeti aç",
     "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
+  "favoriteOffer": {
+    "subject": "Favorinizdeki ilana özel fiyat: {amount}",
+    "body": "Satıcı, \"{listingTitle}\" ilanını favorisine ekleyenlere özel fiyat verdi: {amount}. Fiyat {hours, plural, one {# saat} other {# saat}} geçerli; ilan sayfasında yalnızca siz ve ilanı favorisine ekleyenler görür.",
+    "action": "Özel fiyatı gör",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Argus sizden asla e-postadaki bir bağlantıyla ödeme istemez; ödemeyi yalnızca Argus Güvenli Öde ile yapın."
+  },
   "orderPaid": {
     "subject": "Ürününüz satıldı",
     "body": "\"{listingTitle}\" Güvenli Öde ile satıldı. Kazancınız {amount}. Siparişi süresi içinde gönderin veya teslim edin.",

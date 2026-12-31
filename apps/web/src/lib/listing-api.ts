@@ -7,6 +7,7 @@ import type {
   ListingType,
   Locale,
 } from '@argus/types';
+import type { FavoriteOffer } from './favorite-offer';
 import type { SavedFilters } from './search-url';
 
 /** API yanıtlarının web tarafındaki biçimi (yalnızca kullanılan alanlar). */
@@ -283,6 +284,8 @@ export interface FavoriteItem {
   readonly priceAtSave: MoneyView | null;
   /** Yayından kalkan ilanda boş. */
   readonly listing: ListingCard | null;
+  /** Satıcının favorileyenlere verdiği süreli fiyat (ADR-0130). */
+  readonly offer: FavoriteOffer | null;
 }
 
 export interface FavoriteList {
@@ -416,6 +419,8 @@ export interface ListingSummary {
   readonly rejectReason: string | null;
   readonly digital: DigitalListing | null;
   readonly storeStock: StoreStock | null;
+  /** İlanı favorileyen kişi sayısı (kim olduğu gösterilmez). */
+  readonly favorites: number;
 }
 
 export interface Page<T> {
