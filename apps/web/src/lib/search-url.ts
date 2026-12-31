@@ -1,4 +1,5 @@
 import {
+  decodeArea,
   isDepartmentId,
   isPropertyTabId,
   type DepartmentId,
@@ -21,7 +22,7 @@ import { isUuid, type AttributeType } from './listing-api';
  *   `/tr/vasita/otomobil/bmw/3-series/320i`.
  * - Kategori alanı parametreleri o dilde alanın adıyla: `?yil_min=2018&yakit=diesel`. Değerler
  *   dilden bağımsız seçenek anahtarlarıdır.
- * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `like`, `place`, `min`, `max`, `safe`,
+ * - Genel parametreler dilden bağımsız kısa adlarla: `q`, `like`, `place`, `draw`, `min`, `max`, `safe`,
  *   `store`, `dept`, `free`, `top`, `fast`, `drop`, `photos`, `norep`, `nopaint`, `seller`, `since`, `sort`, `page`, `view`, `tab`, `interpret`.
  * - Tutarlar ve sayılar kullanıcının yazdığı yerel biçimde (`1.250,50`).
  */
@@ -65,6 +66,8 @@ export interface SearchState {
   readonly like?: string;
   readonly categoryId?: string;
   readonly placeId?: string;
+  /** Haritada çizilen alan (ADR-0142); seçili yerle birlikte olmaz. */
+  readonly drawn?: string;
   readonly priceMin?: number;
   readonly priceMax?: number;
   readonly safePay?: true;
@@ -111,6 +114,7 @@ const GENERIC = [
   'q',
   'like',
   'place',
+  'draw',
   'min',
   'max',
   'safe',
@@ -260,6 +264,7 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
   const q = one(query.q)?.slice(0, 200);
   const place = one(query.place);
   const like = one(query.like);
+  const drawn = one(query.draw);
   const [priceMin, priceMax] = ordered(amount(one(query.min)), amount(one(query.max)));
   const seller = one(query.seller);
   const since = one(query.since);
@@ -273,7 +278,8 @@ export function decodeSearch(input: DecodeInput): SearchState | null {
     ...(q ? { q } : {}),
     ...(isUuid(like) ? { like } : {}),
     ...(input.categoryId ? { categoryId: input.categoryId } : {}),
-    ...(isUuid(place) ? { placeId: place } : {}),
+    // Süzgeçten yer seçen kişi çizdiği alanı bırakmıştır.
+    ...(isUuid(place) ? { placeId: place } : drawn && decodeArea(drawn) ? { drawn } : {}),
     ...(priceMin !== undefined ? { priceMin } : {}),
     ...(priceMax !== undefined ? { priceMax } : {}),
     ...(one(query.safe) === '1' ? { safePay: true as const } : {}),
@@ -331,6 +337,7 @@ export function encodeSearch(
   if (state.q) query.q = state.q;
   if (state.like) query.like = state.like;
   if (state.placeId) query.place = state.placeId;
+  if (state.drawn) query.draw = state.drawn;
   if (state.priceMin !== undefined) query.min = formatAmountInput(state.priceMin, currency, locale);
   if (state.priceMax !== undefined) query.max = formatAmountInput(state.priceMax, currency, locale);
   if (state.safePay) query.safe = '1';
@@ -377,6 +384,7 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
   set('similarTo', state.like);
   set('category', state.categoryId);
   set('place', state.placeId);
+  set('drawn', state.drawn);
   set('priceMin', state.priceMin);
   set('priceMax', state.priceMax);
   if (state.safePay) set('safePay', 'true');
@@ -416,6 +424,7 @@ export function apiQuery(state: SearchState, size: number): URLSearchParams {
 export interface SavedFilters {
   readonly q?: string;
   readonly placeId?: string;
+  readonly drawn?: string;
   readonly priceMin?: number;
   readonly priceMax?: number;
   readonly safePay?: true;
@@ -441,6 +450,7 @@ export function savedFilters(state: SearchState): SavedFilters {
   return {
     ...(state.q ? { q: state.q } : {}),
     ...(state.placeId ? { placeId: state.placeId } : {}),
+    ...(state.drawn ? { drawn: state.drawn } : {}),
     ...(state.priceMin !== undefined ? { priceMin: state.priceMin } : {}),
     ...(state.priceMax !== undefined ? { priceMax: state.priceMax } : {}),
     ...(state.safePay ? { safePay: true as const } : {}),

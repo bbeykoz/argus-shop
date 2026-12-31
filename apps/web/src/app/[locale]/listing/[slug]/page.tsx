@@ -28,6 +28,7 @@ import { CardGrid, ListingCard } from '../../../../components/listing/listing-ca
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
 import { ListingMap } from '../../../../components/listing/listing-map';
 import { ListingPreview } from '../../../../components/listing/listing-preview';
+import { chatFacts } from '../../../../lib/quick-chat';
 import { ContactSeller, MakeOffer } from '../../../../components/messaging/contact-seller';
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { ProductDetail } from '../../../../components/secondhand/product-detail';
@@ -391,7 +392,12 @@ export default async function ListingPage({
             <StandingNote testId="contact-closed" />
           )
         ) : (
-          <ContactSeller listingId={listing.id} loginHref={login} />
+          <ContactSeller
+            listingId={listing.id}
+            facts={chatFacts(listing)}
+            locale={locale}
+            loginHref={login}
+          />
         )
       ) : null}
       {!isOwner ? <PhishingNotice /> : null}

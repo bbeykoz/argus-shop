@@ -18,6 +18,8 @@ export interface MapResult {
   /** İlçesi yazılmamış ilanlar: haritada görünmez. */
   readonly unplaced: number;
   readonly places: readonly MapPlace[];
+  /** Çizilen alandaki ilçelerin kimlikleri (ADR-0142); alan çizilmediyse yok. */
+  readonly area?: readonly string[];
 }
 
 /**
@@ -36,10 +38,17 @@ export function placeLinkState(
   /** Metinden yer adı çıkarıldıysa kalan metin; yer artık seçilenle değişir. */
   interpreted: { readonly text: string } | null,
 ): SearchState {
-  const { page: _page, placeId: _placeId, q, ...rest } = state;
+  const { page: _page, placeId: _placeId, drawn: _drawn, q, ...rest } = state;
   const text = interpreted ? interpreted.text : q;
   return { ...rest, ...(text ? { q: text } : {}), ...(placeId ? { placeId } : {}), view: 'map' };
 }
+
+/** Haritada çizilen alanın adresi (ADR-0142); seçili yerin yerine geçer. */
+export const areaLinkState = (
+  state: SearchState,
+  drawn: string,
+  interpreted: { readonly text: string } | null,
+): SearchState => ({ ...placeLinkState(state, undefined, interpreted), drawn });
 
 interface NamedPlace {
   readonly id: string;
@@ -64,9 +73,18 @@ export interface MapSide {
 
 /**
  * Haritanın yanındaki liste. İlçe seçiliyken ilanları; gösterilecek ilçe yoksa (ilanlarda yalnızca
- * il yazılı) boş liste yerine yine ilanlar.
+ * il yazılı) boş liste yerine yine ilanlar. Alan çizildiyse o alanın ilanları.
  */
-export function mapSide(places: readonly MapPlace[], chosen: ChosenPlace): MapSide {
+export function mapSide(
+  places: readonly MapPlace[],
+  chosen: ChosenPlace,
+  area?: readonly string[],
+): MapSide {
+  if (area) {
+    const inside = new Set(area);
+    const districts = places.filter((place) => inside.has(place.id));
+    return { kind: 'listings', districts, name: null };
+  }
   const { provinceId, districtId } = chosen;
   const inProvince = new Set(chosen.districts.map((district) => district.id));
   const districts = provinceId ? places.filter((place) => inProvince.has(place.id)) : places;

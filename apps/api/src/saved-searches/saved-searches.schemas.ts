@@ -1,6 +1,6 @@
 import { DEPARTMENT_IDS } from '@argus/config';
 import { z } from 'zod';
-import type { SEARCH_SORTS } from '../search/search.schemas.js';
+import { drawnArea, type SEARCH_SORTS } from '../search/search.schemas.js';
 
 export const SEARCH_NAME_MAX = 80;
 /** Kayıtlı aramada en çok bu kadar kategori alanı süzgeci. */
@@ -26,6 +26,8 @@ const amount = z.number().int().min(0).refine(Number.isSafeInteger);
 export const savedSearchFiltersSchema = z.strictObject({
   q: z.string().trim().min(1).max(200).optional(),
   placeId: z.uuid().optional(),
+  /** Haritada çizilen alan (ADR-0142): yeni ilan özeti yalnızca bu alana bakar. */
+  drawn: drawnArea.optional(),
   priceMin: amount.optional(),
   priceMax: amount.optional(),
   safePay: z.literal(true).optional(),

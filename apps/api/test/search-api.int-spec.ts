@@ -358,6 +358,23 @@ describe('süzgeçler ve sayımlar', () => {
       1,
     );
     await get('/v1/search/map', { category: RENT, page: 'x' }, 400);
+
+    // Çizilen alan (ADR-0142): merkezi içeride kalan ilçe; başka yerde çizilen alanda ilan yok.
+    const { lat, lng } = body.places[0];
+    const square = (north: number, east: number) =>
+      [
+        [north - 0.02, east - 0.02],
+        [north + 0.02, east - 0.02],
+        [north + 0.02, east + 0.02],
+        [north - 0.02, east + 0.02],
+      ]
+        .map((point) => point.map((value) => value.toFixed(3)).join('_'))
+        .join('_');
+    const here = { ...query, drawn: square(lat, lng) };
+    expect((await search(here)).total.value).toBe(2);
+    expect((await get('/v1/search/map', here)).area).toEqual([KADIKOY]);
+    expect((await search({ ...query, drawn: square(39.9, 32.85) })).total.value).toBe(0);
+    await get('/v1/search', { drawn: '41_29' }, 400);
   });
 
   it('metrekare fiyatı yalnızca satılık emlakta (giydirme b4)', async () => {

@@ -61,6 +61,26 @@ test('TR: panelden konut araması, haritadan ilçe, satılıkta m² fiyatı', as
   expect(Math.abs(canvas.y - box.y)).toBeLessThan(4);
   await page.setViewportSize(desktop);
 
+  // Haritada çiz (ADR-0142): ilçenin çevresi çizilince ilanı gelir; süzgeç çipiyle kalkar.
+  await page.goto(`${WEB.TR}/tr/emlak/konut/satilik?q=${digits}&view=map`);
+  await expect(map).toHaveAttribute('data-state', 'ready');
+  await page.getByTestId('map-draw').click();
+  const layer = (await page.getByTestId('map-draw-layer').boundingBox())!;
+  const corner = (x: number, y: number) =>
+    [layer.x + layer.width * x, layer.y + layer.height * y] as const;
+  await page.mouse.move(...corner(0.2, 0.2));
+  await page.mouse.down();
+  await page.mouse.move(...corner(0.8, 0.2), { steps: 5 });
+  await page.mouse.move(...corner(0.8, 0.8), { steps: 5 });
+  await page.mouse.move(...corner(0.2, 0.8), { steps: 5 });
+  await expect(page.getByTestId('map-draw-hint')).toContainText('Bu alanda 1 ilan');
+  await page.mouse.up();
+  await expect(page).toHaveURL(/draw=/);
+  await expect(page.getByTestId('map-drawn')).toContainText('Kadıköy');
+  await expect(page.getByTestId('search-results').getByText(title)).toBeVisible();
+  await page.getByTestId('active-drawn').click();
+  await expect(page).not.toHaveURL(/draw=/);
+
   // İlçe listesinden Kadıköy, sonra o ilçenin ilanı.
   const districts = page.getByTestId('map-districts');
   await expect(districts.getByRole('listitem')).toHaveCount(1);

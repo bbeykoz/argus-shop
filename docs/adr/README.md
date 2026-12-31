@@ -148,3 +148,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0139](0139-excel-ile-toplu-yukleme.md)                                       | Şablon kategoriden; dosya saklanmaz, ürünler taslak olur; ürün kodu satıcıda tek        | Kabul edildi |
 | [0140](0140-ilan-numarasi-ve-teslim-suresi.md)                                | İlan numarası diziden; aramada numara en üstte; oyunda teslim süresine göre sıralama    | Kabul edildi |
 | [0141](0141-garajim.md)                                                       | Değer benzer ilanlardan, haftada bir kayıt; plaka ve adres sorulmaz; ilana tek dokunuş  | Kabul edildi |
+| [0142](0142-haritada-ciz-ve-hazir-sorular.md)                                 | Çizilen alan ilçe merkezleriyle; yanıtı ilanda olan hazır soru satıcıya gitmez          | Kabul edildi |

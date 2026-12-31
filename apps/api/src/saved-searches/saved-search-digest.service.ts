@@ -38,6 +38,7 @@ export function savedSearchUrl(
   };
   set('q', filters.q);
   set('place', filters.placeId);
+  set('draw', filters.drawn);
   if (filters.priceMin !== undefined)
     set('min', formatAmountInput(filters.priceMin, currency, locale));
   if (filters.priceMax !== undefined)
@@ -105,6 +106,7 @@ export class SavedSearchDigestService {
           ...(filters.q ? { q: filters.q } : {}),
           ...(row.categoryId ? { category: row.categoryId } : {}),
           ...(filters.placeId ? { place: filters.placeId } : {}),
+          ...(filters.drawn ? { drawn: filters.drawn } : {}),
           ...(filters.priceMin !== undefined ? { priceMin: filters.priceMin } : {}),
           ...(filters.priceMax !== undefined ? { priceMax: filters.priceMax } : {}),
           ...(filters.safePay ? { safePay: true } : {}),

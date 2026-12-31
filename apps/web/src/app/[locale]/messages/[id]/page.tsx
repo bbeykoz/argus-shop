@@ -1,5 +1,6 @@
 import { getMarketConfig } from '@argus/config';
-import { listingSlugParam } from '@argus/types';
+import { getMessages } from '@argus/i18n';
+import { listingSlugParam, LOCALES } from '@argus/types';
 import { Avatar, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
@@ -9,7 +10,9 @@ import { InboxList, MessagesFrame } from '../../../../components/messaging/inbox
 import { ConversationTools } from '../../../../components/messaging/conversation-tools';
 import { serverEnv } from '../../../../env';
 import { Link } from '../../../../i18n/navigation';
+import { chatFacts, quickTexts } from '../../../../lib/quick-chat';
 import { pageContext } from '../../../../server/context';
+import { loadPublicListing } from '../../../../server/listings';
 import { loadConversation, loadInbox, loadMessages } from '../../../../server/messaging';
 import { requireUser } from '../../../../server/require-user';
 import { blocked } from '../../../../server/standing';
@@ -35,6 +38,11 @@ export default async function ConversationPage({
   const [page, inbox] = await Promise.all([loadMessages(id), loadInbox()]);
   const t = await getTranslations('web.messages');
   const { locale, config } = await pageContext();
+  // Diğer marketin ilanı bu marketin API'sinden okunmaz: sorular genel kalır.
+  const listing =
+    detail.listing && detail.market === config.code
+      ? await loadPublicListing(detail.listing.id)
+      : null;
   const name = counterpartName(detail.counterpart) ?? t('deletedUser');
 
   return (
@@ -86,6 +94,8 @@ export default async function ConversationPage({
           }
           currency={getMarketConfig(detail.market).currency}
           platformHosts={[...serverEnv().marketHosts.keys()]}
+          facts={listing ? chatFacts(listing) : null}
+          quickTexts={quickTexts(LOCALES.map((code) => getMessages(code).web.messages.quick))}
           offerFirst={offerFirst}
         />
       </div>

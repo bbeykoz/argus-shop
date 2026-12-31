@@ -74,8 +74,8 @@ export async function loadMapView(
     loadPlaceFilter(state.placeId ?? interpretedPlaceId),
   ]);
   if (!map.ok) return { ok: false, message: map.error.message };
-  const { places, unplaced } = map.data;
-  return { ok: true, places, unplaced, chosen, side: mapSide(places, chosen) };
+  const { places, unplaced, area } = map.data;
+  return { ok: true, places, unplaced, chosen, side: mapSide(places, chosen, area) };
 }
 
 /** Seçili yerin il ve ilçesi; ilçe listesi seçici için. */

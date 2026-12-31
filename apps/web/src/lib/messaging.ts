@@ -6,13 +6,7 @@ import { outboundHref } from './links';
 /** API'nin mesajlaşma görünümleri (ADR-0024, ADR-0027). */
 
 export type { OfferStatus, Side } from '@argus/types';
-export {
-  counterpartName,
-  lastReadMine,
-  mergeMessages,
-  QUICK_REPLIES,
-  withLatestOffers,
-} from '@argus/types';
+export { counterpartName, lastReadMine, mergeMessages, withLatestOffers } from '@argus/types';
 
 export interface OfferView {
   readonly id: string;

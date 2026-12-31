@@ -208,6 +208,21 @@ describe('SearchService fotoğrafla arama', () => {
   });
 });
 
+describe('SearchService çizilen alan (ADR-0142)', () => {
+  const drawn = '40_28_42_28_42_30_40_30';
+
+  it('metindeki yer adı süzgece çevrilmez; harita bütün ilçeleri ve içeridekileri söyler', async () => {
+    const { service, last } = setup();
+    const result = await service.search('TR', 'tr', params({ q: 'kadıköy', drawn }));
+    expect(result.interpreted).toBeNull();
+    expect(JSON.stringify(last().query)).toContain('"terms":{"placePath":[');
+    const map = await service.map('TR', 'tr', params({ drawn }));
+    expect(map).toHaveProperty('area');
+    expect(JSON.stringify(last().query)).not.toContain('"placePath":[');
+    expect(await service.map('TR', 'tr', params({}))).not.toHaveProperty('area');
+  });
+});
+
 describe('SearchService.search', () => {
   it('yer adını süzgece çevirir; kartlar, süzgeç sayımları ve etiketler', async () => {
     const { service, last, facets } = setup();

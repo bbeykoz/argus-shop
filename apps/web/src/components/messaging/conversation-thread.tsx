@@ -11,7 +11,6 @@ import { getPathname } from '../../i18n/navigation';
 import {
   lastReadMine,
   mergeMessages,
-  QUICK_REPLIES,
   withLatestOffers,
   type ConversationDetail,
   type MessageView,
@@ -25,7 +24,9 @@ import {
   sendMessageAction,
   sendPhotoAction,
 } from '../../server/actions/messaging';
+import { openQuestion, sellerReplies, type ChatFacts } from '../../lib/quick-chat';
 import { MessageBubble, type BubbleContext } from './message-bubble';
+import { QUICK_CHIP, QuickQuestions } from './quick-questions';
 import { useRealtime } from './use-realtime';
 
 const MESSAGE_MAX = 2000;
@@ -39,6 +40,10 @@ export interface ConversationThreadProps {
   readonly timeZone: string;
   readonly currency: Currency;
   readonly platformHosts: readonly string[];
+  /** İlanda yazanlar: hazır soruların bir kısmı buradan yanıtlanır (ADR-0142). */
+  readonly facts: ChatFacts | null;
+  /** Hazır metin (bütün dillerde) → anahtarı. */
+  readonly quickTexts: Readonly<Record<string, string>>;
   /** Hesap yaptırım altında ileti yazamıyorsa yazma alanının yerine gösterilir (Faz 7h). */
   readonly closedNote?: ReactNode;
   /** İlan sayfasındaki "Teklif ver" ile gelindi: teklif formu açık başlar (giydirme c). */
@@ -114,6 +119,7 @@ export function ConversationThread(props: ConversationThreadProps) {
 
   const shown = withLatestOffers(messages);
   const seenId = lastReadMine(shown, readByThemAt);
+  const asked = detail.side === 'SELLER' ? openQuestion(shown, props.quickTexts) : null;
 
   const run = (task: () => Promise<void>) => startTransition(task);
 
@@ -206,6 +212,7 @@ export function ConversationThread(props: ConversationThreadProps) {
     locale,
     timeZone,
     platformHosts,
+    quickTexts: props.quickTexts,
     buyer: detail.side === 'BUYER',
     busy: pending,
     onRespond: respond,
@@ -270,21 +277,33 @@ export function ConversationThread(props: ConversationThreadProps) {
         props.closedNote
       ) : canSend ? (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
-          <div className="flex flex-wrap gap-2" aria-label={t('quickTitle')}>
-            {QUICK_REPLIES[detail.side].map((key) => (
-              <Button
-                key={key}
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={() => send(t(`quick.${key}` as 'quick.available'))}
-                data-testid="quick-reply"
-              >
-                {t(`quick.${key}` as 'quick.available')}
-              </Button>
-            ))}
-          </div>
+          {detail.side === 'BUYER' ? (
+            <QuickQuestions facts={props.facts} locale={locale} disabled={pending} onAsk={send} />
+          ) : (
+            <ul
+              aria-label={asked ? t('quickAnswer') : t('quickTitle')}
+              className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+            >
+              {asked ? (
+                <li className="shrink-0 self-center text-xs font-semibold text-trust">
+                  {t('quickAnswer')}
+                </li>
+              ) : null}
+              {sellerReplies(asked, props.facts).map((key) => (
+                <li key={key} className="shrink-0 sm:shrink">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => send(t(`quick.${key}`))}
+                    className={QUICK_CHIP}
+                    data-testid="quick-reply"
+                  >
+                    {t(`quick.${key}`)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {offerOpen && offersEnabled ? (
             <form
               onSubmit={submitOffer}

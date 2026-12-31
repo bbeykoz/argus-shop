@@ -1,4 +1,4 @@
-import { DEPARTMENT_IDS, type DepartmentId } from '@argus/config';
+import { AREA_TEXT_MAX, decodeArea, DEPARTMENT_IDS, type DepartmentId } from '@argus/config';
 import { z } from 'zod';
 
 /** Sıralamalar. `nearest` konum ister; `fastest` dijital ilanın teslim süresidir; `attr:<anahtar>:asc|desc` kategorinin sayı alanına göre. */
@@ -30,6 +30,12 @@ const ATTR_PARAM = /^a\.([a-zA-Z][a-zA-Z0-9_]{0,49})(?:\.(min|max))?$/;
 const amount = z.coerce.number().int().min(0).refine(Number.isSafeInteger);
 const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
 
+/** Haritada çizilen alanın yazısı (`encodeArea`). */
+export const drawnArea = z
+  .string()
+  .max(AREA_TEXT_MAX)
+  .refine((text) => decodeArea(text) !== null, 'argus.invalidLocation');
+
 /** Kategori alanı süzgeci: seçimli alanlarda değerler, sayıda aralık, evet/hayırda tek değer. */
 export interface AttributeFilter {
   values?: string[];
@@ -38,7 +44,7 @@ export interface AttributeFilter {
 }
 
 /**
- * Sorgu dizesi: `?q=&category=&place=&similarTo=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
+ * Sorgu dizesi: `?q=&category=&place=&drawn=&similarTo=&near=lat,lng&radiusKm=&priceMin=&priceMax=&safePay=true
  * &business=true&store=true&freeShipping=true&topRated=true&fast=true&priceDrop=true&department=women&seller=tr_…&photos=true&since=24h&sort=&page=&size=&cursor=&interpret=false` ve kategori
  * alanları `a.brand=renault,fiat`, `a.year.min=2018`, `a.km.max=100000`, `a.damageRecord=false`.
  */
@@ -47,6 +53,8 @@ export const searchQuerySchema = z
     q: z.string().trim().max(200).optional(),
     category: z.uuid().optional(),
     place: z.uuid().optional(),
+    /** Haritada çizilen alan (ADR-0142): merkezi içinde kalan ilçelerin ilanları. */
+    drawn: drawnArea.optional(),
     /** Fotoğrafla arama (rakip 3c): `POST /v1/search/photo` yanıtındaki kimlik. */
     similarTo: z.uuid().optional(),
     near: z
@@ -172,6 +180,7 @@ const searchQueryKeys: Record<string, true> = Object.fromEntries(
     'q',
     'category',
     'place',
+    'drawn',
     'similarTo',
     'near',
     'radiusKm',
@@ -202,6 +211,7 @@ interface SearchParamsBase {
   readonly q?: string;
   readonly category?: string;
   readonly place?: string;
+  readonly drawn?: string;
   readonly similarTo?: string;
   readonly near?: { readonly lat: number; readonly lng: number };
   readonly radiusKm?: number;

@@ -12,6 +12,8 @@ export interface BubbleContext {
   readonly locale: Locale;
   readonly timeZone: string;
   readonly platformHosts: readonly string[];
+  /** Hazır metin (bütün dillerde) → anahtarı. */
+  readonly quickTexts: Readonly<Record<string, string>>;
   /** Alıcıyım: kabul edilen teklifte ödemeye geçebilirim. */
   readonly buyer: boolean;
   readonly busy: boolean;
@@ -163,6 +165,10 @@ export function MessageBubble({
 }) {
   const t = useTranslations('web.messages');
   const time = formatDateTime(new Date(message.createdAt), context.locale, context.timeZone);
+  // Başka dildeki hazır soru okuyanın dilinde de yazılır: kendi çevirimizdir (ADR-0142).
+  const { body } = message;
+  const quick = body && Object.hasOwn(context.quickTexts, body) ? context.quickTexts[body] : null;
+  const mine = quick ? t(`quick.${quick}` as 'quick.available') : null;
   if (message.kind === 'SYSTEM') {
     return (
       <li className="flex justify-center" data-testid="system-message">
@@ -196,6 +202,14 @@ export function MessageBubble({
             locale={context.locale}
             platformHosts={context.platformHosts}
           />
+        ) : null}
+        {mine && mine !== body ? (
+          <p
+            className="mt-1 border-t border-current/20 pt-1 text-xs opacity-80"
+            data-testid="quick-translated"
+          >
+            {mine}
+          </p>
         ) : null}
         {message.kind === 'PHOTO' && message.photo ? (
           <a href={message.photo.full} target="_blank" rel="noopener noreferrer">

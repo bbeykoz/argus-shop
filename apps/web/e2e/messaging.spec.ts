@@ -41,6 +41,13 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
     .click();
   await expect(buyer.getByTestId('conversation-thread')).toBeVisible();
   await expect(buyer.getByTestId('message')).toHaveCount(1);
+  // Yanıtı ilanda yazan soru satıcıya gitmez (ADR-0142).
+  await buyer
+    .getByTestId('quick-reply')
+    .filter({ hasText: tm('quick.safePay') })
+    .click();
+  await expect(buyer.getByTestId('quick-known')).toContainText(tm('known.safePay'));
+  await expect(buyer.getByTestId('message')).toHaveCount(1);
 
   // Satıcı: başlıktaki rozet, gelen kutusu, sohbet.
   await page.goto(`${WEB.BG}/bg`);
@@ -49,6 +56,8 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
   await page.getByTestId('inbox-item').filter({ hasText: title }).click();
   await expect(page.getByTestId('conversation-thread')).toBeVisible();
   await expect(page.getByTestId('presence')).toHaveText(tm('online'));
+  await expect(page.getByTestId('quick-reply').first()).toHaveText(tm('quick.stillAvailable'));
+  await expect(page.getByTestId('quick-reply').nth(1)).toHaveText(tm('quick.sold'));
   // Geniş ekranda liste sohbetin solunda durur; telefonda yalnızca sohbet görünür.
   const row = page.getByTestId('inbox-item').filter({ hasText: title });
   await expect(row).toBeVisible();
