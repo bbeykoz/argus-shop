@@ -16,8 +16,9 @@ import {
   type StoreInvite,
   type StorePurchaseResult,
   STORE_IMAGES,
-  STORE_SLUG,
   type StoreImage,
+  followPath,
+  type FollowTarget,
 } from '../../lib/stores';
 import { api } from '../api';
 import { failure, refreshPages, success } from '../form';
@@ -182,11 +183,12 @@ async function invalid(): Promise<FormState> {
 }
 
 /**
- * Mağazayı takip et ya da bırak (giydirme d1). Sayfa yeniden çizilmez: düğme sonucu kendisi
+ * Mağazayı ya da satıcıyı takip et veya bırak (giydirme d1, ADR-0133). Sayfa yeniden çizilmez: düğme sonucu kendisi
  * gösterir, sayı bir sonraki açılışta sunucudan gelir.
  */
-export async function followStoreAction(slug: string, follow: boolean): Promise<FormState> {
-  if (!STORE_SLUG.test(slug)) return invalid();
-  const result = await api(`/v1/stores/${slug}/follow`, { method: follow ? 'PUT' : 'DELETE' });
+export async function followAction(target: FollowTarget, follow: boolean): Promise<FormState> {
+  const path = followPath(target);
+  if (!path) return invalid();
+  const result = await api(path, { method: follow ? 'PUT' : 'DELETE' });
   return result.ok ? { status: 'success' } : failure(result.error);
 }

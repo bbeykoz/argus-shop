@@ -6,7 +6,8 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
-import { Link } from '../../../../i18n/navigation';
+import { FollowButton } from '../../../../components/store/follow-button';
+import { getPathname, Link } from '../../../../i18n/navigation';
 import { isUuid, type ListingCard as Card_, type Page } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
 import { durationParts, type PublicProfile } from '../../../../lib/store';
@@ -17,6 +18,7 @@ import { SellerLevelBadge } from '../../../../components/store/seller-level';
 import { isReviewId, ratingFilter } from '../../../../lib/reviews';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { currentUser } from '../../../../server/session';
+import { loadFollowing } from '../../../../server/stores';
 
 const loadProfile = cache(async (id: string): Promise<PublicProfile | null> => {
   // Geçersiz kimlik API'ye hiç gitmez (yol ekleme denemelerine karşı).
@@ -40,7 +42,8 @@ export default async function PublicProfilePage({
   if (!profile) notFound();
   const t = await getTranslations('web.user');
   const tBadges = await getTranslations('profile.badges');
-  const { date, dateTime, locale } = await pageContext();
+  const tListing = await getTranslations('web.listingPage');
+  const { market, date, dateTime, locale } = await pageContext();
   const stats = profile.stats;
   // Satıcının marketinin kuralı (profil başka marketten görüntülenebilir).
   const sellerMarket = decodeId(profile.id)?.market;
@@ -51,10 +54,27 @@ export default async function PublicProfilePage({
   // Puan ve yorumlar (Faz 8i): yıldız süzgeci ve imleç sorguda (`rating`, `reviews`).
   const rating = ratingFilter(query.rating);
   const reviewsCursor = isReviewId(query.reviews) ? query.reviews : undefined;
-  const [reviews, me] = await Promise.all([
+  const target = { kind: 'seller', id: profile.id } as const;
+  const [reviews, me, following] = await Promise.all([
     loadSellerReviews(profile.id, rating, reviewsCursor),
     currentUser(),
+    loadFollowing(target),
   ]);
+  // Takip yalnızca kendi marketinde (ADR-0133); girişsiz kullanıcı girişten sonra buraya döner.
+  const login = me
+    ? undefined
+    : getPathname({
+        href: {
+          pathname: '/login',
+          query: {
+            next: getPathname({
+              href: { pathname: '/user/[id]', params: { id: profile.id } },
+              locale,
+            }),
+          },
+        },
+        locale,
+      });
   const tReviews = await getTranslations('web.reviews');
   const listings = await api<Page<Card_>>(
     `/v1/users/${profile.id}/listings${isUuid(cursor) ? `?cursor=${cursor}` : ''}`,
@@ -108,6 +128,28 @@ export default async function PublicProfilePage({
             </a>
           ) : null}
           <SellerLevelBadge level={stats.level} sales={stats.totalSales} />
+          {profile.store ? (
+            <Link
+              href={{ pathname: '/store/[slug]', params: { slug: profile.store.slug } }}
+              className={buttonVariants({
+                variant: 'outline',
+                size: 'sm',
+                className: 'self-start',
+              })}
+              data-testid="profile-store"
+            >
+              {tListing('sellerStore', { name: profile.store.name })}
+            </Link>
+          ) : (
+            <FollowButton
+              target={target}
+              name={profile.displayName}
+              initial={following}
+              followers={profile.followers}
+              loginHref={login}
+              readOnly={me?.id === profile.id || sellerMarket !== (me?.market ?? market)}
+            />
+          )}
           {profile.bio ? <p className="whitespace-pre-line text-sm">{profile.bio}</p> : null}
         </div>
         <div className="flex flex-col items-center rounded-xl bg-trust-muted px-6 py-4">

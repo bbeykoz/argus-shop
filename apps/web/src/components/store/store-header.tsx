@@ -122,7 +122,7 @@ export async function StoreHeader({
           </p>
         </div>
         <FollowButton
-          slug={store.slug}
+          target={{ kind: 'store', slug: store.slug }}
           name={store.name}
           initial={following}
           followers={store.followers}

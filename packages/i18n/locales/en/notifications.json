@@ -41,8 +41,8 @@
       "body": "{count, plural, one {One of your saved searches has} other {# of your saved searches have}} new listings."
     },
     "storeNewListings": {
-      "title": "New products from stores you follow",
-      "body": "{count, plural, one {A store you follow has} other {# stores you follow have}} new products."
+      "title": "New listings from people you follow",
+      "body": "{count, plural, one {A seller you follow} other {# sellers you follow}} added new listings."
     },
     "newSignIn": {
       "title": "Sign-in from a new device",
@@ -282,8 +282,8 @@
       "hint": "Daily summary of new listings in your saved searches."
     },
     "storeFollows": {
-      "label": "Followed stores",
-      "hint": "Daily digest of new products from the stores you follow."
+      "label": "Following",
+      "hint": "A daily digest of new listings from the stores and sellers you follow."
     },
     "security": {
       "label": "Security",

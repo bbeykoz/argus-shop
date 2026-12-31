@@ -374,7 +374,7 @@
       "privacy": "Gizlilik ve veriler",
       "favorites": "Favoriler",
       "savedSearches": "Kayıtlı aramalar",
-      "followedStores": "Takip edilen mağazalar",
+      "followedStores": "Takip ettiklerim",
       "notifications": "Bildirim ayarları",
       "orders": "Siparişlerim",
       "coupons": "Kuponlarım",
@@ -2467,12 +2467,16 @@
       "speed": "Teslimat"
     },
     "followed": {
-      "title": "Takip ettiğim mağazalar",
-      "description": "Yeni ürün eklediklerinde günde en fazla bir özet alırsınız.",
-      "empty": "Henüz mağaza takip etmiyorsunuz.",
+      "title": "Takip ettiklerim",
+      "description": "Takip ettiğiniz mağaza ve satıcılar yeni ilan eklediğinde günde en fazla bir özet alırsınız.",
+      "empty": "Henüz kimseyi takip etmiyorsunuz. Beğendiğiniz satıcının ilanında \"Takip et\"e dokunun.",
       "explore": "Mağazaları keşfet",
-      "closed": "Mağaza şu an kapalı; yeni ürün özeti gelmez.",
-      "since": "{date} tarihinden beri takip ediyorsunuz"
+      "closed": "Mağaza şu an kapalı; yeni ilan özeti gelmez.",
+      "since": "{date} tarihinden beri takip ediyorsunuz",
+      "inactive": "Bu satıcının hesabı kapalı.",
+      "listings": "{count, plural, =0 {Yayında ilanı yok} one {# ilan} other {# ilan}}",
+      "feed": "Onlardan yeni ilanlar",
+      "feedEmpty": "Takip ettiklerinizin yayında ilanı yok."
     },
     "stock": {
       "soldOut": "Tükendi",
