@@ -130,6 +130,25 @@
     "topicsTitle": "Popüler kategoriler",
     "topicsNote": "En çok aranan bölümlere doğrudan geç"
   },
+  "deals": {
+    "title": "Haftanın Fırsatları",
+    "lead": "Son {days, plural, one {# günde} other {# günde}} fiyatı gerçekten düşen ilanlar; araçtan ayakkabıya, hepsi bir arada.",
+    "railNote": "Bu hafta fiyatı gerçekten düşen ilanlar",
+    "best": "En büyük düşüş",
+    "percent": "%{percent}",
+    "tabs": "Bölümler",
+    "all": "Tümü",
+    "allCount": "{count, plural, one {# fırsatı gör} other {# fırsatın tümünü gör}}",
+    "topTitle": "Zirvedeki üç indirim",
+    "restTitle": "Diğer fırsatlar",
+    "previous": "Önceki fiyat:",
+    "saving": "{amount} daha ucuz",
+    "empty": "Bu bölümde bu hafta fiyatı düşen ilan yok. Yeni indirimler geldikçe burada görünür.",
+    "unavailable": "Fırsatlar şu anda yüklenemedi. Biraz sonra tekrar deneyin.",
+    "browse": "Bütün ilanlara bak",
+    "howTitle": "Fırsatlar nasıl seçiliyor?",
+    "how": "Eski fiyat, indirimden önceki {days} günün en düşük fiyatıdır ve ilanda en az {held} gün kalmış olmalıdır. Fiyatı önce yükseltip sonra düşürmek ilanı buraya getirmez. Sıralama yalnızca indirim oranına göredir, ücretli yer yoktur."
+  },
   "hero": {
     "label": "Öne çıkanlar",
     "role": "kayan afiş",

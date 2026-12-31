@@ -1,6 +1,6 @@
 import { BODY_PARTS, BODY_STATES, type BodyState, type PromotionKind } from '@argus/config';
 import type { AttributeType } from '../catalog/attribute-schema.js';
-import type { PriceDrop } from '../listings/price-drop.js';
+import { dropPercent, type PriceDrop } from '../listings/price-drop.js';
 import { unpackVector } from '../photo-search/photo-vector.js';
 
 /**
@@ -45,6 +45,8 @@ export interface ListingDocument {
   /** Gerçek fiyat düşüşü: önceki fiyat ve rozetin bitişi. */
   readonly dropFromMinor: number | null;
   readonly dropUntil: string | null;
+  /** Düşüşün yüzdesi: haftanın fırsatlarının sırası (ADR-0131). */
+  readonly dropPercent: number | null;
   readonly coverKey: string | null;
   /** Vitrin fotoğrafının görsel özeti (rakip 3c); henüz yoksa alan da yok. */
   readonly coverVector?: readonly number[];
@@ -224,6 +226,10 @@ export function buildDocument(source: DocumentSource): ListingDocument {
     soldCount: source.soldCount ?? 0,
     dropFromMinor: source.priceDrop?.from ?? null,
     dropUntil: source.priceDrop?.until.toISOString() ?? null,
+    dropPercent:
+      source.priceDrop && listing.priceMinor !== null
+        ? dropPercent(source.priceDrop.from, Number(listing.priceMinor))
+        : null,
     coverKey: source.photos.coverKey,
     ...(coverVector ? { coverVector } : {}),
     photoKeys: (

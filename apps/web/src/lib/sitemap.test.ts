@@ -106,8 +106,12 @@ describe('pageEntries', () => {
       ['bg', 'tr'],
       [{ type: 'TERMS', publishedAt: '2026-12-18T10:00:00.000Z' }],
     );
-    expect(entries).toHaveLength(10);
+    expect(entries).toHaveLength(11);
     expect(entries[1]!.urls).toEqual({
+      bg: 'https://argus.bg/bg/oferti-na-sedmitsata',
+      tr: 'https://argus.bg/tr/haftanin-firsatlari',
+    });
+    expect(entries[2]!.urls).toEqual({
       bg: 'https://argus.bg/bg/za-nas',
       tr: 'https://argus.bg/tr/hakkimizda',
     });
@@ -116,11 +120,11 @@ describe('pageEntries', () => {
       bg: 'https://argus.bg/bg/razgledai/igri',
       tr: 'https://argus.bg/tr/kesfet/oyun',
     });
-    expect(entries[4]!.urls).toEqual({
+    expect(entries[5]!.urls).toEqual({
       bg: 'https://argus.bg/bg/pravna-informatsiya',
       tr: 'https://argus.bg/tr/yasal',
     });
-    expect(entries[5]).toEqual({
+    expect(entries[6]).toEqual({
       urls: {
         bg: 'https://argus.bg/bg/pravna-informatsiya/terms',
         tr: 'https://argus.bg/tr/yasal/terms',

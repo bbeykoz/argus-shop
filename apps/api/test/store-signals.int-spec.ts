@@ -332,6 +332,36 @@ describe('mağaza sinyalleri', () => {
     expect(drops.map((c) => [c.title, c.previousPrice])).toEqual([
       ['Az satan', { amountMinor: 150_000, currency: 'TRY' }],
     ]);
+    // Haftanın fırsatları (ADR-0131): bireysel satıcı da girer, en büyük düşüş başta; fotoğrafsız yok.
+    const deals = async (query = '') => (await get(`/v1/search/deals${query}`)).body;
+    expect((await deals()).items).toEqual([]);
+    for (const title of ['Az satan', 'Çok satan', 'Satmayan', 'Bireysel satış']) {
+      await db().listingPhoto.create({
+        data: {
+          listingId: await idOf(title),
+          sortOrder: 0,
+          status: 'READY',
+          publicKey: `public/${title}`,
+        },
+      });
+    }
+    await indexer.reindex('TR');
+    const found = await deals();
+    expect(found).toMatchObject({
+      total: 2,
+      best: 33,
+      worlds: { classifieds: 0, secondhand: 2, stores: 1, games: 0 },
+    });
+    expect(
+      found.items.map((c: { title: string; previousPrice: unknown }) => [c.title, c.previousPrice]),
+    ).toEqual([
+      ['Bireysel satış', { amountMinor: 150_000, currency: 'TRY' }],
+      ['Az satan', { amountMinor: 150_000, currency: 'TRY' }],
+    ]);
+    const inStores = await deals('?world=stores&distinct=true');
+    expect(inStores.items.map((c: { title: string }) => c.title)).toEqual(['Az satan']);
+    expect(inStores).toMatchObject({ total: 1, worlds: { secondhand: 2 } });
+
     const detail = async (title: string) =>
       (await get(`/v1/listings/${await idOf(title)}`)).body.previousPrice;
     expect(await detail('Az satan')).toEqual({ amountMinor: 150_000, currency: 'TRY' });

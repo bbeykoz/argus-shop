@@ -256,6 +256,17 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Popüler ilanlar, çok satanlar, fiyatı düşenler ve öne çıkan mağazalar geniş ekranda oklarla kayar (`ScrollRail`).
 - Açık oturumlarda ve yeni giriş bildiriminde cihaz adı ("Chrome · Windows", `deviceLabel`). Aidat alanının birimi marketin para birimi (`currencyUnit`).
 
+### rakip farkı 3 — yapılanlar (ADR-0131)
+
+- Haftanın fırsatları sayfası: bütün dünyalarda son 7 günde fiyatı en az %10 düşen ilanlar; dünya sekmeleri, ilk üç indirim, sayfalama.
+- Ana sayfada fırsat şeridi (satıcı başına tek ilan), alt bilgide ve site haritasında bağlantı.
+- Gerçek fiyat düşüşü kuralı mağazasız ilanlarda da işler. Arama dizini eşlemesi 11.
+- Örnek veride indirimlerin oranı değişken, günü her yüklemede yenilenir.
+
+### rakip farkı 3 — açık kalanlar
+
+- Mobil uygulamada fırsatlar sayfası yok.
+
 ### rakip farkı 2 — yapılanlar (ADR-0130)
 
 - Favorilere özel fiyat: satıcı İlanlarım'dan, ilanı favorileyenlere 24 saatlik bir fiyat verir. Kaç kişiye gideceğini görür, kimler olduğunu görmez.

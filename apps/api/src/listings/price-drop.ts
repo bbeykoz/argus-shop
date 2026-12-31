@@ -63,6 +63,10 @@ export function priceDrop(
   return null;
 }
 
+/** Düşüşün yüzdesi (aşağı yuvarlanır: kartta yazan oran düşüşten büyük olamaz). */
+export const dropPercent = (from: number, price: number): number =>
+  Math.floor(((from - price) * 100) / from);
+
 /** İki an arasında ilanın yayında geçirdiği süre. Geçmişi olmayan ilan yayın tarihinden beri. */
 function liveTime(events: PricedListing['events'], publishedAt: Date) {
   const periods: [from: number, to: number][] = [];

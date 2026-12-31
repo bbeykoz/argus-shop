@@ -2206,3 +2206,117 @@ a:focus-visible .game-poster-shine {
     opacity: 0;
   }
 }
+
+/* Haftanın fırsatları (rakip farkı 3, ADR-0131): sallanan fiyat etiketi ve yüzde etiketi. */
+.deals-hero {
+  background:
+    radial-gradient(26rem 18rem at 92% 10%, rgb(249 115 22 / 0.55), transparent 70%),
+    linear-gradient(115deg, #7f1d1d, #b91c1c 60%, #c2410c);
+}
+
+.deals-band {
+  background:
+    radial-gradient(30rem 16rem at 100% 0%, rgb(220 38 38 / 0.22), transparent 70%),
+    var(--argus-card);
+  border: 1px solid var(--argus-border);
+}
+
+.deals-swing {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  margin-right: 0.5rem;
+  padding: 2rem 1.25rem 1.125rem;
+  border-radius: 1.25rem;
+  color: #7f1d1d;
+  background: radial-gradient(circle at 50% 1.05rem, transparent 0.34rem, #fff 0.38rem);
+  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.35));
+  text-align: center;
+  transform: rotate(5deg);
+  transform-origin: 50% -5rem;
+}
+
+.deals-swing::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% - 1rem);
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 8rem;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.deal-tag {
+  padding: 0.25rem 1.1rem 0.25rem 0.625rem;
+  color: #fff;
+  background: #b91c1c;
+  clip-path: polygon(0 0, calc(100% - 0.6rem) 0, 100% 50%, calc(100% - 0.6rem) 100%, 0 100%);
+  font-size: 0.875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-card {
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease,
+    border-color 180ms ease;
+}
+
+.deal-card:hover {
+  border-color: var(--argus-foreground);
+  box-shadow: 0 18px 32px -18px rgb(0 0 0 / 0.6);
+}
+
+@media (width >= 40rem) {
+  .deal-tag-lg {
+    padding: 0.5rem 1.6rem 0.5rem 1rem;
+    font-size: 1.5rem;
+  }
+
+  .deals-swing {
+    margin-right: 2rem;
+    padding: 2.5rem 2rem 1.5rem;
+  }
+}
+
+@media (width < 40rem) {
+  .deals-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .deals-swing {
+    align-self: flex-end;
+    margin-top: 0.5rem;
+  }
+
+  /* İp metnin üstünden geçmesin. */
+  .deals-swing::before {
+    height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .deal-card:hover {
+    transform: translateY(-4px);
+  }
+
+  .deals-swing {
+    animation: deals-swing 4.5s ease-in-out infinite;
+  }
+}
+
+@keyframes deals-swing {
+  0%,
+  100% {
+    transform: rotate(6deg);
+  }
+
+  50% {
+    transform: rotate(-4deg);
+  }
+}
