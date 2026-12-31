@@ -29,6 +29,7 @@ export type ApiResult<T> =
 
 export interface ApiOptions {
   readonly method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** JSON olarak gider; `Uint8Array` ise dosyanın kendisidir ve olduğu gibi gider. */
   readonly body?: unknown;
   /** Oturum tokenını gönder (varsayılan: evet). */
   readonly auth?: boolean;
@@ -72,14 +73,23 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<Ap
   const delegated: Record<string, string> =
     actAs && isDelegablePath(method, path) ? { 'X-Act-As': actAs } : {};
 
+  const { body: payload } = options;
+  const raw = payload instanceof Uint8Array;
   const call = async (token: string | undefined) => {
     const requestHeaders: Record<string, string> = { ...options.headers, ...base, ...delegated };
-    if (options.body !== undefined) requestHeaders['Content-Type'] = 'application/json';
+    if (payload !== undefined) {
+      requestHeaders['Content-Type'] = raw ? 'application/octet-stream' : 'application/json';
+    }
     if (useAuth && token) requestHeaders.Authorization = `Bearer ${token}`;
     return fetch(`${env.apiUrl}${path}`, {
       method,
       headers: requestHeaders,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body:
+        payload === undefined
+          ? undefined
+          : raw
+            ? (payload as Uint8Array<ArrayBuffer>)
+            : JSON.stringify(payload),
       cache: 'no-store',
     });
   };

@@ -144,7 +144,11 @@ export class ListingsService {
     const market = auth.market;
     const db = this.databases.db(market);
     const drafts = await db.listing.count({ where: { sellerId: auth.userId, status: 'DRAFT' } });
-    const { maxDrafts } = this.rules(market);
+    let { maxDrafts } = this.rules(market);
+    // Toplu yükleyen mağazanın taslağı çoktur (ADR-0139): elle ilan vermesi engellenmez.
+    if (drafts >= maxDrafts && (await hasActiveStore(db, auth.userId, new Date()))) {
+      maxDrafts = Math.max(maxDrafts, getMarketConfig(market).stores.bulkUpload.maxDrafts);
+    }
     if (drafts >= maxDrafts) {
       throw new AppException('listing.errors.tooManyDrafts', HttpStatus.CONFLICT, {
         values: { max: maxDrafts },

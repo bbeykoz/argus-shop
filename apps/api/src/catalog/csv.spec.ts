@@ -30,6 +30,14 @@ describe('parseCsv', () => {
     expect(parseCsv('a\n')).toEqual([['a']]);
   });
 
+  it('ayraç verilebilir: Excel Türkçe ve Bulgarca kurulumda noktalı virgül yazar', () => {
+    expect(parseCsv('kod;fiyat\nA;"1.250,50"\nB;"x;y"', ';')).toEqual([
+      ['kod', 'fiyat'],
+      ['A', '1.250,50'],
+      ['B', 'x;y'],
+    ]);
+  });
+
   it('bozuk tırnakta satır numarası bildirilir', () => {
     expect(lineOf('a,b\nx"y,z')).toBe(2);
     expect(lineOf('a\n"x"y,z')).toBe(2);

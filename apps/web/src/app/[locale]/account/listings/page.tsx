@@ -15,7 +15,7 @@ import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
 import { loadHoliday } from '../../../../server/holiday';
 import { requireUser } from '../../../../server/require-user';
-import { actingStore } from '../../../../server/stores';
+import { actingStore, canListInStoreCategories } from '../../../../server/stores';
 
 const TONES: Partial<Record<ListingStatus, 'trust' | 'accent' | 'primary'>> = {
   ACTIVE: 'trust',
@@ -40,6 +40,7 @@ export default async function MyListingsPage({
   const tReject = await getTranslations('listing.rejectReasons');
   const tDigital = await getTranslations('web.digital');
   const tOffer = await getTranslations('web.favoriteOffer');
+  const tUpload = await getTranslations('web.bulkUpload');
   const { locale, config, date } = await pageContext();
   // Mağaza adına çalışan (ADR-0058): stok ve doping sahibin işidir, bağlantılar gösterilmez.
   const acting = (await actingStore()) !== null;
@@ -47,11 +48,13 @@ export default async function MyListingsPage({
   const params = new URLSearchParams();
   if (status) params.set('status', status);
   if (cursor) params.set('cursor', cursor);
-  const [list, counts, holiday] = await Promise.all([
+  const [list, counts, holiday, canUpload] = await Promise.all([
     api<Page<ListingSummary>>(`/v1/me/listings?${params.toString()}`),
     api<Partial<Record<ListingStatus, number>>>('/v1/me/listings/counts'),
     // Tatil hesabın sahibinindir; çalışan göremez (ADR-0136).
     acting ? null : loadHoliday(),
+    // Toplu yükleme (ADR-0139) etkin mağazanın sahibinindir.
+    acting ? false : canListInStoreCategories(),
   ]);
   const items = list.ok ? list.data.items : [];
   const total = counts.ok ? Object.values(counts.data).reduce((a, b) => a + (b ?? 0), 0) : 0;
@@ -109,6 +112,15 @@ export default async function MyListingsPage({
               {t('sales')}
             </Link>
           )}
+          {canUpload ? (
+            <Link
+              href="/account/listings/upload"
+              className={buttonVariants({ variant: 'info', size: 'sm' })}
+              data-testid="bulk-upload-link"
+            >
+              {tUpload('link')}
+            </Link>
+          ) : null}
           <Link href="/post-listing" className={buttonVariants({ size: 'sm' })}>
             {t('new')}
           </Link>

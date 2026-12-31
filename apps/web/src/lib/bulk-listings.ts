@@ -2,7 +2,7 @@ import type { ListingAction } from '@argus/types';
 import { isUuid } from './listing-api';
 
 /** İlanlarım'da birden çok ilana uygulanabilen geçişler (göze çarpanlar 2). */
-export const BULK_ACTIONS = ['renew', 'activate', 'deactivate', 'sold'] as const;
+export const BULK_ACTIONS = ['publish', 'renew', 'activate', 'deactivate', 'sold'] as const;
 export type BulkAction = (typeof BULK_ACTIONS)[number];
 
 /** Tek seferde en çok ilan: bir sayfadaki ilan sayısı. */

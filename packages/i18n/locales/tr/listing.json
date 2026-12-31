@@ -45,7 +45,12 @@
     "suggestionLimit": "Bugünlük fotoğraf önerisi sınırına ulaştın. Kategoriyi kendin seçebilirsin.",
     "photoSearchUnavailable": "Fotoğrafla arama şu anda kullanılamıyor. Biraz sonra yeniden deneyin.",
     "photoSearchUnreadable": "Bu fotoğraf okunamadı. Başka bir fotoğraf deneyin.",
-    "photoSearchExpired": "Fotoğraf aramasının süresi doldu. Aynı fotoğrafı yeniden seçin."
+    "photoSearchExpired": "Fotoğraf aramasının süresi doldu. Aynı fotoğrafı yeniden seçin.",
+    "bulkStoreOnly": "Toplu ürün yükleme etkin mağazası olan satıcılar içindir.",
+    "bulkCategory": "Toplu yükleme yalnızca kargoyla satılan ürünlerin alt kategorilerinde yapılır.",
+    "bulkUnreadable": "Dosya okunamadı. Şablonu Excel (.xlsx) veya CSV olarak kaydedip yeniden yükleyin.",
+    "bulkTooLarge": "Dosya en fazla {max} MB olabilir.",
+    "bulkTooManyRows": "Bir dosyada en fazla {max} satır olabilir. Kalanları ikinci bir dosyada yükleyin."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",
@@ -170,6 +175,39 @@
         "name": "Perakende",
         "description": "Giyim, ev, elektronik, kozmetik ve süpermarket ürünlerinde mağaza sayfası, stok ve mağaza rozeti."
       }
+    }
+  },
+  "bulk": {
+    "sheets": {
+      "products": "Ürünler",
+      "guide": "Açıklama",
+      "values": "Değerler"
+    },
+    "columns": {
+      "code": "Ürün kodu",
+      "title": "Ürün adı",
+      "description": "Açıklama",
+      "price": "Fiyat",
+      "stock": "Stok"
+    },
+    "guide": {
+      "column": "Sütun",
+      "rule": "Ne yazılır",
+      "code": "Kendi ürün kodunuz (en çok 60 karakter). Fotoğraf adları bu kodla başlar: KOD-1.jpg, KOD-2.jpg.",
+      "title": "10–100 karakter. Marka ve model yazın; telefon ve bağlantı yazmayın.",
+      "description": "20–5000 karakter.",
+      "price": "Satış fiyatı. Örnek: 1250,50",
+      "stock": "Eldeki adet (tam sayı).",
+      "types": {
+        "TEXT": "Kısa metin.",
+        "NUMBER": "Sayı.",
+        "SELECT": "Listeden bir değer (Değerler sayfası).",
+        "MULTISELECT": "Listeden bir veya daha çok değer, virgülle ayırın.",
+        "BOOLEAN": "Evet veya Hayır.",
+        "DATE": "Tarih: gg.aa.yyyy."
+      },
+      "variantsTitle": "Birden çok beden veya renk",
+      "variants": "Her beden veya renk için aynı ürün koduyla ayrı satır yazın; her satırda beden, renk ve stok olsun. Ürün adı, açıklama ve fiyat ilk satırdan okunur."
     }
   }
 }

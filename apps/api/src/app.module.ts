@@ -75,6 +75,7 @@ import { SearchModule } from './search/search.module.js';
 import { PhoneModule } from './phone/phone.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { UsersModule } from './users/users.module.js';
+import { BulkUploadModule } from './bulk-upload/bulk-upload.module.js';
 import { VariantsModule } from './variants/variants.module.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
@@ -146,6 +147,7 @@ export class AppModule implements NestModule {
         ListingsModule,
         ListingVideosModule,
         VariantsModule,
+        BulkUploadModule,
         SearchModule,
         PropertyIndexModule,
         FollowsModule,

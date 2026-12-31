@@ -263,7 +263,7 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
-### Mağaza gücü 2 — yapılanlar (ADR-0138)
+### Mağaza gücü 2 — yapılanlar (ADR-0138, ADR-0139)
 
 - Beden ve renk: mağaza stok sayfasında ürünün bedenlerini ve renklerini işaretler, her birleşimin adedini ayrı yazar. İlanın stoğu toplamlarıdır.
 - İlan sayfasında seçici: renkler dolgulu daire, bedenler düğme; tükenen seçenek üstü çizili. Seçim yapılmadan sepete eklenmez ve satın alınmaz.
@@ -271,11 +271,15 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Aramada beden ve renk süzgeci stoktaki seçeneklere bakar.
 - Değerlendirme dağılımı çubukları koyu temada okunur; tatildeki mağazanın boş listesi nedenini yazar.
 - Örnek veride mağaza ürünlerinin bedenleri, üçte birinde renkleri var.
+- Excel ile toplu yükleme: mağaza kategoriyi seçer, hazır şablonu indirir, doldurup yükler. Hatalar satır ve sütun adıyla görünür; onaylanınca ürünler taslak olur. Fotoğraflar adındaki ürün koduyla eşleşir, fotoğraflı ürünler tek düğmeyle yayınlanır.
+- Aynı ürün kodunun satırları tek ürünün beden ve renkleridir. Aynı dosya ikinci kez yüklenince ürün yinelenmez.
+- İlanlarım'da seçili taslaklar toplu yayınlanır.
 
 ### Mağaza gücü 2 — açık kalanlar
 
 - Mobil uygulamada seçici yok: seçenekli ürünü sepete eklemek "önce beden seçin" uyarısı verir; sepette ve siparişte seçenek görünür.
 - Bedene göre fiyat ve renge göre fotoğraf yok.
+- Excel'de tarih ve üst seçime bağlı alanlar (ör. marka → model) yok; taslakta doldurulur. Yayındaki ürünün fiyatı ve stoğu Excel'den güncellenmez.
 
 ### Mağaza gücü 1 — yapılanlar (ADR-0136, ADR-0137)
 

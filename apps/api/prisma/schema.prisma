@@ -627,6 +627,8 @@ model Listing {
   stock          Int?
   /// Beden veya renk seçenekleri var (ADR-0138): `stock` seçeneklerin toplamıdır, birlikte değişir
   hasVariants    Boolean            @default(false)
+  /// Mağazanın kendi ürün kodu (toplu yükleme, ADR-0139): satıcıda tek
+  sellerCode     String?            @db.VarChar(60)
   /// Kapora (araç, emlak; Faz 8h): satıcının belirlediği tutar, sınırlar market ayarında
   depositMinor   BigInt?
   placeId        String?            @db.Uuid
@@ -664,6 +666,7 @@ model Listing {
   viewDays       ListingViewDay[]
   requestOffers  BuyRequestOffer[]
 
+  @@unique([sellerId, sellerCode])
   @@index([sellerId, status, updatedAt])
   @@index([status, categoryId, publishedAt])
   @@index([status, expiresAt])

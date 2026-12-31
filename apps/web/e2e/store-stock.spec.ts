@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   accountNav,
+  blockPng,
   messages,
   orderBuyer,
   randomDigits,
@@ -121,4 +122,62 @@ test('TR: mağaza üç adet satar; stok azalır, biter ve ürün çok satanlara 
   await guest.getByTestId('store-chip-priceDrop').click();
   await expect(guest).toHaveURL(/[?&]drop=1/);
   await expect(guest.getByTestId('no-results')).toBeVisible();
+});
+
+test('TR: mağaza dosyayla ürün yükler; hatalı satır görünür, fotoğraf kodla eşleşir, yayınlanır', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const suffix = randomDigits(6);
+  const { owner } = await storeWithProduct(
+    browser,
+    `Toplu Butik ${suffix}`,
+    `Elle girilen tişört ${suffix}`,
+  );
+  await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
+  await owner.getByTestId('bulk-upload-link').click();
+  await owner.getByLabel(t('wizard.category.search'), { exact: true }).fill('tişört');
+  await owner.getByTestId('bulk-category-results').getByRole('button').first().click();
+  const download = owner.waitForEvent('download');
+  await owner.getByTestId('bulk-template').click();
+  expect((await download).suggestedFilename()).toMatch(/^argus-.+\.xlsx$/);
+
+  await expect(owner.getByTestId('bulk-file')).toBeDisabled();
+  await owner.getByTestId('bulk-place-1').selectOption({ label: 'İstanbul' });
+  await expect(
+    owner.getByTestId('bulk-place-2').locator('option', { hasText: 'Kadıköy' }),
+  ).toHaveCount(1);
+  await owner.getByTestId('bulk-place-2').selectOption({ label: 'Kadıköy' });
+
+  const text = 'Yüzde yüz pamuk, günlük kullanım için.';
+  const good = `Dosyadan gelen tişört ${suffix}`;
+  const rows = [
+    'Ürün kodu;Ürün adı;Açıklama;Fiyat;Stok;Kullanım durumu;Beden',
+    `K${suffix};${good};${text};249,90;3;Etiketli;S`,
+    `K${suffix};;;;2;;M`,
+    `H${suffix};Fiyatsız tişört ${suffix};${text};;1;Etiketli;S`,
+  ];
+  await owner.getByTestId('bulk-file').setInputFiles({
+    name: 'urunler.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(rows.join('\n')),
+  });
+  await expect(owner.getByTestId('bulk-product')).toHaveCount(2);
+  const faulty = owner.locator('[data-testid="bulk-product"][data-state="faulty"]');
+  await expect(faulty).toContainText('Fiyat');
+  await owner.getByTestId('bulk-create').click();
+  await expect(owner.getByTestId('bulk-photo-product')).toHaveAttribute('data-photos', '0');
+
+  await owner.getByTestId('bulk-photo-input').setInputFiles([
+    { name: `k${suffix}-1.png`, mimeType: 'image/png', buffer: blockPng() },
+    { name: 'IMG_0001.png', mimeType: 'image/png', buffer: blockPng() },
+  ]);
+  await expect(owner.getByTestId('bulk-photo-product')).toHaveAttribute('data-photos', '1', {
+    timeout: 30_000,
+  });
+  await expect(owner.getByTestId('bulk-photo-problems')).toContainText('IMG_0001.png');
+  await owner.getByTestId('bulk-publish-all').click();
+  await expect(owner.getByTestId('bulk-published')).toBeVisible({ timeout: 60_000 });
+  await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
+  await expect(owner.getByTestId('my-listing-title').filter({ hasText: good })).toBeVisible();
 });

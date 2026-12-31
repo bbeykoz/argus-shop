@@ -1107,6 +1107,14 @@ export const storesSchema = z.object({
     maxVariants: z.number().int().min(1).max(200),
     lowAt: z.number().int().min(0).max(100),
   }),
+  /**
+   * Excel ile toplu yükleme (ADR-0139): bir dosyada en çok satır ve mağazanın en çok taslağı
+   * (mağazası olmayan satıcıda `listing.maxDrafts` geçerlidir).
+   */
+  bulkUpload: z.object({
+    maxRows: z.number().int().min(1).max(2000),
+    maxDrafts: z.number().int().min(1).max(5000),
+  }),
   /** "Çok Satanlar" (giydirme d3): son bu kadar gündeki satış adedi sayılır. */
   bestSellers: z.object({ windowDays: z.number().int().min(1).max(365) }),
   /**
