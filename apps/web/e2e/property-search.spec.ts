@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  chooseTheme,
   messages,
   PASSWORD,
   publishHome,
@@ -89,9 +90,7 @@ test('TR: arsa sekmesi kendi alanlarını getirir, ortak seçimler kalır', asyn
   await expect(panel.getByLabel('Oda sayısı', { exact: true })).toHaveCount(0);
   await panel.getByLabel('İmar durumu', { exact: true }).selectOption({ label: 'Tarla' });
   // Tema değişince sayfa yeniden çizilir; panelde seçilenler silinmez.
-  const theme = page.locator('header select').filter({ has: page.locator('option[value="dark"]') });
-  await theme.selectOption('dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await chooseTheme(page, 'dark');
   await expect(panel.getByLabel('İl', { exact: true }).locator('option:checked')).toHaveText(
     'İzmir',
   );
