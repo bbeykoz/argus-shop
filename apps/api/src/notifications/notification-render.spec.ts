@@ -57,6 +57,41 @@ describe('Soru-Cevap bildirimleri (giydirme e3)', () => {
   });
 });
 
+describe('alım ilanı bildirimleri (ADR-0134)', () => {
+  const data = {
+    requestId: 'tr_0193a5b2-7c1e-7f00-8a00-000000000001',
+    requestTitle: 'iPhone 13, 128 GB',
+    listingTitle: 'iPhone 13 kutulu',
+    note: 'Yasaklı ürün aranıyor.',
+  };
+
+  it('öneri alım ilanının sayfasına, gizleme listeye gider', () => {
+    expect(targetOf('buyRequestOffer', data)).toEqual({
+      page: 'buyRequest',
+      params: { id: data.requestId },
+    });
+    expect(targetOf('buyRequestOffer', {})).toEqual({ page: 'accountBuyRequests' });
+    expect(targetOf('buyRequestHidden', data)).toEqual({ page: 'accountBuyRequests' });
+  });
+
+  it('üç dilde metin; gizlemede gerekçe', () => {
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      const offer = renderNotificationEmail(locale, 'buyRequestOffer', data, 'Ayşe', 'https://x/y');
+      expect(offer?.text).toContain(data.requestTitle);
+      expect(offer?.text).toContain(data.listingTitle);
+      const hidden = renderNotificationEmail(
+        locale,
+        'buyRequestHidden',
+        data,
+        'Ayşe',
+        'https://x/y',
+      );
+      expect(hidden?.text).toContain(data.note);
+      expect(renderPush(locale, 'buyRequestOffer', data).body).toContain(data.requestTitle);
+    }
+  });
+});
+
 describe('favorilere özel fiyat (ADR-0130)', () => {
   const data = {
     listing: 'siyah-deri-bot-0193a5b2-7c1e-7f00-8a00-000000000001',

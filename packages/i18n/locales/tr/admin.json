@@ -10,6 +10,7 @@
     "messageReports": "Mesaj şikâyetleri",
     "reviews": "Yorumlar",
     "questions": "Sorular",
+    "buyRequests": "Alım ilanları",
     "mediation": "Aracılı devir",
     "support": "Destek",
     "disputes": "Hakem",
@@ -101,6 +102,7 @@
         "messageReports": "Şikâyet edilen mesaj",
         "reviews": "Karar bekleyen yorum",
         "questions": "Şikâyet edilen soru",
+        "buyRequests": "Şikâyet edilen alım ilanı",
         "penaltyAppeals": "İtiraz edilen yaptırım",
         "dsaNotices": "Yasa dışı içerik bildirimi",
         "support": "Yanıt bekleyen talep",
@@ -464,6 +466,22 @@
       "PUBLISH": "Soru yayında; şikâyetler reddedildi.",
       "HIDE": "Soru ve cevabı gizlendi.",
       "REMOVE_ANSWER": "Satıcının cevabı kaldırıldı."
+    }
+  },
+  "buyRequests": {
+    "title": "Alım ilanları",
+    "body": "Şikâyet edilen alım ilanları, en eskisi önce. Yayında bırakın veya gerekçesiyle gizleyin.",
+    "empty": "Şikâyet edilen alım ilanı yok.",
+    "buyer": "Alıcı: {name}",
+    "hideNote": "Gizleme gerekçesi",
+    "hideNoteHint": "Alım ilanının sahibine gider: hangi kuralın neden ihlal edildiğini yazın (en az 10 karakter).",
+    "decision": {
+      "PUBLISH": "Yayında bırak",
+      "HIDE": "Gizle"
+    },
+    "done": {
+      "PUBLISH": "Alım ilanı yayında; şikâyetler reddedildi.",
+      "HIDE": "Alım ilanı gizlendi."
     }
   },
   "rules": {
@@ -2038,13 +2056,15 @@
         "listings": "İlan şikâyeti",
         "messages": "Mesaj şikâyeti",
         "reviews": "Yorum şikâyeti",
-        "questions": "Soru şikâyeti"
+        "questions": "Soru şikâyeti",
+        "buyRequests": "Alım ilanı şikâyeti"
       },
       "listingRejections": "Reddedilen ilan",
       "automatedFlags": "Otomatik ilan işareti",
       "reviewsHeld": "Tarayıcının onaya bıraktığı yorum",
       "reviewsHidden": "Gizlenen yorum",
       "questionsHidden": "Gizlenen soru",
+      "buyRequestsHidden": "Gizlenen alım ilanı",
       "penaltiesTotal": "Hesap yaptırımı",
       "penaltiesRevoked": "Sonradan kaldırılan yaptırım",
       "appealsTotal": "Yaptırım itirazı",
@@ -2057,13 +2077,15 @@
       "listings": "İlan",
       "messages": "Mesaj",
       "reviews": "Yorum",
-      "questions": "Soru"
+      "questions": "Soru",
+      "buyRequests": "Alım ilanı"
     },
     "categories": {
       "rejection": "İlan reddi",
       "flag": "Otomatik işaret",
       "review": "Yorum",
       "question": "Soru",
+      "buyRequest": "Alım ilanı",
       "level": "Seviye",
       "reason": "Gerekçe"
     }

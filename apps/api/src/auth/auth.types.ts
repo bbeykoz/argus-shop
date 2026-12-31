@@ -118,6 +118,7 @@ export const AUDIT_ACTIONS = {
   messageReportResolved: 'messaging.report_resolved',
   reviewModerated: 'review.moderated',
   questionModerated: 'question.moderated',
+  buyRequestModerated: 'buyRequest.moderated',
   supportOrderClaimed: 'support.order_claimed',
   supportOrderReleased: 'support.order_released',
   supportAccountViewed: 'support.account_viewed',

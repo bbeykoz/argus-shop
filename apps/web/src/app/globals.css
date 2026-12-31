@@ -2423,3 +2423,205 @@ a:focus-visible .game-poster-shine {
     scale: 0;
   }
 }
+
+/*
+ * Alım ilanı (ADR-0134): duvara asılan, altından şerit koparılan ilan. Kâğıdın rengi kategoriden
+ * (`--category-tint`) gelir ve temaya göre değişmez; her kopmuş şerit bir öneridir.
+ */
+.want-board {
+  background:
+    radial-gradient(34rem 20rem at 88% 0%, rgb(45 212 191 / 0.28), transparent 70%),
+    linear-gradient(120deg, #0b3b40, #0f5257 55%, #134e4a);
+}
+
+.want-board-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding-inline: 0.875rem;
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.want-board-link:hover {
+  color: #0b3b40;
+  background: #fff;
+}
+
+.want-board-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.want-note {
+  --want-paper: color-mix(in oklab, var(--category-tint) 18%, #fff);
+  --want-ink: #17181c;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  color: var(--want-ink);
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.28));
+}
+
+/* Raptiye. */
+.want-note::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: -0.375rem;
+  left: calc(50% - 0.4375rem);
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.75), transparent 45%),
+    var(--category-tint);
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.4);
+}
+
+.want-paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1.125rem 1rem 0.75rem;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: var(--want-paper);
+}
+
+.want-soft {
+  color: #3f4249;
+}
+
+.want-stamp {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.4375rem;
+  border: 2px solid currentColor;
+  border-radius: 0.25rem;
+  color: color-mix(in oklab, var(--category-tint) 72%, #000);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  rotate: -4deg;
+}
+
+.want-strips {
+  display: flex;
+  align-items: flex-start;
+}
+
+.want-strip {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  height: 2.25rem;
+  border-top: 1px dashed rgb(23 24 28 / 0.4);
+  background: var(--want-paper);
+  color: color-mix(in oklab, var(--category-tint) 72%, #000);
+}
+
+.want-strip + .want-strip {
+  border-left: 1px dashed rgb(23 24 28 / 0.4);
+}
+
+.want-strip[data-torn] {
+  height: 0.5rem;
+  border-left-color: transparent;
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 82% 100%, 64% 60%, 45% 95%, 24% 50%, 0 90%);
+}
+
+.want-strip[data-torn] > svg {
+  display: none;
+}
+
+.want-card:has(a:focus-visible) {
+  outline: 3px solid var(--argus-ring);
+  outline-offset: 4px;
+}
+
+.want-large .want-paper {
+  gap: 1.25rem;
+  padding: 2rem 1.5rem 1.5rem;
+}
+
+.want-large .want-stamp {
+  font-size: 1rem;
+}
+
+.want-large .want-strip {
+  height: 3.25rem;
+}
+
+.want-large .want-strip[data-torn] {
+  height: 0.75rem;
+}
+
+@media (width >= 40rem) {
+  .want-large .want-paper {
+    padding: 2.5rem 2.5rem 2rem;
+  }
+}
+
+.want-hung {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.want-hung-note {
+  display: flex;
+  width: 13rem;
+  min-height: 16rem;
+  rotate: -5deg;
+  transform-origin: 50% 0;
+}
+
+.want-hung-note + .want-hung-note {
+  margin-top: 1.5rem;
+  margin-left: -1rem;
+  rotate: 3deg;
+}
+
+.want-hung-note:last-child {
+  margin-top: -0.25rem;
+  rotate: 7deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .want-card:has(a) {
+    transition:
+      rotate 180ms ease,
+      translate 180ms ease;
+    transform-origin: 50% 0;
+  }
+
+  .want-card:has(a):hover {
+    translate: 0 -4px;
+    rotate: -1.2deg;
+  }
+
+  .want-hung-note {
+    animation: want-sway 5s ease-in-out infinite alternate;
+  }
+
+  .want-hung-note:nth-child(2) {
+    animation-delay: -1.6s;
+  }
+
+  .want-hung-note:last-child {
+    animation-delay: -3.1s;
+  }
+}
+
+@keyframes want-sway {
+  from {
+    transform: rotate(-1.2deg);
+  }
+
+  to {
+    transform: rotate(1.2deg);
+  }
+}

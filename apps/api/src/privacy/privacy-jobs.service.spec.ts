@@ -287,6 +287,23 @@ function setup(
       },
       reviewReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
       questionReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
+      buyRequestReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
+      buyRequest: {
+        deleteMany: vi.fn(),
+        findMany: vi.fn(async () => [
+          {
+            title: 'Kız çocuk bisikleti',
+            description: '16 jant',
+            categoryId: 'c1',
+            placeId: null,
+            budgetMinor: 250_000n,
+            currency: 'TRY',
+            status: 'ACTIVE',
+            createdAt: new Date(),
+            expiresAt: new Date(),
+          },
+        ]),
+      },
       listingQuestion: {
         deleteMany: vi.fn(),
         updateMany: vi.fn(),
@@ -434,6 +451,9 @@ describe('PrivacyJobs.processExport', () => {
       { slug: 'velo', name: 'Вело', createdAt: expect.any(String) },
     ]);
     expect(file.sellerFollows).toEqual([{ name: 'Мария', createdAt: expect.any(String) }]);
+    expect(file.buyRequests).toEqual([
+      expect.objectContaining({ title: 'Kız çocuk bisikleti', budgetMinor: 250_000 }),
+    ]);
     expect(file.cart).toEqual([
       { listingId: 'l7', quantity: 2, addedPriceMinor: 1500, createdAt: expect.any(String) },
     ]);
@@ -618,6 +638,8 @@ describe('PrivacyJobs.anonymize', () => {
       data: { askerId: null },
     });
     expect(db.questionReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
+    expect(db.buyRequest.deleteMany).toHaveBeenCalledWith({ where: { buyerId: USER_ID } });
+    expect(db.buyRequestReport.deleteMany).toHaveBeenCalledWith({ where: { reporterId: USER_ID } });
     // Destek talepleri ve ekleri silinir (Faz 8j).
     expect(db.supportTicket.deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     for (const market of ['TR', 'BG'] as const) {

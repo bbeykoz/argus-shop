@@ -106,6 +106,8 @@ export default async function TransparencyPage({
       t(`review.reportReasons.${reason}` as 'review.reportReasons.OTHER'),
     questions: (reason: string) =>
       t(`review.reportReasons.${reason}` as 'review.reportReasons.OTHER'),
+    buyRequests: (reason: string) =>
+      t(`review.reportReasons.${reason}` as 'review.reportReasons.OTHER'),
   } as const;
   const reportRows: CountRow[] = REPORT_KINDS.flatMap((kind) =>
     Object.entries(r.userReports[kind]).map(([reason, row]) => ({
@@ -141,6 +143,11 @@ export default async function TransparencyPage({
       key: 'questionsHidden',
       label: t('admin.transparency.metrics.questionsHidden'),
       values: [r.ownInitiative.questionsHidden],
+    },
+    {
+      key: 'buyRequestsHidden',
+      label: t('admin.transparency.metrics.buyRequestsHidden'),
+      values: [r.ownInitiative.buyRequestsHidden],
     },
   ];
   const levelRows: CountRow[] = PENALTY_LEVELS.map((level) => {

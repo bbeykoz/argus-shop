@@ -1,0 +1,18 @@
+{
+  "errors": {
+    "disabled": "Bu pazarda alım ilanları kapalı.",
+    "phoneRequired": "Önce telefon numaranızı doğrulayın.",
+    "blocked": "Bu alım ilanına öneri gönderemezsiniz.",
+    "ownRequest": "Bu sizin alım ilanınız.",
+    "notActive": "Bu alım ilanı kapandı; yeni öneri almıyor.",
+    "otherCategory": "Yalnızca alım ilanıyla aynı kategorideki ilanınızı önerebilirsiniz.",
+    "tooManyActive": "Aynı anda en çok {max, number} alım ilanınız olabilir. Yenisi için birini kapatın.",
+    "tooMany": "Kısa sürede çok işlem yaptınız. Biraz sonra yeniden deneyin.",
+    "tooManyOffers": "Bir alım ilanına en çok {max, number} ilan önerebilirsiniz.",
+    "contactInfo": "{kind, select, phone {Telefon numarası} iban {IBAN} email {E-posta adresi} link {Bağlantı} social {Sosyal medya hesabı} other {İletişim bilgisi}} burada paylaşılamaz: alım ilanı herkese açıktır. Satıcılar size ilanlarıyla ulaşır.",
+    "prohibited": "Metin platform kurallarına aykırı bir ifade içeriyor. Metni düzeltin.",
+    "alreadyReported": "Bu alım ilanını zaten şikâyet ettiniz.",
+    "reportNoteRequired": "\"Diğer\" nedeninde kısa bir açıklama yazın.",
+    "nothingToReview": "Bu alım ilanında bekleyen inceleme yok."
+  }
+}

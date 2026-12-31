@@ -53,6 +53,11 @@ export const WORK_QUEUES: readonly WorkQueue[] = [
     count: (db) => db.listingQuestion.count({ where: { reports: { some: { status: 'OPEN' } } } }),
   },
   {
+    key: 'buyRequests',
+    role: 'MODERATOR',
+    count: (db) => db.buyRequest.count({ where: { reports: { some: { status: 'OPEN' } } } }),
+  },
+  {
     key: 'penaltyAppeals',
     role: 'MODERATOR',
     count: (db) => db.penaltyAppeal.count({ where: { status: 'PENDING' } }),

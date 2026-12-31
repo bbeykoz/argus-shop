@@ -192,6 +192,14 @@
       "title": "Your answer was removed",
       "body": "Your answer on \"{listingTitle}\" was removed by a moderation decision. Reason: {note}"
     },
+    "buyRequestOffer": {
+      "title": "Someone suggested a listing for you",
+      "body": "\"{listingTitle}\" was suggested for your wanted ad \"{requestTitle}\"."
+    },
+    "buyRequestHidden": {
+      "title": "Your wanted ad was hidden",
+      "body": "Your wanted ad \"{requestTitle}\" was hidden because it breaks our rules. Reason: {note}"
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."
@@ -267,7 +275,7 @@
     },
     "offers": {
       "label": "Offers",
-      "hint": "New offers, counter-offers, acceptances and declines."
+      "hint": "New offers, counter-offers, acceptances and declines; listings suggested for your wanted ads."
     },
     "questions": {
       "label": "Questions and answers",

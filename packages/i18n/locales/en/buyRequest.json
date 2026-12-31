@@ -1,0 +1,18 @@
+{
+  "errors": {
+    "disabled": "Wanted ads are turned off in this market.",
+    "phoneRequired": "Verify your phone number first.",
+    "blocked": "You cannot send a suggestion to this wanted ad.",
+    "ownRequest": "This is your own wanted ad.",
+    "notActive": "This wanted ad is closed and takes no new suggestions.",
+    "otherCategory": "You can only suggest a listing from the same category.",
+    "tooManyActive": "You can have at most {max, number} wanted ads at once. Close one to add another.",
+    "tooMany": "You have done this many times in a short while. Try again in a moment.",
+    "tooManyOffers": "You can suggest at most {max, number} listings per wanted ad.",
+    "contactInfo": "{kind, select, phone {A phone number} iban {An IBAN} email {An email address} link {A link} social {A social media account} other {Contact information}} cannot be shared here: wanted ads are public. Sellers reach you with their listings.",
+    "prohibited": "The text contains an expression that breaks the platform rules. Correct the text.",
+    "alreadyReported": "You have already reported this wanted ad.",
+    "reportNoteRequired": "Write a short explanation for the reason \"Other\".",
+    "nothingToReview": "There is nothing to review on this wanted ad."
+  }
+}

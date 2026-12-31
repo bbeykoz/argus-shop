@@ -192,6 +192,14 @@
       "title": "Cevabınız kaldırıldı",
       "body": "\"{listingTitle}\" ilanındaki cevabınız moderasyon kararıyla kaldırıldı. Gerekçe: {note}"
     },
+    "buyRequestOffer": {
+      "title": "Aradığınız için bir ilan önerildi",
+      "body": "\"{requestTitle}\" alım ilanınıza \"{listingTitle}\" önerildi."
+    },
+    "buyRequestHidden": {
+      "title": "Alım ilanınız gizlendi",
+      "body": "\"{requestTitle}\" alım ilanınız kurallarımıza aykırı bulunduğu için gizlendi. Gerekçe: {note}"
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."
@@ -267,7 +275,7 @@
     },
     "offers": {
       "label": "Teklifler",
-      "hint": "Yeni teklif, karşı teklif, kabul ve ret."
+      "hint": "Yeni teklif, karşı teklif, kabul ve ret; alım ilanınıza önerilen ilanlar."
     },
     "questions": {
       "label": "Soru-Cevap",

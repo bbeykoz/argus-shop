@@ -333,6 +333,18 @@
     "action": "Open the listing",
     "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
   },
+  "buyRequestOffer": {
+    "subject": "Someone suggested a listing for you",
+    "body": "A seller suggested the listing \"{listingTitle}\" for your wanted ad \"{requestTitle}\". Take a look; if you like it, buy it from the listing page with Safe Pay.",
+    "action": "See suggestions",
+    "note": "You can turn these emails off under Account > Notification settings. Pay only with Argus Safe Pay."
+  },
+  "buyRequestHidden": {
+    "subject": "Your wanted ad was hidden",
+    "body": "Your wanted ad \"{requestTitle}\" was hidden because it breaks our rules, and it no longer appears on the site. Reason: {note} If you disagree, you can object by opening a request under Help and support; an agent who did not make the decision reviews it.",
+    "action": "Open my wanted ads",
+    "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
+  },
   "dsaNoticeConfirm": {
     "subject": "Confirm your notice",
     "body": "We received your notice of illegal content in a listing on Argus. Confirm it within {hours, plural, one {# hour} other {# hours}} so that it can be reviewed.",

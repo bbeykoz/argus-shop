@@ -40,6 +40,7 @@ import { writeDemoCoupons } from './demo-coupons.js';
 import { renderWith, videoListings, writeDemoVideos } from './demo-videos.js';
 import { writeStoreBrands } from './demo-stores.js';
 import { demoViews, writeDemoViews } from './demo-views.js';
+import { writeDemoRequests } from './demo-requests.js';
 import { demoIndexPoints, writeDemoIndex } from './demo-index.js';
 import { inChunks } from './in-chunks.js';
 
@@ -99,6 +100,8 @@ export interface DemoResult extends ActivityCounts {
   readonly drops: number;
   /** Emlak endeksinin uydurma haftalık geçmişi (kayıt sayısı). */
   readonly indexPoints: number;
+  /** Eklenen örnek alım ilanı sayısı. */
+  readonly requests: number;
 }
 
 const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
@@ -420,6 +423,15 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     locale,
     code: (order) => demoCode(deps, market, { id: order.listingId, sellerId: order.sellerId }),
   });
+  const requests = await writeDemoRequests(db, {
+    market,
+    locale,
+    categories: corpus.categories,
+    places: await deps.places.list(market),
+    listings: active,
+    buyers: DEMO_BUYERS.map(idOf),
+    now: options.now,
+  });
   const conversations = await writeDemoConversations(
     db,
     market,
@@ -445,6 +457,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     views,
     drops,
     indexPoints,
+    requests,
   };
 }
 
@@ -493,7 +506,7 @@ async function main(): Promise<void> {
         `${market}: ${result.users} hesap, +${result.listings} ilan, ${result.refreshed} yenilenen, +${result.photos} çizim, ` +
           `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
-          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı`,
+          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı, +${result.requests} alım ilanı`,
       );
     }
   } finally {

@@ -64,6 +64,8 @@ export type EmailTemplate =
   | 'questionAnswered'
   | 'questionHidden'
   | 'questionAnswerRemoved'
+  | 'buyRequestOffer'
+  | 'buyRequestHidden'
   | 'businessReviewed'
   | 'inviteReward'
   | 'supportReplied'
@@ -149,6 +151,8 @@ const PARTS: Record<EmailTemplate, Parts> = {
   questionAnswered: { warning: false, ignore: false, note: true },
   questionHidden: { warning: false, ignore: false, note: true },
   questionAnswerRemoved: { warning: false, ignore: false, note: true },
+  buyRequestOffer: { warning: false, ignore: false, note: true },
+  buyRequestHidden: { warning: false, ignore: false, note: true },
   businessReviewed: { warning: false, ignore: false },
   inviteReward: { warning: false, ignore: false },
   supportReplied: { warning: false, ignore: false, note: true },

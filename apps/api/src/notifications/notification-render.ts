@@ -135,6 +135,14 @@ export interface FavoriteOfferData {
   readonly hours: number;
 }
 
+/** Alım ilanı (ADR-0134): herkese açık kimliği, başlığı; öneride ilan, gizlemede gerekçe. */
+export interface BuyRequestNotificationData {
+  readonly requestId: string;
+  readonly requestTitle: string;
+  readonly listingTitle?: string;
+  readonly note?: string;
+}
+
 export type NotificationData =
   | ConversationData
   | DigestData
@@ -149,7 +157,8 @@ export type NotificationData =
   | StoreNotificationData
   | SupportNotificationData
   | QuestionNotificationData
-  | FavoriteOfferData;
+  | FavoriteOfferData
+  | BuyRequestNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
   'messageNew',
@@ -197,6 +206,8 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   appealDecided: 'accountPenalties',
   businessReviewed: 'accountVerification',
   inviteReward: 'accountCoupons',
+  buyRequestOffer: 'accountBuyRequests',
+  buyRequestHidden: 'accountBuyRequests',
 };
 
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
@@ -205,6 +216,10 @@ export function targetOf(type: NotificationType, data: unknown): NotificationTar
   const listing = (data as Partial<QuestionNotificationData> | null)?.listing;
   if (QUESTION_TYPES.has(type) && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing }, hash: QUESTIONS_HASH };
+  }
+  const requestId = (data as Partial<BuyRequestNotificationData> | null)?.requestId;
+  if (type === 'buyRequestOffer' && typeof requestId === 'string') {
+    return { page: 'buyRequest', params: { id: requestId } };
   }
   if (type === 'favoriteOffer' && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing }, hash: FAVORITE_OFFER_HASH };
@@ -254,6 +269,13 @@ export function valuesOf(
   }
   if (QUESTION_TYPES.has(type)) {
     return { listingTitle: text(d.listingTitle), note: text(d.note) };
+  }
+  if (type === 'buyRequestOffer' || type === 'buyRequestHidden') {
+    return {
+      requestTitle: text(d.requestTitle),
+      listingTitle: text(d.listingTitle),
+      note: text(d.note),
+    };
   }
   if (categoryOf(type) === 'orders') {
     return {
@@ -417,6 +439,8 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   questionAnswered: 'questionAnswered',
   questionHidden: 'questionHidden',
   questionAnswerRemoved: 'questionAnswerRemoved',
+  buyRequestOffer: 'buyRequestOffer',
+  buyRequestHidden: 'buyRequestHidden',
   businessReviewed: 'businessReviewed',
   inviteReward: 'inviteReward',
   supportReplied: 'supportReplied',

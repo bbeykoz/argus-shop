@@ -41,6 +41,7 @@ import { ListingVideosModule } from './listing-videos/listing-videos.module.js';
 import { ListingsModule } from './listings/listings.module.js';
 import { MessagingModule } from './messaging/messaging.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { BuyRequestsModule } from './buy-requests/buy-requests.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { DigitalModule } from './digital/digital.module.js';
 import { ArbitrationModule } from './disputes/arbitration.module.js';
@@ -144,6 +145,7 @@ export class AppModule implements NestModule {
         SearchModule,
         PropertyIndexModule,
         FollowsModule,
+        BuyRequestsModule,
         FavoritesModule,
         SavedSearchesModule,
         ReportsModule,

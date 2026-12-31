@@ -1,5 +1,6 @@
+import { getMarketConfig } from '@argus/config';
 import { formatCount, formatNumber } from '@argus/i18n';
-import type { Locale } from '@argus/types';
+import type { Locale, Market } from '@argus/types';
 import { Alert, buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -7,6 +8,7 @@ import type { ApiResult } from '../../server/api';
 import type { ListingCard as Card, SearchResult } from '../../lib/listing-api';
 import { defaultView, PAGE_MAX, VIEWS, type SearchState } from '../../lib/search-url';
 import { visibleColumns } from '../../lib/table-cells';
+import { RequestTeaser } from '../buy-requests/requests-rail';
 import { CardGrid, ListingCard } from '../listing/listing-card';
 import { CompareToggle } from '../compare/compare-toggle';
 import { CompareTray } from '../compare/compare-tray';
@@ -41,7 +43,7 @@ export async function SearchResults({
   readonly hrefFor: (state: SearchState) => string;
   readonly locale: Locale;
   /** Karşılaştırma listesi market başına ayrı (giydirme b1). */
-  readonly market: string;
+  readonly market: Market;
   /** Tablo görünümündeki ilan tarihi için market saat dilimi. */
   readonly timeZone: string;
   /** Kartın köşesindeki düğme (favori). */
@@ -165,6 +167,9 @@ export async function SearchResults({
           <p className="text-sm text-muted-foreground">
             {t(state.like ? 'photoEmptyHint' : 'emptyHint')}
           </p>
+          {getMarketConfig(market).buyRequests.enabled ? (
+            <RequestTeaser categoryId={state.categoryId} />
+          ) : null}
         </div>
       ) : map ? (
         <MapView result={result.data} data={map} state={state} hrefFor={hrefFor} locale={locale} />
