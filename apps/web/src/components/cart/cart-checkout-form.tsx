@@ -5,6 +5,7 @@ import type { Carrier } from '@argus/config';
 import { Card } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, type ReactNode } from 'react';
+import type { AddressBookView } from '../../lib/addresses';
 import type { PlaceView } from '../../lib/listing-api';
 import type { QuoteResult } from '../../lib/orders';
 import { cartCheckoutAction } from '../../server/actions/cart';
@@ -22,6 +23,7 @@ export function CartCheckoutForm({
   totalText,
   coupon,
   needsAddress,
+  book,
   regions,
   pointCarriers,
   postalCode,
@@ -34,6 +36,8 @@ export function CartCheckoutForm({
   readonly coupon: string | null;
   /** Yalnızca dijital üründen oluşan sepette adres sorulmaz. */
   readonly needsAddress: boolean;
+  /** Alıcının kayıtlı adresleri. */
+  readonly book: AddressBookView;
   readonly regions: readonly PlaceView[];
   readonly pointCarriers: readonly Carrier[];
   readonly postalCode: QuoteResult['postalCode'];
@@ -55,6 +59,7 @@ export function CartCheckoutForm({
       <input type="hidden" name="needsAddress" value={needsAddress ? '1' : '0'} />
       {needsAddress ? (
         <AddressCard
+          book={book}
           state={state}
           regions={regions}
           pointCarriers={pointCarriers}

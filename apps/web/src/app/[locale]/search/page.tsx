@@ -10,7 +10,12 @@ import { clearedSearch, isStoreSearch } from '../../../lib/store-card';
 import { encodeSearch, type SearchState } from '../../../lib/search-url';
 import { pageContext } from '../../../server/context';
 import { categoryTrailById } from '../../../server/search';
-import { categoryPathname, loadSearchPage, searchPathname } from '../../../server/search-pages';
+import {
+  categoryPathname,
+  loadSearchFocus,
+  loadSearchPage,
+  searchPathname,
+} from '../../../server/search-pages';
 
 type Props = PageProps<'/[locale]/search'>;
 
@@ -68,6 +73,7 @@ export default async function SearchPage(props: Props) {
       };
     }),
   );
+  const focus = await loadSearchFocus(state, result);
   const shelf = await storeTitle(state);
   const title = state.like
     ? t('photoTitle')
@@ -121,6 +127,7 @@ export default async function SearchPage(props: Props) {
       categories={categories}
       state={state}
       attributes={[]}
+      focus={focus}
       result={result}
       hrefFor={hrefFor}
       action={searchPathname(locale)}

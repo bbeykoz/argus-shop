@@ -7,6 +7,7 @@ import { Alert, Card, Field, fieldAria, Input, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState, useTransition, type ReactNode } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
+import type { AddressBookView } from '../../lib/addresses';
 import type { PlaceView } from '../../lib/listing-api';
 import { parseQuantity } from '../../lib/digital';
 import type { Fulfillment, QuoteResult } from '../../lib/orders';
@@ -28,6 +29,8 @@ export interface CheckoutFormProps {
   readonly initial: { readonly fulfillment: Fulfillment; readonly quote: QuoteResult };
   /** Alıcının ve satıcının kuponları: tek dokunuşla uygulanır. */
   readonly coupons: readonly CouponView[];
+  /** Alıcının kayıtlı adresleri. */
+  readonly book: AddressBookView;
   /** Adres modelinin üst düzeyi (TR il, BG област). */
   readonly regions: readonly PlaceView[];
   /** Kapıda ödemede kullanılabilen firmalar (BG Econt/Speedy). */
@@ -223,6 +226,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
           </Card>
         ) : needsAddress ? (
           <AddressCard
+            book={props.book}
             state={state}
             regions={props.regions}
             pointCarriers={quote.pointDelivery.enabled ? pointCarriers : []}

@@ -65,6 +65,7 @@ export function ConversationThread(props: ConversationThreadProps) {
   const [offerAmount, setOfferAmount] = useState('');
   const [pending, startTransition] = useTransition();
   const listEnd = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
 
   const blocked = detail.blockedByMe || detail.blockedByThem;
@@ -105,7 +106,10 @@ export function ConversationThread(props: ConversationThreadProps) {
     return () => clearTimeout(timer);
   }, [typingUntil, now]);
   useEffect(() => {
-    listEnd.current?.scrollIntoView({ block: 'end' });
+    // Geniş ekranda iletiler kendi kutusunda kayar: sayfa yerinde kalır.
+    const box = scroller.current;
+    if (box && getComputedStyle(box).overflowY === 'auto') box.scrollTop = box.scrollHeight;
+    else listEnd.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
 
   const shown = withLatestOffers(messages);
@@ -211,7 +215,7 @@ export function ConversationThread(props: ConversationThreadProps) {
   const theyAreTyping = typingUntil > now;
 
   return (
-    <div className="flex flex-col gap-3" data-testid="conversation-thread">
+    <div className="flex flex-col gap-3 lg:min-h-0 lg:flex-1" data-testid="conversation-thread">
       <p className="text-xs text-muted-foreground" data-testid="presence" aria-live="polite">
         {theyAreTyping
           ? t('typing')
@@ -226,28 +230,33 @@ export function ConversationThread(props: ConversationThreadProps) {
       {status === 'off' ? <Alert tone="info">{t('realtimeOff')}</Alert> : null}
       {!detail.offersEnabled ? <Alert tone="info">{t('crossMarket')}</Alert> : null}
 
-      {before ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="self-center"
-          onClick={loadOlder}
-          disabled={pending}
-        >
-          {t('older')}
-        </Button>
-      ) : null}
-      <ol className="flex flex-col gap-3" aria-live="polite" data-testid="messages">
-        {shown.map((message) => (
-          <MessageBubble
-            key={message.id}
-            message={message}
-            context={context}
-            seen={message.id === seenId}
-          />
-        ))}
-      </ol>
-      <div ref={listEnd} />
+      <div
+        ref={scroller}
+        className="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-2"
+      >
+        {before ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="self-center"
+            onClick={loadOlder}
+            disabled={pending}
+          >
+            {t('older')}
+          </Button>
+        ) : null}
+        <ol className="flex flex-col gap-3" aria-live="polite" data-testid="messages">
+          {shown.map((message) => (
+            <MessageBubble
+              key={message.id}
+              message={message}
+              context={context}
+              seen={message.id === seenId}
+            />
+          ))}
+        </ol>
+        <div ref={listEnd} />
+      </div>
 
       {error ? (
         <Alert tone="danger" data-testid="thread-error">

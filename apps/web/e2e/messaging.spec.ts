@@ -49,6 +49,18 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
   await page.getByTestId('inbox-item').filter({ hasText: title }).click();
   await expect(page.getByTestId('conversation-thread')).toBeVisible();
   await expect(page.getByTestId('presence')).toHaveText(tm('online'));
+  // Geniş ekranda liste sohbetin solunda durur; telefonda yalnızca sohbet görünür.
+  const row = page.getByTestId('inbox-item').filter({ hasText: title });
+  await expect(row).toBeVisible();
+  const [list, thread] = await Promise.all([
+    row.boundingBox(),
+    page.getByTestId('conversation-thread').boundingBox(),
+  ]);
+  expect(thread!.x).toBeGreaterThan(list!.x + list!.width);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row).toBeHidden();
+  await expect(page.getByTestId('conversation-thread')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   // Gerçek zamanlı: alıcının iletisi satıcıya 1 sn içinde; IBAN uyarı bandıyla.
   await buyer

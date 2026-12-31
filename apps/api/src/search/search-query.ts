@@ -29,6 +29,8 @@ export interface QueryPlan {
   readonly attributes: readonly FacetAttribute[];
   /** Sayısı istenecek alt kategoriler (kategori yoksa kök kategoriler). */
   readonly childCategories: readonly string[];
+  /** Sonuçların kategorilere dağılımı da istenir (kategorisiz metin araması). */
+  readonly focus?: boolean;
   /** Yalnızca bu andan sonra yayınlananlar (kayıtlı arama özeti; herkese açık parametre değil). */
   readonly publishedAfter?: Date;
   /**
@@ -59,6 +61,8 @@ export interface BuiltQuery {
 export const TOTAL_HITS_LIMIT = 10_000;
 /** Seçimli alan sayımında en çok bu kadar değer döner. */
 const TERMS_FACET_SIZE = 200;
+/** Hedef kategori hesabında sayılan kategori: en kalabalıklar yeter. */
+const FOCUS_FACET_SIZE = 100;
 
 /**
  * Metin alanları ve ağırlıkları. Ana alanlar `fold` analizörüyle (yazım ve alfabe farkı yok),
@@ -403,6 +407,12 @@ function aggregations(
       },
     };
   }
+  if (plan.focus) {
+    aggs.focus = {
+      filter: allExcept(filters, null),
+      aggs: { terms: { terms: { field: 'categoryPath', size: FOCUS_FACET_SIZE } } },
+    };
+  }
   for (const attribute of plan.attributes) {
     const name = `a_${attribute.key}`;
     const field = `attrs.${attrField(attribute.key, attribute.type)}`;
@@ -719,6 +729,8 @@ export interface SearchResult {
   readonly categories: ReadonlyMap<string, number>;
   readonly price: FacetStats;
   readonly attributes: ReadonlyMap<string, FacetBuckets | FacetStats>;
+  /** Bütün düzeylerde kategori sayıları (yalnızca `plan.focus` ile). */
+  readonly focus?: { readonly total: number; readonly counts: ReadonlyMap<string, number> };
 }
 
 type Agg = {
@@ -787,9 +799,9 @@ export function readSearchResponse(
       : null;
 
   const aggs = (response.aggregations ?? {}) as Record<string, Agg>;
-  const categories = new Map(
-    (aggs.cat?.terms?.buckets ?? []).map((b) => [String(b.key), b.doc_count]),
-  );
+  const counts = (agg: Agg | undefined) =>
+    new Map((agg?.terms?.buckets ?? []).map((b) => [String(b.key), b.doc_count]));
+  const categories = counts(aggs.cat);
   const priceStats = aggs.price?.stats;
   const attributes = new Map<string, FacetBuckets | FacetStats>();
   for (const attribute of plan.attributes) {
@@ -815,5 +827,8 @@ export function readSearchResponse(
     categories,
     price: { kind: 'stats', min: priceStats?.min ?? null, max: priceStats?.max ?? null },
     attributes,
+    ...(plan.focus && aggs.focus
+      ? { focus: { total: aggs.focus.doc_count ?? 0, counts: counts(aggs.focus) } }
+      : {}),
   };
 }

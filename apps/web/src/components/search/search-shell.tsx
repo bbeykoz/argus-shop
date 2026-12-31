@@ -10,6 +10,7 @@ import type { ApiResult } from '../../server/api';
 import { pageContext } from '../../server/context';
 import { loadFavoriteIds } from '../../server/listings';
 import { loadPlaceFilter } from '../../server/search';
+import type { SearchFocus } from '../../server/search-pages';
 import { isBlocked } from '../../lib/standing';
 import { currentUser } from '../../server/session';
 import { FavoriteButton } from '../listing/favorite-button';
@@ -55,6 +56,7 @@ export async function SearchShell({
   subcategories = [],
   tree,
   chainKeys,
+  focus = null,
 }: {
   readonly heading: ReactNode;
   readonly categories: readonly CategoryLink[];
@@ -86,6 +88,8 @@ export async function SearchShell({
   readonly tree?: ReactNode;
   /** Ağaçta seçilen alanlar: süzgeç panelinde kapalı durur, birden çok seçim için açılır. */
   readonly chainKeys?: ReadonlySet<string>;
+  /** Kategorisiz metin aramasında sonuçların toplandığı kategorinin süzgeçleri. */
+  readonly focus?: SearchFocus | null;
 }) {
   const t = await getTranslations('web.search');
   const { locale, config } = await pageContext();
@@ -176,6 +180,7 @@ export async function SearchShell({
             locale={locale}
             bodyChips={bodyChips}
             chainKeys={chainKeys}
+            focus={focus}
           />
           {/* Fotoğrafla arama bir saat sonra kapanır: kaydedilmez. */}
           {saveClosed || state.like ? null : (

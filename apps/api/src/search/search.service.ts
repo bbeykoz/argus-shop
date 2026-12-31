@@ -22,6 +22,7 @@ import { StoreSignalsService } from '../stores/store-signals.service.js';
 import { DigitalCardsService } from './digital-cards.service.js';
 import { PlaceMatcher } from './place-matcher.js';
 import { attrField } from './search-document.js';
+import { focusCategory } from './search-focus.js';
 import { SearchIndexService } from './search-index.service.js';
 import {
   buildBucketsQuery,
@@ -164,11 +165,16 @@ export class SearchService {
         ? await summarizer(facets, columns, [...result.hits, ...promoted])
         : undefined;
 
-    const [items, promotedCards, attributes, place] = await Promise.all([
+    const [items, promotedCards, attributes, place, focus] = await Promise.all([
       this.cards(market, locale, result.hits, summarize),
       this.cards(market, locale, promoted, summarize),
       facets ? this.facetViews(market, locale, facets, result) : [],
       interpreted ? this.places.shortName(market, locale, interpreted.placeId) : null,
+      result.focus
+        ? this.catalog
+            .tree(market, locale)
+            .then((roots) => focusCategory(roots, result.focus!.counts, result.focus!.total))
+        : null,
     ]);
     return {
       total: result.total,
@@ -189,6 +195,8 @@ export class SearchService {
           .filter((c) => c.count > 0),
         price: { min: result.price.min, max: result.price.max },
         attributes,
+        /** Metin aramasının hedeflediği kategori: süzgeçleri arama sayfasında gösterilir. */
+        ...(focus ? { focus } : {}),
       },
     };
   }
@@ -276,6 +284,9 @@ export class SearchService {
       origin,
       attributes: facets?.attributes ?? [],
       childCategories: children.map((c) => c.id),
+      ...(text && !params.category && !department && !similarTo && !publishedAfter
+        ? { focus: true }
+        : {}),
       ...(publishedAfter ? { publishedAfter } : {}),
       ...(sellerIds ? { sellerIds } : {}),
       ...(excludedCategories.length > 0 ? { excludedCategories } : {}),

@@ -286,7 +286,8 @@
       "wallet": "Wallet",
       "penalties": "Penalties",
       "store": "My store",
-      "support": "Support"
+      "support": "Support",
+      "addresses": "My addresses"
     },
     "deletionBanner": "Your account will be permanently deleted on {date}. If you changed your mind, you can cancel the deletion request.",
     "cancelDeletion": "Cancel deletion",
@@ -1157,7 +1158,8 @@
     "photoHint": "The most similar come first. Use the filters to narrow them down.",
     "photoAlt": "The photo you searched with",
     "photoEmpty": "No listings look like your photo.",
-    "photoEmptyHint": "Try a photo where the item is on its own and fills the frame, or use fewer filters."
+    "photoEmptyHint": "Try a photo where the item is on its own and fills the frame, or use fewer filters.",
+    "focusTitle": "{category} features"
   },
   "messages": {
     "title": "Messages",
@@ -1254,7 +1256,9 @@
     "checkoutUnavailable": "This listing is no longer for sale.",
     "checkoutSeller": "Seller",
     "backToConversation": "Back to conversation",
-    "browse": "Browse listings"
+    "browse": "Browse listings",
+    "pick": "Pick a conversation",
+    "pickHint": "The conversation you open from the list on the left appears here."
   },
   "orders": {
     "checkout": {
@@ -1316,7 +1320,10 @@
         "pay": "You pay",
         "hold": "Money is held safely",
         "release": "You confirm, the seller is paid"
-      }
+      },
+      "savedAddresses": "Saved addresses",
+      "newAddress": "Enter a new address",
+      "saveAddress": "Save this address for my next orders"
     },
     "fulfillment": {
       "SHIPPING": "Shipping",
@@ -3123,5 +3130,24 @@
   "rail": {
     "prev": "Scroll back",
     "next": "Scroll forward"
+  },
+  "addresses": {
+    "title": "My addresses",
+    "description": "Pick a saved address with one tap at checkout. Addresses are stored encrypted; only the seller you order from sees them.",
+    "empty": "You have no saved addresses. Add one and never type it again.",
+    "add": "Add address",
+    "addTitle": "New address",
+    "editTitle": "Edit address",
+    "label": "Address name",
+    "labelHint": "Optional: Home, Work and so on.",
+    "useAsDefault": "Make this my default address",
+    "default": "Default",
+    "makeDefault": "Make default",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Delete this address? Your past orders are not affected.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "full": "You can save up to {max, number} addresses."
   }
 }

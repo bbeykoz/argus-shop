@@ -29,6 +29,8 @@
     "storeInviteInvalid": "Davet kodu geçersiz veya süresi dolmuş.",
     "storeMemberExists": "Bu mağazanın zaten çalışanısınız.",
     "storeSeatsFull": "Mağazanın çalışan kontenjanı dolu.",
-    "storeOwnFollow": "Kendi mağazanızı takip edemezsiniz."
+    "storeOwnFollow": "Kendi mağazanızı takip edemezsiniz.",
+    "addressNotFound": "Adres bulunamadı.",
+    "addressLimit": "En çok {max, number} adres kaydedebilirsiniz. Yenisi için birini silin."
   }
 }

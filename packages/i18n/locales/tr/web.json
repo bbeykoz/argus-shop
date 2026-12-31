@@ -286,7 +286,8 @@
       "wallet": "Cüzdanım",
       "penalties": "Yaptırımlar",
       "store": "Mağazam",
-      "support": "Destek"
+      "support": "Destek",
+      "addresses": "Adreslerim"
     },
     "deletionBanner": "Hesabın {date} tarihinde kalıcı olarak silinecek. Vazgeçtiysen silme talebini iptal edebilirsin.",
     "cancelDeletion": "Silmeyi iptal et",
@@ -1157,7 +1158,8 @@
     "photoHint": "En çok benzeyenden başlayarak. Filtrelerle daraltabilirsin.",
     "photoAlt": "Aradığın fotoğraf",
     "photoEmpty": "Fotoğrafına benzeyen ilan yok.",
-    "photoEmptyHint": "Ürünün kadrajı doldurduğu, tek başına göründüğü bir fotoğraf dene ya da filtreleri azalt."
+    "photoEmptyHint": "Ürünün kadrajı doldurduğu, tek başına göründüğü bir fotoğraf dene ya da filtreleri azalt.",
+    "focusTitle": "{category} özellikleri"
   },
   "messages": {
     "title": "Mesajlar",
@@ -1254,7 +1256,9 @@
     "checkoutUnavailable": "İlan artık satışta değil.",
     "checkoutSeller": "Satıcı",
     "backToConversation": "Sohbete dön",
-    "browse": "İlanlara göz at"
+    "browse": "İlanlara göz at",
+    "pick": "Bir sohbet seçin",
+    "pickHint": "Soldaki listeden açtığınız sohbet burada görünür."
   },
   "orders": {
     "checkout": {
@@ -1316,7 +1320,10 @@
         "pay": "Ödemeni yap",
         "hold": "Para güvende bekler",
         "release": "Onayla, satıcıya aktarılsın"
-      }
+      },
+      "savedAddresses": "Kayıtlı adresler",
+      "newAddress": "Yeni adres gir",
+      "saveAddress": "Bu adresi sonraki siparişlerim için kaydet"
     },
     "fulfillment": {
       "SHIPPING": "Kargo ile",
@@ -3123,5 +3130,24 @@
   "rail": {
     "prev": "Geri kaydır",
     "next": "İleri kaydır"
+  },
+  "addresses": {
+    "title": "Adreslerim",
+    "description": "Kayıtlı adresinizi ödeme sayfasında tek dokunuşla seçersiniz. Adresleriniz şifreli saklanır; yalnızca sipariş verdiğiniz satıcı görür.",
+    "empty": "Kayıtlı adresiniz yok. İlk adresinizi ekleyin, bir daha yazmayın.",
+    "add": "Adres ekle",
+    "addTitle": "Yeni adres",
+    "editTitle": "Adresi düzenle",
+    "label": "Adres adı",
+    "labelHint": "İsteğe bağlı: Ev, İş, Annem gibi.",
+    "useAsDefault": "Varsayılan adresim olsun",
+    "default": "Varsayılan",
+    "makeDefault": "Varsayılan yap",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "confirmDelete": "Bu adres silinsin mi? Eski siparişleriniz etkilenmez.",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "full": "En çok {max, number} adres kaydedebilirsiniz."
   }
 }

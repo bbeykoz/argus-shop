@@ -13,6 +13,7 @@ import { canSafePay } from '../../../../lib/listing-seo';
 import { checkoutFulfillments, PUBLIC_ID } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
 import { loadMyCoupons, loadStoreCoupons } from '../../../../server/coupons';
+import { loadAddressBook } from '../../../../server/addresses';
 import { loadPlaces, loadPublicListing } from '../../../../server/listings';
 import { loadQuote } from '../../../../server/orders';
 import { requireUser } from '../../../../server/require-user';
@@ -61,13 +62,14 @@ export default async function BuyPage({
   // Araç ve emlakta kapora (Faz 8h): ek kimlik doğrulaması istenir.
   const deposit = fulfillments.includes('DEPOSIT');
   const first = fulfillments[0];
-  const [quote, regions] =
+  const [quote, regions, book] =
     allowed && first
       ? await Promise.all([
           loadQuote(listing.id, offerId, first, deposit ? undefined : coupon),
           loadPlaces(),
+          loadAddressBook(),
         ])
-      : [null, []];
+      : [null, [], { items: [], max: 0 }];
   const cover = listing.photos[0]?.thumb;
   const product = (
     <div className="flex items-center gap-3">
@@ -141,6 +143,7 @@ export default async function BuyPage({
           fulfillments={fulfillments}
           initial={{ fulfillment: ready.first, quote: ready.quote }}
           coupons={couponSuggestions(mine, ofStore)}
+          book={book}
           regions={regions}
           codCarriers={config.cashOnDelivery.carriers}
           {...(deposit

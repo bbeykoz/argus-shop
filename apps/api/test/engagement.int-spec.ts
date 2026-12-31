@@ -238,6 +238,75 @@ describe('favoriler', () => {
   });
 });
 
+describe('adres defteri', () => {
+  it('ekle, varsayılan yap, düzenle, sil; başkasının adresi bulunamaz', async () => {
+    const me = bearer(await signedUp(h, TR, 'adresli@example.com'));
+    const other = bearer(await signedUp(h, TR, 'baskasi@example.com'));
+    const body = (line: string, label: string) => ({
+      label,
+      address: {
+        kind: 'ADDRESS',
+        fullName: 'Ali Veli',
+        phone: '0532 765 43 21',
+        placeId: KADIKOY,
+        line,
+      },
+    });
+    const add = async (line: string, label: string) =>
+      (
+        await http()
+          .post('/v1/me/addresses')
+          .set('Host', TR)
+          .set(me)
+          .send(body(line, label))
+          .expect(201)
+      ).body as { id: string };
+    const home = await add('Bahariye Cad. No: 5', 'Ev');
+    const work = await add('Moda Cad. No: 12', 'İş');
+    expect((await add('Moda Cad. No: 12', 'Yine iş')).id).toBe(work.id);
+
+    const list = async () =>
+      (await http().get('/v1/me/addresses').set('Host', TR).set(me).expect(200)).body;
+    expect(await list()).toMatchObject({
+      max: 10,
+      items: [
+        {
+          id: home.id,
+          label: 'Ev',
+          isDefault: true,
+          regionId: ISTANBUL,
+          address: { phone: '+905327654321', line: 'Bahariye Cad. No: 5' },
+        },
+        { id: work.id, isDefault: false },
+      ],
+    });
+    const stored = await h.databases.db('TR').savedAddress.findMany();
+    expect(JSON.stringify(stored)).not.toContain('Bahariye');
+
+    const at = (id: string, path = '') => `/v1/me/addresses/${id}${path}`;
+    await http().post(at(work.id, '/default')).set('Host', TR).set(me).expect(204);
+    await http()
+      .put(at(home.id))
+      .set('Host', TR)
+      .set(me)
+      .send(body('Bahariye Cad. No: 7', 'Ev'))
+      .expect(200);
+    expect((await list()).items.map((i: { id: string }) => i.id)).toEqual([work.id, home.id]);
+
+    await http().delete(at(home.id)).set('Host', TR).set(other).expect(404);
+    await http().delete(at(work.id)).set('Host', TR).set(me).expect(204);
+    expect((await list()).items).toMatchObject([
+      { id: home.id, isDefault: true, address: { line: 'Bahariye Cad. No: 7' } },
+    ]);
+    await http()
+      .post('/v1/me/addresses')
+      .set('Host', TR)
+      .set(me)
+      .send({ address: { ...body('Kısa yol 1', 'x').address, placeId: randomUUID() } })
+      .expect(400);
+  });
+});
+
 describe('kayıtlı aramalar', () => {
   it('oluştur, listele, yeniden adlandır, sil; geçersiz kategori ve filtre reddedilir', async () => {
     const user = await signedUp(h, TR, 'arayan@example.com');
