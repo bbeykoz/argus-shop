@@ -57,6 +57,10 @@ export function VariantEditor({
   const label = (key: VariantAxis, value: string) =>
     view.axes.find((axis) => axis.key === key)?.options.find((o) => o.value === value)?.label ??
     value;
+  const nameOf = (row: (typeof rows)[number]) =>
+    [row.size && label('size', row.size), row.color && label('color', row.color)]
+      .filter(Boolean)
+      .join(', ');
   const total = rows.reduce((sum, row) => sum + (Number(stocks[draftKey(row)]) || 0), 0);
 
   const toggle = (axis: VariantAxis, value: string) => {
@@ -155,12 +159,7 @@ export function VariantEditor({
           <ul className="grid gap-2 sm:grid-cols-2" data-testid="variant-rows">
             {rows.map((row) => {
               const key = draftKey(row);
-              const name = [
-                row.size && label('size', row.size),
-                row.color && label('color', row.color),
-              ]
-                .filter(Boolean)
-                .join(', ');
+              const name = nameOf(row);
               const value = stocks[key] ?? '';
               return (
                 <li

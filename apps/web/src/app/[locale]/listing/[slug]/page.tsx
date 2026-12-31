@@ -320,6 +320,16 @@ export default async function ListingPage({
       </Link>
     );
 
+  const safePayLink = buyLink(
+    'safe-pay',
+    buttonVariants({ variant: 'trust', size: 'lg' }),
+    deposit
+      ? t('depositPay', { amount: formatMoney(deposit, locale) })
+      : product
+        ? tProduct('buy')
+        : t('safePay'),
+  );
+
   const actions = (
     <Card className="flex flex-col gap-3" data-testid="listing-actions">
       {listing.variants && listing.status === 'ACTIVE' ? <VariantPicker /> : null}
@@ -349,17 +359,7 @@ export default async function ListingPage({
         <ProductCoupons coupons={coupons} price={listing.price} />
       ) : null}
       {addToCart()}
-      {safePay && !closed.buy
-        ? buyLink(
-            'safe-pay',
-            buttonVariants({ variant: 'trust', size: 'lg' }),
-            deposit
-              ? t('depositPay', { amount: formatMoney(deposit, locale) })
-              : product
-                ? tProduct('buy')
-                : t('safePay'),
-          )
-        : null}
+      {safePay && !closed.buy ? safePayLink : null}
       {product &&
       !isOwner &&
       sameMarket &&
@@ -434,7 +434,10 @@ export default async function ListingPage({
   );
   const canContact = !isOwner && listing.status === 'ACTIVE' && !closed.contact;
   // Telefonda alttaki işlem çubuğu: fiyat ve eylemler uzun bilgi tablosunun altında kalmaz.
-  const barBuy = safePay && !closed.buy && !deposit;
+  const barBuy =
+    safePay && !closed.buy && !deposit
+      ? buyLink('bar-buy', buttonVariants({ variant: 'trust' }), tProduct('buy'))
+      : null;
   const barCart = addToCart('bar');
   const actionBar =
     canContact || barBuy ? (
@@ -456,7 +459,7 @@ export default async function ListingPage({
             />
           )
         ) : null}
-        {barBuy ? buyLink('bar-buy', buttonVariants({ variant: 'trust' }), tProduct('buy')) : null}
+        {barBuy}
       </ListingBar>
     ) : null;
   // Etkin mağazanın ilanında satıcı kartı yerine mağaza kutusu (giydirme d1; her dünyada).

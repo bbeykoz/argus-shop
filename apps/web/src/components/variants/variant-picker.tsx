@@ -100,7 +100,7 @@ export function VariantPicker() {
       <p role="status" className="text-sm font-semibold empty:hidden" data-testid="variant-status">
         {soldOut ? (
           <span className="text-danger">{t('soldOut')}</span>
-        ) : variant?.left != null ? (
+        ) : variant && variant.left !== null ? (
           <span className="text-warning-foreground">{t('left', { count: variant.left })}</span>
         ) : asked && missing ? (
           <span className="text-warning-foreground">{t('choose', { axis: missing.name })}</span>

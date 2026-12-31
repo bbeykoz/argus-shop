@@ -3,7 +3,6 @@ import request from 'supertest';
 import { CatalogSeeder } from '../src/catalog/seed/catalog.seeder.js';
 import { stableId } from '../src/catalog/seed/stable-id.js';
 import { OrderTimersService } from '../src/orders/order-timers.service.js';
-import { OrderTransitions } from '../src/orders/order-transitions.service.js';
 import { signedUp, withPhone, type Session } from './int/flows.js';
 import { createHarness, type Harness } from './int/harness.js';
 
