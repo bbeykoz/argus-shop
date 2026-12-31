@@ -33,17 +33,19 @@ import { createDemoConversations, writeDemoConversations } from './demo-conversa
 import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
 import { createDemoListings, type DemoListing } from './demo-listings.js';
 import { loadPhotoLibrary, photoPlan, writeDemoPhotos, type PhotoLibrary } from './demo-photos.js';
+import { refreshDemoListings } from './demo-refresh.js';
 import { sceneSvg } from './demo-scenes.js';
 import { writeDemoCoupons } from './demo-coupons.js';
 import { renderWith, videoListings, writeDemoVideos } from './demo-videos.js';
 import { writeStoreBrands } from './demo-stores.js';
+import { demoViews, writeDemoViews } from './demo-views.js';
 import { inChunks } from './in-chunks.js';
 
 /**
  * Deneme sunucusunun örnek verisi (ADR-0109): bir yönetici/satıcı hesabı, uydurma satıcılar ve
  * mağazalar, kendi çizimlerimizle örnek ilanlar ve çevresindeki hareket (tamamlanmış siparişler,
  * yorumlar, sorular, favoriler, takipler, deneme hesabının sohbetleri). Yalnızca `TRIAL_LOGIN_DOMAIN` doluyken çalışır;
- * yeniden çalıştırmak eksikleri tamamlar, var olana dokunmaz.
+ * yeniden çalıştırmak eksikleri tamamlar ve elle değiştirilmemiş örnek ilanları yeniler.
  *   node dist/demo/demo-seed.js --login <ad> --password <şifre> [--market TR] [--photos <klasör>]
  * Ardından `node dist/cli.js search-reindex` çalıştırılır.
  */
@@ -76,6 +78,8 @@ export interface DemoOptions {
 export interface DemoResult extends ActivityCounts {
   readonly users: number;
   readonly listings: number;
+  /** Başlığı ve özellikleri yeni üreticiye uydurulan ilan sayısı. */
+  readonly refreshed: number;
   readonly photos: number;
   /** Çizimin yerine konan gerçek fotoğraf sayısı. */
   readonly realPhotos: number;
@@ -87,6 +91,8 @@ export interface DemoResult extends ActivityCounts {
   readonly storeBrands: number;
   /** Eklenen örnek kupon sayısı. */
   readonly coupons: number;
+  /** Eklenen günlük görüntülenme kaydı. */
+  readonly views: number;
 }
 
 const demoUserId = (market: Market, handle: string) => stableId(`demo:${market}:user:${handle}`);
@@ -379,6 +385,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     ...(options.maxPerCategory && { maxPerCategory: options.maxPerCategory }),
   });
   const written = await seedListings(db, deps, options, listings);
+  const refreshed = await refreshDemoListings(db, listings);
   const plan = options.library ? photoPlan(listings, options.library) : null;
   const realPhotos = plan ? await writeDemoPhotos(db, deps.storage, market, plan) : 0;
   const videos =
@@ -398,6 +405,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     db,
     listings.map((listing) => listing.id),
   );
+  const views = await writeDemoViews(db, demoViews(active, options.now));
   const activity = createDemoActivity({
     market,
     currency: config.currency,
@@ -429,12 +437,14 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
   return {
     users: accounts.length,
     ...written,
+    refreshed,
     realPhotos,
     videos,
     ...counts,
     conversations,
     storeBrands,
     coupons,
+    views,
   };
 }
 
@@ -480,10 +490,10 @@ async function main(): Promise<void> {
         },
       );
       console.log(
-        `${market}: ${result.users} hesap, +${result.listings} ilan, +${result.photos} çizim, ` +
+        `${market}: ${result.users} hesap, +${result.listings} ilan, ${result.refreshed} yenilenen, +${result.photos} çizim, ` +
           `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
-          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet`,
+          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü`,
       );
     }
   } finally {

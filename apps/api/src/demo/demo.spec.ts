@@ -2,7 +2,8 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { seededCatalog } from '../../test/catalog-helpers.js';
 import { MemoryStorage } from '../../test/memory-storage.js';
-import { loadBenchCorpus } from '../bench/bench-corpus.js';
+import { loadBenchCorpus, type BenchCategory } from '../bench/bench-corpus.js';
+import { CATALOG, type SeedAttribute, type SeedCategory } from '../catalog/seed/catalog.data.js';
 import type { Database } from '../infra/database-router.js';
 import { processImage } from '../listings/image-processor.js';
 import type { PlaceRow } from '../places/places.service.js';
@@ -16,6 +17,7 @@ import {
   type DemoLocale,
 } from './demo-content.js';
 import { createDemoListings } from './demo-listings.js';
+import { demoModels } from './demo-models.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
 import { seedDemo, type DemoDeps } from './demo-seed.js';
@@ -149,9 +151,21 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
     expect(invalid).toEqual([]);
   });
 
-  it('otomobilde birkaç popüler model kümelenir: fiyat göstergesine benzer ilan çıkar', async () => {
-    const { listings } = await listingsOf(market, 60);
+  it('araç ilanı fotoğrafındaki araçtır; bir modelin çok ilanı vardır (fiyat göstergesi)', async () => {
+    const { corpus, listings } = await listingsOf(market, 60);
     const cars = listings.filter((l) => l.categoryKey === 'vehicles.cars');
+    const category = corpus.categories.find((c) => c.key === 'vehicles.cars')!;
+    const models = new Map(demoModels(category).map((model) => [model.photo, model]));
+    // Bütün araçlar kullanılmadan hiçbiri yinelenmez (bu katalogda marka listesi kısadır).
+    expect(models.size).toBeGreaterThan(0);
+    expect(new Set(cars.map((car) => car.subject)).size).toBe(models.size);
+    for (const car of cars) {
+      const model = models.get(car.subject!)!;
+      expect(car.attributes, car.subject).toMatchObject(model.attributes);
+      expect(car.attributes.year).toBeGreaterThanOrEqual(model.years[0]);
+      expect(car.attributes.year).toBeLessThanOrEqual(model.years[1]);
+      expect(car.title).toContain(String(car.attributes.year));
+    }
     const bySeries = new Map<string, number>();
     for (const { attributes: a } of cars) {
       const series = `${String(a.brand)} ${String(a.series)}`;
@@ -160,9 +174,68 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
     expect(Math.max(...bySeries.values())).toBeGreaterThanOrEqual(8);
   });
 
+  it('aynı kategorideki ürünlerin adları sırayla değişir; hasarlı araç övülmez', async () => {
+    const { listings } = await listingsOf(market, 3);
+    const strollers = listings.filter((l) => l.categoryKey === 'fashion.kids.baby.strollers');
+    const names = strollers.map((l) => l.title.split(',')[0]!.split(' ').slice(1).join(' '));
+    expect(new Set(names).size).toBe(3);
+    const damaged = listings.filter((l) => l.categoryKey === 'vehicles.damaged');
+    expect(damaged).toHaveLength(3);
+    for (const { title } of damaged) {
+      expect(title).not.toMatch(/masrafsız|bakımları|обслужен|без забележки/);
+    }
+  });
+
   it('aynı tohum aynı ilanları üretir', async () => {
     const [a, b] = [await listingsOf(market, 1), await listingsOf(market, 1)];
     expect(a.listings).toEqual(b.listings);
+  });
+});
+
+describe('demoModels', () => {
+  /** Tam katalog, veritabanı olmadan: atalardan gelen alanlar ve ortak seçenek listeleri. */
+  const full = new Map<string, readonly SeedAttribute[]>();
+  const walk = (list: readonly SeedCategory[], inherited: readonly SeedAttribute[]) => {
+    for (const { key, attributes = [], children = [] } of list) {
+      const all = [...inherited, ...attributes];
+      full.set(key, all);
+      walk(children, all);
+    }
+  };
+  walk(CATALOG, []);
+  const categoryOf = (key: string) =>
+    ({
+      key,
+      attributes: full.get(key)!.map((attribute) => {
+        const source = attribute.optionsFrom
+          ? full.get(attribute.optionsFrom)!.find((a) => a.key === attribute.key)
+          : attribute;
+        return { ...attribute, options: source?.options ?? [] };
+      }),
+    }) as unknown as BenchCategory;
+
+  it('tablodaki her aracın markası, serisi ve seçenekleri katalogda vardır', () => {
+    const counts = Object.fromEntries(
+      [...full.keys()]
+        .map((key) => [key, demoModels(categoryOf(key)).length] as const)
+        .filter(([, n]) => n > 0),
+    );
+    expect(counts).toEqual({
+      'vehicles.cars': 60,
+      'vehicles.suv': 24,
+      'vehicles.electric': 6,
+      'vehicles.vans': 6,
+      'vehicles.classic': 6,
+      'vehicles.damaged': 6,
+      'vehicles.rental': 6,
+      'vehicles.motorcycles': 11,
+    });
+    const wanted = ['brand', 'series', 'body', 'color', 'fuel', 'gear', 'powerHp'];
+    for (const key of ['vehicles.cars', 'vehicles.suv', 'vehicles.vans']) {
+      for (const { photo, attributes } of demoModels(categoryOf(key))) {
+        expect(Object.keys(attributes), photo).toEqual(expect.arrayContaining(wanted));
+      }
+    }
   });
 });
 

@@ -60,6 +60,8 @@ describe('örnek veri', () => {
     expect(first.photos).toBeGreaterThanOrEqual(first.listings);
     expect(first.storeBrands).toBeGreaterThan(5);
     expect(first.coupons).toBeGreaterThan(5);
+    expect(first.refreshed).toBe(0);
+    expect(first.views).toBeGreaterThan(first.listings / 2);
     // Fotoğraf başına üç boy, mağaza başına logo ve kapak.
     const files = first.photos * 3 + first.storeBrands * 2;
     expect(h.storage.objects.size).toBe(files);
@@ -125,8 +127,26 @@ describe('örnek veri', () => {
       conversations: 0,
       storeBrands: 0,
       coupons: 0,
+      refreshed: 0,
+      views: 0,
     });
     expect(await db.journalEntry.count()).toBe(first.orders * 2);
+
+    // Önceki sürümden kalan ilan yenilenir; başlığını sahibinin değiştirdiği ilan kalır.
+    const old = await db.listing.findFirstOrThrow({
+      where: { status: 'ACTIVE', category: { key: 'vehicles.suv' } },
+    });
+    const change = (id: string, title: string, description: string) =>
+      db.listing.update({ where: { id }, data: { title, description } });
+    await change(old.id, 'Eski başlık', 'Eski başlık\nEski açıklama');
+    await change(row.id, 'Benim aracım', row.description);
+    await expect(run()).resolves.toMatchObject({ refreshed: 1 });
+    const titles = await db.listing.findMany({
+      where: { id: { in: [old.id, row.id] } },
+      select: { title: true },
+    });
+    expect(titles.map(({ title }) => title).sort()).toEqual(['Benim aracım', old.title].sort());
+    await change(row.id, row.title, row.description);
 
     // Gerçek fotoğraflar çizimlerin yerine geçer; eski dosyalar silinir, tekrarı bir şey yapmaz.
     const dir = await mkdtemp(join(tmpdir(), 'argus-photos-'));
