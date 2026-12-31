@@ -3025,10 +3025,27 @@ model Review {
   updatedAt         DateTime     @updatedAt
 
   reports ReviewReport[]
+  photos  ReviewPhoto[]
 
   @@index([sellerId, status, createdAt])
   @@index([buyerId, createdAt])
   @@index([status, createdAt])
+}
+
+/// Alıcının yorumuna eklediği fotoğraf (ADR-0137). Dosyalar herkese açık önektedir.
+model ReviewPhoto {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  reviewId  String   @db.Uuid
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  sortOrder Int      @db.SmallInt
+  publicKey String   @db.VarChar(200)
+  width     Int
+  height    Int
+  /// Fotoğraftaki yazının işaretlediği nedenler; moderatör onaylayınca boşalır
+  flags     String[] @default([])
+  createdAt DateTime @default(now())
+
+  @@index([reviewId, sortOrder])
 }
 
 enum ReviewReportReason {

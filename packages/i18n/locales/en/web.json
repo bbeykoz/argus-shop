@@ -2751,6 +2751,24 @@
       "hidden": "This review was removed because it breaks the platform rules.",
       "edit": "Edit (until {date})",
       "editHint": "You can't edit the review after the seller replies."
+    },
+    "photos": {
+      "label": "Photos",
+      "hint": "Show the item as it arrived (optional, up to {max}). Everyone can see the photos; keep shipping labels, addresses and phone numbers out.",
+      "add": "Add a photo",
+      "remove": "Remove photo {position}",
+      "uploading": "Uploading…",
+      "unreadable": "The photo couldn't be read.",
+      "failed": "The photo couldn't be uploaded. Try again.",
+      "limit": "You can add up to {max} photos; the rest were not added.",
+      "of": "Photos by {author}",
+      "gallery": "Photos from buyers",
+      "filter": "With photos ({count, number})",
+      "empty": "No reviews with photos."
+    },
+    "product": {
+      "title": "From buyers of this item",
+      "all": "All reviews of the seller"
     }
   },
   "questions": {

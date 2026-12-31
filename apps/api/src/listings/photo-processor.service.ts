@@ -7,6 +7,7 @@ import { findContacts } from '../moderation/contact.js';
 import { ModerationRulesService } from '../moderation/moderation-rules.service.js';
 import { foldWords } from '../moderation/normalize.js';
 import { OcrService } from '../moderation/ocr.service.js';
+import { hasBlockingContact } from '../moderation/photo-text.js';
 import { matchTerms } from '../moderation/scanner.js';
 import { StorageService } from '../storage/storage.service.js';
 import { DuplicatePhotoFinder } from './duplicate-photos.js';
@@ -19,10 +20,6 @@ import {
   variantKey,
   type PhotoRow,
 } from './listing-photos.js';
-
-/** Fotoğrafta bulunursa fotoğrafı reddettiren iletişim bilgileri. Ambalajdaki marka adresi
- * (samsung.com) sık görüldüğünden bağlantı ve kullanıcı adı yalnızca işaretlenir. */
-const PHOTO_BLOCKING_CONTACTS = new Set(['phone', 'iban', 'email']);
 
 /**
  * Fotoğraf işleme (kuyruk işçisi çağırır). Orijinali okur, işler, herkese açık boyutları yazar ve
@@ -66,7 +63,7 @@ export class PhotoProcessor {
       return 'rejected';
     }
     const text = await this.readText(result);
-    if (text && findContacts(text).some((hit) => PHOTO_BLOCKING_CONTACTS.has(hit.kind))) {
+    if (text && hasBlockingContact(text)) {
       await this.fail(market, photo, 'contact_info');
       return 'rejected';
     }

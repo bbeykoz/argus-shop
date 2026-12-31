@@ -28,6 +28,7 @@ import { requireUser } from '../../../../../server/require-user';
 import { PhishingNotice } from '../../../../../components/phishing-notice';
 import { ReplyForm } from '../../../../../components/reviews/reply-form';
 import { ReviewForm } from '../../../../../components/reviews/review-form';
+import { ReviewPhotos } from '../../../../../components/reviews/review-photos';
 import { Stars } from '../../../../../components/reviews/stars';
 import { loadOrderReview } from '../../../../../server/reviews';
 
@@ -127,6 +128,11 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
                   {review.review.comment}
                 </p>
               ) : null}
+              <ReviewPhotos
+                photos={review.review.photos}
+                label={tReviews('photos.label')}
+                testId="order-review-photos"
+              />
               {review.review.status === 'PENDING' ? (
                 <Alert tone="info" data-testid="order-review-pending">
                   {tReviews('order.pending')}
@@ -157,6 +163,7 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
               orderId={order.id}
               current={null}
               commentMax={config.reviews.commentMax}
+              photosMax={config.reviews.photosMax}
               hint={tReviews('order.public')}
             />
           ) : null}
@@ -170,6 +177,7 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
                   orderId={order.id}
                   current={review.review}
                   commentMax={config.reviews.commentMax}
+                  photosMax={config.reviews.photosMax}
                   hint={tReviews('order.editHint')}
                 />
               </div>

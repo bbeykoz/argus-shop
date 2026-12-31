@@ -141,6 +141,7 @@
     "reviews__minCount": "Minimum reviews to show the average",
     "reviews__commentMax": "Review length (characters)",
     "reviews__replyMax": "Reply length (characters)",
+    "reviews__photosMax": "Maximum photos per review (0: off)",
     "reviews__cacheMinutes": "Summary cache (minutes)",
     "questions__enabled": "Questions enabled",
     "questions__textMax": "Question length (characters)",

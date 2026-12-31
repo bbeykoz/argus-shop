@@ -5,7 +5,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
-import type { Order, Review } from '../generated/prisma/client.js';
+import type { Order, Prisma, Review } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { normalizeLine, normalizeText } from '../listings/listing-rules.js';
 import { ModerationRulesService } from '../moderation/moderation-rules.service.js';
@@ -13,6 +13,7 @@ import { blocking, scanFields } from '../moderation/scanner.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { orderNotificationData } from '../orders/order-notifier.service.js';
 import { editableUntil, maskName, reviewDeadline } from './review-rules.js';
+import { ReviewPhotosService, type ReviewPhotoData } from './review-photos.service.js';
 import { ReviewStatsService } from './review-stats.service.js';
 import {
   REVIEW_REPORT_NOTE_MAX,
@@ -23,6 +24,22 @@ import {
 
 /** Herkese açık listede ve moderatör kuyruğunda bir sayfa. */
 export const REVIEWS_PAGE = 20;
+
+/** Listenin başındaki fotoğraf şeridi. */
+export const REVIEW_GALLERY = 12;
+
+export interface ReviewListFilter {
+  readonly rating?: number | undefined;
+  /** Yalnızca fotoğraflı yorumlar. */
+  readonly photos?: boolean | undefined;
+  /** Yalnızca bu ilanın alıcıları. */
+  readonly listing?: string | undefined;
+}
+
+const PHOTOS = { photos: { orderBy: { sortOrder: 'asc' } } } as const;
+const flagsOf = (text: readonly string[], photos: readonly ReviewPhotoData[]) => [
+  ...new Set([...text, ...photos.flatMap((photo) => photo.flags)]),
+];
 
 /** Gizleme gerekçesinin en kısa uzunluğu (yazara gider). */
 export const HIDE_NOTE_MIN = 10;
@@ -35,20 +52,7 @@ const tooLong = (field: string) =>
     fields: [{ field, code: 'too_big' }],
   });
 
-/** Kullanıcıya gösterilen kendi yorumu (alıcı her durumda, satıcı yalnızca yayındakini görür). */
-function ownView(market: Market, review: Review) {
-  return {
-    id: encodeId(market, review.id),
-    rating: review.rating,
-    comment: review.comment,
-    locale: review.locale,
-    status: review.status,
-    createdAt: review.createdAt.toISOString(),
-    editedAt: iso(review.editedAt),
-    reply: review.reply,
-    repliedAt: iso(review.repliedAt),
-  };
-}
+type WithPhotos = Review & { readonly photos: readonly ReviewPhotoData[] };
 
 /**
  * Puan ve yorumlar (Faz 8i, ADR-0061). Yalnızca alıcı satıcıyı puanlar; yorum siparişin
@@ -64,6 +68,7 @@ export class ReviewsService {
     private readonly stats: ReviewStatsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly photos: ReviewPhotosService,
   ) {}
 
   /** Sipariş sayfasındaki yorum kartı: hak, süre, yorum ve yapılabilecekler. */
@@ -72,7 +77,7 @@ export class ReviewsService {
     const config = getMarketConfig(auth.market).reviews;
     const db = this.databases.db(auth.market);
     const [review, deadline] = await Promise.all([
-      db.review.findUnique({ where: { orderId: order.id } }),
+      db.review.findUnique({ where: { orderId: order.id }, include: PHOTOS }),
       this.deadline(auth.market, order, config.windowDays),
     ]);
     const visible = review && (role === 'buyer' || review.status === 'PUBLISHED') ? review : null;
@@ -85,8 +90,24 @@ export class ReviewsService {
         config.enabled && role === 'buyer' && !review && deadline !== null && deadline > now,
       editableUntil: iso(until),
       canReply: role === 'seller' && review?.status === 'PUBLISHED' && review.reply === null,
-      review: visible ? ownView(auth.market, visible) : null,
+      review: visible ? this.ownView(auth.market, visible) : null,
     };
+  }
+
+  /** Yorum yazabilen ya da düzenleyebilen alıcıya fotoğraf yükleme adresi. */
+  async photoUpload(
+    auth: AuthUser,
+    publicId: string,
+    contentType: string,
+    size: number,
+    now = new Date(),
+  ) {
+    const { order } = await this.locate(auth, publicId);
+    const card = await this.forOrder(auth, publicId, now);
+    if (!card.canWrite && card.editableUntil === null) {
+      throw new AppException('review.errors.notEditable', HttpStatus.CONFLICT);
+    }
+    return this.photos.createUpload(auth.market, order.id, contentType, size);
   }
 
   async create(
@@ -104,6 +125,13 @@ export class ReviewsService {
     if (deadline <= now) throw new AppException('review.errors.windowClosed', HttpStatus.CONFLICT);
     const text = await this.checkedComment(auth.market, locale, input.comment, config.commentMax);
     const db = this.databases.db(auth.market);
+    const { photos, added } = await this.photos.prepare(
+      auth.market,
+      locale,
+      order.id,
+      input.photos ?? [],
+    );
+    const flags = flagsOf(text.flags, photos);
     let review: Review;
     try {
       review = await db.review.create({
@@ -114,18 +142,22 @@ export class ReviewsService {
           rating: input.rating,
           comment: text.comment,
           locale,
-          status: text.flags.length > 0 ? 'PENDING' : 'PUBLISHED',
-          flags: text.flags,
+          status: flags.length > 0 ? 'PENDING' : 'PUBLISHED',
+          flags,
+          ...(photos.length > 0 && {
+            photos: { create: photos.map((photo, sortOrder) => ({ ...photo, sortOrder })) },
+          }),
         },
       });
     } catch (error) {
+      await this.photos.remove(added);
       if ((error as { code?: unknown } | null)?.code === 'P2002') {
         throw new AppException('review.errors.alreadyReviewed', HttpStatus.CONFLICT);
       }
       throw error;
     }
     if (review.status === 'PUBLISHED') await this.published(auth.market, order, review);
-    return ownView(auth.market, review);
+    return this.ownView(auth.market, { ...review, photos });
   }
 
   /** Yazar `editHours` içinde, satıcı yanıtlamadan önce düzenler; metin yeniden taranır. */
@@ -140,28 +172,55 @@ export class ReviewsService {
     if (role !== 'buyer') throw notFound();
     const config = this.enabledConfig(auth.market);
     const db = this.databases.db(auth.market);
-    const review = await db.review.findUnique({ where: { orderId: order.id } });
+    const review = await db.review.findUnique({
+      where: { orderId: order.id },
+      include: PHOTOS,
+    });
     if (!review) throw notFound();
     if (!editableUntil(review, config.editHours, now)) {
       throw new AppException('review.errors.notEditable', HttpStatus.CONFLICT);
     }
     const text = await this.checkedComment(auth.market, locale, input.comment, config.commentMax);
+    // Alan gelmediyse fotoğraflar olduğu gibi kalır.
+    const { photos, added, removed } = await this.photos.prepare(
+      auth.market,
+      locale,
+      order.id,
+      input.photos ?? review.photos.map((photo) => photo.id),
+      review.photos,
+    );
+    const flags = flagsOf(text.flags, photos);
     // Satıcı arada yanıtladıysa veya moderatör gizlediyse düzenleme yarışı kaybeder.
-    const { count } = await db.review.updateMany({
-      where: { id: review.id, reply: null, status: { not: 'HIDDEN' } },
-      data: {
-        rating: input.rating,
-        comment: text.comment,
-        locale,
-        // Moderatörün onayladığı yorum da yeni metinle yeniden taranır.
-        status: text.flags.length > 0 ? 'PENDING' : 'PUBLISHED',
-        flags: text.flags,
-        editedAt: now,
-      },
-    });
-    if (count === 0) throw new AppException('review.errors.notEditable', HttpStatus.CONFLICT);
+    const saved = await db
+      .$transaction(async (tx) => {
+        const { count } = await tx.review.updateMany({
+          where: { id: review.id, reply: null, status: { not: 'HIDDEN' } },
+          data: {
+            rating: input.rating,
+            comment: text.comment,
+            locale,
+            // Moderatörün onayladığı yorum da yeni metinle yeniden taranır.
+            status: flags.length > 0 ? 'PENDING' : 'PUBLISHED',
+            flags,
+            editedAt: now,
+          },
+        });
+        if (count === 0) return false;
+        if (input.photos !== undefined) await this.savePhotos(tx, review.id, photos);
+        return true;
+      })
+      .catch(async (error: unknown) => {
+        await this.photos.remove(added);
+        throw error;
+      });
+    if (!saved) {
+      await this.photos.remove(added);
+      throw new AppException('review.errors.notEditable', HttpStatus.CONFLICT);
+    }
+    await this.photos.remove(removed);
     await this.stats.invalidate(auth.market, review.sellerId);
-    return ownView(auth.market, await db.review.findUniqueOrThrow({ where: { id: review.id } }));
+    const next = await db.review.findUniqueOrThrow({ where: { id: review.id } });
+    return this.ownView(auth.market, { ...next, photos });
   }
 
   /** Satıcının tek yanıtı (yayındaki yoruma). Şüpheli ifade de reddedilir: yanıtın onay kuyruğu yok. */
@@ -201,7 +260,10 @@ export class ReviewsService {
       { market, userId: review.buyerId },
       { type: 'reviewReply', data: orderNotificationData(market, order, 'buyer') },
     );
-    return ownView(market, await db.review.findUniqueOrThrow({ where: { id: review.id } }));
+    return this.ownView(
+      market,
+      await db.review.findUniqueOrThrow({ where: { id: review.id }, include: PHOTOS }),
+    );
   }
 
   /** Şikâyet: oturum açmış herkes (başka marketten de); kişi başına yorumda bir kez. */
@@ -236,8 +298,15 @@ export class ReviewsService {
     }
   }
 
-  /** Satıcının herkese açık yorumları (yeniden eskiye) ve istatistikleri. */
-  async listForSeller(publicSellerId: string, cursor: string | undefined, rating?: number) {
+  /**
+   * Satıcının herkese açık yorumları (yeniden eskiye) ve istatistikleri. İlk sayfada alıcıların
+   * son fotoğrafları da gelir; `listing` verilince liste, şerit ve `product` o ilanındır.
+   */
+  async listForSeller(
+    publicSellerId: string,
+    cursor: string | undefined,
+    { rating, photos, listing }: ReviewListFilter = {},
+  ) {
     const decoded = decodeId(publicSellerId);
     if (!decoded || !UUID.test(decoded.uuid)) throw notFound();
     const { market, uuid: sellerId } = decoded;
@@ -247,24 +316,47 @@ export class ReviewsService {
       throw notFound();
     }
     const after = cursor ? decodeId(cursor) : undefined;
+    if (listing !== undefined && !UUID.test(listing)) throw notFound();
+    const scope: Prisma.ReviewWhereInput = {
+      sellerId,
+      status: 'PUBLISHED',
+      ...(listing ? { order: { listingId: listing } } : {}),
+    };
     const rows = await db.review.findMany({
       where: {
-        sellerId,
-        status: 'PUBLISHED',
+        ...scope,
         ...(rating ? { rating } : {}),
+        ...(photos ? { photos: { some: {} } } : {}),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: REVIEWS_PAGE + 1,
       ...(after?.market === market && UUID.test(after.uuid)
         ? { cursor: { id: after.uuid }, skip: 1 }
         : {}),
-      include: { order: { select: { listingTitle: true } } },
+      include: { order: { select: { listingTitle: true } }, ...PHOTOS },
     });
     const page = rows.slice(0, REVIEWS_PAGE);
-    const names = await this.displayNames(
-      market,
-      page.map((r) => r.buyerId),
-    );
+    const [names, gallery, photoCount, product] = await Promise.all([
+      this.displayNames(
+        market,
+        page.map((r) => r.buyerId),
+      ),
+      cursor
+        ? []
+        : db.reviewPhoto.findMany({
+            where: { review: scope },
+            orderBy: [
+              { review: { createdAt: 'desc' } },
+              { reviewId: 'desc' },
+              { sortOrder: 'asc' },
+            ],
+            take: REVIEW_GALLERY,
+          }),
+      db.review.count({ where: { ...scope, photos: { some: {} } } }),
+      listing
+        ? db.review.aggregate({ where: scope, _avg: { rating: true }, _count: { _all: true } })
+        : null,
+    ]);
     return {
       stats: await this.stats.forSeller(market, sellerId),
       items: page.map((r) => ({
@@ -278,7 +370,15 @@ export class ReviewsService {
         edited: r.editedAt !== null,
         reply: r.reply,
         repliedAt: iso(r.repliedAt),
+        photos: r.photos.map((photo) => this.photos.view(photo)),
       })),
+      /** Alıcıların son fotoğrafları; sonraki sayfalarda boş. */
+      gallery: gallery.map((photo) => this.photos.view(photo)),
+      photoCount,
+      product: product && {
+        average: product._avg.rating === null ? null : Math.round(product._avg.rating * 10) / 10,
+        count: product._count._all,
+      },
       nextCursor: rows.length > REVIEWS_PAGE ? encodeId(market, page.at(-1)!.id) : null,
     };
   }
@@ -296,6 +396,7 @@ export class ReviewsService {
       skip: page * REVIEWS_PAGE,
       take: REVIEWS_PAGE + 1,
       include: {
+        ...PHOTOS,
         order: { select: { listingTitle: true } },
         reports: {
           where: { status: 'OPEN' },
@@ -318,6 +419,7 @@ export class ReviewsService {
         status: r.status,
         flags: r.flags,
         reply: r.reply,
+        photos: r.photos.map((photo) => this.photos.view(photo)),
         listingTitle: r.order.listingTitle,
         seller: { id: encodeId(market, r.sellerId), name: names.get(r.sellerId) ?? null },
         buyer: { id: encodeId(market, r.buyerId), name: names.get(r.buyerId) ?? null },
@@ -334,8 +436,8 @@ export class ReviewsService {
 
   /**
    * Moderatör kararı. PUBLISH: yorum yayında kalır veya yayına alınır, şikâyetler reddedilir.
-   * HIDE: yorum gizlenir (ortalamadan çıkar), şikâyetler işleme alınır. REMOVE_REPLY: yalnızca
-   * satıcının yanıtı silinir. Her karar denetim kaydına yazılır. Gizlemede not zorunludur: yazara
+   * HIDE: yorum gizlenir (ortalamadan çıkar), şikâyetler işleme alınır. REMOVE_REPLY ve
+   * REMOVE_PHOTOS: yalnızca satıcının yanıtı ya da fotoğraflar (dosyalarıyla) silinir. Her karar denetim kaydına yazılır. Gizlemede not zorunludur: yazara
    * gerekçe olarak gider (DSA md. 17, ADR-0065).
    */
   async decide(
@@ -356,6 +458,13 @@ export class ReviewsService {
     });
     if (decision === 'REMOVE_REPLY' && review.reply === null) {
       throw new AppException('review.errors.noReply', HttpStatus.CONFLICT);
+    }
+    const dropped =
+      decision === 'REMOVE_PHOTOS'
+        ? await db.reviewPhoto.findMany({ where: { reviewId: review.id } })
+        : [];
+    if (decision === 'REMOVE_PHOTOS' && dropped.length === 0) {
+      throw new AppException('review.errors.noPhotos', HttpStatus.CONFLICT);
     }
     if (decision === 'PUBLISH' && review.status === 'PUBLISHED' && openReports === 0) {
       throw new AppException('review.errors.nothingToReview', HttpStatus.CONFLICT);
@@ -378,8 +487,17 @@ export class ReviewsService {
         data:
           decision === 'REMOVE_REPLY'
             ? { ...moderation, reply: null, repliedAt: null }
-            : { ...moderation, status: decision === 'HIDE' ? 'HIDDEN' : 'PUBLISHED' },
+            : decision === 'REMOVE_PHOTOS'
+              ? moderation
+              : { ...moderation, status: decision === 'HIDE' ? 'HIDDEN' : 'PUBLISHED' },
       });
+      if (decision === 'REMOVE_PHOTOS') {
+        await tx.reviewPhoto.deleteMany({ where: { id: { in: dropped.map((p) => p.id) } } });
+      }
+      // Onaylanan fotoğraf, yorumun metni düzenlenince yeniden kuyruğa düşmez.
+      if (decision === 'PUBLISH') {
+        await tx.reviewPhoto.updateMany({ where: { reviewId: review.id }, data: { flags: [] } });
+      }
       await tx.reviewReport.updateMany({
         where: { reviewId: review.id, status: 'OPEN' },
         data: {
@@ -402,6 +520,7 @@ export class ReviewsService {
       });
       return next;
     });
+    await this.photos.remove(dropped);
     await this.stats.invalidate(market, review.sellerId);
     // Onay bekleyen yorum ilk kez yayına girdi: satıcı şimdi haberdar olur.
     if (review.status === 'PENDING' && updated.status === 'PUBLISHED') {
@@ -424,6 +543,43 @@ export class ReviewsService {
   }
 
   // --- Yardımcılar ---------------------------------------------------------------------------
+
+  /** Kullanıcıya gösterilen kendi yorumu (alıcı her durumda, satıcı yalnızca yayındakini görür). */
+  private ownView(market: Market, review: WithPhotos) {
+    return {
+      id: encodeId(market, review.id),
+      rating: review.rating,
+      comment: review.comment,
+      locale: review.locale,
+      status: review.status,
+      createdAt: review.createdAt.toISOString(),
+      editedAt: iso(review.editedAt),
+      reply: review.reply,
+      repliedAt: iso(review.repliedAt),
+      photos: review.photos.map((photo) => this.photos.view(photo)),
+    };
+  }
+
+  /** Düzenlenen yorumun fotoğraflarını verilen sıraya getirir. */
+  private async savePhotos(
+    tx: Prisma.TransactionClient,
+    reviewId: string,
+    photos: readonly ReviewPhotoData[],
+  ): Promise<void> {
+    await tx.reviewPhoto.deleteMany({ where: { reviewId } });
+    if (photos.length === 0) return;
+    await tx.reviewPhoto.createMany({
+      data: photos.map(({ id, publicKey, width, height, flags }, sortOrder) => ({
+        id,
+        reviewId,
+        sortOrder,
+        publicKey,
+        width,
+        height,
+        flags,
+      })),
+    });
+  }
 
   private enabledConfig(market: Market) {
     const config = getMarketConfig(market).reviews;

@@ -18,7 +18,8 @@ function pageNumber(value: unknown): number {
 
 /**
  * Yorum kuyruğu (MODERATOR, Faz 8i, ADR-0061): tarayıcının onaya bıraktığı ve şikâyet edilen
- * yorumlar, en eskisi önce. Karar satırda verilir: yayınla, gizle veya satıcı yanıtını kaldır.
+ * yorumlar, en eskisi önce. Karar satırda verilir: yayınla, gizle, satıcı yanıtını veya
+ * fotoğrafları kaldır.
  */
 export default async function ReviewsQueuePage({
   params,
@@ -77,6 +78,22 @@ export default async function ReviewsQueuePage({
                 ) : (
                   <p className="text-sm text-muted-foreground">{t('admin.reviews.noComment')}</p>
                 )}
+                {item.photos.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2" data-testid="review-queue-photos">
+                    {item.photos.map((photo, index) => (
+                      <li key={photo.id}>
+                        <a href={photo.full} target="_blank" rel="noreferrer">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- depodan görsel */}
+                          <img
+                            src={photo.thumb}
+                            alt={t('admin.reviews.photo', { position: index + 1 })}
+                            className="size-24 rounded-md border border-border object-cover"
+                          />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {item.reply ? (
                   <div className="rounded-md border-l-4 border-primary bg-muted p-3 text-sm">
                     <p className="text-xs font-semibold">{t('admin.reviews.reply')}</p>

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { decodeId, encodeId } from '@argus/types';
+import sharp from 'sharp';
 import request from 'supertest';
 import type { Fulfillment, OrderStatus } from '../src/generated/prisma/client.js';
 import { ModerationRulesService } from '../src/moderation/moderation-rules.service.js';
@@ -189,6 +190,106 @@ describe('Puan ve yorumlar', () => {
     expect(fives.body.items).toHaveLength(2);
     const profile = await http().get(`/v1/users/${seller.user.id}`).expect(200);
     expect(profile.body.stats).toMatchObject({ rating: 4.7, reviewCount: 3 });
+  });
+
+  it('fotoğraflı yorum: yükleme, liste, süzgeç, ürün puanı, düzenleme ve moderatör', async () => {
+    const { seller, buyer, sellerId, buyerId } = await users();
+    const orderId = await seedOrder(sellerId, buyerId);
+    const path = `/v1/orders/${orderId}/review`;
+    const auth = bearer(buyer.accessToken);
+    const upload = async () => {
+      const body = await sharp({
+        create: { width: 900, height: 600, channels: 3, background: '#884422' },
+      })
+        .jpeg()
+        .toBuffer();
+      const ticket = await http()
+        .post(`${path}/photos/uploads`)
+        .set(auth)
+        .send({ contentType: 'image/jpeg', size: body.length })
+        .expect(201);
+      h.storage.upload(ticket.body.key, body, 'image/jpeg');
+      return ticket.body.key as string;
+    };
+    await http()
+      .post(`${path}/photos/uploads`)
+      .set(bearer(seller.accessToken))
+      .send({ contentType: 'image/jpeg', size: 10 })
+      .expect(409);
+    await http()
+      .post(`${path}/photos/uploads`)
+      .set(auth)
+      .send({ contentType: 'application/pdf', size: 10 })
+      .expect(400);
+
+    const created = await http()
+      .post(path)
+      .set(auth)
+      .send({ rating: 5, photos: [await upload(), await upload()] })
+      .expect(201);
+    expect(created.body.photos).toHaveLength(2);
+    const [first, second] = created.body.photos as { id: string; thumb: string }[];
+    expect(first!.thumb).toMatch(/public\/reviews\/tr\/.+-320\.webp$/);
+    // Yalnızca işlenmiş iki boy durur; geçici yüklemeler silindi.
+    const stored = () => [...h.storage.objects.keys()].filter((key) => key.includes('reviews/'));
+    expect(stored()).toHaveLength(4);
+
+    // Fotoğrafsız ikinci yorum süzgeçte görünmez.
+    const plain = await seedOrder(sellerId, buyerId);
+    await http().post(`/v1/orders/${plain}/review`).set(auth).send({ rating: 3 }).expect(201);
+    const listPath = `/v1/users/${seller.user.id}/reviews`;
+    const all = await http().get(listPath).expect(200);
+    expect(all.body).toMatchObject({ photoCount: 1, product: null });
+    expect(all.body.items).toHaveLength(2);
+    expect(all.body.gallery.map((p: { id: string }) => p.id)).toEqual([first!.id, second!.id]);
+    const withPhotos = await http().get(`${listPath}?photos=true`).expect(200);
+    expect(withPhotos.body.items).toHaveLength(1);
+    const { listingId } = await db().order.findUniqueOrThrow({
+      where: { id: decodeId(orderId)!.uuid },
+    });
+    const product = await http().get(`${listPath}?listing=${listingId}`).expect(200);
+    expect(product.body.product).toEqual({ average: 5, count: 1 });
+    expect(product.body.items).toHaveLength(1);
+    await http().get(`${listPath}?listing=bozuk`).expect(404);
+
+    // Düzenleme: ilk fotoğraf çıkar, yeni eklenen öne geçer; çıkanın dosyaları silinir.
+    const edited = await http()
+      .patch(path)
+      .set(auth)
+      .send({ rating: 4, photos: [await upload(), second!.id] })
+      .expect(200);
+    expect(edited.body.photos).toHaveLength(2);
+    expect(edited.body.photos[1].id).toBe(second!.id);
+    expect(stored()).toHaveLength(4);
+    expect(stored().some((key) => key.includes(first!.id))).toBe(false);
+    // Alan gelmezse fotoğraflar kalır.
+    const textOnly = await http()
+      .patch(path)
+      .set(auth)
+      .send({ rating: 4, comment: 'Kutusu sağlamdı.' })
+      .expect(200);
+    expect(textOnly.body.photos).toHaveLength(2);
+
+    // Moderatör yalnızca fotoğrafları kaldırır; yorum kalır.
+    await http()
+      .post(`/v1/reviews/${created.body.id}/report`)
+      .set(bearer(seller.accessToken))
+      .send({ reason: 'PERSONAL_DATA' })
+      .expect(204);
+    const mod = bearer(await staffSession(h, 'moderator@example.com', ['MODERATOR'], ['TR']));
+    const queue = await http().get('/v1/admin/tr/reviews').set(mod).expect(200);
+    expect(queue.body.items[0].photos).toHaveLength(2);
+    const decide = () =>
+      http()
+        .post(`/v1/admin/tr/reviews/${created.body.id}/decide`)
+        .set(mod)
+        .send({ decision: 'REMOVE_PHOTOS' });
+    await decide().expect(200);
+    await decide().expect(409);
+    expect(stored()).toEqual([]);
+    const after = await http().get(listPath).expect(200);
+    expect(after.body).toMatchObject({ gallery: [], photoCount: 0 });
+    expect(after.body.items).toHaveLength(2);
   });
 
   it('hak: satıcı kaynaklı iade evet; alıcının vazgeçmesi ve süresi dolan hayır', async () => {

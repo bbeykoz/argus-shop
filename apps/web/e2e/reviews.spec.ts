@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   ADMIN,
   adminSession,
+  blockPng,
   messages,
   orderBuyer,
   orderSeller,
@@ -67,15 +68,24 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
 
   await card.getByTestId('review-star-4').check({ force: true });
   await card.getByLabel(tr('form.comment')).fill(comment);
+  // Fotoğraf seçilince yüklenir ve önizlemesi görünür (ADR-0137).
+  await card
+    .getByTestId('review-photo-input')
+    .setInputFiles({ name: 'mont.png', mimeType: 'image/png', buffer: blockPng(320, 240) });
+  await expect(card.getByTestId('review-photo-preview')).toHaveCount(1);
+  await expect(card.getByTestId('review-submit')).toBeEnabled();
   await card.getByTestId('review-submit').click();
   await expect(card.getByTestId('order-review-stars')).toHaveAttribute('data-rating', '4');
 
-  // Düzenleme: 5 yıldız.
+  await expect(card.getByTestId('order-review-photos').getByRole('button')).toHaveCount(1);
+
+  // Düzenleme: 5 yıldız; fotoğraf kalır.
   await card.getByTestId('order-review-edit').locator('summary').click();
   const edit = card.getByTestId('order-review-edit').getByTestId('review-form');
   await edit.getByTestId('review-star-5').check({ force: true });
   await edit.getByTestId('review-submit').click();
   await expect(card.getByTestId('order-review-stars')).toHaveAttribute('data-rating', '5');
+  await expect(card.getByTestId('order-review-photos').getByRole('button')).toHaveCount(1);
 
   // Satıcı yorumu görür ve bir kez yanıtlar.
   await page.reload();
@@ -109,6 +119,15 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
   await expect(item.getByTestId('review-comment')).toHaveText(comment);
   await expect(item.getByTestId('review-reply')).toContainText('Teşekkür ederiz');
   await expect(reviews.getByTestId('reviews-bar-5')).toContainText('1');
+  // Alıcının fotoğrafı büyür; "Fotoğraflı" süzgeci yorumu gösterir.
+  await item.getByTestId('review-photos').getByRole('button').click();
+  const viewer = item.getByTestId('review-photo-viewer');
+  await expect(viewer.getByRole('img')).toBeVisible();
+  await viewer.getByTestId('review-photo-close').click();
+  await expect(viewer).toBeHidden();
+  await reviews.getByTestId('reviews-filter-photos').click();
+  await expect(page).toHaveURL(/photos=1/);
+  await expect(item).toHaveCount(1);
   // Kendi profilinde şikâyet düğmesi yok.
   await expect(item.getByTestId('review-report')).toHaveCount(0);
   await reviews.getByTestId('reviews-filter-1').click();
@@ -133,6 +152,7 @@ test('TR: tamamlanan siparişte değerlendirme → yanıt → profil → şikây
     messages('tr', 'review')('reportReasons.OFFENSIVE'),
   );
   await expect(queued.getByTestId('review-decide-REMOVE_REPLY')).toBeVisible();
+  await expect(queued.getByTestId('review-queue-photos').getByRole('img')).toHaveCount(1);
   const hide = queued.getByTestId('review-decide-HIDE');
   // Gerekçesiz gizleme reddedilir; gerekçe yazara gider (ADR-0065).
   await hide.getByRole('button').click();

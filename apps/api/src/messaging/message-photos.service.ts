@@ -6,7 +6,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import { ImageRejected, processMessageImage } from '../listings/image-processor.js';
-import { PHOTO_CONTENT_TYPES } from '../listings/listing-photos.js';
+import { assertPhotoFile } from '../listings/listing-photos.js';
 import { OcrService } from '../moderation/ocr.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import { ConversationsService, messagePhotoFile, type Located } from './conversations.service.js';
@@ -114,17 +114,6 @@ export class MessagePhotosService {
   }
 
   private assertFile(market: Market, contentType: string, size: number): void {
-    if (!(PHOTO_CONTENT_TYPES as readonly string[]).includes(contentType)) {
-      throw new AppException('listing.errors.photoTypeInvalid', HttpStatus.BAD_REQUEST, {
-        fields: [{ field: 'contentType', code: 'invalid_value' }],
-      });
-    }
-    const maxBytes = this.maxBytes(market);
-    if (size <= 0 || size > maxBytes) {
-      throw new AppException('listing.errors.photoTooLarge', HttpStatus.BAD_REQUEST, {
-        values: { max: Math.floor(maxBytes / (1024 * 1024)) },
-        fields: [{ field: 'size', code: 'too_big' }],
-      });
-    }
+    assertPhotoFile(this.maxBytes(market), contentType, size);
   }
 }

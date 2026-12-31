@@ -9,6 +9,7 @@
     "ALCOHOL": "Alkollü içki",
     "HUMAN_ORGANS": "İnsan organı ve doku",
     "GAMBLING": "Kumar ve bahis",
+    "CONTACT_LINK": "Fotoğrafta iletişim bilgisi",
     "OTHER": "Diğer"
   },
   "contactKinds": {

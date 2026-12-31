@@ -509,6 +509,8 @@ export const reviewsSchema = z.object({
   minCount: z.number().int().min(1).max(100),
   commentMax: z.number().int().min(10).max(1000),
   replyMax: z.number().int().min(10).max(500),
+  /** Bir yoruma eklenebilen en çok fotoğraf (ADR-0137); 0: kapalı. */
+  photosMax: z.number().int().min(0).max(10),
   cacheMinutes: z.number().int().min(1).max(1440),
 });
 

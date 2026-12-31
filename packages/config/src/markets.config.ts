@@ -186,6 +186,7 @@ export const MARKETS_CONFIG = {
       minCount: 3,
       commentMax: 1000,
       replyMax: 500,
+      photosMax: 4,
       cacheMinutes: 15,
     },
     // Soru-Cevap (giydirme e3): mesajlaşma gibi telefon doğrulaması ister.
@@ -760,6 +761,7 @@ export const MARKETS_CONFIG = {
       minCount: 3,
       commentMax: 1000,
       replyMax: 500,
+      photosMax: 4,
       cacheMinutes: 15,
     },
     // Soru-Cevap (giydirme e3): mesajlaşma gibi telefon doğrulaması ister.

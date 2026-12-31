@@ -19,10 +19,22 @@ export const loadSellerReviews = cache(
     sellerId: string,
     rating: number | undefined,
     cursor: string | undefined,
+    photos = false,
   ): Promise<SellerReviewPage | null> => {
     if (!decodeId(sellerId)) return null;
     const result = await api<SellerReviewPage>(
-      `/v1/users/${sellerId}/reviews${reviewsQuery(rating, cursor)}`,
+      `/v1/users/${sellerId}/reviews${reviewsQuery({ rating, photos }, cursor)}`,
+      { auth: false },
+    );
+    return result.ok ? result.data : null;
+  },
+);
+
+/** Ürün sayfası: yalnızca bu ilanı alanların yorumları ve fotoğrafları (ADR-0137). */
+export const loadListingReviews = cache(
+  async (sellerId: string, listingId: string): Promise<SellerReviewPage | null> => {
+    const result = await api<SellerReviewPage>(
+      `/v1/users/${sellerId}/reviews${reviewsQuery({ listing: listingId }, undefined)}`,
       { auth: false },
     );
     return result.ok ? result.data : null;

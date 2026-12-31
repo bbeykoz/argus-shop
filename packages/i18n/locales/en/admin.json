@@ -417,7 +417,7 @@
   },
   "reviews": {
     "title": "Reviews",
-    "body": "Reviews held by the scanner and reviews with reports, oldest first. Publish, hide or remove the seller's reply.",
+    "body": "Reviews held by the scanner and reviews with reports, oldest first. Publish, hide, or remove the seller's reply or the photos.",
     "empty": "No reviews waiting.",
     "status": {
       "PUBLISHED": "Published, reported",
@@ -436,13 +436,16 @@
     "decision": {
       "PUBLISH": "Publish",
       "HIDE": "Hide",
-      "REMOVE_REPLY": "Remove reply"
+      "REMOVE_REPLY": "Remove reply",
+      "REMOVE_PHOTOS": "Remove photos"
     },
     "done": {
       "PUBLISH": "Review published; reports dismissed.",
       "HIDE": "Review hidden and removed from the average.",
-      "REMOVE_REPLY": "Seller's reply removed."
-    }
+      "REMOVE_REPLY": "Seller's reply removed.",
+      "REMOVE_PHOTOS": "The review's photos were removed."
+    },
+    "photo": "Review photo {position}"
   },
   "questions": {
     "title": "Questions",

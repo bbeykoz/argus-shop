@@ -14,7 +14,7 @@ import { StoreHeader } from '../../../../components/store/store-header';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import { alternateLanguages, metaDescription } from '../../../../lib/listing-seo';
-import { isReviewId, ratingFilter } from '../../../../lib/reviews';
+import { isReviewId, photosFilter, ratingFilter } from '../../../../lib/reviews';
 import { PAGE_MAX } from '../../../../lib/search-url';
 import { isBlocked } from '../../../../lib/standing';
 import { STORE_TABS, storePageIndexed, storeTab, type PublicStore } from '../../../../lib/stores';
@@ -247,12 +247,14 @@ async function Products({
 async function Reviews({ store, query }: { readonly store: PublicStore; readonly query: Query }) {
   const { date } = await pageContext();
   const rating = ratingFilter(query.rating);
+  const photos = photosFilter(query.photos);
   const sellerMarket = decodeId(store.sellerId)?.market;
   const [reviews, me] = await Promise.all([
     loadSellerReviews(
       store.sellerId,
       rating,
       isReviewId(query.reviews) ? query.reviews : undefined,
+      photos,
     ),
     currentUser(),
   ]);
@@ -263,6 +265,7 @@ async function Reviews({ store, query }: { readonly store: PublicStore; readonly
       target={{ pathname: '/store/[slug]', params: { slug: store.slug } }}
       baseQuery={{ tab: 'reviews' }}
       rating={rating}
+      photos={photos}
       minCount={getMarketConfig(sellerMarket).reviews.minCount}
       canReport={me !== null && me.id !== store.sellerId}
       date={date}

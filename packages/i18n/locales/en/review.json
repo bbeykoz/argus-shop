@@ -13,7 +13,11 @@
     "ownReview": "You can't report your own review.",
     "reportNoteRequired": "For \"Other\", add a short explanation.",
     "noReply": "This review has no reply to remove.",
-    "nothingToReview": "This review has nothing waiting for moderation."
+    "nothingToReview": "This review has nothing waiting for moderation.",
+    "noPhotos": "This review has no photos to remove.",
+    "tooManyPhotos": "You can add up to {max} photos to a review.",
+    "photoInvalid": "The photo couldn't be read. Remove it and add another JPEG, PNG or WebP file.",
+    "photoContact": "The photo shows a phone number, IBAN or email address. Remove it or add a photo without these details."
   },
   "reportReasons": {
     "OFFENSIVE": "Insults or swearing",

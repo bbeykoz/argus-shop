@@ -32,7 +32,13 @@ import {
 import { createDemoConversations, writeDemoConversations } from './demo-conversations.js';
 import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
 import { createDemoListings, type DemoListing } from './demo-listings.js';
-import { loadPhotoLibrary, photoPlan, writeDemoPhotos, type PhotoLibrary } from './demo-photos.js';
+import {
+  loadPhotoLibrary,
+  photoPlan,
+  writeDemoPhotos,
+  writeDemoReviewPhotos,
+  type PhotoLibrary,
+} from './demo-photos.js';
 import { writeDemoDrops } from './demo-drops.js';
 import { refreshDemoListings } from './demo-refresh.js';
 import { sceneSvg } from './demo-scenes.js';
@@ -86,6 +92,8 @@ export interface DemoResult extends ActivityCounts {
   readonly photos: number;
   /** Çizimin yerine konan gerçek fotoğraf sayısı. */
   readonly realPhotos: number;
+  /** Örnek yorumlara eklenen alıcı fotoğrafı sayısı. */
+  readonly reviewPhotos: number;
   /** Fotoğraflardan yapılan örnek video sayısı. */
   readonly videos: number;
   /** Deneme hesabının örnek sohbetleri. */
@@ -423,6 +431,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     locale,
     code: (order) => demoCode(deps, market, { id: order.listingId, sellerId: order.sellerId }),
   });
+  const reviewPhotos = plan ? await writeDemoReviewPhotos(db, deps.storage, market, plan) : 0;
   const requests = await writeDemoRequests(db, {
     market,
     locale,
@@ -449,6 +458,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     ...written,
     refreshed,
     realPhotos,
+    reviewPhotos,
     videos,
     ...counts,
     conversations,
@@ -505,7 +515,7 @@ async function main(): Promise<void> {
       console.log(
         `${market}: ${result.users} hesap, +${result.listings} ilan, ${result.refreshed} yenilenen, +${result.photos} çizim, ` +
           `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
-          `+${result.orders} sipariş, +${result.reviews} yorum, +${result.questions} soru, ` +
+          `+${result.orders} sipariş, +${result.reviews} yorum (+${result.reviewPhotos} fotoğraf), +${result.questions} soru, ` +
           `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı, +${result.requests} alım ilanı`,
       );
     }

@@ -239,18 +239,7 @@ export class ListingPhotosService {
   }
 
   private assertFile(market: Market, contentType: string, size: number) {
-    if (!(PHOTO_CONTENT_TYPES as readonly string[]).includes(contentType)) {
-      throw new AppException('listing.errors.photoTypeInvalid', HttpStatus.BAD_REQUEST, {
-        fields: [{ field: 'contentType', code: 'invalid_value' }],
-      });
-    }
-    const { maxBytes } = this.rules(market);
-    if (size <= 0 || size > maxBytes) {
-      throw new AppException('listing.errors.photoTooLarge', HttpStatus.BAD_REQUEST, {
-        values: { max: Math.floor(maxBytes / (1024 * 1024)) },
-        fields: [{ field: 'size', code: 'too_big' }],
-      });
-    }
+    assertPhotoFile(this.rules(market).maxBytes, contentType, size);
   }
 
   private async assertRoom(

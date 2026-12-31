@@ -9,6 +9,7 @@ import { videoFiles } from '../listing-videos/listing-video.js';
 import { photoFiles } from '../listings/listing-photos.js';
 import { MailService } from '../mail/mail.service.js';
 import { renderEmail } from '../mail/templates.js';
+import { reviewPhotoFiles } from '../reviews/review-photos.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
   deleteMessagingRecords,
@@ -118,6 +119,7 @@ export class PrivacyJobs {
       db.review.findMany({
         where: { OR: [{ buyerId: user.id }, { sellerId: user.id }] },
         orderBy: { createdAt: 'asc' },
+        include: { _count: { select: { photos: true } } },
       }),
       // Yorum şikâyetleri yorumun marketinde tutulur: her market taranır.
       Promise.all(
@@ -363,6 +365,7 @@ export class PrivacyJobs {
         orderId: r.orderId,
         rating: r.rating,
         comment: r.comment,
+        photos: r._count.photos,
         reply: r.reply,
         status: r.status,
         createdAt: r.createdAt,
@@ -558,6 +561,11 @@ export class PrivacyJobs {
       where: { message: { ticket: { userId } } },
       select: { key: true },
     });
+    // Yazdığı yorumların fotoğrafları (ADR-0137): kayıt işlemde, dosya işlemden sonra silinir.
+    const reviewPhotos = await db.reviewPhoto.findMany({
+      where: { review: { buyerId: userId } },
+      select: { publicKey: true },
+    });
     const files = [
       user.profile?.avatarKey,
       user.store?.logoKey,
@@ -569,6 +577,7 @@ export class PrivacyJobs {
         ...(l.video ? videoFiles(market, l.video) : []),
       ]),
       ...supportFiles.map((f) => f.key),
+      ...reviewPhotos.flatMap((photo) => reviewPhotoFiles(photo.publicKey)),
     ].filter((key): key is string => Boolean(key));
 
     await db.$transaction(async (tx) => {
@@ -610,6 +619,7 @@ export class PrivacyJobs {
       // Yorumlar (Faz 8i, ADR-0061): yazdığı metin ve verdiği yanıtlar silinir; yıldız satıcının
       // ortalamasında kalır, adı listede maskeli bile görünmez (profil silindi).
       await tx.review.updateMany({ where: { buyerId: userId }, data: { comment: null } });
+      await tx.reviewPhoto.deleteMany({ where: { review: { buyerId: userId } } });
       await tx.review.updateMany({
         where: { sellerId: userId },
         data: { reply: null, repliedAt: null },

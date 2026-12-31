@@ -280,10 +280,15 @@ function setup(
                   createdAt: new Date(),
                   editedAt: null,
                   repliedAt: null,
+                  _count: { photos: 2 },
                 },
               ]
             : [],
         ),
+      },
+      reviewPhoto: {
+        deleteMany: vi.fn(),
+        findMany: vi.fn(async () => (user ? [{ publicKey: 'public/reviews/bg/o1/p1' }] : [])),
       },
       reviewReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
       questionReport: { deleteMany: vi.fn(), findMany: vi.fn(async () => []) },
@@ -468,7 +473,7 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.reviews).toEqual([
-      expect.objectContaining({ role: 'AUTHOR', rating: 5, comment: 'Hızlı kargo' }),
+      expect.objectContaining({ role: 'AUTHOR', rating: 5, comment: 'Hızlı kargo', photos: 2 }),
     ]);
     expect(file.reviewReports).toEqual([]);
     // Karşı tarafın yazdığı verilmez (giydirme e3).
@@ -625,6 +630,9 @@ describe('PrivacyJobs.anonymize', () => {
       where: { buyerId: USER_ID },
       data: { comment: null },
     });
+    expect(db.reviewPhoto.deleteMany).toHaveBeenCalledWith({
+      where: { review: { buyerId: USER_ID } },
+    });
     expect(db.review.updateMany).toHaveBeenCalledWith({
       where: { sellerId: USER_ID },
       data: { reply: null, repliedAt: null },
@@ -680,6 +688,8 @@ describe('PrivacyJobs.anonymize', () => {
       'public/listings/bg/l1/v1-poster.webp',
       'uploads/listings/bg/l2/u1',
       'support/bg/u/a.webp',
+      'public/reviews/bg/o1/p1-320.webp',
+      'public/reviews/bg/o1/p1-1600.webp',
     ]);
     const sent = (mail.sendInBackground.mock.calls[0] as unknown as [{ to: string }])[0];
     expect(sent.to).toBe('ivan@example.bg');

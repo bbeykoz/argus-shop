@@ -9,6 +9,7 @@
     "ALCOHOL": "Alcoholic drinks",
     "HUMAN_ORGANS": "Human organs and tissue",
     "GAMBLING": "Gambling and betting",
+    "CONTACT_LINK": "Contact details in photo",
     "OTHER": "Other"
   },
   "contactKinds": {

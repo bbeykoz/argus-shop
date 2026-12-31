@@ -24,6 +24,7 @@ export const STAGING_KINDS = [
   'suggestions',
   'support',
   'messages',
+  'reviews',
   'ads',
 ] as const;
 

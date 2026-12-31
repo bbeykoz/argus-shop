@@ -2751,6 +2751,24 @@
       "hidden": "Bu değerlendirme platform kurallarına aykırı bulunduğu için yayından kaldırıldı.",
       "edit": "Düzenle ({date} tarihine kadar)",
       "editHint": "Satıcı yanıt verdikten sonra değerlendirme düzenlenemez."
+    },
+    "photos": {
+      "label": "Fotoğraflar",
+      "hint": "Ürünün size gelen halini gösterin (isteğe bağlı, en fazla {max}). Fotoğraflar herkese açıktır; kargo etiketi, adres ve telefon görünmesin.",
+      "add": "Fotoğraf ekle",
+      "remove": "{position}. fotoğrafı çıkar",
+      "uploading": "Yükleniyor…",
+      "unreadable": "Fotoğraf okunamadı.",
+      "failed": "Fotoğraf yüklenemedi. Yeniden deneyin.",
+      "limit": "En fazla {max} fotoğraf eklenebilir; fazlası eklenmedi.",
+      "of": "{author} adlı alıcının fotoğrafları",
+      "gallery": "Alıcıların fotoğrafları",
+      "filter": "Fotoğraflı ({count, number})",
+      "empty": "Fotoğraflı değerlendirme yok."
+    },
+    "product": {
+      "title": "Bu ürünü alanlar",
+      "all": "Satıcının bütün değerlendirmeleri"
     }
   },
   "questions": {

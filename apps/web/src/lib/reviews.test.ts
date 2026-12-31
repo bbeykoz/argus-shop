@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { filledStars, isReviewId, ratingFilter, reviewsQuery, sharePercent } from './reviews';
+import {
+  filledStars,
+  isReviewId,
+  photosFilter,
+  ratingFilter,
+  reviewsQuery,
+  sharePercent,
+} from './reviews';
 
 const ID = 'tr_0190a000-0000-7000-8000-000000000004';
 
@@ -34,9 +41,18 @@ describe('filledStars', () => {
 
 describe('reviewsQuery', () => {
   it('süzgeç ve geçerli imleç', () => {
-    expect(reviewsQuery(5, ID)).toBe(`?rating=5&cursor=${ID}`);
-    expect(reviewsQuery(undefined, undefined)).toBe('');
-    expect(reviewsQuery(undefined, '../admin')).toBe('');
+    expect(reviewsQuery({ rating: 5 }, ID)).toBe(`?rating=5&cursor=${ID}`);
+    expect(reviewsQuery({}, undefined)).toBe('');
+    expect(reviewsQuery({}, '../admin')).toBe('');
+  });
+  it('fotoğraflı ve ilan süzgeci', () => {
+    expect(reviewsQuery({ photos: true, listing: 'l1' }, undefined)).toBe(
+      '?photos=true&listing=l1',
+    );
+    expect(reviewsQuery({ photos: false }, undefined)).toBe('');
+    expect(photosFilter('1')).toBe(true);
+    expect(photosFilter('true')).toBe(false);
+    expect(photosFilter(undefined)).toBe(false);
   });
   it('kimlik biçimi', () => {
     expect(isReviewId(ID)).toBe(true);

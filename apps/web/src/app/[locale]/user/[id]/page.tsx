@@ -16,7 +16,7 @@ import { pageContext } from '../../../../server/context';
 import { SellerReviews } from '../../../../components/reviews/seller-reviews';
 import { Stars } from '../../../../components/reviews/stars';
 import { SellerLevelBadge } from '../../../../components/store/seller-level';
-import { isReviewId, ratingFilter } from '../../../../lib/reviews';
+import { isReviewId, photosFilter, ratingFilter } from '../../../../lib/reviews';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { currentUser } from '../../../../server/session';
 import { loadFollowing } from '../../../../server/stores';
@@ -54,10 +54,11 @@ export default async function PublicProfilePage({
   const { cursor } = query;
   // Puan ve yorumlar (Faz 8i): yıldız süzgeci ve imleç sorguda (`rating`, `reviews`).
   const rating = ratingFilter(query.rating);
+  const photos = photosFilter(query.photos);
   const reviewsCursor = isReviewId(query.reviews) ? query.reviews : undefined;
   const target = { kind: 'seller', id: profile.id } as const;
   const [reviews, me, following] = await Promise.all([
-    loadSellerReviews(profile.id, rating, reviewsCursor),
+    loadSellerReviews(profile.id, rating, reviewsCursor, photos),
     currentUser(),
     loadFollowing(target),
   ]);
@@ -217,6 +218,7 @@ export default async function PublicProfilePage({
           page={reviews}
           target={{ pathname: '/user/[id]', params: { id: profile.id } }}
           rating={rating}
+          photos={photos}
           minCount={getMarketConfig(sellerMarket).reviews.minCount}
           canReport={me !== null && me.id !== profile.id}
           date={date}

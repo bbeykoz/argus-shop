@@ -3,8 +3,8 @@ import type { Locale } from '@argus/types';
 /** Yorum moderasyonu (Faz 8i, ADR-0061): `GET /v1/admin/:market/reviews`. */
 
 export type ReviewStatus = 'PUBLISHED' | 'PENDING' | 'HIDDEN';
-export type ReviewDecision = 'PUBLISH' | 'HIDE' | 'REMOVE_REPLY';
-export const REVIEW_DECISIONS: readonly ReviewDecision[] = ['PUBLISH', 'HIDE', 'REMOVE_REPLY'];
+export const REVIEW_DECISIONS = ['PUBLISH', 'HIDE', 'REMOVE_REPLY', 'REMOVE_PHOTOS'] as const;
+export type ReviewDecision = (typeof REVIEW_DECISIONS)[number];
 
 export interface ReviewParty {
   readonly id: string;
@@ -20,6 +20,11 @@ export interface ReviewQueueItem {
   /** Tarayıcının işaret nedenleri (`moderation.reasons.*`). */
   readonly flags: readonly string[];
   readonly reply: string | null;
+  readonly photos: readonly {
+    readonly id: string;
+    readonly thumb: string;
+    readonly full: string;
+  }[];
   readonly listingTitle: string;
   readonly seller: ReviewParty;
   readonly buyer: ReviewParty;
@@ -37,8 +42,12 @@ export interface ReviewQueue {
 }
 
 /** Kuyruktaki yorum için yapılabilecek kararlar. */
-export function decisionsFor(item: Pick<ReviewQueueItem, 'status' | 'reply'>): ReviewDecision[] {
-  return REVIEW_DECISIONS.filter((decision) => decision !== 'REMOVE_REPLY' || item.reply !== null);
+export function decisionsFor(item: Pick<ReviewQueueItem, 'reply' | 'photos'>): ReviewDecision[] {
+  return REVIEW_DECISIONS.filter((decision) => {
+    if (decision === 'REMOVE_REPLY') return item.reply !== null;
+    if (decision === 'REMOVE_PHOTOS') return item.photos.length > 0;
+    return true;
+  });
 }
 
 export const isReviewDecision = (value: unknown): value is ReviewDecision =>

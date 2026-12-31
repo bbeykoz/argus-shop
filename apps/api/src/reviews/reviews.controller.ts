@@ -21,6 +21,7 @@ import { RequireStaff } from '../staff/staff.guard.js';
 import { ReviewsService } from './reviews.service.js';
 import {
   reviewDecisionSchema,
+  reviewPhotoUploadSchema,
   reviewReplySchema,
   reviewReportSchema,
   reviewSchema,
@@ -64,6 +65,18 @@ export class OrderReviewController {
     @Body(new ZodBodyPipe(reviewSchema)) body: ReviewInput,
   ) {
     return this.reviews.create(user, ctx.locale, id, body);
+  }
+
+  /** Yorum fotoğrafı için imzalı yükleme adresi (ADR-0137). */
+  @AllowSuspended(false)
+  @Restrictable()
+  @Post('photos/uploads')
+  createUpload(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(reviewPhotoUploadSchema)) body: z.output<typeof reviewPhotoUploadSchema>,
+  ) {
+    return this.reviews.photoUpload(user, id, body.contentType, body.size);
   }
 
   @AllowSuspended(false)
@@ -115,7 +128,11 @@ export class SellerReviewsController {
   @CachePublic('listing')
   @Get()
   list(@Param('id') id: string, @Query() query: Record<string, unknown>) {
-    return this.reviews.listForSeller(id, text(query.cursor), ratingOf(query.rating));
+    return this.reviews.listForSeller(id, text(query.cursor), {
+      rating: ratingOf(query.rating),
+      photos: query.photos === 'true',
+      listing: text(query.listing),
+    });
   }
 }
 
