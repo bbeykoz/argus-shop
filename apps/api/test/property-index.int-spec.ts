@@ -20,6 +20,8 @@ const db = () => h.databases.db('TR');
 
 beforeAll(async () => {
   h = await createHarness({ LISTING_REVIEW_MODE: 'auto', OCR_ENABLED: 'false' });
+  // Öbür dosyaların eklediği örnek ilçe il sayısını bozmasın.
+  await db().$executeRawUnsafe('TRUNCATE "Place" CASCADE');
   await h.app.get(CatalogSeeder).seed('TR');
   await h.app.get(PlacesService).import('TR');
   await h.reset();
