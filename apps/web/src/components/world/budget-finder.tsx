@@ -10,6 +10,8 @@ import type { BudgetAnswer, BudgetGroup } from '../../lib/budget';
 import { tintStyle } from './category-icon';
 import { Glyph } from './glyph';
 
+const MODES: readonly BudgetMode[] = ['buy', 'rent'];
+
 /** Kaydırma durunca istek gider. */
 const SETTLE_MS = 160;
 
@@ -92,7 +94,7 @@ export function BudgetFinder({
           <p className="text-sm text-muted-foreground sm:text-base">{t('subtitle')}</p>
         </div>
         <div role="group" aria-label={t('modes')} className="budget-modes">
-          {(['buy', 'rent'] as const).map((value) => (
+          {MODES.map((value) => (
             <button
               key={value}
               type="button"

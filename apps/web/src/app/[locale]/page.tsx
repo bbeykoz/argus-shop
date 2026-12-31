@@ -130,7 +130,7 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     loadPageAds('home'),
     ...coverQueries.map((query) => (query ? search(query) : Promise.resolve(null))),
   ]);
-  const { market, config } = context;
+  const { market } = context;
   const topics = topicList.map((topic, i): HomeTopicTile => {
     const result = topicResults[i];
     const total = result?.ok ? result.data.total.value : 0;

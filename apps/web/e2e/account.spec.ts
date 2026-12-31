@@ -86,7 +86,6 @@ test('TR: kayıt → doğrulama → giriş → SMS → profil ve fotoğraf → a
 });
 
 test('BG: Bulgarca arayüzle kayıt → doğrulama → giriş → SMS (+359) → profil', async ({ page }) => {
-  const t = messages('bg');
   const account = {
     email: uniqueEmail('e2e-bg'),
     password: 'E2e-Test-Parola-2026',
