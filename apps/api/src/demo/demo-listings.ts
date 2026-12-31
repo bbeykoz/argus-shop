@@ -50,6 +50,8 @@ export interface DemoListing {
   readonly delivery: readonly ('PICKUP' | 'SHIPPING' | 'DIGITAL')[];
   readonly safePayment: boolean;
   readonly stock: number | null;
+  /** Mağaza ürününün beden ve renkleri (ADR-0138); stokları toplamı `stock` olur. */
+  readonly variants: readonly DemoVariant[];
   readonly placeId: string | null;
   readonly publishedAt: Date;
   /** İlandaki aracın fotoğraf klasörü. */
@@ -57,6 +59,47 @@ export interface DemoListing {
   readonly photos: readonly { scene: SceneKey; color: PaletteKey; view: number }[];
   /** Anında teslim edilen dijital üründe yüklenecek kod sayısı. */
   readonly codes: number;
+}
+
+export interface DemoVariant {
+  readonly size: string;
+  readonly color: string;
+  readonly stock: number;
+}
+
+/**
+ * Ürünün bedenleri, üç üründe birinde renkleriyle birlikte. İlanın kendi değerleri hep vardır ve
+ * stoktadır; bazı birleşimler tükenmiş görünür. Rastgele üreticiyi kullanmaz: öbür ilanlar değişmez.
+ */
+export function demoVariants(
+  category: BenchCategory,
+  values: Readonly<Record<string, unknown>>,
+  turn: number,
+): DemoVariant[] {
+  const near = (key: string, before: number, count: number): string[] => {
+    const own = values[key];
+    const options =
+      category.attributes
+        .find((attribute) => attribute.key === key && attribute.type === 'SELECT')
+        ?.options.map((option) => option.value)
+        .filter((value) => value !== 'other') ?? [];
+    const index = typeof own === 'string' ? options.indexOf(own) : -1;
+    if (index < 0) return [''];
+    const start = Math.max(0, Math.min(index - before, options.length - count));
+    return options.slice(start, start + count);
+  };
+  const sizes = near('size', 2, 5);
+  const colors = turn % 3 === 0 ? near('color', 1, 3) : [''];
+  const rows = colors.flatMap((color, c) =>
+    sizes.map((size, s) => ({ size, color, stock: ((turn + c * 5 + s * 3) * 7) % 11 })),
+  );
+  if (rows.length < 2) return [];
+  return rows.map((row) =>
+    (row.size === '' || row.size === values.size) &&
+    (row.color === '' || row.color === values.color)
+      ? { ...row, stock: row.stock + 2 }
+      : row,
+  );
 }
 
 /** Kategorinin türünü söyleyen seçim alanları: "Motoryat", "Çekme karavan". */
@@ -316,7 +359,11 @@ export function createDemoListings(options: {
       const scenes = scenesOf(category.key);
       const scene = pick(scenes);
       const photoCount = digital ? 1 : model ? 3 : between(1, 3);
-      const title = titleFor(category, values, n);
+      const variants = physical && store ? demoVariants(category, values, n) : [];
+      // Beden seçilebiliyorsa başlıkta tek beden yazmaz.
+      const sized = variants.some((variant) => variant.size !== '');
+      const title = titleFor(category, sized ? { ...values, size: undefined } : values, n);
+      const single = physical && store ? between(2, 40) : null;
       const { body } = phrasesOf(locale, category.key);
       const first = Math.floor(random() * body.length);
       listings.push({
@@ -343,9 +390,10 @@ export function createDemoListings(options: {
           ? values.deliveryType === 'manual'
             ? between(5, 60)
             : null
-          : physical && store
-            ? between(2, 40)
-            : null,
+          : variants.length > 0
+            ? variants.reduce((sum, variant) => sum + variant.stock, 0)
+            : single,
+        variants,
         placeId: place?.id ?? null,
         // Fiyatı düşen ilan en az iki hafta önce yayımlanmış olmalı.
         publishedAt: new Date(

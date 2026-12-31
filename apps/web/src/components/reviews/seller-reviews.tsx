@@ -83,7 +83,7 @@ export async function SellerReviews({
                   <span aria-hidden>{t('starShort', { star })}</span>
                   <span aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
                     <span
-                      className="block h-full rounded-full bg-warning"
+                      className="block h-full rounded-full bg-warning-foreground"
                       style={{ width: `${percent}%` }}
                     />
                   </span>

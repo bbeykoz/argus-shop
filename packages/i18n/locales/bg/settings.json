@@ -298,6 +298,7 @@
     "stores__stock": "Наличност на продукти в магазин",
     "stores__stock__max": "Максимална наличност",
     "stores__stock__maxQuantityPerOrder": "Максимално количество в поръчка",
+    "stores__stock__maxVariants": "Най-много варианти (размер/цвят) за продукт",
     "stores__stock__lowAt": "Предупреждение „Последни бройки“ (бройки)",
     "stores__bestSellers": "Рафт „Най-продавани“",
     "stores__bestSellers__windowDays": "Отчитан период (дни)",

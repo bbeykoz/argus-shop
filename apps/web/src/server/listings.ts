@@ -14,6 +14,7 @@ import {
 } from '../lib/listing-api';
 import type { PriceInsightView } from '../lib/price-insight';
 import { otherListings } from '../lib/product-card';
+import type { VariantEditorView } from '../lib/variants';
 import { api } from './api';
 import { cachedPublic, PUBLIC_TTL } from './public-cache';
 import { currentUser } from './session';
@@ -25,6 +26,12 @@ export const loadOwnListing = cache(async (id: string): Promise<OwnListing | nul
   const result = await api<OwnListing>(`/v1/me/listings/${id}`);
   return result.ok ? result.data : null;
 });
+
+/** Ürünün beden ve renk tablosu (ADR-0138); okunamazsa bölüm gösterilmez. */
+export async function loadVariantEditor(id: string): Promise<VariantEditorView | null> {
+  const result = await api<VariantEditorView>(`/v1/me/listings/${id}/variants`);
+  return result.ok ? result.data : null;
+}
 
 export const loadCategoryTree = cache(async (): Promise<readonly CategoryNode[]> => {
   const result = await api<CategoryNode[]>('/v1/categories', { auth: false });

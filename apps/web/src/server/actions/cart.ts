@@ -2,13 +2,19 @@
 
 import type { FormState } from '@argus/bff';
 import { getMarketConfig } from '@argus/config';
-import { guestPut, putGuestLine, SessionUnavailableError, type Locale } from '@argus/types';
+import {
+  cartRef,
+  guestPut,
+  parseCartRef,
+  putGuestLine,
+  SessionUnavailableError,
+  type Locale,
+} from '@argus/types';
 import { redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { getPathname } from '../../i18n/navigation';
 import type { CartCount, CartView, CheckoutGroupView } from '../../lib/cart';
 import { couponParam } from '../../lib/coupons';
-import { isUuid } from '../../lib/listing-api';
 import { PUBLIC_ID, safeRedirectUrl } from '../../lib/orders';
 import { readAddress } from '../address-form';
 import { rememberAddress } from '../addresses';
@@ -55,19 +61,19 @@ async function counted(): Promise<FormState<number>> {
  * sepettekinin üstüne ekler, `set` adedi yazar; ikisi de alınabilir en çok adette durur.
  */
 async function putAsGuest(
-  listingId: string,
+  target: { readonly listingId: string; readonly variantId?: string },
   quantity: number,
   mode: 'add' | 'set',
 ): Promise<FormState<number>> {
   const result = await api<CartView>('/v1/cart/preview', {
     method: 'POST',
     auth: false,
-    body: { items: [{ listingId, quantity: 1 }] },
+    body: { items: [{ ...target, quantity: 1 }] },
   });
   if (!result.ok) return failure(result.error);
   const { stores, unavailable } = result.data;
   const put = guestPut(await readGuestCart(), stores[0]?.items[0] ?? unavailable[0], {
-    listingId,
+    ...target,
     quantity,
     mode,
     max: getMarketConfig((await pageContext()).market).payments.cart.maxItems,
@@ -81,30 +87,34 @@ async function putAsGuest(
   return success(undefined, put.lines.length);
 }
 
-/** İlan sayfasından ekler. Sayfa yeniden çizilmez: düğme ve sayaç sonucu kendisi gösterir. */
-export async function addToCartAction(listingId: string, quantity = 1): Promise<FormState<number>> {
-  if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
+/**
+ * İlan sayfasından ekler; `ref` ilan ya da ilan ve seçeneğidir (`cartRef`, ADR-0138). Sayfa
+ * yeniden çizilmez: düğme ve sayaç sonucu kendisi gösterir.
+ */
+export async function addToCartAction(ref: string, quantity = 1): Promise<FormState<number>> {
+  const target = parseCartRef(ref);
+  if (!target || !Number.isInteger(quantity) || quantity < 1) return invalid();
   const owner = await cartOwner();
   if (owner === 'unknown') return unavailable();
-  if (owner === 'guest') return putAsGuest(listingId, quantity, 'add');
-  const result = await api<{ count: number }>(`/v1/cart/items/${listingId}`, {
+  if (owner === 'guest') return putAsGuest(target, quantity, 'add');
+  const result = await api<{ count: number }>(`/v1/cart/items/${ref}`, {
     method: 'POST',
     body: { quantity },
   });
   return result.ok ? success(undefined, result.data.count) : failure(result.error);
 }
 
-export async function removeFromCartAction(listingId: string): Promise<FormState<number>> {
-  if (!isUuid(listingId)) return invalid();
+export async function removeFromCartAction(ref: string): Promise<FormState<number>> {
+  if (!parseCartRef(ref)) return invalid();
   const owner = await cartOwner();
   if (owner === 'unknown') return unavailable();
   if (owner === 'guest') {
-    const next = putGuestLine(await readGuestCart(), listingId, 0);
+    const next = putGuestLine(await readGuestCart(), ref, 0);
     await writeGuestCart(next);
     refreshPages();
     return success(undefined, next.length);
   }
-  const result = await api(`/v1/cart/items/${listingId}`, { method: 'DELETE' });
+  const result = await api(`/v1/cart/items/${ref}`, { method: 'DELETE' });
   if (!result.ok) return failure(result.error);
   refreshPages();
   return counted();
@@ -115,25 +125,26 @@ export async function removeFromCartAction(listingId: string): Promise<FormState
  * sayılmaya devam ederdi. Sepet sayfası açılınca bir kez çağrılır.
  */
 export async function forgetDroppedAction(ids: readonly string[]): Promise<FormState<number>> {
-  const dropped = new Set(ids.filter(isUuid));
-  const next = (await readGuestCart()).filter((line) => !dropped.has(line.listingId));
+  const dropped = new Set(ids);
+  const next = (await readGuestCart()).filter((line) => !dropped.has(cartRef(line)));
   await writeGuestCart(next);
   return success(undefined, next.length);
 }
 
 export async function setCartQuantityAction(
-  listingId: string,
+  ref: string,
   quantity: number,
 ): Promise<FormState<number>> {
-  if (!isUuid(listingId) || !Number.isInteger(quantity) || quantity < 1) return invalid();
+  const target = parseCartRef(ref);
+  if (!target || !Number.isInteger(quantity) || quantity < 1) return invalid();
   const owner = await cartOwner();
   if (owner === 'unknown') return unavailable();
   if (owner === 'guest') {
-    const written = await putAsGuest(listingId, quantity, 'set');
+    const written = await putAsGuest(target, quantity, 'set');
     refreshPages();
     return written;
   }
-  const result = await api(`/v1/cart/items/${listingId}`, { method: 'PUT', body: { quantity } });
+  const result = await api(`/v1/cart/items/${ref}`, { method: 'PUT', body: { quantity } });
   refreshPages();
   return result.ok ? counted() : failure(result.error);
 }

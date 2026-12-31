@@ -3502,6 +3502,30 @@
     "hint": {
       "listing": "Add it to your favourites and we will tell you when they are back.",
       "seller": "Add a listing to your favourites and we will tell you when they are back."
+    },
+    "storeEmpty": "The store’s products are listed again when the seller is back."
+  },
+  "variants": {
+    "chosen": ": {value}",
+    "left": "{count, plural, one {Only # left} other {Only # left}}",
+    "soldOut": "This option is sold out. Try another size or colour.",
+    "optionSoldOut": "{value} (sold out)",
+    "choose": "Choose first: {axis}",
+    "chooseTitle": "Which one would you like?",
+    "editor": {
+      "title": "Sizes and colours",
+      "hint": "Tick the sizes and colours you have and enter how many of each. Price and photos are the same for all. An option left blank is not sold.",
+      "fill": "Same number for all",
+      "fillAll": "Fill",
+      "stockOf": "Stock of {name}",
+      "total": "{count, plural, one {# in total} other {# in total}}",
+      "tooMany": "A product can have at most {max} options.",
+      "removing": "If you save, the product is sold without options; its total stock stays the same.",
+      "stockMissing": "Enter the stock of at least one option.",
+      "stockInvalid": "Enter stock as whole numbers.",
+      "save": "Save options",
+      "saved": "Size and colour stock saved.",
+      "removed": "Options removed."
     }
   }
 }

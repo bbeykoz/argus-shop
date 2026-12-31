@@ -13,6 +13,8 @@ export const guestCartSchema = z.strictObject({
     .array(
       z.strictObject({
         listingId: z.uuid(),
+        /** Beden veya renk seçeneği (ADR-0138). */
+        variantId: z.uuid().optional(),
         quantity: z.number().int().min(1).max(100),
       }),
     )

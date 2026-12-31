@@ -3502,6 +3502,30 @@
     "hint": {
       "listing": "Favorine ekle, dönünce haber verelim.",
       "seller": "Beğendiğin ilanı favorine ekle, dönünce haber verelim."
+    },
+    "storeEmpty": "Mağazanın ürünleri satıcı dönünce yeniden listelenir."
+  },
+  "variants": {
+    "chosen": ": {value}",
+    "left": "{count, plural, other {Son # ürün}}",
+    "soldOut": "Bu seçenek tükendi. Başka bir beden veya renk deneyin.",
+    "optionSoldOut": "{value} (tükendi)",
+    "choose": "Önce seçin: {axis}",
+    "chooseTitle": "Hangisini almak istiyorsunuz?",
+    "editor": {
+      "title": "Beden ve renk seçenekleri",
+      "hint": "Ürünün hangi beden ve renkleri varsa işaretleyin, her birinin adedini ayrı yazın. Fiyat ve fotoğraflar hepsinde aynıdır. Boş bıraktığınız seçenek satılmaz.",
+      "fill": "Hepsine aynı adet",
+      "fillAll": "Doldur",
+      "stockOf": "{name} stok adedi",
+      "total": "{count, plural, other {Toplam # adet}}",
+      "tooMany": "Bir üründe en fazla {max} seçenek olabilir.",
+      "removing": "Kaydederseniz ürün seçeneksiz satılır; toplam stoğu aynı kalır.",
+      "stockMissing": "En az bir seçeneğin adedini yazın.",
+      "stockInvalid": "Adetleri tam sayı olarak yazın.",
+      "save": "Seçenekleri kaydet",
+      "saved": "Beden ve renk stokları kaydedildi.",
+      "removed": "Seçenekler kaldırıldı."
     }
   }
 }

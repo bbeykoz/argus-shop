@@ -298,6 +298,7 @@
     "stores__stock": "Store product stock",
     "stores__stock__max": "Maximum stock",
     "stores__stock__maxQuantityPerOrder": "Maximum quantity per order",
+    "stores__stock__maxVariants": "Most size/colour options per product",
     "stores__stock__lowAt": "“Only a few left” warning (units)",
     "stores__bestSellers": "“Best sellers” shelf",
     "stores__bestSellers__windowDays": "Period counted (days)",

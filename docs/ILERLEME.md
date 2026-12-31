@@ -263,6 +263,20 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Mağaza gücü 2 — yapılanlar (ADR-0138)
+
+- Beden ve renk: mağaza stok sayfasında ürünün bedenlerini ve renklerini işaretler, her birleşimin adedini ayrı yazar. İlanın stoğu toplamlarıdır.
+- İlan sayfasında seçici: renkler dolgulu daire, bedenler düğme; tükenen seçenek üstü çizili. Seçim yapılmadan sepete eklenmez ve satın alınmaz.
+- Sepette iki beden iki satırdır (girişsiz sepette de). Siparişin başlığında seçenek yazar: "Tişört (M, Siyah)".
+- Aramada beden ve renk süzgeci stoktaki seçeneklere bakar.
+- Değerlendirme dağılımı çubukları koyu temada okunur; tatildeki mağazanın boş listesi nedenini yazar.
+- Örnek veride mağaza ürünlerinin bedenleri, üçte birinde renkleri var.
+
+### Mağaza gücü 2 — açık kalanlar
+
+- Mobil uygulamada seçici yok: seçenekli ürünü sepete eklemek "önce beden seçin" uyarısı verir; sepette ve siparişte seçenek görünür.
+- Bedene göre fiyat ve renge göre fotoğraf yok.
+
 ### Mağaza gücü 1 — yapılanlar (ADR-0136, ADR-0137)
 
 - Tatil modu: satıcı "İlanlarım" sayfasında dönüş gününü seçer. İlanları listeden ve aramadan çıkar, sayfası dönüş gününü yazar, satın alma sunucuda durur. Anında teslimli kod satılmaya devam eder. Tatilde favoriye ekleyen alıcıya dönüşte haber verilir.

@@ -94,11 +94,11 @@ export default function CartScreen() {
   const lines = view.stores.flatMap((store) => store.items);
   const line = (item: CartLine) => (
     <CartLineView
-      key={item.listingId}
+      key={item.ref}
       line={item}
       busy={busy}
-      onQuantity={(quantity) => void run(() => cart.setQuantity(item.listingId, quantity))}
-      onRemove={() => void run(() => cart.remove(item.listingId), item)}
+      onQuantity={(quantity) => void run(() => cart.setQuantity(item.ref, quantity))}
+      onRemove={() => void run(() => cart.remove(item.ref), item)}
     />
   );
   return (
@@ -158,7 +158,7 @@ export default function CartScreen() {
         <Undo
           title={removed.title}
           busy={busy}
-          onUndo={() => void run(() => cart.add(removed.listingId, removed.quantity))}
+          onUndo={() => void run(() => cart.add(removed.ref, removed.quantity))}
         />
       ) : null}
       {lines.length > 0 ? <PayBar cart={view} guest={mode === 'guest'} busy={busy} /> : null}

@@ -48,7 +48,7 @@ const PLACE = (id: string, level: number, name: string): PlaceView => ({
 function routes(overrides: Record<string, FakeRoute> = {}, me: unknown = VERIFIED) {
   return fakeFetch({
     'GET /v1/me': () => ({ status: 200, body: me }),
-    'GET /v1/cart/count': () => ({ status: 200, body: { count: 0, listingIds: [] } }),
+    'GET /v1/cart/count': () => ({ status: 200, body: { count: 0, refs: [] } }),
     [`GET /v1/listings/${PRODUCT.id}`]: () => ({ status: 200, body: PRODUCT }),
     [`GET /v1/listings/${PRODUCT.id}/similar`]: () => ({ status: 200, body: [] }),
     'GET /v1/places': (call) => ({
@@ -215,6 +215,27 @@ describe('Sepet ekranı', () => {
     expect(router.push).toHaveBeenCalledWith('/cart-checkout');
   });
 
+  it('aynı ürünün iki bedeni iki satırdır; adet ve çıkarma yalnızca kendi satırına gider', async () => {
+    const ref = (n: number) => `${listingUuid(1)}_${listingUuid(n)}`;
+    const line = (n: number, variant: string) => cartLine(1, { ref: ref(n), variant });
+    let lines = [line(11, 'M'), line(12, 'L')];
+    const { fetch, calls } = routes({
+      'GET /v1/cart': () => ({ status: 200, body: cartView(lines) }),
+      [`DELETE /v1/cart/items/${ref(11)}`]: () => {
+        lines = lines.slice(1);
+        return { status: 204 };
+      },
+    });
+    const user = userEvent.setup();
+    await renderApp(<CartScreen />, member(fetch));
+    expect(await screen.findByText('M')).toBeOnTheScreen();
+    expect(screen.getByText('L')).toBeOnTheScreen();
+    await user.press(screen.getByTestId(`cart-remove-${ref(11)}`));
+    await waitFor(() => expect(screen.queryByText('M')).not.toBeOnTheScreen());
+    expect(screen.getByText('L')).toBeOnTheScreen();
+    expect(calls.filter((c) => c.method === 'DELETE')).toHaveLength(1);
+  });
+
   it('ziyaretçi sepeti cihazdan gelir, ödeme girişe götürür; boş sepet yönlendirir', async () => {
     await SecureStore.setItemAsync(KEY, `${listingUuid(1)}.2`);
     const { fetch, calls } = routes({
@@ -299,7 +320,7 @@ describe('Sepet ekranı: kesintiler', () => {
     const { fetch } = routes({
       'GET /v1/me': () => (me ? down : { status: 200, body: VERIFIED }),
       'GET /v1/cart/count': () =>
-        count ? down : { status: 200, body: { count: 1, listingIds: [listingUuid(1)] } },
+        count ? down : { status: 200, body: { count: 1, refs: [listingUuid(1)] } },
       'GET /v1/cart': () => ({ status: 200, body: cartView([cartLine(1)]) }),
     });
     const user = userEvent.setup();
@@ -426,7 +447,7 @@ describe('Sepet ekranı: kesintiler', () => {
     const { fetch } = routes({
       'GET /v1/cart/count': () => ({
         status: 200,
-        body: { count: 2, listingIds: [listingUuid(1), listingUuid(2)] },
+        body: { count: 2, refs: [listingUuid(1), listingUuid(2)] },
       }),
       'GET /v1/cart': () => ({ status: 200, body: cartView([cartLine(1)], { count: 2 }) }),
     });
@@ -562,7 +583,7 @@ describe('Birlikte ödenen siparişler', () => {
     const { fetch } = routes({
       'GET /v1/cart/count': () => ({
         status: 200,
-        body: paid ? { count: 0, listingIds: [] } : { count: 1, listingIds: [listingUuid(1)] },
+        body: paid ? { count: 0, refs: [] } : { count: 1, refs: [listingUuid(1)] },
       }),
       [`GET /v1/checkouts/${GROUP}`]: () => ({
         status: 200,

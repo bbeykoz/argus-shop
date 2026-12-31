@@ -41,6 +41,41 @@ async function buy(buyer: Page, url: string, quantity: number): Promise<void> {
   await expect(buyer.getByTestId('order-status')).toHaveText(t('orders.status.PAID'));
 }
 
+test('TR: satıcı beden stoğu girer; alıcı bedeni seçmeden alamaz ve sepete seçerek ekler', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const suffix = randomDigits(6);
+  const { owner, url } = await storeWithProduct(
+    browser,
+    `Beden Butik ${suffix}`,
+    `Bedenli tişört ${suffix}`,
+  );
+  await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
+  await owner.getByTestId('listing-stock-link').first().click();
+  await owner.getByTestId('variant-pick-size-s').click();
+  await owner.getByTestId('variant-pick-size-l').click();
+  // Kategorideki sıraya göre: ilanın M bedeni işaretlenmedi, satılmaz.
+  await owner.getByTestId('variant-stock-s-').fill('0');
+  await owner.getByTestId('variant-stock-l-').fill('4');
+  await owner.getByTestId('variant-save').click();
+  await expect(owner.getByTestId('variant-message')).toHaveText(t('variants.editor.saved'));
+  await expect(owner.getByTestId('stock-form')).toHaveCount(0);
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(url);
+  await expect(guest.getByTestId('variant-size-s')).toHaveAttribute('data-in-stock', 'false');
+  await guest.getByTestId('safe-pay').click();
+  await expect(guest.getByTestId('variant-status')).toContainText('Beden');
+  await guest.getByTestId('variant-size-l').click();
+  await expect(guest.getByTestId('variant-status')).toContainText('4');
+  await guest.getByTestId('add-to-cart').click();
+  await expect(guest.getByTestId('add-to-cart-go')).toBeVisible();
+  await expect(guest.getByTestId('nav-cart-count')).toHaveText('1');
+  await guest.goto(`${WEB.TR}/tr/sepet`);
+  await expect(guest.getByRole('main')).toContainText('L');
+});
+
 test('TR: mağaza üç adet satar; stok azalır, biter ve ürün çok satanlara girer', async ({
   browser,
 }) => {

@@ -625,6 +625,8 @@ model Listing {
   /// Kalan adet: elle teslimli dijital ilanda (Faz 6c) ve mağazanın kargolu ürününde (giydirme d3,
   /// ADR-0101). Sipariş açılınca düşer. Fiziksel ilanda boşsa ürün tektir ve rezerve edilir.
   stock          Int?
+  /// Beden veya renk seçenekleri var (ADR-0138): `stock` seçeneklerin toplamıdır, birlikte değişir
+  hasVariants    Boolean            @default(false)
   /// Kapora (araç, emlak; Faz 8h): satıcının belirlediği tutar, sınırlar market ayarında
   depositMinor   BigInt?
   placeId        String?            @db.Uuid
@@ -644,6 +646,7 @@ model Listing {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
 
+  variants       ListingVariant[]
   priceChanges   ListingPriceChange[]
   events         ListingEvent[]
   photos         ListingPhoto[]
@@ -667,6 +670,21 @@ model Listing {
   @@index([status, openFlags, updatedAt])
   /// Analitik: günlük yeni ilan (Faz 8k)
   @@index([publishedAt])
+}
+
+/// Mağaza ürününün seçeneği (ADR-0138): beden ve renk, her birinin kendi stoğu. Fiyat ve fotoğraflar
+/// ilanındır. Değerler kategorinin `size` ve `color` alanlarının seçenekleridir; kullanılmayan boş.
+model ListingVariant {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  listingId String  @db.Uuid
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  size      String  @default("") @db.VarChar(100)
+  color     String  @default("") @db.VarChar(100)
+  stock     Int
+  sortOrder Int     @default(0) @db.SmallInt
+  orders    Order[]
+
+  @@unique([listingId, size, color])
 }
 
 /// Moderatörün ilanı reddetme nedeni (satıcıya çevirisiyle gösterilir).
@@ -1345,8 +1363,11 @@ enum OrderActor {
 model Order {
   id                    String           @id @default(uuid(7)) @db.Uuid
   listingId             String           @db.Uuid
-  /// Sipariş anındaki ilan başlığı (ilan değişse veya silinse de)
-  listingTitle          String           @db.VarChar(100)
+  /// Sipariş anındaki ilan başlığı (ilan değişse veya silinse de); seçenek varsa sonunda yazar
+  listingTitle          String           @db.VarChar(300)
+  /// Alınan beden veya renk (ADR-0138); satıcı seçeneği kaldırırsa boşalır
+  variantId             String?          @db.Uuid
+  variant               ListingVariant?  @relation(fields: [variantId], references: [id], onDelete: SetNull)
   sellerId              String           @db.Uuid
   buyerId               String           @db.Uuid
   /// Kabul edilen tekliften geldiyse
@@ -1465,6 +1486,7 @@ model Order {
   review         Review?
   supportTickets SupportTicket[]
 
+  @@index([variantId])
   @@index([buyerId, createdAt])
   @@index([sellerId, createdAt])
   @@index([listingId, status])
@@ -1948,13 +1970,15 @@ model CartItem {
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   listingId       String   @db.Uuid
   listing         Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// Seçenek kimliği (ADR-0138); seçeneksiz üründe boş metin
+  variantId       String   @default("") @db.VarChar(36)
   /// Anında teslimli dijitalde 1'den fazla olabilir
   quantity        Int      @default(1)
   /// Eklendiği andaki birim fiyat (sepette "ucuzladı" bilgisi için)
   addedPriceMinor BigInt
   createdAt       DateTime @default(now())
 
-  @@id([userId, listingId])
+  @@id([userId, listingId, variantId])
   @@index([listingId])
 }
 

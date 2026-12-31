@@ -166,7 +166,11 @@ describe('sepet', () => {
     for (let i = 0; i < 2; i += 1) {
       await http().delete(`/v1/cart/items/${shoe}`).set('Host', TR).set(bearer(alice)).expect(204);
     }
-    expect((await count().expect(200)).body).toEqual({ count: 1, listingIds: [boot] });
+    expect((await count().expect(200)).body).toEqual({
+      count: 1,
+      listingIds: [boot],
+      refs: [boot],
+    });
     await http().get('/v1/cart').set('Host', TR).expect(401);
   });
 

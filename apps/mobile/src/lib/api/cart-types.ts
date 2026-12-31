@@ -4,7 +4,11 @@ import type { Money, OrderAmounts, OrderSummary } from './order-types';
 /** Sepet görünümleri (API `/v1/cart`, `/v1/checkouts`; ADR-0100, ADR-0103). */
 
 export interface CartLine {
+  /** Satırın kimliği: aynı ürünün iki bedeni iki satırdır (ADR-0138). */
+  readonly ref: string;
   readonly listingId: string;
+  /** Seçilen beden veya rengin adı. */
+  readonly variant: string | null;
   readonly slug: string;
   readonly title: string;
   readonly cover: string | null;
@@ -28,7 +32,7 @@ export interface CartView {
     readonly items: readonly CartLine[];
   }[];
   readonly unavailable: readonly CartLine[];
-  /** Girişsiz sepette artık yayında olmayan ürünlerin kimlikleri. */
+  /** Girişsiz sepette artık yayında olmayan satırların kimlikleri. */
   readonly dropped?: readonly string[];
   /** Ödemesi bekleyen sepetler. */
   readonly pending: readonly {
@@ -50,7 +54,7 @@ export interface CartView {
 
 export interface CartCount {
   readonly count: number;
-  readonly listingIds: readonly string[];
+  readonly refs: readonly string[];
 }
 
 export interface CheckoutGroupView {

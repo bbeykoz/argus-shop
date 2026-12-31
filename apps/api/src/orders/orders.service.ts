@@ -36,6 +36,7 @@ import type {
   CheckoutGroup,
   DigitalDelivery,
   Listing,
+  ListingVariant,
   Order,
   OrderStatus,
   Prisma,
@@ -62,6 +63,8 @@ import type {
 import { safePaymentEnabled } from './safe-payment.js';
 import { listingCovers } from '../listings/listing-covers.js';
 import { StorageService } from '../storage/storage.service.js';
+import { variantLabels } from '../variants/variant-labels.js';
+import { titleWithVariant } from '../variants/variant-rules.js';
 
 export const ORDERS_PAGE = 20;
 /** Sıra bekleyenler sayılırken taranan en çok açık sipariş. */
@@ -96,6 +99,8 @@ const validation = (fields: readonly FieldIssue[]) =>
 const outOfStock = () => conflict('digital.errors.outOfStock');
 const isUniqueViolation = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === 'P2002';
+/** Hazırlıkla yazım arasında satıcı seçeneği kaldırdı (ADR-0138). */
+const isMissingVariant = (error: unknown) => (error as { code?: unknown } | null)?.code === 'P2003';
 /** Aynı kodlara aynı anda talip olan siparişlerde yeniden deneme sayısı (ADR-0038). */
 const CODE_RACE_ATTEMPTS = 3;
 
@@ -130,10 +135,14 @@ export interface OrderContext {
   readonly awaySellers: ReadonlySet<string>;
   /** Dijital ilanlarda dağıtılabilir kod sayısı. */
   readonly codes: ReadonlyMap<string, number>;
+  /** Seçenekli ürünlerin seçenekleri (ADR-0138), kimliğine göre. */
+  readonly variants: ReadonlyMap<string, ListingVariant>;
 }
 
 export interface PreparedOrder {
   readonly listing: Listing;
+  /** Alınan seçenek; seçeneksiz üründe null. */
+  readonly variant: ListingVariant | null;
   readonly offerId: string | null;
   readonly quantity: number;
   readonly digital: DigitalStock | null;
@@ -323,7 +332,7 @@ export class OrdersService {
     basket?: { readonly orders: number; readonly totalMinor: bigint },
   ): Promise<OrderDraft> {
     const market = auth.market;
-    const { listing, offerId, quote, sellerReady, quantity, digital, stocked } =
+    const { listing, variant, offerId, quote, sellerReady, quantity, digital, stocked } =
       prepared ?? (await this.prepare(auth, input));
     if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
     // Elle teslimde satıcının neye teslim edeceği (karakter adı, sunucu) siparişte gelir.
@@ -360,7 +369,8 @@ export class OrdersService {
         );
     const data = {
       listingId: listing.id,
-      listingTitle: listing.title,
+      listingTitle: variant ? await this.variantTitle(market, listing, variant) : listing.title,
+      variantId: variant?.id ?? null,
       sellerId: listing.sellerId,
       buyerId: auth.userId,
       offerId,
@@ -396,6 +406,12 @@ export class OrdersService {
       riskHoldAt: risk?.review ? now : null,
     };
     return { listing, digital, risk, data };
+  }
+
+  /** Seçenek başlığın dilinde yazılır: "Pamuklu tişört (M, Siyah)". */
+  private async variantTitle(market: Market, listing: Listing, variant: ListingVariant) {
+    const labels = await variantLabels(this.catalog, market, listing.originalLocale, [variant]);
+    return titleWithVariant(listing.title, labels.get(variant.id) ?? '');
   }
 
   /**
@@ -439,6 +455,9 @@ export class OrdersService {
         }
         // Aynı anda gelen ikinci sipariş: açık sipariş tekilliği (veritabanı güvencesi).
         if (isUniqueViolation(error)) throw conflict('payment.errors.listingUnavailable');
+        if (isMissingVariant(error) && drafts.some((draft) => draft.data.variantId)) {
+          throw conflict('payment.errors.variantUnavailable');
+        }
         throw error;
       }
     }
@@ -832,8 +851,9 @@ export class OrdersService {
     });
     const sellers = [...new Set(rows.map((row) => row.sellerId))];
     const digital = rows.filter((row) => row.delivery.includes('DIGITAL')).map((row) => row.id);
+    const optioned = rows.filter((row) => row.hasVariants).map((row) => row.id);
     const pair = { market: buyer.market, id: buyer.userId };
-    const [blocks, refs, away, codes] = await Promise.all([
+    const [blocks, refs, away, codes, variants] = await Promise.all([
       pair.id === null || sellers.length === 0
         ? []
         : db.userBlock.findMany({
@@ -857,6 +877,9 @@ export class OrdersService {
             where: { listingId: { in: digital }, status: 'AVAILABLE' },
             _count: { _all: true },
           }),
+      optioned.length === 0
+        ? []
+        : db.listingVariant.findMany({ where: { listingId: { in: optioned } } }),
     ]);
     return {
       listings: new Map(rows.map((row) => [row.id, row])),
@@ -866,6 +889,7 @@ export class OrdersService {
       readySellers: new Set(refs.keys()),
       awaySellers: new Set(away.map((seller) => seller.id)),
       codes: new Map(codes.map((row) => [row.listingId, row._count._all])),
+      variants: new Map(variants.map((row) => [row.id, row])),
     };
   }
 
@@ -887,6 +911,7 @@ export class OrdersService {
       throw conflict('payment.errors.listingUnavailable');
     }
     if (listing.sellerId === auth.userId) throw conflict('payment.errors.ownListing');
+    const variant = this.pickVariant(listing, input.variantId, context);
     if (!listing.safePayment) throw conflict('payment.errors.safePaymentOff');
     const config = getMarketConfig(market);
     const cod = input.fulfillment === 'CASH_ON_DELIVERY';
@@ -917,13 +942,13 @@ export class OrdersService {
       throw conflict('payment.errors.sellerAway');
     }
     const stocked = !digital && listing.stock !== null;
+    const stock = variant ? variant.stock : listing.stock;
     const unitMax = stocked ? config.stores.stock.maxQuantityPerOrder : 1;
     if (!digital && quantity > unitMax) {
       throw validation([{ field: 'quantity', code: stocked ? 'too_big' : 'invalid_value' }]);
     }
-    if (stocked && listing.stock! < quantity) throw outOfStock();
-    const maxQuantity =
-      digital?.maxQuantity ?? (stocked ? Math.min(unitMax, listing.stock!) : unitMax);
+    if (stocked && stock! < quantity) throw outOfStock();
+    const maxQuantity = digital?.maxQuantity ?? (stocked ? Math.min(unitMax, stock!) : unitMax);
     // Teklif tek adetin fiyatıdır.
     if (input.offerId && quantity !== 1) {
       throw validation([{ field: 'quantity', code: 'invalid_value' }]);
@@ -983,6 +1008,7 @@ export class OrdersService {
     const sellerReady = cod || context.readySellers.has(listing.sellerId);
     return {
       listing,
+      variant,
       offerId,
       quantity,
       digital,
@@ -992,6 +1018,19 @@ export class OrdersService {
       discounted: deposit || cod ? null : discounted,
       sellerReady,
     };
+  }
+
+  /** Seçenekli üründe alıcının seçtiği beden veya renk (ADR-0138); seçilmemişse satılmaz. */
+  private pickVariant(
+    listing: Listing,
+    variantId: string | undefined,
+    context: OrderContext,
+  ): ListingVariant | null {
+    if (!listing.hasVariants && !variantId) return null;
+    if (!variantId) throw conflict('payment.errors.variantRequired');
+    const variant = context.variants.get(variantId);
+    if (variant?.listingId !== listing.id) throw conflict('payment.errors.variantUnavailable');
+    return variant;
   }
 
   /** Kapora ödeyen alıcı kimliğini doğrulamış olmalı (yüksek tutar, ek KYC; Faz 8h). */

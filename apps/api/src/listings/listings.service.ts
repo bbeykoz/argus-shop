@@ -19,6 +19,7 @@ import { PlacesService } from '../places/places.service.js';
 import { cardHighlights, NO_HIGHLIGHTS } from '../promotions/promotion-highlights.js';
 import { StorageService } from '../storage/storage.service.js';
 import { UsersService } from '../users/users.service.js';
+import { VARIANT_AXES, variantsView } from '../variants/variant-rules.js';
 import {
   COMPLETE_REQUIRED,
   DESCRIPTION_MAX,
@@ -199,6 +200,10 @@ export class ListingsService {
         data,
       });
       if (count === 0) throw invalidTransition();
+      // Kapsamdan çıkan veya kategorisi değişen ürünün beden ve renkleri de kalkar (ADR-0138).
+      if (listing.hasVariants && data.hasVariants === false) {
+        await tx.listingVariant.deleteMany({ where: { listingId: id } });
+      }
       const open = scanned ? await this.moderation.syncTextFlags(tx, id, hits) : 0;
       // Yayındaki ilanın içeriği değişince elle incelemede her zaman, otomatikte işaret varsa
       // yeniden onaya düşer. Fiyat değişikliği düşürmez.
@@ -297,7 +302,10 @@ export class ListingsService {
       if (!result.ok) throw validation(result.issues);
       data.attributes = result.values;
       // Stok kategorinin ürününe girilmişti (ADR-0101): kategori değişince yeniden girilir.
-      if (categoryChanged && (current?.stock ?? null) !== null) data.stock = null;
+      if (categoryChanged && (current?.stock ?? null) !== null) {
+        data.stock = null;
+        data.hasVariants = false;
+      }
     }
     // Stok kargolu ve güvenli ödemeli üründedir (ADR-0101): kapsamdan çıkan ürün yeniden tek olur.
     if (
@@ -306,6 +314,7 @@ export class ListingsService {
       !stockableListing(merged, false)
     ) {
       data.stock = null;
+      data.hasVariants = false;
     }
     // Yayınlanmış ilanın fiyatı değişir ama silinmez: silinip yeniden girilen fiyat geçmişe
     // yazılmaz ve sahte indirime yol açar.
@@ -953,25 +962,35 @@ export class ListingsService {
 
   private async view(market: Market, locale: Locale, listing: ListingRow) {
     const db = this.databases.db(market);
-    const [category, attributes, changes, seller, location, photos, video, favoriteCount] =
-      await Promise.all([
-        this.catalog.listingCategory(market, locale, listing.categoryId),
-        this.catalog.displayAttributes(
-          market,
-          locale,
-          listing.categoryId,
-          listing.attributes as Record<string, unknown>,
-        ),
-        db.listingPriceChange.findMany({
-          where: { listingId: listing.id },
-          orderBy: { createdAt: 'asc' },
-        }),
-        this.users.publicProfile(encodeId(market, listing.sellerId)),
-        this.location(market, locale, listing),
-        this.photos(market, listing.id, true),
-        this.video(market, listing.id),
-        db.favorite.count({ where: { listingId: listing.id } }),
-      ]);
+    const [
+      category,
+      attributes,
+      changes,
+      seller,
+      location,
+      photos,
+      video,
+      favoriteCount,
+      variants,
+    ] = await Promise.all([
+      this.catalog.listingCategory(market, locale, listing.categoryId),
+      this.catalog.displayAttributes(
+        market,
+        locale,
+        listing.categoryId,
+        listing.attributes as Record<string, unknown>,
+      ),
+      db.listingPriceChange.findMany({
+        where: { listingId: listing.id },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.users.publicProfile(encodeId(market, listing.sellerId)),
+      this.location(market, locale, listing),
+      this.photos(market, listing.id, true),
+      this.video(market, listing.id),
+      db.favorite.count({ where: { listingId: listing.id } }),
+      this.variants(market, locale, listing),
+    ]);
     // Mağaza ürününde kartla aynı kural: şişirilmiş fiyattan "indirim" gösterilmez (ADR-0101).
     const now = new Date();
     const previous = seller.store
@@ -989,7 +1008,8 @@ export class ListingsService {
       description: listing.description,
       originalLocale: listing.originalLocale,
       category: { id: category.id, listingType: category.listingType, path: category.path },
-      attributes,
+      // Seçenekli üründe beden ve renk alıcının seçimidir: ilanın özelliği gibi gösterilmez.
+      attributes: attributes.filter((a) => !variants?.axes.some((axis) => axis.key === a.key)),
       photos: photos.map((p) => photoView(this.storage, p)),
       /** Onaylanmış ilan videosu (rakip 3b); yoksa null. */
       video: publicVideoView(this.storage, market, video),
@@ -1013,6 +1033,8 @@ export class ListingsService {
         listing.stock === null || listing.delivery.includes('DIGITAL')
           ? null
           : stockView(listing.stock, getMarketConfig(market).stores.stock),
+      /** Beden ve renk seçenekleri (ADR-0138); seçeneksiz üründe null. */
+      variants,
       deliveryTime: await this.deliveryTime(market, listing, category.listingType),
       /** Satıcı tatilde: bu ana kadar satın alınamaz (ADR-0136). Anında teslimli kodda null. */
       awayUntil: sellsWhileAway(category.listingType, listing.attributes) ? null : seller.awayUntil,
@@ -1030,6 +1052,19 @@ export class ListingsService {
       updatedAt: listing.updatedAt.toISOString(),
       expiresAt: listing.expiresAt?.toISOString() ?? null,
     };
+  }
+
+  /** Ürünün beden ve renk seçicisi (ADR-0138); seçeneksiz ilanda null. */
+  private async variants(market: Market, locale: Locale, listing: ListingRow) {
+    if (!listing.hasVariants) return null;
+    const [rows, axes] = await Promise.all([
+      this.databases.db(market).listingVariant.findMany({
+        where: { listingId: listing.id },
+        orderBy: { sortOrder: 'asc' },
+      }),
+      this.catalog.selectAttributes(market, locale, listing.categoryId, VARIANT_AXES),
+    ]);
+    return variantsView(rows, axes, getMarketConfig(market).stores.stock);
   }
 
   /** Dijital ilanın gerçek siparişlerden teslim süresi (giydirme e2); diğer ilanda null. */

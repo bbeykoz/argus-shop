@@ -107,7 +107,9 @@ export async function ProductDetail({
   const condition = text('condition');
   const size = text('size');
   const sizeValue = listing.attributes.find((a) => a.key === 'size')?.value;
-  const sizeGuide = size === null ? null : sizeGuideFor(listing.category.path.at(-1)?.key ?? '');
+  // Seçenekli üründe beden ilanın özelliği değil, alıcının seçimidir (ADR-0138).
+  const sized = size !== null || listing.variants?.axes.some((axis) => axis.key === 'size');
+  const sizeGuide = !sized ? null : sizeGuideFor(listing.category.path.at(-1)?.key ?? '');
   const freeShipping = listing.shippingPayer === 'SELLER' && listing.delivery.includes('SHIPPING');
   const favorites = listing.favoriteCount ?? 0;
 

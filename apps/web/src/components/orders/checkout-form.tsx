@@ -22,6 +22,8 @@ export interface CheckoutFormProps {
   /** Özet sütununun başındaki ürün satırı. */
   readonly product: ReactNode;
   readonly listingId: string;
+  /** Seçilen beden veya renk (ADR-0138). */
+  readonly variantId?: string;
   readonly offerId?: string;
   readonly locale: Locale;
   readonly idempotencyKey: string;
@@ -54,10 +56,12 @@ export function CheckoutForm(props: CheckoutFormProps) {
   const [quantity, setQuantity] = useState(1);
   const [quantityInput, setQuantityInput] = useState('1');
   const [coupon, setCoupon] = useState<string | null>(props.initial.quote.coupon?.code ?? null);
-  const [state, action] = useActionState(
-    createOrderAction.bind(null, props.listingId, props.offerId),
-    IDLE as FormState,
-  );
+  const target = {
+    listingId: props.listingId,
+    variantId: props.variantId,
+    offerId: props.offerId,
+  };
+  const [state, action] = useActionState(createOrderAction.bind(null, target), IDLE as FormState);
   const values = state.values ?? {};
   const cod = fulfillment === 'CASH_ON_DELIVERY';
   const digital = fulfillment === 'DIGITAL' ? quote.digital : null;
@@ -76,8 +80,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
   const requote = (next: Fulfillment, nextQuantity: number, nextCoupon = coupon) => {
     startQuote(async () => {
       const result = await quoteOrderAction(
-        props.listingId,
-        props.offerId,
+        target,
         next,
         nextQuantity,
         couponable(next) ? (nextCoupon ?? undefined) : undefined,

@@ -31,7 +31,7 @@ export function CartLineView({
     ? line.maxQuantity > 0 && line.quantity > line.maxQuantity
     : line.maxQuantity > 1;
   return (
-    <View style={styles.row} testID={`cart-line-${line.listingId}`}>
+    <View style={styles.row} testID={`cart-line-${line.ref}`}>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={line.title}
@@ -56,6 +56,9 @@ export function CartLineView({
         <Text style={[TYPE.label, { color: palette.foreground }]} numberOfLines={2}>
           {line.title}
         </Text>
+        {line.variant ? (
+          <Text style={[TYPE.small, { color: palette.mutedForeground }]}>{line.variant}</Text>
+        ) : null}
         {line.reason ? (
           <Text style={[TYPE.small, { color: palette.warningForeground }]}>
             {reasonText(t, line.reason)}
@@ -94,7 +97,7 @@ export function CartLineView({
               disabled={busy}
               onChange={onQuantity}
               testID="cart"
-              suffix={`-${line.listingId}`}
+              suffix={`-${line.ref}`}
             />
           ) : (
             <View />
@@ -107,7 +110,7 @@ export function CartLineView({
             onPress={onRemove}
             hitSlop={8}
             style={styles.remove}
-            testID={`cart-remove-${line.listingId}`}
+            testID={`cart-remove-${line.ref}`}
           >
             <Text style={[TYPE.label, { color: palette.danger }]}>{t('cart.remove')}</Text>
           </Pressable>

@@ -75,6 +75,7 @@ import { SearchModule } from './search/search.module.js';
 import { PhoneModule } from './phone/phone.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { UsersModule } from './users/users.module.js';
+import { VariantsModule } from './variants/variants.module.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 const SAFE_REQUEST_ID = /^[\w-]{8,64}$/;
@@ -144,6 +145,7 @@ export class AppModule implements NestModule {
         PlacesModule,
         ListingsModule,
         ListingVideosModule,
+        VariantsModule,
         SearchModule,
         PropertyIndexModule,
         FollowsModule,

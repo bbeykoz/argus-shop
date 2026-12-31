@@ -8,7 +8,9 @@ export const GROUP = 'tr_00000000-0000-4000-8000-0000000000c1';
 
 export function cartLine(n: number, overrides: Partial<CartLine> = {}): CartLine {
   return {
+    ref: listingUuid(n),
     listingId: listingUuid(n),
+    variant: null,
     slug: `urun-${n}`,
     title: `Ürün ${n}`,
     cover: `https://cdn.test/${n}`,

@@ -206,6 +206,7 @@ const SPECS: Record<string, TableSpec> = {
       shippingPayer: 'BUYER',
       parcelSize: 'M',
       stock: null,
+      hasVariants: false,
       placeId: null,
       neighborhood: null,
       publishedAt: null,
@@ -238,6 +239,10 @@ const SPECS: Record<string, TableSpec> = {
       createdAt: now(),
       updatedAt: now(),
     }),
+  },
+  listingVariant: {
+    uniques: [['id'], ['listingId', 'size', 'color']],
+    defaults: () => ({ id: orderedId(), size: '', color: '', sortOrder: 0 }),
   },
   listingVideo: {
     uniques: [['id'], ['listingId']],
@@ -389,6 +394,7 @@ const SPECS: Record<string, TableSpec> = {
       handoverAttempts: 0,
       codRefusedAt: null,
       quantity: 1,
+      variantId: null,
       digitalDelivery: null,
       codesViewedAt: null,
       buyerNoteEnc: null,
@@ -490,8 +496,8 @@ const SPECS: Record<string, TableSpec> = {
     }),
   },
   cartItem: {
-    uniques: [['userId', 'listingId']],
-    defaults: () => ({ quantity: 1, createdAt: now() }),
+    uniques: [['userId', 'listingId', 'variantId']],
+    defaults: () => ({ variantId: '', quantity: 1, createdAt: now() }),
   },
   subMerchant: {
     uniques: [['userId']],
@@ -1275,6 +1281,7 @@ export class MemoryDb {
   readonly listingPriceChange: Table;
   readonly listingEvent: Table;
   readonly listingPhoto: Table;
+  readonly listingVariant: Table;
   readonly listingVideo: Table;
   readonly listingFlag: Table;
   readonly listingReport: Table;
@@ -1370,6 +1377,7 @@ export class MemoryDb {
     this.listingPriceChange = table('listingPriceChange');
     this.listingEvent = table('listingEvent');
     this.listingPhoto = table('listingPhoto');
+    this.listingVariant = table('listingVariant');
     this.listingVideo = table('listingVideo');
     this.listingFlag = table('listingFlag');
     this.listingReport = table('listingReport');
@@ -1456,6 +1464,7 @@ export class MemoryDb {
       this.listingPriceChange,
       this.listingEvent,
       this.listingPhoto,
+      this.listingVariant,
       this.listingVideo,
       this.listingFlag,
       this.listingReport,

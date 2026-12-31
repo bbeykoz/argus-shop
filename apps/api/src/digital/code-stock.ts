@@ -136,19 +136,39 @@ export async function releaseCodes(tx: Tx, order: Pick<Order, 'id'>): Promise<nu
 // --- İlandaki sayaç stoku: elle teslimli dijital (Faz 6c), mağaza ürünü (ADR-0101) ------------
 
 /** Dijital siparişin stok alanları. */
-type StockOrder = Pick<Order, 'id' | 'listingId' | 'quantity' | 'digitalDelivery'>;
-type UnitOrder = Pick<Order, 'id' | 'listingId' | 'quantity'>;
+type StockOrder = Pick<Order, 'id' | 'listingId' | 'quantity' | 'digitalDelivery' | 'variantId'>;
+type UnitOrder = Pick<Order, 'id' | 'listingId' | 'quantity' | 'variantId'>;
 
 /** Bitmiş sipariş: ayırdığı adet ya satıldı ya geri döndü. */
 const CLOSED_ORDERS: readonly OrderStatus[] = ['COMPLETED', 'CANCELLED', 'REFUNDED'];
 
-/** Stok ilandaki sayaçtan koşullu düşer; yetmezse `false`. */
+/**
+ * Stok ilandaki sayaçtan koşullu düşer; yetmezse `false`. Seçenekli üründe (ADR-0138) seçeneğin
+ * sayacı da düşer: ikisi birlikte değişir, bu yüzden `false` dönünce işlem geri alınmalıdır. İlan
+ * her zaman seçenekten önce kilitlenir.
+ */
 export async function reserveUnits(tx: Tx, order: UnitOrder): Promise<boolean> {
   const { count } = await tx.listing.updateMany({
-    where: { id: order.listingId, status: 'ACTIVE', stock: { gte: order.quantity } },
+    where: {
+      id: order.listingId,
+      status: 'ACTIVE',
+      stock: { gte: order.quantity },
+      // Sipariş hazırlanırken seçenek eklendi veya kaldırıldıysa alıcı güncel ilanla dener.
+      hasVariants: order.variantId !== null,
+    },
     data: { stock: { increment: -order.quantity } },
   });
-  return count > 0;
+  if (count === 0) return false;
+  if (order.variantId === null) return true;
+  const variant = await tx.listingVariant.updateMany({
+    where: {
+      id: order.variantId,
+      listingId: order.listingId,
+      stock: { gte: order.quantity },
+    },
+    data: { stock: { increment: -order.quantity } },
+  });
+  return variant.count > 0;
 }
 
 /**
@@ -227,10 +247,22 @@ export async function releaseStock(
   await releaseUnits(tx, order);
 }
 
-/** Ayrılan adet sayaca döner; ilan silinmişse veya stoğu kaldırılmışsa dokunulmaz. */
+/**
+ * Ayrılan adet sayaca döner; ilan silinmişse veya stoğu kaldırılmışsa dokunulmaz. Satıcının bu
+ * arada kaldırdığı seçeneğin adedi hiçbir seçeneğe ait değildir: seçenekli ilana dönmez.
+ */
 export async function releaseUnits(tx: Tx, order: UnitOrder): Promise<void> {
-  await tx.listing.updateMany({
-    where: { id: order.listingId, stock: { not: null } },
+  const { count } = await tx.listing.updateMany({
+    where: {
+      id: order.listingId,
+      stock: { not: null },
+      hasVariants: order.variantId !== null,
+    },
+    data: { stock: { increment: order.quantity } },
+  });
+  if (count === 0 || order.variantId === null) return;
+  await tx.listingVariant.updateMany({
+    where: { id: order.variantId },
     data: { stock: { increment: order.quantity } },
   });
 }

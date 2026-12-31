@@ -55,24 +55,36 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim
 const fulfillmentOf = (value: string): Fulfillment | null =>
   (FULFILLMENTS as readonly string[]).includes(value) ? (value as Fulfillment) : null;
 
+/** Satın alınan ürün: ilan, varsa seçeneği (ADR-0138) ve kabul edilen teklif. */
+export interface OrderTarget {
+  readonly listingId: string;
+  readonly variantId?: string;
+  readonly offerId?: string;
+}
+const targetOf = ({ listingId, variantId, offerId }: OrderTarget) =>
+  isUuid(listingId) &&
+  (variantId === undefined || isUuid(variantId)) &&
+  (offerId === undefined || PUBLIC_ID.test(offerId))
+    ? { listingId, ...(variantId ? { variantId } : {}), ...(offerId ? { offerId } : {}) }
+    : null;
+
 /** Tutar dökümü: ödeme sayfasındaki tutar API'nin hesabıdır (istemcide hesaplanmaz). */
 export async function quoteOrderAction(
-  listingId: string,
-  offerId: string | undefined,
+  wanted: OrderTarget,
   fulfillment: Fulfillment,
   quantity = 1,
   rawCoupon?: string,
 ): Promise<FormState<QuoteResult>> {
-  if (!isUuid(listingId) || (offerId !== undefined && !PUBLIC_ID.test(offerId))) return invalid();
+  const target = targetOf(wanted);
+  if (!target) return invalid();
   if (!FULFILLMENTS.includes(fulfillment) || quantityOf(String(quantity)) === null)
     return invalid();
   const coupon = couponParam(rawCoupon);
   const result = await api<QuoteResult>('/v1/orders/quote', {
     method: 'POST',
     body: {
-      listingId,
+      ...target,
       fulfillment,
-      ...(offerId ? { offerId } : {}),
       ...(quantity > 1 ? { quantity } : {}),
       ...(coupon ? { coupon } : {}),
     },
@@ -85,12 +97,12 @@ export async function quoteOrderAction(
  * `Idempotency-Key` sayfa açılırken üretilir: çift tıklama veya yeniden gönderim tek sipariş.
  */
 export async function createOrderAction(
-  listingId: string,
-  offerId: string | undefined,
+  wanted: OrderTarget,
   _: FormState,
   form: FormData,
 ): Promise<FormState> {
-  if (!isUuid(listingId) || (offerId !== undefined && !PUBLIC_ID.test(offerId))) return invalid();
+  const item = targetOf(wanted);
+  if (!item) return invalid();
   const key = text(form, 'idempotencyKey');
   const fulfillment = fulfillmentOf(text(form, 'fulfillment'));
   if (!KEY.test(key) || !fulfillment) return invalid();
@@ -106,9 +118,8 @@ export async function createOrderAction(
     method: 'POST',
     headers: { 'Idempotency-Key': key },
     body: {
-      listingId,
+      ...item,
       fulfillment,
-      ...(offerId ? { offerId } : {}),
       ...(NO_ADDRESS.includes(fulfillment) ? {} : { address }),
       ...(quantity > 1 ? { quantity } : {}),
       ...(digital && buyerNote ? { buyerNote } : {}),

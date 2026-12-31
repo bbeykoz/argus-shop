@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cartRef,
   guestPut,
+  parseCartRef,
   parseGuestCart,
   priceChange,
   putGuestLine,
@@ -25,6 +27,40 @@ describe('girişsiz sepet satırları', () => {
     const raw = `${A}.2~xx.1~${B}.0~${B}.101~${B}.1e1~${A}.5~${B}.4~${C}.1`;
     expect(parseGuestCart(raw, 2)).toEqual([line(A, 2), line(B, 4)]);
     expect(parseGuestCart('a'.repeat(5_000), 20)).toEqual([]);
+  });
+
+  it('aynı ürünün iki bedeni iki satırdır (ADR-0138)', () => {
+    const small: GuestLine = { listingId: A, variantId: B, quantity: 1 };
+    const large: GuestLine = { listingId: A, variantId: C, quantity: 2 };
+    expect(parseGuestCart(serializeGuestCart([small, large]), 20)).toEqual([small, large]);
+    expect(putGuestLine([small, large], cartRef(small), 0)).toEqual([large]);
+    expect(putGuestLine([small], cartRef(large), 2)).toEqual([small, large]);
+    expect(
+      guestPut(
+        [small],
+        { reason: null, maxQuantity: 5 },
+        { listingId: A, variantId: B, quantity: 2, mode: 'add', max: 20 },
+      ),
+    ).toEqual({ ok: true, lines: [{ ...small, quantity: 3 }] });
+  });
+
+  it('satır kimliği: ilan ya da ilan ve seçenek; bozuksa null', () => {
+    expect(parseCartRef(A)).toEqual({ listingId: A });
+    expect(parseCartRef(`${A}_${B}`)).toEqual({ listingId: A, variantId: B });
+    for (const bad of ['', 'x', `${A}_`, `${A}_x`, `${A}_${B}_${C}`]) {
+      expect(parseCartRef(bad), bad).toBeNull();
+    }
+  });
+
+  it('en dolu sepet çereze sığar', () => {
+    const full = Array.from({ length: 50 }, (_, i) => ({
+      listingId: `${A.slice(0, -2)}${String(i).padStart(2, '0')}`,
+      variantId: B,
+      quantity: 100,
+    }));
+    const value = serializeGuestCart(full);
+    expect(value.length).toBeLessThan(4_000);
+    expect(parseGuestCart(value, 50)).toHaveLength(50);
   });
 
   it('adet yazılır, 0 satırı çıkarır, sıra korunur', () => {

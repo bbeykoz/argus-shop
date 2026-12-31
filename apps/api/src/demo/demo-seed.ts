@@ -298,6 +298,7 @@ async function seedListings(
           delivery: [...listing.delivery],
           safePayment: listing.safePayment,
           stock: listing.stock,
+          hasVariants: listing.variants.length > 0,
           placeId: listing.placeId,
           publishedAt: listing.publishedAt,
           expiresAt,
@@ -306,6 +307,16 @@ async function seedListings(
       }),
       db.listingPhoto.createMany({ data: photos.filter((photo) => ids.has(photo.listingId)) }),
       db.digitalCode.createMany({ data: codes }),
+      db.listingVariant.createMany({
+        data: chunk.flatMap((listing) =>
+          listing.variants.map((variant, sortOrder) => ({
+            id: stableId(`${listing.id}:variant:${variant.size}:${variant.color}`),
+            listingId: listing.id,
+            ...variant,
+            sortOrder,
+          })),
+        ),
+      }),
     ]);
   });
   return { listings: listings.length, photos: photos.length };

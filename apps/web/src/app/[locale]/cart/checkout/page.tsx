@@ -41,6 +41,9 @@ function SummaryLine({ line, locale }: { readonly line: CartLine; readonly local
       <span className="line-clamp-2 min-w-0 flex-1">
         {line.title}
         {line.quantity > 1 ? ` × ${line.quantity}` : ''}
+        {line.variant ? (
+          <span className="block text-xs text-muted-foreground">{line.variant}</span>
+        ) : null}
       </span>
       <span className="shrink-0 tabular-nums">{formatMoney(listPrice(line.amounts!), locale)}</span>
     </li>
@@ -74,7 +77,7 @@ export default async function CartCheckoutPage({
           <h3 className="text-sm font-semibold text-muted-foreground">{store.name}</h3>
           <ul className="flex flex-col gap-2">
             {store.items.map((line) => (
-              <SummaryLine key={line.listingId} line={line} locale={locale} />
+              <SummaryLine key={line.ref} line={line} locale={locale} />
             ))}
           </ul>
         </section>

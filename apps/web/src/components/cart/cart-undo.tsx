@@ -42,7 +42,7 @@ export function CartUndo() {
     >
       {line ? (
         <div
-          key={line.listingId}
+          key={line.ref}
           className="relative flex w-full items-center gap-3 overflow-hidden rounded-xl border border-border bg-card-solid px-4 py-3 shadow-2xl"
           onPointerEnter={() => setHeld(true)}
           onPointerLeave={() => setHeld(false)}
@@ -60,12 +60,12 @@ export function CartUndo() {
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
-                const result = await addToCartAction(line.listingId, line.quantity);
+                const result = await addToCartAction(line.ref, line.quantity);
                 if (result.status !== 'success' || result.data === undefined) {
                   setError(result.message ?? null);
                   return;
                 }
-                announceCart({ count: result.data, added: line.listingId });
+                announceCart({ count: result.data, added: line.ref });
                 setLine(null);
                 router.refresh();
               })

@@ -138,6 +138,12 @@ describe('arama belgesi', () => {
     });
   });
 
+  it('seçenekli üründe bütün bedenlerle bulunur; tükenen bedenle bulunmaz (ADR-0138)', () => {
+    const doc = buildDocument(source({ variants: { brand: ['renault', 'dacia'] } }));
+    expect(doc.attrs.k_brand).toEqual(['renault', 'dacia']);
+    expect(buildDocument(source({ variants: { brand: [] } })).attrs.k_brand).toBeUndefined();
+  });
+
   it('satır önizlemesi için en fazla 5 fotoğraf anahtarı, sıra korunur', () => {
     const keys = ['p/1', 'p/2', 'p/3', 'p/4', 'p/5', 'p/6', 'p/7'];
     const doc = buildDocument({ ...source(), photos: { count: 7, coverKey: 'p/1', keys } });

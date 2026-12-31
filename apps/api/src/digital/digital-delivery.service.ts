@@ -8,13 +8,13 @@ import { CatalogService, UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
-import type { Listing, ListingStatus, Order } from '../generated/prisma/client.js';
+import type { Listing, Order } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { orderSummary } from '../orders/order-view.js';
 import { OrderTransitions } from '../orders/order-transitions.service.js';
 import { OrdersService } from '../orders/orders.service.js';
 import { StorageService } from '../storage/storage.service.js';
-import { hasActiveStore, stockableListing } from '../stores/store-stock.js';
+import { hasActiveStore, STOCK_OPEN, stockableListing } from '../stores/store-stock.js';
 import { reopenListing } from './code-stock.js';
 import { digitalDeliveryOf } from './digital-codes.service.js';
 
@@ -22,15 +22,6 @@ import { digitalDeliveryOf } from './digital-codes.service.js';
 export const PROOF_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 /** Kanıt görselinin imzalı indirme adresi süresi (saniye). */
 const PROOF_URL_TTL = 600;
-/** Stok girilebilen ilan durumları (süresi dolmuş veya reddedilmiş ilana değil). */
-const STOCK_OPEN: readonly ListingStatus[] = [
-  'DRAFT',
-  'PENDING_REVIEW',
-  'ACTIVE',
-  'PASSIVE',
-  'SOLD',
-];
-
 const fail = (key: MessageKey, status = HttpStatus.CONFLICT) => new AppException(key, status);
 const invalid = (field: string, code = 'invalid_value') =>
   new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
@@ -90,6 +81,8 @@ export class DigitalDeliveryService {
       throw fail('listing.errors.stockStoreOnly');
     }
     if (!STOCK_OPEN.includes(listing.status)) throw fail('listing.errors.invalidTransition');
+    // Seçenekli üründe stok seçeneklerin toplamıdır, tek sayıyla yazılmaz (ADR-0138).
+    if (listing.hasVariants) throw fail('listing.errors.stockHasVariants');
     if (stock > (delivery ? config.digital.maxStock : config.stores.stock.max)) {
       throw invalid('stock', 'too_big');
     }
@@ -109,6 +102,7 @@ export class DigitalDeliveryService {
         where: {
           id: listing.id,
           status: { in: [...STOCK_OPEN] },
+          hasVariants: false,
           ...(expected === undefined ? {} : { stock: expected }),
         },
         data: { stock },

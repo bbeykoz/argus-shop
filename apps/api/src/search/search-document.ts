@@ -139,6 +139,8 @@ export interface DocumentSource {
     /** Vitrin fotoğrafı ve görsel özeti; `null` hesaplanmadı, boş değer okunamadı. */
     readonly cover?: { readonly id: string; readonly embedding: Uint8Array | null };
   };
+  /** Stokta olan beden ve renkler (ADR-0138); seçeneksiz üründe verilmez. */
+  readonly variants?: Readonly<Record<string, readonly string[]>>;
   /** Verilmezse videosuz. */
   readonly hasVideo?: boolean;
   /** Favori sayısı; verilmezse 0. */
@@ -174,7 +176,11 @@ const unique = (values: readonly string[]) => [...new Set(values.filter((v) => v
 /** Kaynaktan belge. Şemada olmayan veya tipi uymayan değer dizine yazılmaz. */
 export function buildDocument(source: DocumentSource): ListingDocument {
   const { listing } = source;
-  const values = (listing.attributes ?? {}) as Readonly<Record<string, unknown>>;
+  // Seçenekli üründe filtre ve arama, ilanın tek değerine değil stoktaki seçeneklere bakar.
+  const values = {
+    ...(listing.attributes as Readonly<Record<string, unknown>> | null),
+    ...source.variants,
+  };
   const attrs: Record<string, number | string | boolean | readonly string[]> = {};
   const attributeText: string[] = [];
   for (const def of source.attributes) {
@@ -195,7 +201,8 @@ export function buildDocument(source: DocumentSource): ListingDocument {
       case 'MULTISELECT': {
         const picked = ([] as unknown[]).concat(value).filter((v) => typeof v === 'string');
         if (picked.length === 0) break;
-        attrs[field!] = def.type === 'SELECT' ? picked[0]! : picked;
+        const several = def.type === 'MULTISELECT' || source.variants?.[def.key] !== undefined;
+        attrs[field!] = several ? picked : picked[0]!;
         for (const v of picked) attributeText.push(...(def.labels.get(v) ?? [v]));
         break;
       }

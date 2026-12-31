@@ -1,6 +1,15 @@
 import type { StoresConfig } from '@argus/config';
-import type { Listing } from '../generated/prisma/client.js';
+import type { Listing, ListingStatus } from '../generated/prisma/client.js';
 import type { Database } from '../infra/database-router.js';
+
+/** Stok girilebilen ilan durumları (süresi dolmuş veya reddedilmiş ilana değil). */
+export const STOCK_OPEN: readonly ListingStatus[] = [
+  'DRAFT',
+  'PENDING_REVIEW',
+  'ACTIVE',
+  'PASSIVE',
+  'SOLD',
+];
 
 /**
  * Stok girilebilen fiziksel ilan (giydirme d3, ADR-0101): kargolu ve güvenli ödemeli. Elden

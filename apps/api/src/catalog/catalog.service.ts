@@ -553,6 +553,49 @@ export class CatalogService {
     });
   }
 
+  /**
+   * İstenen alanlardan kategoride tek seçimli olanlar: adı ve bütün seçenekleri, verilen sırayla
+   * (ürün seçenekleri, ADR-0138).
+   */
+  async selectAttributes<K extends string>(
+    market: Market,
+    locale: Locale,
+    categoryId: string,
+    keys: readonly K[],
+  ) {
+    const schema = await this.effectiveSchema(market, categoryId);
+    const locales = this.fallbacks(market, locale);
+    const wanted = keys.flatMap((key) =>
+      schema.attributes
+        .filter((a) => a.key === key && a.type === 'SELECT' && a.dependsOn === null)
+        .map((a) => ({ key, id: a.id, options: schema.options.get(a.id) ?? [] })),
+    );
+    if (wanted.length === 0) return [];
+    const db = this.databases.db(market);
+    const [names, labels] = await Promise.all([
+      loadTranslations(
+        db,
+        'ATTRIBUTE',
+        wanted.map((a) => a.id),
+        locales,
+      ),
+      loadTranslations(
+        db,
+        'OPTION',
+        wanted.flatMap((a) => a.options.map((o) => o.id)),
+        locales,
+      ),
+    ]);
+    return wanted.map(({ key, id, options }) => ({
+      key,
+      name: pick(names, id, 'name', locales, key) ?? key,
+      options: options.map((o) => ({
+        value: o.value,
+        label: pick(labels, o.id, 'name', locales, o.value) ?? o.value,
+      })),
+    }));
+  }
+
   /** Bağımlı alanın seçenekleri (ör. seçilen markanın modelleri). */
   async dependentOptions(
     market: Market,

@@ -4,7 +4,11 @@ import type { Money, OrderAmounts, OrderSummary, QuoteResult } from './orders';
 /** Sepet görünümleri (API `/v1/cart`, `/v1/checkouts`; giydirme d2, ADR-0100). */
 
 export interface CartLine {
+  /** Satırın kimliği: ilan ya da ilan ve seçeneği (ADR-0138). */
+  readonly ref: string;
   readonly listingId: string;
+  /** Seçilen beden ve renk ("M, Siyah"); seçeneksiz üründe null. */
+  readonly variant: string | null;
   readonly slug: string;
   readonly title: string;
   readonly cover: string | null;
@@ -56,6 +60,8 @@ export interface CartView {
 export interface CartCount {
   readonly count: number;
   readonly listingIds: readonly string[];
+  /** Satır kimlikleri (`CartLine.ref`). */
+  readonly refs: readonly string[];
 }
 
 export interface CheckoutGroupView {
@@ -80,21 +86,22 @@ export const CART_EVENT = 'argus:cart';
 
 /** Çıkarılan satır: "Geri al" aynı adetle geri ekler. */
 export interface RemovedLine {
-  readonly listingId: string;
+  readonly ref: string;
   readonly title: string;
   readonly quantity: number;
 }
 
 export interface CartChange {
   readonly count: number;
+  /** Eklenen veya çıkarılan satırın kimliği. */
   readonly added?: string;
   readonly removed?: string;
   readonly removedLine?: RemovedLine;
 }
 
-/** İlanın sepette olma durumu: yalnızca kendi ilanının olayıyla değişir. */
-export function nextInCart(current: boolean, listingId: string, change: CartChange): boolean {
-  if (change.added === listingId) return true;
-  if (change.removed === listingId) return false;
-  return current;
+/** Sepetteki satırlar, duyurulan değişiklikten sonra. */
+export function nextRefs(refs: readonly string[], change: CartChange): readonly string[] {
+  const { added, removed } = change;
+  if (added && !refs.includes(added)) return [...refs, added];
+  return removed ? refs.filter((ref) => ref !== removed) : refs;
 }

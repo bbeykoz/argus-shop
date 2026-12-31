@@ -1,5 +1,5 @@
 import { getMarketConfig } from '@argus/config';
-import { parseGuestCart, type GuestLine } from '@argus/types';
+import { cartRef, parseGuestCart, type GuestLine } from '@argus/types';
 import { cookies } from 'next/headers';
 import { serverEnv } from '../env';
 import {
@@ -44,7 +44,7 @@ export async function mergeGuestCart(): Promise<void> {
   }>('/v1/cart/merge', { method: 'POST', body: { items } });
   if (!result.ok) return;
   const { merged, skipped, full } = result.data;
-  await writeGuestCart(items.filter((line) => full.includes(line.listingId)));
+  await writeGuestCart(items.filter((line) => full.includes(cartRef(line))));
   (await cookies()).set(
     MERGE_NOTICE_COOKIE,
     mergeNotice(merged.length, skipped, full.length),
