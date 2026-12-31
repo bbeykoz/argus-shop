@@ -13,7 +13,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { ListingModeration } from './listing-moderation.service.js';
 import { COMPLETE_REQUIRED, EDITABLE, type ListingStatus } from './listing-rules.js';
 import {
-  PHOTO_CONTENT_TYPES,
+  assertPhotoFile,
   ownPhotoView,
   photoFiles,
   uploadPrefix,
