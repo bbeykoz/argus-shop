@@ -1072,7 +1072,7 @@
     "checking": "Checking {name}…",
     "result": {
       "list": "Products in the file",
-      "summary": "{ready, plural, one {# product ready} other {# products ready}}{faulty, plural, =0 {} one {, # product with errors} other {, # products with errors}}",
+      "summary": "{ready, plural, one {# product ready} other {# products ready}}{faulty, plural, =0 {} one {, # product with errors} other {, # products with errors}}{added, plural, =0 {} one {, # product added} other {, # products added}}",
       "ready": "Ready",
       "faulty": "Has errors",
       "stock": "{stock, plural, one {# unit} other {# units}}",

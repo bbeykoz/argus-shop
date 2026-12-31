@@ -244,7 +244,11 @@ export function BulkUpload({
           {result && result.products.length > 0 ? (
             <>
               <p className="font-semibold" data-testid="bulk-summary">
-                {t('result.summary', { ready: fresh.length, faulty: broken.length })}
+                {t('result.summary', {
+                  ready: fresh.length,
+                  faulty: broken.length,
+                  added: result.products.length - fresh.length - broken.length,
+                })}
               </p>
               <ProductTable products={result.products} locale={locale} />
               {fresh.length > 0 && file ? (

@@ -1072,7 +1072,7 @@
     "checking": "Проверяваме {name}…",
     "result": {
       "list": "Продукти във файла",
-      "summary": "{ready, plural, one {# готов продукт} other {# готови продукта}}{faulty, plural, =0 {} one {, # продукт с грешка} other {, # продукта с грешки}}",
+      "summary": "{ready, plural, one {# готов продукт} other {# готови продукта}}{faulty, plural, =0 {} one {, # продукт с грешка} other {, # продукта с грешки}}{added, plural, =0 {} one {, # добавен продукт} other {, # добавени продукта}}",
       "ready": "Готов",
       "faulty": "С грешка",
       "stock": "{stock, plural, one {# брой} other {# броя}}",

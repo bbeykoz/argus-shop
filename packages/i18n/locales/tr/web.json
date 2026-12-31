@@ -1072,7 +1072,7 @@
     "checking": "{name} denetleniyor…",
     "result": {
       "list": "Dosyadaki ürünler",
-      "summary": "{ready, plural, one {# ürün hazır} other {# ürün hazır}}{faulty, plural, =0 {} one {, # üründe hata var} other {, # üründe hata var}}",
+      "summary": "{ready, plural, one {# ürün hazır} other {# ürün hazır}}{faulty, plural, =0 {} one {, # üründe hata var} other {, # üründe hata var}}{added, plural, =0 {} one {, # ürün eklendi} other {, # ürün eklendi}}",
       "ready": "Hazır",
       "faulty": "Hatalı",
       "stock": "{stock, plural, one {# adet} other {# adet}}",
