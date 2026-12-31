@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -70,12 +70,12 @@ export async function DenseGrid({
                   data-testid="dense-reveal"
                 >
                   <span className="text-sm font-bold">
-                    {card.price ? formatMoney(card.price, locale) : t('noPrice')}
+                    {card.price ? formatPrice(card.price, locale) : t('noPrice')}
                   </span>
                   {card.unitPrice ? (
                     <span className="text-[11px] tabular-nums opacity-90">
                       {tTable('unitPrice', {
-                        price: formatMoney(card.unitPrice, locale, { trimZeros: true }),
+                        price: formatPrice(card.unitPrice, locale),
                       })}
                     </span>
                   ) : null}

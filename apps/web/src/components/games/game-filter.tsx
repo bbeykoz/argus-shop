@@ -80,7 +80,9 @@ export function GameFilter({
   );
   return (
     <FilterContext value={state}>
-      <div ref={root}>{children}</div>
+      <div ref={root} data-filtering={filtering ? '' : undefined}>
+        {children}
+      </div>
     </FilterContext>
   );
 }

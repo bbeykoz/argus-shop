@@ -1,4 +1,4 @@
-import { formatDate, formatMoney } from '@argus/i18n';
+import { formatDate, formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { Badge, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -72,10 +72,10 @@ export async function ListingTable({
             {items.map((card) => {
               const highlights = card.highlights;
               const photos = card.photos ?? (card.cover ? [card.cover] : []);
-              const price = card.price ? formatMoney(card.price, locale) : t('listing.noPrice');
+              const price = card.price ? formatPrice(card.price, locale) : t('listing.noPrice');
               const unitPrice = card.unitPrice
                 ? t('search.table.unitPrice', {
-                    price: formatMoney(card.unitPrice, locale, { trimZeros: true }),
+                    price: formatPrice(card.unitPrice, locale),
                   })
                 : null;
               const summary = columns

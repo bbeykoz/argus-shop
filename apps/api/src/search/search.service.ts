@@ -1,15 +1,18 @@
 import type { estypes } from '@elastic/elasticsearch';
 import {
   cardFieldsForCategoryKey,
+  cardSpecsForCategoryKey,
   columnsForCategoryKey,
   DEALS_EXCLUDED_ROOTS,
   getMarketConfig,
+  STORE_SHELF_EXCLUDED_ROOTS,
   STORES_EXCLUDED_ROOTS,
   UNIT_PRICE,
   unitPriceMinor,
   WORLD_IDS,
   WORLDS,
   type CardField,
+  type CardSpecKey,
   type WorldId,
 } from '@argus/config';
 import { foldForComparison, slugify } from '@argus/i18n';
@@ -80,6 +83,8 @@ type ColumnDef = TableColumn & { readonly field: string };
 type Summary = Record<string, string | number>;
 type Summarize = (hit: CardSource) => Summary;
 type CardFacts = Partial<Record<CardField, string>>;
+/** Kartın bilgi satırı, gösterim sırasıyla; seçimde etiket, sayıda sayı (birimi istemci yazar). */
+type CardSpecs = { readonly key: CardSpecKey; readonly value: string | number }[];
 
 const fold = (text: string) => foldForComparison(text).toLowerCase();
 
@@ -284,11 +289,11 @@ export class SearchService {
     const similarTo = params.similarTo
       ? await this.photos.vector(market, params.similarTo)
       : undefined;
-    // Mağazalara gözatınca oyun ve e-pin gelmez: kendi dünyaları var. Kategori seçen ya da adıyla
-    // arayan onu bulur.
+    // Mağazalara gözatınca oyun, ev, araç ve hizmet gelmez: kendi dünyaları var. Kategori seçen,
+    // adıyla arayan ya da mağazanın kendi sayfasına giren onu bulur.
     const excludedCategories =
       params.store && !params.category && !params.q
-        ? await this.catalog.idsByKeys(market, STORES_EXCLUDED_ROOTS)
+        ? await this.catalog.idsByKeys(market, STORE_SHELF_EXCLUDED_ROOTS)
         : [];
 
     const plan: QueryPlan = {
@@ -553,20 +558,26 @@ export class SearchService {
   }
 
   /**
-   * Ürün kartı bilgileri (giydirme c): kökü `CARD_FIELDS`'te olan ilanda marka, durum ve beden.
-   * Seçim etiketleri kategoriden bağımsız tek sorguda; diğer ilanlarda `facts` yok.
+   * Ürün kartı bilgileri (giydirme c): kökü `CARD_FIELDS`'te olan ilanda marka, durum ve beden;
+   * `CARD_SPECS`'te olanda bilgi satırı (yıl, km, oda, m²). Seçim etiketleri kategoriden bağımsız
+   * tek sorguda; diğer ilanlarda `facts` ve `specs` yok.
    */
   private async cardFacts(
     market: Market,
     locale: Locale,
     hits: readonly CardSource[],
-  ): Promise<(hit: CardSource) => { facts?: CardFacts }> {
+  ): Promise<(hit: CardSource) => { facts?: CardFacts; specs?: CardSpecs }> {
     const roots = await this.catalog.keysById(
       market,
       hits.flatMap((hit) => hit.categoryPath?.slice(0, 1) ?? []),
     );
-    const fieldsOf = (hit: CardSource) =>
-      cardFieldsForCategoryKey(roots.get(hit.categoryPath?.[0] ?? '') ?? '');
+    const rootOf = (hit: CardSource) => roots.get(hit.categoryPath?.[0] ?? '') ?? '';
+    const fieldsOf = (hit: CardSource) => cardFieldsForCategoryKey(rootOf(hit));
+    const specsOf = (hit: CardSource) =>
+      cardSpecsForCategoryKey(rootOf(hit)).flatMap(({ key, type }) => {
+        const value = hit.attrs?.[attrField(key, type)!];
+        return typeof value === 'string' || typeof value === 'number' ? [{ key, value }] : [];
+      });
     const wanted = new Map<string, string[]>();
     for (const hit of hits) {
       for (const field of fieldsOf(hit)) {
@@ -574,11 +585,18 @@ export class SearchService {
         if (typeof value !== 'string') continue;
         wanted.set(field, [...(wanted.get(field) ?? []), value]);
       }
+      for (const { key, value } of specsOf(hit)) {
+        if (typeof value === 'string') wanted.set(key, [...(wanted.get(key) ?? []), value]);
+      }
     }
     const labels = await this.catalog.optionLabels(market, locale, wanted);
     return (hit) => {
       const fields = fieldsOf(hit);
-      if (fields.length === 0) return {};
+      const specs = specsOf(hit).map(({ key, value }) => ({
+        key,
+        value: typeof value === 'string' ? (labels.get(key)?.get(value) ?? value) : value,
+      }));
+      if (fields.length === 0) return specs.length > 0 ? { specs } : {};
       const facts: CardFacts = {};
       for (const field of fields) {
         const value = hit.attrs?.[`k_${field}`];

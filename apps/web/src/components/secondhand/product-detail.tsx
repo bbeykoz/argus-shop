@@ -1,5 +1,5 @@
 import { cardFieldsForCategoryKey, sizeGuideFor } from '@argus/config';
-import { formatMoney, formatNumber } from '@argus/i18n';
+import { formatNumber, formatPrice } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -116,7 +116,7 @@ export async function ProductDetail({
       <StickySummary
         targetId={PRICE_ID}
         title={listing.title}
-        price={listing.price ? formatMoney(listing.price, locale) : tListing('noPrice')}
+        price={listing.price ? formatPrice(listing.price, locale) : tListing('noPrice')}
         facts={[brand, condition].filter((fact): fact is string => fact !== null)}
         seller={listing.seller.store?.name ?? listing.seller.displayName}
         photo={listing.photos[0]?.thumb ?? null}
@@ -156,14 +156,14 @@ export async function ProductDetail({
           <div className="flex flex-wrap items-baseline gap-3">
             {listing.price ? (
               <p className="text-3xl font-extrabold text-price" data-testid="preview-price">
-                {formatMoney(listing.price, locale)}
+                {formatPrice(listing.price, locale)}
               </p>
             ) : (
               <p className="text-lg font-semibold text-muted-foreground">{tListing('noPrice')}</p>
             )}
             {listing.previousPrice ? (
               <p className="text-sm text-muted-foreground line-through">
-                {formatMoney(listing.previousPrice, locale)}
+                {formatPrice(listing.previousPrice, locale)}
               </p>
             ) : null}
           </div>

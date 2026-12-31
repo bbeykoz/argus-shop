@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam } from '@argus/types';
 import { buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -104,12 +104,12 @@ export default async function FavoritesPage({
                   </Link>
                   {item.listing.price ? (
                     <p className="text-lg font-black tabular-nums">
-                      {formatMoney(item.listing.price, locale)}
+                      {formatPrice(item.listing.price, locale)}
                     </p>
                   ) : null}
                   {item.priceAtSave && item.listing.price ? (
                     <p className="text-xs text-muted-foreground">
-                      {t('priceAtSave', { price: formatMoney(item.priceAtSave, locale) })}
+                      {t('priceAtSave', { price: formatPrice(item.priceAtSave, locale) })}
                     </p>
                   ) : null}
                   {item.listing.place.length > 0 ? (

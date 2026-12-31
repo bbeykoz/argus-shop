@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Monorepo kökü: standalone çıktısı workspace paketlerini de içersin.
   outputFileTracingRoot: new URL('../../', import.meta.url).pathname,
+  // Paylaşım görselinin yazı tipi çalışma anında okunur (ADR-0135).
+  outputFileTracingIncludes: { '/share/**': ['./assets/fonts/*.ttf'] },
   turbopack: {
     root: new URL('../../', import.meta.url).pathname,
     rules: {
@@ -33,7 +35,14 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: '11mb',
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // Paylaşım görselini sosyal ağ ve sohbet uygulamaları kendi sayfasında gösterir (ADR-0135).
+      {
+        source: '/share/:path*',
+        headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }],
+      },
+    ];
   },
 };
 

@@ -14,8 +14,9 @@ test('TR: ilk ziyarette dünya seçimi, seçim hatırlanır, logo seçime döner
     await expect(panel.getByText(t(`worlds.${id}.name`), { exact: true })).toBeVisible();
     await expect(panel.getByTestId('world-count')).toHaveText(/\d/);
   }
-  // Ana sayfa bölümleri: arama, popüler kategoriler.
-  await expect(page.getByTestId('home-search')).toBeVisible();
+  // Ana sayfa bölümleri: popüler kategoriler.
+  // Sayfada tek arama kutusu vardır, başlıktaki.
+  await expect(page.getByRole('search')).toHaveCount(1);
   await expect(page.getByTestId('home-topics')).toBeVisible();
 
   await chooser.getByTestId('world-panel-games').click();

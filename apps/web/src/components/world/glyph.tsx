@@ -281,6 +281,10 @@ const PATHS: Record<string, readonly string[]> = {
 
 const FALLBACK = ['M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0'];
 
+/** Simgenin çizgileri; bileşen dışında çizen (paylaşım görseli) kullanır. */
+export const glyphPaths = (name: string | null): readonly string[] =>
+  (name && PATHS[name]) || FALLBACK;
+
 export function Glyph({
   name,
   className,
@@ -290,7 +294,7 @@ export function Glyph({
   readonly className?: string;
   readonly strokeWidth?: number;
 }) {
-  const paths = (name && PATHS[name]) || FALLBACK;
+  const paths = glyphPaths(name);
   return (
     <svg
       aria-hidden="true"

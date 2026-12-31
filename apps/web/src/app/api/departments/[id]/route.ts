@@ -1,5 +1,5 @@
 import { isDepartmentId } from '@argus/config';
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, LOCALES, type Locale } from '@argus/types';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getPathname } from '../../../../i18n/navigation';
@@ -38,7 +38,7 @@ export async function GET(
             id: card.id,
             title: card.title,
             cover: card.cover,
-            price: card.price ? formatMoney(card.price, locale as Locale) : null,
+            price: card.price ? formatPrice(card.price, locale as Locale) : null,
             href: getPathname({
               href: {
                 pathname: '/listing/[slug]',

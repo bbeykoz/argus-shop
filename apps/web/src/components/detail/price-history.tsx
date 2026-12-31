@@ -1,6 +1,6 @@
 'use client';
 
-import { formatDate, formatMoney } from '@argus/i18n/client';
+import { formatDate, formatPrice } from '@argus/i18n/client';
 import type { Currency, Locale } from '@argus/types';
 import { Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
@@ -29,7 +29,7 @@ export function PriceHistory({
   if (points.length < 2) return null;
   const xy = chartPoints(points, BOX);
   const steps = priceSteps(points);
-  const money = (amountMinor: number) => formatMoney({ amountMinor, currency }, locale);
+  const money = (amountMinor: number) => formatPrice({ amountMinor, currency }, locale);
   const day = (at: string) => formatDate(new Date(at), locale, timeZone);
   const path = xy.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x} ${p.y}`).join(' ');
   return (

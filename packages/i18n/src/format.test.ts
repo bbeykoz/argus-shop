@@ -11,6 +11,7 @@ import {
   formatMoney,
   formatNumber,
   formatNumberInput,
+  formatPrice,
   parseAmountInput,
   parseNumberInput,
 } from './format.js';
@@ -57,6 +58,13 @@ describe('formatMoney tam tutarda', () => {
     expect(
       plain(formatMoney({ amountMinor: 125_000, currency: 'EUR' }, 'bg', { trimZeros: true })),
     ).not.toContain(',00');
+  });
+});
+
+describe('formatPrice', () => {
+  it('vitrinde tam tutar küsuratsız, kuruşlu tutar olduğu gibi', () => {
+    expect(formatPrice({ amountMinor: 5_960_000, currency: 'TRY' }, 'tr')).toBe('₺59.600');
+    expect(formatPrice({ amountMinor: 19_990, currency: 'TRY' }, 'tr')).toBe('₺199,90');
   });
 });
 

@@ -56,7 +56,8 @@
       "search": "Search",
       "account": "Account",
       "home": "Home"
-    }
+    },
+    "preferences": "Language and theme"
   },
   "footer": {
     "rights": "© {year} Argus",
@@ -978,7 +979,12 @@
     "store": "Store",
     "video": "Video",
     "watchVideo": "Watch the video",
-    "videoAlt": "{title}, video"
+    "videoAlt": "{title}, video",
+    "units": {
+      "km": "km",
+      "area": "m²",
+      "hours": "h"
+    }
   },
   "myListings": {
     "title": "My listings",
@@ -2990,7 +2996,8 @@
         "none": "This listing has no Safe Pay. We cannot protect your payment; we suggest listings with Safe Pay.",
         "warning": "Do not trust anyone who invites you to another site or app for a code, account details or payment."
       }
-    }
+    },
+    "showAll": "{count, plural, one {Show all games (#)} other {Show all games (#)}}"
   },
   "compare": {
     "toggle": "Compare",
@@ -3417,5 +3424,38 @@
     "save": "Save",
     "cancel": "Cancel",
     "full": "You can save up to {max, number} addresses."
+  },
+  "budget": {
+    "title": "Find by budget",
+    "subtitle": "Slide the amount and instantly see how many cars and homes it can buy.",
+    "modes": "Budget type",
+    "mode": {
+      "buy": "Buy",
+      "rent": "Rent"
+    },
+    "label": {
+      "buy": "Your budget",
+      "rent": "Your monthly rent budget"
+    },
+    "monthly": "{amount} / month",
+    "see": "Open the list",
+    "none": "No listings fit this budget. Try a higher amount.",
+    "noPhotos": "These listings have no photos yet.",
+    "failed": "Could not load the results. Slide the amount again."
+  },
+  "share": {
+    "category": "Buy and sell with confidence using Safe Pay.",
+    "home": {
+      "title": "Buy and sell safely",
+      "subtitle": "Vehicles, property, second hand, stores and games: all with Safe Pay."
+    },
+    "deals": {
+      "title": "Deals of the Week",
+      "subtitle": "Listings whose price really dropped this week."
+    },
+    "property-index": {
+      "title": "Property Index",
+      "subtitle": "Prices per square metre by city and district."
+    }
   }
 }

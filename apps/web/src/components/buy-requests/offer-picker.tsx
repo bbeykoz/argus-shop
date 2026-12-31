@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney } from '@argus/i18n/client';
+import { formatPrice } from '@argus/i18n/client';
 import type { Locale } from '@argus/types';
 import { Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
@@ -57,7 +57,7 @@ export function OfferPicker({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-medium">{listing.title}</span>
                 <span className="text-sm font-bold tabular-nums">
-                  {listing.price ? formatMoney(listing.price, locale) : t('noPrice')}
+                  {listing.price ? formatPrice(listing.price, locale) : t('noPrice')}
                 </span>
               </span>
               <Button

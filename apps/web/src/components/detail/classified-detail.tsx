@@ -1,5 +1,5 @@
 import { columnsForCategoryKey, hasBodyParts, isBodyPartKey } from '@argus/config';
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Badge, Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -74,7 +74,7 @@ export async function ClassifiedDetail({
   const equipment = listing.attributes.filter(isGrid);
   const showBody = hasBodyParts(leaf);
   const plain = listing.attributes.filter((a) => !isGrid(a) && !isBodyPartKey(a.key));
-  const price = listing.price ? formatMoney(listing.price, locale) : tListing('noPrice');
+  const price = listing.price ? formatPrice(listing.price, locale) : tListing('noPrice');
   const facts = columnsForCategoryKey(root)
     .map((column) => listing.attributes.find((a) => a.key === column.key))
     .filter((a): a is DisplayAttribute => !!a)
@@ -207,7 +207,7 @@ export async function ClassifiedDetail({
             </div>
             {listing.previousPrice ? (
               <p className="text-sm text-muted-foreground line-through">
-                {formatMoney(listing.previousPrice, locale)}
+                {formatPrice(listing.previousPrice, locale)}
               </p>
             ) : null}
             {loan}

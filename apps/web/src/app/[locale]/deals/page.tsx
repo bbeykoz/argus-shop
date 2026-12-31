@@ -20,6 +20,7 @@ import {
 import { alternateLanguages } from '../../../lib/listing-seo';
 import { pageContext } from '../../../server/context';
 import { cachedPublic, PUBLIC_TTL } from '../../../server/public-cache';
+import { shareImage } from '../../../server/share-image';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('web.deals');
@@ -34,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
       canonical: `${base}${path(locale)}`,
       languages: alternateLanguages(base, config.defaultLocale, path),
     },
+    openGraph: { type: 'website', images: [shareImage(market, locale, { kind: 'deals' })] },
   };
 }
 

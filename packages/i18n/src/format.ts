@@ -40,6 +40,14 @@ export function formatMoney(
   }).format(value.amountMinor / MINOR_UNIT_FACTOR);
 }
 
+/**
+ * Vitrin fiyatı: kart, liste ve ilan sayfasında tam tutar küsuratsız yazılır (`₺7.500.000`,
+ * `₺199,90`). Ödeme, sepet, cüzdan ve sipariş tutarları `formatMoney` ile her zaman kuruşludur.
+ */
+export function formatPrice(value: Money, locale: Locale): string {
+  return formatMoney(value, locale, { trimZeros: true });
+}
+
 /** Yuvarlanmış kısa tutar ("₺1,3 Mn"); yalnızca tam tutarın sığmadığı yerde (harita baloncuğu). */
 export function formatMoneyCompact(value: Money, locale: Locale): string {
   return cachedNumberFormat(FORMAT_LOCALES[locale], {

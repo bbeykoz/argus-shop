@@ -1,4 +1,4 @@
-import { deliveryParts, formatMoney, formatNumber } from '@argus/i18n';
+import { deliveryParts, formatNumber, formatPrice } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { Badge, Card } from '@argus/ui';
 import { getNow, getTranslations } from 'next-intl/server';
@@ -66,7 +66,7 @@ export async function GameDetail({
     getNow(),
   ]);
   const yesNo = (value: boolean) => tListing(value ? 'yes' : 'no');
-  const price = listing.price ? formatMoney(listing.price, locale) : tListing('noPrice');
+  const price = listing.price ? formatPrice(listing.price, locale) : tListing('noPrice');
   const type = listing.category.path.at(-1)!;
   const time = listing.deliveryTime ?? null;
   const left = listing.status === 'ACTIVE' ? daysLeft(listing.expiresAt, now) : null;
@@ -199,7 +199,7 @@ export async function GameDetail({
             </p>
             {listing.previousPrice ? (
               <p className="text-sm text-muted-foreground line-through">
-                {formatMoney(listing.previousPrice, locale)}
+                {formatPrice(listing.previousPrice, locale)}
               </p>
             ) : null}
             {stock === null ? null : (

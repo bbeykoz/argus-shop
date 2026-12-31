@@ -1,4 +1,4 @@
-import type { ParcelSize, SellerLevel, ShippingPayer } from '@argus/config';
+import type { CardSpecKey, ParcelSize, SellerLevel, ShippingPayer } from '@argus/config';
 import type {
   AttributeType,
   Currency,
@@ -243,6 +243,8 @@ export interface ListingCard {
   readonly favoriteCount?: number;
   readonly freeShipping?: boolean;
   readonly facts?: Readonly<Partial<Record<'brand' | 'condition' | 'size', string>>>;
+  /** Araç, emlak ve iş makinesi kartında bilgi satırı, gösterim sırasıyla (göze çarpanlar 6). */
+  readonly specs?: readonly { readonly key: CardSpecKey; readonly value: string | number }[];
   /**
    * Mağaza ürünü (giydirme d3): son dönemdeki satış adedi, gerçek fiyat düşüşünün önceki fiyatı ve
    * stok (tek üründe null; bol stokta `left` null).

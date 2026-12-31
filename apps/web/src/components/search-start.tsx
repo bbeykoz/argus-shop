@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { Avatar } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
@@ -89,12 +89,12 @@ function ListingRow({
         <span className="truncate font-medium">{listing.title}</span>
         <span className="flex flex-wrap items-baseline gap-x-2">
           {listing.price ? (
-            <span className="font-bold tabular-nums">{formatMoney(listing.price, locale)}</span>
+            <span className="font-bold tabular-nums">{formatPrice(listing.price, locale)}</span>
           ) : null}
           {percent !== null && listing.previousPrice ? (
             <s className="text-xs tabular-nums text-muted-foreground">
               <span className="sr-only">{t('before')} </span>
-              {formatMoney(listing.previousPrice, locale)}
+              {formatPrice(listing.previousPrice, locale)}
             </s>
           ) : null}
           {percent === null && listing.place ? (

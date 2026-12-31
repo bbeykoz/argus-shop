@@ -207,6 +207,29 @@ export function grantRole(email: string, role: string, markets: string): void {
   );
 }
 
+/** Başlıktaki dil ve tema penceresi. */
+async function openPreferences(page: Page) {
+  const panel = page.getByTestId('preferences-panel');
+  if (!(await panel.isVisible())) await page.getByTestId('preferences-open').click();
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+export async function chooseTheme(page: Page, theme: 'space' | 'light' | 'dark') {
+  // Tema düğmesi sayfa etkileşime hazır olunca çalışır.
+  await expect(async () => {
+    const panel = await openPreferences(page);
+    await panel.getByTestId(`preferences-theme-${theme}`).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme, { timeout: 500 });
+  }).toPass();
+  await page.keyboard.press('Escape');
+}
+
+export async function chooseLanguage(page: Page, locale: 'tr' | 'bg' | 'en') {
+  const panel = await openPreferences(page);
+  await panel.getByTestId(`preferences-locale-${locale}`).click();
+}
+
 /** Hesap sayfasının yan menüsü (başlıktaki "Hesabım" bağlantısıyla karışmasın). */
 export function accountNav(page: Page, locale: 'tr' | 'bg', item: string) {
   const t = messages(locale);

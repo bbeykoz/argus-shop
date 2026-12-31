@@ -45,6 +45,7 @@ import { pageContext } from '../../../server/context';
 import { gameOfPage, loadGamePage } from '../../../server/game-page';
 import { cachedPublic, PUBLIC_TTL } from '../../../server/public-cache';
 import { loadCategorySchema, loadCategoryTree } from '../../../server/listings';
+import { shareImage } from '../../../server/share-image';
 import {
   categoryPathname,
   loadCategorySearch,
@@ -105,6 +106,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     alternates: {
       canonical: `${base}${categoryPathname(locale, data.path, page)}`,
       ...(index ? { languages: alternateLanguages(base, config.defaultLocale, pathFor) } : {}),
+    },
+    openGraph: {
+      type: 'website',
+      images: [shareImage(market, locale, { kind: 'category', key: data.category.key })],
     },
     ...(index ? {} : { robots: { index: false, follow: true } }),
   };

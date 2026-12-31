@@ -123,9 +123,17 @@ test('geniş ekranda menü düğmesi yok, dil ve tema başlıkta', async ({ page
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.goto(`${WEB.TR}/tr`);
   await expect(page.getByTestId('menu-open')).toBeHidden();
-  await expect(
-    page.getByRole('combobox', { name: messages('tr')('nav.theme.label') }),
-  ).toBeVisible();
+  const box = (await page.getByTestId('preferences-open').boundingBox())!;
+  await page.getByTestId('preferences-open').click();
+  const panel = page.getByTestId('preferences-panel');
+  await expect(panel).toBeVisible();
+  // Pencere düğmenin altında, ekranın içinde açılır.
+  const at = (await panel.boundingBox())!;
+  expect(at.y).toBeGreaterThanOrEqual(box.y + box.height);
+  expect(at.x + at.width).toBeLessThanOrEqual(1024);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page.getByTestId('preferences-open')).toBeFocused();
 });
 
 test('telefonda alt menü: beş öğe, etkin sayfa, taşma yok; geniş ekranda yok', async ({ page }) => {

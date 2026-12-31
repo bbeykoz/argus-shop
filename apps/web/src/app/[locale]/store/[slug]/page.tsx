@@ -22,6 +22,7 @@ import { loadStoreCoupons } from '../../../../server/coupons';
 import { loadFavoriteIds } from '../../../../server/listings';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { currentUser } from '../../../../server/session';
+import { shareImage } from '../../../../server/share-image';
 import { loadFollowing, loadPublicStore, loadStoreProducts } from '../../../../server/stores';
 
 export async function generateMetadata({
@@ -48,7 +49,11 @@ export async function generateMetadata({
       title: store.name,
       ...(description ? { description } : {}),
       locale,
-      ...(store.logoUrl ? { images: [{ url: store.logoUrl }] } : {}),
+      images: [
+        store.logoUrl
+          ? { url: store.logoUrl }
+          : shareImage(market, locale, { kind: 'world', id: 'stores' }),
+      ],
     },
   };
 }

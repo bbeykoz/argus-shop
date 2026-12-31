@@ -54,7 +54,7 @@ async function fixedAnswers(page: Page) {
 
 test('TR: boş başlık araması mağaza, önerilen ve indirimli ürünleri açar', async ({ page }) => {
   await fixedAnswers(page);
-  await page.goto(`${WEB.TR}/tr`);
+  await page.goto(`${WEB.TR}/tr/kesfet/magazalar`);
   const input = page.getByTestId('header-search').getByRole('combobox');
   const panel = page.getByTestId('search-start');
   await expect(panel).toHaveCount(0);
@@ -66,7 +66,7 @@ test('TR: boş başlık araması mağaza, önerilen ve indirimli ürünleri aça
   await expect(panel.getByTestId('search-start-popular')).toContainText('Örnek ilan 1');
   const drops = panel.getByTestId('search-start-drops');
   await expect(drops).toContainText('−%33');
-  await expect(drops.locator('s')).toContainText('299,00');
+  await expect(drops.locator('s')).toHaveText(/299$/);
 
   // Yazınca öneri paneli gelir, silince geri döner; Esc kapatır, odak kutuda kalır.
   await input.fill('zzzz');
@@ -104,7 +104,7 @@ test('TR: boş başlık araması mağaza, önerilen ve indirimli ürünleri aça
 test('TR: ana sayfa araması gerçek ilanlı kategorileri açar', async ({ page }) => {
   await fixedAnswers(page);
   await page.goto(`${WEB.TR}/tr`);
-  const input = page.getByTestId('home-search').getByRole('combobox');
+  const input = page.getByTestId('header-search').getByRole('combobox');
   const panel = page.getByTestId('search-start');
   await expect(async () => {
     await input.click();

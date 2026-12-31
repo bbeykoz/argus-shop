@@ -1,4 +1,4 @@
-import { formatMoney } from '@argus/i18n';
+import { formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
@@ -87,7 +87,7 @@ export async function DealCard({
                 <>
                   <span className="sr-only">{t('previous')}</span>
                   <s className={cn('text-xs text-muted-foreground', lead && 'sm:text-base')}>
-                    {formatMoney(card.previousPrice, locale)}
+                    {formatPrice(card.previousPrice, locale)}
                   </s>
                 </>
               ) : null}
@@ -99,13 +99,13 @@ export async function DealCard({
                   )}
                   data-testid="deal-price"
                 >
-                  {formatMoney(card.price, locale)}
+                  {formatPrice(card.price, locale)}
                 </span>
               ) : null}
             </p>
             {saving ? (
               <p className="text-xs font-semibold text-trust">
-                {t('saving', { amount: formatMoney(saving, locale) })}
+                {t('saving', { amount: formatPrice(saving, locale) })}
               </p>
             ) : null}
           </div>

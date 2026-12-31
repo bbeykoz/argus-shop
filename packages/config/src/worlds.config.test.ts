@@ -13,6 +13,7 @@ import {
   worldFromAnySlug,
   worldFromSlug,
   worldOfCategoryKey,
+  STORE_SHELF_EXCLUDED_ROOTS,
 } from './worlds.config.js';
 
 /** Katalog tohumundaki kök kategori anahtarları (apps/api/src/catalog/seed/catalog.data.ts). */
@@ -56,6 +57,15 @@ describe('WORLDS', () => {
       stripRoot: 'vehicles',
       slugs: { tr: 'vasita-emlak', bg: 'avtomobili-imoti', en: 'vehicles-property' },
     });
+  });
+
+  it('mağaza raflarında ev, araç ve hizmet yok; ürün satılan kökler kalır', () => {
+    for (const key of ['digital', 'vehicles', 'realEstate', 'services', 'jobs', 'animals']) {
+      expect(STORE_SHELF_EXCLUDED_ROOTS).toContain(key);
+    }
+    for (const key of ['parts', 'fashion', 'secondHand', 'cosmetics', 'supermarket']) {
+      expect(STORE_SHELF_EXCLUDED_ROOTS).not.toContain(key);
+    }
   });
 
   it('ikinci el, mağazalar ve oyun dünyaları', () => {

@@ -1,4 +1,4 @@
-import { formatMoney, formatNumber } from '@argus/i18n';
+import { formatNumber, formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -266,12 +266,12 @@ export async function ProductCard({
                   {t('storefront.drop', { percent })}
                 </span>
                 <span className="sr-only">{t('storefront.previousPrice')}</span>
-                <s className="text-muted-foreground">{formatMoney(card.previousPrice, locale)}</s>
+                <s className="text-muted-foreground">{formatPrice(card.previousPrice, locale)}</s>
               </p>
             ) : null}
             {card.price ? (
               <p className="text-base font-extrabold text-price">
-                {formatMoney(card.price, locale)}
+                {formatPrice(card.price, locale)}
               </p>
             ) : (
               <p className="text-sm text-muted-foreground">{t('listing.noPrice')}</p>
