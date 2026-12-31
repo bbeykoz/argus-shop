@@ -12,7 +12,7 @@ import { fileField, uploadFile } from '../upload';
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? '').trim();
 
-async function invalid(): Promise<FormState> {
+async function invalid<T = undefined>(): Promise<FormState<T>> {
   const t = await getTranslations('common');
   return { status: 'error', message: t('errors.notFound') };
 }
