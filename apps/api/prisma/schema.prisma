@@ -627,6 +627,8 @@ model Listing {
   stock          Int?
   /// Beden veya renk seçenekleri var (ADR-0138): `stock` seçeneklerin toplamıdır, birlikte değişir
   hasVariants    Boolean            @default(false)
+  /// Alıcının gördüğü ilan numarası: tek ve sıralı (ADR-0140)
+  number         Int                @unique @default(autoincrement())
   /// Mağazanın kendi ürün kodu (toplu yükleme, ADR-0139): satıcıda tek
   sellerCode     String?            @db.VarChar(60)
   /// Kapora (araç, emlak; Faz 8h): satıcının belirlediği tutar, sınırlar market ayarında

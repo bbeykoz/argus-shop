@@ -146,3 +146,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0137](0137-fotografli-yorum.md)                                              | Yoruma en çok 4 fotoğraf; yazısı taranır, ürün sayfasında alıcı fotoğrafları görünür    | Kabul edildi |
 | [0138](0138-beden-renk-secenekleri.md)                                        | Seçenek ilanın altında; ilan stoğu toplamı; sepette ve siparişte seçenek ayrı satır     | Kabul edildi |
 | [0139](0139-excel-ile-toplu-yukleme.md)                                       | Şablon kategoriden; dosya saklanmaz, ürünler taslak olur; ürün kodu satıcıda tek        | Kabul edildi |
+| [0140](0140-ilan-numarasi-ve-teslim-suresi.md)                                | İlan numarası diziden; aramada numara en üstte; oyunda teslim süresine göre sıralama    | Kabul edildi |

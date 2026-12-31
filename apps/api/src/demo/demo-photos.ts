@@ -217,7 +217,7 @@ export interface PlannedPhoto {
 
 /**
  * Her ilanın fotoğrafları. Konunun dosyaları sırayla dağıtılır: yan yana duran ilanlar aynı
- * fotoğrafı almaz. Aynı ilan listesi ve dosyalar hep aynı planı verir.
+ * fotoğrafı almaz; dosya ikinci kez dağıtılınca kapak onun yakın planıdır. Aynı ilan listesi ve dosyalar hep aynı planı verir.
  */
 export function photoPlan(
   listings: readonly {
@@ -230,14 +230,17 @@ export function photoPlan(
   library: PhotoLibrary,
 ): Map<string, PlannedPhoto[]> {
   const turns = new Map<string, number>();
-  const next = (subjects: readonly string[]): string | undefined => {
+  const next = (
+    subjects: readonly string[],
+  ): { readonly file: string; readonly round: number } | undefined => {
     const known = subjects.filter((subject) => library.has(subject));
     if (known.length === 0) return undefined;
     const pool = known.join('+');
     const turn = turns.get(pool) ?? 0;
     turns.set(pool, turn + 1);
     const files = library.get(known[turn % known.length]!)!;
-    return files[Math.floor(turn / known.length) % files.length];
+    const at = Math.floor(turn / known.length);
+    return { file: files[at % files.length]!, round: Math.floor(at / files.length) };
   };
   const plan = new Map<string, PlannedPhoto[]>();
   for (const listing of listings) {
@@ -254,14 +257,17 @@ export function photoPlan(
       );
       continue;
     }
-    const file = next(photoSubjects(listing.categoryKey));
-    if (!file) continue;
+    const cover = next(photoSubjects(listing.categoryKey));
+    if (!cover) continue;
+    const { file, round } = cover;
     const rooms = byPrefix(ROOMS_OF, listing.categoryKey);
     plan.set(
       listing.id,
       listing.photos.slice(0, 3).map((_, view): PlannedPhoto => {
         const room = view > 0 && rooms ? next(rooms.slice(view - 1, view)) : undefined;
-        return room ? { file: room, crop: 0 } : { file, crop: view as 0 | 1 | 2 };
+        return room
+          ? { file: room.file, crop: 0 }
+          : { file, crop: ((view + round) % CROPS.length) as 0 | 1 | 2 };
       }),
     );
   }

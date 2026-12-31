@@ -841,6 +841,17 @@
         "over": "Fotoğraf {position}. sıranın üzerinde.",
         "dropped": "Fotoğraf {position}. sıraya bırakıldı.",
         "cancelled": "Sıralama iptal edildi."
+      },
+      "quality": {
+        "title": "Daha iyi fotoğraf daha hızlı satar",
+        "dark": "Karanlık",
+        "blurry": "Bulanık",
+        "small": "Küçük",
+        "tips": {
+          "dark": "Karanlık görünen fotoğraf var. Gündüz, pencere kenarında yeniden çekin.",
+          "blurry": "Bulanık görünen fotoğraf var. Telefonu sabit tutun ve ürüne dokunup odaklayın.",
+          "small": "Çözünürlüğü düşük fotoğraf var. Ekran görüntüsü yerine asıl fotoğrafı yükleyin."
+        }
       }
     },
     "video": {
@@ -1346,6 +1357,7 @@
       "newest": "En yeni",
       "popular": "Popüler",
       "bestselling": "Çok satanlar",
+      "fastest": "En hızlı teslim",
       "priceAsc": "Fiyat (artan)",
       "priceDesc": "Fiyat (azalan)",
       "nearest": "En yakın",
@@ -1494,7 +1506,12 @@
     "photoAlt": "Aradığın fotoğraf",
     "photoEmpty": "Fotoğrafına benzeyen ilan yok.",
     "photoEmptyHint": "Ürünün kadrajı doldurduğu, tek başına göründüğü bir fotoğraf dene ya da filtreleri azalt.",
-    "focusTitle": "{category} özellikleri"
+    "focusTitle": "{category} özellikleri",
+    "suggest": {
+      "nearFilters": "Filtreler olmadan bulunanlar",
+      "nearWord": "“{word}” için bulunanlar",
+      "all": "{count} ilanın tümü"
+    }
   },
   "messages": {
     "title": "Mesajlar",

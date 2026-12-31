@@ -89,6 +89,17 @@ describe('geri bildirim', () => {
     expect(renderToStaticMarkup(<LogoMark title="Argus" />)).toContain('aria-label="Argus"');
   });
 
+  it('Avatar zemini: aynı ad aynı renk; bütün renkler beyaz yazıyla okunur', async () => {
+    const { AVATAR_COLORS, avatarColor } = await import('./index.js');
+    const { contrastRatio } = await import('./contrast.js');
+    expect(avatarColor(' Ayşe K. ')).toBe(avatarColor('Ayşe K.'));
+    const names = ['Ayşe K.', 'Mehmet T.', 'Selin Ö.', 'Burak Y.', 'Emre D.', 'Иван П.'];
+    expect(new Set(names.map(avatarColor)).size).toBeGreaterThan(2);
+    for (const color of AVATAR_COLORS) {
+      expect(contrastRatio(color, '#ffffff'), color).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('Avatar: fotoğraf veya baş harfler', async () => {
     const { Avatar } = await import('./index.js');
     expect(renderToStaticMarkup(<Avatar name="Ayşe Yılmaz" src="https://x/a.png" />)).toContain(

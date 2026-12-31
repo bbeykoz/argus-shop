@@ -95,7 +95,11 @@ export function StoreImageForm({ image }: { readonly image: 'logo' | 'cover' }) 
   const id = `field-store-${image}`;
   const hint = t('imageHint', { megabytes: LIMITS.avatarMegabytes });
   return (
-    <form action={action} className="flex flex-col gap-2" data-testid={`store-${image}-form`}>
+    <form
+      action={action}
+      className="flex min-w-0 flex-col gap-2"
+      data-testid={`store-${image}-form`}
+    >
       <FormAlert state={state} />
       <Field id={id} label={t(image)} hint={hint} error={error}>
         <FilePicker

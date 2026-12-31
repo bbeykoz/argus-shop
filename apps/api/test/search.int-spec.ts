@@ -249,6 +249,23 @@ describe('popüler sıralaması', () => {
 });
 
 describe('arama metni', () => {
+  it('ilan numarası tekildir ve aramaya yazılınca ilanı bulur', async () => {
+    const sellerId = await seller();
+    const ids = await Promise.all(
+      ['Numaralı bir', 'Numaralı iki'].map((title) =>
+        activeListing({ sellerId, categoryId: CARS, title }),
+      ),
+    );
+    await sync();
+    const rows = await db().listing.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, number: true },
+    });
+    expect(new Set(rows.map((row) => row.number)).size).toBe(2);
+    expect(String(rows[0]!.number)).toMatch(/^\d{8}$/);
+    expect(await document(rows[0]!.id)).toMatchObject({ number: String(rows[0]!.number) });
+  });
+
   it('Kiril ↔ Latin, Türkçe karakter ve eş anlamlı aynı ilanı bulur', async () => {
     const sellerId = await seller();
     const phone = await activeListing({

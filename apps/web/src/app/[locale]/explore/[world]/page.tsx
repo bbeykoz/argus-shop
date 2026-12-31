@@ -276,7 +276,7 @@ export default async function WorldPage(props: Props) {
                     </Link>
                   ) : null}
                 </div>
-                <CardGrid>
+                <CardGrid phoneRail>
                   {result.items.map((card) => (
                     <li key={card.id}>
                       {gameRoot ? (

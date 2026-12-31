@@ -166,6 +166,7 @@ export function gameSorts(
   const sorts: Sort[] = [
     ...(defaultSort(state) === 'recommended' ? (['recommended'] as const) : []),
     'newest',
+    'fastest',
     'popular',
     'priceAsc',
     'priceDesc',

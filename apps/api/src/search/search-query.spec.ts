@@ -60,6 +60,24 @@ describe('fotoğrafla arama', () => {
   });
 });
 
+describe('ilan numarasıyla arama', () => {
+  const must = (q: string) =>
+    buildSearchQuery(plan({ q, sort: 'newest' })).request.query!.bool!
+      .must as estypes.QueryDslQueryContainer[];
+
+  it.each(['10000042', '#10000042'])('%s ilan numarasını da arar', (q) => {
+    const [clause] = must(q);
+    expect(clause!.bool!.minimum_should_match).toBe(1);
+    expect((clause!.bool!.should as unknown[])[0]).toEqual({
+      term: { number: { value: '10000042', boost: 100 } },
+    });
+  });
+
+  it.each(['1000', 'clio 10000042', '05321234567'])('%s yalnızca metindir', (q) => {
+    expect(JSON.stringify(must(q))).not.toContain('"number"');
+  });
+});
+
 describe('buildSearchQuery', () => {
   it('metinsiz: en yeni sırası, puanlama yok, ilk sayfa', () => {
     const built = buildSearchQuery(plan({}));
@@ -259,6 +277,11 @@ describe('buildSearchQuery', () => {
     // (yeniden kurulum sürerken) sorgu hata vermesin diye alan türü bildirilir.
     expect(sort({ sort: 'popular' })).toEqual([
       { favoriteCount: { order: 'desc', missing: '_last', unmapped_type: 'integer' } },
+      { publishedAt: 'desc' },
+      { id: 'asc' },
+    ]);
+    expect(sort({ sort: 'fastest' })).toEqual([
+      { deliverySeconds: { order: 'asc', missing: '_last', unmapped_type: 'integer' } },
       { publishedAt: 'desc' },
       { id: 'asc' },
     ]);

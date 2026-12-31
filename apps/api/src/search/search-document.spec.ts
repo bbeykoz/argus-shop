@@ -60,6 +60,17 @@ const source = (overrides: Partial<DocumentSource> = {}): DocumentSource => ({
 });
 
 describe('arama belgesi', () => {
+  it('ilan numarası metin olarak; teslim süresi kodluda sıfır, elle teslimde ortanca', () => {
+    const base = source();
+    const doc = buildDocument(source({ listing: { ...base.listing, number: 10_000_042 } }));
+    expect(doc).toMatchObject({ number: '10000042', deliverySeconds: null });
+    const seconds = (deliveryTime: DocumentSource['deliveryTime']) =>
+      buildDocument(source({ deliveryTime })).deliverySeconds;
+    expect(seconds({ instant: true, medianSeconds: 40 })).toBe(0);
+    expect(seconds({ instant: false, medianSeconds: 600 })).toBe(600);
+    expect(seconds({ instant: false, medianSeconds: null })).toBeNull();
+  });
+
   it('vitrin fotoğrafının görsel özeti; henüz yoksa ya da okunamadıysa alan da yok', () => {
     const doc = (embedding: Uint8Array | null) =>
       buildDocument(source({ photos: { count: 1, coverKey: 'k', cover: { id: 'p', embedding } } }));

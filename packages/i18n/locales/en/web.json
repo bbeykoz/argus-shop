@@ -841,6 +841,17 @@
         "over": "Photo is over position {position}.",
         "dropped": "Photo dropped at position {position}.",
         "cancelled": "Reordering cancelled."
+      },
+      "quality": {
+        "title": "Better photos sell faster",
+        "dark": "Dark",
+        "blurry": "Blurry",
+        "small": "Small",
+        "tips": {
+          "dark": "A photo looks dark. Take it again in daylight, near a window.",
+          "blurry": "A photo looks blurry. Hold the phone still and tap the item to focus.",
+          "small": "A photo has a low resolution. Upload the original photo instead of a screenshot."
+        }
       }
     },
     "video": {
@@ -1346,6 +1357,7 @@
       "newest": "Newest",
       "popular": "Popular",
       "bestselling": "Best sellers",
+      "fastest": "Fastest delivery",
       "priceAsc": "Price (low to high)",
       "priceDesc": "Price (high to low)",
       "nearest": "Nearest",
@@ -1494,7 +1506,12 @@
     "photoAlt": "The photo you searched with",
     "photoEmpty": "No listings look like your photo.",
     "photoEmptyHint": "Try a photo where the item is on its own and fills the frame, or use fewer filters.",
-    "focusTitle": "{category} features"
+    "focusTitle": "{category} features",
+    "suggest": {
+      "nearFilters": "Found without the filters",
+      "nearWord": "Found for “{word}”",
+      "all": "See all {count} listings"
+    }
   },
   "messages": {
     "title": "Messages",

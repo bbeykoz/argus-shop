@@ -37,7 +37,8 @@ describe('photoPlan', () => {
       { file: '/p/cars/1.jpg', crop: 2 },
     ]);
     expect(plan.get('b')).toEqual([{ file: '/p/cars/2.jpg', crop: 0 }]);
-    expect(plan.get('c')).toEqual([{ file: '/p/cars/1.jpg', crop: 0 }]);
+    // Dosyalar bitip başa dönünce kapak aynı görünmez.
+    expect(plan.get('c')).toEqual([{ file: '/p/cars/1.jpg', crop: 1 }]);
   });
 
   it('konutun ikinci fotoğrafı içindendir; odanın dosyası yoksa yakın plan', () => {

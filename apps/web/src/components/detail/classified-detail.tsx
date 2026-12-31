@@ -89,13 +89,9 @@ export async function ClassifiedDetail({
     : [];
 
   const rows: InfoRow[] = [
-    // Kısa ilan numarası: kimliğin ilk sekiz hanesi (tam kimlik adres çubuğunda).
-    {
-      key: 'listingNo',
-      name: t('listingNo'),
-      value: listing.id.slice(0, 8).toUpperCase(),
-      strong: true,
-    },
+    ...(listing.number
+      ? [{ key: 'listingNo', name: t('listingNo'), value: String(listing.number), strong: true }]
+      : []),
     ...(listing.publishedAt
       ? [{ key: 'date', name: t('date'), value: date(listing.publishedAt) }]
       : []),

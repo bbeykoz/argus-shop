@@ -195,6 +195,12 @@ function sortClause(plan: QueryPlan, sort: SearchSort): estypes.SortCombinations
         { publishedAt: 'desc' },
         tie,
       ];
+    case 'fastest':
+      return [
+        { deliverySeconds: { order: 'asc', missing: '_last', unmapped_type: 'integer' } },
+        { publishedAt: 'desc' },
+        tie,
+      ];
     case 'priceAsc':
       return [{ priceMinor: { order: 'asc', missing: '_last' } }, tie];
     case 'priceDesc':
@@ -213,6 +219,21 @@ function sortClause(plan: QueryPlan, sort: SearchSort): estypes.SortCombinations
           ]
         : [{ publishedAt: 'desc' }, tie];
   }
+}
+
+/** Sekiz ila on hane, önünde `#` olabilir: ilan numarası (ADR-0140). */
+const LISTING_NUMBER = /^#?(\d{8,10})$/;
+
+/** Numara yazan ilanı bulur; aynı sayı başlıkta da geçebilir (parça kodu), metin de aranır. */
+function searchText(text: string): estypes.QueryDslQueryContainer {
+  const number = LISTING_NUMBER.exec(text.trim())?.[1];
+  if (!number) return textQuery(text);
+  return {
+    bool: {
+      should: [{ term: { number: { value: number, boost: 100 } } }, textQuery(text)],
+      minimum_should_match: 1,
+    },
+  };
 }
 
 function textQuery(text: string): estypes.QueryDslQueryContainer {
@@ -261,7 +282,7 @@ const MIN_SIMILARITY = 0.3;
  * metin yakınlık hesabının içindedir: en benzer ilanlar uyanların arasından seçilir.
  */
 function matchClause(plan: QueryPlan): { readonly must?: estypes.QueryDslQueryContainer[] } {
-  const text = plan.text ? [textQuery(plan.text)] : [];
+  const text = plan.text ? [searchText(plan.text)] : [];
   if (!plan.similarTo) return text.length > 0 ? { must: text } : {};
   return {
     must: [

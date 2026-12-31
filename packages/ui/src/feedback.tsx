@@ -32,6 +32,7 @@ export const badgeVariants = cva(
         trust: 'bg-trust-muted text-trust',
         accent: 'bg-accent-muted text-accent',
         primary: 'bg-primary text-primary-foreground',
+        warning: 'bg-warning text-warning-foreground',
       },
     },
     defaultVariants: { tone: 'neutral' },
@@ -54,6 +55,27 @@ export interface AvatarProps {
   readonly decorative?: boolean;
 }
 
+/** Baş harflerin zemini: hepsi beyaz yazıyla en az 4,5:1 karşıtlıktadır. */
+export const AVATAR_COLORS = [
+  '#c2410c',
+  '#a16207',
+  '#15803d',
+  '#0f766e',
+  '#0369a1',
+  '#1d4ed8',
+  '#6d28d9',
+  '#a21caf',
+  '#be185d',
+  '#b91c1c',
+] as const;
+
+/** Ada göre değişmeyen renk: kişiler listede ayırt edilir. */
+export function avatarColor(name: string): string {
+  let hash = 0;
+  for (const char of name.trim()) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length]!;
+}
+
 /** Profil fotoğrafı; yoksa adın baş harfleri. */
 export function Avatar({ name, src, size = 40, className, decorative }: AvatarProps) {
   const initials =
@@ -64,6 +86,7 @@ export function Avatar({ name, src, size = 40, className, decorative }: AvatarPr
       .map((part) => part[0]?.toLocaleUpperCase() ?? '')
       .join('') || '?';
   const style = { width: size, height: size, fontSize: Math.round(size * 0.4) };
+  const backgroundColor = avatarColor(name);
   return src ? (
     <img
       src={src}
@@ -78,9 +101,9 @@ export function Avatar({ name, src, size = 40, className, decorative }: AvatarPr
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : name}
       aria-hidden={decorative ? true : undefined}
-      style={style}
+      style={{ ...style, backgroundColor }}
       className={cn(
-        'inline-flex items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground',
+        'inline-flex items-center justify-center rounded-full font-semibold text-white',
         className,
       )}
     >

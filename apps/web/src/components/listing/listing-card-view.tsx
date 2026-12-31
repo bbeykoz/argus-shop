@@ -116,7 +116,7 @@ export function ListingCardView({
             )}
             {specs ? (
               <p
-                className="truncate text-xs font-medium text-foreground/85"
+                className="line-clamp-2 text-xs font-medium text-foreground/85"
                 data-testid="listing-card-specs"
               >
                 {specs}

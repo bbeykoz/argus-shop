@@ -18,6 +18,8 @@ interface TableSpec {
 
 const now = () => new Date();
 let sequence = 0;
+/** `Listing.number` dizisi (ADR-0140). */
+let listingNumber = 10_000_000;
 /** Zamana göre sıralı kimlik (UUIDv7 gibi): aynı milisaniyedeki kayıtlar da sıralı. */
 const orderedId = () =>
   `0193a5b2-7c1e-7f00-8a00-${(0xa00000000000 + (sequence += 1)).toString(16)}`;
@@ -192,10 +194,11 @@ const SPECS: Record<string, TableSpec> = {
   },
   place: { uniques: [['id'], ['code']], defaults: () => ({ lat: null, lng: null }) },
   listing: {
-    uniques: [['id']],
+    uniques: [['id'], ['number']],
     touch: true,
     defaults: () => ({
       id: randomUUID(),
+      number: (listingNumber += 1),
       status: 'DRAFT',
       attributes: {},
       priceMinor: null,

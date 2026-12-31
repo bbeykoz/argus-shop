@@ -23,6 +23,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { OwnPhoto } from '../../lib/listing-api';
 import { nextStep } from '../../lib/listing-wizard';
+import type { PhotoIssue } from '../../lib/photo-quality';
 import {
   listingPhotosAction,
   removeListingPhotoAction,
@@ -68,6 +69,8 @@ export function PhotosStep({
   const [photos, setPhotos] = useState<readonly OwnPhoto[]>(initial);
   const [uploads, setUploads] = useState<readonly Upload[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  // Bu oturumda eklenen fotoğrafların kusurları; yayınlamayı engellemez.
+  const [issues, setIssues] = useState<Readonly<Record<string, readonly PhotoIssue[]>>>({});
   const input = useRef<HTMLInputElement>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -98,8 +101,11 @@ export function PhotosStep({
 
   const uploadOne = async (upload: Upload, file: File) => {
     let prepared: File;
+    let found: readonly PhotoIssue[] = [];
     try {
-      prepared = await preparePhoto(file);
+      prepared = await preparePhoto(file, (list) => {
+        found = list;
+      });
     } catch {
       patch(upload.key, { phase: 'error', message: t('unreadable') });
       return;
@@ -115,6 +121,7 @@ export function PhotosStep({
     }
     patch(upload.key, null);
     setPhotos((list) => [...list, photo]);
+    if (found.length > 0) setIssues((all) => ({ ...all, [photo.id]: found }));
   };
 
   const addFiles = async (list: FileList | null) => {
@@ -170,6 +177,7 @@ export function PhotosStep({
     }
   };
 
+  const weak = [...new Set(photos.flatMap((photo) => issues[photo.id] ?? []))];
   const usable = photos.filter((p) => p.status !== 'FAILED').length;
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -221,6 +229,16 @@ export function PhotosStep({
           />
         </div>
         {notice ? <Alert tone="warning">{notice}</Alert> : null}
+        {weak.length > 0 ? (
+          <Alert tone="info" role="status" data-testid="photo-tips">
+            <p className="font-semibold">{t('quality.title')}</p>
+            <ul className="list-disc pl-5">
+              {weak.map((issue) => (
+                <li key={issue}>{t(`quality.tips.${issue}`)}</li>
+              ))}
+            </ul>
+          </Alert>
+        ) : null}
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -242,6 +260,7 @@ export function PhotosStep({
                   photo={photo}
                   index={index}
                   onRemove={() => void remove(photo.id)}
+                  issue={issues[photo.id]?.[0]}
                   failText={photo.failReason ? tFail(photo.failReason) : t('failed')}
                 />
               ))}
@@ -280,11 +299,13 @@ function SortablePhoto({
   photo,
   index,
   onRemove,
+  issue,
   failText,
 }: {
   readonly photo: OwnPhoto;
   readonly index: number;
   readonly onRemove: () => void;
+  readonly issue: PhotoIssue | undefined;
   readonly failText: string;
 }) {
   const t = useTranslations('web.wizard.photos');
@@ -328,6 +349,15 @@ function SortablePhoto({
       {index === 0 ? (
         <Badge tone="primary" className="absolute left-2 top-2">
           {t('cover')}
+        </Badge>
+      ) : null}
+      {issue ? (
+        <Badge
+          tone="warning"
+          className="pointer-events-none absolute bottom-2 left-2"
+          data-testid="photo-issue"
+        >
+          {t(`quality.${issue}`)}
         </Badge>
       ) : null}
       <Button

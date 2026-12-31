@@ -1006,6 +1006,8 @@ export class ListingsService {
     );
     return {
       id: listing.id,
+      /** Alıcının gördüğü ilan numarası (ADR-0140); aramaya yazılınca ilanı bulur. */
+      number: listing.number,
       slug: slugify(listing.title),
       status: listing.status,
       title: listing.title,

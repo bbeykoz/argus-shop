@@ -31,6 +31,7 @@ export const SORTS = [
   'newest',
   'popular',
   'bestselling',
+  'fastest',
   'priceAsc',
   'priceDesc',
   'nearest',
@@ -427,7 +428,7 @@ export interface SavedFilters {
   readonly fast?: true;
   readonly noReplaced?: true;
   readonly noPaint?: true;
-  readonly sort?: Exclude<Sort, 'nearest' | 'bestselling'>;
+  readonly sort?: Exclude<Sort, 'nearest' | 'bestselling' | 'fastest'>;
   readonly attributes?: Readonly<Record<string, AttributeFilter>>;
 }
 
@@ -452,7 +453,10 @@ export function savedFilters(state: SearchState): SavedFilters {
     ...(state.fast ? { fast: true as const } : {}),
     ...(state.noReplaced ? { noReplaced: true as const } : {}),
     ...(state.noPaint ? { noPaint: true as const } : {}),
-    ...(state.sort && state.sort !== 'nearest' && state.sort !== 'bestselling'
+    ...(state.sort &&
+    state.sort !== 'nearest' &&
+    state.sort !== 'bestselling' &&
+    state.sort !== 'fastest'
       ? { sort: state.sort }
       : {}),
     ...(state.categoryId && Object.keys(attributes).length > 0 ? { attributes } : {}),

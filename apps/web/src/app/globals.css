@@ -4,6 +4,11 @@
 /* Paylaşılan bileşenlerin sınıflarını da tara. */
 @source '../../../../packages/ui/src';
 
+/* Heceleme yalnızca uzun kelimede ve en az dört harf bırakarak: "Мо-билни" gibi bölme olmaz. */
+.hyphens-auto {
+  hyphenate-limit-chars: 10 4 4;
+}
+
 /*
  * Ana sayfa dünya seçimi (giydirme a, ADR-0094). Panel zemini dünyanın rengiyle koyu bir geçiş;
  * masaüstünde üzerine gelinen panel genişler ve son ilanların kapakları kayan şeritte görünür.

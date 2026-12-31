@@ -106,15 +106,29 @@ export const loadPriceInsight = cache(async (id: string): Promise<PriceInsightVi
 export const loadSimilarGame = cache(
   async (
     categoryId: string,
+    rootId: string,
     game: string | null,
     exceptId: string,
   ): Promise<readonly ListingCard[]> => {
     const filter = game ? `&a.game=${encodeURIComponent(game)}` : '';
-    const result = await api<SearchResult>(
-      `/v1/search?category=${categoryId}${filter}&size=${SELLER_OTHERS + 1}`,
-      { auth: false },
-    );
-    return result.ok ? otherListings(result.data.items, exceptId, SELLER_OTHERS) : [];
+    // Aynı oyun ve tür azsa oyunun öbür türleri, o da azsa türün öbür oyunları tamamlar.
+    const scopes = game
+      ? [`${categoryId}${filter}`, `${rootId}${filter}`, categoryId]
+      : [categoryId, rootId];
+    const search = async (scope: string) => {
+      const result = await api<SearchResult>(
+        `/v1/search?category=${scope}&size=${SELLER_OTHERS + 1}`,
+        { auth: false },
+      );
+      return result.ok ? result.data.items : [];
+    };
+    const [closest, ...wider] = scopes;
+    const cards = [...(await search(closest!))];
+    if (cards.length <= SELLER_OTHERS) {
+      cards.push(...(await Promise.all(wider.map(search))).flat());
+    }
+    const unique = new Map(cards.map((card) => [card.id, card]));
+    return otherListings([...unique.values()], exceptId, SELLER_OTHERS);
   },
 );
 
