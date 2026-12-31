@@ -273,6 +273,7 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Vasıta ve emlak sayfalarında tanıtım kutusu. Plaka ve açık adres sorulmaz; sayfayı yalnızca sahibi görür, hesap silinince kayıtlar da silinir, veri dökümünde yer alır.
 - Yönetim panelinde ayarları: açık/kapalı, kişi başına kayıt, geçmiş süresi, hatırlatma günleri, yıllık kilometre.
 - Deneme hesabında geçmişi uydurma bir araç ve bir ev.
+- Hız: çerez bildirimi sayfanın başında gönderilir; uzun oyun sayfasında telefonda geç belirip LCP'yi uzatıyordu.
 
 ### Garajım ve Evim — açık kalanlar
 
