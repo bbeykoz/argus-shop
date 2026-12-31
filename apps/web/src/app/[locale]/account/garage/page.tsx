@@ -80,7 +80,7 @@ export default async function GaragePage({ searchParams }: PageProps<'/[locale]/
                   <li key={id} className="flex">
                     <Link
                       href={{ pathname: '/account/garage', query: { add: id } }}
-                      className="flex w-full items-center gap-3 rounded-xl border border-border p-3 text-sm font-semibold transition hover:-translate-y-0.5 hover:border-primary motion-reduce:transform-none"
+                      className="flex w-full flex-col items-start gap-2 rounded-xl border border-border p-3 text-sm font-semibold transition sm:flex-row sm:items-center sm:gap-3 hover:-translate-y-0.5 hover:border-primary motion-reduce:transform-none"
                       data-testid={`garage-add-${key}`}
                     >
                       <CategoryIcon
@@ -102,6 +102,7 @@ export default async function GaragePage({ searchParams }: PageProps<'/[locale]/
           key={item.id}
           item={item}
           category={categoryOf.get(item.categoryId)}
+          currency={garage.currency}
           locale={locale}
         />
       ))}

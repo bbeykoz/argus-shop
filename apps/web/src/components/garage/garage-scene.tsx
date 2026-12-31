@@ -45,7 +45,12 @@ export function GarageScene({
   const color = avatarColor(seed);
   return (
     <div aria-hidden className="garage-scene" data-shape={shape}>
-      <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" className="size-full">
+      {/* Çizim kesilmez; geniş kartta duvar, zemin ve gökyüzü iki yana uzar. */}
+      <svg
+        viewBox="0 0 400 200"
+        preserveAspectRatio="xMidYMax meet"
+        className="size-full overflow-visible"
+      >
         {shape === 'home' ? <Home color={color} /> : <Vehicle shape={shape} color={color} />}
       </svg>
       {shape === 'home' ? null : (
@@ -64,8 +69,8 @@ function Vehicle({
 }) {
   return (
     <>
-      <rect width="400" height="200" fill="#2b3038" />
-      <path d="M0 0H400V26H0Z" fill="#23272e" />
+      <rect x="-600" y="-200" width="1600" height="400" fill="#2b3038" />
+      <path d="M-600 -200H1000V26H-600Z" fill="#23272e" />
       {/* Raflar ve alet panosu. */}
       <path d="M18 66H88M18 100H88" stroke="#4a515c" strokeWidth="4" />
       <path
@@ -81,7 +86,7 @@ function Vehicle({
       {/* Tavan lambaları ve ışığı. */}
       <path d="M96 26L52 164H188L144 26ZM256 26L212 164H348L304 26Z" fill="#fde68a" opacity=".1" />
       <path d="M96 22H144V28H96ZM256 22H304V28H256Z" fill="#fff3c4" />
-      <path d="M0 160H400V200H0Z" fill="#3a404a" />
+      <path d="M-600 160H1000V200H-600Z" fill="#3a404a" />
       <ellipse cx="202" cy="170" rx="156" ry="9" fill="#000" opacity=".35" />
       {shape === 'motorcycle' ? <Motorcycle color={color} /> : <Car shape={shape} color={color} />}
     </>
@@ -139,22 +144,28 @@ function Motorcycle({ color }: { readonly color: string }) {
 
 const FLOORS = [0, 1, 2, 3];
 const COLUMNS = [0, 1, 2];
+/** Uzaktaki binalar geniş kartta iki yanda sürer. */
+const SKYLINE = [-400, 0, 400];
 
 function Home({ color }: { readonly color: string }) {
   return (
     <>
-      <rect width="400" height="200" fill="#1b2440" />
+      <rect x="-600" y="-200" width="1600" height="400" fill="#1b2440" />
       <circle cx="330" cy="42" r="16" fill="#fdf3d0" />
       <circle cx="323" cy="38" r="14" fill="#1b2440" />
       <path
         d="M40 34h2v2h-2zM88 58h2v2h-2zM120 24h2v2h-2zM292 78h2v2h-2zM370 84h2v2h-2zM60 88h2v2h-2z"
         fill="#fff"
       />
-      <path
-        d="M0 200V128H34V104H74V128H96V112H128V200ZM272 200V120H304V96H346V120H372V108H400V200Z"
-        fill="#26325a"
-      />
-      <path d="M0 180H400V200H0Z" fill="#2f3b2f" />
+      {SKYLINE.map((x) => (
+        <path
+          key={x}
+          transform={`translate(${x})`}
+          d="M0 200V128H34V104H74V128H96V112H128V200ZM272 200V120H304V96H346V120H372V108H400V200Z"
+          fill="#26325a"
+        />
+      ))}
+      <path d="M-600 180H1000V200H-600Z" fill="#2f3b2f" />
       <path
         d="M142 180V34H258V180Z"
         fill={color}

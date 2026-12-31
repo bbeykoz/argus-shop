@@ -28,17 +28,22 @@ const TONE: Readonly<Record<DateTone, string>> = {
 export async function GarageCard({
   item,
   category,
+  currency,
   locale,
 }: {
   readonly item: GarageItem;
   readonly category: { readonly key: string; readonly name: string } | undefined;
+  readonly currency: MoneyView['currency'];
   readonly locale: Locale;
 }) {
   const t = await getTranslations('web.garage');
   const money = (value: MoneyView) => formatMoney(value, locale, { trimZeros: true });
   const { estimate, nextYear, change } = item;
   const name = item.name ?? item.title;
-  const facts = item.facts.filter((fact) => !['brand', 'series', 'model'].includes(fact.key));
+  const home = item.kind === 'HOME';
+  // Addaki bilgi yeniden yazılmaz.
+  const inTitle = home ? ['rooms', 'area'] : ['brand', 'series', 'model'];
+  const facts = item.facts.filter((fact) => !inTitle.includes(fact.key));
   const place = item.place?.map((level) => level.name).join(' / ');
   const details = [
     ...(item.name ? [item.title] : []),
@@ -58,7 +63,7 @@ export async function GarageCard({
         <GarageScene shape={garageShape(category?.key)} seed={item.title} />
         {category ? (
           <span className="absolute left-4 top-4 rounded-full bg-black/60 px-3 py-1 text-xs font-bold text-white">
-            {category.name}
+            {home ? t('home') : category.name}
           </span>
         ) : null}
       </div>
@@ -121,7 +126,13 @@ export async function GarageCard({
           </div>
           <div className="min-w-0">
             {hasChart(item) ? (
-              <Chart item={item} locale={locale} title={t('value.chart')} empty={t('value.none')} />
+              <Chart
+                currency={currency}
+                item={item}
+                locale={locale}
+                title={t('value.chart')}
+                empty={t('value.none')}
+              />
             ) : estimate ? (
               <p className="flex h-full min-h-32 items-center justify-center rounded-xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
                 {t('value.waiting')}
@@ -130,7 +141,10 @@ export async function GarageCard({
           </div>
         </div>
 
-        <ul className="grid gap-2 sm:grid-cols-3" aria-label={t('dates.label')}>
+        <ul
+          className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2"
+          aria-label={t('dates.label')}
+        >
           {item.dates.map((date) => (
             <li
               key={date.kind}
@@ -177,16 +191,17 @@ export async function GarageCard({
 
 function Chart({
   item,
+  currency,
   locale,
   title,
   empty,
 }: {
   readonly item: GarageItem;
+  readonly currency: MoneyView['currency'];
   readonly locale: Locale;
   readonly title: string;
   readonly empty: string;
 }) {
-  const currency = item.estimate?.value.currency ?? 'TRY';
   const trend = trendOf(
     item.history.map((point) => ({ day: point.week, value: point.amountMinor })),
     (row) => (row.value === null ? null : row.value / 100),

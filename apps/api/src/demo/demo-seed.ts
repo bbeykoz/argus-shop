@@ -407,6 +407,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
       market,
       userId: demoUserId(market, owner.handle),
       listings,
+      places: corpus.places,
       now: options.now,
     }),
   );
