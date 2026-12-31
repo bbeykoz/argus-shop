@@ -173,6 +173,7 @@ export type NotificationData =
   | QuestionNotificationData
   | FavoriteOfferData
   | SellerBackData
+  | GarageReminderData
   | BuyRequestNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
