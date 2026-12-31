@@ -43,7 +43,8 @@
     "dataExportLinkDays": "Veri dışa aktarma bağlantısı geçerliliği (gün)",
     "holidays": "Resmî tatiller (YYYY-AA-GG)",
     "newsletter": "Haftalık bülten",
-    "company": "Şirket bilgileri"
+    "company": "Şirket bilgileri",
+    "sellerHoliday": "Tatil modu"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
@@ -387,6 +388,8 @@
     "company__social__youtube": "YouTube adresi",
     "company__social__tiktok": "TikTok adresi",
     "company__social__linkedin": "LinkedIn adresi",
-    "payments__cards": "Alt bilgide gösterilen kartlar"
+    "payments__cards": "Alt bilgide gösterilen kartlar",
+    "sellerHoliday__enabled": "Tatil modu açık",
+    "sellerHoliday__maxDays": "En uzun tatil (gün)"
   }
 }

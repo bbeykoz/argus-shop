@@ -350,6 +350,7 @@ describe('UsersService.publicProfile', () => {
       presence: { online: true, lastSeenAt: null },
       store: null,
       followers: 7,
+      awayUntil: null,
     });
     expect(JSON.stringify(profile)).not.toContain('example.bg');
   });
@@ -376,6 +377,14 @@ describe('UsersService.publicProfile', () => {
     });
     expect((await service.publicProfile(`bg_${USER_ID}`)).presence).toBeNull();
     expect(presence.status).not.toHaveBeenCalled();
+  });
+
+  it('tatildeyse dönüş anı döner; geçmişse dönmez (ADR-0136)', async () => {
+    const awayUntil = new Date(Date.now() + 86_400_000);
+    const view = (value: Date) =>
+      setup(userRow({ awayUntil: value })).service.publicProfile(`bg_${USER_ID}`);
+    expect((await view(awayUntil)).awayUntil).toBe(awayUntil.toISOString());
+    expect((await view(new Date(Date.now() - 1))).awayUntil).toBeNull();
   });
 
   it('profilsiz hesapta boş ad', async () => {

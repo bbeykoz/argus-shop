@@ -3,6 +3,7 @@ import { LOCALES, type Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import { mergeAttributes, optionsOwnerId, type AttributeDef } from '../catalog/attribute-schema.js';
 import { loadTranslations, type TranslationMap } from '../catalog/translations.js';
+import { isAway, sellsWhileAway } from '../holiday/holiday-rules.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { priceDrop } from '../listings/price-drop.js';
 import { PlacesService } from '../places/places.service.js';
@@ -33,7 +34,7 @@ function allNames(map: TranslationMap, id: string): string[] {
 /**
  * Dizine yazılacak ilanların kaynağını toplu okur (ADR-0019). Önbellek kullanılmaz: kategori
  * görünürlüğü ve adları değiştiği anda doğru belge yazılsın. Herkese açık olmayan ilan
- * (yayında değil, satıcısı askıda, kategorisi kapalı) için `null` döner: belge silinir.
+ * (yayında değil, satıcısı askıda veya tatilde, kategorisi kapalı) için `null` döner: belge silinir.
  */
 @Injectable()
 export class SearchSourceLoader {
@@ -54,7 +55,7 @@ export class SearchSourceLoader {
     const [sellers, categoryRows] = await Promise.all([
       db.user.findMany({
         where: { id: { in: [...new Set(listings.map((l) => l.sellerId))] } },
-        select: { id: true, status: true, type: true },
+        select: { id: true, status: true, type: true, awayUntil: true },
       }),
       db.category.findMany({
         select: {
@@ -80,8 +81,14 @@ export class SearchSourceLoader {
       return visible ? chain : null;
     };
 
+    const now = new Date();
+    // Tatildeki satıcının satılamayan ilanı listelerde görünmez (ADR-0136).
+    const onSale = (l: (typeof listings)[number]) =>
+      !isAway(sellerById.get(l.sellerId)?.awayUntil, now) ||
+      sellsWhileAway(categoryById.get(l.categoryId)?.listingType ?? '', l.attributes);
     const publicListings = listings.filter(
       (l) =>
+        onSale(l) &&
         VISIBLE_SELLER_STATUSES.includes(sellerById.get(l.sellerId)?.status ?? '') &&
         visibleChain(l.categoryId) !== null,
     );
@@ -89,7 +96,6 @@ export class SearchSourceLoader {
 
     const chainIds = [...new Set(publicListings.flatMap((l) => visibleChain(l.categoryId) ?? []))];
     const listingIds = publicListings.map((l) => l.id);
-    const now = new Date();
     const sellerIds = [...new Set(publicListings.map((l) => l.sellerId))];
     const { bestSellers, priceDrop: dropRules } = getMarketConfig(market).stores;
     const [

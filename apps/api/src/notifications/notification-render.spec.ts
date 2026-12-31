@@ -116,6 +116,27 @@ describe('favorilere özel fiyat (ADR-0130)', () => {
   });
 });
 
+describe('tatilden dönen satıcı (ADR-0136)', () => {
+  const data = {
+    listing: 'siyah-deri-bot-0193a5b2-7c1e-7f00-8a00-000000000001',
+    listingTitle: 'Siyah deri bot',
+    seller: 'Ayşe',
+  };
+
+  it('favorideki ilana gider; satıcı ve ilan üç dilde yazılır', () => {
+    expect(targetOf('sellerBack', data)).toEqual({
+      page: 'listing',
+      params: { slug: data.listing },
+    });
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      const { body } = renderPush(locale, 'sellerBack', data);
+      expect(body).toContain('Ayşe');
+      expect(body).toContain('Siyah deri bot');
+    }
+    expect(valuesOf('sellerBack', {}, 'tr')).toEqual({ seller: '', listingTitle: '' });
+  });
+});
+
 describe('sipariş bildirimleri (Faz 5g)', () => {
   it('sipariş sayfasına, çekim bildirimi cüzdana gider', () => {
     expect(targetOf('orderPaid', ORDER)).toEqual({

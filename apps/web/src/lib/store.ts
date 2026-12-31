@@ -36,6 +36,8 @@ export interface PublicProfile {
   readonly store?: { readonly slug: string; readonly name: string } | null;
   /** Satıcı takipçisi sayısı (ADR-0133). */
   readonly followers?: number;
+  /** Tatildeyse dönüş anı (ADR-0136). */
+  readonly awayUntil?: string | null;
 }
 
 export type DurationUnit = 'minutes' | 'hours' | 'days';

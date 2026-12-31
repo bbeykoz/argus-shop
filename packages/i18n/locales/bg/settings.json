@@ -43,7 +43,8 @@
     "dataExportLinkDays": "Валидност на връзката за експорт на данни (дни)",
     "holidays": "Официални празници (ГГГГ-ММ-ДД)",
     "newsletter": "Седмичен бюлетин",
-    "company": "Данни за фирмата"
+    "company": "Данни за фирмата",
+    "sellerHoliday": "Режим „Отпуск“"
   },
   "fields": {
     "listing__durationDays": "Срок на публикуване (дни)",
@@ -387,6 +388,8 @@
     "company__social__youtube": "Адрес в YouTube",
     "company__social__tiktok": "Адрес в TikTok",
     "company__social__linkedin": "Адрес в LinkedIn",
-    "payments__cards": "Карти, показани в долната част"
+    "payments__cards": "Карти, показани в долната част",
+    "sellerHoliday__enabled": "Режимът „Отпуск“ е включен",
+    "sellerHoliday__maxDays": "Най-дълъг отпуск (дни)"
   }
 }

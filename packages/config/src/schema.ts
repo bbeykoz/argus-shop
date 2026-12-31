@@ -188,6 +188,8 @@ export const NOTIFICATION_TYPES = {
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   storeNewListings: 'storeFollows',
+  /** Tatildeyken ilanı favoriye eklenen satıcı döndü (ADR-0136). */
+  sellerBack: 'storeFollows',
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
@@ -544,6 +546,12 @@ export const buyRequestsSchema = z.object({
 });
 
 export type BuyRequestsConfig = z.infer<typeof buyRequestsSchema>;
+
+/** Satıcının tatil modu (ADR-0136): en uzun tatil. */
+export const sellerHolidaySchema = z.object({
+  enabled: z.boolean(),
+  maxDays: z.number().int().min(1).max(365),
+});
 
 /** Destek talebi konuları (Faz 8j, ADR-0062); market açık olanları seçer. */
 export const SUPPORT_CATEGORIES = [
@@ -1494,6 +1502,7 @@ export const marketConfigSchema = z
     reviews: reviewsSchema,
     questions: questionsSchema,
     buyRequests: buyRequestsSchema,
+    sellerHoliday: sellerHolidaySchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

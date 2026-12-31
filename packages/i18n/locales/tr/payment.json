@@ -61,7 +61,8 @@
     "couponCodeTaken": "Bu kod kullanılıyor. Başka bir kod seçin.",
     "couponsDisabled": "Kuponlar şu anda kapalı.",
     "couponStoreInactive": "Kupon açmak için etkin bir mağaza paketiniz olmalı.",
-    "inviteNotFound": "Bu davet geçerli değil."
+    "inviteNotFound": "Bu davet geçerli değil.",
+    "sellerAway": "Satıcı tatilde. Dönünce satın alabilirsiniz."
   },
   "invoice": {
     "title": "FATURA",

@@ -7,6 +7,7 @@ import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Store, UserStatus } from '../generated/prisma/client.js';
+import { isAway } from '../holiday/holiday-rules.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { variantKey } from '../listings/listing-photos.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -164,11 +165,12 @@ export class StoresService {
     const categories = [
       ...new Set(plans.flatMap((code) => findPlan(config, code)?.categories ?? [])),
     ];
-    const [view, followers, listingCount, signals] = await Promise.all([
+    const [view, followers, listingCount, signals, seller] = await Promise.all([
       this.view(store),
       db.storeFollow.count({ where: { storeUserId: store.userId } }),
       db.listing.count({ where: { sellerId: store.userId, status: 'ACTIVE' } }),
       this.signals.forSellers(market, [store.userId]),
+      db.user.findUnique({ where: { id: store.userId }, select: { awayUntil: true } }),
     ]);
     const signal = signals.get(store.userId);
     return {
@@ -188,6 +190,8 @@ export class StoresService {
       sales: signal?.sales ?? 0,
       level: signal?.level ?? null,
       collage: view.coverUrl ? [] : await this.collage(market, store.userId),
+      // Tatildeki mağazanın dönüş anı (ADR-0136).
+      awayUntil: isAway(seller?.awayUntil, now) ? seller!.awayUntil!.toISOString() : null,
     };
   }
 

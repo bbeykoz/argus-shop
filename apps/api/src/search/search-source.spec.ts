@@ -128,6 +128,32 @@ describe('arama kaynağı', () => {
     expect(sources.get(plain)!.favoriteCount).toBe(0);
   });
 
+  it('tatildeki satıcının ilanı null; anında teslimli kod ve dönen satıcı kalır (ADR-0136)', async () => {
+    const { db, loader, user, listing } = await setup();
+    const away = await user();
+    const back = await user();
+    const at = (ms: number) => ({ awayUntil: new Date(Date.now() + ms) });
+    await db.user.update({ where: { id: away }, data: at(86_400_000) });
+    await db.user.update({ where: { id: back }, data: at(-1) });
+    const car = await listing({ sellerId: away, categoryId: CARS });
+    const manual = await listing({
+      sellerId: away,
+      categoryId: EPIN,
+      attributes: { deliveryType: 'manual' },
+    });
+    const instant = await listing({
+      sellerId: away,
+      categoryId: EPIN,
+      attributes: { deliveryType: 'instant' },
+    });
+    const returned = await listing({ sellerId: back, categoryId: CARS });
+    const sources = await loader.load('TR', [car, manual, instant, returned]);
+    expect(sources.get(car)).toBeNull();
+    expect(sources.get(manual)).toBeNull();
+    expect(sources.get(instant)).not.toBeNull();
+    expect(sources.get(returned)).not.toBeNull();
+  });
+
   it('herkese açık olmayan ilan null: yayında değil, satıcı askıda, kategori kapalı', async () => {
     const { db, loader, user, listing } = await setup();
     const active = await user();

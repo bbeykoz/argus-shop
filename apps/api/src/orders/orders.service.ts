@@ -126,6 +126,8 @@ export interface OrderContext {
   readonly blockedSellers: ReadonlySet<string>;
   /** Kuruluş kaydı etkin satıcılar. */
   readonly readySellers: ReadonlySet<string>;
+  /** Tatildeki satıcılar (ADR-0136). */
+  readonly awaySellers: ReadonlySet<string>;
   /** Dijital ilanlarda dağıtılabilir kod sayısı. */
   readonly codes: ReadonlyMap<string, number>;
 }
@@ -818,7 +820,11 @@ export class OrdersService {
   }
 
   /** Koşulların verisi; `prepare` aynı bağlamla istendiği kadar çağrılır. */
-  async loadContext(buyer: OrderBuyer, listingIds: readonly string[]): Promise<OrderContext> {
+  async loadContext(
+    buyer: OrderBuyer,
+    listingIds: readonly string[],
+    now = new Date(),
+  ): Promise<OrderContext> {
     const db = this.databases.db(buyer.market);
     const rows = await db.listing.findMany({
       where: { id: { in: [...new Set(listingIds)] } },
@@ -827,7 +833,7 @@ export class OrdersService {
     const sellers = [...new Set(rows.map((row) => row.sellerId))];
     const digital = rows.filter((row) => row.delivery.includes('DIGITAL')).map((row) => row.id);
     const pair = { market: buyer.market, id: buyer.userId };
-    const [blocks, refs, codes] = await Promise.all([
+    const [blocks, refs, away, codes] = await Promise.all([
       pair.id === null || sellers.length === 0
         ? []
         : db.userBlock.findMany({
@@ -840,6 +846,10 @@ export class OrdersService {
             select: { blockerId: true, blockedId: true },
           }),
       this.payments.sellerRefs(buyer.market, sellers),
+      db.user.findMany({
+        where: { id: { in: sellers }, awayUntil: { gt: now } },
+        select: { id: true },
+      }),
       digital.length === 0
         ? []
         : db.digitalCode.groupBy({
@@ -854,6 +864,7 @@ export class OrdersService {
         blocks.map((b) => (b.blockerId === buyer.userId ? b.blockedId : b.blockerId)),
       ),
       readySellers: new Set(refs.keys()),
+      awaySellers: new Set(away.map((seller) => seller.id)),
       codes: new Map(codes.map((row) => [row.listingId, row._count._all])),
     };
   }
@@ -901,6 +912,10 @@ export class OrdersService {
       input.fulfillment === 'DIGITAL'
         ? this.digitalStock(market, listing, quantity, context, categoryKeys)
         : null;
+    // Tatildeki satıcı gönderemez, teslim edemez; kodu kendiliğinden giden ilan satılır (ADR-0136).
+    if (context.awaySellers.has(listing.sellerId) && digital?.delivery !== 'INSTANT') {
+      throw conflict('payment.errors.sellerAway');
+    }
     const stocked = !digital && listing.stock !== null;
     const unitMax = stocked ? config.stores.stock.maxQuantityPerOrder : 1;
     if (!digital && quantity > unitMax) {

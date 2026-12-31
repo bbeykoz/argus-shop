@@ -183,6 +183,7 @@ const SPECS: Record<string, TableSpec> = {
       staffMarkets: [],
       totpEnabledAt: null,
       restrictedUntil: null,
+      awayUntil: null,
     }),
   },
   session: {

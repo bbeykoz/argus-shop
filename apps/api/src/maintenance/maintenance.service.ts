@@ -2,6 +2,7 @@ import { getMarketConfig } from '@argus/config';
 import type { Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import { DigitalRekeyService } from '../digital/digital-rekey.service.js';
+import { HolidayService } from '../holiday/holiday.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { InvitesService, type InviteSweepResult } from '../invites/invites.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -44,6 +45,7 @@ export interface MaintenanceResult extends InviteSweepResult {
   readonly shippingWebhooksPruned: number;
   readonly digitalRekeyed: number;
   readonly digitalRekeyFailed: number;
+  readonly holidaysEnded: number;
 }
 
 export interface UploadSweepResult {
@@ -62,6 +64,7 @@ const none = async (): Promise<string[]> => [];
  *   işlenmemiş bildirim kalır.
  * - Dijital kod anahtarı döndürülmüşse eski anahtarla yazılmış kayıtlar yeniden şifrelenir
  *   (ADR-0087).
+ * - Dönüş günü gelen satıcının tatili kapanır, bekleyenlere haber verilir (ADR-0136).
  * - Süresi gelen davetlerin ödül kuponları verilir (ADR-0120).
  * - Yüklenip hiçbir kayda bağlanmayan dosyalar silinir. Depolamanın yaşam döngüsü kuralına
  *   bağlı kalınmaz (ADR-0008): kural sağlayıcıya göre değişir ve kayda bağlılığı bilmez.
@@ -73,6 +76,7 @@ export class MaintenanceService {
     private readonly storage: StorageService,
     private readonly rekey: DigitalRekeyService,
     private readonly invites: InvitesService,
+    private readonly holidays: HolidayService,
   ) {}
 
   async sweep(market: Market, now = new Date()): Promise<MaintenanceResult> {
@@ -115,6 +119,7 @@ export class MaintenanceService {
       shippingWebhooksPruned,
       digitalRekeyed: rekey.rekeyed,
       digitalRekeyFailed: rekey.failed,
+      holidaysEnded: await this.holidays.end(market, now),
       ...(await this.invites.sweep(market, now)),
     };
   }

@@ -33,6 +33,8 @@
     "ownFollow": "You can’t follow yourself.",
     "followLimit": "You can follow at most {max, number} sellers. Unfollow someone to add a new one.",
     "addressNotFound": "Address not found.",
-    "addressLimit": "You can save up to {max, number} addresses. Delete one to add another."
+    "addressLimit": "You can save up to {max, number} addresses. Delete one to add another.",
+    "holidayDisabled": "Holiday mode is off right now.",
+    "holidayDay": "The return day can be at most {days} days ahead, starting tomorrow."
   }
 }

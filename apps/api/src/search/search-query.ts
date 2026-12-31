@@ -233,7 +233,8 @@ function textQuery(text: string): estypes.QueryDslQueryContainer {
             type: 'best_fields',
             operator: 'and',
             fields: FUZZY_FIELDS,
-            fuzziness: 'AUTO',
+            // Üç harfte bir harf farkı başka kelimedir ("utv" ile "ütü"): tolerans dört harften başlar.
+            fuzziness: 'AUTO:4,7',
             prefix_length: 1,
             max_expansions: 50,
             analyzer: 'fold',

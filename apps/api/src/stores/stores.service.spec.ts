@@ -234,6 +234,13 @@ describe('mağaza vitrini', () => {
       sellerId: encodeId('TR', SELLER),
       plans: ['gallery'],
       categories: ['vehicles'],
+      awayUntil: null,
+    });
+    // Tatildeki mağaza açık kalır, dönüş anını gösterir (ADR-0136).
+    const awayUntil = new Date(Date.now() + 3 * DAY);
+    s.db.user.rows.find((u) => u.id === SELLER)!.awayUntil = awayUntil;
+    expect(await s.stores.publicStore('TR', 'oto-yildiz')).toMatchObject({
+      awayUntil: awayUntil.toISOString(),
     });
     expect(await rejection(s.stores.publicStore('TR', 'Bad Slug'))).toMatchObject({ status: 404 });
     expect(

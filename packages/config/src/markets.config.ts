@@ -208,6 +208,8 @@ export const MARKETS_CONFIG = {
       offersPerRequest: 3,
       offersPerDay: 50,
     },
+    // Tatil modu (ADR-0136): satıcı dönüş gününü seçer, ilanları o güne kadar satılmaz.
+    sellerHoliday: { enabled: true, maxDays: 60 },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -780,6 +782,8 @@ export const MARKETS_CONFIG = {
       offersPerRequest: 3,
       offersPerDay: 50,
     },
+    // Tatil modu (ADR-0136): satıcı dönüş gününü seçer, ilanları o güne kadar satılmaz.
+    sellerHoliday: { enabled: true, maxDays: 60 },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],

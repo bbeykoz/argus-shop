@@ -73,6 +73,9 @@ model User {
   /// RESTRICTED veya SUSPENDED durumunun bitişi; boşsa süresiz. Durum etkin yaptırımlardan
   /// hesaplanır (ADR-0048); doğrudan yazılmaz.
   restrictedUntil      DateTime?
+  /// Satıcının tatil modu (ADR-0136): dönüş anı ve tatilin başı. Dönüşü bakım işi kapatır.
+  awayUntil            DateTime?
+  awaySince            DateTime?
   totpSecretEnc        String?
   totpEnabledAt        DateTime?
   /// Kimlik doğrulama (KYC seviye 2). Kimlik no ve doğrulanmış ad şifreli; özet benzersizlik için.

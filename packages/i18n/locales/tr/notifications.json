@@ -255,6 +255,10 @@
     "supportClosed": {
       "title": "Destek talebiniz kapandı",
       "body": "{by, select, AUTO {{number} numaralı talebiniz {days} gün yanıt gelmediği için kapandı.} other {{number} numaralı talebiniz destek ekibi tarafından kapatıldı.}} Talebi puanlayabilirsiniz."
+    },
+    "sellerBack": {
+      "title": "Satıcı tatilden döndü",
+      "body": "{seller} döndü. Favorinizdeki \"{listingTitle}\" yeniden satışta."
     }
   },
   "sms": {
@@ -291,7 +295,7 @@
     },
     "storeFollows": {
       "label": "Takip ettiklerim",
-      "hint": "Takip ettiğiniz mağaza ve satıcıların yeni ilanları için günlük özet."
+      "hint": "Takip ettiğiniz mağaza ve satıcıların yeni ilanları için günlük özet. Tatilden dönen satıcılar da burada."
     },
     "security": {
       "label": "Güvenlik",

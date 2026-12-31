@@ -3457,5 +3457,33 @@
       "title": "Emlak Endeksi",
       "subtitle": "İl ve ilçelere göre metrekare fiyatları."
     }
+  },
+  "holiday": {
+    "title": "Tatil modu",
+    "summary": "Yola mı çıkıyorsunuz? İlanlarınızı silmeden ara verin.",
+    "effects": {
+      "hidden": "{count, plural, one {# ilanınız} other {# ilanınız}} listelerden çıkar, dönünceye kadar satın alınamaz.",
+      "digital": "Anında teslimli kodlar satılmaya devam eder.",
+      "favorites": "İlanınızı favorisine ekleyenlere döndüğünüzde haber veririz."
+    },
+    "openOrders": "{count, plural, one {# siparişiniz} other {# siparişiniz}} gönderilmeyi bekliyor. Tatilde de süreleri işler.",
+    "presets": "Hazır süreler",
+    "days": "{count, plural, one {# gün} other {# gün}}",
+    "day": "Dönüş günü",
+    "dayHint": "İlanlarınız o gün kendiliğinden geri gelir.",
+    "start": "Tatili başlat",
+    "change": "Günü değiştir",
+    "changeTitle": "Dönüş gününü değiştir",
+    "activeTitle": "Tatildesiniz, iyi dinlenmeler",
+    "activeText": "Dönüş: {date}. {count, plural, one {Bir gün kaldı.} other {# gün kaldı.}} İlanlarınız o gün kendiliğinden geri gelir.",
+    "stop": "Tatili bitir",
+    "started": "Tatil başladı. İlanlarınız birazdan listelerden çıkar.",
+    "stopped": "Hoş geldiniz. İlanlarınız birazdan geri gelir.",
+    "away": "Satıcı tatilde",
+    "returns": "Dönüş: {date}",
+    "hint": {
+      "listing": "Favorine ekle, dönünce haber verelim.",
+      "seller": "Beğendiğin ilanı favorine ekle, dönünce haber verelim."
+    }
   }
 }

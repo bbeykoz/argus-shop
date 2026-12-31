@@ -92,6 +92,8 @@ export interface PublicStore extends StoreView {
   readonly level: SellerLevel | null;
   /** Kapaksız mağazada en yeni ürünlerin fotoğrafları (en fazla 4). */
   readonly collage: readonly string[];
+  /** Tatildeyse dönüş anı (ADR-0136). */
+  readonly awayUntil: string | null;
 }
 
 /** Öne çıkan mağaza (`GET /v1/stores`). */

@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { StoreCouponStrip } from '../../../../components/coupons/store-coupons';
+import { AwayNote } from '../../../../components/holiday/away-note';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid } from '../../../../components/listing/listing-card';
 import { SellerReviews } from '../../../../components/reviews/seller-reviews';
@@ -71,7 +72,7 @@ export default async function StorePage({
   const store = await loadPublicStore(slug);
   if (!store) notFound();
   const t = await getTranslations('web.storefront');
-  const { market, locale } = await pageContext();
+  const { market, locale, date } = await pageContext();
   const query = await searchParams;
   const tab = storeTab(query);
   const [me, following] = await Promise.all([
@@ -91,6 +92,7 @@ export default async function StorePage({
         loginHref={login}
         readOnly={me !== null && (me.id === store.sellerId || me.market !== market)}
       />
+      {store.awayUntil ? <AwayNote kind="seller" until={date(store.awayUntil)} /> : null}
       {tab === 'products' ? <StoreCouponStrip coupons={await loadStoreCoupons(slug)} /> : null}
       <nav aria-label={t('tabs.label')} className="border-b border-border">
         <ul className="flex gap-1 overflow-x-auto">

@@ -142,3 +142,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0133](0133-satici-takibi.md)                                                 | Mağazası olmayan satıcı da takip edilir; tek özet, sınırlı akış, takip edenler gizli    | Kabul edildi |
 | [0134](0134-alim-ilani.md)                                                    | Alıcı aradığını yazar, satıcı ilanını önerir; serbest metinli teklif yok                | Kabul edildi |
 | [0135](0135-ilk-bakis.md)                                                     | Paylaşım görseli sitede çizilir, bütçe sabit duraklıdır, mağaza rafında ev ve araç yok  | Kabul edildi |
+| [0136](0136-tatil-modu.md)                                                    | Satıcı dönüş gününü seçer; ilan listeden çıkar, satılmaz, dönünce haber verilir         | Kabul edildi |

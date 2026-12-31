@@ -7,6 +7,7 @@ import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
 import { AppException } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
+import { isAway } from '../holiday/holiday-rules.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PresenceService } from '../realtime/presence.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -227,7 +228,7 @@ export class UsersService {
     if (!decoded) throw notFound();
     const user = await this.databases.db(decoded.market).user.findUnique({
       where: { id: decoded.uuid },
-      select: { status: true, type: true, profile: true },
+      select: { status: true, type: true, awayUntil: true, profile: true },
     });
     if (!user || (user.status !== 'ACTIVE' && user.status !== 'RESTRICTED')) throw notFound();
     const id = encodeId(decoded.market, decoded.uuid);
@@ -264,6 +265,8 @@ export class UsersService {
       presence,
       // Etkin abonelikli mağaza (ADR-0057); satıcı kartından mağaza sayfasına bağlantı.
       store,
+      // Tatildeki satıcının dönüş anı (ADR-0136).
+      awayUntil: isAway(user.awayUntil, now) ? user.awayUntil.toISOString() : null,
       // Yalnızca sayı; takip edenler kimseye gösterilmez (ADR-0133).
       followers,
     };

@@ -6,6 +6,7 @@ import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
+import { AwayNote } from '../../../../components/holiday/away-note';
 import { FollowButton } from '../../../../components/store/follow-button';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import { isUuid, type ListingCard as Card_, type Page } from '../../../../lib/listing-api';
@@ -157,6 +158,7 @@ export default async function PublicProfilePage({
           <p className="text-xs font-medium">{t('trustScore')}</p>
         </div>
       </Card>
+      {profile.awayUntil ? <AwayNote kind="seller" until={date(profile.awayUntil)} /> : null}
       <Card className="flex flex-col gap-3">
         <h2 className="font-semibold">{t('badges')}</h2>
         <ul className="flex flex-wrap gap-2" data-testid="public-badges">

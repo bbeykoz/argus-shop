@@ -50,9 +50,9 @@ export function listingJsonLd(
         url,
         price: decimalAmount(listing.price),
         priceCurrency: listing.price.currency,
-        // Stoğu biten mağaza ürünü yayında kalır ama satılmaz.
+        // Stoğu biten ürün ve tatildeki satıcının ilanı yayında kalır ama satılmaz.
         availability:
-          (listing.stock?.max === 0
+          (listing.stock?.max === 0 || listing.awayUntil
             ? undefined
             : AVAILABILITY[listing.status as keyof typeof AVAILABILITY]) ??
           'https://schema.org/OutOfStock',

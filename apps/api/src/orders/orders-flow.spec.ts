@@ -1244,6 +1244,28 @@ describe('elle teslimli dijital (Faz 6c)', () => {
     return { ...t, buy, gold, proof };
   }
 
+  it('tatildeki satıcıdan alınamaz; dönünce ve anında teslimli kodda alınır (ADR-0136)', async () => {
+    const t = await manualSetup();
+    const awayUntil = new Date(Date.now() + 3 * DAY);
+    await t.db.user.update({ where: { id: SELLER }, data: { awayUntil } });
+    const quote = (body: Record<string, unknown>) => t.orders.quote(t.as(BUYER), body as never);
+    const shoe = { listingId: LISTING, fulfillment: 'PICKUP' };
+    const instant = { listingId: INSTANT, fulfillment: 'DIGITAL' };
+    await expect(quote(shoe)).rejects.toMatchObject({
+      key: 'payment.errors.sellerAway',
+      status: 409,
+    });
+    await expect(quote(goldBody(1))).rejects.toMatchObject({ key: 'payment.errors.sellerAway' });
+    // Kod kendiliğinden teslim edilir: engel tatil değil, yüklü kod olmaması.
+    await expect(quote(instant)).rejects.toMatchObject({ key: 'digital.errors.outOfStock' });
+    // Dönüş anı geçti; bakım işi daha çalışmadı.
+    await t.db.user.update({
+      where: { id: SELLER },
+      data: { awayUntil: new Date(Date.now() - 1) },
+    });
+    await expect(quote(shoe)).resolves.toMatchObject({ quantity: 1 });
+  });
+
   it('stok: yalnızca sahibin elle teslimli ilanı, sınır; satılan ilan yeniden yayına girer', async () => {
     const t = await manualSetup(null);
     await expect(t.delivery.setStock(t.as(OTHER), GOLD, 5)).rejects.toMatchObject({
