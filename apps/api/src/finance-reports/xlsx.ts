@@ -14,7 +14,11 @@ export interface Column {
   readonly type: ColumnType;
   /** Karakter cinsinden genişlik. */
   readonly width?: number;
+  /** Açılır liste: seçenekleri başka sayfanın sütununda (ilk satırı başlık) duran değerler. */
+  readonly choices?: { readonly sheet: string; readonly column: number; readonly count: number };
 }
+/** Açılır listenin geçerli olduğu satır sayısı. */
+const CHOICE_ROWS = 1000;
 
 export interface Sheet {
   readonly name: string;
@@ -111,6 +115,20 @@ function cell(ref: string, value: CellValue, type: ColumnType): string {
   }
 }
 
+function validations(columns: readonly Column[]): string {
+  const rules = columns.flatMap(({ choices }, i) => {
+    if (!choices || choices.count === 0) return [];
+    const from = columnName(choices.column);
+    const source = `'${choices.sheet.replace(/'/g, "''")}'!$${from}$2:$${from}$${choices.count + 1}`;
+    const target = columnName(i);
+    // Listede olmayan değer yazılabilir: ayrıntılı hatayı yükleme önizlemesi söyler.
+    return `<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="${target}2:${target}${CHOICE_ROWS + 1}"><formula1>${escapeXml(source)}</formula1></dataValidation>`;
+  });
+  return rules.length > 0
+    ? `<dataValidations count="${rules.length}">${rules.join('')}</dataValidations>`
+    : '';
+}
+
 function worksheet(sheet: Sheet): string {
   const last = columnName(Math.max(0, sheet.columns.length - 1));
   const cols = sheet.columns
@@ -143,6 +161,7 @@ function worksheet(sheet: Sheet): string {
     `<cols>${cols}</cols>` +
     `<sheetData><row r="1">${header}</row>${rows}</sheetData>` +
     `<autoFilter ref="A1:${last}${sheet.rows.length + 1}"/>` +
+    validations(sheet.columns) +
     '</worksheet>'
   );
 }

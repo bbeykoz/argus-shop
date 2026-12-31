@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextInCart, priceChange } from './cart';
+import { nextRefs, priceChange } from './cart';
 
 const money = (amountMinor: number) => ({ amountMinor, currency: 'TRY' as const });
 
@@ -24,11 +24,11 @@ describe('priceChange', () => {
   });
 });
 
-describe('nextInCart', () => {
-  it('yalnızca aynı ilanın olayı durumu değiştirir', () => {
-    expect(nextInCart(false, 'a', { count: 1, added: 'a' })).toBe(true);
-    expect(nextInCart(false, 'a', { count: 1, added: 'b' })).toBe(false);
-    expect(nextInCart(true, 'a', { count: 0, removed: 'a' })).toBe(false);
-    expect(nextInCart(true, 'a', { count: 3 })).toBe(true);
+describe('nextRefs', () => {
+  it('eklenen satır bir kez girer, çıkarılan satır çıkar', () => {
+    expect(nextRefs([], { count: 1, added: 'a' })).toEqual(['a']);
+    expect(nextRefs(['a'], { count: 1, added: 'a' })).toEqual(['a']);
+    expect(nextRefs(['a', 'a_m'], { count: 1, removed: 'a_m' })).toEqual(['a']);
+    expect(nextRefs(['a'], { count: 3 })).toEqual(['a']);
   });
 });

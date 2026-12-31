@@ -35,6 +35,12 @@ export const LOCALIZED_PATHS = {
   },
   accountPrivacy: { tr: '/hesabim/gizlilik', bg: '/profil/poveritelnost', en: '/account/privacy' },
   accountListings: { tr: '/hesabim/ilanlar', bg: '/profil/obyavi', en: '/account/listings' },
+  /** Excel ile toplu ürün yükleme (ADR-0139). */
+  accountListingsUpload: {
+    tr: '/hesabim/ilanlar/toplu-yukle',
+    bg: '/profil/obyavi/masovo-kachvane',
+    en: '/account/listings/upload',
+  },
   /** Satış özeti: görüntüleme, favori, mesaj ve satış (ADR-0125). */
   accountSales: { tr: '/hesabim/satis-ozeti', bg: '/profil/prodazhbi', en: '/account/sales' },
   /** Dijital ilanın kodları ve stoku (satıcı, Faz 6g). */

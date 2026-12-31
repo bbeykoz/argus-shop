@@ -163,6 +163,22 @@ describe('örnek veri', () => {
     expect(titles.map(({ title }) => title).sort()).toEqual(['Benim aracım', old.title].sort());
     await change(row.id, row.title, row.description);
 
+    // Bedenler gelmeden önce eklenmiş mağaza ürününe bedenleri eklenir (ADR-0138).
+    const sized = await db.listing.findFirstOrThrow({
+      where: { status: 'ACTIVE', hasVariants: true },
+      include: { variants: true },
+    });
+    await db.listingVariant.deleteMany({ where: { listingId: sized.id } });
+    await db.listing.update({ where: { id: sized.id }, data: { hasVariants: false, stock: 1 } });
+    await run();
+    await expect(
+      db.listing.findUniqueOrThrow({ where: { id: sized.id }, include: { variants: true } }),
+    ).resolves.toMatchObject({
+      hasVariants: true,
+      stock: sized.variants.reduce((sum, variant) => sum + variant.stock, 0),
+      variants: { length: sized.variants.length },
+    });
+
     // Gerçek fotoğraflar çizimlerin yerine geçer; eski dosyalar silinir, tekrarı bir şey yapmaz.
     const dir = await mkdtemp(join(tmpdir(), 'argus-photos-'));
     try {

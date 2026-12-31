@@ -7,9 +7,10 @@ export class CsvError extends Error {
 
 /**
  * RFC 4180 CSV: tırnaklı alanlar, tırnak içinde virgül, satır sonu ve `""` kaçışı. Boş satırlar
- * atlanır. Biçim bozuksa hangi satırda olduğu bildirilir.
+ * atlanır. Biçim bozuksa hangi satırda olduğu bildirilir. Excel dilin ayırıcısını yazar
+ * (`delimiter`): Türkçe ve Bulgarcada noktalı virgül.
  */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, delimiter = ','): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -36,7 +37,7 @@ export function parseCsv(text: string): string[][] {
         } else {
           quoted = false;
           const next = source[i + 1];
-          if (next !== undefined && next !== ',' && next !== '\n' && next !== '\r') {
+          if (next !== undefined && next !== delimiter && next !== '\n' && next !== '\r') {
             throw new CsvError(line);
           }
         }
@@ -50,7 +51,7 @@ export function parseCsv(text: string): string[][] {
       if (!fieldStart) throw new CsvError(line);
       quoted = true;
       fieldStart = false;
-    } else if (char === ',') {
+    } else if (char === delimiter) {
       row.push(field);
       field = '';
       fieldStart = true;

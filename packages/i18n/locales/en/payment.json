@@ -62,7 +62,9 @@
     "couponsDisabled": "Coupons are switched off right now.",
     "couponStoreInactive": "You need an active store plan to create coupons.",
     "inviteNotFound": "This invite is not valid.",
-    "sellerAway": "The seller is on holiday. You can buy when they are back."
+    "sellerAway": "The seller is on holiday. You can buy when they are back.",
+    "variantRequired": "Choose a size or colour first.",
+    "variantUnavailable": "The size or colour you chose is no longer on sale."
   },
   "invoice": {
     "title": "INVOICE",

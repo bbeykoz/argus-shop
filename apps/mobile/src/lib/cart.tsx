@@ -1,5 +1,5 @@
 import { getMarketConfig } from '@argus/config';
-import { guestPut, putGuestLine, type GuestLine } from '@argus/types';
+import { cartRef, guestPut, parseCartRef, putGuestLine, type GuestLine } from '@argus/types';
 import {
   createContext,
   useCallback,
@@ -40,9 +40,10 @@ export interface Cart {
    */
   readonly mode: 'loading' | 'guest' | 'member' | 'other' | 'unavailable';
   has(listingId: string): boolean;
-  add(listingId: string, quantity: number): Promise<CartError>;
-  setQuantity(listingId: string, quantity: number): Promise<CartError>;
-  remove(listingId: string): Promise<CartError>;
+  /** `ref` satırın kimliğidir: ilan ya da ilan ve seçeneği (`cartRef`). */
+  add(ref: string, quantity: number): Promise<CartError>;
+  setQuantity(ref: string, quantity: number): Promise<CartError>;
+  remove(ref: string): Promise<CartError>;
   /** Fiyatlı ve denetlenmiş sepet; ziyaretçide API önizlemesinden. */
   load(): Promise<CartLoad>;
   /** Üyenin sayacını sunucudan yeniler (ödeme veya vazgeçme sepeti değiştirmiş olabilir). */
@@ -98,6 +99,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
           : 'loading';
   const key = `${wanted}:${current}:${me?.id ?? ''}`;
 
+  /** Sepetteki satırların kimlikleri (`cartRef`). */
   const [ids, setIds] = useState<ReadonlySet<string>>(new Set());
   const [synced, setSynced] = useState({ key: '', ok: true });
   const [attempt, setAttempt] = useState(0);
@@ -121,7 +123,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
         return t('cart.notSaved');
       }
       lines.current = next;
-      setIds(new Set(next.map((line) => line.listingId)));
+      setIds(new Set(next.map(cartRef)));
       return null;
     },
     [current, t],
@@ -131,7 +133,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
   const readCount = useCallback(async (): Promise<boolean> => {
     const started = latest.current;
     const count = await api.request<CartCount>('/v1/cart/count');
-    if (count.ok && latest.current === started) setIds(new Set(count.data.listingIds));
+    if (count.ok && latest.current === started) setIds(new Set(count.data.refs));
     return count.ok;
   }, [api]);
 
@@ -151,7 +153,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
     await guestCartStore
       .write(
         current,
-        stored.filter((line) => full.includes(line.listingId)),
+        stored.filter((line) => full.includes(cartRef(line))),
       )
       .catch(() => undefined);
     if (latest.current !== started) return;
@@ -178,7 +180,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
           wanted === 'guest' ? await guestCartStore.read(current, max).catch(() => []) : [];
         if (stopped) return;
         lines.current = stored;
-        setIds(new Set(stored.map((line) => line.listingId)));
+        setIds(new Set(stored.map(cartRef)));
       }
       if (!stopped) setSynced({ key, ok });
     })();
@@ -208,12 +210,14 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
   );
 
   const putAsGuest = useCallback(
-    async (listingId: string, quantity: number, how: 'add' | 'set'): Promise<CartError> => {
-      const result = await preview([{ listingId, quantity: 1 }]);
+    async (ref: string, quantity: number, how: 'add' | 'set'): Promise<CartError> => {
+      const target = parseCartRef(ref);
+      if (!target) return reasonText(t, 'payment.errors.listingUnavailable');
+      const result = await preview([{ ...target, quantity: 1 }]);
       if (!result.ok) return result.error.message;
       const { stores, unavailable } = result.data;
       const put = guestPut(lines.current, stores[0]?.items[0] ?? unavailable[0], {
-        listingId,
+        ...target,
         quantity,
         mode: how,
         max,
@@ -225,23 +229,23 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
   );
 
   const add = useCallback(
-    async (listingId: string, quantity: number): Promise<CartError> => {
-      if (mode === 'guest') return putAsGuest(listingId, quantity, 'add');
-      const result = await api.request(`/v1/cart/items/${listingId}`, {
+    async (ref: string, quantity: number): Promise<CartError> => {
+      if (mode === 'guest') return putAsGuest(ref, quantity, 'add');
+      const result = await api.request(`/v1/cart/items/${ref}`, {
         method: 'POST',
         body: { quantity },
       });
       if (!result.ok) return result.error.message;
-      setIds((now) => new Set([...now, listingId]));
+      setIds((now) => new Set([...now, ref]));
       return null;
     },
     [api, mode, putAsGuest],
   );
 
   const setQuantity = useCallback(
-    async (listingId: string, quantity: number): Promise<CartError> => {
-      if (mode === 'guest') return putAsGuest(listingId, quantity, 'set');
-      const result = await api.request(`/v1/cart/items/${listingId}`, {
+    async (ref: string, quantity: number): Promise<CartError> => {
+      if (mode === 'guest') return putAsGuest(ref, quantity, 'set');
+      const result = await api.request(`/v1/cart/items/${ref}`, {
         method: 'PUT',
         body: { quantity },
       });
@@ -251,11 +255,11 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
   );
 
   const remove = useCallback(
-    async (listingId: string): Promise<CartError> => {
-      if (mode === 'guest') return keepLines(putGuestLine(lines.current, listingId, 0));
-      const result = await api.request(`/v1/cart/items/${listingId}`, { method: 'DELETE' });
+    async (ref: string): Promise<CartError> => {
+      if (mode === 'guest') return keepLines(putGuestLine(lines.current, ref, 0));
+      const result = await api.request(`/v1/cart/items/${ref}`, { method: 'DELETE' });
       if (!result.ok) return result.error.message;
-      setIds((now) => new Set([...now].filter((id) => id !== listingId)));
+      setIds((now) => new Set([...now].filter((id) => id !== ref)));
       return null;
     },
     [api, keepLines, mode],
@@ -276,7 +280,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
     const dropped = result.data.dropped ?? [];
     if (mode === 'guest' && dropped.length > 0) {
       // Satıştan kalkan ürün cihazda kalırsa sayaçta ve ürün sınırında sayılmaya devam eder.
-      await keepLines(lines.current.filter((line) => !dropped.includes(line.listingId)));
+      await keepLines(lines.current.filter((line) => !dropped.includes(cartRef(line))));
     }
     return { ok: true, view: result.data };
   }, [api, keepLines, mergeStored, mode, preview, recount]);
@@ -286,7 +290,7 @@ export function CartProvider({ children }: { readonly children: ReactNode }) {
     () => ({
       count: ids.size,
       mode,
-      has: (listingId) => ids.has(listingId),
+      has: (listingId) => [...ids].some((ref) => parseCartRef(ref)?.listingId === listingId),
       add,
       setQuantity,
       remove,

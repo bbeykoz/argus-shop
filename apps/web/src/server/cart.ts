@@ -1,3 +1,4 @@
+import { cartRef } from '@argus/types';
 import { cache } from 'react';
 import type { CartCount, CartView, CheckoutGroupView } from '../lib/cart';
 import { PUBLIC_ID } from '../lib/orders';
@@ -27,12 +28,16 @@ export const loadGuestCart = cache(async (): Promise<CartView | null> => {
  * geçici olarak alınamazsa boş: üye ziyaretçi sayılmaz.
  */
 export const loadCartCount = cache(async (): Promise<CartCount> => {
-  const empty = { count: 0, listingIds: [] };
+  const empty = { count: 0, listingIds: [], refs: [] };
   const user = await signedInUser().catch(() => undefined);
   if (user === undefined) return empty;
   if (user === null) {
-    const listingIds = (await readGuestCart()).map((line) => line.listingId);
-    return { count: listingIds.length, listingIds };
+    const lines = await readGuestCart();
+    return {
+      count: lines.length,
+      listingIds: [...new Set(lines.map((line) => line.listingId))],
+      refs: lines.map(cartRef),
+    };
   }
   const result = await api<CartCount>('/v1/cart/count');
   return result.ok ? result.data : empty;

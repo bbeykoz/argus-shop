@@ -8,6 +8,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { priceDrop } from '../listings/price-drop.js';
 import { PlacesService } from '../places/places.service.js';
 import { latestEnds } from '../promotions/promotion-plan.js';
+import { VARIANT_AXES, type VariantAxis } from '../variants/variant-rules.js';
 import type { DocumentAttribute, DocumentSource } from './search-document.js';
 
 /** Satıcısı bu durumlardaysa ilan herkese açıktır (ilan sayfasıyla aynı kural). */
@@ -109,6 +110,7 @@ export class SearchSourceLoader {
       sales,
       priceChanges,
       videos,
+      variants,
     ] = await Promise.all([
       loadTranslations(db, 'CATEGORY', chainIds, LOCALES),
       db.attributeDefinition.findMany({
@@ -160,7 +162,25 @@ export class SearchSourceLoader {
         where: { listingId: { in: listingIds }, status: 'READY' },
         select: { listingId: true },
       }),
+      publicListings.some((l) => l.hasVariants)
+        ? db.listingVariant.findMany({
+            where: { listingId: { in: listingIds } },
+            orderBy: { sortOrder: 'asc' },
+            select: { listingId: true, size: true, color: true, stock: true },
+          })
+        : [],
     ]);
+    // Biten beden aramada çıkmaz; hiçbiri kalmadıysa kullanılan eksen boş listedir.
+    const variantsOf = new Map<string, Partial<Record<VariantAxis, string[]>>>();
+    for (const row of variants) {
+      const axes = variantsOf.get(row.listingId) ?? {};
+      for (const axis of VARIANT_AXES) {
+        if (row[axis] === '') continue;
+        const values = (axes[axis] ??= []);
+        if (row.stock > 0 && !values.includes(row[axis])) values.push(row[axis]);
+      }
+      variantsOf.set(row.listingId, axes);
+    }
     const withVideo = new Set(videos.map((v) => v.listingId));
     const favoriteCount = new Map(favorites.map((f) => [f.listingId, f._count._all]));
     const soldCount = new Map(sales.map((s) => [s.listingId, s._sum.quantity ?? 0]));
@@ -204,7 +224,10 @@ export class SearchSourceLoader {
     // Seçilen seçeneklerin üç dildeki etiketleri (yalnızca ilanlarda geçen değerler).
     const picked = new Map<string, Set<string>>();
     for (const listing of publicListings) {
-      const values = (listing.attributes ?? {}) as Record<string, unknown>;
+      const values: Record<string, unknown> = {
+        ...(listing.attributes as Record<string, unknown> | null),
+        ...variantsOf.get(listing.id),
+      };
       for (const def of schemas.get(listing.id)!) {
         if (def.type !== 'SELECT' && def.type !== 'MULTISELECT') continue;
         const chosen = ([] as unknown[]).concat(values[def.key] ?? []);
@@ -293,6 +316,7 @@ export class SearchSourceLoader {
             : null,
         sellerBusiness: sellerById.get(listing.sellerId)?.type === 'BUSINESS',
         photos: photosOf(listing.id),
+        ...(variantsOf.has(listing.id) ? { variants: variantsOf.get(listing.id)! } : {}),
         hasVideo: withVideo.has(listing.id),
         favoriteCount: favoriteCount.get(listing.id) ?? 0,
         soldCount: soldCount.get(listing.id) ?? 0,

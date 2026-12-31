@@ -143,6 +143,7 @@ async function Products({
 }) {
   const t = await getTranslations('web.storefront');
   const tPage = await getTranslations('web.storePage');
+  const tHoliday = await getTranslations('web.holiday');
   const tSearch = await getTranslations('web.search');
   const { market, locale } = await pageContext();
   const q = (typeof query.q === 'string' ? query.q.trim().slice(0, 200) : '') || undefined;
@@ -193,7 +194,9 @@ async function Products({
       ) : null}
       {items.length === 0 ? (
         q ? null : (
-          <p className="text-sm text-muted-foreground">{tPage('noListings')}</p>
+          <p className="text-sm text-muted-foreground">
+            {store.awayUntil ? tHoliday('storeEmpty') : tPage('noListings')}
+          </p>
         )
       ) : (
         <CardGrid testId="store-listings">

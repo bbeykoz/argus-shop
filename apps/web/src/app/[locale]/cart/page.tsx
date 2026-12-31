@@ -168,7 +168,7 @@ export default async function CartPage({ searchParams }: PageProps<'/[locale]/ca
                 />
                 <ul className="divide-y divide-border">
                   {store.items.map((line) => (
-                    <CartLine key={line.listingId} line={line} locale={locale} />
+                    <CartLine key={line.ref} line={line} locale={locale} />
                   ))}
                 </ul>
               </Card>
@@ -181,7 +181,7 @@ export default async function CartPage({ searchParams }: PageProps<'/[locale]/ca
                 <ul className="divide-y divide-border">
                   {cart.unavailable.map((line) => (
                     <CartLine
-                      key={line.listingId}
+                      key={line.ref}
                       line={line}
                       locale={locale}
                       reason={reasonText(line.reason!)}

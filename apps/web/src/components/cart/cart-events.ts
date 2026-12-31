@@ -82,16 +82,16 @@ const FOCUS_TRIES = 60;
  * satır kalmadıysa sepet başlığına gider. Çıkarmadan önce çağrılır; dönen işlev, satır ekrandan
  * kalkınca odaklar. Kullanıcı bu arada başka yere geçtiyse karışmaz.
  */
-export function focusAfterRemove(listingId: string): () => void {
+export function focusAfterRemove(ref: string): () => void {
   const buttons = [...document.querySelectorAll<HTMLElement>(REMOVE)];
-  const at = buttons.findIndex((button) => button.dataset.cartRemove === listingId);
+  const at = buttons.findIndex((button) => button.dataset.cartRemove === ref);
   const next = (buttons[at + 1] ?? buttons[at - 1])?.dataset.cartRemove;
   const find = (id: string) => document.querySelector<HTMLElement>(`[data-cart-remove="${id}"]`);
   return () => {
     let tries = 0;
     const step = () => {
       tries += 1;
-      if (find(listingId) && tries < FOCUS_TRIES) {
+      if (find(ref) && tries < FOCUS_TRIES) {
         requestAnimationFrame(step);
         return;
       }

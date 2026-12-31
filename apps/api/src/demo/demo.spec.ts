@@ -16,7 +16,7 @@ import {
   storeOnly,
   type DemoLocale,
 } from './demo-content.js';
-import { createDemoListings } from './demo-listings.js';
+import { createDemoListings, demoVariants } from './demo-listings.js';
 import { demoModels } from './demo-models.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
@@ -151,6 +151,23 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
     expect(invalid).toEqual([]);
   });
 
+  it('mağaza ürününün bedenleri vardır: stok toplamı ilanınkidir, başlıkta tek beden yazmaz', async () => {
+    const { listings } = await listingsOf(market, 12);
+    const optioned = listings.filter((l) => l.variants.length > 0);
+    expect(optioned.length).toBeGreaterThan(0);
+    for (const { variants, stock, sellerId, title, attributes } of optioned) {
+      expect(sellerId).toBe('shop');
+      expect(variants.reduce((sum, v) => sum + v.stock, 0)).toBe(stock);
+      expect(new Set(variants.map((v) => `${v.size}|${v.color}`)).size).toBe(variants.length);
+      if (variants[0]!.size) expect(title).not.toMatch(/\([^)]*\),/);
+      const own = variants.find(
+        (v) =>
+          (!v.size || v.size === attributes.size) && (!v.color || v.color === attributes.color),
+      );
+      expect(own?.stock).toBeGreaterThan(1);
+    }
+  });
+
   it('araç ilanı fotoğrafındaki araçtır; bir modelin çok ilanı vardır (fiyat göstergesi)', async () => {
     const { corpus, listings } = await listingsOf(market, 60);
     const cars = listings.filter((l) => l.categoryKey === 'vehicles.cars');
@@ -189,6 +206,35 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
   it('aynı tohum aynı ilanları üretir', async () => {
     const [a, b] = [await listingsOf(market, 1), await listingsOf(market, 1)];
     expect(a.listings).toEqual(b.listings);
+  });
+});
+
+describe('demoVariants', () => {
+  const select = (key: string, values: readonly string[]) => ({
+    key,
+    type: 'SELECT',
+    options: values.map((value) => ({ value })),
+  });
+  const category = {
+    attributes: [
+      select('size', ['xs', 's', 'm', 'l', 'xl', 'xxl']),
+      select('color', ['black', 'white', 'red', 'other']),
+    ],
+  } as unknown as BenchCategory;
+
+  it('ilanın bedeni ve komşuları; üçte bir üründe renkler de vardır', () => {
+    const plain = demoVariants(category, { size: 'xxl', color: 'red' }, 1);
+    expect(plain.map((v) => [v.size, v.color])).toEqual(
+      ['s', 'm', 'l', 'xl', 'xxl'].map((size) => [size, '']),
+    );
+    const colored = demoVariants(category, { size: 'm', color: 'red' }, 3);
+    expect(colored).toHaveLength(15);
+    expect(new Set(colored.map((v) => v.color))).toEqual(new Set(['black', 'white', 'red']));
+  });
+
+  it('bedeni ve rengi olmayan kategoride seçenek yoktur', () => {
+    expect(demoVariants({ ...category, attributes: [] }, {}, 0)).toEqual([]);
+    expect(demoVariants(category, { color: 'black' }, 1)).toEqual([]);
   });
 });
 

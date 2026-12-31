@@ -191,7 +191,11 @@ export class OrderTransitions {
       // Ödenen ürün alıcının sepetinden çıkar (ADR-0100); ödenmeyen siparişte satır kalır.
       if (event === 'paid') {
         await tx.cartItem.deleteMany({
-          where: { userId: order.buyerId, listingId: order.listingId },
+          where: {
+            userId: order.buyerId,
+            listingId: order.listingId,
+            variantId: order.variantId ?? '',
+          },
         });
       }
       if (context.within) await context.within(tx, order);

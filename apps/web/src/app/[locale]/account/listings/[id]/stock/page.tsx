@@ -5,13 +5,14 @@ import { notFound } from 'next/navigation';
 import { CodeUploadForm } from '../../../../../../components/digital/code-upload-form';
 import { DeleteCodeButton } from '../../../../../../components/digital/delete-code-button';
 import { StockForm } from '../../../../../../components/digital/stock-form';
+import { VariantEditor } from '../../../../../../components/variants/variant-editor';
 import { Section } from '../../../../../../components/page-shell';
 import { Link } from '../../../../../../i18n/navigation';
 import { CODE_STATUSES, codeStatus } from '../../../../../../lib/digital';
 import { isUuid } from '../../../../../../lib/listing-api';
 import { pageContext } from '../../../../../../server/context';
 import { loadListingCodes } from '../../../../../../server/digital';
-import { loadOwnListing } from '../../../../../../server/listings';
+import { loadOwnListing, loadVariantEditor } from '../../../../../../server/listings';
 import { requireUser } from '../../../../../../server/require-user';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -41,6 +42,9 @@ export default async function ListingStockPage({
   const t = await getTranslations('web.digital');
   const { config, dateTime } = await pageContext();
   const instant = listing.digital?.delivery === 'INSTANT';
+  // Beden ve renk (ADR-0138): yalnızca mağaza ürününde ve kategoride bu alanlar varsa.
+  const variants = listing.storeStock ? await loadVariantEditor(listing.id) : null;
+  const optioned = variants !== null && variants.items.length > 0;
   const codes = instant ? await loadListingCodes(listing.id, status, cursor) : null;
 
   return (
@@ -125,13 +129,16 @@ export default async function ListingStockPage({
           ) : null}
         </>
       ) : null}
-      {!instant ? (
+      {!instant && !optioned ? (
         <StockForm
           listingId={listing.id}
           stock={listing.digital ? listing.digital.stock : (listing.storeStock?.count ?? null)}
           max={listing.digital ? config.digital.maxStock : config.stores.stock.max}
           store={!listing.digital}
         />
+      ) : null}
+      {variants && (variants.axes.length > 0 || optioned) ? (
+        <VariantEditor listingId={listing.id} view={variants} />
       ) : null}
     </Section>
   );

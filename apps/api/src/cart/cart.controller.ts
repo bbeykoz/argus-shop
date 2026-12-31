@@ -30,16 +30,23 @@ import {
 } from './cart.schemas.js';
 import { CartService } from './cart.service.js';
 
-/** Sepet (giydirme d2, ADR-0100). Satın alma telefon doğrulaması (KYC 1) ister. */
+/**
+ * Sepet (giydirme d2, ADR-0100). Satın alma telefon doğrulaması (KYC 1) ister. Satır kimliği
+ * (`ref`) ilan ya da ilan ve seçeneğidir (`<ilan>_<seçenek>`, ADR-0138).
+ */
 @AllowSuspended()
 @Controller('v1/cart')
 export class CartController {
   constructor(private readonly cart: CartService) {}
 
   @Get()
-  view(@CurrentUser() user: AuthUser, @Query('coupon') coupon: unknown) {
+  view(
+    @CurrentUser() user: AuthUser,
+    @Ctx() ctx: RequestContext,
+    @Query('coupon') coupon: unknown,
+  ) {
     const code = couponCodeSchema.safeParse(coupon);
-    return this.cart.view(user, code.success ? code.data : undefined);
+    return this.cart.view(user, ctx.locale, code.success ? code.data : undefined);
   }
 
   @Get('count')
@@ -55,7 +62,7 @@ export class CartController {
     @Ctx() ctx: RequestContext,
     @Body(new ZodBodyPipe(guestCartSchema)) body: GuestCartInput,
   ) {
-    return this.cart.preview(ctx.market, body.items);
+    return this.cart.preview(ctx.market, ctx.locale, body.items);
   }
 
   /** Girişten sonra: girişsiz sepet hesabınkine katılır. */
@@ -70,32 +77,32 @@ export class CartController {
   }
 
   @AllowSuspended(false)
-  @Put('items/:listingId')
+  @Put('items/:ref')
   @HttpCode(HttpStatus.NO_CONTENT)
   put(
     @CurrentUser() user: AuthUser,
-    @Param('listingId') listingId: string,
+    @Param('ref') ref: string,
     @Body(new ZodBodyPipe(cartItemSchema)) body: CartItemInput,
   ) {
-    return this.cart.put(user, listingId, body.quantity);
+    return this.cart.put(user, ref, body.quantity);
   }
 
   /** "Sepete Ekle": adet sepettekinin üstüne eklenir. */
   @AllowSuspended(false)
-  @Post('items/:listingId')
+  @Post('items/:ref')
   @HttpCode(HttpStatus.OK)
   add(
     @CurrentUser() user: AuthUser,
-    @Param('listingId') listingId: string,
+    @Param('ref') ref: string,
     @Body(new ZodBodyPipe(cartItemSchema)) body: CartItemInput,
   ) {
-    return this.cart.add(user, listingId, body.quantity);
+    return this.cart.add(user, ref, body.quantity);
   }
 
-  @Delete('items/:listingId')
+  @Delete('items/:ref')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@CurrentUser() user: AuthUser, @Param('listingId') listingId: string) {
-    return this.cart.remove(user, listingId);
+  remove(@CurrentUser() user: AuthUser, @Param('ref') ref: string) {
+    return this.cart.remove(user, ref);
   }
 
   @AllowSuspended(false)

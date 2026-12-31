@@ -6,13 +6,34 @@ import type { Money } from './money.js';
  */
 export interface GuestLine {
   readonly listingId: string;
+  /** Beden veya renk seçeneği (ADR-0138); seçeneksiz üründe yoktur. */
+  readonly variantId?: string;
   readonly quantity: number;
 }
 
-const LISTING_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_QUANTITY = 100;
-/** Bir satır en çok 41 karakterdir; sınırın üstündeki değer hiç okunmaz. */
-const MAX_LENGTH = 50 * 41;
+/** Bir satır en çok 78 karakterdir; sınırın üstündeki değer hiç okunmaz. */
+const MAX_LENGTH = 50 * 78;
+
+/**
+ * Sepet satırının kimliği: ilan ya da ilan ve seçeneği (`<ilan>_<seçenek>`). Aynı ürünün iki
+ * bedeni sepette iki satırdır.
+ */
+export const cartRef = (line: {
+  readonly listingId: string;
+  readonly variantId?: string | null | undefined;
+}): string => (line.variantId ? `${line.listingId}_${line.variantId}` : line.listingId);
+
+/** Satır kimliğini ayırır; biçimi bozuksa `null`. */
+export function parseCartRef(
+  ref: string,
+): { readonly listingId: string; readonly variantId?: string } | null {
+  const [listingId = '', variantId, ...rest] = ref.split('_');
+  if (rest.length > 0 || !ID.test(listingId)) return null;
+  if (variantId === undefined) return { listingId };
+  return ID.test(variantId) ? { listingId, variantId } : null;
+}
 
 /** Kayıtlı satırlar; bozuk, yinelenen ve sınırın üstündeki satır atılır. */
 export function parseGuestCart(value: string | null | undefined, max: number): GuestLine[] {
@@ -20,27 +41,30 @@ export function parseGuestCart(value: string | null | undefined, max: number): G
   const lines = new Map<string, GuestLine>();
   for (const part of value.split('~')) {
     if (lines.size >= max) break;
-    const [listingId = '', raw = ''] = part.split('.');
+    const [ref = '', raw = ''] = part.split('.');
     const quantity = /^\d{1,3}$/.test(raw) ? Number(raw) : 0;
-    if (!LISTING_ID.test(listingId) || quantity < 1 || quantity > MAX_QUANTITY) continue;
-    if (!lines.has(listingId)) lines.set(listingId, { listingId, quantity });
+    const target = parseCartRef(ref);
+    if (!target || quantity < 1 || quantity > MAX_QUANTITY) continue;
+    if (!lines.has(ref)) lines.set(ref, { ...target, quantity });
   }
   return [...lines.values()];
 }
 
 export const serializeGuestCart = (lines: readonly GuestLine[]): string =>
-  lines.map((line) => `${line.listingId}.${line.quantity}`).join('~');
+  lines.map((line) => `${cartRef(line)}.${line.quantity}`).join('~');
 
-/** Ürünün adedini yazar; 0 satırı çıkarır. */
+/** Satırın (`cartRef`) adedini yazar; 0 satırı çıkarır. */
 export function putGuestLine(
   lines: readonly GuestLine[],
-  listingId: string,
+  ref: string,
   quantity: number,
 ): GuestLine[] {
-  if (quantity < 1) return lines.filter((line) => line.listingId !== listingId);
-  return lines.some((line) => line.listingId === listingId)
-    ? lines.map((line) => (line.listingId === listingId ? { listingId, quantity } : line))
-    : [...lines, { listingId, quantity }];
+  if (quantity < 1) return lines.filter((line) => cartRef(line) !== ref);
+  const target = parseCartRef(ref);
+  if (!target) return [...lines];
+  return lines.some((line) => cartRef(line) === ref)
+    ? lines.map((line) => (cartRef(line) === ref ? { ...target, quantity } : line))
+    : [...lines, { ...target, quantity }];
 }
 
 export type GuestPutResult =
@@ -57,6 +81,7 @@ export function guestPut(
   fresh: { readonly reason: string | null; readonly maxQuantity: number } | undefined,
   wanted: {
     readonly listingId: string;
+    readonly variantId?: string | undefined;
     readonly quantity: number;
     readonly mode: 'add' | 'set';
     /** Sepetteki en çok ürün sayısı (market ayarı). */
@@ -65,18 +90,15 @@ export function guestPut(
 ): GuestPutResult {
   if (!fresh) return { ok: false, reason: 'payment.errors.listingUnavailable' };
   if (fresh.reason) return { ok: false, reason: fresh.reason };
-  const current = lines.find((line) => line.listingId === wanted.listingId)?.quantity ?? 0;
+  const ref = cartRef(wanted);
+  const current = lines.find((line) => cartRef(line) === ref)?.quantity ?? 0;
   if (current === 0 && lines.length >= wanted.max) {
     return { ok: false, reason: 'payment.errors.cartFull', max: wanted.max };
   }
   const quantity = wanted.mode === 'add' ? current + wanted.quantity : wanted.quantity;
   return {
     ok: true,
-    lines: putGuestLine(
-      lines,
-      wanted.listingId,
-      Math.min(quantity, fresh.maxQuantity, MAX_QUANTITY),
-    ),
+    lines: putGuestLine(lines, ref, Math.min(quantity, fresh.maxQuantity, MAX_QUANTITY)),
   };
 }
 

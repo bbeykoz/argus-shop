@@ -64,4 +64,26 @@ describe('xlsx yazıcı', () => {
     );
     expect(() => buildXlsx([], { currencySymbol: '€' })).toThrow(RangeError);
   });
+
+  it('açılır liste başka sayfanın sütunundan beslenir', () => {
+    const file = buildXlsx(
+      [
+        {
+          name: 'Ürünler',
+          columns: [
+            { header: 'Kod', type: 'text' },
+            { header: 'Renk', type: 'text', choices: { sheet: "Değer'ler", column: 1, count: 3 } },
+          ],
+          rows: [],
+        },
+        { name: "Değer'ler", columns: [{ header: 'Renk', type: 'text' }], rows: [['Siyah']] },
+      ],
+      { currencySymbol: '₺' },
+    );
+    const files = unzipSync(file);
+    const sheet = strFromU8(files['xl/worksheets/sheet1.xml']!);
+    expect(sheet).toContain('<dataValidations count="1">');
+    expect(sheet).toContain(`sqref="B2:B1001"><formula1>'Değer''ler'!$B$2:$B$4</formula1>`);
+    expect(strFromU8(files['xl/worksheets/sheet2.xml']!)).not.toContain('dataValidations');
+  });
 });

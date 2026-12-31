@@ -31,17 +31,17 @@ export function CartLine({
   const change = reason ? null : priceChange(line);
   const run = (action: () => ReturnType<typeof removeFromCartAction>, removing = false) => {
     setError(null);
-    const refocus = removing ? focusAfterRemove(line.listingId) : null;
+    const refocus = removing ? focusAfterRemove(line.ref) : null;
     startTransition(async () => {
       const result = await action();
       if (result.status === 'success' && result.data !== undefined) {
-        const { listingId, title, quantity } = line;
+        const { ref, title, quantity } = line;
         announceCart({
           count: result.data,
           ...(removing
             ? {
-                removed: listingId,
-                ...(reason ? {} : { removedLine: { listingId, title, quantity } }),
+                removed: ref,
+                ...(reason ? {} : { removedLine: { ref, title, quantity } }),
               }
             : {}),
         });
@@ -108,6 +108,11 @@ export function CartLine({
         >
           {line.title}
         </Link>
+        {line.variant ? (
+          <p className="text-sm text-muted-foreground" data-testid="cart-line-variant">
+            {line.variant}
+          </p>
+        ) : null}
         {reason ? (
           <p className="text-sm text-warning-foreground" data-testid="cart-line-reason">
             {reason}
@@ -137,7 +142,7 @@ export function CartLine({
                 disabled={pending || !hydrated}
                 onChange={(event) => {
                   const next = Number(event.target.value);
-                  run(() => setCartQuantityAction(line.listingId, next));
+                  run(() => setCartQuantityAction(line.ref, next));
                 }}
                 className="h-8 w-20"
                 data-testid="cart-quantity"
@@ -160,8 +165,8 @@ export function CartLine({
             className="text-xs font-medium text-muted-foreground underline-offset-2 hover:text-danger hover:underline"
             aria-label={t('removeOf', { title: line.title })}
             disabled={pending || !hydrated}
-            onClick={() => run(() => removeFromCartAction(line.listingId), true)}
-            data-cart-remove={line.listingId}
+            onClick={() => run(() => removeFromCartAction(line.ref), true)}
+            data-cart-remove={line.ref}
             data-testid="cart-remove"
           >
             {t('remove')}

@@ -1043,6 +1043,72 @@
       "failed": "{count, plural, one {# ilanda} other {# ilanda}} işlem yapılamadı:"
     }
   },
+  "bulkUpload": {
+    "title": "Excel ile toplu yükleme",
+    "description": "Ürünlerinizi tek dosyayla ekleyin. Bir dosyada en çok {max} satır.",
+    "back": "İlanlarım",
+    "link": "Excel ile yükle",
+    "storeOnly": "Toplu yükleme etkin mağazası olan satıcılar içindir.",
+    "ownerOnly": "Toplu yüklemeyi yalnızca mağazanın sahibi yapabilir.",
+    "openStore": "Mağaza paketlerini gör",
+    "steps": {
+      "template": "Kategori ve şablon",
+      "shipping": "Gönderim bilgileri",
+      "file": "Dosyayı yükleyin",
+      "photos": "Fotoğraflar ve yayın"
+    },
+    "category": {
+      "change": "Değiştir",
+      "hint": "Bir dosyadaki ürünlerin hepsi aynı kategoride olur. Örnek: \"tişört\", \"spor ayakkabı\".",
+      "none": "Bu adla kargoyla satılan bir ürün kategorisi yok."
+    },
+    "template": {
+      "download": "Excel şablonunu indir",
+      "hint": "Şablonda sütunların açıklaması ve seçilebilecek değerler var. * işaretli sütunlar zorunludur."
+    },
+    "shippingHint": "Bu dosyadaki bütün ürünler için geçerlidir. Sonradan ürün ürün değiştirebilirsiniz.",
+    "placeFirst": "Önce ürünlerin gönderildiği yeri seçin.",
+    "fileHint": "Doldurduğunuz şablonu (.xlsx) veya CSV dosyasını seçin. Önce denetlenir; siz onaylamadan ürün oluşmaz.",
+    "checking": "{name} denetleniyor…",
+    "result": {
+      "list": "Dosyadaki ürünler",
+      "summary": "{ready, plural, one {# ürün hazır} other {# ürün hazır}}{faulty, plural, =0 {} one {, # üründe hata var} other {, # üründe hata var}}{added, plural, =0 {} one {, # ürün eklendi} other {, # ürün eklendi}}",
+      "ready": "Hazır",
+      "faulty": "Hatalı",
+      "stock": "{stock, plural, one {# adet} other {# adet}}",
+      "variants": "{count, plural, one {# seçenek} other {# seçenek}}, {stock, plural, one {# adet} other {# adet}}",
+      "issue": "Satır {line}, {column}: {reason}",
+      "issues": {
+        "required": "boş bırakılmış.",
+        "invalid": "değer anlaşılmadı. Değerler sayfasına bakın.",
+        "tooShort": "çok kısa.",
+        "tooLong": "çok uzun.",
+        "tooBig": "izin verilen üst sınırı aşıyor.",
+        "duplicate": "aynı kod ya da aynı seçenek iki kez yazılmış."
+      },
+      "missing": "Dosyada şu zorunlu sütunlar yok: {columns}. Şablonu yeniden indirin.",
+      "ignored": "Şu sütunlar tanınmadı ve okunmadı: {columns}.",
+      "empty": "Dosyada ürün yok. Ürünleri ilk sayfaya, başlığın altına yazın.",
+      "create": "{count, plural, one {# ürünü taslak olarak ekle} other {# ürünü taslak olarak ekle}}",
+      "skipFaulty": "Hatalı ürünler atlanır. Dosyada düzeltip yeniden yükleyebilirsiniz; eklenen ürünler yinelenmez."
+    },
+    "photos": {
+      "hint": "Fotoğraf adını ürün koduyla başlatın: {example}-1.jpg, {example}-2.jpg. İlk fotoğraf vitrin fotoğrafı olur. Ürün başına en çok {max} fotoğraf.",
+      "choose": "Ürün fotoğraflarını seçin",
+      "list": "Fotoğraf bekleyen ürünler",
+      "uploading": "{done} / {total} fotoğraf yüklendi",
+      "publishing": "{done} / {total} ürün işlendi",
+      "product": "{code}: {count, plural, =0 {fotoğraf yok} one {# fotoğraf} other {# fotoğraf}}",
+      "unmatched": "{name}: bu ada uyan ürün kodu yok.",
+      "extra": "{name}: üründe en çok {max} fotoğraf olur.",
+      "failed": "{name}: yüklenemedi. {reason}",
+      "interrupted": "Bağlantı kesildi. Kalan ürünler için yeniden deneyin.",
+      "publish": "{count, plural, =0 {Ürünleri yayınla} one {Fotoğraflı # ürünü yayınla} other {Fotoğraflı # ürünü yayınla}}",
+      "published": "{count, plural, one {# ürün yayına gönderildi.} other {# ürün yayına gönderildi.}}",
+      "later": "Sonra devam et",
+      "listings": "İlanlarıma git"
+    }
+  },
   "sales": {
     "title": "Satış özeti",
     "description": "İlanlarınız ne kadar ilgi görüyor, ne kadar satıyor.",
@@ -3502,6 +3568,30 @@
     "hint": {
       "listing": "Favorine ekle, dönünce haber verelim.",
       "seller": "Beğendiğin ilanı favorine ekle, dönünce haber verelim."
+    },
+    "storeEmpty": "Mağazanın ürünleri satıcı dönünce yeniden listelenir."
+  },
+  "variants": {
+    "chosen": ": {value}",
+    "left": "{count, plural, other {Son # ürün}}",
+    "soldOut": "Bu seçenek tükendi. Başka bir beden veya renk deneyin.",
+    "optionSoldOut": "{value} (tükendi)",
+    "choose": "Önce seçin: {axis}",
+    "chooseTitle": "Hangisini almak istiyorsunuz?",
+    "editor": {
+      "title": "Beden ve renk seçenekleri",
+      "hint": "Ürünün hangi beden ve renkleri varsa işaretleyin, her birinin adedini ayrı yazın. Fiyat ve fotoğraflar hepsinde aynıdır. Boş bıraktığınız seçenek satılmaz.",
+      "fill": "Hepsine aynı adet",
+      "fillAll": "Doldur",
+      "stockOf": "{name} stok adedi",
+      "total": "{count, plural, other {Toplam # adet}}",
+      "tooMany": "Bir üründe en fazla {max} seçenek olabilir.",
+      "removing": "Kaydederseniz ürün seçeneksiz satılır; toplam stoğu aynı kalır.",
+      "stockMissing": "En az bir seçeneğin adedini yazın.",
+      "stockInvalid": "Adetleri tam sayı olarak yazın.",
+      "save": "Seçenekleri kaydet",
+      "saved": "Beden ve renk stokları kaydedildi.",
+      "removed": "Seçenekler kaldırıldı."
     }
   }
 }

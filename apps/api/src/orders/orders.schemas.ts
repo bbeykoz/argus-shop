@@ -35,6 +35,8 @@ export const addressSchema = z.discriminatedUnion('kind', [
 
 const orderTarget = {
   listingId: z.uuid(),
+  /** Beden veya renk seçeneği (ADR-0138); seçenekli üründe zorunlu. */
+  variantId: z.uuid().optional(),
   /** Kabul edilen teklif (herkese açık kimlik); yoksa ilan fiyatı ("Hemen Al"). */
   offerId: z.string().max(60).optional(),
   /**

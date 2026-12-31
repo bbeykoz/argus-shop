@@ -128,6 +128,28 @@ describe('arama kaynağı', () => {
     expect(sources.get(plain)!.favoriteCount).toBe(0);
   });
 
+  it('beden ve renkler: yalnızca stokta olan değerler; seçeneksiz ilanda alan yok (ADR-0138)', async () => {
+    const { db, loader, user, listing } = await setup();
+    const sellerId = await user();
+    const SHOES = stableId('category:fashion.shoes.women.sneakers');
+    const base = { sellerId, categoryId: SHOES, attributes: { size: '38' } };
+    const plain = await listing(base);
+    const optioned = await listing({ ...base, hasVariants: true });
+    const rows = [
+      ['38', 'black', 0],
+      ['39', 'black', 2],
+      ['39', 'white', 1],
+    ] as const;
+    for (const [sortOrder, [size, color, stock]] of rows.entries()) {
+      await db.listingVariant.create({
+        data: { listingId: optioned, size, color, stock, sortOrder },
+      });
+    }
+    const sources = await loader.load('TR', [plain, optioned]);
+    expect(sources.get(plain)!.variants).toBeUndefined();
+    expect(sources.get(optioned)!.variants).toEqual({ size: ['39'], color: ['black', 'white'] });
+  });
+
   it('tatildeki satıcının ilanı null; anında teslimli kod ve dönen satıcı kalır (ADR-0136)', async () => {
     const { db, loader, user, listing } = await setup();
     const away = await user();

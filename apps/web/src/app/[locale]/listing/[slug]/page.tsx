@@ -10,7 +10,7 @@ import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AwayNote } from '../../../../components/holiday/away-note';
 import { AddToCart } from '../../../../components/cart/add-to-cart';
 import { ProductCoupons } from '../../../../components/coupons/store-coupons';
@@ -20,6 +20,9 @@ import { TiltArea } from '../../../../components/games/tilt-area';
 import { ProductReviews } from '../../../../components/reviews/product-reviews';
 import { SellerReviews, type ReviewsTarget } from '../../../../components/reviews/seller-reviews';
 import { StockNote } from '../../../../components/store/stock-note';
+import { VariantBuy } from '../../../../components/variants/variant-buy';
+import { VariantProvider } from '../../../../components/variants/variant-context';
+import { VariantPicker } from '../../../../components/variants/variant-picker';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
@@ -295,15 +298,46 @@ export default async function ListingPage({
       <AddToCart
         listingId={listing.id}
         photo={listing.photos[0]?.thumb ?? null}
-        initial={cart.listingIds.includes(listing.id)}
+        initial={cart.refs.filter((ref) => ref.startsWith(listing.id))}
         maxQuantity={listing.stock?.max ?? 1}
         {...(compact && { compact })}
       />
     ) : null;
 
+  // Satın alma bağlantısı: seçenekli üründe (ADR-0138) önce beden ve renk seçilir.
+  const buyLink = (testId: string, className: string, label: ReactNode) =>
+    listing.variants ? (
+      <VariantBuy listingId={listing.id} className={className} testId={testId}>
+        {label}
+      </VariantBuy>
+    ) : (
+      <Link
+        href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
+        className={className}
+        data-testid={testId}
+      >
+        {label}
+      </Link>
+    );
+
+  const safePayLink = buyLink(
+    'safe-pay',
+    buttonVariants({ variant: 'trust', size: 'lg' }),
+    deposit
+      ? t('depositPay', { amount: formatMoney(deposit, locale) })
+      : product
+        ? tProduct('buy')
+        : t('safePay'),
+  );
+
   const actions = (
     <Card className="flex flex-col gap-3" data-testid="listing-actions">
-      {listing.stock && listing.stock.left !== null && listing.status === 'ACTIVE' ? (
+      {listing.variants && listing.status === 'ACTIVE' ? <VariantPicker /> : null}
+      {/* Seçenekli üründe kalan adet seçilen bedene göre seçicide yazar; hepsi bittiyse burada. */}
+      {listing.stock &&
+      !(listing.variants && listing.stock.max > 0) &&
+      listing.stock.left !== null &&
+      listing.status === 'ACTIVE' ? (
         <StockNote left={listing.stock.left} />
       ) : null}
       {favoriteOffer && !awayUntil && !closed.contact && !closed.buy ? (
@@ -325,19 +359,7 @@ export default async function ListingPage({
         <ProductCoupons coupons={coupons} price={listing.price} />
       ) : null}
       {addToCart()}
-      {safePay && !closed.buy ? (
-        <Link
-          href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
-          className={buttonVariants({ variant: 'trust', size: 'lg' })}
-          data-testid="safe-pay"
-        >
-          {deposit
-            ? t('depositPay', { amount: formatMoney(deposit, locale) })
-            : product
-              ? tProduct('buy')
-              : t('safePay')}
-        </Link>
-      ) : null}
+      {safePay && !closed.buy ? safePayLink : null}
       {product &&
       !isOwner &&
       sameMarket &&
@@ -412,7 +434,10 @@ export default async function ListingPage({
   );
   const canContact = !isOwner && listing.status === 'ACTIVE' && !closed.contact;
   // Telefonda alttaki işlem çubuğu: fiyat ve eylemler uzun bilgi tablosunun altında kalmaz.
-  const barBuy = safePay && !closed.buy && !deposit;
+  const barBuy =
+    safePay && !closed.buy && !deposit
+      ? buyLink('bar-buy', buttonVariants({ variant: 'trust' }), tProduct('buy'))
+      : null;
   const barCart = addToCart('bar');
   const actionBar =
     canContact || barBuy ? (
@@ -434,15 +459,7 @@ export default async function ListingPage({
             />
           )
         ) : null}
-        {barBuy ? (
-          <Link
-            href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
-            className={buttonVariants({ variant: 'trust' })}
-            data-testid="bar-buy"
-          >
-            {tProduct('buy')}
-          </Link>
-        ) : null}
+        {barBuy}
       </ListingBar>
     ) : null;
   // Etkin mağazanın ilanında satıcı kartı yerine mağaza kutusu (giydirme d1; her dünyada).
@@ -526,7 +543,7 @@ export default async function ListingPage({
       </section>
     ) : null;
 
-  const page = (
+  const body = (
     <div
       className={`mx-auto flex ${classified || product || digital ? 'max-w-7xl' : 'max-w-6xl'} flex-col gap-8 px-4 py-8`}
     >
@@ -619,15 +636,13 @@ export default async function ListingPage({
           similar={similarSection}
           aside={<AdArea ads={ads} slot="LISTING_SIDE" />}
           summaryAction={
-            safePay && !closed.buy ? (
-              <Link
-                href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
-                className={buttonVariants({ variant: 'trust', size: 'sm' })}
-                data-testid="sticky-buy"
-              >
-                {tProduct('buy')}
-              </Link>
-            ) : null
+            safePay && !closed.buy
+              ? buyLink(
+                  'sticky-buy',
+                  buttonVariants({ variant: 'trust', size: 'sm' }),
+                  tProduct('buy'),
+                )
+              : null
           }
         />
       ) : classified ? (
@@ -720,13 +735,11 @@ export default async function ListingPage({
             safePay && !closed.buy ? (
               <div className="flex shrink-0 items-center gap-2">
                 {addToCart('sticky')}
-                <Link
-                  href={{ pathname: '/buy/[listingId]', params: { listingId: listing.id } }}
-                  className={buttonVariants({ variant: 'trust', size: 'sm' })}
-                  data-testid="sticky-buy"
-                >
-                  {tProduct('buy')}
-                </Link>
+                {buyLink(
+                  'sticky-buy',
+                  buttonVariants({ variant: 'trust', size: 'sm' }),
+                  tProduct('buy'),
+                )}
               </div>
             ) : null
           }
@@ -789,6 +802,11 @@ export default async function ListingPage({
         </section>
       ) : null}
     </div>
+  );
+  const page = listing.variants ? (
+    <VariantProvider view={listing.variants}>{body}</VariantProvider>
+  ) : (
+    body
   );
   if (digital) {
     // Oyun dünyasının koyu teması ve oyunun ortam ışığı (giydirme e3).

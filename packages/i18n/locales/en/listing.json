@@ -6,6 +6,7 @@
     "invalidTransition": "This action isn't possible while the listing is in its current state.",
     "stockStoreOnly": "Stock can be set only for a store’s product that is shipped and sold with Safe Pay.",
     "stockChanged": "The stock changed while you were editing, probably because of a sale. Check the current number and save again.",
+    "stockHasVariants": "The stock of this product comes from its sizes and colours. Change the stock of each option instead.",
     "categoryStoreOnly": "Only sellers with an active store can list in this category.",
     "categoryNotLeaf": "A listing must be in a category with no subcategories.",
     "priceRequired": "Enter a price.",
@@ -44,7 +45,12 @@
     "suggestionLimit": "You've reached today's limit for photo suggestions. You can choose the category yourself.",
     "photoSearchUnavailable": "Photo search is unavailable right now. Try again in a moment.",
     "photoSearchUnreadable": "This photo couldn't be read. Try another one.",
-    "photoSearchExpired": "This photo search has expired. Choose the same photo again."
+    "photoSearchExpired": "This photo search has expired. Choose the same photo again.",
+    "bulkStoreOnly": "Bulk upload is for sellers with an active store.",
+    "bulkCategory": "Bulk upload works only in the final categories of products that are shipped.",
+    "bulkUnreadable": "The file could not be read. Save the template as Excel (.xlsx) or CSV and upload it again.",
+    "bulkTooLarge": "The file can be at most {max} MB.",
+    "bulkTooManyRows": "One file can have at most {max} rows. Upload the rest in a second file."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Item not allowed on the platform",
@@ -169,6 +175,39 @@
         "name": "Retail",
         "description": "A store page, stock and a store badge for fashion, home, electronics, cosmetics and supermarket products."
       }
+    }
+  },
+  "bulk": {
+    "sheets": {
+      "products": "Products",
+      "guide": "Guide",
+      "values": "Values"
+    },
+    "columns": {
+      "code": "Product code",
+      "title": "Product name",
+      "description": "Description",
+      "price": "Price",
+      "stock": "Stock"
+    },
+    "guide": {
+      "column": "Column",
+      "rule": "What to enter",
+      "code": "Your own product code (up to 60 characters). Photo names start with it: CODE-1.jpg, CODE-2.jpg.",
+      "title": "10–100 characters. Include brand and model; no phone numbers or links.",
+      "description": "20–5000 characters.",
+      "price": "Selling price. Example: 1250.50",
+      "stock": "Units in stock (whole number).",
+      "types": {
+        "TEXT": "Short text.",
+        "NUMBER": "Number.",
+        "SELECT": "One value from the list (Values sheet).",
+        "MULTISELECT": "One or more values from the list, separated by commas.",
+        "BOOLEAN": "Yes or No.",
+        "DATE": "Date: dd.mm.yyyy."
+      },
+      "variantsTitle": "Several sizes or colours",
+      "variants": "Add a separate row with the same product code for each size or colour; fill in size, colour and stock. Name, description and price are read from the first row."
     }
   }
 }

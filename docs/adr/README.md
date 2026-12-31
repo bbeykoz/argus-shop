@@ -144,3 +144,5 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0135](0135-ilk-bakis.md)                                                     | Paylaşım görseli sitede çizilir, bütçe sabit duraklıdır, mağaza rafında ev ve araç yok  | Kabul edildi |
 | [0136](0136-tatil-modu.md)                                                    | Satıcı dönüş gününü seçer; ilan listeden çıkar, satılmaz, dönünce haber verilir         | Kabul edildi |
 | [0137](0137-fotografli-yorum.md)                                              | Yoruma en çok 4 fotoğraf; yazısı taranır, ürün sayfasında alıcı fotoğrafları görünür    | Kabul edildi |
+| [0138](0138-beden-renk-secenekleri.md)                                        | Seçenek ilanın altında; ilan stoğu toplamı; sepette ve siparişte seçenek ayrı satır     | Kabul edildi |
+| [0139](0139-excel-ile-toplu-yukleme.md)                                       | Şablon kategoriden; dosya saklanmaz, ürünler taslak olur; ürün kodu satıcıda tek        | Kabul edildi |

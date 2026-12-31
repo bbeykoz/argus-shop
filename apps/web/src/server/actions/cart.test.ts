@@ -53,7 +53,20 @@ describe('sepet eylemleri', () => {
   it('oturum bilgisi alınamazsa sayaç ziyaretçi çerezini üyenin sepeti sanmaz', async () => {
     vi.mocked(signedInUser).mockRejectedValue(new SessionUnavailableError(503));
     vi.mocked(readGuestCart).mockResolvedValue([{ listingId: A, quantity: 1 }]);
-    expect(await loadCartCount()).toEqual({ count: 0, listingIds: [] });
+    expect(await loadCartCount()).toEqual({ count: 0, listingIds: [], refs: [] });
+  });
+
+  it('aynı ürünün iki bedeni çerezde iki satırdır; kimliği bozuk satır yazılmaz', async () => {
+    vi.mocked(signedInUser).mockResolvedValue(null);
+    vi.mocked(readGuestCart).mockResolvedValue([{ listingId: A, variantId: B, quantity: 2 }]);
+    expect(await loadCartCount()).toEqual({
+      count: 1,
+      listingIds: [A],
+      refs: [`${A}_${B}`],
+    });
+    expect(await removeFromCartAction(`${A}_x`)).toMatchObject({ status: 'error' });
+    expect(await removeFromCartAction(`${A}_${B}`)).toMatchObject({ status: 'success', data: 0 });
+    expect(writeGuestCart).toHaveBeenCalledWith([]);
   });
 
   it('satıştan kalkan ürünler çerezden silinir; kalanlar durur', async () => {

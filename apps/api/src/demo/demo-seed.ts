@@ -31,7 +31,7 @@ import {
 } from './demo-activity.js';
 import { createDemoConversations, writeDemoConversations } from './demo-conversations.js';
 import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
-import { createDemoListings, type DemoListing } from './demo-listings.js';
+import { createDemoListings, demoVariantRows, type DemoListing } from './demo-listings.js';
 import {
   loadPhotoLibrary,
   photoPlan,
@@ -298,6 +298,7 @@ async function seedListings(
           delivery: [...listing.delivery],
           safePayment: listing.safePayment,
           stock: listing.stock,
+          hasVariants: listing.variants.length > 0,
           placeId: listing.placeId,
           publishedAt: listing.publishedAt,
           expiresAt,
@@ -306,6 +307,9 @@ async function seedListings(
       }),
       db.listingPhoto.createMany({ data: photos.filter((photo) => ids.has(photo.listingId)) }),
       db.digitalCode.createMany({ data: codes }),
+      db.listingVariant.createMany({
+        data: chunk.flatMap(demoVariantRows),
+      }),
     ]);
   });
   return { listings: listings.length, photos: photos.length };

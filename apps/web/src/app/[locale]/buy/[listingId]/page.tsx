@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { formatMoney } from '@argus/i18n';
 import { listingSlugParam } from '@argus/types';
-import { Alert, Card } from '@argus/ui';
+import { Alert, buttonVariants, Card } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -9,6 +9,7 @@ import { CheckoutForm } from '../../../../components/orders/checkout-form';
 import { Link } from '../../../../i18n/navigation';
 import { couponParam, couponSuggestions } from '../../../../lib/coupons';
 import { isUuid } from '../../../../lib/listing-api';
+import { variantParam, variantText } from '../../../../lib/variants';
 import { canSafePay } from '../../../../lib/listing-seo';
 import { checkoutFulfillments, PUBLIC_ID } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
@@ -40,13 +41,21 @@ export default async function BuyPage({
   const me = await requireUser({
     pathname: '/buy/[listingId]',
     params: { listingId },
-    query: { ...(offerId ? { offer: offerId } : {}), ...(coupon ? { coupon } : {}) },
+    query: {
+      ...(isUuid(query.variant) ? { variant: query.variant } : {}),
+      ...(offerId ? { offer: offerId } : {}),
+      ...(coupon ? { coupon } : {}),
+    },
   });
   if (!isUuid(listingId)) notFound();
   const listing = await loadPublicListing(listingId);
   if (!listing) notFound();
   const t = await getTranslations('web.orders');
+  const tVariants = await getTranslations('web.variants');
   const { market, locale, config } = await pageContext();
+  // Seçenekli ürün (ADR-0138): teklif ve eski bağlantı seçeneksiz gelir, önce beden sorulur.
+  const variant = listing.variants ? variantParam(listing.variants, query.variant) : null;
+  const unchosen = listing.variants && !variant ? listing.variants : null;
   const allowed = canSafePay({
     safePayment: listing.safePayment,
     status: listing.status,
@@ -63,9 +72,9 @@ export default async function BuyPage({
   const deposit = fulfillments.includes('DEPOSIT');
   const first = fulfillments[0];
   const [quote, regions, book] =
-    allowed && first
+    allowed && first && !unchosen
       ? await Promise.all([
-          loadQuote(listing.id, offerId, first, deposit ? undefined : coupon),
+          loadQuote(listing.id, offerId, first, deposit ? undefined : coupon, variant?.id),
           loadPlaces(),
           loadAddressBook(),
         ])
@@ -94,6 +103,11 @@ export default async function BuyPage({
         >
           {listing.title}
         </Link>
+        {variant && listing.variants ? (
+          <span className="text-sm font-medium" data-testid="buy-variant">
+            {variantText(listing.variants, variant)}
+          </span>
+        ) : null}
         {listing.price ? (
           <span className="text-sm text-muted-foreground">
             {formatMoney(listing.price, locale)}
@@ -121,6 +135,33 @@ export default async function BuyPage({
         <Alert tone="warning" data-testid="buy-unavailable">
           {t('checkout.unavailable')}
         </Alert>
+      ) : unchosen ? (
+        <Card className="flex flex-col gap-3" data-testid="buy-choose-variant">
+          <h2 className="font-semibold">{tVariants('chooseTitle')}</h2>
+          <ul className="flex flex-wrap gap-2">
+            {unchosen.items
+              .filter((item) => item.max > 0)
+              .map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={{
+                      pathname: '/buy/[listingId]',
+                      params: { listingId: listing.id },
+                      query: {
+                        variant: item.id,
+                        ...(offerId ? { offer: offerId } : {}),
+                        ...(coupon ? { coupon } : {}),
+                      },
+                    }}
+                    className={buttonVariants({ variant: 'outline' })}
+                    data-testid={`buy-variant-${item.size}-${item.color}`}
+                  >
+                    {variantText(unchosen, item)}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </Card>
       ) : quote && !quote.ok ? (
         <Alert tone="danger" data-testid="buy-error">
           {quote.error.message}
@@ -137,6 +178,7 @@ export default async function BuyPage({
         <CheckoutForm
           product={product}
           listingId={listing.id}
+          {...(variant ? { variantId: variant.id } : {})}
           {...(offerId ? { offerId } : {})}
           locale={locale}
           idempotencyKey={randomUUID()}

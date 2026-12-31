@@ -9,6 +9,7 @@ import type {
 } from '@argus/types';
 import type { FavoriteOffer } from './favorite-offer';
 import type { SavedFilters } from './search-url';
+import type { ListingVariants } from './variants';
 
 /** API yanıtlarının web tarafındaki biçimi (yalnızca kullanılan alanlar). */
 
@@ -169,6 +170,8 @@ export interface ListingView {
    * (0: tükendi). Tek üründe null.
    */
   readonly stock: { readonly max: number; readonly left: number | null } | null;
+  /** Beden ve renk seçenekleri (ADR-0138); seçeneksiz üründe null. */
+  readonly variants?: ListingVariants | null;
   readonly parcelSize: ParcelSize;
   readonly shippingPayer: ShippingPayer;
   /** Kapora (araç, emlak; Faz 8h): varsa "Güvenli Öde" yerine "Kapora öde". */

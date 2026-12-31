@@ -62,7 +62,9 @@
     "couponsDisabled": "Kuponlar şu anda kapalı.",
     "couponStoreInactive": "Kupon açmak için etkin bir mağaza paketiniz olmalı.",
     "inviteNotFound": "Bu davet geçerli değil.",
-    "sellerAway": "Satıcı tatilde. Dönünce satın alabilirsiniz."
+    "sellerAway": "Satıcı tatilde. Dönünce satın alabilirsiniz.",
+    "variantRequired": "Önce beden veya renk seçin.",
+    "variantUnavailable": "Seçtiğiniz beden veya renk artık satışta değil."
   },
   "invoice": {
     "title": "FATURA",
