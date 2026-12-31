@@ -67,6 +67,15 @@ export interface DemoVariant {
   readonly stock: number;
 }
 
+/** Örnek ürünün seçenek kayıtları (ilk ekleme ve yenileme aynı kimlikleri yazar). */
+export const demoVariantRows = ({ id, variants }: Pick<DemoListing, 'id' | 'variants'>) =>
+  variants.map((variant, sortOrder) => ({
+    id: stableId(`${id}:variant:${variant.size}:${variant.color}`),
+    listingId: id,
+    ...variant,
+    sortOrder,
+  }));
+
 /**
  * Ürünün bedenleri, üç üründe birinde renkleriyle birlikte. İlanın kendi değerleri hep vardır ve
  * stoktadır; bazı birleşimler tükenmiş görünür. Rastgele üreticiyi kullanmaz: öbür ilanlar değişmez.
