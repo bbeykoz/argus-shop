@@ -224,7 +224,7 @@ export class SearchSourceLoader {
     // Seçilen seçeneklerin üç dildeki etiketleri (yalnızca ilanlarda geçen değerler).
     const picked = new Map<string, Set<string>>();
     for (const listing of publicListings) {
-      const values = {
+      const values: Record<string, unknown> = {
         ...(listing.attributes as Record<string, unknown> | null),
         ...variantsOf.get(listing.id),
       };
