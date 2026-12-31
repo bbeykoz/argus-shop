@@ -80,6 +80,7 @@ function setup(
   const stats = {
     forSeller: vi.fn(async () => ({
       windowDays: 90,
+      totalSales: 40,
       completedSales: 12,
       successRate: 0.923,
       digitalDeliveryMinutes: 4,
@@ -336,12 +337,14 @@ describe('UsersService.publicProfile', () => {
       badges: ['phoneVerified'],
       stats: {
         windowDays: 90,
+        totalSales: 40,
         completedSales: 12,
         successRate: 0.923,
         digitalDeliveryMinutes: 4,
         shippingMinutes: null,
         rating: null,
         reviewCount: 0,
+        level: 'silver',
       },
       presence: { online: true, lastSeenAt: null },
       store: null,

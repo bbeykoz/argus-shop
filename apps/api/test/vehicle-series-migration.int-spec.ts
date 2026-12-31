@@ -47,6 +47,15 @@ it('eski ilan ve kayıtlı arama seriye çevrilir; tohum eksikleri tamamlar, tek
   await db().attributeDefinition.deleteMany({
     where: { categoryId: CARS, key: { in: ['model', 'powerHp', 'engineCc'] } },
   });
+  // Eski sıra: aradaki alanlar yoktu. Yoksa geçişten sonra `body` ve `powerHp` aynı sıraya düşer.
+  await db().attributeDefinition.updateMany({
+    where: { categoryId: CARS, key: { in: ['gear', 'body'] } },
+    data: { sortOrder: { decrement: 1 } },
+  });
+  await db().attributeDefinition.updateMany({
+    where: { categoryId: CARS, sortOrder: { gt: 104 } },
+    data: { sortOrder: { decrement: 3 } },
+  });
   await db().attributeOption.deleteMany({
     where: { attributeId: SERIES, value: { notIn: ['renault-clio', 'bmw-3-series', 'bmw-x3'] } },
   });

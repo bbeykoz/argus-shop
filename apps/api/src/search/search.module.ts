@@ -4,6 +4,7 @@ import { DeliveryStatsService } from '../digital/delivery-stats.service.js';
 import { PhotoSearchModule } from '../photo-search/photo-search.module.js';
 import { PlacesModule } from '../places/places.module.js';
 import { StoreSignalsService } from '../stores/store-signals.service.js';
+import { StoreStatsService } from '../users/store-stats.service.js';
 import { DigitalCardsService } from './digital-cards.service.js';
 import { GamesController } from './games.controller.js';
 import { GamesService } from './games.service.js';
@@ -32,6 +33,7 @@ import { SitemapService } from './sitemap.service.js';
     GamesService,
     SitemapService,
     StoreSignalsService,
+    StoreStatsService,
     DeliveryStatsService,
     DigitalCardsService,
   ],

@@ -1,10 +1,16 @@
-import { getMarketConfig, type StoresConfig } from '@argus/config';
+import {
+  getMarketConfig,
+  sellerLevel,
+  type SellerLevel,
+  type SellerLevelRule,
+  type StoresConfig,
+} from '@argus/config';
 import type { Market } from '@argus/types';
 import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { RedisService } from '../infra/redis.service.js';
 import { reviewStats } from '../reviews/review-rules.js';
-import { storeStats } from '../users/store-stats.service.js';
+import { FAILED_BY_SELLER, storeStats } from '../users/store-stats.service.js';
 
 /** Kart ve mağaza sayfasındaki mağaza sinyalleri (giydirme d1, ADR-0099). */
 export interface StoreSignal {
@@ -15,6 +21,10 @@ export interface StoreSignal {
   readonly verified: boolean;
   /** Ortalama kargolama (dijitalde teslim) süresi eşik altında. */
   readonly fast: boolean;
+  /** Açılıştan bugüne tamamlanan satış. */
+  readonly sales: number;
+  /** Satıcı seviyesi (ADR-0129); koşulu tutmayanda null. */
+  readonly level: SellerLevel | null;
 }
 
 /** Veritabanından mağaza başına ham değerler (süreler saniye). */
@@ -26,6 +36,9 @@ export interface StoreSignalRow {
   readonly digitalSeconds: number | null;
   readonly physicalCount: number | null;
   readonly physicalSeconds: number | null;
+  readonly totalSales: number | null;
+  readonly completed: number | null;
+  readonly failed: number | null;
 }
 
 export type StoreSignalFilter = 'topRated' | 'fast';
@@ -34,6 +47,7 @@ interface Rules {
   readonly reviews: { readonly minCount: number };
   readonly storeStats: { readonly windowDays: number; readonly minOrders: number };
   readonly signals: StoresConfig['signals'];
+  readonly sellerLevels: readonly SellerLevelRule[];
 }
 
 /** Ham satırdan sinyal: puan `reviewStats`, süreler `storeStats` kurallarıyla. */
@@ -41,8 +55,9 @@ export function toSignal(row: StoreSignalRow, rules: Rules): StoreSignal {
   const rating = reviewStats(row.ratings ?? [], rules.reviews);
   const stats = storeStats(
     {
-      completed: 0,
-      failed: 0,
+      totalSales: row.totalSales ?? 0,
+      completed: row.completed ?? 0,
+      failed: row.failed ?? 0,
       digitalCount: row.digitalCount ?? 0,
       digitalSeconds: row.digitalSeconds,
       physicalCount: row.physicalCount ?? 0,
@@ -59,6 +74,8 @@ export function toSignal(row: StoreSignalRow, rules: Rules): StoreSignal {
     reviewCount: rating.count,
     verified: row.kycLevel >= 2,
     fast: minutes.length > 0 && minutes.every((m) => m <= limit),
+    sales: stats.totalSales,
+    level: sellerLevel({ ...stats, rating: rating.average }, rules.sellerLevels),
   };
 }
 
@@ -69,7 +86,7 @@ export function matches(signal: StoreSignal, filter: StoreSignalFilter, rules: R
     : signal.rating !== null && signal.rating >= rules.signals.topRatedMin;
 }
 
-const cacheKey = (market: Market) => `store-signals:${market}`;
+const cacheKey = (market: Market) => `store-signals:2:${market}`;
 
 /**
  * Etkin mağazaların sinyalleri (giydirme d1, ADR-0099). Saklanmaz; marketteki bütün etkin
@@ -113,6 +130,7 @@ export class StoreSignalsService {
       reviews: config.reviews,
       storeStats: config.storeStats,
       signals: config.stores.signals,
+      sellerLevels: config.sellerLevels,
     };
   }
 
@@ -170,16 +188,25 @@ export class StoreSignalsService {
             AND o."shippedAt" IS NOT NULL)::int AS "physicalCount",
           (avg(extract(epoch FROM o."shippedAt" - coalesce(o."paidAt", o."createdAt"))) FILTER (
             WHERE o."fulfillment" IN ('SHIPPING', 'CASH_ON_DELIVERY')
-              AND o."shippedAt" IS NOT NULL))::float8 AS "physicalSeconds"
+              AND o."shippedAt" IS NOT NULL))::float8 AS "physicalSeconds",
+          count(*) FILTER (WHERE o."status" = 'COMPLETED')::int AS "completed",
+          count(*) FILTER (WHERE ${FAILED_BY_SELLER})::int AS "failed"
         FROM "Order" o JOIN active a ON a."userId" = o."sellerId"
         WHERE o."createdAt" >= ${since}
         GROUP BY o."sellerId"
+      ),
+      sales AS (
+        SELECT o."sellerId", count(*)::int AS "totalSales"
+        FROM "Order" o JOIN active a ON a."userId" = o."sellerId"
+        WHERE o."status" = 'COMPLETED'
+        GROUP BY o."sellerId"
       )
       SELECT a."userId" AS "id", a."kycLevel", r."ratings", sp."digitalCount", sp."digitalSeconds",
-        sp."physicalCount", sp."physicalSeconds"
+        sp."physicalCount", sp."physicalSeconds", sp."completed", sp."failed", sa."totalSales"
       FROM active a
       LEFT JOIN ratings r ON r."sellerId" = a."userId"
-      LEFT JOIN speeds sp ON sp."sellerId" = a."userId"`;
+      LEFT JOIN speeds sp ON sp."sellerId" = a."userId"
+      LEFT JOIN sales sa ON sa."sellerId" = a."userId"`;
   }
 
   private async safely<T>(work: () => Promise<T>): Promise<T | null> {

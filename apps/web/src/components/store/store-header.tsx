@@ -5,6 +5,7 @@ import type { PublicStore } from '../../lib/stores';
 import { Stars } from '../reviews/stars';
 import { FollowButton } from './follow-button';
 import { RatingBadge } from './rating-badge';
+import { SellerLevelBadge } from './seller-level';
 import { VerifiedTick } from './verified-tick';
 
 /**
@@ -109,6 +110,7 @@ export async function StoreHeader({
               </span>
             </Link>
           ) : null}
+          <SellerLevelBadge level={store.level} sales={store.sales} />
           <p className="text-sm text-muted-foreground">
             {[
               store.city,

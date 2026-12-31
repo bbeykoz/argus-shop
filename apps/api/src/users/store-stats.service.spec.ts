@@ -3,6 +3,7 @@ import { storeStats, StoreStatsService, type StoreStatsRow } from './store-stats
 
 const RULES = { windowDays: 90, minOrders: 5 };
 const ROW: StoreStatsRow = {
+  totalSales: 40,
   completed: 12,
   failed: 1,
   digitalCount: 6,
@@ -15,6 +16,7 @@ describe('storeStats', () => {
   it('oran ve süreler en az 5 siparişle; süre dakika, en az 1', () => {
     expect(storeStats(ROW, RULES)).toEqual({
       windowDays: 90,
+      totalSales: 40,
       completedSales: 12,
       successRate: 0.923,
       digitalDeliveryMinutes: 5,
@@ -34,6 +36,7 @@ describe('storeStats', () => {
     expect(
       storeStats(
         {
+          totalSales: 0,
           completed: 0,
           failed: 0,
           digitalCount: 0,
@@ -45,6 +48,7 @@ describe('storeStats', () => {
       ),
     ).toEqual({
       windowDays: 90,
+      totalSales: 0,
       completedSales: 0,
       successRate: null,
       digitalDeliveryMinutes: null,
@@ -73,7 +77,7 @@ describe('StoreStatsService', () => {
     const first = await service.forSeller('TR', 'seller-1');
     expect(first.successRate).toBe(0.923);
     expect(databases.db).toHaveBeenCalledWith('TR');
-    expect(fake.ttls.get('store-stats:TR:seller-1')).toBe(15 * 60);
+    expect(fake.ttls.get('store-stats:2:TR:seller-1')).toBe(15 * 60);
     expect(await service.forSeller('TR', 'seller-1')).toEqual(first);
     expect($queryRaw).toHaveBeenCalledTimes(1);
   });

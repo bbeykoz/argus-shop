@@ -23,8 +23,19 @@ export const SELLER_FAULT_EVENTS = [
   'riskRejected',
 ] as const;
 
+/** Satıcı yüzünden tamamlanmayan sipariş (`o`: "Order" satırı). */
+export const FAILED_BY_SELLER = Prisma.sql`o."status" IN ('CANCELLED', 'REFUNDED') AND EXISTS (
+  SELECT 1 FROM "OrderEvent" e
+  WHERE e."orderId" = o."id" AND (
+    e."event" IN (${Prisma.join(SELLER_FAULT_EVENTS)})
+    OR (e."event" = 'cancelledByBuyer' AND o."fulfillment" <> 'PICKUP')
+  )
+)`;
+
 /** Veritabanından gelen ham sayımlar (süreler saniye). */
 export interface StoreStatsRow {
+  /** Açılıştan bugüne tamamlanan satış; ötekiler son `windowDays` günündür. */
+  readonly totalSales: number;
   readonly completed: number;
   readonly failed: number;
   readonly digitalCount: number;
@@ -36,6 +47,8 @@ export interface StoreStatsRow {
 /** Mağaza sayfasındaki istatistikler; yeterli sipariş yoksa ilgili değer null. */
 export interface StoreStats {
   readonly windowDays: number;
+  /** Açılıştan bugüne tamamlanan satış. */
+  readonly totalSales: number;
   readonly completedSales: number;
   /** Başarılı teslim oranı (0–1). */
   readonly successRate: number | null;
@@ -55,6 +68,7 @@ export function storeStats(
     count >= rules.minOrders && seconds !== null ? Math.max(1, Math.round(seconds / 60)) : null;
   return {
     windowDays: rules.windowDays,
+    totalSales: row.totalSales,
     completedSales: row.completed,
     successRate:
       closed >= rules.minOrders ? Math.round((row.completed / closed) * 1000) / 1000 : null,
@@ -63,7 +77,7 @@ export function storeStats(
   };
 }
 
-const cacheKey = (market: Market, sellerId: string) => `store-stats:${market}:${sellerId}`;
+const cacheKey = (market: Market, sellerId: string) => `store-stats:2:${market}:${sellerId}`;
 
 /**
  * Satıcı mağaza sayfasının istatistikleri: son `windowDays` günde açılan siparişlerden tek
@@ -100,15 +114,10 @@ export class StoreStatsService {
     const rows = await this.databases.db(market).$queryRaw<StoreStatsRow[]>`
       SELECT
         count(*) FILTER (WHERE o."status" = 'COMPLETED')::int AS "completed",
-        count(*) FILTER (
-          WHERE o."status" IN ('CANCELLED', 'REFUNDED') AND EXISTS (
-            SELECT 1 FROM "OrderEvent" e
-            WHERE e."orderId" = o."id" AND (
-              e."event" IN (${Prisma.join(SELLER_FAULT_EVENTS)})
-              OR (e."event" = 'cancelledByBuyer' AND o."fulfillment" <> 'PICKUP')
-            )
-          )
-        )::int AS "failed",
+        (SELECT count(*) FROM "Order" done
+          WHERE done."sellerId" = ${sellerId}::uuid AND done."status" = 'COMPLETED')::int
+          AS "totalSales",
+        count(*) FILTER (WHERE ${FAILED_BY_SELLER})::int AS "failed",
         count(*) FILTER (WHERE ${digital})::int AS "digitalCount",
         (avg(extract(epoch FROM o."deliveredAt" - o."paidAt")) FILTER (WHERE ${digital}))::float8
           AS "digitalSeconds",
@@ -119,6 +128,7 @@ export class StoreStatsService {
       WHERE o."sellerId" = ${sellerId}::uuid AND o."createdAt" >= ${since}`;
     return (
       rows[0] ?? {
+        totalSales: 0,
         completed: 0,
         failed: 0,
         digitalCount: 0,

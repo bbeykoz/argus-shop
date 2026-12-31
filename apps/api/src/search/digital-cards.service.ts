@@ -1,4 +1,4 @@
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, sellerLevel, type SellerLevel } from '@argus/config';
 import type { Locale, Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import { catalogImageUrls } from '../catalog/catalog-images.service.js';
@@ -12,6 +12,7 @@ import { digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { reviewStats } from '../reviews/review-rules.js';
 import { StorageService } from '../storage/storage.service.js';
+import { StoreStatsService } from '../users/store-stats.service.js';
 import type { CardSource } from './search-query.js';
 
 /** Oyun kartındaki ek bilgiler; dijital olmayan ilanda yoktur. */
@@ -25,11 +26,16 @@ export interface DigitalCardFacts {
   } | null;
   /** Türün adı ("E-Pin", "Oyun Hesabı"). */
   readonly category: string | null;
-  /** Satıcının görünen adı ve puanı (ilan sayfasındakiyle aynı kural: az yorumda puan null). */
+  /**
+   * Satıcının görünen adı, puanı (ilan sayfasındakiyle aynı kural: az yorumda puan null),
+   * tamamlanan satışı ve seviyesi.
+   */
   readonly seller: {
     readonly name: string;
     readonly rating: number | null;
     readonly reviewCount: number;
+    readonly sales: number;
+    readonly level: SellerLevel | null;
   } | null;
 }
 
@@ -41,6 +47,7 @@ export class DigitalCardsService {
     private readonly deliveries: DeliveryStatsService,
     private readonly catalog: CatalogService,
     private readonly storage: StorageService,
+    private readonly stats: StoreStatsService,
   ) {}
 
   async forHits(
@@ -105,7 +112,7 @@ export class DigitalCardsService {
 
   private async sellers(market: Market, ids: readonly string[]) {
     const db = this.databases.db(market);
-    const [profiles, groups] = await Promise.all([
+    const [profiles, groups, records] = await Promise.all([
       db.profile.findMany({
         where: { userId: { in: [...ids] } },
         select: { userId: true, displayName: true },
@@ -115,8 +122,11 @@ export class DigitalCardsService {
         where: { sellerId: { in: [...ids] }, status: 'PUBLISHED' },
         _count: { _all: true },
       }),
+      Promise.all(
+        ids.map(async (id) => [id, await this.stats.forSeller(market, id)] as const),
+      ).then((entries) => new Map(entries)),
     ]);
-    const rules = getMarketConfig(market).reviews;
+    const { reviews: rules, sellerLevels } = getMarketConfig(market);
     return new Map(
       profiles.map(({ userId, displayName }) => {
         const stats = reviewStats(
@@ -125,9 +135,16 @@ export class DigitalCardsService {
             .map((g) => ({ rating: g.rating, count: g._count._all })),
           rules,
         );
+        const record = records.get(userId)!;
         return [
           userId,
-          { name: displayName, rating: stats.average, reviewCount: stats.count },
+          {
+            name: displayName,
+            rating: stats.average,
+            reviewCount: stats.count,
+            sales: record.totalSales,
+            level: sellerLevel({ ...record, rating: stats.average }, sellerLevels),
+          },
         ] as const;
       }),
     );

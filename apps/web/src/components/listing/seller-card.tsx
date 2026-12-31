@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
 import type { SellerView } from '../../lib/listing-api';
 import { Stars } from '../reviews/stars';
+import { SellerLevelBadge } from '../store/seller-level';
 
 /** İlan sayfasındaki satıcı kartı: güven puanı, rozetler ve diğer ilanlarına bağlantı. */
 export async function SellerCard({
@@ -49,6 +50,9 @@ export async function SellerCard({
             {tReviews('count', { count: seller.stats?.reviewCount ?? 0 })}
           </span>
         </Link>
+      ) : null}
+      {seller.stats ? (
+        <SellerLevelBadge level={seller.stats.level} sales={seller.stats.totalSales} />
       ) : null}
       {seller.type === 'BUSINESS' || seller.badges.length > 0 ? (
         <ul className="flex flex-wrap gap-1">

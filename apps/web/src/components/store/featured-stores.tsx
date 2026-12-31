@@ -4,11 +4,13 @@ import { Link } from '../../i18n/navigation';
 import type { FeaturedStore } from '../../lib/stores';
 import { ScrollRail } from '../scroll-rail';
 import { RatingBadge } from './rating-badge';
+import { LevelMedal } from './seller-level';
 import { VerifiedTick } from './verified-tick';
 
 /** Öne çıkan mağazalar (giydirme d1): en çok takip edilenler, yatay kayan kartlar. */
 export async function FeaturedStores({ stores }: { readonly stores: readonly FeaturedStore[] }) {
   const t = await getTranslations('web.storefront');
+  const tLevel = await getTranslations('web.sellerLevel');
   if (stores.length === 0) return null;
   return (
     <section aria-labelledby="featured-stores" className="flex flex-col gap-4">
@@ -30,6 +32,9 @@ export async function FeaturedStores({ stores }: { readonly stores: readonly Fea
               <span className="flex max-w-full items-center gap-1 font-semibold">
                 <span className="truncate">{store.name}</span>
                 {store.verified ? <VerifiedTick label={t('verified')} /> : null}
+                {store.level ? (
+                  <LevelMedal level={store.level} label={tLevel(`levels.${store.level}`)} />
+                ) : null}
               </span>
               <span className="flex min-h-5 items-center gap-2 text-xs text-muted-foreground">
                 {store.rating !== null ? (

@@ -1,4 +1,5 @@
 import { slugify } from '@argus/i18n';
+import type { SellerLevel } from '@argus/config';
 import type { MoneyView } from './listing-api';
 
 /** Kurumsal mağaza (Faz 8f, ADR-0057, ADR-0058): API `StoresService` görünümleri. */
@@ -86,6 +87,8 @@ export interface PublicStore extends StoreView {
   readonly reviewCount: number;
   readonly verified: boolean;
   readonly fast: boolean;
+  readonly sales: number;
+  readonly level: SellerLevel | null;
   /** Kapaksız mağazada en yeni ürünlerin fotoğrafları (en fazla 4). */
   readonly collage: readonly string[];
 }
@@ -100,6 +103,7 @@ export interface FeaturedStore {
   readonly rating: number | null;
   readonly reviewCount: number;
   readonly verified: boolean;
+  readonly level: SellerLevel | null;
 }
 
 export interface FollowedStore {

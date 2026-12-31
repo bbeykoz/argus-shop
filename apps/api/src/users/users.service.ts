@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getMarketConfig } from '@argus/config';
+import { getMarketConfig, sellerLevel } from '@argus/config';
 import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
@@ -252,7 +252,13 @@ export class UsersService {
       trustScore: computeTrustScore(facts, config.trustWeights, now, rating),
       // Mağaza istatistikleri (Faz 6h, ADR-0043) ve puan (Faz 8i, ADR-0061): ortalama yeterli
       // yorumla, dağılım `GET /v1/users/:id/reviews` ile.
-      stats: { ...stats, rating: rating.average, reviewCount: rating.count },
+      // Satıcı seviyesi bunlardan hesaplanır, saklanmaz (ADR-0129).
+      stats: {
+        ...stats,
+        rating: rating.average,
+        reviewCount: rating.count,
+        level: sellerLevel({ ...stats, rating: rating.average }, config.sellerLevels),
+      },
       // Gizleyen satıcıda null (çevrimdışı ile karıştırılmasın).
       presence,
       // Etkin abonelikli mağaza (ADR-0057); satıcı kartından mağaza sayfasına bağlantı.

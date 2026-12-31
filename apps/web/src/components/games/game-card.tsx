@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 import { posterStyle } from '../../lib/games';
 import type { ListingCard } from '../../lib/listing-api';
+import { LevelMedal } from '../store/seller-level';
 import { VerifiedTick } from '../store/verified-tick';
 import { Glyph } from '../world/glyph';
 import { DeliveryBadge } from './delivery-badge';
@@ -32,9 +33,10 @@ export async function GameCard({
   /** Ücretli yer: vitrin rafı ya da sonuçların üstündeki bant. */
   readonly promoted?: 'showcase' | 'top';
 }) {
-  const [t, tCard, format, now] = await Promise.all([
+  const [t, tCard, tLevel, format, now] = await Promise.all([
     getTranslations('web.listing'),
     getTranslations('web.games.card'),
+    getTranslations('web.sellerLevel'),
     getFormatter(),
     getNow(),
   ]);
@@ -147,6 +149,13 @@ export async function GameCard({
                     {seller.name}
                   </span>
                   {store?.verified ? <VerifiedTick label={tCard('verified')} /> : null}
+                  {seller.level ? (
+                    <LevelMedal
+                      level={seller.level}
+                      size={16}
+                      label={tLevel(`levels.${seller.level}`)}
+                    />
+                  ) : null}
                   {seller.rating === null ? null : (
                     <span className="shrink-0 whitespace-nowrap">
                       <span aria-hidden className="text-warning-foreground">
