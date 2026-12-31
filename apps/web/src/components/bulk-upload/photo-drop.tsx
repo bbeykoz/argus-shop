@@ -155,11 +155,11 @@ export function PhotoDrop({
           <progress
             max={now.total}
             value={now.done}
-            aria-label={t(publishing ? 'publishing' : 'uploading', now)}
+            aria-label={t(publishing ? 'publishing' : 'uploading', { ...now })}
             className="h-2 w-full overflow-hidden rounded-full accent-primary"
           />
           <p className="text-sm" aria-live="polite">
-            {t(publishing ? 'publishing' : 'uploading', now)}
+            {t(publishing ? 'publishing' : 'uploading', { ...now })}
           </p>
         </div>
       ) : null}
