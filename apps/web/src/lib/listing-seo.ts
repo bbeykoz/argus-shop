@@ -40,7 +40,7 @@ const AVAILABILITY = {
  */
 export function listingJsonLd(
   listing: Pick<ListingView, 'title' | 'description' | 'price' | 'status' | 'seller' | 'category'> &
-    Partial<Pick<ListingView, 'stock'>>,
+    Partial<Pick<ListingView, 'stock' | 'awayUntil'>>,
   photos: readonly Pick<PhotoView, 'large'>[],
   url: string,
 ): Record<string, unknown> {
