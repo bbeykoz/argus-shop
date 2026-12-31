@@ -1,0 +1,168 @@
+{
+  "about": {
+    "title": "Argus hakkında",
+    "description": "Argus; ilan, ikinci el, mağaza ve dijital ürünü tek çatı altında, her satışta güvenli ödeme seçeneğiyle buluşturur.",
+    "lead": "Tanımadığın birinden alışveriş yaparken içinin rahat olması için kurduk.",
+    "body": "Otomobilden eve, giymediğin monttan oyun koduna kadar her şey aynı yerde alınıp satılıyor. Farkımız paranın yolu: Güvenli Öde ile ödeme, sen ürünü görüp onaylayana kadar satıcıya geçmez.",
+    "stats": {
+      "listings": "yayındaki ilan",
+      "safePay": "Güvenli Öde ile alınabilen ürün",
+      "stores": "mağaza ürünü"
+    },
+    "howTitle": "Paran nasıl korunur",
+    "how": {
+      "pay": {
+        "title": "Öde",
+        "text": "Ödeme lisanslı ödeme kuruluşunun sayfasında yapılır. Kart bilgin Argus’tan geçmez."
+      },
+      "hold": {
+        "title": "Güvende beklesin",
+        "text": "Tutar ödeme kuruluşunda bekler. Satıcı ürünü gönderir, sen takip edersin."
+      },
+      "release": {
+        "title": "Onayla",
+        "text": "Ürünü kontrol eder, onaylarsın. Para ancak o zaman satıcıya aktarılır."
+      }
+    },
+    "worldsTitle": "Dört dünya, tek hesap",
+    "valuesTitle": "Nelere söz veriyoruz",
+    "values": {
+      "price": {
+        "title": "Gördüğün fiyatı ödersin",
+        "text": "Kargo ve varsa hizmet bedeli ödemeden önce tek tek yazılır."
+      },
+      "fair": {
+        "title": "İki taraf da dinlenir",
+        "text": "Sorun çıkarsa alıcı ve satıcı kanıtını sunar, ekibimiz inceler. Kararı beğenmeyen itiraz edebilir."
+      },
+      "privacy": {
+        "title": "Bilgin sende kalır",
+        "text": "Adresin ve kimlik bilgilerin şifreli saklanır. Hesabını ve verilerini istediğin an silebilirsin."
+      }
+    },
+    "cta": "İlk ilanını ver",
+    "ctaFaq": "Soruların mı var?"
+  },
+  "contact": {
+    "title": "İletişim",
+    "description": "Argus’a nasıl ulaşırsın: destek talebi, canlı destek, sahte site ve yasa dışı içerik bildirimi.",
+    "lead": "En hızlı yanıt için konuna uygun yolu seç.",
+    "ways": {
+      "support": {
+        "title": "Destek talebi",
+        "text": "Sipariş, ödeme ya da hesabınla ilgili her şey. Yazışma hesabında saklanır.",
+        "action": "Talep aç"
+      },
+      "faq": {
+        "title": "Sık sorulan sorular",
+        "text": "Çoğu sorunun yanıtı burada: ödeme, kargo, iade, komisyon.",
+        "action": "Yanıtlara bak"
+      },
+      "phishing": {
+        "title": "Sahte site bildir",
+        "text": "Argus’u taklit eden bir site ya da mesaj gördüysen bildir. Üyelik gerekmez.",
+        "action": "Bildir"
+      },
+      "illegal": {
+        "title": "Yasa dışı içerik",
+        "text": "Bir ilan ya da mesaj yasaya aykırıysa bize bildir. Üyelik gerekmez.",
+        "action": "Bildir"
+      }
+    },
+    "liveChat": "Giriş yaptıysan sağ alttaki canlı destek düğmesinden de yazabilirsin. Çalışma saatlerimiz {from}–{to}; kapalıyken destek talebi aç.",
+    "company": {
+      "title": "Şirket bilgileri",
+      "legalName": "Ticaret unvanı",
+      "address": "Adres",
+      "registryNumber": "MERSİS no",
+      "taxNumber": "Vergi dairesi ve no",
+      "email": "E-posta",
+      "phone": "Telefon"
+    }
+  },
+  "faq": {
+    "title": "Sık sorulan sorular",
+    "description": "Güvenli Öde, kargo, iade, komisyon, e-pin ve hesap güvenliği hakkında kısa yanıtlar.",
+    "search": "Soru ara",
+    "empty": "Aramana uyan soru yok.",
+    "more": "Yanıtı bulamadın mı?",
+    "ask": "Bize yaz",
+    "groups": {
+      "buying": "Satın alma",
+      "selling": "Satış",
+      "digital": "E-pin ve oyun",
+      "safety": "Güvenlik",
+      "account": "Hesap"
+    },
+    "items": {
+      "safePay": {
+        "q": "Güvenli Öde nasıl çalışır?",
+        "a": "Ödemen lisanslı ödeme kuruluşunda bekler. Satıcı ürünü gönderir ya da teslim eder, sen kontrol edip onaylarsın. Para ancak o zaman satıcıya geçer."
+      },
+      "approve": {
+        "q": "Ürün elime ulaştı, ne yapmalıyım?",
+        "a": "Ürünü kontrol et ve sipariş sayfasından onayla. Teslimden sonra {approveHours} saat içinde sorun bildirmezsen sipariş kendiliğinden onaylanır."
+      },
+      "notShipped": {
+        "q": "Satıcı ürünü kargolamazsa ne olur?",
+        "a": "Satıcının {shipDays} iş günü var. Süre dolunca siparişi iptal edip paranın tamamını geri alabilirsin. İptal etmezsen kısa bir süre sonra iade kendiliğinden yapılır."
+      },
+      "problem": {
+        "q": "Ürün ilandakinden farklı ya da hasarlı geldi.",
+        "a": "Siparişi onaylama. Sipariş sayfasından “Sorun bildir” seçeneğine gir, fotoğraf ekle. Satıcı yanıt verir; anlaşamazsanız ekibimiz iki tarafın kanıtına bakıp karar verir. Bu sürede para beklemede kalır."
+      },
+      "withdrawal": {
+        "q": "Vazgeçersem iade edebilir miyim?",
+        "a": "Kurumsal satıcıdan aldığın üründe kural olarak 14 gün içinde cayma hakkın var. Bireysel satıcıda bu hak yoktur; ürün ilandakinden farklıysa yine sorun bildirebilirsin."
+      },
+      "cod": {
+        "q": "Kapıda ödeme var mı?",
+        "a": "Evet. Ürünü kurye ofisinde açıp kontrol eder, beğenirsen ödersin. İlanda “Kapıda ödeme” seçeneği görünüyorsa kullanabilirsin."
+      },
+      "listingFee": {
+        "q": "İlan vermek ücretli mi?",
+        "a": "Hayır, ilan vermek ücretsiz. İlanını öne çıkarmak istersen ücretli paketler isteğe bağlı."
+      },
+      "commission": {
+        "q": "Satıştan ne kadar kesinti yapılır?",
+        "a": "Güvenli Öde ile satışta {commission, number, ::percent .#} komisyon alınır. Bazı kategorilerde oran farklıdır. Net kazancını ilanı yayınlamadan önce görürsün."
+      },
+      "payout": {
+        "q": "Paramı ne zaman alırım?",
+        "a": "Alıcı onaylayınca kazancın cüzdanına geçer. En az {minPayout} olunca kendi adına kayıtlı IBAN’a çekebilirsin."
+      },
+      "store": {
+        "q": "Mağaza nasıl açarım?",
+        "a": "Önce kurumsal hesap başvurusu yaparsın. Onaylanınca Hesabım › Mağazam sayfasından mağazanı kurarsın."
+      },
+      "instant": {
+        "q": "E-pin kodu ne zaman gelir?",
+        "a": "“Anında teslim” yazan üründe kod, ödemeden hemen sonra sipariş sayfanda görünür. Kod çalışmazsa sipariş sayfasından sorun bildir."
+      },
+      "account": {
+        "q": "Oyun hesabı alırken nelere dikkat etmeliyim?",
+        "a": "Bilgiler gelince önce şifreyi ve e-postayı değiştir, kontrol listesini tamamla, sonra onayla. Oyunun kendi kuralları hesap devrini yasaklıyorsa ilan sayfasında uyarı görürsün."
+      },
+      "offPlatform": {
+        "q": "Satıcı IBAN’a ödeme istiyor, yapmalı mıyım?",
+        "a": "Hayır. Site dışındaki ödemeyi koruyamayız ve geri alamayız. Böyle bir istek gelirse sohbetten bildir."
+      },
+      "fakeSite": {
+        "q": "Gerçek Argus sitesinde olduğumu nasıl anlarım?",
+        "a": "Adres çubuğuna bak. Resmî adreslerimiz “Güvenli alışveriş” sayfasında yazar. Argus sana hiçbir zaman mesajla ödeme bağlantısı göndermez."
+      },
+      "report": {
+        "q": "Şüpheli ilanı nasıl bildiririm?",
+        "a": "İlan sayfasındaki “Şikâyet et” düğmesini kullan. Ekibimiz inceler."
+      },
+      "phone": {
+        "q": "Neden telefon doğrulaması isteniyor?",
+        "a": "Sahte hesapları azaltmak için. İlan vermeden ve satın almadan önce bir kez doğrularsın. Numaran diğer üyelere gösterilmez."
+      },
+      "delete": {
+        "q": "Hesabımı ve verilerimi silebilir miyim?",
+        "a": "Evet. Hesabım › Gizlilik ve veriler sayfasından verilerini indirebilir ya da hesabını silebilirsin. {deleteDays, plural, =0 {Silme hemen uygulanır.} other {Silme talebini # gün içinde geri alabilirsin.}}"
+      }
+    }
+  }
+}

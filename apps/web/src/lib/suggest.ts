@@ -54,7 +54,8 @@ function foldChar(char: string): string {
   return char.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().charAt(0) || char;
 }
 
-const foldText = (text: string) => [...text].map(foldChar).join('');
+/** Arama karşılaştırması için katlanmış metin: küçük harf, aksansız, Türkçe İ/ı tek harf. */
+export const foldText = (text: string) => [...text].map(foldChar).join('');
 
 export interface HighlightPart {
   readonly text: string;

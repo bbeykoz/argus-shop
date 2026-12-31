@@ -133,3 +133,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0124](0124-fotografla-arama.md)                                              | Fotoğrafla arama: kendi sunucumuzda küçük görsel model                                 | Kabul edildi |
 | [0125](0125-satis-ozeti.md)                                                   | Satış özeti: ilan başına günlük görüntüleme ve satıcının sayıları                      | Kabul edildi |
 | [0126](0126-adres-defteri.md)                                                 | Adres defteri: şifreli kayıtlı adresler, sipariş kendi kopyasını taşır                 | Kabul edildi |
+| [0127](0127-kurumsal-sayfalar.md)                                             | Kurumsal sayfalar; şirket bilgisi panelden, boş alan gösterilmez                       | Kabul edildi |

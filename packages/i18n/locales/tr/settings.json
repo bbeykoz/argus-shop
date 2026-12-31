@@ -40,7 +40,8 @@
     "accountDeletionGraceDays": "Hesap silme bekleme süresi (gün)",
     "dataExportLinkDays": "Veri dışa aktarma bağlantısı geçerliliği (gün)",
     "holidays": "Resmî tatiller (YYYY-AA-GG)",
-    "newsletter": "Haftalık bülten"
+    "newsletter": "Haftalık bülten",
+    "company": "Şirket bilgileri"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
@@ -346,6 +347,20 @@
     "newsletter__weekday": "Gönderim günü (1 = Pazartesi, 7 = Pazar)",
     "newsletter__hour": "Gönderim saati (8-20)",
     "newsletter__maxItems": "Bölüm başına en çok ürün",
-    "newsletter__minItems": "Gönderim için en az içerik"
+    "newsletter__minItems": "Gönderim için en az içerik",
+    "company__legalName": "Ticaret unvanı",
+    "company__address": "Adres",
+    "company__registryNumber": "MERSİS no",
+    "company__taxNumber": "Vergi dairesi ve no",
+    "company__email": "E-posta",
+    "company__phone": "Telefon",
+    "company__social": "Sosyal hesaplar",
+    "company__social__instagram": "Instagram adresi",
+    "company__social__facebook": "Facebook adresi",
+    "company__social__x": "X adresi",
+    "company__social__youtube": "YouTube adresi",
+    "company__social__tiktok": "TikTok adresi",
+    "company__social__linkedin": "LinkedIn adresi",
+    "payments__cards": "Alt bilgide gösterilen kartlar"
   }
 }

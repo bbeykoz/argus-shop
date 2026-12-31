@@ -40,7 +40,8 @@
     "accountDeletionGraceDays": "Account deletion grace period (days)",
     "dataExportLinkDays": "Data export link validity (days)",
     "holidays": "Public holidays (YYYY-MM-DD)",
-    "newsletter": "Weekly newsletter"
+    "newsletter": "Weekly newsletter",
+    "company": "Company details"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",
@@ -346,6 +347,20 @@
     "newsletter__weekday": "Sending day (1 = Monday, 7 = Sunday)",
     "newsletter__hour": "Sending hour (8-20)",
     "newsletter__maxItems": "Most products per section",
-    "newsletter__minItems": "Minimum content to send"
+    "newsletter__minItems": "Minimum content to send",
+    "company__legalName": "Legal name",
+    "company__address": "Address",
+    "company__registryNumber": "Registry number",
+    "company__taxNumber": "Tax office and number",
+    "company__email": "Email",
+    "company__phone": "Phone",
+    "company__social": "Social accounts",
+    "company__social__instagram": "Instagram address",
+    "company__social__facebook": "Facebook address",
+    "company__social__x": "X address",
+    "company__social__youtube": "YouTube address",
+    "company__social__tiktok": "TikTok address",
+    "company__social__linkedin": "LinkedIn address",
+    "payments__cards": "Cards shown in the footer"
   }
 }

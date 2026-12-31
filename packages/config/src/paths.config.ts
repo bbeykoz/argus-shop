@@ -167,6 +167,10 @@ export const LOCALIZED_PATHS = {
     bg: '/bezopasno-pazaruvane',
     en: '/safe-shopping',
   },
+  /** Kurumsal sayfalar (göze çarpanlar 4). */
+  about: { tr: '/hakkimizda', bg: '/za-nas', en: '/about' },
+  contact: { tr: '/iletisim', bg: '/kontakti', en: '/contact' },
+  faq: { tr: '/sss', bg: '/vaprosi', en: '/faq' },
   /** Yasal metinler (Faz 9a, ADR-0066); metin adres parçası dilden bağımsız (`terms`). */
   legal: { tr: '/yasal', bg: '/pravna-informatsiya', en: '/legal' },
   legalDocument: {

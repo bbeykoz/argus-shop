@@ -25,6 +25,7 @@ export const SETTING_SECTIONS = [
   'coupons',
   'invites',
   'newsletter',
+  'company',
   'disputes',
   'fraud',
   'penalties',
