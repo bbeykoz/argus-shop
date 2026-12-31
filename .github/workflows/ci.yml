@@ -21,7 +21,8 @@ jobs:
   quality:
     name: Lint, tip kontrolü, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Hızlı makinede 15 dakika sürer; yavaş makinede entegrasyon testleri tek başına 13 dakikayı bulur.
+    timeout-minutes: 30
     # Entegrasyon testleri için (iki market veritabanı aynı sunucuda oluşturulur).
     services:
       postgres:
