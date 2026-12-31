@@ -14,8 +14,14 @@ import {
   type IndexRow,
 } from '../../lib/property-index';
 
-/** Listede ilk açılışta görünen yer sayısı. */
-const VISIBLE = 8;
+/** Listede ilk açılışta görünen yer sayısı: liste, yanındaki haritayla aynı boyda dursun. */
+const VISIBLE = { flat: 6, tall: 9 };
+const FLAT_MAP = 1.7;
+/** Ad iki ekranda ayrı yere sığabilir. */
+const LABELS = [
+  ['narrow', 'sm:hidden'],
+  ['wide', 'max-sm:hidden'],
+] as const;
 const px = (value: number) => ({ '--size': value }) as CSSProperties;
 
 /**
@@ -46,7 +52,8 @@ export function IndexExplorer({
   const [active, setActive] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const list = rows[kind];
-  const shown = list.filter((row, i) => all || i < VISIBLE || row.slug === current);
+  const visible = aspect && aspect > FLAT_MAP ? VISIBLE.flat : VISIBLE.tall;
+  const shown = list.filter((row, i) => all || i < visible || row.slug === current);
   const pointed = list.find((row) => row.slug === active);
   const price = (row: IndexRow) =>
     t('perArea', { price: formatMoney(row.median, locale, { trimZeros: true }) });
@@ -92,7 +99,7 @@ export function IndexExplorer({
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
           {aspect ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 lg:sticky lg:top-24">
               <div
                 aria-hidden
                 className="relative w-full"
@@ -121,17 +128,17 @@ export function IndexExplorer({
                       data-on={row.slug === active || row.slug === current || undefined}
                       {...point(row.slug)}
                     >
-                      {mark.wide || mark.narrow ? (
-                        <span
-                          className={cn(
-                            'index-mark-name',
-                            !mark.narrow && 'max-sm:hidden',
-                            !mark.wide && 'sm:hidden',
-                          )}
-                        >
-                          {row.name}
-                        </span>
-                      ) : null}
+                      {LABELS.map(([screen, hidden]) =>
+                        mark[screen] ? (
+                          <span
+                            key={screen}
+                            className={cn('index-mark-name', hidden)}
+                            data-side={mark[screen]}
+                          >
+                            {row.name}
+                          </span>
+                        ) : null,
+                      )}
                     </Link>
                   ))}
                 {pointed?.mark ? (

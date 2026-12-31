@@ -123,14 +123,18 @@ const MARK = { min: 16, extra: 28 };
 /** Haritanın iki ekrandaki yaklaşık genişliği (px); ad yerleşimi buna göre. */
 const LABEL_WIDTH = { wide: 780, narrow: 340 };
 
+/** Adın daireye göre yeri; sırayla denenir. */
+const LABEL_SIDES = ['below', 'above', 'right', 'left'] as const;
+export type LabelSide = (typeof LABEL_SIDES)[number];
+
 export interface IndexMark {
   readonly x: number;
   readonly y: number;
   /** Dairenin geniş ekrandaki çapı (px); alanı ilan sayısıyla orantılı. */
   readonly size: number;
-  /** Adı haritada yazılır mı: çakışan adlar yazılmaz, listede hepsi vardır. */
-  readonly wide: boolean;
-  readonly narrow: boolean;
+  /** Adın iki ekrandaki yeri; hiçbir yere sığmayan ad yazılmaz (null), listede hepsi vardır. */
+  readonly wide: LabelSide | null;
+  readonly narrow: LabelSide | null;
 }
 
 export interface IndexRow {
@@ -166,8 +170,8 @@ export function indexRows(
       : null,
   );
   const placed = marks.filter((mark) => mark !== null);
-  const wide = map ? labelled(placed, LABEL_WIDTH.wide, map.aspect, 1) : new Set();
-  const narrow = map ? labelled(placed, LABEL_WIDTH.narrow, map.aspect, NARROW_SCALE) : new Set();
+  const wide = map && labelled(placed, LABEL_WIDTH.wide, map.aspect, 1);
+  const narrow = map && labelled(placed, LABEL_WIDTH.narrow, map.aspect, NARROW_SCALE);
   return known.map(({ area, stat }, i) => {
     const mark = marks[i];
     return {
@@ -181,7 +185,13 @@ export function indexRows(
           ? SHADES - 1
           : SHADES - 1 - Math.round(((SHADES - 1) * i) / (known.length - 1)),
       mark: mark
-        ? { x: mark.x, y: mark.y, size: mark.size, wide: wide.has(mark), narrow: narrow.has(mark) }
+        ? {
+            x: mark.x,
+            y: mark.y,
+            size: mark.size,
+            wide: wide?.get(mark) ?? null,
+            narrow: narrow?.get(mark) ?? null,
+          }
         : null,
     };
   });
@@ -200,13 +210,27 @@ interface Box {
 const apart = (a: Box, b: Box) =>
   a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
 
-/** Ad dairenin altında ortalanır; çok ilanlı yer önce. Başka ada, daireye ya da kenara değen yazılmaz. */
+const LABEL_HEIGHT = 17;
+
+/** Dairenin dört yanındaki ad kutusu (`.index-mark-name` ile aynı yerler). */
+function labelBox(side: LabelSide, circle: Box, width: number): Box {
+  const x = (circle.left + circle.right) / 2;
+  const y = (circle.top + circle.bottom) / 2;
+  if (side === 'below' || side === 'above') {
+    const top = side === 'below' ? circle.bottom : circle.top - LABEL_HEIGHT;
+    return { left: x - width / 2, right: x + width / 2, top, bottom: top + LABEL_HEIGHT };
+  }
+  const left = side === 'right' ? circle.right : circle.left - width;
+  return { left, right: left + width, top: y - LABEL_HEIGHT / 2, bottom: y + LABEL_HEIGHT / 2 };
+}
+
+/** Çok ilanlı yerin adı önce yerleşir. Başka ada, daireye ya da kenara değen yer kullanılmaz. */
 function labelled<T extends { x: number; y: number; size: number; name: string; count: number }>(
   marks: readonly T[],
   width: number,
   aspect: number,
   scale: number,
-): Set<T> {
+): Map<T, LabelSide> {
   const height = width / aspect;
   const circle = (mark: T): Box => {
     const radius = (mark.size * scale) / 2;
@@ -214,22 +238,24 @@ function labelled<T extends { x: number; y: number; size: number; name: string; 
     return { left: x - radius, right: x + radius, top: y - radius, bottom: y + radius };
   };
   const circles = new Map(marks.map((mark) => [mark, circle(mark)]));
-  const result = new Set<T>();
+  const result = new Map<T, LabelSide>();
   const taken: Box[] = [];
   for (const mark of marks.toSorted((a, b) => b.count - a.count)) {
-    const { bottom } = circles.get(mark)!;
-    const x = (mark.x / 100) * width;
-    const half = (mark.name.length * 6.6 + 6) / 2;
-    const box = { left: x - half, right: x + half, top: bottom, bottom: bottom + 17 };
-    const free =
+    const own = circles.get(mark)!;
+    const free = (box: Box) =>
       box.left >= 0 &&
       box.right <= width &&
+      box.top >= 0 &&
       box.bottom <= height &&
       taken.every((other) => apart(box, other)) &&
       [...circles].every(([other, area]) => other === mark || apart(box, area));
-    if (!free) continue;
-    result.add(mark);
-    taken.push(box);
+    for (const side of LABEL_SIDES) {
+      const box = labelBox(side, own, mark.name.length * 6.6 + 6);
+      if (!free(box)) continue;
+      result.set(mark, side);
+      taken.push(box);
+      break;
+    }
   }
   return result;
 }

@@ -42,7 +42,7 @@ export default async function FollowedPage() {
         ? (name: ReactNode) => (
             <Link
               href={{ pathname: '/store/[slug]', params: { slug: store.slug } }}
-              className="truncate font-semibold hover:underline"
+              className="line-clamp-2 font-semibold hover:underline"
             >
               {name}
             </Link>
@@ -62,7 +62,7 @@ export default async function FollowedPage() {
         ? (name: ReactNode) => (
             <Link
               href={{ pathname: '/user/[id]', params: { id: seller.id } }}
-              className="truncate font-semibold hover:underline"
+              className="line-clamp-2 font-semibold hover:underline"
             >
               {name}
             </Link>
@@ -97,7 +97,7 @@ export default async function FollowedPage() {
                   {row.link ? (
                     row.link(row.name)
                   ) : (
-                    <p className="truncate font-semibold text-muted-foreground">{row.name}</p>
+                    <p className="line-clamp-2 font-semibold text-muted-foreground">{row.name}</p>
                   )}
                   <p className="text-xs text-muted-foreground">{row.note}</p>
                 </div>
