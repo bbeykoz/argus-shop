@@ -417,7 +417,7 @@
   },
   "reviews": {
     "title": "Yorumlar",
-    "body": "Tarayıcının onaya bıraktığı ve şikâyet edilen değerlendirmeler, en eskisi önce. Yayınla, gizle veya satıcının yanıtını kaldır.",
+    "body": "Tarayıcının onaya bıraktığı ve şikâyet edilen değerlendirmeler, en eskisi önce. Yayınla, gizle veya satıcının yanıtını ya da fotoğrafları kaldır.",
     "empty": "Bekleyen yorum yok.",
     "status": {
       "PUBLISHED": "Yayında, şikâyetli",
@@ -436,13 +436,16 @@
     "decision": {
       "PUBLISH": "Yayınla",
       "HIDE": "Gizle",
-      "REMOVE_REPLY": "Yanıtı kaldır"
+      "REMOVE_REPLY": "Yanıtı kaldır",
+      "REMOVE_PHOTOS": "Fotoğrafları kaldır"
     },
     "done": {
       "PUBLISH": "Yorum yayında; şikâyetler reddedildi.",
       "HIDE": "Yorum gizlendi ve ortalamadan çıkarıldı.",
-      "REMOVE_REPLY": "Satıcının yanıtı kaldırıldı."
-    }
+      "REMOVE_REPLY": "Satıcının yanıtı kaldırıldı.",
+      "REMOVE_PHOTOS": "Yorumun fotoğrafları kaldırıldı."
+    },
+    "photo": "{position}. yorum fotoğrafı"
   },
   "questions": {
     "title": "Sorular",

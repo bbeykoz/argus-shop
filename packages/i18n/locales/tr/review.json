@@ -13,7 +13,11 @@
     "ownReview": "Kendi yorumunuzu şikâyet edemezsiniz.",
     "reportNoteRequired": "\"Diğer\" nedeninde kısa bir açıklama yazın.",
     "noReply": "Bu yorumun kaldırılacak yanıtı yok.",
-    "nothingToReview": "Bu yorumda bekleyen inceleme yok."
+    "nothingToReview": "Bu yorumda bekleyen inceleme yok.",
+    "noPhotos": "Bu yorumun kaldırılacak fotoğrafı yok.",
+    "tooManyPhotos": "Bir yoruma en fazla {max} fotoğraf eklenebilir.",
+    "photoInvalid": "Fotoğraf okunamadı. Fotoğrafı çıkarıp başka bir JPEG, PNG veya WebP dosyası ekleyin.",
+    "photoContact": "Fotoğrafta telefon numarası, IBAN veya e-posta adresi görünüyor. Fotoğrafı çıkarın veya bu bilginin görünmediği bir fotoğraf ekleyin."
   },
   "reportReasons": {
     "OFFENSIVE": "Hakaret veya küfür",

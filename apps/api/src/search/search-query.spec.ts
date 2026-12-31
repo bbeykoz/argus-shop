@@ -105,7 +105,7 @@ describe('buildSearchQuery', () => {
     expect(score.functions).toHaveLength(3);
     const text = JSON.stringify(score.query);
     expect(text).toContain('"type":"cross_fields"');
-    expect(text).toContain('"fuzziness":"AUTO"');
+    expect(text).toContain('"fuzziness":"AUTO:4,7"');
     expect(built.request.sort).toEqual([
       { _score: { order: 'desc' } },
       { publishedAt: 'desc' },

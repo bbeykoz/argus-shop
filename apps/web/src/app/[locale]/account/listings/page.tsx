@@ -4,6 +4,7 @@ import { Alert, Badge, buttonVariants, cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { BulkCheckbox, BulkListings } from '../../../../components/listing/bulk-listings';
 import { MyListingActions } from '../../../../components/listing/my-listing-actions';
+import { HolidayPanel } from '../../../../components/holiday/holiday-panel';
 import { Section } from '../../../../components/page-shell';
 import { Link } from '../../../../i18n/navigation';
 import { StandingNote } from '../../../../components/standing';
@@ -12,6 +13,7 @@ import { allowedListingActions } from '../../../../lib/standing';
 import { isUuid, type ListingSummary, type Page } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
 import { pageContext } from '../../../../server/context';
+import { loadHoliday } from '../../../../server/holiday';
 import { requireUser } from '../../../../server/require-user';
 import { actingStore } from '../../../../server/stores';
 
@@ -45,9 +47,11 @@ export default async function MyListingsPage({
   const params = new URLSearchParams();
   if (status) params.set('status', status);
   if (cursor) params.set('cursor', cursor);
-  const [list, counts] = await Promise.all([
+  const [list, counts, holiday] = await Promise.all([
     api<Page<ListingSummary>>(`/v1/me/listings?${params.toString()}`),
     api<Partial<Record<ListingStatus, number>>>('/v1/me/listings/counts'),
+    // Tatil hesabın sahibinindir; çalışan göremez (ADR-0136).
+    acting ? null : loadHoliday(),
   ]);
   const items = list.ok ? list.data.items : [];
   const total = counts.ok ? Object.values(counts.data).reduce((a, b) => a + (b ?? 0), 0) : 0;
@@ -67,6 +71,9 @@ export default async function MyListingsPage({
         <Alert tone="success" data-testid="published-notice">
           {published === 'ACTIVE' ? t('published.active') : t('published.review')}
         </Alert>
+      ) : null}
+      {holiday && (holiday.until || (holiday.enabled && holiday.listings > 0)) ? (
+        <HolidayPanel holiday={holiday} returnDate={holiday.until ? date(holiday.until) : null} />
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label={t('tabs')} className="flex flex-wrap gap-1">

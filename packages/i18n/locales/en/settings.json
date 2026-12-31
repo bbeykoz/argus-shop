@@ -43,7 +43,8 @@
     "dataExportLinkDays": "Data export link validity (days)",
     "holidays": "Public holidays (YYYY-MM-DD)",
     "newsletter": "Weekly newsletter",
-    "company": "Company details"
+    "company": "Company details",
+    "sellerHoliday": "Holiday mode"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",
@@ -140,6 +141,7 @@
     "reviews__minCount": "Minimum reviews to show the average",
     "reviews__commentMax": "Review length (characters)",
     "reviews__replyMax": "Reply length (characters)",
+    "reviews__photosMax": "Maximum photos per review (0: off)",
     "reviews__cacheMinutes": "Summary cache (minutes)",
     "questions__enabled": "Questions enabled",
     "questions__textMax": "Question length (characters)",
@@ -387,6 +389,8 @@
     "company__social__youtube": "YouTube address",
     "company__social__tiktok": "TikTok address",
     "company__social__linkedin": "LinkedIn address",
-    "payments__cards": "Cards shown in the footer"
+    "payments__cards": "Cards shown in the footer",
+    "sellerHoliday__enabled": "Holiday mode enabled",
+    "sellerHoliday__maxDays": "Longest holiday (days)"
   }
 }

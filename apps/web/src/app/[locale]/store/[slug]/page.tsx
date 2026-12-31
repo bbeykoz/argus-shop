@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { StoreCouponStrip } from '../../../../components/coupons/store-coupons';
+import { AwayNote } from '../../../../components/holiday/away-note';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid } from '../../../../components/listing/listing-card';
 import { SellerReviews } from '../../../../components/reviews/seller-reviews';
@@ -13,7 +14,7 @@ import { StoreHeader } from '../../../../components/store/store-header';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import { alternateLanguages, metaDescription } from '../../../../lib/listing-seo';
-import { isReviewId, ratingFilter } from '../../../../lib/reviews';
+import { isReviewId, photosFilter, ratingFilter } from '../../../../lib/reviews';
 import { PAGE_MAX } from '../../../../lib/search-url';
 import { isBlocked } from '../../../../lib/standing';
 import { STORE_TABS, storePageIndexed, storeTab, type PublicStore } from '../../../../lib/stores';
@@ -71,7 +72,7 @@ export default async function StorePage({
   const store = await loadPublicStore(slug);
   if (!store) notFound();
   const t = await getTranslations('web.storefront');
-  const { market, locale } = await pageContext();
+  const { market, locale, date } = await pageContext();
   const query = await searchParams;
   const tab = storeTab(query);
   const [me, following] = await Promise.all([
@@ -91,6 +92,7 @@ export default async function StorePage({
         loginHref={login}
         readOnly={me !== null && (me.id === store.sellerId || me.market !== market)}
       />
+      {store.awayUntil ? <AwayNote kind="seller" until={date(store.awayUntil)} /> : null}
       {tab === 'products' ? <StoreCouponStrip coupons={await loadStoreCoupons(slug)} /> : null}
       <nav aria-label={t('tabs.label')} className="border-b border-border">
         <ul className="flex gap-1 overflow-x-auto">
@@ -245,12 +247,14 @@ async function Products({
 async function Reviews({ store, query }: { readonly store: PublicStore; readonly query: Query }) {
   const { date } = await pageContext();
   const rating = ratingFilter(query.rating);
+  const photos = photosFilter(query.photos);
   const sellerMarket = decodeId(store.sellerId)?.market;
   const [reviews, me] = await Promise.all([
     loadSellerReviews(
       store.sellerId,
       rating,
       isReviewId(query.reviews) ? query.reviews : undefined,
+      photos,
     ),
     currentUser(),
   ]);
@@ -261,6 +265,7 @@ async function Reviews({ store, query }: { readonly store: PublicStore; readonly
       target={{ pathname: '/store/[slug]', params: { slug: store.slug } }}
       baseQuery={{ tab: 'reviews' }}
       rating={rating}
+      photos={photos}
       minCount={getMarketConfig(sellerMarket).reviews.minCount}
       canReport={me !== null && me.id !== store.sellerId}
       date={date}

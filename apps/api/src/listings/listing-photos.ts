@@ -1,4 +1,6 @@
 import type { Market } from '@argus/types';
+import { HttpStatus } from '@nestjs/common';
+import { AppException } from '../common/app.exception.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { PHOTO_SIZES } from './image-processor.js';
 
@@ -7,6 +9,21 @@ export const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as 
 export type PhotoContentType = (typeof PHOTO_CONTENT_TYPES)[number];
 /** İşlenmiş dosyalar değişmez (her fotoğrafın kendi anahtarı var): uzun önbellek. */
 export const PHOTO_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+/** Yüklenecek ya da yüklenmiş dosyanın türü ve boyutu; uygun değilse 400. */
+export function assertPhotoFile(maxBytes: number, contentType: string, size: number): void {
+  if (!(PHOTO_CONTENT_TYPES as readonly string[]).includes(contentType)) {
+    throw new AppException('listing.errors.photoTypeInvalid', HttpStatus.BAD_REQUEST, {
+      fields: [{ field: 'contentType', code: 'invalid_value' }],
+    });
+  }
+  if (size <= 0 || size > maxBytes) {
+    throw new AppException('listing.errors.photoTooLarge', HttpStatus.BAD_REQUEST, {
+      values: { max: Math.floor(maxBytes / (1024 * 1024)) },
+      fields: [{ field: 'size', code: 'too_big' }],
+    });
+  }
+}
 
 export interface PhotoRow {
   readonly id: string;

@@ -188,6 +188,8 @@ export const NOTIFICATION_TYPES = {
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   storeNewListings: 'storeFollows',
+  /** Tatildeyken ilanı favoriye eklenen satıcı döndü (ADR-0136). */
+  sellerBack: 'storeFollows',
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
@@ -507,6 +509,8 @@ export const reviewsSchema = z.object({
   minCount: z.number().int().min(1).max(100),
   commentMax: z.number().int().min(10).max(1000),
   replyMax: z.number().int().min(10).max(500),
+  /** Bir yoruma eklenebilen en çok fotoğraf (ADR-0137); 0: kapalı. */
+  photosMax: z.number().int().min(0).max(10),
   cacheMinutes: z.number().int().min(1).max(1440),
 });
 
@@ -544,6 +548,12 @@ export const buyRequestsSchema = z.object({
 });
 
 export type BuyRequestsConfig = z.infer<typeof buyRequestsSchema>;
+
+/** Satıcının tatil modu (ADR-0136): en uzun tatil. */
+export const sellerHolidaySchema = z.object({
+  enabled: z.boolean(),
+  maxDays: z.number().int().min(1).max(365),
+});
 
 /** Destek talebi konuları (Faz 8j, ADR-0062); market açık olanları seçer. */
 export const SUPPORT_CATEGORIES = [
@@ -1494,6 +1504,7 @@ export const marketConfigSchema = z
     reviews: reviewsSchema,
     questions: questionsSchema,
     buyRequests: buyRequestsSchema,
+    sellerHoliday: sellerHolidaySchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

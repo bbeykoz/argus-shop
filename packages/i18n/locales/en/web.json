@@ -2751,6 +2751,24 @@
       "hidden": "This review was removed because it breaks the platform rules.",
       "edit": "Edit (until {date})",
       "editHint": "You can't edit the review after the seller replies."
+    },
+    "photos": {
+      "label": "Photos",
+      "hint": "Show the item as it arrived (optional, up to {max}). Everyone can see the photos; keep shipping labels, addresses and phone numbers out.",
+      "add": "Add a photo",
+      "remove": "Remove photo {position}",
+      "uploading": "Uploading…",
+      "unreadable": "The photo couldn't be read.",
+      "failed": "The photo couldn't be uploaded. Try again.",
+      "limit": "You can add up to {max} photos; the rest were not added.",
+      "of": "Photos by {author}",
+      "gallery": "Photos from buyers",
+      "filter": "With photos ({count, number})",
+      "empty": "No reviews with photos."
+    },
+    "product": {
+      "title": "From buyers of this item",
+      "all": "All reviews of the seller"
     }
   },
   "questions": {
@@ -3456,6 +3474,34 @@
     "property-index": {
       "title": "Property Index",
       "subtitle": "Prices per square metre by city and district."
+    }
+  },
+  "holiday": {
+    "title": "Holiday mode",
+    "summary": "Going away? Take a break without deleting your listings.",
+    "effects": {
+      "hidden": "{count, plural, one {# listing leaves} other {# listings leave}} the lists and cannot be bought until you are back.",
+      "digital": "Codes with instant delivery keep selling.",
+      "favorites": "We tell people who favourite your listing when you are back."
+    },
+    "openOrders": "{count, plural, one {# order is} other {# orders are}} waiting to be sent. Their deadlines keep running during your holiday.",
+    "presets": "Quick picks",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "day": "Return day",
+    "dayHint": "Your listings come back by themselves on that day.",
+    "start": "Start holiday",
+    "change": "Change the day",
+    "changeTitle": "Change the return day",
+    "activeTitle": "You are on holiday, enjoy it",
+    "activeText": "Back on {date}. {count, plural, one {One day left.} other {# days left.}} Your listings come back by themselves on that day.",
+    "stop": "End holiday",
+    "started": "Your holiday started. Your listings will leave the lists shortly.",
+    "stopped": "Welcome back. Your listings will return shortly.",
+    "away": "The seller is on holiday",
+    "returns": "Back on {date}",
+    "hint": {
+      "listing": "Add it to your favourites and we will tell you when they are back.",
+      "seller": "Add a listing to your favourites and we will tell you when they are back."
     }
   }
 }

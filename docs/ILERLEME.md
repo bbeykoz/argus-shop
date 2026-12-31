@@ -263,6 +263,19 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Mağaza gücü 1 — yapılanlar (ADR-0136, ADR-0137)
+
+- Tatil modu: satıcı "İlanlarım" sayfasında dönüş gününü seçer. İlanları listeden ve aramadan çıkar, sayfası dönüş gününü yazar, satın alma sunucuda durur. Anında teslimli kod satılmaya devam eder. Tatilde favoriye ekleyen alıcıya dönüşte haber verilir.
+- Fotoğraflı yorum: alıcı değerlendirmesine en çok 4 fotoğraf ekler, sonradan değiştirir. Fotoğraf pencerede büyür; satıcı ve mağaza sayfasında fotoğraf şeridi ve "Fotoğraflı" süzgeci var.
+- Ürün sayfasında "Bu ürünü alanlar": ürünün puanı, alıcı fotoğrafları ve son yorumlar.
+- Fotoğraftaki telefon, IBAN ve e-posta reddedilir. Moderatör yalnızca fotoğrafları kaldırabilir.
+- Aramada kısa sözcüklerde yazım hoşgörüsü daraltıldı: "utv" artık "ütü" getirmez.
+- Örnek veride market başına 60 yorumda alıcı fotoğrafı.
+
+### Mağaza gücü 1 — açık kalanlar
+
+- Mobil uygulamada tatildeki satıcının satın alma düğmesi görünür (sunucu açıklamalı hata döner); yoruma fotoğraf eklenemez ve yorum fotoğrafları görünmez.
+
 ### göze çarpanlar 6 — yapılanlar (ADR-0135)
 
 - "Bütçene göre bul" (Vasıta & Emlak): tutar kaydırılır, o paraya kaç otomobil ve satılık ev olduğu en yakın üç ilanın fotoğrafıyla görünür. Kiralıklar aylık bütçeyle ayrı ölçekte. Duraklar market ayarında (`budget-finder.config.ts`).

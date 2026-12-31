@@ -60,6 +60,7 @@ export const AUDIT_ACTIONS = {
   businessSaved: 'kyc.business_saved',
   businessSubmitted: 'kyc.business_submitted',
   profileUpdated: 'profile.updated',
+  holidayChanged: 'profile.holiday_changed',
   avatarChanged: 'profile.avatar_changed',
   consentChanged: 'privacy.consent_changed',
   dataExportRequested: 'privacy.data_export_requested',

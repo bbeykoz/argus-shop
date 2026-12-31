@@ -77,6 +77,10 @@ describe('ilan SEO', () => {
     expect(listingJsonLd(stock(2), [], 'u').offers).toMatchObject({
       availability: 'https://schema.org/InStock',
     });
+    // Satıcı tatilde (ADR-0136).
+    expect(
+      listingJsonLd({ ...listing, awayUntil: '2027-01-10T00:00:00.000Z' }, [], 'u').offers,
+    ).toMatchObject({ availability: 'https://schema.org/OutOfStock' });
     const free = listingJsonLd({ ...listing, price: null }, [], 'u');
     expect(free).not.toHaveProperty('offers');
     expect(free).not.toHaveProperty('image');

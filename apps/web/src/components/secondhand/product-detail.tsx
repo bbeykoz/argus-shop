@@ -65,6 +65,7 @@ export async function ProductDetail({
   summaryAction,
   map,
   aside,
+  reviews,
   questions,
 }: {
   readonly listing: PublicListing;
@@ -82,6 +83,8 @@ export async function ProductDetail({
   readonly map?: ReactNode;
   /** Yan reklam alanı. */
   readonly aside?: ReactNode;
+  /** Ürünü alanların yorumları (ADR-0137). */
+  readonly reviews?: ReactNode;
   /** Soru-Cevap bölümü. */
   readonly questions?: ReactNode;
 }) {
@@ -288,6 +291,7 @@ export async function ProductDetail({
           </section>
         ) : null}
 
+        {reviews}
         {questions}
       </div>
     </div>

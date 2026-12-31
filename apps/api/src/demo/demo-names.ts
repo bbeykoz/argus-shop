@@ -383,13 +383,13 @@ const NAMES: readonly (readonly [key: string, tr: readonly string[], bg: readonl
   ],
   [
     'secondHand.home.household.laundry',
-    ['Çamaşır kurutmalık', 'Ütü masası', 'Çamaşır sepeti'],
-    ['Сушилник за дрехи', 'Дъска за гладене', 'Кош за пране'],
+    ['Çamaşır sepeti', 'Hasır çamaşır sepeti', 'Kapaklı çamaşır sepeti'],
+    ['Кош за пране', 'Плетен кош за пране', 'Кош за пране с капак'],
   ],
   [
     'secondHand.home.household.organizers',
-    ['Saklama kutusu seti', 'Çekmece düzenleyici', 'Hasır sepet'],
-    ['Комплект кутии', 'Органайзер за чекмедже', 'Плетена кошница'],
+    ['Saklama sepeti seti', 'Örgü sepet', 'Hasır sepet'],
+    ['Комплект кошници', 'Кошница за съхранение', 'Плетена кошница'],
   ],
   [
     'secondHand.home.kitchen',

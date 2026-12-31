@@ -43,7 +43,8 @@
     "dataExportLinkDays": "Veri dışa aktarma bağlantısı geçerliliği (gün)",
     "holidays": "Resmî tatiller (YYYY-AA-GG)",
     "newsletter": "Haftalık bülten",
-    "company": "Şirket bilgileri"
+    "company": "Şirket bilgileri",
+    "sellerHoliday": "Tatil modu"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
@@ -140,6 +141,7 @@
     "reviews__minCount": "Ortalamanın gösterildiği en az yorum",
     "reviews__commentMax": "Yorum uzunluğu (karakter)",
     "reviews__replyMax": "Yanıt uzunluğu (karakter)",
+    "reviews__photosMax": "Yorum başına en çok fotoğraf (0: kapalı)",
     "reviews__cacheMinutes": "Özet önbelleği (dakika)",
     "questions__enabled": "Soru-Cevap açık",
     "questions__textMax": "Soru uzunluğu (karakter)",
@@ -387,6 +389,8 @@
     "company__social__youtube": "YouTube adresi",
     "company__social__tiktok": "TikTok adresi",
     "company__social__linkedin": "LinkedIn adresi",
-    "payments__cards": "Alt bilgide gösterilen kartlar"
+    "payments__cards": "Alt bilgide gösterilen kartlar",
+    "sellerHoliday__enabled": "Tatil modu açık",
+    "sellerHoliday__maxDays": "En uzun tatil (gün)"
   }
 }

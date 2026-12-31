@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ModerationModule } from '../moderation/moderation.module.js';
+import { ReviewPhotosService } from './review-photos.service.js';
 import { ReviewStatsService } from './review-stats.service.js';
 import {
   OrderReviewController,
@@ -18,7 +19,7 @@ import { ReviewsService } from './reviews.service.js';
     SellerReviewsController,
     ReviewModerationController,
   ],
-  providers: [ReviewsService, ReviewStatsService],
+  providers: [ReviewsService, ReviewPhotosService, ReviewStatsService],
   exports: [ReviewStatsService],
 })
 export class ReviewsModule {}

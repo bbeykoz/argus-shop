@@ -135,6 +135,13 @@ export interface FavoriteOfferData {
   readonly hours: number;
 }
 
+/** Tatilden dönen satıcı (ADR-0136): favoriye eklenen ilan ve satıcının adı. */
+export interface SellerBackData {
+  readonly listing: string;
+  readonly listingTitle: string;
+  readonly seller: string;
+}
+
 /** Alım ilanı (ADR-0134): herkese açık kimliği, başlığı; öneride ilan, gizlemede gerekçe. */
 export interface BuyRequestNotificationData {
   readonly requestId: string;
@@ -158,6 +165,7 @@ export type NotificationData =
   | SupportNotificationData
   | QuestionNotificationData
   | FavoriteOfferData
+  | SellerBackData
   | BuyRequestNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
@@ -223,6 +231,9 @@ export function targetOf(type: NotificationType, data: unknown): NotificationTar
   }
   if (type === 'favoriteOffer' && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing }, hash: FAVORITE_OFFER_HASH };
+  }
+  if (type === 'sellerBack' && typeof listing === 'string') {
+    return { page: 'listing', params: { slug: listing } };
   }
   const ticketId = (data as Partial<SupportNotificationData> | null)?.ticketId;
   if (categoryOf(type) === 'support' && typeof ticketId === 'string') {
@@ -322,6 +333,9 @@ export function valuesOf(
   }
   if (type === 'priceDrop' || type === 'savedSearch' || type === 'storeNewListings')
     return { count: Number(d.count ?? 0) };
+  if (type === 'sellerBack') {
+    return { seller: text(d.seller), listingTitle: text(d.listingTitle) };
+  }
   if (type === 'newSignIn') return { device: text(d.device) };
   return {};
 }

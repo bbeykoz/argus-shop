@@ -4,6 +4,17 @@ import type { Locale } from '@argus/types';
 
 export type ReviewStatus = 'PUBLISHED' | 'PENDING' | 'HIDDEN';
 
+/** Alıcının yoruma eklediği fotoğraf (ADR-0137). */
+export interface ReviewPhoto {
+  readonly id: string;
+  /** 320 piksel. */
+  readonly thumb: string;
+  /** 1600 piksel. */
+  readonly full: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** Sipariş sayfasındaki kendi yorumu (alıcı her durumda, satıcı yalnızca yayındakini görür). */
 export interface OwnReview {
   readonly id: string;
@@ -15,6 +26,7 @@ export interface OwnReview {
   readonly editedAt: string | null;
   readonly reply: string | null;
   readonly repliedAt: string | null;
+  readonly photos: readonly ReviewPhoto[];
 }
 
 /** `GET /v1/orders/:id/review`. */
@@ -48,12 +60,19 @@ export interface PublicReview {
   readonly edited: boolean;
   readonly reply: string | null;
   readonly repliedAt: string | null;
+  readonly photos: readonly ReviewPhoto[];
 }
 
 /** `GET /v1/users/:id/reviews`. */
 export interface SellerReviewPage {
   readonly stats: ReviewStats;
   readonly items: readonly PublicReview[];
+  /** Alıcıların son fotoğrafları (yalnızca ilk sayfada dolu). */
+  readonly gallery: readonly ReviewPhoto[];
+  /** Fotoğraflı yorum sayısı. */
+  readonly photoCount: number;
+  /** Sorguda ilan varsa o ilanın puanı. */
+  readonly product: { readonly average: number | null; readonly count: number } | null;
   readonly nextCursor: string | null;
 }
 
@@ -89,10 +108,26 @@ export function filledStars(rating: number): number {
   return Math.max(0, Math.min(5, Math.round(rating)));
 }
 
-/** API sorgusu: yıldız süzgeci ve imleç. */
-export function reviewsQuery(rating: number | undefined, cursor: string | undefined): string {
+/** Sorgudaki "Fotoğraflı" süzgeci (`photos=1`). */
+export const photosFilter = (value: unknown): boolean => value === '1';
+
+export interface ReviewFilter {
+  readonly rating?: number | undefined;
+  /** Yalnızca fotoğraflı yorumlar. */
+  readonly photos?: boolean | undefined;
+  /** Yalnızca bu ilanın alıcıları. */
+  readonly listing?: string | undefined;
+}
+
+/** API sorgusu: süzgeçler ve imleç. */
+export function reviewsQuery(
+  { rating, photos, listing }: ReviewFilter,
+  cursor: string | undefined,
+): string {
   const params = new URLSearchParams();
   if (rating) params.set('rating', String(rating));
+  if (photos) params.set('photos', 'true');
+  if (listing) params.set('listing', listing);
   if (isReviewId(cursor)) params.set('cursor', cursor);
   const query = params.toString();
   return query ? `?${query}` : '';

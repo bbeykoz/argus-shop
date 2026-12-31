@@ -33,6 +33,8 @@
     "ownFollow": "Kendinizi takip edemezsiniz.",
     "followLimit": "En fazla {max, number} satıcı takip edebilirsiniz. Yeni birini eklemek için birini bırakın.",
     "addressNotFound": "Adres bulunamadı.",
-    "addressLimit": "En çok {max, number} adres kaydedebilirsiniz. Yenisi için birini silin."
+    "addressLimit": "En çok {max, number} adres kaydedebilirsiniz. Yenisi için birini silin.",
+    "holidayDisabled": "Tatil modu şu anda kapalı.",
+    "holidayDay": "Dönüş günü yarından en çok {days} gün sonrasına kadar olabilir."
   }
 }

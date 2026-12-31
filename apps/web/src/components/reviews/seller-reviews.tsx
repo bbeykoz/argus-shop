@@ -1,8 +1,9 @@
-import { buttonVariants, Card, cn } from '@argus/ui';
+import { buttonVariants, Card } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { Link } from '../../i18n/navigation';
 import { RATINGS, sharePercent, type SellerReviewPage } from '../../lib/reviews';
-import { ReportForm } from './report-form';
+import { ReviewItem } from './review-item';
+import { ReviewPhotos } from './review-photos';
 import { Stars } from './stars';
 
 /** Bölümün bağlandığı sayfa: satıcı profili veya mağaza sayfası. */
@@ -12,14 +13,15 @@ export type ReviewsTarget =
 
 /**
  * Satıcının puan ve yorumları (Faz 8i, ADR-0061, SSR): ortalama, yıldız dağılımı (süzgeç
- * bağlantıları), yorumlar ve satıcı yanıtları, imleçle sonraki sayfa. Oturum açmış ziyaretçi
- * şikâyet edebilir. Yorum yazıldığı dilde gösterilir (`lang`).
+ * bağlantıları), alıcı fotoğrafları, yorumlar ve satıcı yanıtları, imleçle sonraki sayfa. Oturum
+ * açmış ziyaretçi şikâyet edebilir. Yorum yazıldığı dilde gösterilir (`lang`).
  */
 export async function SellerReviews({
   page,
   target,
   baseQuery = {},
   rating,
+  photos = false,
   minCount,
   canReport,
   date,
@@ -29,17 +31,20 @@ export async function SellerReviews({
   /** Her bağlantıda kalan sorgu (ör. mağaza sayfasının sekmesi). */
   readonly baseQuery?: Readonly<Record<string, string>>;
   readonly rating: number | undefined;
+  /** Yalnızca fotoğraflı yorumlar gösteriliyor. */
+  readonly photos?: boolean;
   /** Ortalamanın gösterildiği en az yorum sayısı (satıcının marketinin kuralı). */
   readonly minCount: number;
   readonly canReport: boolean;
   readonly date: (value: string) => string;
 }) {
   const t = await getTranslations('web.reviews');
-  const { stats, items, nextCursor } = page;
+  const { stats, items, gallery, photoCount, nextCursor } = page;
   const href = (query: Record<string, string>) =>
     ({ ...target, query: { ...baseQuery, ...query }, hash: 'reviews' }) as Parameters<
       typeof Link
     >[0]['href'];
+  const photoQuery: Record<string, string> = photos ? { photos: '1' } : {};
   const filters = [undefined, ...[...RATINGS].reverse()] as const;
 
   return (
@@ -92,9 +97,18 @@ export async function SellerReviews({
         </ul>
       </Card>
 
+      {gallery.length > 0 ? (
+        <ReviewPhotos
+          photos={gallery}
+          label={t('photos.gallery')}
+          size="lg"
+          testId="reviews-gallery"
+        />
+      ) : null}
+
       <nav aria-label={t('filter')} className="flex flex-wrap gap-2">
         {filters.map((star) => {
-          const active = star === rating;
+          const active = star === rating && !(photos && star === undefined);
           return (
             <Link
               key={star ?? 'all'}
@@ -110,58 +124,38 @@ export async function SellerReviews({
             </Link>
           );
         })}
+        {photoCount > 0 || photos ? (
+          <Link
+            href={href(photos ? {} : { photos: '1' })}
+            aria-current={photos ? 'true' : undefined}
+            className={buttonVariants({ variant: photos ? 'default' : 'outline', size: 'sm' })}
+            data-testid="reviews-filter-photos"
+          >
+            {t('photos.filter', { count: photoCount })}
+          </Link>
+        ) : null}
       </nav>
 
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground" data-testid="reviews-empty">
-          {rating ? t('emptyFiltered') : t('empty')}
+          {photos ? t('photos.empty') : rating ? t('emptyFiltered') : t('empty')}
         </p>
       ) : (
         <ul className="flex flex-col gap-3" data-testid="reviews-list">
           {items.map((review) => (
             <li key={review.id}>
-              <Card className="flex flex-col gap-2 p-4" data-testid="review-item">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Stars rating={review.rating} label={t('starsLabel', { value: review.rating })} />
-                  <span className="text-sm font-medium">{review.author}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {date(review.createdAt)}
-                    {review.edited ? ` · ${t('edited')}` : ''}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t('purchased', { title: review.listingTitle })}
-                </p>
-                {review.comment ? (
-                  <p
-                    lang={review.locale}
-                    className="whitespace-pre-line text-sm"
-                    data-testid="review-comment"
-                  >
-                    {review.comment}
-                  </p>
-                ) : null}
-                {review.reply ? (
-                  <div
-                    className={cn('rounded-md border-l-4 border-primary bg-muted p-3 text-sm')}
-                    data-testid="review-reply"
-                  >
-                    <p className="text-xs font-semibold">
-                      {t('sellerReply')}
-                      {review.repliedAt ? ` · ${date(review.repliedAt)}` : ''}
-                    </p>
-                    <p className="whitespace-pre-line">{review.reply}</p>
-                  </div>
-                ) : null}
-                {canReport ? <ReportForm subjectId={review.id} /> : null}
-              </Card>
+              <ReviewItem review={review} canReport={canReport} date={date} />
             </li>
           ))}
         </ul>
       )}
       {nextCursor ? (
         <Link
-          href={href({ ...(rating ? { rating: String(rating) } : {}), reviews: nextCursor })}
+          href={href({
+            ...photoQuery,
+            ...(rating ? { rating: String(rating) } : {}),
+            reviews: nextCursor,
+          })}
           className={buttonVariants({ variant: 'outline', className: 'self-center' })}
           data-testid="reviews-more"
         >

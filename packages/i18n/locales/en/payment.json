@@ -61,7 +61,8 @@
     "couponCodeTaken": "This code is taken. Choose another one.",
     "couponsDisabled": "Coupons are switched off right now.",
     "couponStoreInactive": "You need an active store plan to create coupons.",
-    "inviteNotFound": "This invite is not valid."
+    "inviteNotFound": "This invite is not valid.",
+    "sellerAway": "The seller is on holiday. You can buy when they are back."
   },
   "invoice": {
     "title": "INVOICE",

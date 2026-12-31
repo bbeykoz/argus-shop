@@ -13,6 +13,7 @@ import { hasActiveStore, stockableListing, stockView } from '../stores/store-sto
 import type { RequestMeta } from '../common/request-meta.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { assertListingQuota } from './listing-quota.js';
+import { sellsWhileAway } from '../holiday/holiday-rules.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PlacesService } from '../places/places.service.js';
 import { cardHighlights, NO_HIGHLIGHTS } from '../promotions/promotion-highlights.js';
@@ -1013,6 +1014,8 @@ export class ListingsService {
           ? null
           : stockView(listing.stock, getMarketConfig(market).stores.stock),
       deliveryTime: await this.deliveryTime(market, listing, category.listingType),
+      /** Satıcı tatilde: bu ana kadar satın alınamaz (ADR-0136). Anında teslimli kodda null. */
+      awayUntil: sellsWhileAway(category.listingType, listing.attributes) ? null : seller.awayUntil,
       /** Dijital ilanda satılabilir adet (giydirme e3); hesapta ve diğer ilanda null. */
       digitalStock: await this.digitalStock(market, listing, category.listingType),
       parcelSize: listing.parcelSize,

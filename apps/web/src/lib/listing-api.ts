@@ -129,6 +129,8 @@ export interface SellerView {
   };
   /** Etkin abonelikli mağaza (ADR-0057); yoksa null. */
   readonly store?: { readonly slug: string; readonly name: string } | null;
+  /** Tatildeyse dönüş anı (ADR-0136). */
+  readonly awayUntil?: string | null;
 }
 
 export interface ListingView {
@@ -181,6 +183,8 @@ export interface ListingView {
   readonly deliveryTime?: DeliveryTime | null;
   /** Dijital ilanda satılabilir adet (giydirme e3); hesapta ve diğer ilanda null. */
   readonly digitalStock?: number | null;
+  /** Satıcı tatilde: bu ana kadar satın alınamaz (ADR-0136); anında teslimli kodda null. */
+  readonly awayUntil?: string | null;
   readonly publishedAt: string | null;
   readonly updatedAt: string;
   readonly expiresAt?: string | null;

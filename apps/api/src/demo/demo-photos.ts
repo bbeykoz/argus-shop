@@ -5,13 +5,14 @@ import sharp from 'sharp';
 import { stableId } from '../catalog/seed/stable-id.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { Database } from '../infra/database-router.js';
-import { processImage } from '../listings/image-processor.js';
+import { processImage, processMessageImage } from '../listings/image-processor.js';
 import {
   PHOTO_CACHE_CONTROL,
   photoFiles,
   publicKeyFor,
   variantKey,
 } from '../listings/listing-photos.js';
+import { reviewPhotoKey } from '../reviews/review-photos.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { byPrefix, type ByPrefix } from './demo-content.js';
 import { inChunks } from './in-chunks.js';
@@ -155,6 +156,8 @@ const SUBJECTS_OF: ByPrefix<readonly string[]> = [
   ['secondHand.home.diy.paint', ['services', 'tools']],
   ['secondHand.home.household', ['laundry']],
   ['secondHand.home.household.bathroom', ['hygiene']],
+  ['secondHand.home.household.laundry', ['basket']],
+  ['secondHand.home.household.organizers', ['basket']],
   ['secondHand.hobby', ['sports']],
   ['secondHand.hobby.art', ['art']],
   ['secondHand.hobby.art.knitting', ['sweater']],
@@ -370,4 +373,64 @@ export async function writeDemoPhotos(
     await Promise.all(old.flatMap(photoFiles).map((key) => storage.delete(key)));
   });
   return rows.size;
+}
+
+/** Fotoğraflı örnek yorum sayısı (market başına). */
+const REVIEWS_WITH_PHOTOS = 60;
+
+/**
+ * Örnek yorumlara alıcı fotoğrafı (ADR-0137): satın alınan ürünün fotoğrafından yakın plan.
+ * Yalnızca kargolanan üründe ve 4–5 yıldızlı yorumda; fotoğrafı olan yoruma dokunmaz. Eklenen
+ * fotoğraf sayısını döner.
+ */
+export async function writeDemoReviewPhotos(
+  db: Database,
+  storage: Pick<StorageService, 'put'>,
+  market: Market,
+  plan: ReadonlyMap<string, readonly PlannedPhoto[]>,
+): Promise<number> {
+  const reviews = await db.review.findMany({
+    where: {
+      rating: { gte: 4 },
+      order: { fulfillment: 'SHIPPING', listingId: { in: [...plan.keys()] } },
+    },
+    select: { id: true, order: { select: { id: true, listingId: true } }, photos: { take: 1 } },
+    orderBy: { id: 'asc' },
+    take: REVIEWS_WITH_PHOTOS,
+  });
+  const wanted = reviews
+    .filter((review) => review.photos.length === 0)
+    .flatMap(({ id: reviewId, order }, index) => {
+      const file = plan.get(order.listingId)?.[0]?.file;
+      if (!file) return [];
+      // Her üç yorumdan birinde iki fotoğraf.
+      return (index % 3 === 0 ? ([1, 2] as const) : ([1] as const)).map((crop, sortOrder) => ({
+        id: stableId(`demo:review-photo:${reviewId}:${sortOrder}`),
+        reviewId,
+        orderId: order.id,
+        sortOrder,
+        photo: { file, crop },
+      }));
+    });
+  await inChunks(wanted, 3, async (chunk) => {
+    const rows = await Promise.all(
+      chunk.map(async ({ id, reviewId, orderId, sortOrder, photo }) => {
+        const image = await processMessageImage(await readPhoto(photo));
+        const publicKey = reviewPhotoKey(market, orderId, id);
+        await Promise.all(
+          image.variants.map((variant) =>
+            storage.put(
+              variantKey(publicKey, variant.size),
+              variant.body,
+              'image/webp',
+              PHOTO_CACHE_CONTROL,
+            ),
+          ),
+        );
+        return { id, reviewId, sortOrder, publicKey, width: image.width, height: image.height };
+      }),
+    );
+    await db.reviewPhoto.createMany({ data: rows, skipDuplicates: true });
+  });
+  return wanted.length;
 }

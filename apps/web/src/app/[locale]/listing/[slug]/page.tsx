@@ -11,12 +11,14 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { CSSProperties } from 'react';
+import { AwayNote } from '../../../../components/holiday/away-note';
 import { AddToCart } from '../../../../components/cart/add-to-cart';
 import { ProductCoupons } from '../../../../components/coupons/store-coupons';
 import { GameCard } from '../../../../components/games/game-card';
 import { GameDetail } from '../../../../components/games/game-detail';
 import { TiltArea } from '../../../../components/games/tilt-area';
-import { SellerReviews } from '../../../../components/reviews/seller-reviews';
+import { ProductReviews } from '../../../../components/reviews/product-reviews';
+import { SellerReviews, type ReviewsTarget } from '../../../../components/reviews/seller-reviews';
 import { StockNote } from '../../../../components/store/stock-note';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
@@ -70,7 +72,7 @@ import {
 } from '../../../../server/listings';
 import { cachedPublic, PUBLIC_TTL } from '../../../../server/public-cache';
 import { loadQuestions } from '../../../../server/questions';
-import { loadSellerReviews } from '../../../../server/reviews';
+import { loadListingReviews, loadSellerReviews } from '../../../../server/reviews';
 import { categoryPathname } from '../../../../server/search-pages';
 import { currentUser } from '../../../../server/session';
 import { shareImage } from '../../../../server/share-image';
@@ -185,7 +187,11 @@ export default async function ListingPage({
     listingGame
       ? cachedPublic<{ items: readonly GameTile[] }>('/v1/games', PUBLIC_TTL.discovery)
       : null,
-    digital ? loadSellerReviews(listing.seller.id, undefined, undefined) : null,
+    digital
+      ? loadSellerReviews(listing.seller.id, undefined, undefined)
+      : product
+        ? loadListingReviews(listing.seller.id, listing.id)
+        : null,
     loadQuestions(listing.id, cursor),
     classified && listing.price && listing.status === 'ACTIVE'
       ? loadPriceInsight(listing.id)
@@ -228,9 +234,12 @@ export default async function ListingPage({
   // Mağaza stoğu (giydirme d3) ya da dijital stok (e3) bitti: ilan durur, satın alma düğmesi yok.
   const soldOut =
     listing.status === 'ACTIVE' && (listing.stock?.max === 0 || listing.digitalStock === 0);
+  // Tatildeki satıcı (ADR-0136): ilan durur, dönünceye kadar satın alınamaz.
+  const awayUntil = listing.status === 'ACTIVE' ? (listing.awayUntil ?? null) : null;
   const safePay =
     purchasable &&
     !soldOut &&
+    awayUntil === null &&
     canSafePay({
       safePayment: listing.safePayment,
       status: listing.status,
@@ -297,7 +306,7 @@ export default async function ListingPage({
       {listing.stock && listing.stock.left !== null && listing.status === 'ACTIVE' ? (
         <StockNote left={listing.stock.left} />
       ) : null}
-      {favoriteOffer && !closed.contact && !closed.buy ? (
+      {favoriteOffer && !awayUntil && !closed.contact && !closed.buy ? (
         <div id="favorite-offer" className="scroll-mt-24" data-testid="favorite-offer">
           <FavoriteOfferCard
             amount={favoriteOffer.amount}
@@ -310,6 +319,7 @@ export default async function ListingPage({
           </FavoriteOfferCard>
         </div>
       ) : null}
+      {awayUntil && !isOwner ? <AwayNote kind="listing" until={date(awayUntil)} /> : null}
       {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
       {safePay && !closed.buy && !deposit && listing.price ? (
         <ProductCoupons coupons={coupons} price={listing.price} />
@@ -333,6 +343,7 @@ export default async function ListingPage({
       sameMarket &&
       listing.status === 'ACTIVE' &&
       !soldOut &&
+      !awayUntil &&
       listing.price &&
       !closed.contact ? (
         <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />
@@ -342,7 +353,7 @@ export default async function ListingPage({
           {t('depositNote')}
         </p>
       ) : null}
-      {listing.safePayment && !safePay && !isOwner && !soldOut ? (
+      {listing.safePayment && !safePay && !isOwner && !soldOut && !awayUntil ? (
         <p className="text-xs text-muted-foreground" data-testid="safe-pay-unavailable">
           {config.payments.enabled && purchasable ? t('safePayOtherMarket') : t('safePaySoon')}
         </p>
@@ -496,6 +507,10 @@ export default async function ListingPage({
       </section>
     ) : null;
 
+  const reviewsTarget: ReviewsTarget = storeSlug
+    ? { pathname: '/store/[slug]', params: { slug: storeSlug } }
+    : { pathname: '/user/[id]', params: { id: listing.seller.id } };
+
   // Soru-Cevap bölümü: düzende galerinin altındaki sütunda durur (dijital ilanda sekmedir).
   const questionSection =
     questions && !digital ? (
@@ -591,11 +606,7 @@ export default async function ListingPage({
             reviews ? (
               <SellerReviews
                 page={reviews}
-                target={
-                  storeSlug
-                    ? { pathname: '/store/[slug]', params: { slug: storeSlug } }
-                    : { pathname: '/user/[id]', params: { id: listing.seller.id } }
-                }
+                target={reviewsTarget}
                 baseQuery={storeSlug ? { tab: 'reviews' } : {}}
                 rating={undefined}
                 minCount={getMarketConfig(market).reviews.minCount}
@@ -678,6 +689,17 @@ export default async function ListingPage({
         />
       ) : product ? (
         <ProductDetail
+          reviews={
+            reviews ? (
+              <ProductReviews
+                page={reviews}
+                target={reviewsTarget}
+                baseQuery={storeSlug ? { tab: 'reviews' } : {}}
+                canReport={me !== null && !isOwner}
+                date={date}
+              />
+            ) : null
+          }
           questions={questionSection}
           listing={listing}
           locale={locale}
