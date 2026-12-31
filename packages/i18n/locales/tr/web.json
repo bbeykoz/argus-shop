@@ -3732,5 +3732,69 @@
       "text": "Garajınıza ekleyin: değerini her hafta görün, muayene gününü unutmayın, satmak isteyince tek dokunuşla ilana çevirin.",
       "action": "Değerini öğren"
     }
+  },
+  "poster": {
+    "link": "Camına as: karekodlu afiş",
+    "title": "Camına as",
+    "description": "Aracınızın camına, evinizin penceresine asın. Karekodu okutan herkes ilanınızı açar; telefon numaranız yazmaz.",
+    "back": "İlanlarıma dön",
+    "notActive": "İlanınız şu anda yayında değil. Karekod, ilan yayına girince çalışır.",
+    "kind": {
+      "sale": "SATILIK",
+      "rent": "KİRALIK"
+    },
+    "color": "Renk",
+    "tones": {
+      "orange": "Turuncu",
+      "gray": "Uzay grisi",
+      "mono": "Siyah beyaz"
+    },
+    "showPrice": "Fiyat yazsın",
+    "showStrips": "Altta koparılan kuponlar olsun",
+    "print": "Yazdır veya PDF kaydet",
+    "printHint": "A4 kâğıda basın. Yazdırma penceresinde \"Arka plan grafikleri\" açık olsun.",
+    "scans": "kişi afişi okuttu",
+    "qrLabel": "İlanı açan karekod",
+    "scanTitle": "Telefonunla okut",
+    "scanText": "Bütün fotoğraflar, güncel fiyat ve satıcıya mesaj bu karekodda.",
+    "number": "İlan no: {number}"
+  },
+  "boards": {
+    "title": "Birlikte seçelim",
+    "promo": "Kararsız mı kaldınız? Beğendiğiniz ilanları tek bağlantıyla eşinize, arkadaşınıza gönderin; oy versinler.",
+    "start": "Oylama başlat",
+    "ask": "Arkadaşına sor",
+    "pickTitle": "Hangileri arasında kaldınız?",
+    "pickHint": "2 ile {max} arasında ilan seçin.",
+    "name": "Oylamanın adı (isteğe bağlı)",
+    "namePlaceholder": "Örnek: Yeni arabamız",
+    "create": "Bağlantı oluştur ({count})",
+    "cancel": "Vazgeç",
+    "delete": "Sil",
+    "confirmDelete": "Oylama silinsin mi? Bağlantı artık açılmaz.",
+    "untitled": "{date} oylaması",
+    "summary": "{items, plural, one {# ilan} other {# ilan}}, {voters, plural, =0 {henüz oy yok} one {# kişi oy verdi} other {# kişi oy verdi}}",
+    "intro": "{name} bu {count, plural, one {# ilan} other {# ilan}} arasında kaldı. Oyunu ver, birlikte seçelim.",
+    "voted": "{count, plural, =0 {İlk oyu sen ver} one {# kişi oy verdi} other {# kişi oy verdi}}",
+    "whatsapp": "WhatsApp'tan gönder",
+    "shareText": "{title}: hangisini seçelim? Oyunu ver:",
+    "agreed": "Herkes aynı fikirde: {title}",
+    "leader": "Şu an önde",
+    "notForSale": "Artık satışta değil",
+    "voteFor": "{title} için oy ver",
+    "choices": {
+      "LOVE": "Bayıldım",
+      "MAYBE": "Olabilir",
+      "NO": "Olmaz"
+    },
+    "noVotes": "Henüz oy yok",
+    "whoTitle": "Kim oy veriyor?",
+    "whoHint": "Üyelik gerekmez. Adını bu bağlantıyı açanlar görür.",
+    "yourName": "Adın",
+    "sendVote": "Oyumu gönder",
+    "goneTitle": "Bu oylama artık yok",
+    "goneBody": "Süresi dolmuş ya da silinmiş olabilir. Gönderenden yeni bağlantı isteyebilirsin.",
+    "home": "Ana sayfaya git",
+    "expires": "Bu oylama {date} tarihine kadar açık, sonra oylarla birlikte silinir."
   }
 }

@@ -154,6 +154,28 @@ describe('garaj hatırlatması (ADR-0141)', () => {
   });
 });
 
+describe('birlikte seçelim (ADR-0143)', () => {
+  it('listeye gider; oy verenin adı ve listenin adı üç dilde yazılır', () => {
+    const data = { board: 'abcdefghijklmnop', boardTitle: 'Yeni araba', name: 'Ayşe' };
+    expect(targetOf('boardVote', data)).toEqual({
+      page: 'board',
+      params: { token: 'abcdefghijklmnop' },
+    });
+    expect(targetOf('boardVote', {})).toEqual({ page: 'account' });
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      const { body } = renderPush(locale, 'boardVote', data);
+      expect(body).toContain('Ayşe');
+      expect(body).toContain('Yeni araba');
+      expect(renderPush(locale, 'boardVote', { ...data, boardTitle: '' }).body).not.toContain('""');
+    }
+    expect(valuesOf('boardVote', {}, 'tr')).toEqual({
+      name: '',
+      boardTitle: '',
+      hasTitle: 'no',
+    });
+  });
+});
+
 describe('sipariş bildirimleri (Faz 5g)', () => {
   it('sipariş sayfasına, çekim bildirimi cüzdana gider', () => {
     expect(targetOf('orderPaid', ORDER)).toEqual({

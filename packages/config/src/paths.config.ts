@@ -61,6 +61,12 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/obyavi/[id]/spetsialna-tsena',
     en: '/account/listings/[id]/favorite-offer',
   },
+  /** Camına as: ilanın basılacak afişi (ADR-0143). */
+  accountListingPoster: {
+    tr: '/hesabim/ilanlar/[id]/afis',
+    bg: '/profil/obyavi/[id]/plakat',
+    en: '/account/listings/[id]/poster',
+  },
   /** Mağazam: mağaza bilgileri, abonelik planları ve otomatik yenileme (Faz 8f). */
   accountStore: { tr: '/hesabim/magaza', bg: '/profil/magazin', en: '/account/store' },
   accountStoreCoupons: {
@@ -91,6 +97,12 @@ export const LOCALIZED_PATHS = {
   },
   /** Adres defteri (ADR-0126). */
   accountAddresses: { tr: '/hesabim/adreslerim', bg: '/profil/adresi', en: '/account/addresses' },
+  /** Birlikte seçelim: bağlantıyla açılan oylama (ADR-0143). */
+  board: {
+    tr: '/birlikte-secelim/[token]',
+    bg: '/izberi-zaedno/[token]',
+    en: '/choose-together/[token]',
+  },
   /** Garajım ve Evim (ADR-0141). */
   accountGarage: { tr: '/hesabim/garajim', bg: '/profil/garazh', en: '/account/garage' },
   accountSavedSearches: {

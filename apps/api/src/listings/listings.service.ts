@@ -776,17 +776,22 @@ export class ListingsService {
       ),
       this.databases.db(market).category.findMany({
         where: { id: { in: categoryIds } },
-        select: { id: true, listingType: true },
+        select: { id: true, key: true, listingType: true },
       }),
     ]);
     const listingTypes = new Map(types.map((c) => [c.id, c.listingType as string]));
+    const keys = new Map(types.map((c) => [c.id, c.key]));
     return {
       items: items.map((r) => ({
         id: r.id,
         title: r.title,
         status: r.status,
         price: this.price(r.priceMinor, r.currency),
-        category: { id: r.categoryId, name: names.get(r.categoryId) ?? null },
+        category: {
+          id: r.categoryId,
+          key: keys.get(r.categoryId) ?? '',
+          name: names.get(r.categoryId) ?? null,
+        },
         cover: covers.get(r.id) ?? null,
         publishedAt: r.publishedAt?.toISOString() ?? null,
         expiresAt: r.expiresAt?.toISOString() ?? null,
@@ -939,6 +944,22 @@ export class ListingsService {
     return this.view(market, locale, listing);
   }
 
+  /**
+   * Camdaki afişin karekodu okutuldu (ADR-0143): ilan numarasını adrese çevirir ve sayar. Ham SQL:
+   * okutma ilanı "güncellenmiş" yapmaz.
+   */
+  async posterScan(market: Market, number: number) {
+    const db = this.databases.db(market);
+    const listing = await db.listing.findUnique({
+      where: { number },
+      select: { id: true, title: true, status: true },
+    });
+    if (!listing || !PUBLIC_STATUSES.includes(listing.status)) throw notFound();
+    await db.$executeRaw`
+      UPDATE "Listing" SET "posterScans" = "posterScans" + 1 WHERE "id" = ${listing.id}::uuid`;
+    return { id: listing.id, slug: slugify(listing.title) };
+  }
+
   /** Sahibinin görünümü: her durumda; düzenleme formu için ham değerlerle. */
   async ownView(auth: AuthUser, locale: Locale, id: string) {
     const listing = await this.owned(auth, id);
@@ -957,6 +978,7 @@ export class ListingsService {
       depositMinor: listing.depositMinor === null ? null : Number(listing.depositMinor),
       placeId: listing.placeId,
       renewCount: listing.renewCount,
+      posterScans: listing.posterScans,
       rejectCode: listing.rejectCode,
       rejectReason: listing.rejectReason,
       digital: this.digitalSummary(view.category.listingType, listing),

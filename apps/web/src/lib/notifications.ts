@@ -42,6 +42,11 @@ export function notificationHref(target: NotificationTarget) {
       return '/account/favorites' as const;
     case 'accountSavedSearches':
       return '/account/saved-searches' as const;
+    case 'board':
+      return {
+        pathname: '/choose-together/[token]' as const,
+        params: { token: target.params?.token ?? '' },
+      };
     case 'accountGarage':
       return '/account/garage' as const;
     case 'accountSecurity':

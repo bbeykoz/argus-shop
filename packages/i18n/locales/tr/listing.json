@@ -52,7 +52,13 @@
     "bulkTooLarge": "Dosya en fazla {max} MB olabilir.",
     "bulkTooManyRows": "Bir dosyada en fazla {max} satır olabilir. Kalanları ikinci bir dosyada yükleyin.",
     "garageNotFound": "Bu kayıt garajınızda yok.",
-    "garageFull": "En fazla {max} kayıt ekleyebilirsiniz. Yenisi için birini silin."
+    "garageFull": "En fazla {max} kayıt ekleyebilirsiniz. Yenisi için birini silin.",
+    "boardNotFound": "Bu oylama bulunamadı ya da süresi doldu.",
+    "boardTooMany": "Bir oylamaya en fazla {max} ilan ekleyebilirsiniz.",
+    "boardLimit": "Aynı anda en fazla {max} oylamanız olabilir. Yenisi için birini silin.",
+    "boardContact": "Buraya telefon, e-posta ya da bağlantı yazılamaz.",
+    "boardName": "Oy vermek için adınızı yazın.",
+    "boardFull": "Bu oylamaya en fazla {max} kişi katılabilir."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Platformda satışı yasak ürün",

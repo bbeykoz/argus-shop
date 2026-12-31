@@ -15,6 +15,7 @@ import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser, Public } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
+import { AppException } from '../common/app.exception.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
@@ -53,6 +54,22 @@ export class PublicListingsController {
   @Get(':id/similar')
   similar(@Ctx() ctx: RequestContext, @Param('id') id: string) {
     return this.listings.similar(ctx.market, ctx.locale, id);
+  }
+}
+
+/** Afişteki kısa bağlantı (ADR-0143): `/i/<numara>` ilanın adresini buradan öğrenir. */
+@Public()
+@Controller('v1/listing-numbers')
+export class ListingNumbersController {
+  constructor(private readonly listings: ListingsService) {}
+
+  @Post(':number/scan')
+  @HttpCode(HttpStatus.OK)
+  scan(@Ctx() ctx: RequestContext, @Param('number') number: string) {
+    if (!/^\d{1,9}$/.test(number)) {
+      throw new AppException('listing.errors.notFound', HttpStatus.NOT_FOUND);
+    }
+    return this.listings.posterScan(ctx.market, Number(number));
   }
 }
 

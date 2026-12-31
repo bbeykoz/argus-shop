@@ -399,6 +399,8 @@ export interface OwnListing extends Omit<ListingView, 'photos' | 'video'> {
   readonly placeId: string | null;
   readonly expiresAt: string | null;
   readonly renewCount: number;
+  /** Camdaki afişin karekodunu okutanlar (ADR-0143). */
+  readonly posterScans?: number;
   readonly rejectCode: string | null;
   readonly rejectReason: string | null;
   readonly digital: DigitalListing | null;
@@ -421,7 +423,7 @@ export interface ListingSummary {
   readonly title: string;
   readonly status: ListingStatus;
   readonly price: MoneyView | null;
-  readonly category: { readonly id: string; readonly name: string | null };
+  readonly category: { readonly id: string; readonly key?: string; readonly name: string | null };
   readonly cover: string | null;
   readonly publishedAt: string | null;
   readonly expiresAt: string | null;

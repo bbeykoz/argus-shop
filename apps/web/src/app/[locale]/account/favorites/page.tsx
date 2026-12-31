@@ -8,6 +8,7 @@ import {
   FavoriteControls,
   NotifyAllButtons,
 } from '../../../../components/favorites';
+import { MyBoards } from '../../../../components/boards/my-boards';
 import { AcceptFavoriteOffer } from '../../../../components/favorite-offer/accept-favorite-offer';
 import { FavoriteOfferCard } from '../../../../components/favorite-offer/favorite-offer-card';
 import { OrderThumb } from '../../../../components/orders/order-thumb';
@@ -20,6 +21,7 @@ import {
   type Page,
 } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
+import { loadMyBoards } from '../../../../server/boards';
 import { pageContext } from '../../../../server/context';
 import { requireUser } from '../../../../server/require-user';
 
@@ -44,9 +46,10 @@ export default async function FavoritesPage({
   const params = new URLSearchParams();
   if (list) params.set('list', list);
   if (cursor) params.set('cursor', cursor);
-  const [favorites, lists] = await Promise.all([
+  const [favorites, lists, boards] = await Promise.all([
     api<Page<FavoriteItem>>(`/v1/me/favorites?${params.toString()}`),
     api<{ items: FavoriteList[]; unlisted: number }>('/v1/me/favorite-lists'),
+    loadMyBoards(),
   ]);
   const listItems = lists.ok ? lists.data.items : [];
   const items = favorites.ok ? favorites.data.items : [];
@@ -78,6 +81,10 @@ export default async function FavoritesPage({
         {list && list !== 'none' ? <DeleteListButton id={list} /> : null}
         <NotifyAllButtons />
       </div>
+      <MyBoards
+        boards={boards}
+        listings={items.flatMap((item) => (item.listing ? [item.listing] : []))}
+      />
       {favorites.ok && items.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground" data-testid="no-favorites">
           {t('empty')}

@@ -1,3 +1,4 @@
+import { posterKind } from '@argus/config';
 import { formatMoney, slugify } from '@argus/i18n';
 import { LISTING_STATUSES, listingSlugParam, type ListingStatus } from '@argus/types';
 import { Alert, Badge, buttonVariants, cn } from '@argus/ui';
@@ -39,6 +40,7 @@ export default async function MyListingsPage({
   const tStatus = await getTranslations('listing.status');
   const tReject = await getTranslations('listing.rejectReasons');
   const tDigital = await getTranslations('web.digital');
+  const tPoster = await getTranslations('web.poster');
   const tOffer = await getTranslations('web.favoriteOffer');
   const tUpload = await getTranslations('web.bulkUpload');
   const { locale, config, date } = await pageContext();
@@ -225,6 +227,15 @@ export default async function MyListingsPage({
                       data-testid="listing-promote-link"
                     >
                       {t('promote')}
+                    </Link>
+                  ) : null}
+                  {!acting && item.status === 'ACTIVE' && posterKind(item.category.key ?? '') ? (
+                    <Link
+                      href={{ pathname: '/account/listings/[id]/poster', params: { id: item.id } }}
+                      className="self-start text-sm font-medium text-info-foreground hover:underline"
+                      data-testid="listing-poster-link"
+                    >
+                      {tPoster('link')}
                     </Link>
                   ) : null}
                   {!acting &&

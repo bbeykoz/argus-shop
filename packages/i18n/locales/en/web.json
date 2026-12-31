@@ -3732,5 +3732,69 @@
       "text": "Add it to your garage: see its value every week, remember the inspection date, and turn it into a listing with one tap.",
       "action": "See the value"
     }
+  },
+  "poster": {
+    "link": "Window poster with QR code",
+    "title": "Window poster",
+    "description": "Put it in your car or home window. Anyone who scans the QR code opens your listing; your phone number isn't shown.",
+    "back": "Back to my listings",
+    "notActive": "Your listing isn't live right now. The QR code will work once it's live.",
+    "kind": {
+      "sale": "FOR SALE",
+      "rent": "FOR RENT"
+    },
+    "color": "Colour",
+    "tones": {
+      "orange": "Orange",
+      "gray": "Space gray",
+      "mono": "Black and white"
+    },
+    "showPrice": "Show the price",
+    "showStrips": "Add tear-off strips at the bottom",
+    "print": "Print or save as PDF",
+    "printHint": "Print on A4 paper. Turn on \"Background graphics\" in the print window.",
+    "scans": "people scanned the poster",
+    "qrLabel": "QR code that opens the listing",
+    "scanTitle": "Scan with your phone",
+    "scanText": "All photos, the current price and a message to the seller are behind this code.",
+    "number": "Listing no: {number}"
+  },
+  "boards": {
+    "title": "Let's choose together",
+    "promo": "Can't decide? Send the listings you like to your partner or a friend with one link and let them vote.",
+    "start": "Start a vote",
+    "ask": "Ask a friend",
+    "pickTitle": "Which ones are you torn between?",
+    "pickHint": "Pick 2 to {max} listings.",
+    "name": "Name of the vote (optional)",
+    "namePlaceholder": "Example: Our new car",
+    "create": "Create link ({count})",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete this vote? The link will stop working.",
+    "untitled": "Vote from {date}",
+    "summary": "{items, plural, one {# listing} other {# listings}}, {voters, plural, =0 {no votes yet} one {# person voted} other {# people voted}}",
+    "intro": "{name} is torn between {count, plural, one {# listing} other {# listings}}. Vote and let's choose together.",
+    "voted": "{count, plural, =0 {Be the first to vote} one {# person voted} other {# people voted}}",
+    "whatsapp": "Send on WhatsApp",
+    "shareText": "{title}: which one should we pick? Vote here:",
+    "agreed": "Everyone agrees: {title}",
+    "leader": "In the lead",
+    "notForSale": "No longer for sale",
+    "voteFor": "Vote for {title}",
+    "choices": {
+      "LOVE": "Love it",
+      "MAYBE": "Maybe",
+      "NO": "No"
+    },
+    "noVotes": "No votes yet",
+    "whoTitle": "Who's voting?",
+    "whoHint": "No account needed. People with this link can see your name.",
+    "yourName": "Your name",
+    "sendVote": "Send my vote",
+    "goneTitle": "This vote is gone",
+    "goneBody": "It may have expired or been deleted. Ask the sender for a new link.",
+    "home": "Go to the home page",
+    "expires": "This vote is open until {date}, then it is deleted together with the votes."
   }
 }

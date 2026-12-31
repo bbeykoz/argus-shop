@@ -120,6 +120,7 @@ model User {
   favoriteLists         FavoriteList[]
   savedSearches         SavedSearch[]
   garageItems           GarageItem[]
+  choiceBoards          ChoiceBoard[]
   savedAddresses        SavedAddress[]
   listingReports        ListingReport[]
   supportTickets        SupportTicket[]
@@ -642,6 +643,8 @@ model Listing {
   expiresAt      DateTime?
   soldAt         DateTime?
   renewCount     Int                @default(0)
+  /// Camdaki afişin karekodunu okutanlar (ADR-0143)
+  posterScans    Int                @default(0)
   /// Reddetme nedeni (moderatörün seçtiği kod)
   rejectCode     ListingRejectCode?
   /// Moderatörün satıcıya notu (OTHER kodunda zorunlu)
@@ -668,6 +671,7 @@ model Listing {
   questions      ListingQuestion[]
   viewDays       ListingViewDay[]
   requestOffers  BuyRequestOffer[]
+  boardItems     ChoiceBoardItem[]
 
   @@unique([sellerId, sellerCode])
   @@index([sellerId, status, updatedAt])
@@ -974,6 +978,62 @@ model SavedSearch {
 
 /// Kullanıcının kendi aracı ya da evi (ADR-0141). Yalnızca sahibi görür; plaka ve açık adres
 /// tutulmaz.
+model ChoiceBoard {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  userId    String             @db.Uuid
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Bağlantıdaki gizli anahtar (base64url, 96 bit)
+  token     String             @unique @db.VarChar(16)
+  title     String?            @db.VarChar(60)
+  expiresAt DateTime
+  createdAt DateTime           @default(now())
+  items     ChoiceBoardItem[]
+  voters    ChoiceBoardVoter[]
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model ChoiceBoardItem {
+  boardId   String      @db.Uuid
+  board     ChoiceBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  listingId String      @db.Uuid
+  listing   Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  position  Int
+
+  @@id([boardId, listingId])
+  @@index([listingId])
+}
+
+/// Oy veren kişi: üye olması gerekmez, yalnızca adını yazar.
+model ChoiceBoardVoter {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  boardId    String            @db.Uuid
+  board      ChoiceBoard       @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  name       String            @db.VarChar(30)
+  /// Oyunu değiştirebilmesi için tarayıcısındaki anahtarın SHA-256 özeti
+  secretHash String            @db.Char(64)
+  createdAt  DateTime          @default(now())
+  votes      ChoiceBoardVote[]
+
+  @@index([boardId])
+}
+
+model ChoiceBoardVote {
+  voterId   String           @db.Uuid
+  voter     ChoiceBoardVoter @relation(fields: [voterId], references: [id], onDelete: Cascade)
+  listingId String           @db.Uuid
+  choice    BoardChoice
+
+  @@id([voterId, listingId])
+}
+
+enum BoardChoice {
+  LOVE
+  MAYBE
+  NO
+}
+
 model GarageItem {
   id         String           @id @default(uuid(7)) @db.Uuid
   userId     String           @db.Uuid

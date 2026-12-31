@@ -45,7 +45,8 @@
     "newsletter": "Weekly newsletter",
     "company": "Company details",
     "sellerHoliday": "Holiday mode",
-    "garage": "My garage and home"
+    "garage": "My garage and home",
+    "boards": "Choose together"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",
@@ -401,6 +402,11 @@
     "garage__maxItems": "Records per user",
     "garage__historyWeeks": "Value history (weeks)",
     "garage__remindDays": "Reminder days (before the due date)",
-    "garage__yearlyKm": "Yearly mileage in km (for the value in a year)"
+    "garage__yearlyKm": "Yearly mileage in km (for the value in a year)",
+    "boards__enabled": "Voting is on",
+    "boards__maxItems": "Most listings in one vote",
+    "boards__validDays": "How long a vote lasts (days)",
+    "boards__maxPerUser": "Most open votes per user",
+    "boards__maxVoters": "Most people in one vote"
   }
 }

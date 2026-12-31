@@ -26,6 +26,7 @@ function fakeDb() {
     storePurchase: { updateMany: vi.fn(async () => ({ count: 1 })) },
     paymentWebhookEvent: { deleteMany: vi.fn(async () => ({ count: 5 })) },
     shippingWebhookEvent: { deleteMany: vi.fn(async () => ({ count: 3 })) },
+    choiceBoard: { deleteMany: vi.fn(async () => ({ count: 6 })) },
     listingPhoto: { findMany: vi.fn(async () => [] as { uploadKey: string | null }[]) },
     listingVideo: { findMany: vi.fn(async () => [] as { uploadKey: string | null }[]) },
     profile: { findMany: vi.fn(async () => [] as { avatarKey: string | null }[]) },
@@ -70,8 +71,12 @@ describe('MaintenanceService.sweep', () => {
       digitalRekeyed: 4,
       digitalRekeyFailed: 0,
       holidaysEnded: 2,
+      boardsPruned: 6,
       invitesRewarded: 1,
       invitesRejected: 0,
+    });
+    expect(db.choiceBoard.deleteMany).toHaveBeenCalledWith({
+      where: { expiresAt: { lte: NOW } },
     });
     const config = getMarketConfig('TR');
     const unpaid = {

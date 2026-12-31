@@ -175,6 +175,8 @@ export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export const NOTIFICATION_TYPES = {
   messageNew: 'messages',
+  /** Birlikte seçelim listesine yeni bir kişi oy verdi (ADR-0143). */
+  boardVote: 'messages',
   offerReceived: 'offers',
   offerCountered: 'offers',
   offerAccepted: 'offers',
@@ -562,6 +564,16 @@ export const garageSchema = z.object({
   remindDays: z.array(z.number().int().min(0).max(90)).nonempty().max(5),
   /** Bir yıl sonraki değer hesabında eklenen kilometre. */
   yearlyKm: z.number().int().min(0).max(100_000),
+});
+
+/** Birlikte seçelim (ADR-0143): ilanları tek bağlantıda oylama. */
+export const boardsSchema = z.object({
+  enabled: z.boolean(),
+  maxItems: z.number().int().min(2).max(20),
+  /** Bağlantının süresi; dolunca liste ve oylar silinir. */
+  validDays: z.number().int().min(1).max(90),
+  maxPerUser: z.number().int().min(1).max(100),
+  maxVoters: z.number().int().min(2).max(100),
 });
 
 /** Satıcının tatil modu (ADR-0136): en uzun tatil. */
@@ -1531,6 +1543,7 @@ export const marketConfigSchema = z
     buyRequests: buyRequestsSchema,
     sellerHoliday: sellerHolidaySchema,
     garage: garageSchema,
+    boards: boardsSchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

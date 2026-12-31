@@ -263,6 +263,10 @@
     "garageReminder": {
       "title": "A due date is coming up",
       "body": "{item}: {reminder, select, inspection {inspection} insurance {traffic insurance} casco {comprehensive insurance} vignette {vignette} earthquake {earthquake insurance} homeInsurance {home insurance} other {due date}} – {days, plural, =0 {today is the last day} one {# day left} other {# days left}}."
+    },
+    "boardVote": {
+      "title": "New vote on your list",
+      "body": "{name} voted {hasTitle, select, yes {on \"{boardTitle}\"} other {on your list}}. See what they chose."
     }
   },
   "sms": {
