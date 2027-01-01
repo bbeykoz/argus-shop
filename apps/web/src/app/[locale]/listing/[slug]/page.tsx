@@ -4,6 +4,7 @@ import {
   isPropertyIndexCategory,
   loanKind,
   outfitPlace,
+  runningCostCar,
 } from '@argus/config';
 import { formatMoney, formatPrice, slugify } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
@@ -48,6 +49,7 @@ import { ClassifiedDetail } from '../../../../components/detail/classified-detai
 import { ListingBar } from '../../../../components/detail/listing-bar';
 import { MessageJump } from '../../../../components/detail/message-jump';
 import { LoanCalculator } from '../../../../components/detail/loan-calculator';
+import { RunningCost } from '../../../../components/detail/running-cost';
 import { PriceInsight } from '../../../../components/detail/price-insight';
 import { isDigitalKey } from '../../../../lib/ads';
 import { loadPageAds } from '../../../../server/ads';
@@ -221,6 +223,16 @@ export default async function ListingPage({
     config.loan,
     listing.category.path.map((node) => node.key),
   );
+  // Aracın aylık masrafı (ADR-0147): yakıtı ve yılı yazılı otomobilde.
+  const running =
+    classified && listing.price && listing.status === 'ACTIVE'
+      ? runningCostCar(config.runningCost, {
+          categoryKeys: listing.category.path.map((node) => node.key),
+          priceMinor: listing.price.amountMinor,
+          year: new Date().getFullYear(),
+          attributes: Object.fromEntries(listing.attributes.map((a) => [a.key, a.value])),
+        })
+      : null;
   const game = listingGame && {
     imageUrl: null,
     ...listingGame,
@@ -724,13 +736,24 @@ export default async function ListingPage({
           }
           loan={
             loan && listing.price && listing.status === 'ACTIVE' ? (
-              <LoanCalculator
-                price={listing.price}
-                kind={loan}
-                product={config.loan[loan]}
-                rateUnit={config.loan.rateUnit}
-                locale={locale}
-              />
+              <div className="flex flex-wrap gap-2">
+                <LoanCalculator
+                  price={listing.price}
+                  kind={loan}
+                  product={config.loan[loan]}
+                  rateUnit={config.loan.rateUnit}
+                  locale={locale}
+                />
+                {running ? (
+                  <RunningCost
+                    car={running}
+                    config={config.runningCost}
+                    loan={config.loan}
+                    currency={listing.price.currency}
+                    locale={locale}
+                  />
+                ) : null}
+              </div>
             ) : null
           }
           listing={listing}

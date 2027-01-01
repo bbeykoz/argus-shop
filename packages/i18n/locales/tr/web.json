@@ -3313,6 +3313,40 @@
       "limit": "Bu fiyatta kredi en çok {share, number, ::percent}, vade en çok {count, plural, other {# ay}}.",
       "note": "Bilgi amaçlıdır, kredi teklifi değildir. Argus kredi vermez; masraflar ve oranlar bankaya göre değişir.",
       "close": "Kapat"
+    },
+    "runningCost": {
+      "open": "Masrafı ayda ≈ {amount}",
+      "title": "Bu araç ayda kaça gelir?",
+      "monthly": "Aylık toplam",
+      "perKm": "Kilometresi {amount}",
+      "yearly": "Yılda {amount}",
+      "km": "Yılda kaç kilometre?",
+      "kmValue": "{km, number} km",
+      "use": "100 km'de ({unit})",
+      "price": "1 {unit} fiyatı ({currency})",
+      "units": {
+        "petrol": "litre",
+        "diesel": "litre",
+        "lpg": "litre",
+        "hybrid": "litre",
+        "electric": "kWh"
+      },
+      "invalid": "Sıfırdan büyük bir sayı yazın.",
+      "casco": "Kasko da yapılacak",
+      "loan": "Kredi taksitini ekle",
+      "rows": {
+        "fuel": "Yakıt",
+        "tax": "Motorlu taşıtlar vergisi",
+        "insurance": "Trafik sigortası",
+        "casco": "Kasko",
+        "maintenance": "Bakım ve lastik",
+        "inspection": "Muayene",
+        "vignette": "Vinyet",
+        "loan": "Kredi taksiti"
+      },
+      "charge": "Şarj",
+      "note": "Tahmindir: vergi, sigorta ve bakım örnek tutarlarla hesaplanır. Kendi yakıt fiyatınızı ve tüketiminizi yazabilirsiniz.",
+      "close": "Kapat"
     }
   },
   "product": {

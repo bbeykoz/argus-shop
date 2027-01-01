@@ -27,6 +27,7 @@ export const SETTING_SECTIONS = [
   'homeHero',
   'priceInsight',
   'loan',
+  'runningCost',
   'coupons',
   'multiBuy',
   'invites',

@@ -113,6 +113,7 @@ export * from './property-panel.config.js';
 export * from './unit-price.config.js';
 export * from './price-insight.config.js';
 export * from './loan.js';
+export * from './running-cost.js';
 export * from './coupons.js';
 export * from './multi-buy.js';
 export * from './size-guide.config.js';

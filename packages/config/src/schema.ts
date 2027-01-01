@@ -1387,6 +1387,70 @@ export const loanSchema = z.object({
 });
 export type LoanConfig = z.infer<typeof loanSchema>;
 
+/** Artan kademeler: yalnızca sonuncusu açık uçlu (`upTo: null`). */
+const ascending = (rows: readonly { readonly upTo: number | null }[]) =>
+  rows.every((row, i) =>
+    i === rows.length - 1
+      ? row.upTo === null
+      : row.upTo !== null && row.upTo > (rows[i - 1]?.upTo ?? -1),
+  );
+const ASCENDING = { message: 'Kademeler artmalı ve yalnızca sonuncusu açık uçlu olmalı' };
+const upTo = z.number().int().min(0).nullable();
+const runningFuelSchema = z.object({
+  /** Litrenin ya da kWh'nin fiyatı (alt birim). */
+  unitMinor: minorAmount,
+  /** 100 km'de tipik tüketim, onda bir birim (70 = 7,0). */
+  per100Tenths: z.number().int().min(1).max(1_000),
+  /** Taşıt vergisinin bu yakıtta alınan payı (baz puan). */
+  taxShareBps: z.number().int().min(0).max(10_000),
+});
+
+/**
+ * Aracın aylık maliyeti (ADR-0147): örnek fiyat ve tarifeler. Resmî tarife değişince panelden
+ * güncellenir; ilan sayfasında tahmin olduğu yazar.
+ */
+export const runningCostSchema = z.object({
+  enabled: z.boolean(),
+  /** Kategori anahtarları; alt kategoriler miras alır. */
+  categories: z.array(z.string().min(1)),
+  yearlyKm: z.number().int().min(1_000).max(100_000),
+  /** Motor hacmi yazılmamış ilanda varsayılan (cc). */
+  typicalCc: z.number().int().min(500).max(5_000),
+  fuels: z.object({
+    petrol: runningFuelSchema,
+    diesel: runningFuelSchema,
+    lpg: runningFuelSchema,
+    hybrid: runningFuelSchema,
+    electric: runningFuelSchema,
+  }),
+  tax: z.object({
+    /** Türkiye'de motor hacmi, Bulgaristan'da güç. */
+    basis: z.enum(['ENGINE_CC', 'POWER_KW']),
+    /** Açıksa kademenin tutarı birim (kW) başınadır. */
+    perUnit: z.boolean(),
+    tiers: z
+      .array(z.object({ upTo, yearlyMinor: minorAmount }))
+      .nonempty()
+      .refine(ascending, ASCENDING),
+    ages: z
+      .array(z.object({ upTo, factorBps: z.number().int().min(0).max(50_000) }))
+      .nonempty()
+      .refine(ascending, ASCENDING),
+  }),
+  insuranceMinor: minorAmount,
+  /** Kaskonun araç değerine oranı (baz puan). */
+  cascoBps: z.number().int().min(0).max(2_000),
+  maintenance: z.object({
+    yearlyMinor: minorAmount,
+    /** Aracın her yaşında artan pay (%). */
+    agePercent: z.number().int().min(0).max(100),
+  }),
+  /** Muayenenin bir yıla düşen payı; винетка (0: yok). */
+  inspectionMinor: minorAmount,
+  vignetteMinor: minorAmount,
+});
+export type RunningCostConfig = z.infer<typeof runningCostSchema>;
+
 /** Kuponlar (rakip 2, ADR-0119). Mağaza kuponunu satıcı, Argus kuponunu komisyon karşılar. */
 export const couponsSchema = z.object({
   enabled: z.boolean(),
@@ -1586,6 +1650,7 @@ export const marketConfigSchema = z
     homeHero: homeHeroSchema,
     priceInsight: priceInsightSchema,
     loan: loanSchema,
+    runningCost: runningCostSchema,
     coupons: couponsSchema,
     multiBuy: multiBuySchema,
     invites: invitesSchema,

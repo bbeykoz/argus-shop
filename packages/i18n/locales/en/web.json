@@ -3313,6 +3313,40 @@
       "limit": "At this price the loan can be at most {share, number, ::percent} and the term at most {count, plural, one {# month} other {# months}}.",
       "note": "For information only, not a loan offer. Argus does not lend; fees and rates depend on the bank.",
       "close": "Close"
+    },
+    "runningCost": {
+      "open": "Running cost ≈ {amount} a month",
+      "title": "What does this car cost a month?",
+      "monthly": "Monthly total",
+      "perKm": "{amount} per kilometre",
+      "yearly": "{amount} a year",
+      "km": "How many kilometres a year?",
+      "kmValue": "{km, number} km",
+      "use": "Per 100 km ({unit})",
+      "price": "Price of 1 {unit} ({currency})",
+      "units": {
+        "petrol": "litre",
+        "diesel": "litre",
+        "lpg": "litre",
+        "hybrid": "litre",
+        "electric": "kWh"
+      },
+      "invalid": "Enter a number above zero.",
+      "casco": "With comprehensive cover",
+      "loan": "Add the loan instalment",
+      "rows": {
+        "fuel": "Fuel",
+        "tax": "Vehicle tax",
+        "insurance": "Liability insurance",
+        "casco": "Comprehensive cover",
+        "maintenance": "Maintenance and tyres",
+        "inspection": "Inspection",
+        "vignette": "Vignette",
+        "loan": "Loan instalment"
+      },
+      "charge": "Charging",
+      "note": "This is an estimate: tax, insurance and maintenance use example amounts. You can enter your own fuel price and consumption.",
+      "close": "Close"
     }
   },
   "product": {
