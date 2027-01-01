@@ -72,6 +72,43 @@ describe('CatalogSeeder', () => {
     );
   });
 
+  it('alan, üst kategorinin alanına bağlanabilir: seçenekler onun seçeneklerinin altındadır', async () => {
+    const { dbs } = await seededCatalog([
+      {
+        key: 'g',
+        name: t('Oyun', 'Игра', 'Game'),
+        listingType: 'DIGITAL',
+        attributes: [
+          {
+            key: 'game',
+            type: 'SELECT',
+            name: t('Oyun', 'Игра', 'Game'),
+            options: [{ value: 'cs2', label: t('CS2', 'CS2', 'CS2') }],
+          },
+        ],
+        children: [
+          {
+            key: 'g.skins',
+            name: t('Skin', 'Скинове', 'Skins'),
+            attributes: [
+              {
+                key: 'wear',
+                type: 'SELECT',
+                name: t('Aşınma', 'Износване', 'Wear'),
+                dependsOn: 'game',
+                options: [{ value: 'fn', label: t('FN', 'FN', 'FN'), parent: 'cs2' }],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const [game, wear] = await Promise.all(
+      ['cs2', 'fn'].map((value) => dbs.TR.attributeOption.findFirst({ where: { value } })),
+    );
+    expect(wear?.parentOptionId).toBe(game?.id);
+  });
+
   it('tutar alanının birimi marketin para birimidir', async () => {
     const { dbs } = await seededCatalog([
       {
