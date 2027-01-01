@@ -198,7 +198,7 @@ describe('ilan yaşam döngüsü (elle inceleme)', () => {
       expect.objectContaining({
         id: listing,
         title: car.title,
-        category: { id: CARS, name: 'Otomobil' },
+        category: { id: CARS, key: 'vehicles.cars', name: 'Otomobil' },
       }),
     ]);
     await http().get('/v1/admin/bg/listings/review').set(bearer(mod)).expect(403);

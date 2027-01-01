@@ -263,6 +263,18 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Şaşırtan dörtlü 2 — yapılanlar (ADR-0143)
+
+- Camına as: vasıta ve emlak ilanı için basılacak A4 afiş. Büyük SATILIK / KİRALIK yazısı, fiyat, dört bilgi, karekod ve altta koparılan kuponlar. Üç renk (turuncu, uzay grisi, siyah beyaz); fiyat ve kuponlar kapatılabilir.
+- Karekod ilanı açar (`/i/<ilan numarası>`), telefon numarası yazmaz. İlan sahibi afişini kaç kişinin okuttuğunu görür.
+- Birlikte seçelim: favorilerden ya da karşılaştırmadan seçilen 2–10 ilan tek bağlantıyla gönderilir. Açan kişi üye olmadan adını yazıp oy verir: Bayıldım, Olabilir, Olmaz.
+- Öne çıkan ilan işaretlenir; herkes aynı ilanı beğenince sayfa bunu yazar. Oylamayı açana her yeni kişi için bildirim gider.
+- Oylama 30 gün sonra oylarıyla silinir. Yönetim panelinde ayarları: açık/kapalı, ilan, süre, oylama ve kişi sınırı.
+
+### Şaşırtan dörtlü 2 — açık kalanlar
+
+- Mobil uygulamada afiş ve oylama açma yok; bağlantı web sayfasını açar.
+
 ### Şaşırtan dörtlü 1 — yapılanlar (ADR-0142)
 
 - Haritada çiz: vasıta ve emlak haritasında parmakla ya da fareyle bir çevre çizilir; çizerken içerideki ilan sayısı canlı yazar, bırakınca yalnızca o alanın ilanları gelir. Alanın dışı koyulaşır, içindeki ilçeler adıyla yazar.

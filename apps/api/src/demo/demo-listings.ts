@@ -154,6 +154,33 @@ const covers = (sells: readonly string[], key: string) =>
   sells.some((prefix) => key === prefix || key.startsWith(`${prefix}.`));
 
 /** Örnek ilanlar: aynı tohum aynı ilanları (ve kimlikleri) üretir. */
+const OWN_PICKS = ['vehicles.cars', 'realEstate.housing.sale', 'realEstate.housing.rent'] as const;
+
+/**
+ * Deneme hesabının kendi araç ve ev ilanları: afiş (ADR-0143) ve ilan yönetimi bunlarda denenir.
+ * Öbür satıcıların ilanlarından kopyalanır, dizinin sonuna eklenir (fotoğraf sırası kaymaz).
+ */
+export function demoOwnListings(
+  listings: readonly DemoListing[],
+  ownerId: string,
+  now: Date,
+): DemoListing[] {
+  return OWN_PICKS.flatMap((key) => {
+    const source = listings.filter((listing) => listing.categoryKey === key).at(-1);
+    return source
+      ? [
+          {
+            ...source,
+            id: stableId(`demo:own:${ownerId}:${key}`),
+            sellerId: ownerId,
+            oldPriceMinor: null,
+            publishedAt: now,
+          },
+        ]
+      : [];
+  });
+}
+
 export function createDemoListings(options: {
   readonly corpus: BenchCorpus;
   readonly market: Market;

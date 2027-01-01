@@ -16,7 +16,7 @@ import {
   storeOnly,
   type DemoLocale,
 } from './demo-content.js';
-import { createDemoListings, demoVariants } from './demo-listings.js';
+import { createDemoListings, demoOwnListings, demoVariants } from './demo-listings.js';
 import { demoModels } from './demo-models.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
@@ -206,6 +206,25 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
   it('aynı tohum aynı ilanları üretir', async () => {
     const [a, b] = [await listingsOf(market, 1), await listingsOf(market, 1)];
     expect(a.listings).toEqual(b.listings);
+  });
+});
+
+describe('demoOwnListings', () => {
+  it('deneme hesabının araç ve ev ilanları kopyadır; kimliği ve satıcısı ayrıdır', async () => {
+    const { listings } = await listingsOf('TR');
+    const now = new Date('2027-01-01T09:00:00Z');
+    const own = demoOwnListings(listings, 'owner', now);
+    expect(own.map((l) => l.categoryKey)).toEqual([
+      'vehicles.cars',
+      'realEstate.housing.sale',
+      'realEstate.housing.rent',
+    ]);
+    const ids = new Set(listings.map((l) => l.id));
+    for (const listing of own) {
+      expect(ids.has(listing.id)).toBe(false);
+      expect(listing).toMatchObject({ sellerId: 'owner', publishedAt: now });
+    }
+    expect(demoOwnListings([], 'owner', now)).toEqual([]);
   });
 });
 

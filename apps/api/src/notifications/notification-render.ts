@@ -135,6 +135,13 @@ export interface FavoriteOfferData {
   readonly hours: number;
 }
 
+/** Birlikte seçelim listesine katılan kişi (ADR-0143). */
+export interface BoardVoteData {
+  readonly board: string;
+  readonly boardTitle: string;
+  readonly name: string;
+}
+
 /** Garajdaki aracın ya da evin yaklaşan son günü (ADR-0141). */
 export interface GarageReminderData {
   readonly item: string;
@@ -174,6 +181,7 @@ export type NotificationData =
   | FavoriteOfferData
   | SellerBackData
   | GarageReminderData
+  | BoardVoteData
   | BuyRequestNotificationData;
 
 const CONVERSATION_TYPES = new Set<NotificationType>([
@@ -243,6 +251,10 @@ export function targetOf(type: NotificationType, data: unknown): NotificationTar
   }
   if (type === 'sellerBack' && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing } };
+  }
+  const board = (data as Partial<BoardVoteData> | null)?.board;
+  if (type === 'boardVote' && typeof board === 'string') {
+    return { page: 'board', params: { token: board } };
   }
   const ticketId = (data as Partial<SupportNotificationData> | null)?.ticketId;
   if (categoryOf(type) === 'support' && typeof ticketId === 'string') {
@@ -344,6 +356,10 @@ export function valuesOf(
     return { count: Number(d.count ?? 0) };
   if (type === 'sellerBack') {
     return { seller: text(d.seller), listingTitle: text(d.listingTitle) };
+  }
+  if (type === 'boardVote') {
+    const boardTitle = text(d.boardTitle);
+    return { name: text(d.name), boardTitle, hasTitle: boardTitle ? 'yes' : 'no' };
   }
   if (type === 'garageReminder') {
     return {

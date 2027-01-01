@@ -6,6 +6,7 @@ import { STAFF_ROLE } from '../staff/staff.guard.js';
 import { IS_PUBLIC } from '../auth/decorators.js';
 import { ListingsModerationController } from './listings-moderation.controller.js';
 import {
+  ListingNumbersController,
   MyListingsController,
   PublicListingsController,
   SellerListingsController,
@@ -29,6 +30,7 @@ function service() {
   return {
     publicView: vi.fn(async () => ({})),
     similar: vi.fn(async () => []),
+    posterScan: vi.fn(async () => ({ id: ID, slug: 'clio' })),
     bySeller: vi.fn(async () => ({ items: [], nextCursor: null })),
     mine: vi.fn(async () => ({ items: [], nextCursor: null })),
     counts: vi.fn(async () => ({})),
@@ -61,6 +63,17 @@ describe('ilan uçları', () => {
     await seller.list(ctx, 'tr_x', 5);
     expect(s.bySeller).toHaveBeenCalledWith('bg', 'tr_x', undefined);
     expect(Reflect.getMetadata(IS_PUBLIC, SellerListingsController)).toBe(true);
+  });
+
+  it('afişin karekodu: numara marketinde aranır, sayı olmayan numara 404', async () => {
+    const s = service();
+    const c = new ListingNumbersController(s as unknown as ListingsService);
+    await expect(c.scan(ctx, '10000042')).resolves.toEqual({ id: ID, slug: 'clio' });
+    expect(s.posterScan).toHaveBeenCalledWith('TR', 10_000_042);
+    expect(() => c.scan(ctx, '10x')).toThrow();
+    expect(() => c.scan(ctx, '99999999999')).toThrow();
+    expect(s.posterScan).toHaveBeenCalledTimes(1);
+    expect(Reflect.getMetadata(IS_PUBLIC, ListingNumbersController)).toBe(true);
   });
 
   it('kullanıcı uçları; yayınlama, yenileme ve yeniden yayın KYC 1 ister', async () => {

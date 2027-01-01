@@ -8,6 +8,7 @@ export * from './links.js';
 export * from './invites.js';
 export * from './games.config.js';
 export * from './garage.config.js';
+export * from './poster.config.js';
 export * from './home-hero.config.js';
 export type {
   CompanyConfig,

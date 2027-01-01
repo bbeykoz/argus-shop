@@ -72,6 +72,6 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // API, Next iç yolları, sağlık kontrolü ve uzantılı dosyalar (favicon.ico vb.) hariç.
-  matcher: '/((?!api|_next|_vercel|health|.*\\..*).*)',
+  // API, Next iç yolları, sağlık kontrolü, afişin kısa adresi (`/i/<numara>`) ve uzantılı dosyalar (favicon.ico vb.) hariç.
+  matcher: '/((?!api|_next|_vercel|health|i/|.*\\..*).*)',
 };

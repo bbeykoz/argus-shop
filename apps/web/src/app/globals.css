@@ -2932,3 +2932,244 @@ a:focus-visible .game-poster-shine {
     fill-opacity: 1;
   }
 }
+
+/*
+ * Camına as (ADR-0143): A4 afiş. Ölçüler afişin genişliğine göre (cqw); kâğıt her temada beyaz.
+ * Yazdırınca sayfada yalnızca afiş kalır.
+ */
+.poster-sheet {
+  --poster-ink: #14151b;
+  --poster-band: #c2410c;
+  --poster-band-ink: #fff;
+  --poster-mark: #c2410c;
+
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  background: #fff;
+  color: var(--poster-ink);
+  box-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.poster-sheet[data-tone='gray'] {
+  --poster-band: #2b2d36;
+  --poster-mark: #2b2d36;
+}
+
+/* Mürekkep tasarrufu: dolu yüzey yok, yalnızca çizgi. */
+.poster-sheet[data-tone='mono'] {
+  --poster-band: #fff;
+  --poster-band-ink: #000;
+  --poster-mark: #000;
+  --poster-ink: #000;
+}
+
+.poster-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 24cqw;
+  background: var(--poster-band);
+  color: var(--poster-band-ink);
+}
+
+[data-tone='mono'] > .poster-band {
+  border-bottom: 1cqw solid #000;
+}
+
+.poster-headline {
+  font-size: var(--poster-headline);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.poster-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.4cqw;
+  min-height: 0;
+  padding: 4cqw 6cqw;
+}
+
+.poster-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 4.8cqw;
+  font-weight: 800;
+  line-height: 1.15;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.poster-place {
+  margin-top: 0.8cqw;
+  font-size: 2.8cqw;
+}
+
+.poster-price {
+  font-size: 10cqw;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--poster-mark);
+  white-space: nowrap;
+}
+
+.poster-facts {
+  display: grid;
+  grid-template-columns: repeat(var(--poster-facts), minmax(0, 1fr));
+  border-block: 0.3cqw solid var(--poster-ink);
+}
+
+.poster-facts > div {
+  padding: 1.6cqw 1cqw 1.6cqw 1.8cqw;
+}
+
+.poster-facts > div + div {
+  border-left: 0.3cqw solid #c9cbd1;
+}
+
+.poster-facts dt {
+  font-size: 2.1cqw;
+}
+
+.poster-facts dd {
+  font-size: 3.1cqw;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.poster-scan {
+  display: grid;
+  grid-template-columns: 38cqw minmax(0, 1fr);
+  align-items: center;
+  gap: 5cqw;
+}
+
+/* Kupon yoksa yer açılır: karekod büyür, uzaktan okunur. */
+.poster-sheet:not(:has(.poster-strips)) .poster-scan {
+  grid-template-columns: 48cqw minmax(0, 1fr);
+}
+
+.poster-qr {
+  aspect-ratio: 1;
+  padding: 2cqw;
+  border: 0.8cqw solid var(--poster-mark);
+  border-radius: 3cqw;
+}
+
+.poster-call-title {
+  font-size: 6cqw;
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.poster-call-text {
+  margin-top: 1.6cqw;
+  font-size: 2.7cqw;
+  line-height: 1.35;
+}
+
+.poster-address {
+  margin-top: 2.4cqw;
+  font-size: 2.7cqw;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  color: var(--poster-mark);
+}
+
+/* Adres sığmazsa alan adından sonra bölünür, ilan numarasının ortasından değil. */
+.poster-address > span {
+  display: inline-block;
+}
+
+.poster-number {
+  font-size: 2.3cqw;
+}
+
+.poster-strips {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  height: 24cqw;
+  border-top: 0.25cqw dashed #6b7280;
+}
+
+.poster-strips > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 1.6cqw 0;
+}
+
+.poster-strips > li + li {
+  border-left: 0.25cqw dashed #6b7280;
+}
+
+.poster-strip-qr {
+  width: 8.4cqw;
+  height: 8.4cqw;
+}
+
+.poster-strip-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 12cqw;
+  font-size: var(--poster-strip-host);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.poster-strip-text > b {
+  font-size: 2cqw;
+}
+
+@media print {
+  html:has(.poster-sheet),
+  body:has(.poster-sheet) {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  body:has(.poster-sheet) *:not(:has(.poster-sheet), .poster-sheet, .poster-sheet *) {
+    display: none;
+  }
+
+  body:has(.poster-sheet) *:has(.poster-sheet) {
+    display: block;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .poster-sheet {
+    page: poster;
+    width: 210mm;
+    height: 296mm;
+    aspect-ratio: auto;
+    box-shadow: none;
+  }
+}
+
+@page poster {
+  size: a4 portrait;
+  margin: 0;
+}

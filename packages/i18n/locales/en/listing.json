@@ -52,7 +52,13 @@
     "bulkTooLarge": "The file can be at most {max} MB.",
     "bulkTooManyRows": "One file can have at most {max} rows. Upload the rest in a second file.",
     "garageNotFound": "This record is not in your garage.",
-    "garageFull": "You can add at most {max} records. Delete one to add another."
+    "garageFull": "You can add at most {max} records. Delete one to add another.",
+    "boardNotFound": "This vote was not found or has expired.",
+    "boardTooMany": "You can add up to {max} listings to one vote.",
+    "boardLimit": "You can have up to {max} votes at a time. Delete one to start another.",
+    "boardContact": "You can't write a phone number, email or link here.",
+    "boardName": "Enter your name to vote.",
+    "boardFull": "Up to {max} people can join this vote."
   },
   "rejectReasons": {
     "PROHIBITED_ITEM": "Item not allowed on the platform",

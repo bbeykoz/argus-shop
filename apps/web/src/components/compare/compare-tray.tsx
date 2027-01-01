@@ -8,6 +8,7 @@ import { useRef, type ReactNode } from 'react';
 import { Link } from '../../i18n/navigation';
 import { bestCells, COMPARE_MAX, compareColumns, type CompareItem } from '../../lib/compare';
 import { cellText } from '../../lib/table-cells';
+import { AskFriendsButton } from '../boards/board-create';
 import { useCompare } from './use-compare';
 
 /** Sütun dışı satırların anahtarları (`bestCells` fiyatı `price` adıyla döndürür). */
@@ -207,7 +208,8 @@ export function CompareTray({
             </tbody>
           </table>
         </div>
-        <div className="flex justify-end border-t border-border p-3">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border p-3">
+          <AskFriendsButton variant="info" listingIds={items.map((item) => item.id)} />
           <button
             type="button"
             className={buttonVariants({ variant: 'outline', size: 'sm' })}

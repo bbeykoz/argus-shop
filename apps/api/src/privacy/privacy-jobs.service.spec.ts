@@ -114,6 +114,14 @@ function fullUser(overrides: Record<string, unknown> = {}) {
         createdAt: at,
       },
     ],
+    choiceBoards: [
+      {
+        title: 'Нова кола',
+        items: [{ listingId: 'l7' }, { listingId: 'l9' }],
+        createdAt: at,
+        expiresAt: at,
+      },
+    ],
     savedAddresses: [
       {
         label: 'Дом',
@@ -240,6 +248,7 @@ function setup(
       savedSearch: { deleteMany: vi.fn() },
       savedAddress: { deleteMany: vi.fn() },
       garageItem: { deleteMany: vi.fn() },
+      choiceBoard: { deleteMany: vi.fn() },
       storeFollow: { deleteMany: vi.fn() },
       sellerFollow: { deleteMany: vi.fn() },
       cartItem: { deleteMany: vi.fn() },
@@ -487,6 +496,9 @@ describe('PrivacyJobs.processExport', () => {
         dates: [{ kind: 'inspection', dueOn: expect.any(String) }],
       }),
     ]);
+    expect(file.choiceBoards).toEqual([
+      expect.objectContaining({ title: 'Нова кола', listingIds: ['l7', 'l9'] }),
+    ]);
     expect(file.savedSearches[0]).toMatchObject({ filters: { priceMax: 50000 } });
     expect(file.listingReports[0]).toMatchObject({ reason: 'FRAUD', status: 'OPEN' });
     expect(file.reviews).toEqual([
@@ -621,6 +633,7 @@ describe('PrivacyJobs.anonymize', () => {
       'savedSearch',
       'savedAddress',
       'garageItem',
+      'choiceBoard',
       'storeFollow',
       'cartItem',
     ] as const) {

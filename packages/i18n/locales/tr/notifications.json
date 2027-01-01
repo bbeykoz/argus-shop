@@ -263,6 +263,10 @@
     "garageReminder": {
       "title": "Son gün yaklaşıyor",
       "body": "{item}: {reminder, select, inspection {muayene} insurance {trafik sigortası} casco {kasko} vignette {vinyet} earthquake {DASK} homeInsurance {konut sigortası} other {işlem}} için {days, plural, =0 {bugün son gün} one {# gün kaldı} other {# gün kaldı}}."
+    },
+    "boardVote": {
+      "title": "Oylamanıza oy geldi",
+      "body": "{name}, {hasTitle, select, yes {\"{boardTitle}\" oylamanıza} other {birlikte seçim oylamanıza}} katıldı. Neyi seçtiğine bakın."
     }
   },
   "sms": {

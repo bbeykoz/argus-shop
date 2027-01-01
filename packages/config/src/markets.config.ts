@@ -219,6 +219,8 @@ export const MARKETS_CONFIG = {
       remindDays: [30, 7, 1],
       yearlyKm: 15_000,
     },
+    // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
+    boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -809,6 +811,8 @@ export const MARKETS_CONFIG = {
       remindDays: [30, 7, 1],
       yearlyKm: 15_000,
     },
+    // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
+    boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],

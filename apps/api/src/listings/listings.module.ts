@@ -9,6 +9,7 @@ import { DuplicatePhotoFinder } from './duplicate-photos.js';
 import { ListingModeration } from './listing-moderation.service.js';
 import { ListingsModerationController } from './listings-moderation.controller.js';
 import {
+  ListingNumbersController,
   MyListingsController,
   PublicListingsController,
   SellerListingsController,
@@ -24,6 +25,7 @@ import { ListingsService } from './listings.service.js';
   controllers: [
     MyListingsController,
     PublicListingsController,
+    ListingNumbersController,
     SellerListingsController,
     ListingsModerationController,
   ],

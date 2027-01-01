@@ -47,6 +47,7 @@ export interface MaintenanceResult extends InviteSweepResult {
   readonly digitalRekeyed: number;
   readonly digitalRekeyFailed: number;
   readonly holidaysEnded: number;
+  readonly boardsPruned: number;
 }
 
 export interface UploadSweepResult {
@@ -66,6 +67,7 @@ const none = async (): Promise<string[]> => [];
  * - Dijital kod anahtarı döndürülmüşse eski anahtarla yazılmış kayıtlar yeniden şifrelenir
  *   (ADR-0087).
  * - Dönüş günü gelen satıcının tatili kapanır, bekleyenlere haber verilir (ADR-0136).
+ * - Süresi dolan "Birlikte seçelim" listeleri oylarıyla silinir (ADR-0143).
  * - Süresi gelen davetlerin ödül kuponları verilir (ADR-0120).
  * - Yüklenip hiçbir kayda bağlanmayan dosyalar silinir. Depolamanın yaşam döngüsü kuralına
  *   bağlı kalınmaz (ADR-0008): kural sağlayıcıya göre değişir ve kayda bağlılığı bilmez.
@@ -112,6 +114,9 @@ export class MaintenanceService {
         },
       },
     });
+    const { count: boardsPruned } = await db.choiceBoard.deleteMany({
+      where: { expiresAt: { lte: now } },
+    });
     const rekey = await this.rekey.rekey(market);
     return {
       promotionPurchasesExpired,
@@ -120,6 +125,7 @@ export class MaintenanceService {
       shippingWebhooksPruned,
       digitalRekeyed: rekey.rekeyed,
       digitalRekeyFailed: rekey.failed,
+      boardsPruned,
       holidaysEnded: await this.holidays.end(market, now),
       ...(await this.invites.sweep(market, now)),
     };
