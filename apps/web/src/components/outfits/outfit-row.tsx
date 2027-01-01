@@ -13,9 +13,9 @@ import { Glyph } from '../world/glyph';
 /** Parmakla bu kadar (piksel) kaydırmak bir ürün ilerletir. */
 const SWIPE = 40;
 const ROUND =
-  'grid size-10 shrink-0 place-items-center rounded-full border border-border bg-card-solid text-xl transition hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+  'absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border bg-card-solid text-xl shadow-lg transition hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hidden';
 const PILL =
-  'rounded-full border px-3 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Kombinin bir parçası: ortada seçili ürün, yanlarda sıradakiler; gardırop rayı gibi kayar. */
 export function OutfitRow({
@@ -65,11 +65,16 @@ export function OutfitRow({
 
   return (
     <li
-      className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4"
+      className={cn(
+        'flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4',
+        // İlk üç parça üstte yan yana, diğer ikisi altta; telefonda ikişerli.
+        optional ? 'md:col-span-3' : 'md:col-span-2',
+        'max-md:last:odd:col-span-2',
+      )}
       data-testid={`outfit-${slot}`}
       data-listing={off ? undefined : current.id}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <h2 className="mr-auto text-sm font-bold">{name}</h2>
         {optional ? (
           <button
@@ -98,7 +103,10 @@ export function OutfitRow({
             )}
             data-testid={`outfit-${slot}-lock`}
           >
-            {t(locked ? 'locked' : 'lock')}
+            <span aria-hidden className="[&>svg]:size-4">
+              <Glyph name="lock" />
+            </span>
+            <span className="max-sm:hidden">{t(locked ? 'locked' : 'lock')}</span>
           </button>
         )}
       </div>
@@ -107,7 +115,7 @@ export function OutfitRow({
       ) : (
         <>
           <div
-            className="flex items-center gap-2"
+            className="relative"
             onTouchStart={(event) => {
               touch.current = event.touches[0]?.clientX ?? null;
             }}
@@ -124,17 +132,17 @@ export function OutfitRow({
               onClick={() => step(-1)}
               disabled={!ready || count < 2}
               aria-label={t('previous', { name })}
-              className={ROUND}
+              className={cn(ROUND, 'left-0')}
               data-testid={`outfit-${slot}-previous`}
             >
               ‹
             </button>
-            <div className="flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden sm:gap-3">
+            <div className="flex items-center justify-center gap-2 overflow-hidden rounded-xl sm:gap-3">
               {sides.map((offset) =>
                 offset === 0 ? (
                   <span
                     key={current.id}
-                    className="outfit-in relative block aspect-square w-36 shrink-0 overflow-hidden rounded-xl bg-muted shadow-lg shadow-black/25 sm:w-44"
+                    className="outfit-in relative block aspect-square w-[72%] max-w-44 shrink-0 overflow-hidden rounded-xl bg-muted shadow-lg shadow-black/25"
                     style={{ '--outfit-from': direction } as CSSProperties}
                   >
                     <Photo product={current} size={176} />
@@ -143,7 +151,7 @@ export function OutfitRow({
                         aria-hidden
                         className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-black/70 text-white [&>svg]:size-4"
                       >
-                        <Glyph name="key" />
+                        <Glyph name="lock" />
                       </span>
                     ) : null}
                   </span>
@@ -157,7 +165,7 @@ export function OutfitRow({
                     onClick={() => onPick(at(offset).id, offset > 0 ? 1 : -1)}
                     className={cn(
                       'aspect-square w-20 shrink-0 overflow-hidden rounded-xl bg-muted transition hover:opacity-100',
-                      Math.abs(offset) === 1 ? 'opacity-70' : 'hidden opacity-40 2xl:block',
+                      Math.abs(offset) === 1 ? 'opacity-70' : 'hidden opacity-40 md:block',
                     )}
                   >
                     <Photo product={at(offset)} size={80} />
@@ -170,7 +178,7 @@ export function OutfitRow({
               onClick={() => step(1)}
               disabled={!ready || count < 2}
               aria-label={t('next', { name })}
-              className={ROUND}
+              className={cn(ROUND, 'right-0')}
               data-testid={`outfit-${slot}-next`}
             >
               ›

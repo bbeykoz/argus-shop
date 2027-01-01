@@ -82,6 +82,10 @@ export function OutfitStudio({
     setBuying(false);
     window.history.replaceState(null, '', url(next));
   };
+  const shuffle = () => {
+    setDirection(direction === 1 ? -1 : 1);
+    update({ ...state, picks: shuffleOutfit(rails, state, { locked, budget }) });
+  };
   const toggleLock = (slot: OutfitSlot) => {
     const next = new Set(locked);
     if (!next.delete(slot)) next.add(slot);
@@ -97,29 +101,41 @@ export function OutfitStudio({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
-      <ol className="grid min-w-0 gap-4 md:grid-cols-2" data-testid="outfit-rows">
-        {rails.map(({ slot, products }) => (
-          <OutfitRow
-            key={slot}
-            slot={slot}
-            name={names[slot]}
-            products={products}
-            current={products.find(({ id }) => id === state.picks[slot]) ?? products[0]!}
-            direction={direction}
-            locked={locked.has(slot)}
-            off={state.without.includes(slot)}
-            optional={OUTFIT_OPTIONAL.includes(slot)}
-            ready={hydrated}
-            locale={locale}
-            onPick={(id, towards) => {
-              setDirection(towards);
-              update({ ...state, picks: { ...state.picks, [slot]: id } });
-            }}
-            onLock={() => toggleLock(slot)}
-            onOff={() => toggleOff(slot)}
-          />
-        ))}
-      </ol>
+      <div className="flex min-w-0 flex-col gap-3">
+        <ol
+          className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-6 md:gap-4"
+          data-testid="outfit-rows"
+        >
+          {rails.map(({ slot, products }) => (
+            <OutfitRow
+              key={slot}
+              slot={slot}
+              name={names[slot]}
+              products={products}
+              current={products.find(({ id }) => id === state.picks[slot]) ?? products[0]!}
+              direction={direction}
+              locked={locked.has(slot)}
+              off={state.without.includes(slot)}
+              optional={OUTFIT_OPTIONAL.includes(slot)}
+              ready={hydrated}
+              locale={locale}
+              onPick={(id, towards) => {
+                setDirection(towards);
+                update({ ...state, picks: { ...state.picks, [slot]: id } });
+              }}
+              onLock={() => toggleLock(slot)}
+              onOff={() => toggleOff(slot)}
+            />
+          ))}
+        </ol>
+        {/* Dar ekranda özet parçaların altında kalır: toplam ve karıştırma parçalarla birlikte durur. */}
+        <div className="sticky bottom-24 z-20 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card-solid px-4 py-2.5 shadow-xl shadow-black/40 lg:hidden">
+          <strong className="text-lg tabular-nums text-price">{money(total)}</strong>
+          <Button disabled={!hydrated} onClick={shuffle} data-testid="outfit-shuffle-bar">
+            {t('shuffle')}
+          </Button>
+        </div>
+      </div>
       <aside
         aria-label={t('summary')}
         className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-24"
@@ -169,15 +185,7 @@ export function OutfitStudio({
             ) : null}
           </div>
         ) : null}
-        <Button
-          size="lg"
-          disabled={!hydrated}
-          onClick={() => {
-            setDirection(direction === 1 ? -1 : 1);
-            update({ ...state, picks: shuffleOutfit(rails, state, { locked, budget }) });
-          }}
-          data-testid="outfit-shuffle"
-        >
+        <Button size="lg" disabled={!hydrated} onClick={shuffle} data-testid="outfit-shuffle">
           {t('shuffle')}
         </Button>
         {buying ? (
