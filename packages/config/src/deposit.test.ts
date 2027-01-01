@@ -48,6 +48,7 @@ describe('quoteDeposit', () => {
   it('alıcı kapora + sabit hizmet bedeli öder, satıcıya kaporanın tamamı geçer', () => {
     expect(quoteDeposit(tr, TRY(2_000_000))).toEqual({
       item: TRY(2_000_000),
+      multiBuy: TRY(0),
       discount: TRY(0),
       discountSource: null,
       shipping: TRY(0),

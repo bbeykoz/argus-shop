@@ -184,6 +184,9 @@ const PATHS: Record<string, readonly string[]> = {
   ],
   arrow: ['M5 12h14', 'M13 6l6 6-6 6'],
   tag: ['M3 12V4h8l10 10-8 8z', 'M7.5 7.5h.01'],
+  check: ['M5 12.5l4.5 4.5L19 7.5'],
+  down: ['M6 9l6 6 6-6'],
+  plus: ['M12 5v14', 'M5 12h14'],
   store: [
     'M4 9l1-5h14l1 5',
     'M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0',

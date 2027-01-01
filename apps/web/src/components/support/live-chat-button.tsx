@@ -46,6 +46,20 @@ export function LiveChatButton() {
   const [pending, start] = useTransition();
   const button = useRef<HTMLButtonElement>(null);
 
+  // Telefonda aşağı kaydırırken kenara çekilir: altındaki bağlantıların üstünü örtmez.
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const moved = window.scrollY - last;
+      if (Math.abs(moved) < 12) return;
+      last = window.scrollY;
+      setTucked(moved > 0);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -85,7 +99,10 @@ export function LiveChatButton() {
     : '';
 
   return (
-    <div className="live-chat fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 print:hidden">
+    <div
+      className="live-chat fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 print:hidden"
+      {...(tucked && !open ? { 'data-tucked': '' } : {})}
+    >
       {open ? (
         <div
           id={panelId}

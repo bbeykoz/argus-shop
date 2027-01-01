@@ -594,7 +594,8 @@
       "commission": "Комисиона",
       "net": "Ще получите",
       "quantity": "Количество",
-      "deposit": "Капаро"
+      "deposit": "Капаро",
+      "multiBuy": "Отстъпка при няколко броя"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",

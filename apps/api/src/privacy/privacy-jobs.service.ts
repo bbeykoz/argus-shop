@@ -109,6 +109,7 @@ export class PrivacyJobs {
       coupons,
       couponRedemptions,
       invites,
+      multiBuys,
     ] = await Promise.all([
       exportConversations(this.databases, market, user.id, (m, id) => this.displayName(m, id)),
       db.notification.findMany({
@@ -184,6 +185,8 @@ export class PrivacyJobs {
         where: { OR: [{ inviterId: user.id }, { inviteeId: user.id }] },
         orderBy: { createdAt: 'asc' },
       }),
+      // Mağazasının çoklu alım kampanyaları (ADR-0144); hesap silinince mağazayla birlikte silinir.
+      db.multiBuy.findMany({ where: { storeUserId: user.id }, orderBy: { createdAt: 'asc' } }),
     ]);
     const decrypt = (value: string | null) => (value ? this.pii.decrypt(market, value) : null);
     const now = new Date();
@@ -355,6 +358,15 @@ export class PrivacyJobs {
         currency: c.currency,
         endsAt: c.endsAt,
         createdAt: c.createdAt,
+      })),
+      multiBuys: multiBuys.map((m) => ({
+        kind: m.kind,
+        minQuantity: m.minQuantity,
+        payQuantity: m.payQuantity,
+        percentBps: m.percentBps,
+        categoryKey: m.categoryKey,
+        endsAt: m.endsAt,
+        createdAt: m.createdAt,
       })),
       couponRedemptions: couponRedemptions.map((r) => ({
         code: r.coupon.code,

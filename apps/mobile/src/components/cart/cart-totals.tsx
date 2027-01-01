@@ -11,12 +11,18 @@ import { Body, Card, Heading } from '../ui';
 export function CartTotals({ cart }: { readonly cart: CartView }) {
   const { t } = useTranslation();
   const { locale } = usePreferences();
-  const { items, shipping, serviceFee, total } = cart.totals;
+  const { items, multiBuy, shipping, serviceFee, total } = cart.totals;
   return (
     <Card>
       <View style={styles.gap}>
         <Heading>{t('cart.summary')}</Heading>
         <Line label={t('cart.items')} value={formatMoney(items, locale)} />
+        {multiBuy.amountMinor > 0 ? (
+          <Line
+            label={t('orders.amounts.multiBuy')}
+            value={formatMoney({ ...multiBuy, amountMinor: -multiBuy.amountMinor }, locale)}
+          />
+        ) : null}
         {cart.needsAddress ? (
           <Line
             label={t('orders.amounts.shipping')}

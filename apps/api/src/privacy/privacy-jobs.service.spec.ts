@@ -273,6 +273,19 @@ function setup(
           { inviterId: USER_ID, status: 'PENDING', createdAt: new Date(), decidedAt: null },
         ]),
       },
+      multiBuy: {
+        findMany: vi.fn(async () => [
+          {
+            kind: 'BUY_PAY',
+            minQuantity: 3,
+            payQuantity: 2,
+            percentBps: null,
+            categoryKey: null,
+            endsAt: new Date(),
+            createdAt: new Date(),
+          },
+        ]),
+      },
       couponRedemption: {
         findMany: vi.fn(async () => [
           {
@@ -471,6 +484,7 @@ describe('PrivacyJobs.processExport', () => {
     expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
     expect(file.coupons).toMatchObject([{ code: 'ARGUSDAVET1', role: 'OWNER', amountMinor: 200 }]);
     expect(file.invites).toMatchObject([{ role: 'INVITER', status: 'PENDING' }]);
+    expect(file.multiBuys).toMatchObject([{ kind: 'BUY_PAY', minQuantity: 3, payQuantity: 2 }]);
     expect(file.couponRedemptions).toMatchObject([{ code: 'VELO10', discountMinor: 150 }]);
     expect(file.storeFollows).toEqual([
       { slug: 'velo', name: 'Вело', createdAt: expect.any(String) },

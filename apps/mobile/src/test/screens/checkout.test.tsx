@@ -76,6 +76,7 @@ function quote(fulfillment: string, overrides: Partial<QuoteResult> = {}): Quote
   return {
     amounts: {
       item: TRY(900_00),
+      multiBuy: TRY(0),
       shipping: TRY(shipping),
       shippingPayer: 'BUYER',
       buyerServiceFee: TRY(0),

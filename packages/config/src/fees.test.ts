@@ -54,6 +54,36 @@ describe('quoteOrder', () => {
     });
   });
 
+  it('çoklu alım indirimi: satıcı karşılar, kupon kalan fiyata uygulanır', () => {
+    const input = {
+      item: TRY(120_000),
+      shipping: TRY(8_000),
+      shippingPayer: 'BUYER' as const,
+      categoryKeys: [],
+      multiBuyMinor: 20_000,
+    };
+    expect(quoteOrder(tr, input)).toMatchObject({
+      item: TRY(100_000),
+      multiBuy: TRY(20_000),
+      discount: TRY(0),
+      buyerTotal: TRY(108_000),
+      sellerCommission: TRY(5_000),
+      sellerNet: TRY(95_000),
+    });
+    // Argus kuponu üstüne biner: satıcının eline geçen değişmez.
+    expect(
+      quoteOrder(tr, { ...input, discount: { source: 'PLATFORM', amountMinor: 2_000 } }),
+    ).toMatchObject({
+      item: TRY(98_000),
+      multiBuy: TRY(20_000),
+      discount: TRY(2_000),
+      sellerCommission: TRY(3_000),
+      sellerNet: TRY(95_000),
+    });
+    expect(() => quoteOrder(tr, { ...input, multiBuyMinor: 120_000 })).toThrow(QuoteError);
+    expect(() => quoteOrder(tr, { ...input, multiBuyMinor: -1 })).toThrow(QuoteError);
+  });
+
   it('Argus kuponu: satıcının eline geçen değişmez, indirim komisyondan düşer ve onu aşamaz', () => {
     const input = {
       item: TRY(100_000),

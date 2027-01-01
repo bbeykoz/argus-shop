@@ -15,6 +15,8 @@ export interface OrderQuoteInput {
   readonly categoryKeys: readonly string[];
   /** Aracılı işlem (hesap devri): `mediatedCategoryFees` kategori istisnasının üzerine yazılır. */
   readonly mediated?: boolean;
+  /** Çoklu alım indirimi (ADR-0144): satıcı karşılar, kupon kalan fiyata uygulanır. */
+  readonly multiBuyMinor?: number;
   /** Kupon indirimi (ADR-0119): ürün tutarından düşülür. */
   readonly discount?: { readonly source: CouponSource; readonly amountMinor: number };
 }
@@ -24,9 +26,11 @@ export interface OrderQuoteInput {
  * satıcıya gösterilen `sellerNet` cüzdanına geçecek tutardır. Hepsi aynı para birimindedir.
  */
 export interface OrderQuote {
-  /** Ürünün ödenen fiyatı; kupon varsa indirim düşülmüş. */
+  /** Ürünün ödenen fiyatı; indirimler düşülmüş. İlk fiyat `item + discount + multiBuy`. */
   readonly item: Money;
-  /** Kupon indirimi; ilk fiyat `item + discount`. */
+  /** Çoklu alım indirimi (ADR-0144). */
+  readonly multiBuy: Money;
+  /** Kupon indirimi. */
   readonly discount: Money;
   readonly discountSource: CouponSource | null;
   readonly shipping: Money;
@@ -115,7 +119,11 @@ export class QuoteError extends RangeError {
  * alt sınırı ürün tutarını aşıyorsa) `QuoteError` atar: bu tutarla güvenli ödeme yapılamaz.
  */
 export function quoteOrder(payments: PaymentsConfig, input: OrderQuoteInput): OrderQuote {
-  const { item: listed, shipping, shippingPayer } = input;
+  const { shipping, shippingPayer } = input;
+  const multiBuy = money(input.multiBuyMinor ?? 0, input.item.currency);
+  if (multiBuy.amountMinor < 0) throw new QuoteError('İndirim eksi olamaz');
+  // Kupon ve komisyon çoklu alım indiriminden sonraki fiyata bakar.
+  const listed = subtractMoney(input.item, multiBuy);
   const discount = money(input.discount?.amountMinor ?? 0, listed.currency);
   if (discount.amountMinor < 0) throw new QuoteError('İndirim eksi olamaz');
   const item = subtractMoney(listed, discount);
@@ -147,6 +155,7 @@ export function quoteOrder(payments: PaymentsConfig, input: OrderQuoteInput): Or
   }
   return {
     item,
+    multiBuy,
     discount,
     discountSource: discount.amountMinor > 0 ? input.discount!.source : null,
     shipping,

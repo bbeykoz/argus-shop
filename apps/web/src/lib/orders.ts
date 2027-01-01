@@ -10,6 +10,7 @@ import type {
 } from '@argus/types';
 import type { CouponOutcome } from './coupons';
 import type { DisputeLink } from './disputes';
+import type { MultiBuyProgress } from './multi-buy';
 
 /** Sipariş görünümleri (API `orderSummary` / `detail`, ADR-0032). Tutarlar alt birimde. */
 
@@ -56,10 +57,12 @@ export interface Money {
 }
 
 export interface OrderAmounts {
-  /** Ödenen fiyat; kupon varsa ilk fiyat `item + discount` (`listPrice`). */
+  /** Ödenen fiyat; ilk fiyat `item + discount + multiBuy` (`listPrice`). */
   readonly item: Money;
   readonly discount: Money;
   readonly discountSource: CouponSource | null;
+  /** Çoklu alım indirimi (ADR-0144). */
+  readonly multiBuy: Money;
   readonly shipping: Money;
   readonly shippingPayer: 'BUYER' | 'SELLER';
   readonly buyerServiceFee: Money;
@@ -161,6 +164,8 @@ export interface QuoteResult {
   readonly amounts: OrderAmounts;
   /** Yazılan kuponun sonucu; kupon yoksa null. */
   readonly coupon: CouponOutcome | null;
+  /** Mağazanın çoklu alım kampanyaları ve bu adetteki durumu. */
+  readonly multiBuys: readonly MultiBuyProgress[];
   /** Seçilebilen en çok adet: dijital stok, mağaza stoğu veya 1. */
   readonly maxQuantity: number;
   /** Stoklu mağaza ürünü (giydirme d3): fiziksel üründe adet seçilir. */

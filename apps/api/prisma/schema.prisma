@@ -1492,7 +1492,7 @@ model Order {
   shippingMinor         BigInt           @default(0)
   shippingPayer         ShippingPayer    @default(BUYER)
   buyerServiceFeeMinor  BigInt           @default(0)
-  /// Kupon indirimi (ADR-0119): `itemMinor` indirim düşülmüş fiyattır, ilk fiyat ikisinin toplamı
+  /// Kupon indirimi (ADR-0119): `itemMinor` indirimler düşülmüş fiyattır
   discountMinor         BigInt           @default(0)
   /// İndirimi kim karşıladı; kupon yoksa boş
   discountSource        CouponSource?
@@ -1589,6 +1589,10 @@ model Order {
   /// Bu siparişte kullanılan kupon hakkı; siparişlerin hepsi iptal veya iade olursa hak geri döner
   couponRedemptionId    String?          @db.Uuid
   couponRedemption      CouponRedemption? @relation(fields: [couponRedemptionId], references: [id], onDelete: SetNull)
+  /// Çoklu alım indirimi (ADR-0144): ilk fiyat `itemMinor + discountMinor + multiBuyMinor`
+  multiBuyMinor         BigInt           @default(0)
+  multiBuyId            String?          @db.Uuid
+  multiBuy              MultiBuy?        @relation(fields: [multiBuyId], references: [id], onDelete: SetNull)
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
@@ -1615,6 +1619,7 @@ model Order {
   @@index([supportMarket, supportId, status])
   @@index([riskReviewedAt, riskHoldAt])
   @@index([checkoutGroupId])
+  @@index([multiBuyId])
   /// DAC7 ve vergi bilgisi eşiği: satıcının yıl içinde tamamlanan siparişleri (Faz 8c)
   @@index([sellerId, completedAt])
   /// Analitik: günlük ödenen sipariş ve GMV (Faz 8k)
@@ -2889,6 +2894,38 @@ model Store {
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
   followers StoreFollow[]
+  multiBuys MultiBuy[]
+}
+
+enum MultiBuyKind {
+  /// N al M öde
+  BUY_PAY
+  /// N ve üstü %X
+  QUANTITY
+}
+
+/// Çoklu alım indirimi (ADR-0144). Sepette kendiliğinden uygulanır, mağaza karşılar.
+model MultiBuy {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  storeUserId String       @db.Uuid
+  store       Store        @relation(fields: [storeUserId], references: [userId], onDelete: Cascade)
+  kind        MultiBuyKind
+  minQuantity Int
+  /// `BUY_PAY`: ödenen adet
+  payQuantity Int?
+  /// `QUANTITY`: baz puan
+  percentBps  Int?
+  /// Yalnızca bu kategori ve altı; boşsa mağazanın bütün ürünleri
+  categoryKey String?      @db.VarChar(100)
+  startsAt    DateTime
+  endsAt      DateTime
+  disabledAt  DateTime?
+  createdAt   DateTime     @default(now())
+
+  orders Order[]
+
+  @@index([storeUserId, endsAt])
+  @@index([endsAt])
 }
 
 /// Mağaza takibi (giydirme d1, ADR-0099). Takip edilen mağazanın yeni ilanları günlük özetle bildirilir.

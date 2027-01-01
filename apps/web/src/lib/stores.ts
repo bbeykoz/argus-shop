@@ -160,7 +160,7 @@ export function storeTab(query: {
 
 /** Yalın mağaza sayfası ve sekmeleri indekslenir; arama, yorum süzgeci ve sonraki sayfalar hayır. */
 export const storePageIndexed = (query: Readonly<Record<string, unknown>>): boolean =>
-  ['q', 'page', 'rating', 'reviews'].every((key) => query[key] === undefined);
+  ['q', 'page', 'rating', 'reviews', 'pick'].every((key) => query[key] === undefined);
 
 export interface StoreTeam {
   readonly seats: { readonly limit: number; readonly used: number };

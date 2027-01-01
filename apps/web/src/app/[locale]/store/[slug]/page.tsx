@@ -9,6 +9,7 @@ import { AwayNote } from '../../../../components/holiday/away-note';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid } from '../../../../components/listing/listing-card';
 import { SellerReviews } from '../../../../components/reviews/seller-reviews';
+import { StoreMultiBuys } from '../../../../components/multi-buy/store-multi-buys';
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { StoreHeader } from '../../../../components/store/store-header';
 import { serverEnv } from '../../../../env';
@@ -21,6 +22,7 @@ import { STORE_TABS, storePageIndexed, storeTab, type PublicStore } from '../../
 import { pageContext } from '../../../../server/context';
 import { loadStoreCoupons } from '../../../../server/coupons';
 import { loadFavoriteIds } from '../../../../server/listings';
+import { loadStoreMultiBuys } from '../../../../server/multi-buy';
 import { loadSellerReviews } from '../../../../server/reviews';
 import { currentUser } from '../../../../server/session';
 import { shareImage } from '../../../../server/share-image';
@@ -93,7 +95,16 @@ export default async function StorePage({
         readOnly={me !== null && (me.id === store.sellerId || me.market !== market)}
       />
       {store.awayUntil ? <AwayNote kind="seller" until={date(store.awayUntil)} /> : null}
-      {tab === 'products' ? <StoreCouponStrip coupons={await loadStoreCoupons(slug)} /> : null}
+      {tab === 'products' ? (
+        <>
+          <StoreMultiBuys
+            sellerId={store.sellerId}
+            multiBuys={store.awayUntil ? [] : await loadStoreMultiBuys(slug)}
+            picked={typeof query.pick === 'string' ? query.pick : undefined}
+          />
+          <StoreCouponStrip coupons={await loadStoreCoupons(slug)} />
+        </>
+      ) : null}
       <nav aria-label={t('tabs.label')} className="border-b border-border">
         <ul className="flex gap-1 overflow-x-auto">
           {STORE_TABS.map((option) => (

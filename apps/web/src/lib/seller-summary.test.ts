@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeOf, isQuiet, summaryQuery, tipHref } from './seller-summary';
+import { changeOf, isQuiet, previousOf, summaryQuery, tipHref } from './seller-summary';
 
 describe('satış özeti yardımcıları', () => {
   it('yalnızca 7, 30 ve 90 gün istenir', () => {
@@ -14,6 +14,14 @@ describe('satış özeti yardımcıları', () => {
     expect(changeOf(-5000)).toEqual({ direction: 'down', rate: 0.5 });
     expect(changeOf(0)).toEqual({ direction: 'flat', rate: 0 });
     expect(changeOf(null)).toBeNull();
+  });
+
+  it('on kattan büyük artışta yüzde yerine önceki sayı', () => {
+    expect(previousOf(31_601, 63_192_000)).toBe(5);
+    expect(previousOf(110, 100_000)).toBe(10);
+    expect(previousOf(109, 99_000)).toBeNull();
+    expect(previousOf(5, -5_000)).toBeNull();
+    expect(previousOf(5, null)).toBeNull();
   });
 
   it('öneri düzeltilecek yere götürür', () => {

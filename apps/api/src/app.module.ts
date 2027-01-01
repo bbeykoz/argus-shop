@@ -24,6 +24,7 @@ import { GarageModule } from './garage/garage.module.js';
 import { HolidayModule } from './holiday/holiday.module.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
 import { CouponsModule } from './coupons/coupons.module.js';
+import { MultiBuyModule } from './multi-buy/multi-buy.module.js';
 import { InvitesModule } from './invites/invites.module.js';
 import { NewsletterModule } from './newsletter/newsletter.module.js';
 import { SocialModule } from './social/social.module.js';
@@ -178,6 +179,7 @@ export class AppModule implements NestModule {
         FinanceReportsModule,
         InvoicesModule,
         CouponsModule,
+        MultiBuyModule,
         InvitesModule,
         SocialModule,
         NewsletterModule,

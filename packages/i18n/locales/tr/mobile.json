@@ -594,7 +594,8 @@
       "commission": "Komisyon",
       "net": "Size geçecek",
       "quantity": "Adet",
-      "deposit": "Kapora"
+      "deposit": "Kapora",
+      "multiBuy": "Çoklu alım indirimi"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",

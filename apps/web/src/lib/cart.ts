@@ -1,4 +1,5 @@
 import type { CouponOutcome, CouponView } from './coupons';
+import type { MultiBuyProgress } from './multi-buy';
 import type { Money, OrderAmounts, OrderSummary, QuoteResult } from './orders';
 
 /** Sepet görünümleri (API `/v1/cart`, `/v1/checkouts`; giydirme d2, ADR-0100). */
@@ -30,6 +31,7 @@ export interface CartView {
     readonly name: string;
     readonly logoUrl: string | null;
     readonly coupons: readonly CouponView[];
+    readonly multiBuys: readonly MultiBuyProgress[];
     readonly items: readonly CartLine[];
   }[];
   readonly unavailable: readonly CartLine[];
@@ -43,8 +45,9 @@ export interface CartView {
     readonly count: number;
   }[];
   readonly totals: {
-    /** Kuponsuz ürün toplamı; indirim ayrı. */
+    /** İndirimsiz ürün toplamı; indirimler ayrı. */
     readonly items: Money;
+    readonly multiBuy: Money;
     readonly discount: Money;
     readonly shipping: Money;
     readonly serviceFee: Money;

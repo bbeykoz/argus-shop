@@ -17,6 +17,7 @@ import { ProductCoupons } from '../../../../components/coupons/store-coupons';
 import { GameCard } from '../../../../components/games/game-card';
 import { GameDetail } from '../../../../components/games/game-detail';
 import { TiltArea } from '../../../../components/games/tilt-area';
+import { ProductMultiBuys } from '../../../../components/multi-buy/product-multi-buy';
 import { ProductReviews } from '../../../../components/reviews/product-reviews';
 import { SellerReviews, type ReviewsTarget } from '../../../../components/reviews/seller-reviews';
 import { StockNote } from '../../../../components/store/stock-note';
@@ -49,6 +50,7 @@ import { PriceInsight } from '../../../../components/detail/price-insight';
 import { isDigitalKey } from '../../../../lib/ads';
 import { loadPageAds } from '../../../../server/ads';
 import { loadStoreCoupons } from '../../../../server/coupons';
+import { loadStoreMultiBuys } from '../../../../server/multi-buy';
 import { serverEnv } from '../../../../env';
 import { getPathname, Link } from '../../../../i18n/navigation';
 import {
@@ -176,6 +178,7 @@ export default async function ListingPage({
     questionPage,
     insight,
     coupons,
+    multiBuys,
   ] = await Promise.all([
     digital
       ? loadSimilarGame(
@@ -206,6 +209,7 @@ export default async function ListingPage({
       ? loadPriceInsight(listing.id)
       : null,
     storeSlug ? loadStoreCoupons(storeSlug) : [],
+    storeSlug ? loadStoreMultiBuys(storeSlug) : [],
   ]);
   const loan = loanKind(
     config.loan,
@@ -363,6 +367,14 @@ export default async function ListingPage({
       {safePay && closed.buy ? <StandingNote testId="safe-pay-closed" /> : null}
       {safePay && !closed.buy && !deposit && listing.price ? (
         <ProductCoupons coupons={coupons} price={listing.price} />
+      ) : null}
+      {storeSlug && listing.cartable && safePay && !closed.buy ? (
+        <ProductMultiBuys
+          multiBuys={multiBuys}
+          categoryKeys={listing.category.path.map((node) => node.key)}
+          listingId={listing.id}
+          storeSlug={storeSlug}
+        />
       ) : null}
       {addToCart()}
       {safePay && !closed.buy ? safePayLink : null}

@@ -1145,7 +1145,8 @@
       "up": "Önceki döneme göre {rate, number, ::percent .#} arttı",
       "down": "Önceki döneme göre {rate, number, ::percent .#} azaldı",
       "flat": "Önceki dönemle aynı",
-      "none": "Önceki dönemde veri yok"
+      "none": "Önceki dönemde veri yok",
+      "from": "Önceki dönemde {value}"
     },
     "quiet": "Bu dönemde henüz hareket yok. İlanlarınız görüldükçe burada grafik oluşur.",
     "note": "Görüntülenme saatte bir güncellenir ve sizin bakışlarınız sayılmaz. Net kazanç, komisyon düşüldükten sonra size kalan tutardır; iptal ve iadeler dahil değildir.",
@@ -1766,7 +1767,8 @@
       "net": "Size geçecek",
       "quantity": "Adet",
       "deposit": "Kapora",
-      "coupon": "Kupon indirimi"
+      "coupon": "Kupon indirimi",
+      "multiBuy": "Çoklu alım indirimi"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -2510,18 +2512,18 @@
   },
   "store": {
     "title": "Mağazam",
-    "description": "Mağaza sayfanı, aboneliklerini, ilan kotanı ve ekibini buradan yönet.",
-    "unavailable": "Mağaza bilgileri şu anda yüklenemedi. Lütfen biraz sonra tekrar dene.",
+    "description": "Mağaza sayfanızı, aboneliklerinizi, ilan kotanızı ve ekibinizi buradan yönetin.",
+    "unavailable": "Mağaza bilgileri şu anda yüklenemedi. Lütfen biraz sonra tekrar deneyin.",
     "businessRequired": "Mağaza açmak için onaylı kurumsal hesap gerekir.",
     "businessLink": "Kurumsal hesap başvurusu",
-    "viewPublic": "Mağaza sayfasını gör",
-    "hiddenUntilPlan": "Mağaza sayfan, etkin bir paket alana kadar ziyaretçilere görünmez.",
-    "saved": "Mağaza bilgilerin kaydedildi.",
+    "viewPublic": "Mağaza sayfasını görün",
+    "hiddenUntilPlan": "Mağaza sayfanız, etkin bir paket alana kadar ziyaretçilere görünmez.",
+    "saved": "Mağaza bilgileriniz kaydedildi.",
     "imageSaved": "Görsel kaydedildi.",
     "result": {
-      "PAID": "Ödeme alındı, paketin etkin.",
-      "PENDING": "Ödeme onayı bekleniyor. Onaylanınca paketin etkinleşecek.",
-      "FAILED": "Ödeme tamamlanamadı. Tekrar deneyebilirsin."
+      "PAID": "Ödeme alındı, paketiniz etkin.",
+      "PENDING": "Ödeme onayı bekleniyor. Onaylanınca paketiniz etkinleşecek.",
+      "FAILED": "Ödeme tamamlanamadı. Tekrar deneyebilirsiniz."
     },
     "categories": {
       "vehicles": "Vasıta",
@@ -2529,15 +2531,15 @@
       "digital": "Dijital ürünler"
     },
     "acting": {
-      "active": "Şu an {store} mağazası adına çalışıyorsun. İlanlar ve mesajlar mağazaya aittir.",
-      "inactive": "Seçtiğin mağaza adına artık çalışamıyorsun. Kendi hesabına dön.",
+      "active": "Şu an {store} mağazası adına çalışıyorsunuz. İlanlar ve mesajlar mağazaya aittir.",
+      "inactive": "Seçtiğiniz mağaza adına artık çalışamıyorsunuz. Kendi hesabınıza dönün.",
       "unnamed": "adsız",
       "stop": "Kendi hesabıma dön"
     },
     "form": {
       "name": "Mağaza adı",
       "slug": "Mağaza adresi",
-      "slugHint": "Küçük harf, rakam ve tire. Mağaza sayfanın adresinde kullanılır.",
+      "slugHint": "Küçük harf, rakam ve tire. Mağaza sayfanızın adresinde kullanılır.",
       "about": "Hakkında",
       "city": "Şehir",
       "save": "Kaydet",
@@ -2551,7 +2553,7 @@
     },
     "subscriptions": {
       "title": "Paketlerim",
-      "empty": "Etkin paketin yok.",
+      "empty": "Etkin paketiniz yok.",
       "until": "{date} tarihine kadar etkin",
       "ended": "{date} tarihinde sona erdi",
       "renewalFailed": "Otomatik yenileme yapılamadı: cüzdan bakiyesi yetmedi.",
@@ -2571,7 +2573,7 @@
     },
     "plans": {
       "title": "Paket al",
-      "description": "Paket süresi boyunca mağaza sayfası, mağaza rozeti ve paketin haklarından yararlanırsın.",
+      "description": "Paket süresi boyunca mağaza sayfası, mağaza rozeti ve paketin haklarından yararlanırsınız.",
       "quota": "{category} için {count, plural, one {# ilan} other {# ilan}} kotası",
       "credit": "Her ay {amount} doping kredisi",
       "seats": "{count, plural, =0 {Çalışan hesabı yok} one {# çalışan hesabı} other {# çalışan hesabı}}",
@@ -2580,13 +2582,13 @@
       "method": "Ödeme yöntemi",
       "card": "Kartla öde",
       "wallet": "Cüzdan bakiyesinden öde (bakiye: {balance})",
-      "terms": "Paket ücreti iade edilmez. Süre bitince ilanların kota dışında kalırsa yayın süreleri dolana kadar yayında kalır.",
+      "terms": "Paket ücreti iade edilmez. Süre bitince ilanlarınız kota dışında kalırsa yayın süreleri dolana kadar yayında kalır.",
       "buy": "{amount} öde",
-      "choose": "Paket ve süre seç"
+      "choose": "Paket ve süre seçin"
     },
     "team": {
       "title": "Ekip",
-      "description": "Çalışanların, mağaza adına ilanları ve mesajları yönetebilir. Ödeme ve cüzdan işlemleri yalnızca sende.",
+      "description": "Çalışanlarınız, mağaza adına ilanları ve mesajları yönetebilir. Ödeme ve cüzdan işlemleri yalnızca sizde.",
       "seats": "{used} / {limit} çalışan",
       "unnamed": "Adsız kullanıcı",
       "joined": "{date} tarihinde katıldı",
@@ -2596,12 +2598,12 @@
       "revoke": "Daveti iptal et",
       "needPlan": "Çalışan eklemek için çalışan hakkı olan bir paket gerekir.",
       "invite": "Davet kodu oluştur",
-      "inviteShowOnce": "Bu kodu çalışanına ilet. Kod yalnızca bir kez gösterilir.",
+      "inviteShowOnce": "Bu kodu çalışanınıza iletin. Kod yalnızca bir kez gösterilir.",
       "inviteCreated": "Davet kodu oluşturuldu."
     },
     "activity": {
       "title": "Ekip etkinliği",
-      "description": "Çalışanlarının mağaza adına yaptığı işlemler.",
+      "description": "Çalışanlarınızın mağaza adına yaptığı işlemler.",
       "newer": "Daha yeni",
       "older": "Daha eski",
       "actions": {
@@ -2643,17 +2645,17 @@
     },
     "memberships": {
       "title": "Çalıştığım mağazalar",
-      "description": "Mağaza sahibinden aldığın davet koduyla bir mağazanın ekibine katıl.",
+      "description": "Mağaza sahibinden aldığınız davet koduyla bir mağazanın ekibine katılın.",
       "unnamed": "Adsız mağaza",
       "since": "{date} tarihinden beri",
-      "inactive": "Şu anda mağaza adına çalışamazsın.",
+      "inactive": "Şu anda mağaza adına çalışamazsınız.",
       "actAs": "Mağaza adına çalış",
       "leave": "Ekipten ayrıl",
       "code": "Davet kodu",
       "codeHint": "Örnek: ABCD-EFGH-JKMN",
       "join": "Katıl",
       "codeInvalid": "Davet kodu geçersiz.",
-      "joined": "Mağaza ekibine katıldın."
+      "joined": "Mağaza ekibine katıldınız."
     },
     "coupons": "Kuponlarımı yönet"
   },
@@ -3512,6 +3514,107 @@
         "minBasket": "Bu indirim için en az sepet {amount} olmalı.",
         "days": "1 ile {max} gün arasında yaz.",
         "usageLimit": "1 veya daha büyük bir sayı yaz ya da boş bırak."
+      }
+    }
+  },
+  "multiBuy": {
+    "name": "Çoklu alım indirimi",
+    "rule": {
+      "BUY_PAY": "{buy} al {pay} öde",
+      "QUANTITY": "{count} ve üstü %{percent} indirim"
+    },
+    "gain": {
+      "BUY_PAY": "{free, plural, one {En ucuz ürün bedava} other {En ucuz # ürün bedava}}",
+      "QUANTITY": "{count} ürün alınca hepsinde %{percent} indirim"
+    },
+    "scope": {
+      "all": "Mağazanın bütün ürünlerinde",
+      "category": "{category} ürünlerinde"
+    },
+    "ends": "Son gün {date}",
+    "free": "Bedava",
+    "builder": {
+      "title": "Paketinizi kurun",
+      "hint": "{count, plural, one {# ürün seçin} other {# ürün seçin}}, indirim kendiliğinden düşsün.",
+      "slot": "{number}. ürün",
+      "pick": "{title} ürününü pakete ekle",
+      "unpick": "{title} ürününü paketten çıkar",
+      "products": "Kampanyalı ürünler",
+      "choose": "{title} için {axis} seçin",
+      "total": "Paket toplamı",
+      "saved": "{amount} kazancınız var",
+      "missing": "{count, plural, one {# ürün daha seçin} other {# ürün daha seçin}}",
+      "waitOption": "Beden veya renk seçin",
+      "add": "Paketi sepete ekle",
+      "adding": "Ekleniyor…",
+      "added": "Paket sepetinizde",
+      "goToCart": "Sepete git",
+      "loading": "Seçenekler geliyor…",
+      "gone": "Bu ürün şu anda alınamıyor.",
+      "failed": "{count, plural, one {# ürün eklenemedi} other {# ürün eklenemedi}}: {reason}"
+    },
+    "product": {
+      "label": "Bu üründe kampanya",
+      "cta": "Paketi kur"
+    },
+    "cart": {
+      "applied": "{rule} uygulandı: {amount} indirim",
+      "BUY_PAY": "{count, plural, one {# ürün daha ekleyin} other {# ürün daha ekleyin}}, {free, plural, one {en ucuzu bedava olsun} other {en ucuz # ürün bedava olsun}}",
+      "QUANTITY": "{count, plural, one {# ürün daha ekleyin} other {# ürün daha ekleyin}}, hepsinde %{percent} indirim başlasın",
+      "again": "{count, plural, one {# ürün daha eklerseniz indirim bir kez daha uygulanır} other {# ürün daha eklerseniz indirim bir kez daha uygulanır}}",
+      "cta": "Ürünleri gör"
+    },
+    "shelf": {
+      "title": "Çok Al Az Öde",
+      "subtitle": "Aynı mağazadan birlikte alınca ucuzlayan ürünler",
+      "cta": "Paketi kur"
+    },
+    "state": {
+      "ACTIVE": "Açık",
+      "ENDED": "Süresi doldu",
+      "DISABLED": "Kapatıldı"
+    },
+    "manage": {
+      "link": "Çoklu alım indirimleri",
+      "title": "Çoklu alım indirimleri",
+      "description": "Birden çok ürün alana indirim verin. Sepette kendiliğinden uygulanır, kod gerekmez.",
+      "back": "Mağazam",
+      "off": "Çoklu alım indirimi şu anda kapalı.",
+      "needPlan": "Kampanya açmak için etkin bir mağaza paketiniz olmalı.",
+      "list": "Kampanyalarınız",
+      "sold": "{count, plural, =0 {Henüz satış yok} other {# ürün satıldı}}",
+      "revenue": "ciro {amount}",
+      "given": "verilen indirim {amount}",
+      "disable": "Kapat",
+      "disableOf": "{rule} kampanyasını kapat"
+    },
+    "form": {
+      "kind": "Kampanya türü",
+      "kinds": {
+        "BUY_PAY": "Al-öde (3 al 2 öde gibi)",
+        "QUANTITY": "Adetle yüzde (3 ve üstü %15 gibi)"
+      },
+      "buy": "Kaç ürün alınca",
+      "pay": "Kaçı ödensin",
+      "count": "En az kaç ürün",
+      "percent": "İndirim yüzdesi",
+      "percentHint": "1 ile {max} arasında tam sayı.",
+      "scope": "Hangi ürünlerde",
+      "scopeAll": "Bütün ürünler ({count})",
+      "scopeOption": "{name} ({count})",
+      "days": "Geçerlilik (gün)",
+      "daysHint": "En çok {max} gün.",
+      "preview": "Alıcı böyle görecek",
+      "example": "Sizin ürünlerinizle örnek: alıcı {before} yerine {after} öder.",
+      "noExample": "Bu kapsamda en az {count} ürününüz olunca burada örnek hesap görünür.",
+      "cost": "İndirimi siz karşılarsınız; komisyon indirimli fiyattan alınır. Bedava ürünün tutarı paketteki ürünlere paylaştırılır: alıcı birini iade ederse o ürün için ödediğini geri alır. Mağaza kuponunuz bu ürünlere ayrıca uygulanmaz.",
+      "create": "Kampanyayı aç",
+      "created": "Kampanyanız açıldı.",
+      "errors": {
+        "title": "İşaretli alanları düzeltin.",
+        "percent": "1 ile {max} arasında bir tam sayı yazın.",
+        "days": "1 ile {max} gün arasında yazın.",
+        "choice": "Listeden geçerli bir seçenek seçin."
       }
     }
   },

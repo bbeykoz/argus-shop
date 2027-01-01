@@ -137,6 +137,7 @@ describe('storePageIndexed', () => {
     expect(storePageIndexed({ tab: 'about' })).toBe(true);
     expect(storePageIndexed({ q: 'kaban' })).toBe(false);
     expect(storePageIndexed({ rating: '5' })).toBe(false);
+    expect(storePageIndexed({ pick: 'ilan' })).toBe(false);
     expect(storePageIndexed({ reviews: 'imlec' })).toBe(false);
     expect(storePageIndexed({ page: '2' })).toBe(false);
   });

@@ -12,6 +12,7 @@ import { CartTotals } from '../../../components/cart/cart-totals';
 import { CartUndo } from '../../../components/cart/cart-undo';
 import { CartCoupon } from '../../../components/coupons/cart-coupon';
 import { CartStoreCoupons } from '../../../components/coupons/store-coupons';
+import { CartMultiBuys } from '../../../components/multi-buy/cart-multi-buys';
 import { Link } from '../../../i18n/navigation';
 import { couponParam, couponSuggestions, listPrice } from '../../../lib/coupons';
 import { loadCart, loadGuestCart } from '../../../server/cart';
@@ -158,6 +159,7 @@ export default async function CartPage({ searchParams }: PageProps<'/[locale]/ca
                     {store.name}
                   </Link>
                 </h2>
+                <CartMultiBuys multiBuys={store.multiBuys} storeSlug={store.slug} locale={locale} />
                 <CartStoreCoupons
                   coupons={store.coupons}
                   basketMinor={store.items.reduce(

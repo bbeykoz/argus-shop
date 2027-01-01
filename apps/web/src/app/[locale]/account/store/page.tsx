@@ -84,6 +84,7 @@ export default async function MyStorePage({ searchParams }: PageProps<'/[locale]
   const page = Math.max(0, Math.min(999, Number(query.activity) || 0));
   const t = await getTranslations('web.store');
   const tPlans = await getTranslations('listing.stores.plans');
+  const tMultiBuy = await getTranslations('web.multiBuy.manage');
   const { locale, date, dateTime } = await pageContext();
   const money = (value: Money) => formatMoney(value, locale);
   const [mine, memberships] = await Promise.all([loadMyStore(), loadMemberships()]);
@@ -182,6 +183,15 @@ export default async function MyStorePage({ searchParams }: PageProps<'/[locale]
                 data-testid="store-coupons-link"
               >
                 {t('coupons')}
+              </Link>
+            ) : null}
+            {mine.store ? (
+              <Link
+                href="/account/store/multi-buy"
+                className={buttonVariants({ variant: 'outline', className: 'self-start' })}
+                data-testid="store-multi-buy-link"
+              >
+                {tMultiBuy('link')}
               </Link>
             ) : null}
             <StoreForm store={mine.store} />

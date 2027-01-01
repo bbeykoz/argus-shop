@@ -31,6 +31,7 @@ function summary(n: number, overrides: Partial<OrderSummary> = {}): OrderSummary
     appointment: null,
     amounts: {
       item: TRY(1000_00),
+      multiBuy: TRY(0),
       shipping: TRY(50_00),
       shippingPayer: 'BUYER',
       buyerServiceFee: TRY(20_00),

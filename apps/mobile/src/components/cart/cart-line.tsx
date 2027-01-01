@@ -67,7 +67,13 @@ export function CartLineView({
           <>
             {amounts ? (
               <Text style={[TYPE.heading, { color: palette.accent }]}>
-                {formatMoney(amounts.item, locale)}
+                {formatMoney(
+                  {
+                    ...amounts.item,
+                    amountMinor: amounts.item.amountMinor + amounts.multiBuy.amountMinor,
+                  },
+                  locale,
+                )}
               </Text>
             ) : null}
             {change ? (

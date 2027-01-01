@@ -603,6 +603,14 @@ export const MARKETS_CONFIG = {
       maxDays: 90,
       returnDays: 14,
     },
+    // En yüksek pay %50: "2 al 1 öde" açılabilir, "3 al 1 öde" açılamaz.
+    multiBuy: {
+      enabled: true,
+      maxActivePerStore: 3,
+      maxQuantity: 10,
+      maxShareBps: 5_000,
+      maxDays: 90,
+    },
     // Ödül, en az sepette %5 komisyonla karşılanır.
     invites: {
       enabled: true,
@@ -1185,6 +1193,14 @@ export const MARKETS_CONFIG = {
       maxStoreShareBps: 7_000,
       maxDays: 90,
       returnDays: 14,
+    },
+    // En yüksek pay %50: "2 al 1 öde" açılabilir, "3 al 1 öde" açılamaz.
+    multiBuy: {
+      enabled: true,
+      maxActivePerStore: 3,
+      maxQuantity: 10,
+      maxShareBps: 5_000,
+      maxDays: 90,
     },
     // Ödül, en az sepette %5 komisyonla karşılanır.
     invites: {

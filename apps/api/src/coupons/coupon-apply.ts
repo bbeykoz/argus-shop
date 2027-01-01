@@ -26,6 +26,8 @@ export class CouponError extends AppException {
 export interface CouponTarget {
   readonly sellerId: string;
   readonly offerId: string | null;
+  /** Çoklu alım indirimi alan satır (ADR-0144). */
+  readonly multiBuy?: boolean;
   readonly quote: OrderQuote;
   /** İndirimli tutarları hesaplar; kapıda ödeme ve kaporada kupon geçmez (null). */
   readonly discounted:
@@ -69,6 +71,9 @@ export function applyCoupon(
     // Teklif zaten satıcının verdiği indirimdir: üstüne mağaza kuponu eklenmez.
     eligible = eligible.filter((target) => target.offerId === null);
     if (eligible.length === 0) throw new CouponError('payment.errors.couponNotWithOffer');
+    // Çoklu alım indirimini de mağaza verir: ikisi üst üste binmez, Argus kuponu biner.
+    eligible = eligible.filter((target) => !target.multiBuy);
+    if (eligible.length === 0) throw new CouponError('payment.errors.couponNotWithMultiBuy');
   }
   const lines = eligible.map(({ quote }) => {
     const itemMinor = quote.item.amountMinor;
