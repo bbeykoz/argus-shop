@@ -60,24 +60,6 @@ export function MultiBuyForm({
     .filter(({ categoryKeys }) => !draft.category || categoryKeys.includes(draft.category))
     .slice(0, rule.minQuantity);
 
-  const choice = (
-    name: 'buy' | 'pay' | 'count' | 'category',
-    label: string,
-    value: string | number,
-    options: ReactNode,
-  ) => (
-    <Field id={`field-${name}`} label={label} error={state.fields?.[name]}>
-      <Select
-        name={name}
-        value={value}
-        onChange={set(name)}
-        {...fieldAria(`field-${name}`, state.fields?.[name])}
-        data-testid={`multi-buy-${name}`}
-      >
-        {options}
-      </Select>
-    </Field>
-  );
   const numbers = (values: readonly number[]) =>
     values.map((value) => (
       <option key={value} value={value}>
@@ -121,12 +103,36 @@ export function MultiBuyForm({
       <div className="grid gap-4 sm:grid-cols-2">
         {buyPay ? (
           <>
-            {choice('buy', t('form.buy'), draft.buy, numbers(buys))}
-            {choice('pay', t('form.pay'), pay, numbers(pays))}
+            <Choice
+              name="buy"
+              label={t('form.buy')}
+              value={draft.buy}
+              state={state}
+              onChange={set('buy')}
+            >
+              {numbers(buys)}
+            </Choice>
+            <Choice
+              name="pay"
+              label={t('form.pay')}
+              value={pay}
+              state={state}
+              onChange={set('pay')}
+            >
+              {numbers(pays)}
+            </Choice>
           </>
         ) : (
           <>
-            {choice('count', t('form.count'), draft.count, numbers(counts))}
+            <Choice
+              name="count"
+              label={t('form.count')}
+              value={draft.count}
+              state={state}
+              onChange={set('count')}
+            >
+              {numbers(counts)}
+            </Choice>
             <TextField
               name="percent"
               label={t('form.percent')}
@@ -138,19 +144,20 @@ export function MultiBuyForm({
             />
           </>
         )}
-        {choice(
-          'category',
-          t('form.scope'),
-          draft.category,
-          <>
-            <option value="">{t('form.scopeAll', { count: data.products })}</option>
-            {categories.map(({ key, name, products }) => (
-              <option key={key} value={key}>
-                {t('form.scopeOption', { name, count: products })}
-              </option>
-            ))}
-          </>,
-        )}
+        <Choice
+          name="category"
+          label={t('form.scope')}
+          value={draft.category}
+          state={state}
+          onChange={set('category')}
+        >
+          <option value="">{t('form.scopeAll', { count: data.products })}</option>
+          {categories.map(({ key, name, products }) => (
+            <option key={key} value={key}>
+              {t('form.scopeOption', { name, count: products })}
+            </option>
+          ))}
+        </Choice>
         <TextField
           name="days"
           label={t('form.days')}
@@ -184,6 +191,28 @@ export function MultiBuyForm({
         {t('form.create')}
       </SubmitButton>
     </form>
+  );
+}
+
+function Choice({
+  name,
+  label,
+  state,
+  ...props
+}: {
+  readonly name: string;
+  readonly label: string;
+  readonly value: string | number;
+  readonly state: FormState;
+  readonly onChange: (event: { readonly target: { value: string } }) => void;
+  readonly children: ReactNode;
+}) {
+  const id = `field-${name}`;
+  const error = state.fields?.[name];
+  return (
+    <Field id={id} label={label} error={error}>
+      <Select name={name} {...fieldAria(id, error)} data-testid={`multi-buy-${name}`} {...props} />
+    </Field>
   );
 }
 

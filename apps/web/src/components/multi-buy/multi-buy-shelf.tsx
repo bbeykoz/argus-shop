@@ -14,6 +14,11 @@ export async function MultiBuyShelf() {
   if (items.length === 0) return null;
   const t = await getTranslations('web.multiBuy');
   const { locale } = await pageContext();
+  const hrefOf = ({ id, store }: (typeof items)[number]) =>
+    `${getPathname({
+      href: { pathname: '/store/[slug]', params: { slug: store.slug } },
+      locale,
+    })}#${multiBuyAnchor(id)}`;
   return (
     <section aria-labelledby="multi-buy-shelf" className="flex flex-col gap-4">
       <div className="flex flex-col gap-0.5">
@@ -24,10 +29,6 @@ export async function MultiBuyShelf() {
       </div>
       <ScrollRail className="scroll-px-1 gap-4 px-1 pb-3 pt-1" testId="multi-buy-shelf">
         {items.map((item) => {
-          const store = getPathname({
-            href: { pathname: '/store/[slug]', params: { slug: item.store.slug } },
-            locale,
-          });
           // Gösterilen ürünler bir pakete yetiyorsa gerçek fiyatlarıyla örnek.
           const shown = item.products.slice(0, item.minQuantity);
           const { before, saved, after } = bundleOf(
@@ -38,7 +39,7 @@ export async function MultiBuyShelf() {
           return (
             <li key={item.id} className="w-80 max-w-[85vw] shrink-0 snap-start">
               <a
-                href={`${store}#${multiBuyAnchor(item.id)}`}
+                href={hrefOf(item)}
                 className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-4 transition duration-200 hover:border-primary hover:shadow-xl hover:shadow-black/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-1 motion-reduce:transition-none"
                 data-testid="multi-buy-card"
               >

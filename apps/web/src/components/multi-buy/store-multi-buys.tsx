@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { gainText, multiBuyAnchor, scopeText, type MultiBuyView } from '../../lib/multi-buy';
 import { pageContext } from '../../server/context';
 import { loadMultiBuyProducts, loadPickedProduct } from '../../server/multi-buy';
+import { Glyph } from '../world/glyph';
 import { MultiBuyBuilder } from './multi-buy-builder';
 import { MultiBuyStub } from './multi-buy-stub';
 
@@ -53,9 +54,9 @@ export async function StoreMultiBuys({
               </span>
               <span
                 aria-hidden
-                className="text-xl text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                className="text-muted-foreground transition-transform [&>svg]:size-5 group-open:rotate-180 motion-reduce:transition-none"
               >
-                ⌄
+                <Glyph name="down" />
               </span>
             </summary>
             <div className="flex flex-col gap-3 border-t border-border p-4">
