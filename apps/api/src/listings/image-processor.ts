@@ -146,7 +146,7 @@ export async function processMessageImage(input: Uint8Array): Promise<ProcessedM
 /** Hikâye kartındaki fotoğraf alanı (ADR-0150). */
 export const STORY_PHOTO = { width: 936, height: 840 } as const;
 /** Fotoğrafın en az bu kadarı görünecekse kırpılır; yoksa tamamı bulanık zeminde durur. */
-const MIN_VISIBLE = 0.8;
+const MIN_VISIBLE = 0.9;
 
 /**
  * Hikâye kartının fotoğrafı: kartı çizen kütüphane WebP okumaz, JPEG üretilir. Geniş araç ve dik

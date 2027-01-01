@@ -113,7 +113,7 @@ export async function MySizesStrip({
           </ul>
         </>
       ) : (
-        <p className="min-w-0 flex-1 text-sm">
+        <p className="min-w-52 flex-1 text-sm">
           <strong className="font-semibold">{t('invite')}</strong>{' '}
           <span className="text-muted-foreground">{t('inviteNote')}</span>
         </p>

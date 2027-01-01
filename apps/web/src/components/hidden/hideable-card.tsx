@@ -63,7 +63,7 @@ export function HideableCard({
       <li className={className} data-testid="card-hidden">
         <div
           role="status"
-          className="flex min-h-40 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground"
+          className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-center text-sm text-muted-foreground"
         >
           <p>{chosen === 'brand' && brand ? t('brandGone', { brand }) : t('gone')}</p>
           <button

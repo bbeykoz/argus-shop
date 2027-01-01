@@ -16,7 +16,11 @@ export function HiddenNote() {
       className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
       data-testid="hidden-note"
     >
-      {t('note', { listings: listings.length, brands: brands.length })}
+      {t('note', {
+        listings: listings.length,
+        brands: brands.length,
+        both: String(listings.length > 0 && brands.length > 0),
+      })}
       <button
         type="button"
         onClick={() => {

@@ -7,7 +7,7 @@ import QRCode from 'qrcode';
 import { attributeText } from '../components/listing/listing-preview';
 import { serverEnv } from '../env';
 import type { PublicListing } from '../lib/listing-api';
-import { posterFacts } from '../lib/poster';
+import { rankedFacts } from '../lib/key-facts';
 import {
   dropPercent,
   STORY_SIZE,
@@ -78,7 +78,7 @@ export async function storyContent(
         ? storyText(formatPrice(listing.previousPrice, locale))
         : null,
     drop: percent === null ? null : t('drop', { percent }),
-    facts: posterFacts(categoryKeys[0] ?? '', listing.attributes)
+    facts: rankedFacts(categoryKeys[0] ?? '', listing.attributes)
       .slice(0, MAX_FACTS)
       .map((attribute) => ({
         name: storyText(attribute.name),

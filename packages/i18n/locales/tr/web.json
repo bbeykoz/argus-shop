@@ -4148,7 +4148,7 @@
     "gone": "Bu ürünü ana sayfada göstermeyeceğiz.",
     "brandGone": "{brand} ürünlerini ana sayfada göstermeyeceğiz.",
     "undo": "Geri al",
-    "note": "Ana sayfada gizli: {listings, plural, other {# ürün}}, {brands, plural, other {# marka}}.",
+    "note": "Ana sayfada gizli: {listings, plural, =0 {} other {# ürün}}{both, select, true {, } other {}}{brands, plural, =0 {} other {# marka}}.",
     "reset": "Hepsini geri getir"
   },
   "story": {

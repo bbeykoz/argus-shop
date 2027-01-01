@@ -4148,7 +4148,7 @@
     "gone": "We will not show this item on the home page.",
     "brandGone": "We will not show {brand} items on the home page.",
     "undo": "Undo",
-    "note": "Hidden on the home page: {listings, plural, one {# item} other {# items}}, {brands, plural, one {# brand} other {# brands}}.",
+    "note": "Hidden on the home page: {listings, plural, =0 {} one {# item} other {# items}}{both, select, true {, } other {}}{brands, plural, =0 {} one {# brand} other {# brands}}.",
     "reset": "Show them all again"
   },
   "story": {
