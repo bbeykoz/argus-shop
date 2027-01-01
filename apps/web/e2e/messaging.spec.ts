@@ -41,6 +41,10 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
     .click();
   await expect(buyer.getByTestId('conversation-thread')).toBeVisible();
   await expect(buyer.getByTestId('message')).toHaveCount(1);
+  // Eylem sonrası yönlendirmede de sayfa bu marketin: ilan "başka ülkede" değil.
+  await expect(buyer.getByTestId('inbox-item').filter({ hasText: title })).not.toContainText(
+    tm('otherMarket'),
+  );
   // Yanıtı ilanda yazan soru satıcıya gitmez (ADR-0142).
   await buyer
     .getByTestId('quick-reply')

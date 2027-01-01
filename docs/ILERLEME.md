@@ -270,6 +270,7 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Sohbette hazır sorular kategoriye göre: araçta hasar kaydı, takas, ekspertiz; evde aidat, kredi, eşya; giyimde kalıp. Yanıtı ilanda yazan soru satıcıya gitmeden orada yanıtlanır.
 - Satıcı, son soruya uyan tek dokunuşluk yanıtları görür. Başka dilde sorulan hazır soru okuyanın dilinde de yazar.
 - Aynı sorular ilan sayfasındaki ilk ileti kutusunda da var.
+- Eski kusur giderildi: form gönderince açılan sayfa Bulgaristan alan adında Türkiye pazarıyla geliyordu (Next.js hedef sayfayı `localhost` üzerinden çeker, `Host` kaybolur). Market artık bu istekte ziyaretçinin alan adından okunur.
 
 ### Şaşırtan dörtlü 1 — açık kalanlar
 
