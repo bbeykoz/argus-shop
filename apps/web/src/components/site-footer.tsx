@@ -56,13 +56,14 @@ function Column({
  * sütunlarda. Telefonda iki sütun.
  */
 export async function SiteFooter() {
-  const [t, tSafety, tLegal, tWorlds, tDeals, tIndex, tWanted, locale, tree, { config }] =
+  const [t, tSafety, tLegal, tWorlds, tDeals, tOutfits, tIndex, tWanted, locale, tree, { config }] =
     await Promise.all([
       getTranslations('web.footer'),
       getTranslations('safety.page'),
       getTranslations('legal.types'),
       getTranslations('web.worlds'),
       getTranslations('web.deals'),
+      getTranslations('web.outfits'),
       getTranslations('web.propertyIndex'),
       getTranslations('web.buyRequests'),
       getLocale() as Promise<Locale>,
@@ -120,6 +121,11 @@ export async function SiteFooter() {
                 </Link>
               </li>
             ) : null}
+            <li>
+              <Link href="/outfit" prefetch={false} className={LINK}>
+                {tOutfits('title')}
+              </Link>
+            </li>
             {config.priceInsight.propertyIndex.enabled ? (
               <li>
                 <Link href="/property-index" prefetch={false} className={LINK}>

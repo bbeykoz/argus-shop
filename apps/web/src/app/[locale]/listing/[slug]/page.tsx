@@ -3,6 +3,7 @@ import {
   getMarketConfig,
   isPropertyIndexCategory,
   loanKind,
+  outfitPlace,
 } from '@argus/config';
 import { formatMoney, formatPrice, slugify } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
@@ -158,6 +159,7 @@ export default async function ListingPage({
   // İkinci el ve modada ürün sayfası (giydirme c): dünyanın şablonu yapılandırmadan.
   const product = usesProductCard(listing.category.path[0]?.key);
   const tProduct = await getTranslations('web.product');
+  const tOutfits = await getTranslations('web.outfits');
   const tQuestions = await getTranslations('web.questions');
   const tIndex = await getTranslations('web.propertyIndex');
   const storeSlug = listing.seller.store?.slug;
@@ -277,6 +279,11 @@ export default async function ListingPage({
     favorite: isBlocked(me?.status, 'favorite'),
     report: isBlocked(me?.status, 'report'),
   };
+  // Mağaza giysisinden kombine geçiş (ADR-0145); yalnızca sepete eklenebilen üründe.
+  const outfit =
+    listing.cartable && safePay && !closed.buy
+      ? outfitPlace(listing.category.path.map(({ key }) => key))
+      : null;
 
   // Soru-Cevap (giydirme e3): dijital ilanda sekme, diğerlerinde kendi bölümü.
   const questions = questionPage && {
@@ -378,6 +385,16 @@ export default async function ListingPage({
       ) : null}
       {addToCart()}
       {safePay && !closed.buy ? safePayLink : null}
+      {outfit ? (
+        <Link
+          href={{ pathname: '/outfit', query: { for: outfit.style, [outfit.slot]: listing.id } }}
+          prefetch={false}
+          className={buttonVariants({ variant: 'secondary' })}
+          data-testid="outfit-link"
+        >
+          {tOutfits('match')}
+        </Link>
+      ) : null}
       {product &&
       !isOwner &&
       sameMarket &&

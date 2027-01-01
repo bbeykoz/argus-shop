@@ -151,3 +151,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0142](0142-haritada-ciz-ve-hazir-sorular.md)                                 | Çizilen alan ilçe merkezleriyle; yanıtı ilanda olan hazır soru satıcıya gitmez          | Kabul edildi |
 | [0143](0143-camina-as-ve-birlikte-secelim.md)                                 | Afiş tarayıcıdan basılır, karekod kısa adres; oylama üyeliksiz, süreli, anahtar çerezde | Kabul edildi |
 | [0144](0144-coklu-alim-indirimi.md)                                           | Kod yok, sepette kendiliğinden; bedava ürünün tutarı gruba bölünür, sipariş sıfır olmaz | Kabul edildi |
+| [0145](0145-kombin-yap.md)                                                    | Yalnızca mağaza ürünleri, kombin adreste saklanır; kayıt ve yeni API yok                | Kabul edildi |
