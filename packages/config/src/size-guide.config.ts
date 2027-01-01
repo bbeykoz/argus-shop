@@ -110,6 +110,16 @@ const BY_CATEGORY: Readonly<Record<string, SizeGuide | null>> = {
   'fashion.men.underwear': null,
 };
 
+/** Kişinin kaydedebildiği beden grupları (ADR-0150): tablo ve süzülen kategori. */
+export const SIZE_GROUPS: readonly { readonly guide: SizeGuide; readonly categoryKey: string }[] =
+  Object.entries(BY_CATEGORY).flatMap(([categoryKey, guide]) =>
+    guide ? [{ guide, categoryKey }] : [],
+  );
+
+/** Kategorinin altında kalan beden grupları: moda kökünde dördü, ayakkabıda ikisi. */
+export const sizeGroupsUnder = (categoryKey: string) =>
+  SIZE_GROUPS.filter((group) => group.categoryKey.startsWith(`${categoryKey}.`));
+
 /** İlanın kategorisine (yaprak anahtarı) uyan beden tablosu; yoksa null. */
 export function sizeGuideFor(categoryKey: string): SizeGuide | null {
   const prefix = Object.keys(BY_CATEGORY)

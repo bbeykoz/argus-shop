@@ -11,9 +11,9 @@ import type { Locale } from '@argus/types';
 import { Button, cn, Input, Label } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
+import { useRouter } from '../../i18n/navigation';
+import { sizeCookie, sizeLabel as shown, sizesInCookies, withSize } from '../../lib/size-profile';
 
-/** Harfli beden büyük yazılır; numara olduğu gibi. */
-const shown = (size: string) => size.toUpperCase();
 const rangeText = (range: SizeRange, locale: Locale) =>
   range.map((cm) => formatNumber(cm, locale)).join('–');
 
@@ -41,6 +41,8 @@ export function SizeGuide({
       return value === null ? [] : [[measure, value]];
     }),
   ) as Partial<Record<SizeMeasure, number>>;
+  const [saved, setSaved] = useState<string | null>(null);
+  const router = useRouter();
   const asked = Object.keys(measured).length > 0;
   const fit = suggestSize(guide, measured);
   // Ayakkabıda beden zaten Avrupa numarasıdır; sütun yinelenmez.
@@ -110,6 +112,25 @@ export function SizeGuide({
                 t('noFit')
               )}
             </p>
+            {fit ? (
+              <div className="flex items-center gap-3">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={saved === fit.size}
+                  onClick={() => {
+                    document.cookie = sizeCookie(
+                      withSize(sizesInCookies(document.cookie), guide.id, fit.size),
+                    );
+                    setSaved(fit.size);
+                    router.refresh();
+                  }}
+                  data-testid="size-save"
+                >
+                  {t(saved === fit.size ? 'saved' : 'saveMine')}
+                </Button>
+              </div>
+            ) : null}
           </section>
 
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t('open')}>

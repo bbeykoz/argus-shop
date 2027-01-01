@@ -3417,8 +3417,12 @@
         "foot": "Foot length (cm)"
       },
       "note": "Approximate measurements; the brand’s cut may differ.",
-      "close": "Close"
-    }
+      "close": "Close",
+      "saveMine": "Save as my size",
+      "saved": "Saved"
+    },
+    "mySizeFits": "Your size is available: {size}",
+    "mySizeMissing": "Not in your size ({size})"
   },
   "cart": {
     "navLabel": "Cart, {count, plural, =0 {empty} one {# item} other {# items}}",
@@ -4117,5 +4121,34 @@
     "noteHint": "Write the full address and directions. Only the person who booked sees it; do not write a phone number.",
     "save": "{count, plural, =0 {Save} one {Save # time} other {Save # times}}",
     "saved": "{count, plural, =0 {Saved. No open times left.} one {Saved. # time is open.} other {Saved. # times are open.}}"
+  },
+  "mySizes": {
+    "title": "My sizes",
+    "hint": "Mark the sizes you wear; you can pick more than one.",
+    "add": "Save my size",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "privacy": "Your sizes stay on this device only and are not written to your account.",
+    "fits": "In your size:",
+    "invite": "See only what fits you.",
+    "inviteNote": "Save your size once and filter clothes and shoes with one tap.",
+    "only": "In my size: {sizes}",
+    "groups": {
+      "womenClothing": "Women’s clothing",
+      "menClothing": "Men’s clothing",
+      "womenShoes": "Women’s shoes",
+      "menShoes": "Men’s shoes"
+    }
+  },
+  "hidden": {
+    "menu": "{title}: options",
+    "listing": "Hide this item",
+    "brand": "Hide {brand} items",
+    "gone": "We will not show this item on the home page.",
+    "brandGone": "We will not show {brand} items on the home page.",
+    "undo": "Undo",
+    "note": "Hidden on the home page: {listings, plural, one {# item} other {# items}}, {brands, plural, one {# brand} other {# brands}}.",
+    "reset": "Show them all again"
   }
 }

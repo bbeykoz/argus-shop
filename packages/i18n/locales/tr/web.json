@@ -3417,8 +3417,12 @@
         "foot": "Ayak boyu (cm)"
       },
       "note": "Yaklaşık ölçülerdir; markanın kalıbı farklı olabilir.",
-      "close": "Kapat"
-    }
+      "close": "Kapat",
+      "saveMine": "Bedenim olarak kaydet",
+      "saved": "Kaydedildi"
+    },
+    "mySizeFits": "Bedenin var: {size}",
+    "mySizeMissing": "Senin bedenin yok ({size})"
   },
   "cart": {
     "navLabel": "Sepet, {count, plural, =0 {boş} one {# ürün} other {# ürün}}",
@@ -4117,5 +4121,34 @@
     "noteHint": "Açık adresi ve tarifi yazın. Yalnızca randevu alan kişi görür; telefon yazmayın.",
     "save": "{count, plural, =0 {Kaydet} one {# saati kaydet} other {# saati kaydet}}",
     "saved": "{count, plural, =0 {Kaydedildi. Açık saat kalmadı.} one {Kaydedildi. # saat açık.} other {Kaydedildi. # saat açık.}}"
+  },
+  "mySizes": {
+    "title": "Bedenlerim",
+    "hint": "Giydiğin bedenleri işaretle; birden çok seçebilirsin.",
+    "add": "Bedenimi kaydet",
+    "edit": "Düzenle",
+    "save": "Kaydet",
+    "cancel": "Vazgeç",
+    "privacy": "Bedenlerin yalnızca bu cihazda durur, hesabına yazılmaz.",
+    "fits": "Sana olanlar:",
+    "invite": "Yalnızca sana olan ürünleri gör.",
+    "inviteNote": "Bedenini bir kez kaydet, modada ve ayakkabıda tek dokunuşla süz.",
+    "only": "Bana olanlar: {sizes}",
+    "groups": {
+      "womenClothing": "Kadın giyim",
+      "menClothing": "Erkek giyim",
+      "womenShoes": "Kadın ayakkabı",
+      "menShoes": "Erkek ayakkabı"
+    }
+  },
+  "hidden": {
+    "menu": "{title}: seçenekler",
+    "listing": "Bu ürünü gösterme",
+    "brand": "{brand} ürünlerini gösterme",
+    "gone": "Bu ürünü ana sayfada göstermeyeceğiz.",
+    "brandGone": "{brand} ürünlerini ana sayfada göstermeyeceğiz.",
+    "undo": "Geri al",
+    "note": "Ana sayfada gizli: {listings, plural, other {# ürün}}, {brands, plural, other {# marka}}.",
+    "reset": "Hepsini geri getir"
   }
 }

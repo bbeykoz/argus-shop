@@ -8,6 +8,8 @@ import { notFound, redirect } from 'next/navigation';
 import { AdArea, AdPopupArea, AdRails } from '../../components/ads/ad-area';
 import { RequestsRail } from '../../components/buy-requests/requests-rail';
 import { DealsRail } from '../../components/deals/deals-rail';
+import { HiddenNote } from '../../components/hidden/hidden-note';
+import { HideableCard } from '../../components/hidden/hideable-card';
 import { CardGrid, ListingCard } from '../../components/listing/listing-card';
 import { RecentlyViewed } from '../../components/listing/recently-viewed';
 import { ScrollRail } from '../../components/scroll-rail';
@@ -23,6 +25,7 @@ import type {
   SearchResult,
 } from '../../lib/listing-api';
 import type { DealsResult } from '../../lib/deals';
+import { HIDDEN_COOKIE, parseHidden, SPARE_CARDS, visibleCards } from '../../lib/hidden-cards';
 import { homeTopics } from '../../lib/home-topics';
 import { alternateLanguages } from '../../lib/listing-seo';
 import { worldCounts } from '../../lib/worlds';
@@ -84,7 +87,8 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const { sec } = await searchParams;
-  const remembered = worldFromCookie((await cookies()).get(WORLD_COOKIE)?.value);
+  const jar = await cookies();
+  const remembered = worldFromCookie(jar.get(WORLD_COOKIE)?.value);
   if (sec === undefined && remembered) {
     redirect(
       getPathname({
@@ -99,6 +103,9 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
   const tree = await loadCategoryTree();
   const coverQueries = WORLDS.map((world) => coverQuery(world, tree));
   const topicList = homeTopics(tree);
+  // Gizlenen ürün ve markaların yerini dolduracak kadar fazla ilan istenir (ADR-0150).
+  const hidden = parseHidden(jar.get(HIDDEN_COOKIE)?.value);
+  const spare = hidden.listings.length + hidden.brands.length > 0 ? SPARE_CARDS : 0;
   const [
     topicResults,
     me,
@@ -123,14 +130,20 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
     search(`store=true&priceDrop=true&size=${COVER_COUNT}`),
     cachedPublic<DealsResult>(DEALS_QUERY, PUBLIC_TTL.discovery),
     loadBuyRequests({ root: null, page: 1 }),
-    search(`sort=popular&size=${POPULAR_COUNT}`),
-    search(`sort=newest&size=${LATEST_COUNT}`),
+    search(`sort=popular&size=${POPULAR_COUNT + spare}`),
+    search(`sort=newest&size=${LATEST_COUNT + spare}`),
     api<{ items: readonly ListingCardData[] }>('/v1/search/showcase', { auth: false }),
     pageContext(),
     loadPageAds('home'),
     ...coverQueries.map((query) => (query ? search(query) : Promise.resolve(null))),
   ]);
   const { market } = context;
+  const popularCards = popular.ok ? visibleCards(popular.data.items, hidden, POPULAR_COUNT) : [];
+  const latestCards = latest.ok ? visibleCards(latest.data.items, hidden, LATEST_COUNT) : [];
+  const showcaseCards = showcase.ok ? visibleCards(showcase.data.items, hidden) : [];
+  const dealCards = deals.ok
+    ? { ...deals.data, items: visibleCards(deals.data.items, hidden) }
+    : null;
   const topics = topicList.map((topic, i): HomeTopicTile => {
     const result = topicResults[i];
     const total = result?.ok ? result.data.total.value : 0;
@@ -167,10 +180,10 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
               ...Object.fromEntries(
                 WORLDS.map((world, i) => {
                   const result = covers[i];
-                  return [world.id, result?.ok ? result.data.items : []];
+                  return [world.id, result?.ok ? visibleCards(result.data.items, hidden) : []];
                 }),
               ),
-              drops: drops.ok ? drops.data.items : [],
+              drops: drops.ok ? visibleCards(drops.data.items, hidden) : [],
             }}
           />
 
@@ -201,11 +214,11 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
             </section>
           ) : null}
 
-          <DealsRail deals={deals.ok ? deals.data : null} locale={locale} />
+          <DealsRail deals={dealCards} locale={locale} />
 
           <RequestsRail page={wanted.ok ? wanted.data : null} locale={locale} />
 
-          {popular.ok && popular.data.items.length > 0 ? (
+          {popularCards.length > 0 ? (
             <section aria-labelledby="popular" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 id="popular" className="text-2xl font-bold">
@@ -224,16 +237,22 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 className="snap-mandatory gap-3 pb-4 pt-2 max-lg:-mx-4 max-lg:scroll-px-4 max-lg:px-4"
                 testId="home-popular"
               >
-                {popular.data.items.map((card) => (
-                  <li key={card.id} className="flex w-48 shrink-0 snap-start sm:w-56">
+                {popularCards.map((card) => (
+                  <HideableCard
+                    key={card.id}
+                    id={card.id}
+                    title={card.title}
+                    brand={card.facts?.brand}
+                    className="flex w-48 shrink-0 snap-start sm:w-56"
+                  >
                     <ListingCard card={card} locale={locale} />
-                  </li>
+                  </HideableCard>
                 ))}
               </ScrollRail>
             </section>
           ) : null}
 
-          {showcase.ok && showcase.data.items.length > 0 ? (
+          {showcaseCards.length > 0 ? (
             <section aria-labelledby="showcase" className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <h2 id="showcase" className="text-2xl font-bold">
@@ -242,10 +261,15 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 <p className="text-xs text-muted-foreground">{t('showcaseNote')}</p>
               </div>
               <CardGrid testId="home-showcase">
-                {showcase.data.items.map((card) => (
-                  <li key={card.id}>
+                {showcaseCards.map((card) => (
+                  <HideableCard
+                    key={card.id}
+                    id={card.id}
+                    title={card.title}
+                    brand={card.facts?.brand}
+                  >
                     <ListingCard card={card} locale={locale} promoted />
-                  </li>
+                  </HideableCard>
                 ))}
               </CardGrid>
             </section>
@@ -260,18 +284,25 @@ export default async function HomePage({ params, searchParams }: PageProps<'/[lo
                 {t('latestAll')}
               </Link>
             </div>
-            {latest.ok && latest.data.items.length > 0 ? (
+            {latestCards.length > 0 ? (
               <CardGrid testId="home-latest">
-                {latest.data.items.map((card) => (
-                  <li key={card.id}>
+                {latestCards.map((card) => (
+                  <HideableCard
+                    key={card.id}
+                    id={card.id}
+                    title={card.title}
+                    brand={card.facts?.brand}
+                  >
                     <ListingCard card={card} locale={locale} />
-                  </li>
+                  </HideableCard>
                 ))}
               </CardGrid>
             ) : (
               <p className="text-sm text-muted-foreground">{t('latestEmpty')}</p>
             )}
           </section>
+
+          <HiddenNote />
 
           <RecentlyViewed market={market} locale={locale} />
 

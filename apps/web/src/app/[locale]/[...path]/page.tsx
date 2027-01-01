@@ -3,6 +3,7 @@ import {
   categoryLook,
   hasBodyParts,
   isStoreOnlyCategoryKey,
+  sizeGuideFor,
   toolbarForCategoryKey,
 } from '@argus/config';
 import { Card } from '@argus/ui';
@@ -26,6 +27,7 @@ import { SearchShell } from '../../../components/search/search-shell';
 import { SearchToolbar } from '../../../components/search/search-toolbar';
 import { SellerTabs } from '../../../components/search/seller-tabs';
 import { VehicleFinder } from '../../../components/search/vehicle-finder';
+import { MySizesStrip, MySizesToggle } from '../../../components/sizes/my-sizes';
 import { StoreToolbar } from '../../../components/store/store-toolbar';
 import { serverEnv } from '../../../env';
 import { Link } from '../../../i18n/navigation';
@@ -371,7 +373,16 @@ export default async function CategorySearchPage(props: Props) {
             />
             <SellerTabs state={state} hrefFor={hrefFor} businessSeller={toolbar.businessSeller} />
           </div>
-        ) : null
+        ) : sizeGuideFor(category.key) ? (
+          <MySizesToggle
+            categoryKey={category.key}
+            state={state}
+            attributes={attributes}
+            hrefFor={hrefFor}
+          />
+        ) : (
+          <MySizesStrip under={category.key} store={storeView} />
+        )
       }
       tree={
         toolbar ? (

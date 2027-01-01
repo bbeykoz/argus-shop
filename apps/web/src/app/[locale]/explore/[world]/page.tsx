@@ -14,6 +14,7 @@ import { GameCard } from '../../../../components/games/game-card';
 import { GamesWorld } from '../../../../components/games/games-world';
 import { GarageTeaser } from '../../../../components/garage/garage-teaser';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
+import { MySizesStrip } from '../../../../components/sizes/my-sizes';
 import { ProductCard } from '../../../../components/secondhand/product-card';
 import { StoreToolbar } from '../../../../components/store/store-toolbar';
 import { StoresWorld } from '../../../../components/store/stores-world';
@@ -222,6 +223,8 @@ export default async function WorldPage(props: Props) {
         {roots.length > 0 && world.template !== 'store' && !gameRoot ? (
           <CategoryTiles testId="world-categories" even={discover !== null} items={tiles} />
         ) : null}
+
+        {discover ? <MySizesStrip /> : null}
 
         {budget && budget.groups.length > 0 ? (
           <BudgetFinder scales={scales} currency={config.currency} initial={budget} />
