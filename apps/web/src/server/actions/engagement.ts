@@ -59,7 +59,7 @@ export async function saveNoteAction(
     api(`/v1/me/favorites/${listingId}`, { method, body: { note } });
   let result = await save(favorite ? 'PATCH' : 'PUT');
   // Bu arada favoriden çıkarılmış: notla birlikte yeniden eklenir.
-  if (!result.ok && result.status === 404 && favorite) result = await save('PUT');
+  if (!result.ok && result.error.status === 404 && favorite) result = await save('PUT');
   if (!result.ok) return failure(result.error);
   refreshFavorites();
   return { status: 'success' };
