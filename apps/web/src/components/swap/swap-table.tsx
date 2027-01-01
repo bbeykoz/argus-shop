@@ -154,7 +154,8 @@ export function SwapTable({
         <legend className="mb-3 font-semibold">{t('choose')}</legend>
         <ul className="flex snap-x gap-3 overflow-x-auto pb-2" data-testid="swap-mine">
           {mine.map((listing) => (
-            <li key={listing.id} className="w-36 shrink-0 snap-start">
+            // `relative`: gizli seçim kutusu şeridin içinde kalır, sayfayı genişletmez.
+            <li key={listing.id} className="relative w-36 shrink-0 snap-start">
               <label
                 className={cn(
                   'flex h-full cursor-pointer flex-col gap-1.5 rounded-xl border-2 p-2 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring',
