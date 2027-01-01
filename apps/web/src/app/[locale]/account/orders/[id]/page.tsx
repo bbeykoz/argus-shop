@@ -321,6 +321,14 @@ export default async function OrderPage({ params }: PageProps<'/[locale]/account
           ) : null}
           <dt>{deposit ? t('amounts.deposit') : t('amounts.item')}</dt>
           <dd className="text-right">{money(listPrice(a))}</dd>
+          {a.multiBuy.amountMinor > 0 ? (
+            <>
+              <dt>{t('amounts.multiBuy')}</dt>
+              <dd className="text-right" data-testid="order-multi-buy">
+                −{money(a.multiBuy)}
+              </dd>
+            </>
+          ) : null}
           {a.discount.amountMinor > 0 && (!seller || a.discountSource === 'STORE') ? (
             <>
               <dt>{t('amounts.coupon')}</dt>

@@ -21,6 +21,7 @@ export function cartLine(n: number, overrides: Partial<CartLine> = {}): CartLine
     addedPrice: TRY(100_00),
     amounts: {
       item: TRY(100_00),
+      multiBuy: TRY(0),
       shipping: TRY(0),
       shippingPayer: 'SELLER',
       buyerServiceFee: TRY(0),
@@ -48,7 +49,7 @@ export function cartView(lines: readonly CartLine[], overrides: Partial<CartView
     })),
     unavailable: [],
     pending: [],
-    totals: { items: total, shipping: TRY(0), serviceFee: TRY(0), total },
+    totals: { items: total, multiBuy: TRY(0), shipping: TRY(0), serviceFee: TRY(0), total },
     needsAddress: true,
     pointDelivery: { enabled: false, carriers: [] },
     postalCode: { pattern: '^\\d{5}$', required: false },

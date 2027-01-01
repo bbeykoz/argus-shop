@@ -15,6 +15,7 @@ function order(overrides: Partial<OrderSummary> = {}): OrderSummary {
     appointment: null,
     amounts: {
       item: money,
+      multiBuy: money,
       shipping: money,
       shippingPayer: 'BUYER',
       buyerServiceFee: money,

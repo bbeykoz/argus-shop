@@ -263,6 +263,19 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Çoklu alım indirimi — yapılanlar (ADR-0144)
+
+- Mağaza "3 al 2 öde" ya da "3 ve üstü %15 indirim" kampanyası açar; bütün ürünlerinde veya bir kategoride. Form, satıcının kendi ürünleriyle örnek hesabı yazarken gösterir; kampanya listesinde satış, ciro ve verilen indirim durur.
+- İndirim sepette kendiliğinden düşer, kod yok. Sepet ve ödeme sayfası bir sonraki indirime kaç ürün kaldığını yazar.
+- Paket kurucu: mağaza sayfasında ürünler kutulara dokunarak konur, bedava gelen ürün ve toplam hemen görünür; beden ve renk orada seçilir, paket tek düğmeyle sepete gider.
+- Ürün sayfasında kampanya ve "Paketi kur" bağlantısı; Mağazalar sayfasında "Çok Al Az Öde" rafı.
+- Bedava ürünün tutarı paketteki ürünlere bölünür: her sipariş kendi ödenen fiyatını korur, iade ve defter değişmez.
+- Yönetim panelinde ayarları: açık/kapalı, kampanya sayısı, adet, en yüksek indirim, süre. Örnek mağazalarda dört kampanya.
+
+### Çoklu alım indirimi — açık kalanlar
+
+- Mobil uygulamada indirim sepette görünür; paket kurucu ve kampanya açma yok.
+
 ### Şaşırtan dörtlü 2 — yapılanlar (ADR-0143)
 
 - Camına as: vasıta ve emlak ilanı için basılacak A4 afiş. Büyük SATILIK / KİRALIK yazısı, fiyat, dört bilgi, karekod ve altta koparılan kuponlar. Üç renk (turuncu, uzay grisi, siyah beyaz); fiyat ve kuponlar kapatılabilir.

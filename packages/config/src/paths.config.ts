@@ -74,6 +74,12 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/magazin/kuponi',
     en: '/account/store/coupons',
   },
+  /** Çoklu alım kampanyaları (ADR-0144). */
+  accountStoreMultiBuy: {
+    tr: '/hesabim/magaza/coklu-alim',
+    bg: '/profil/magazin/poveche-broya',
+    en: '/account/store/multi-buy',
+  },
   accountCoupons: { tr: '/hesabim/kuponlar', bg: '/profil/kuponi', en: '/account/coupons' },
   /** Arkadaş daveti (rakip 2, ADR-0120). */
   invite: { tr: '/davet/[code]', bg: '/pokana/[code]', en: '/invite/[code]' },

@@ -42,7 +42,10 @@ export interface CartView {
     readonly count: number;
   }[];
   readonly totals: {
+    /** İndirimsiz toplam; indirim ayrı. */
     readonly items: Money;
+    /** Çoklu alım indirimi (ADR-0144). */
+    readonly multiBuy: Money;
     readonly shipping: Money;
     readonly serviceFee: Money;
     readonly total: Money;

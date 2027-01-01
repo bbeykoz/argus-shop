@@ -65,9 +65,13 @@ export type CouponOutcome =
 export const couponParam = (value: string | readonly string[] | undefined): string | undefined =>
   (typeof value === 'string' && normalizeCouponCode(value)) || undefined;
 
-/** Kupondan önceki fiyat. */
-export const listPrice = ({ item, discount }: Pick<OrderAmounts, 'item' | 'discount'>): Money => ({
-  amountMinor: item.amountMinor + discount.amountMinor,
+/** İndirimlerden önceki fiyat. */
+export const listPrice = ({
+  item,
+  discount,
+  multiBuy,
+}: Pick<OrderAmounts, 'item' | 'discount' | 'multiBuy'>): Money => ({
+  amountMinor: item.amountMinor + discount.amountMinor + multiBuy.amountMinor,
   currency: item.currency,
 });
 

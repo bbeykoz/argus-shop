@@ -15,6 +15,14 @@ export async function CartTotals({
   const tAmounts = await getTranslations('web.orders.amounts');
   const rows = [
     [t('items'), totals.items],
+    ...(totals.multiBuy.amountMinor > 0
+      ? [
+          [
+            tAmounts('multiBuy'),
+            { ...totals.multiBuy, amountMinor: -totals.multiBuy.amountMinor },
+          ] as const,
+        ]
+      : []),
     ...(totals.discount.amountMinor > 0
       ? [
           [

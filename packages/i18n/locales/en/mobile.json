@@ -594,7 +594,8 @@
       "commission": "Commission",
       "net": "You receive",
       "quantity": "Quantity",
-      "deposit": "Deposit"
+      "deposit": "Deposit",
+      "multiBuy": "Multi-buy discount"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",

@@ -25,7 +25,9 @@ export interface Money {
 }
 
 export interface OrderAmounts {
+  /** Ödenen fiyat; çoklu alım indirimi ayrıca yazılır. */
   readonly item: Money;
+  readonly multiBuy: Money;
   readonly shipping: Money;
   readonly shippingPayer: 'BUYER' | 'SELLER';
   readonly buyerServiceFee: Money;

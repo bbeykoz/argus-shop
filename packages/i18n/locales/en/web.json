@@ -1767,7 +1767,8 @@
       "net": "You receive",
       "quantity": "Quantity",
       "deposit": "Deposit",
-      "coupon": "Coupon discount"
+      "coupon": "Coupon discount",
+      "multiBuy": "Multi-buy discount"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -3513,6 +3514,107 @@
         "minBasket": "For this discount the minimum basket must be {amount}.",
         "days": "Enter 1 to {max} days.",
         "usageLimit": "Enter 1 or more, or leave it empty."
+      }
+    }
+  },
+  "multiBuy": {
+    "name": "Multi-buy discount",
+    "rule": {
+      "BUY_PAY": "Buy {buy}, pay for {pay}",
+      "QUANTITY": "{percent}% off when you buy {count} or more"
+    },
+    "gain": {
+      "BUY_PAY": "{free, plural, one {The cheapest item is free} other {The # cheapest items are free}}",
+      "QUANTITY": "Buy {count} and get {percent}% off all of them"
+    },
+    "scope": {
+      "all": "On everything in the store",
+      "category": "On {category}"
+    },
+    "ends": "Ends {date}",
+    "free": "Free",
+    "builder": {
+      "title": "Build your bundle",
+      "hint": "{count, plural, one {Pick # item} other {Pick # items}} and the discount comes off by itself.",
+      "slot": "Item {number}",
+      "pick": "Add {title} to the bundle",
+      "unpick": "Remove {title} from the bundle",
+      "products": "Items in this offer",
+      "choose": "Choose {axis} for {title}",
+      "total": "Bundle total",
+      "saved": "You save {amount}",
+      "missing": "{count, plural, one {Pick # more item} other {Pick # more items}}",
+      "waitOption": "Choose a size or colour",
+      "add": "Add bundle to cart",
+      "adding": "Adding…",
+      "added": "The bundle is in your cart",
+      "goToCart": "Go to cart",
+      "loading": "Loading options…",
+      "gone": "This item is not available right now.",
+      "failed": "{count, plural, one {# item could not be added} other {# items could not be added}}: {reason}"
+    },
+    "product": {
+      "label": "Offer on this item",
+      "cta": "Build a bundle"
+    },
+    "cart": {
+      "applied": "{rule} applied: {amount} off",
+      "BUY_PAY": "{count, plural, one {Add # more item} other {Add # more items}} and get {free, plural, one {the cheapest one free} other {the # cheapest free}}",
+      "QUANTITY": "{count, plural, one {Add # more item} other {Add # more items}} to get {percent}% off all of them",
+      "again": "{count, plural, one {Add # more item and the discount applies once more} other {Add # more items and the discount applies once more}}",
+      "cta": "See items"
+    },
+    "shelf": {
+      "title": "Buy More, Pay Less",
+      "subtitle": "Items that get cheaper when you buy them together",
+      "cta": "Build a bundle"
+    },
+    "state": {
+      "ACTIVE": "Running",
+      "ENDED": "Ended",
+      "DISABLED": "Turned off"
+    },
+    "manage": {
+      "link": "Multi-buy discounts",
+      "title": "Multi-buy discounts",
+      "description": "Give a discount to people who buy several items. It applies in the cart by itself, no code needed.",
+      "back": "My store",
+      "off": "Multi-buy discounts are off right now.",
+      "needPlan": "You need an active store plan to run an offer.",
+      "list": "Your offers",
+      "sold": "{count, plural, =0 {No sales yet} one {# item sold} other {# items sold}}",
+      "revenue": "sales {amount}",
+      "given": "discount given {amount}",
+      "disable": "Turn off",
+      "disableOf": "Turn off the offer {rule}"
+    },
+    "form": {
+      "kind": "Type of offer",
+      "kinds": {
+        "BUY_PAY": "Buy and pay (like buy 3, pay for 2)",
+        "QUANTITY": "Percentage by quantity (like 15% off from 3)"
+      },
+      "buy": "Items to buy",
+      "pay": "Items to pay for",
+      "count": "Fewest items",
+      "percent": "Discount percentage",
+      "percentHint": "A whole number from 1 to {max}.",
+      "scope": "Which items",
+      "scopeAll": "All items ({count})",
+      "scopeOption": "{name} ({count})",
+      "days": "Runs for (days)",
+      "daysHint": "At most {max} days.",
+      "preview": "What the buyer sees",
+      "example": "Example with your items: the buyer pays {after} instead of {before}.",
+      "noExample": "Once you have at least {count} items in this scope, an example appears here.",
+      "cost": "You cover the discount, and commission is taken from the reduced price. The value of the free item is spread over the bundle: if the buyer returns one item, they get back what they paid for it. Your store coupon does not apply to these items as well.",
+      "create": "Start the offer",
+      "created": "Your offer is running.",
+      "errors": {
+        "title": "Fix the marked fields.",
+        "percent": "Enter a whole number from 1 to {max}.",
+        "days": "Enter between 1 and {max} days.",
+        "choice": "Pick a valid option from the list."
       }
     }
   },

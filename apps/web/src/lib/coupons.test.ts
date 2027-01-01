@@ -32,8 +32,10 @@ describe('kuponlar', () => {
     }
   });
 
-  it('ilk fiyat ödenen fiyat ile indirimin toplamıdır', () => {
-    expect(listPrice({ item: lira(95_000), discount: lira(5_000) })).toEqual(lira(100_000));
+  it('ilk fiyat ödenen fiyat ile indirimlerin toplamıdır', () => {
+    expect(
+      listPrice({ item: lira(85_000), discount: lira(5_000), multiBuy: lira(10_000) }),
+    ).toEqual(lira(100_000));
   });
 
   it('ürünün en düşük kuponlu fiyatı; alt sınırı tutmayan ve Argus kuponu sayılmaz', () => {

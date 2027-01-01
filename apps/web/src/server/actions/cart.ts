@@ -104,6 +104,41 @@ export async function addToCartAction(ref: string, quantity = 1): Promise<FormSt
   return result.ok ? success(undefined, result.data.count) : failure(result.error);
 }
 
+export interface ManyAdded {
+  readonly count: number;
+  readonly added: readonly string[];
+  readonly failed: readonly { readonly ref: string; readonly message: string }[];
+}
+
+/** Bir kerede eklenebilecek ürün (paket kurucu). */
+const MANY_MAX = 10;
+
+/**
+ * Paketi sepete ekler: ürünler sırayla, her biri kendi denetimiyle. Biri alınamıyorsa diğerleri
+ * yine eklenir ve nedeni döner. Sepette zaten olan satırın adedi artar.
+ */
+export async function addManyToCartAction(refs: readonly string[]): Promise<FormState<ManyAdded>> {
+  if (refs.length === 0 || refs.length > MANY_MAX) return invalid();
+  const added: string[] = [];
+  const failed: { ref: string; message: string }[] = [];
+  let count = 0;
+  for (const ref of refs) {
+    const result = await addToCartAction(ref);
+    if (result.status === 'success' && result.data !== undefined) {
+      added.push(ref);
+      count = result.data;
+    } else {
+      failed.push({ ref, message: result.message ?? '' });
+    }
+  }
+  return added.length > 0
+    ? success(undefined, { count, added, failed })
+    : {
+        status: 'error',
+        ...(failed[0]?.message ? { message: failed[0].message } : {}),
+      };
+}
+
 export async function removeFromCartAction(ref: string): Promise<FormState<number>> {
   if (!parseCartRef(ref)) return invalid();
   const owner = await cartOwner();

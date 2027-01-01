@@ -9,6 +9,7 @@ import { loadDepartmentMenu } from '../../server/departments';
 import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
 import { searchPathname } from '../../server/search-pages';
 import { CardGrid } from '../listing/listing-card';
+import { MultiBuyShelf } from '../multi-buy/multi-buy-shelf';
 import { ScrollRail } from '../scroll-rail';
 import { ProductCard } from '../secondhand/product-card';
 import { CategoryIcon, tintStyle } from '../world/category-icon';
@@ -112,6 +113,7 @@ export async function StoresWorld({ latest }: { readonly latest: SearchResult | 
           ))}
         </ul>
       </nav>
+      <MultiBuyShelf />
       <FeaturedStores stores={featured.ok ? featured.data.items : []} />
       {bestSellers.length >= RAIL_MIN ? (
         <Rail

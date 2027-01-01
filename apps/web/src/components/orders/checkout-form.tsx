@@ -15,6 +15,7 @@ import { createOrderAction, quoteOrderAction } from '../../server/actions/orders
 import { listPrice, type CouponView } from '../../lib/coupons';
 import { CouponBox } from '../coupons/coupon-box';
 import { FormAlert, SubmitButton } from '../form-parts';
+import { CartMultiBuys } from '../multi-buy/cart-multi-buys';
 import { AddressCard } from './address-card';
 import { EscrowSteps } from './escrow-steps';
 
@@ -266,6 +267,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
               }}
             />
           ) : null}
+          <CartMultiBuys multiBuys={quote.multiBuys} locale={props.locale} />
           <dl className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1.5 border-t border-border pt-3 text-sm">
             {quantity > 1 ? (
               <>
@@ -275,6 +277,17 @@ export function CheckoutForm(props: CheckoutFormProps) {
             ) : null}
             <dt>{deposit ? t('amounts.deposit') : t('amounts.item')}</dt>
             <dd className="text-right">{money(listPrice(amounts))}</dd>
+            {amounts.multiBuy.amountMinor > 0 ? (
+              <>
+                <dt className="text-trust">{t('amounts.multiBuy')}</dt>
+                <dd
+                  className="text-right font-semibold text-trust"
+                  data-testid="checkout-multi-buy"
+                >
+                  −{money(amounts.multiBuy)}
+                </dd>
+              </>
+            ) : null}
             {amounts.discount.amountMinor > 0 ? (
               <>
                 <dt className="text-trust">{t('amounts.coupon')}</dt>

@@ -1767,7 +1767,8 @@
       "net": "Size geçecek",
       "quantity": "Adet",
       "deposit": "Kapora",
-      "coupon": "Kupon indirimi"
+      "coupon": "Kupon indirimi",
+      "multiBuy": "Çoklu alım indirimi"
     },
     "carriers": {
       "yurtici": "Yurtiçi Kargo",
@@ -3513,6 +3514,107 @@
         "minBasket": "Bu indirim için en az sepet {amount} olmalı.",
         "days": "1 ile {max} gün arasında yaz.",
         "usageLimit": "1 veya daha büyük bir sayı yaz ya da boş bırak."
+      }
+    }
+  },
+  "multiBuy": {
+    "name": "Çoklu alım indirimi",
+    "rule": {
+      "BUY_PAY": "{buy} al {pay} öde",
+      "QUANTITY": "{count} ve üstü %{percent} indirim"
+    },
+    "gain": {
+      "BUY_PAY": "{free, plural, one {En ucuz ürün bedava} other {En ucuz # ürün bedava}}",
+      "QUANTITY": "{count} ürün alınca hepsinde %{percent} indirim"
+    },
+    "scope": {
+      "all": "Mağazanın bütün ürünlerinde",
+      "category": "{category} ürünlerinde"
+    },
+    "ends": "Son gün {date}",
+    "free": "Bedava",
+    "builder": {
+      "title": "Paketinizi kurun",
+      "hint": "{count, plural, one {# ürün seçin} other {# ürün seçin}}, indirim kendiliğinden düşsün.",
+      "slot": "{number}. ürün",
+      "pick": "{title} ürününü pakete ekle",
+      "unpick": "{title} ürününü paketten çıkar",
+      "products": "Kampanyalı ürünler",
+      "choose": "{title} için {axis} seçin",
+      "total": "Paket toplamı",
+      "saved": "{amount} kazancınız var",
+      "missing": "{count, plural, one {# ürün daha seçin} other {# ürün daha seçin}}",
+      "waitOption": "Beden veya renk seçin",
+      "add": "Paketi sepete ekle",
+      "adding": "Ekleniyor…",
+      "added": "Paket sepetinizde",
+      "goToCart": "Sepete git",
+      "loading": "Seçenekler geliyor…",
+      "gone": "Bu ürün şu anda alınamıyor.",
+      "failed": "{count, plural, one {# ürün eklenemedi} other {# ürün eklenemedi}}: {reason}"
+    },
+    "product": {
+      "label": "Bu üründe kampanya",
+      "cta": "Paketi kur"
+    },
+    "cart": {
+      "applied": "{rule} uygulandı: {amount} indirim",
+      "BUY_PAY": "{count, plural, one {# ürün daha ekleyin} other {# ürün daha ekleyin}}, {free, plural, one {en ucuzu bedava olsun} other {en ucuz # ürün bedava olsun}}",
+      "QUANTITY": "{count, plural, one {# ürün daha ekleyin} other {# ürün daha ekleyin}}, hepsinde %{percent} indirim başlasın",
+      "again": "{count, plural, one {# ürün daha eklerseniz indirim bir kez daha uygulanır} other {# ürün daha eklerseniz indirim bir kez daha uygulanır}}",
+      "cta": "Ürünleri gör"
+    },
+    "shelf": {
+      "title": "Çok Al Az Öde",
+      "subtitle": "Aynı mağazadan birlikte alınca ucuzlayan ürünler",
+      "cta": "Paketi kur"
+    },
+    "state": {
+      "ACTIVE": "Açık",
+      "ENDED": "Süresi doldu",
+      "DISABLED": "Kapatıldı"
+    },
+    "manage": {
+      "link": "Çoklu alım indirimleri",
+      "title": "Çoklu alım indirimleri",
+      "description": "Birden çok ürün alana indirim verin. Sepette kendiliğinden uygulanır, kod gerekmez.",
+      "back": "Mağazam",
+      "off": "Çoklu alım indirimi şu anda kapalı.",
+      "needPlan": "Kampanya açmak için etkin bir mağaza paketiniz olmalı.",
+      "list": "Kampanyalarınız",
+      "sold": "{count, plural, =0 {Henüz satış yok} other {# ürün satıldı}}",
+      "revenue": "ciro {amount}",
+      "given": "verilen indirim {amount}",
+      "disable": "Kapat",
+      "disableOf": "{rule} kampanyasını kapat"
+    },
+    "form": {
+      "kind": "Kampanya türü",
+      "kinds": {
+        "BUY_PAY": "Al-öde (3 al 2 öde gibi)",
+        "QUANTITY": "Adetle yüzde (3 ve üstü %15 gibi)"
+      },
+      "buy": "Kaç ürün alınca",
+      "pay": "Kaçı ödensin",
+      "count": "En az kaç ürün",
+      "percent": "İndirim yüzdesi",
+      "percentHint": "1 ile {max} arasında tam sayı.",
+      "scope": "Hangi ürünlerde",
+      "scopeAll": "Bütün ürünler ({count})",
+      "scopeOption": "{name} ({count})",
+      "days": "Geçerlilik (gün)",
+      "daysHint": "En çok {max} gün.",
+      "preview": "Alıcı böyle görecek",
+      "example": "Sizin ürünlerinizle örnek: alıcı {before} yerine {after} öder.",
+      "noExample": "Bu kapsamda en az {count} ürününüz olunca burada örnek hesap görünür.",
+      "cost": "İndirimi siz karşılarsınız; komisyon indirimli fiyattan alınır. Bedava ürünün tutarı paketteki ürünlere paylaştırılır: alıcı birini iade ederse o ürün için ödediğini geri alır. Mağaza kuponunuz bu ürünlere ayrıca uygulanmaz.",
+      "create": "Kampanyayı aç",
+      "created": "Kampanyanız açıldı.",
+      "errors": {
+        "title": "İşaretli alanları düzeltin.",
+        "percent": "1 ile {max} arasında bir tam sayı yazın.",
+        "days": "1 ile {max} gün arasında yazın.",
+        "choice": "Listeden geçerli bir seçenek seçin."
       }
     }
   },

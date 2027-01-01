@@ -2299,6 +2299,24 @@ a:focus-visible .game-poster-shine {
   }
 }
 
+/* Çoklu alım kampanyası (ADR-0144): beyaz yazı, en az 4,5:1; pakete konan ürün yerine oturur. */
+.multi-buy-stub {
+  background: linear-gradient(120deg, #115e59, #0f766e 60%, #0b6b74);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .multi-buy-drop {
+    animation: multi-buy-drop 320ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}
+
+@keyframes multi-buy-drop {
+  from {
+    transform: translateY(1.25rem) scale(0.7);
+    opacity: 0;
+  }
+}
+
 /* Kurumsal sayfalar (göze çarpanlar 4): kart kalkması, soru işareti ve paranın yolu. */
 .info-card,
 .about-world {
