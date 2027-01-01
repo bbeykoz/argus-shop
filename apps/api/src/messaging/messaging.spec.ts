@@ -688,10 +688,13 @@ describe('OffersService', () => {
     expect(last[1]).not.toHaveProperty('data.amount');
 
     // Önerilen ilan satıldıysa kabul edilmez.
-    const mine = s.dbs.TR.listing.rows.find((row) => row.id === OWN)!;
-    mine.status = 'SOLD';
+    // Satır her seferinde yeniden bulunur: geri alınan işlem satırların kopyasını geri koyar.
+    const setOwn = (status: string) => {
+      s.dbs.TR.listing.rows.find((row) => row.id === OWN)!.status = status;
+    };
+    setOwn('SOLD');
     expect((await rejection(s.offers.accept(seller, offer.id))).key).toBe(unavailable);
-    mine.status = 'ACTIVE';
+    setOwn('ACTIVE');
     const accepted = await s.offers.accept(seller, offer.id);
     expect(accepted).toMatchObject({ offer: { status: 'ACCEPTED' }, checkoutOfferId: null });
     // Fark tutarıyla satın alınamaz.
