@@ -210,7 +210,15 @@ export function OutfitRow({
 
 const Photo = ({ product, size }: { readonly product: OutfitProduct; readonly size: number }) =>
   product.cover ? (
-    // Depodaki 320 px küçük görsel; adı hemen altında yazar.
+    // Depodaki 320 px küçük görsel; adı hemen altında yazar. `lazy`: React her rafın fotoğraflarını
+    // sayfa başında ön yüklemesin.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={product.cover} alt="" width={size} height={size} className="size-full object-cover" />
+    <img
+      src={product.cover}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      className="size-full object-cover"
+    />
   ) : null;
