@@ -4150,5 +4150,26 @@
     "undo": "Undo",
     "note": "Hidden on the home page: {listings, plural, one {# item} other {# items}}, {brands, plural, one {# brand} other {# brands}}.",
     "reset": "Show them all again"
+  },
+  "story": {
+    "open": "Story card",
+    "title": "Share it in your story",
+    "hint": "The listing is ready for an Instagram or WhatsApp story. When the price or the photo changes, the card changes too.",
+    "alt": "{title}: story card",
+    "drawing": "Drawing your card…",
+    "failed": "The card could not be drawn right now. Try again in a moment.",
+    "share": "Share",
+    "download": "Download the image",
+    "whatsapp": "Send the link on WhatsApp",
+    "close": "Close",
+    "steps": {
+      "save": "Share the image or download it to your phone.",
+      "story": "Add it to your story.",
+      "link": "On Instagram, paste the listing address into the link sticker."
+    },
+    "drop": "{percent}% off",
+    "safePay": "Safe Pay",
+    "scan": "Scan the code to open the listing",
+    "number": "Listing no: {number}"
   }
 }

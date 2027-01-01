@@ -42,6 +42,7 @@ import { ReportDialog } from '../../../../components/listing/report-dialog';
 import { SellerCard } from '../../../../components/listing/seller-card';
 import { ListingViewBeacon } from '../../../../components/listing/view-beacon';
 import { ShareButton } from '../../../../components/listing/share-button';
+import { StoryButton } from '../../../../components/listing/story-button';
 import { FollowButton } from '../../../../components/store/follow-button';
 import { StoreBox } from '../../../../components/store/store-box';
 import { AdArea, AdPopupArea, AdRails } from '../../../../components/ads/ad-area';
@@ -92,6 +93,7 @@ import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
 import { ViewingPicker } from '../../../../components/viewings/viewing-picker';
 import { ViewingTicket } from '../../../../components/viewings/viewing-ticket';
+import { storyPath } from '../../../../lib/story-card';
 import { hasViewings, pickerDays } from '../../../../lib/viewings';
 import { loadListingViewing, loadOpenViewings } from '../../../../server/viewings';
 import { PhishingNotice } from '../../../../components/phishing-notice';
@@ -528,6 +530,14 @@ export default async function ListingPage({
           />
         ) : null}
         <ShareButton url={url} title={listing.title} />
+        {listing.status === 'ACTIVE' ? (
+          <StoryButton
+            image={storyPath(locale, listing.id)}
+            fileName={`argus-${listing.number ?? listing.slug}.png`}
+            url={url}
+            title={listing.title}
+          />
+        ) : null}
       </div>
       {me && !isOwner && sameMarket && !closed.favorite ? (
         <ListingNote

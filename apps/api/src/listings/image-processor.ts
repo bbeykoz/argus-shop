@@ -143,6 +143,37 @@ export async function processMessageImage(input: Uint8Array): Promise<ProcessedM
   }
 }
 
+/** Hikâye kartındaki fotoğraf alanı (ADR-0150). */
+export const STORY_PHOTO = { width: 936, height: 840 } as const;
+/** Fotoğrafın en az bu kadarı görünecekse kırpılır; yoksa tamamı bulanık zeminde durur. */
+const MIN_VISIBLE = 0.8;
+
+/**
+ * Hikâye kartının fotoğrafı: kartı çizen kütüphane WebP okumaz, JPEG üretilir. Geniş araç ve dik
+ * kıyafet fotoğrafı kırpılmaz; kalan yeri fotoğrafın bulanık hali doldurur.
+ */
+export async function storyPhoto(input: Uint8Array): Promise<Buffer> {
+  const image = await openImage(input);
+  const { width = 1, height = 1 } = await image.metadata();
+  const wanted = STORY_PHOTO.width / STORY_PHOTO.height;
+  const ratio = width / height;
+  const cover = image.clone().resize({ ...STORY_PHOTO, fit: 'cover' });
+  if (Math.min(ratio, wanted) / Math.max(ratio, wanted) >= MIN_VISIBLE) {
+    return cover.jpeg({ quality: 86 }).toBuffer();
+  }
+  const whole = await image
+    .clone()
+    .resize({ ...STORY_PHOTO, fit: 'inside' })
+    .png()
+    .toBuffer();
+  return cover
+    .blur(28)
+    .modulate({ brightness: 0.6 })
+    .composite([{ input: whole }])
+    .jpeg({ quality: 86 })
+    .toBuffer();
+}
+
 /** Biçim ve piksel sınırını yalnızca başlıktan denetler (pikseller çözülmeden). */
 async function openImage(input: Uint8Array): Promise<Sharp> {
   const meta = await sharp(input, { limitInputPixels: false })

@@ -4150,5 +4150,26 @@
     "undo": "Geri al",
     "note": "Ana sayfada gizli: {listings, plural, other {# ürün}}, {brands, plural, other {# marka}}.",
     "reset": "Hepsini geri getir"
+  },
+  "story": {
+    "open": "Hikâye kartı",
+    "title": "Hikâyende paylaş",
+    "hint": "İlanın Instagram ve WhatsApp hikâyesine hazır. Fiyat ve fotoğraf değişince kart da değişir.",
+    "alt": "{title}: hikâye kartı",
+    "drawing": "Kartın çiziliyor…",
+    "failed": "Kart şu anda çizilemedi. Biraz sonra yeniden dene.",
+    "share": "Paylaş",
+    "download": "Görseli indir",
+    "whatsapp": "Bağlantıyı WhatsApp'ta gönder",
+    "close": "Kapat",
+    "steps": {
+      "save": "Görseli paylaş ya da telefonuna indir.",
+      "story": "Hikâyene ekle.",
+      "link": "Instagram'da bağlantı çıkartmasına ilanın adresini yapıştır."
+    },
+    "drop": "%{percent} indirim",
+    "safePay": "Güvenli Öde",
+    "scan": "Karekodu okut, ilanı aç",
+    "number": "İlan no: {number}"
   }
 }

@@ -63,6 +63,24 @@ export async function routeApiGet<T>(
   });
 }
 
+/** Oturumsuz görsel okuması (hikâye kartının fotoğrafı); görsel değilse `bytes` null. */
+export async function routeApiBytes(
+  request: NextRequest,
+  path: string,
+  locale: string,
+): Promise<{ readonly status: number; readonly bytes: ArrayBuffer | null }> {
+  try {
+    const response = await fetch(`${serverEnv().apiUrl}${path}`, {
+      headers: { ...forwardHeaders(request), 'X-Argus-Locale': locale },
+      cache: 'no-store',
+    });
+    const image = response.ok && response.headers.get('content-type')?.startsWith('image/');
+    return { status: response.status, bytes: image ? await response.arrayBuffer() : null };
+  } catch {
+    return { status: 503, bytes: null };
+  }
+}
+
 async function send<T>(
   url: string,
   init: RequestInit,
