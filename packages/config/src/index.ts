@@ -67,6 +67,7 @@ export {
   PROMOTION_KINDS,
   type PromotionKind,
   type PromotionsConfig,
+  type RunningCostConfig,
   type StorePlan,
   type StoresConfig,
   AD_SLOTS,
