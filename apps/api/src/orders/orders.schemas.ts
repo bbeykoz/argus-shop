@@ -1,7 +1,7 @@
 import { APPOINTMENT_KINDS, CARRIERS } from '@argus/config';
 import { TRACKING_NUMBER } from '@argus/types';
 import { z } from 'zod';
-import { searchText } from '../common/title-search.js';
+import { searchTextSchema } from '../common/title-search.js';
 import { couponCodeSchema } from '../coupons/coupons.schemas.js';
 
 const name = z.string().trim().min(3).max(100);
@@ -88,7 +88,7 @@ export const listQuerySchema = z.object({
   role: z.enum(['buyer', 'seller']).default('buyer'),
   cursor: z.uuid().optional(),
   /** Ürün adında arama ve durum süzgeci (ADR-0146). */
-  q: z.unknown().transform(searchText),
+  q: searchTextSchema,
   state: z.enum(ORDER_STATES).optional(),
 });
 

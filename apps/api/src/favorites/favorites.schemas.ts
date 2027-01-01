@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { searchText } from '../common/title-search.js';
+import { searchTextSchema } from '../common/title-search.js';
 import { FAVORITE_SHOWS, FAVORITE_SORTS } from './favorite-view.js';
 
 export const LIST_NAME_MAX = 60;
@@ -32,7 +32,7 @@ export const favoriteOfferSchema = z.strictObject({
 
 /** Favoriler listesi: arama, sıra ve süzgeç (ADR-0146); tanınmayan değer varsayılana düşer. */
 export const favoriteViewSchema = z.object({
-  q: z.unknown().transform(searchText),
+  q: searchTextSchema,
   sort: z.enum(FAVORITE_SORTS).catch('newest'),
   show: z.enum(FAVORITE_SHOWS).catch('all'),
 });

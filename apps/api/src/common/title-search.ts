@@ -1,4 +1,5 @@
 import { matchesWords } from '@argus/i18n';
+import { z } from 'zod';
 
 /** Başlıkla aranan kendi kayıtlarında (ilan, sipariş) bakılan en yeni kayıt sayısı. */
 export const TITLE_SCAN = 5000;
@@ -9,6 +10,9 @@ export function searchText(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   return value.trim().slice(0, SEARCH_TEXT_MAX) || undefined;
 }
+
+/** Adresteki `q`. `optional` şart: zod, hiç gönderilmeyen zorunlu alanı dönüştürmeden reddeder. */
+export const searchTextSchema = z.unknown().optional().transform(searchText);
 
 /** İmleçten sonraki kimlikler; imleç artık listede değilse baştan. */
 export function idsAfter(

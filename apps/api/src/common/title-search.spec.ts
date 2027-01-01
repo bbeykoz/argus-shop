@@ -1,3 +1,5 @@
+import { favoriteViewSchema } from '../favorites/favorites.schemas.js';
+import { listQuerySchema } from '../orders/orders.schemas.js';
 import { idsAfter, inIdOrder, matchingIds, searchText } from './title-search.js';
 
 describe('hesap listelerinde başlık araması', () => {
@@ -36,5 +38,11 @@ describe('hesap listelerinde başlık araması', () => {
     expect(searchText('   ')).toBeUndefined();
     expect(searchText(['x'])).toBeUndefined();
     expect(searchText('a'.repeat(200))).toHaveLength(100);
+  });
+
+  it('arama yazılmadan istenen liste geçerlidir', () => {
+    expect(favoriteViewSchema.parse({})).toMatchObject({ sort: 'newest', show: 'all' });
+    expect(listQuerySchema.parse({})).toMatchObject({ role: 'buyer' });
+    expect(listQuerySchema.parse({ q: ' bot ' }).q).toBe('bot');
   });
 });
