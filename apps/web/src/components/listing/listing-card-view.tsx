@@ -4,6 +4,7 @@ import { Badge } from '@argus/ui';
 import type { ReactNode } from 'react';
 import { specLine, type SpecUnits } from '../../lib/card-specs';
 import type { ListingCard as Card } from '../../lib/listing-api';
+import { Glyph } from '../world/glyph';
 import { VideoBadge } from './video-badge';
 import { MorphLink, MorphScope, MorphSource } from '../transition/morph';
 
@@ -91,10 +92,16 @@ export function ListingCardView({
           ) : (
             <div
               aria-hidden
-              className={
-                row ? 'aspect-[4/3] w-32 shrink-0 bg-muted sm:w-48' : 'aspect-[4/3] w-full bg-muted'
-              }
-            />
+              className={`flex aspect-[4/3] flex-col items-center justify-center gap-2 bg-linear-to-br from-chart/45 to-muted p-3 text-center text-foreground ${
+                row ? 'w-32 shrink-0 sm:w-48' : 'w-full'
+              }`}
+              data-testid="listing-card-no-photo"
+            >
+              <Glyph name={card.game ? 'gamepad' : 'tag'} className="size-10" />
+              {card.game ? (
+                <span className="line-clamp-2 text-sm font-bold">{card.game.name}</span>
+              ) : null}
+            </div>
           )}
           <div
             className={

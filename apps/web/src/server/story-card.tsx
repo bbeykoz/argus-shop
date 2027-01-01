@@ -173,7 +173,7 @@ export async function renderStoryCard(
           position: 'relative',
           overflow: 'hidden',
           borderRadius: 56,
-          background: content.tint,
+          background: `linear-gradient(145deg, ${content.tint}, #1b1c22 130%)`,
           boxShadow: '0 40px 110px rgba(0, 0, 0, 0.55)',
         }}
       >
@@ -271,7 +271,17 @@ export async function renderStoryCard(
               }}
             >
               <div style={{ ...clip, lineClamp: 1, fontSize: 24, color: '#c9cdd5' }}>{name}</div>
-              <div style={{ ...clip, lineClamp: 1, fontSize: 34, fontWeight: 700 }}>{value}</div>
+              <div
+                style={{
+                  ...clip,
+                  lineClamp: 1,
+                  fontSize: value.length <= 12 ? 34 : 24,
+                  lineHeight: '46px',
+                  fontWeight: 700,
+                }}
+              >
+                {value}
+              </div>
             </div>
           ))}
         </div>
