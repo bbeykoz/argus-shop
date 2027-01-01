@@ -1,7 +1,8 @@
+import { SKIN_EXTERIOR, SKIN_FLOAT, skinExterior, type SkinExterior } from '@argus/config';
 import type { DisplayAttribute } from './listing-api';
 
-/** Kutucuklarda gösterilmeyen alanlar: oyun başlıkta, teslim bilgi tablosunda. */
-const ELSEWHERE: readonly string[] = ['game', 'deliveryType'];
+/** Kutucuklarda gösterilmeyenler: oyun başlıkta, teslim bilgi tablosunda, aşınma çubuğunda. */
+const ELSEWHERE: readonly string[] = ['game', 'deliveryType', SKIN_EXTERIOR, SKIN_FLOAT];
 
 const ICONS: Readonly<Record<string, string>> = {
   accountRegion: 'globe',
@@ -53,4 +54,21 @@ export function gameOfListing(
   return typeof game?.value === 'string'
     ? { value: game.value, name: game.label ?? game.value }
     : null;
+}
+
+/** CS2 skininin dış görünümü ve yazılmışsa aşınma değeri (ADR-0150); skin değilse null. */
+export function skinOfListing(attributes: readonly DisplayAttribute[]): {
+  readonly exterior: SkinExterior;
+  readonly name: string;
+  readonly wear: number | null;
+} | null {
+  const chosen = attributes.find((attribute) => attribute.key === SKIN_EXTERIOR);
+  const exterior = skinExterior(chosen?.value);
+  if (!chosen || !exterior) return null;
+  const wear = attributes.find((attribute) => attribute.key === SKIN_FLOAT)?.value;
+  return {
+    exterior,
+    name: chosen.label ?? exterior.code,
+    wear: typeof wear === 'number' ? wear : null,
+  };
 }

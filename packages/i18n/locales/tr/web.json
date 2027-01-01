@@ -817,7 +817,8 @@
       "descriptionHint": "{count} / {max} karakter. Durumunu, kusurlarını ve teslimat bilgisini yazın.",
       "languageLabel": "İlanın dili",
       "languageHint": "İlan her kullanıcıya yazıldığı dilde gösterilir, çevrilmez.",
-      "attributesTitle": "Kategori bilgileri"
+      "attributesTitle": "Kategori bilgileri",
+      "wear": "{code} için değer {from} ile {to} arasında olmalı (ör. 0,1534)."
     },
     "photos": {
       "title": "Fotoğraflar",
@@ -3200,7 +3201,13 @@
         "warning": "Hesap bilgisi, kod ya da ödeme için sizi başka bir siteye veya uygulamaya çağıran kişiye itibar etmeyin."
       }
     },
-    "showAll": "{count, plural, one {Tüm oyunları göster (#)} other {Tüm oyunları göster (#)}}"
+    "showAll": "{count, plural, one {Tüm oyunları göster (#)} other {Tüm oyunları göster (#)}}",
+    "wear": {
+      "title": "Aşınma",
+      "value": "Aşınma değeri (float): {value}.",
+      "range": "{code} aralığı: {from} – {to}. Satıcı tam değeri yazmamış.",
+      "note": "Değeri satıcı yazdı; teslim alınca oyunda kontrol edin."
+    }
   },
   "compare": {
     "toggle": "Karşılaştır",

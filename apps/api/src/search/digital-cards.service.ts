@@ -1,4 +1,4 @@
-import { getMarketConfig, sellerLevel, type SellerLevel } from '@argus/config';
+import { getMarketConfig, sellerLevel, skinExterior, type SellerLevel } from '@argus/config';
 import type { Locale, Market } from '@argus/types';
 import { Injectable } from '@nestjs/common';
 import { catalogImageUrls } from '../catalog/catalog-images.service.js';
@@ -24,6 +24,8 @@ export interface DigitalCardFacts {
     readonly name: string;
     readonly imageUrl: string | null;
   } | null;
+  /** CS2 skininin dış görünüm kısaltması ve aşınma değeri (ADR-0150); yazılmamışsa alan yok. */
+  readonly skin?: { readonly code: string; readonly wear: number | null };
   /** Türün adı ("E-Pin", "Oyun Hesabı"). */
   readonly category: string | null;
   /**
@@ -69,6 +71,20 @@ export class DigitalCardsService {
         return typeof value === 'string' ? [[hit.id, value] as const] : [];
       }),
     );
+    const skinOf = new Map(
+      hits.flatMap((hit) => {
+        const exterior = skinExterior(hit.attrs?.k_skinExterior);
+        const wear = hit.attrs?.n_skinFloat;
+        return exterior
+          ? [
+              [
+                hit.id,
+                { code: exterior.code, wear: typeof wear === 'number' ? wear : null },
+              ] as const,
+            ]
+          : [];
+      }),
+    );
     const [times, sellers, games, categories] = await Promise.all([
       this.deliveries.forListings(market, targets),
       this.sellers(market, [...new Set(targets.map((t) => t.sellerId))]),
@@ -85,6 +101,7 @@ export class DigitalCardsService {
         {
           deliveryTime: times.get(t.id)!,
           game: games.get(gameOf.get(t.id) ?? '') ?? null,
+          ...(skinOf.has(t.id) ? { skin: skinOf.get(t.id)! } : {}),
           category: categories.get(t.categoryId) ?? null,
           seller: sellers.get(t.sellerId) ?? null,
         },

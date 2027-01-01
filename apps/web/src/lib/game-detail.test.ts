@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysLeft, detailTiles, gameOfListing } from './game-detail';
+import { daysLeft, detailTiles, gameOfListing, skinOfListing } from './game-detail';
 import type { DisplayAttribute } from './listing-api';
 
 const attribute = (
@@ -38,5 +38,20 @@ describe('oyun ilanı', () => {
     expect(daysLeft('2026-12-27T12:00:01Z', now)).toBe(1);
     expect(daysLeft('2026-12-27T12:00:00Z', now)).toBeNull();
     expect(daysLeft(null, now)).toBeNull();
+  });
+
+  it('CS2 skini: dış görünüm ve aşınma değeri kutucukta değil, çubukta', () => {
+    const skin = [
+      attribute('skinExterior', 'cs2-ft', 'Görevde kullanılmış (FT)'),
+      attribute('skinFloat', 0.1534),
+    ];
+    expect(detailTiles(skin)).toEqual([]);
+    expect(skinOfListing(skin)).toMatchObject({
+      exterior: { code: 'FT' },
+      name: 'Görevde kullanılmış (FT)',
+      wear: 0.1534,
+    });
+    expect(skinOfListing(skin.slice(0, 1))?.wear).toBeNull();
+    expect(skinOfListing(attributes)).toBeNull();
   });
 });

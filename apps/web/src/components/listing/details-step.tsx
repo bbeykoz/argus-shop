@@ -1,6 +1,7 @@
 'use client';
 
-import { isBodyPartKey } from '@argus/config';
+import { isBodyPartKey, SKIN_EXTERIOR, SKIN_FLOAT, skinExterior, wearFits } from '@argus/config';
+import { formatNumberInput } from '@argus/i18n/client';
 import {
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
@@ -59,7 +60,8 @@ export function DetailsStep({
   const [createPending, startCreate] = useTransition();
 
   // Bağımlı alanların seçenekleri üst alanın değerine göre yüklenir (seri ← marka, model ← seri).
-  const dependent = useDependentOptions(schema.categoryId, schema.attributes, (key) =>
+  const lists = schema.attributes.filter((a) => a.type === 'SELECT');
+  const dependent = useDependentOptions(schema.categoryId, lists, (key) =>
     String(values[key] ?? ''),
   );
 
@@ -78,6 +80,15 @@ export function DetailsStep({
     }
     for (const key of missingAttributes(schema.attributes, values)) {
       issues[`attributes.${key}`] = t('required');
+    }
+    const range = skinExterior(values[SKIN_EXTERIOR]);
+    const wear = attributePayload(schema.attributes, values, locale)[SKIN_FLOAT];
+    if (range && wear !== undefined && !(typeof wear === 'number' && wearFits(range.value, wear))) {
+      issues[`attributes.${SKIN_FLOAT}`] = t('wear', {
+        code: range.code,
+        from: formatNumberInput(range.min, locale),
+        to: formatNumberInput(range.max, locale),
+      });
     }
     setLocal(issues);
     return Object.keys(issues).length === 0;
@@ -166,6 +177,8 @@ export function DetailsStep({
             .filter((a) => !isBodyPartKey(a.key))
             // Seçeneği olmayan isteğe bağlı alan gösterilmez (modeli listelenmeyen seri).
             .filter((a) => {
+              // Seçimli olmayan bağımlı alan (aşınma değeri) üst seçimden sonra sorulur.
+              if (a.dependsOn !== null && a.type !== 'SELECT') return Boolean(values[a.dependsOn]);
               const list = a.dependsOn === null || a.required ? null : dependent.of(a.key);
               return !(list?.status === 'ready' && list.options.length === 0);
             })
@@ -178,7 +191,7 @@ export function DetailsStep({
                   attribute={attribute}
                   value={values[attribute.key]}
                   options={
-                    attribute.dependsOn === null
+                    attribute.dependsOn === null || attribute.type !== 'SELECT'
                       ? attribute.options
                       : dependent.of(attribute.key).options
                   }

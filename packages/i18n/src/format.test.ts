@@ -117,6 +117,8 @@ describe('sayı alanı', () => {
     expect(parseNumberInput('84.5', 'en')).toBe(84.5);
     expect(parseNumberInput('2019', 'tr')).toBe(2019);
     expect(parseNumberInput('-12,5', 'tr')).toBe(-12.5);
+    expect(parseNumberInput('0.153', 'tr')).toBe(0.153);
+    expect(parseNumberInput('0,153', 'en')).toBe(0.153);
   });
 
   it('anlaşılmayan giriş tahmin edilmez', () => {

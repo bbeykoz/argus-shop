@@ -376,7 +376,7 @@ export class CatalogAdminService {
     if (input.dependsOn) {
       const parent = effective.find((a) => a.key === input.dependsOn);
       if (
-        type !== 'SELECT' ||
+        (type !== 'SELECT' && type !== 'NUMBER') ||
         !parent ||
         parent.type !== 'SELECT' ||
         this.dependsOnKey(effective, parent, selfKey)

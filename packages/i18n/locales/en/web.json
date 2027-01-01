@@ -817,7 +817,8 @@
       "descriptionHint": "{count} / {max} characters. Describe the condition, any defects and delivery.",
       "languageLabel": "Listing language",
       "languageHint": "Everyone sees the listing in the language you write it in; it is not translated.",
-      "attributesTitle": "Category details"
+      "attributesTitle": "Category details",
+      "wear": "For {code} the value must be between {from} and {to} (e.g. 0.1534)."
     },
     "photos": {
       "title": "Photos",
@@ -3200,7 +3201,13 @@
         "warning": "Do not trust anyone who invites you to another site or app for a code, account details or payment."
       }
     },
-    "showAll": "{count, plural, one {Show all games (#)} other {Show all games (#)}}"
+    "showAll": "{count, plural, one {Show all games (#)} other {Show all games (#)}}",
+    "wear": {
+      "title": "Wear",
+      "value": "Wear value (float): {value}.",
+      "range": "{code} range: {from} – {to}. The seller has not given the exact value.",
+      "note": "Entered by the seller; check it in the game when you receive the item."
+    }
   },
   "compare": {
     "toggle": "Compare",

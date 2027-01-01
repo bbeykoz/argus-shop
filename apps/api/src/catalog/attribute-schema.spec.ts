@@ -218,3 +218,31 @@ describe('validateAttributes', () => {
     expect(validateAttributes(loop, lists, { a: 'x', b: 'y' }).ok).toBe(false);
   });
 });
+
+describe('skin aşınması (ADR-0150)', () => {
+  const exterior = def('skinExterior', { type: 'SELECT' });
+  const wear = def('skinFloat', {
+    type: 'NUMBER',
+    dependsOn: 'skinExterior',
+    minValue: 0,
+    maxValue: 1,
+  });
+  const options = new Map<string, OptionRef[]>([
+    [exterior.id, [{ id: 'ft', value: 'cs2-ft', parentOptionId: null }]],
+  ]);
+  const check = (input: Record<string, unknown>) =>
+    validateAttributes([wear, exterior], options, input);
+
+  it('değer seçilen dış görünümün aralığında olmalı', () => {
+    expect(check({ skinExterior: 'cs2-ft', skinFloat: 0.1534 })).toEqual({
+      ok: true,
+      values: { skinExterior: 'cs2-ft', skinFloat: 0.1534 },
+    });
+    const wrong = {
+      ok: false,
+      issues: [{ field: 'attributes.skinFloat', code: 'invalid_value' }],
+    };
+    expect(check({ skinExterior: 'cs2-ft', skinFloat: 0.02 })).toEqual(wrong);
+    expect(check({ skinFloat: 0.2 })).toEqual(wrong);
+  });
+});

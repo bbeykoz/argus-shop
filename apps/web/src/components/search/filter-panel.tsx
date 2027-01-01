@@ -141,6 +141,8 @@ export async function FilterPanel({
           const legend = facet?.unit ? `${attribute.name} (${facet.unit})` : attribute.name;
           if (attribute.type === 'NUMBER') {
             const stats = facet && 'min' in facet ? facet : null;
+            // Bağımlı sayı (skinin aşınma değeri) yalnızca sonuçlarda değeri varken.
+            if (attribute.dependsOn && !filter && typeof stats?.min !== 'number') return null;
             return (
               <RangeFields
                 key={attribute.key}

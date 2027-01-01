@@ -198,7 +198,7 @@
     "filterable": "Filtrede göster",
     "dependsOn": "Bağlı olduğu alan",
     "noDependsOn": "Yok",
-    "dependsOnHint": "Seçenekler üst alanın seçimine göre değişir (ör. marka ve model).",
+    "dependsOnHint": "Seçenekler üst alanın seçimine göre değişir (ör. marka ve model). Sayı alanı üst seçim yapılınca sorulur.",
     "min": "En küçük değer",
     "max": "En büyük değer",
     "maxLength": "En fazla karakter",

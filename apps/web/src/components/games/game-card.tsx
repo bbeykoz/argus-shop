@@ -1,4 +1,4 @@
-import { formatPrice } from '@argus/i18n';
+import { formatNumberInput, formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { getFormatter, getNow, getTranslations } from 'next-intl/server';
 import type { CSSProperties, ReactNode } from 'react';
@@ -122,6 +122,19 @@ export async function GameCard({
             >
               {card.title}
             </h3>
+            {card.skin ? (
+              <p
+                className="flex w-fit items-center gap-1.5 rounded-md border border-border px-1.5 py-0.5 text-xs font-bold tabular-nums"
+                data-testid="game-card-wear"
+              >
+                {card.skin.code}
+                {card.skin.wear === null ? null : (
+                  <span className="font-medium text-muted-foreground">
+                    {formatNumberInput(card.skin.wear, locale)}
+                  </span>
+                )}
+              </p>
+            ) : null}
             {card.price ? (
               <p className="text-lg font-black tabular-nums text-price">
                 {formatPrice(card.price, locale)}

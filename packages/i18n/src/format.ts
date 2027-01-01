@@ -190,7 +190,9 @@ export function parseNumberInput(text: string, locale: Locale): number | null {
   } else {
     const last = body.lastIndexOf(other);
     const tail = body.slice(last + 1);
-    if (last !== -1 && body.indexOf(other) === last && tail.length !== 3) {
+    // `0.153`: sıfırla başlayan grup binlik olamaz, ondalıktır.
+    const single = last !== -1 && body.indexOf(other) === last;
+    if (single && (tail.length !== 3 || body.startsWith('0'))) {
       whole = body.slice(0, last);
       fraction = tail;
     }
