@@ -77,6 +77,12 @@ describe('applyCoupon', () => {
     expect(failure(() => applyCoupon(coupon(), [offer], RULES)).key).toBe(
       'payment.errors.couponNotWithOffer',
     );
+    const multiBuy = target(100_000, { multiBuy: true });
+    expect(failure(() => applyCoupon(coupon(), [multiBuy], RULES)).key).toBe(
+      'payment.errors.couponNotWithMultiBuy',
+    );
+    const platform = coupon({ source: 'PLATFORM', storeUserId: null, amountMinor: 1_000n });
+    expect(applyCoupon(platform, [multiBuy], RULES).discountMinor).toBe(1_000);
     const small = failure(() =>
       applyCoupon(coupon({ minBasketMinor: 150_000n }), [target(100_000)], RULES),
     );

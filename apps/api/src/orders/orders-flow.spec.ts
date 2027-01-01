@@ -4,6 +4,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import type { CatalogService } from '../catalog/catalog.service.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import type { CouponsService } from '../coupons/coupons.service.js';
+import type { MultiBuyService } from '../multi-buy/multi-buy.service.js';
 import type { DatabaseRouter } from '../infra/database-router.js';
 import { account, ledger } from '../ledger/ledger.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
@@ -104,6 +105,10 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     assessOrder: vi.fn(async () => risk.result),
     record: vi.fn(async () => undefined),
   };
+  const multiBuys = {
+    running: vi.fn(async (): Promise<unknown[]> => []),
+    progressViews: vi.fn(async () => []),
+  };
   const orders = new OrdersService(
     env,
     databases,
@@ -117,6 +122,7 @@ async function setup(options: { env?: Record<string, string>; market?: 'TR' | 'B
     { publicUrl: (key: string) => `http://media.test/${key}` } as unknown as StorageService,
     // Kuponlar gerçek veritabanında denenir (coupons.int-spec).
     {} as unknown as CouponsService,
+    multiBuys as unknown as MultiBuyService,
   );
   const devCargo = new DevCarrierProvider(SECRETS);
   const carriers = new CarrierProviders({ TR: devCargo, BG: devCargo });
@@ -1020,7 +1026,7 @@ describe('anında teslimli dijital kodlar (Faz 6b)', () => {
 
   it('teklif: adet × fiyat, kargo yok; adet sınırı ve stok', async () => {
     const t = await digitalSetup(5);
-    const quote = await t.orders.quote(t.as(BUYER), digitalBody(3) as never);
+    const quote = await t.orders.quote(t.as(BUYER), 'tr', digitalBody(3) as never);
     expect(quote.amounts).toMatchObject({
       item: { amountMinor: 30_000 },
       shipping: { amountMinor: 0 },
@@ -1030,23 +1036,25 @@ describe('anında teslimli dijital kodlar (Faz 6b)', () => {
       quantity: 3,
       digital: { delivery: 'INSTANT', available: 5, maxQuantity: 5 },
     });
-    await expect(t.orders.quote(t.as(BUYER), digitalBody(11) as never)).rejects.toMatchObject({
-      key: 'common.errors.validation',
-      details: { fields: [{ field: 'quantity', code: 'too_big' }] },
-    });
-    await expect(t.orders.quote(t.as(BUYER), digitalBody(6) as never)).rejects.toMatchObject({
+    await expect(t.orders.quote(t.as(BUYER), 'tr', digitalBody(11) as never)).rejects.toMatchObject(
+      {
+        key: 'common.errors.validation',
+        details: { fields: [{ field: 'quantity', code: 'too_big' }] },
+      },
+    );
+    await expect(t.orders.quote(t.as(BUYER), 'tr', digitalBody(6) as never)).rejects.toMatchObject({
       key: 'digital.errors.outOfStock',
     });
     // Fiziksel üründe adet 1; dijital teslim yalnızca dijital ilanda.
     await expect(
-      t.orders.quote(t.as(BUYER), {
+      t.orders.quote(t.as(BUYER), 'tr', {
         listingId: LISTING,
         fulfillment: 'PICKUP',
         quantity: 2,
       } as never),
     ).rejects.toMatchObject({ key: 'common.errors.validation' });
     await expect(
-      t.orders.quote(t.as(BUYER), { listingId: LISTING, fulfillment: 'DIGITAL' } as never),
+      t.orders.quote(t.as(BUYER), 'tr', { listingId: LISTING, fulfillment: 'DIGITAL' } as never),
     ).rejects.toMatchObject({ key: 'payment.errors.fulfillmentUnavailable' });
   });
 
@@ -1248,7 +1256,8 @@ describe('elle teslimli dijital (Faz 6c)', () => {
     const t = await manualSetup();
     const awayUntil = new Date(Date.now() + 3 * DAY);
     await t.db.user.update({ where: { id: SELLER }, data: { awayUntil } });
-    const quote = (body: Record<string, unknown>) => t.orders.quote(t.as(BUYER), body as never);
+    const quote = (body: Record<string, unknown>) =>
+      t.orders.quote(t.as(BUYER), 'tr', body as never);
     const shoe = { listingId: LISTING, fulfillment: 'PICKUP' };
     const instant = { listingId: INSTANT, fulfillment: 'DIGITAL' };
     await expect(quote(shoe)).rejects.toMatchObject({
@@ -1294,7 +1303,7 @@ describe('elle teslimli dijital (Faz 6c)', () => {
       key: 'common.errors.validation',
       details: { fields: [{ field: 'buyerNote', code: 'required' }] },
     });
-    const quote = await t.orders.quote(t.as(BUYER), goldBody(2, undefined) as never);
+    const quote = await t.orders.quote(t.as(BUYER), 'tr', goldBody(2, undefined) as never);
     expect(quote.digital).toEqual({
       delivery: 'MANUAL',
       available: 3,
@@ -1472,7 +1481,7 @@ describe('hesap satışı (Faz 6d)', () => {
 
   it('komisyon: aracısız %6, aracılı %10 (satıcının seçimi); adet 1', async () => {
     const direct = await accountSetup('direct');
-    const quote = await direct.orders.quote(direct.as(BUYER), body as never);
+    const quote = await direct.orders.quote(direct.as(BUYER), 'tr', body as never);
     expect(quote.amounts.sellerCommission).toEqual({ amountMinor: 6_000, currency: 'TRY' });
     expect(quote.amounts.buyerTotal).toEqual({ amountMinor: 100_000, currency: 'TRY' });
     expect(quote.digital).toEqual({
@@ -1482,7 +1491,7 @@ describe('hesap satışı (Faz 6d)', () => {
       mediated: false,
     });
     await expect(
-      direct.orders.quote(direct.as(BUYER), { ...body, quantity: 2 } as never),
+      direct.orders.quote(direct.as(BUYER), 'tr', { ...body, quantity: 2 } as never),
     ).rejects.toMatchObject({ key: 'common.errors.validation' });
 
     const mediated = await accountSetup('mediated');

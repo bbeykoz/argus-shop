@@ -7,6 +7,7 @@ import { ENV, perMarket, type Env } from '../config/env.js';
 import { DisputeDecisionsService } from '../disputes/dispute-decisions.service.js';
 import { DisputesController } from '../disputes/disputes.controller.js';
 import { DisputesService } from '../disputes/disputes.service.js';
+import { MultiBuyModule } from '../multi-buy/multi-buy.module.js';
 import { PaymentsModule } from '../payments/payments.module.js';
 import { CarrierProviders, type CarrierProvider } from '../shipping/carrier.provider.js';
 import { DevCarrierProvider } from '../shipping/dev-carrier.provider.js';
@@ -26,7 +27,7 @@ const perMarketMap = <T>(build: (market: Market) => T) =>
 
 /** Siparişler, kargo, zamanlayıcılar (Faz 5c, ADR-0032) ve uyuşmazlık (Faz 7a, ADR-0044). */
 @Module({
-  imports: [PaymentsModule, CatalogModule, CouponsModule, RiskModule],
+  imports: [PaymentsModule, CatalogModule, CouponsModule, MultiBuyModule, RiskModule],
   controllers: [
     OrdersController,
     DisputesController,

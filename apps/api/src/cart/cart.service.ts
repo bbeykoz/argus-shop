@@ -16,6 +16,7 @@ import { CouponError } from '../coupons/coupon-apply.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { listingCovers } from '../listings/listing-covers.js';
+import { MultiBuyService } from '../multi-buy/multi-buy.service.js';
 import { addMinutes } from '../orders/deadlines.js';
 import { assertIdempotencyKey, idempotent, requestHash } from '../orders/idempotency.js';
 import { quoteView } from '../orders/order-view.js';
@@ -68,7 +69,7 @@ const conflict = (key: MessageKey, values?: Record<string, number>) =>
 const notFound = () => new AppException('payment.errors.orderNotFound', HttpStatus.NOT_FOUND);
 const rowRef = (row: CartRow) => cartRef({ listingId: row.listing.id, variantId: row.variantId });
 const isReady = (line: CheckedLine): line is ReadyLine => line.reason === null;
-/** Alınabilir satırlara sırayla kuponlu koşulları koyar; diğerleri değişmez. */
+/** Alınabilir satırlara sırayla indirimli koşulları koyar; diğerleri değişmez. */
 const withPrepared = (
   lines: readonly CheckedLine[],
   prepared: readonly PreparedOrder[],
@@ -95,6 +96,7 @@ export class CartService {
     private readonly stores: StoresService,
     private readonly storage: StorageService,
     private readonly coupons: CouponsService,
+    private readonly multiBuys: MultiBuyService,
   ) {}
 
   /**
@@ -287,7 +289,7 @@ export class CartService {
     const market = buyer.market;
     const config = getMarketConfig(market);
     const loaded = context ?? (await this.context(buyer, rows));
-    const checked = await this.check(buyer, rows, now, loaded);
+    const { lines: checked, offers } = await this.check(buyer, rows, now, loaded);
     const variants = await variantLabels(
       this.catalog,
       market,
@@ -314,6 +316,13 @@ export class CartService {
       groups.set(line.store.userId, [...(groups.get(line.store.userId) ?? []), line]);
     }
     const coupons = await this.coupons.listed(market, [...groups.keys()], now);
+    const multiBuys = await this.multiBuys.progressViews(
+      market,
+      locale,
+      offers.rules,
+      offers.progress,
+    );
+    const storeOf = new Map(offers.rules.map((rule) => [rule.id, rule.storeUserId]));
     const lineView = (line: CheckedLine) => this.lineView(line, covers, variants);
     const sum = (pick: (line: ReadyLine) => number) => ({
       amountMinor: ready.reduce((total, line) => total + pick(line), 0),
@@ -330,6 +339,7 @@ export class CartService {
             name: store.name,
             logoUrl: await this.stores.logoUrl(store),
             coupons: coupons.get(store.userId) ?? [],
+            multiBuys: multiBuys.filter(({ id }) => storeOf.get(id) === store.userId),
             items: items.map(lineView),
           };
         }),
@@ -342,10 +352,12 @@ export class CartService {
         count: orders.length,
       })),
       totals: {
-        // Kuponsuz ürün toplamı; indirim ayrı satırda.
+        // İndirimsiz ürün toplamı; indirimler ayrı satırlarda.
         items: sum(
-          ({ prepared: { quote } }) => quote.item.amountMinor + quote.discount.amountMinor,
+          ({ prepared: { quote } }) =>
+            quote.item.amountMinor + quote.discount.amountMinor + quote.multiBuy.amountMinor,
         ),
+        multiBuy: sum((line) => line.prepared.quote.multiBuy.amountMinor),
         discount: sum((line) => line.prepared.quote.discount.amountMinor),
         // Kargoyu satıcı ödüyorsa alıcının toplamına girmez.
         shipping: sum(({ prepared: { quote } }) =>
@@ -378,7 +390,7 @@ export class CartService {
     const db = this.databases.db(market);
     return idempotent(db, `cart.checkout:${auth.userId}`, key, requestHash(input), async () => {
       const { rows } = await this.load(auth);
-      const ready = (await this.check(auth, rows, now)).filter(isReady);
+      const ready = (await this.check(auth, rows, now)).lines.filter(isReady);
       if (ready.length === 0) throw conflict('payment.errors.cartEmpty');
       const { lines: priced, use } = await this.orders.applyCoupon(
         auth,
@@ -502,13 +514,13 @@ export class CartService {
     };
   }
 
+  /** Satırların denetimi ve mağazaların çoklu alım kampanyaları (ADR-0144). */
   private async check(
     buyer: OrderBuyer,
     rows: readonly CartRow[],
     now: Date,
     loaded?: OrderContext,
-  ): Promise<CheckedLine[]> {
-    if (rows.length === 0) return [];
+  ) {
     const [stores, context] = await Promise.all([
       this.activeStores(
         buyer.market,
@@ -517,7 +529,15 @@ export class CartService {
       ),
       loaded ?? this.context(buyer, rows),
     ]);
-    return Promise.all(rows.map((row) => this.checkLine(buyer, row, stores, context)));
+    const checked = await Promise.all(
+      rows.map((row) => this.checkLine(buyer, row, stores, context)),
+    );
+    const offers = await this.orders.applyMultiBuys(
+      buyer.market,
+      checked.filter(isReady).map((line) => line.prepared),
+      now,
+    );
+    return { lines: withPrepared(checked, offers.lines), offers };
   }
 
   private context(buyer: OrderBuyer, rows: readonly CartRow[]): Promise<OrderContext> {

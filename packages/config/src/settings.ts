@@ -27,6 +27,7 @@ export const SETTING_SECTIONS = [
   'priceInsight',
   'loan',
   'coupons',
+  'multiBuy',
   'invites',
   'newsletter',
   'company',

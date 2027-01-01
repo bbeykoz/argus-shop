@@ -61,6 +61,7 @@ describe('örnek veri', () => {
     expect(first.photos).toBeGreaterThanOrEqual(first.listings);
     expect(first.storeBrands).toBeGreaterThan(5);
     expect(first.coupons).toBeGreaterThan(5);
+    expect(first.multiBuys).toBe(4);
     expect(first.refreshed).toBe(0);
     expect(first.requests).toBe(DEMO_REQUESTS.length);
     expect(first.drops).toBeGreaterThan(5);
@@ -133,6 +134,7 @@ describe('örnek veri', () => {
       conversations: 0,
       storeBrands: 0,
       coupons: 0,
+      multiBuys: 0,
       refreshed: 0,
       views: 0,
       requests: 0,

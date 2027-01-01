@@ -29,6 +29,12 @@ import type { RequestMeta } from '../common/request-meta.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
 import { CouponError, type CouponTarget, type CouponUse } from '../coupons/coupon-apply.js';
 import { CouponsService, type AppliedCoupon } from '../coupons/coupons.service.js';
+import {
+  applyMultiBuys,
+  type MultiBuyProgress,
+  type RunningMultiBuy,
+} from '../multi-buy/multi-buy-apply.js';
+import { MultiBuyService } from '../multi-buy/multi-buy.service.js';
 import { PiiCrypto } from '../crypto/pii-crypto.service.js';
 import { CodeRaceError, reserveStock, reserveUnits } from '../digital/code-stock.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
@@ -153,8 +159,17 @@ export interface PreparedOrder {
   readonly quote: OrderQuote;
   /** Kuponlu tutarlar (ADR-0119); kapıda ödeme ve kaporada kupon geçmez. */
   readonly discounted: CouponTarget['discounted'];
+  /** Uygulanan çoklu alım kampanyası (ADR-0144); tutarı `quote.multiBuy`. */
+  readonly multiBuyId: string | null;
+  /** Kampanyalı tutarlar; teklifte, kapıda ödemede ve kaporada kampanya geçmez (null). */
+  readonly multiBuyPriced: ((multiBuyMinor: number) => PricedOrder) | null;
+  /** Kökten yaprağa kategori anahtarları. */
+  readonly categoryKeys: readonly string[];
   readonly sellerReady: boolean;
 }
+
+/** Tutarlar ve üstüne kupon uygulama işlevi. */
+type PricedOrder = Pick<PreparedOrder, 'quote' | 'discounted'>;
 
 /** Kuponun önizlemedeki sonucu: indirim veya geçmeme nedeni. */
 export type CouponOutcome =
@@ -204,20 +219,20 @@ export class OrdersService {
     private readonly risk: RiskService,
     private readonly storage: StorageService,
     private readonly coupons: CouponsService,
+    private readonly multiBuys: MultiBuyService,
   ) {}
 
   /** Ödeme sayfası önizlemesi: gösterilen tutar tahsil edilecek tutarın aynısıdır. */
-  async quote(auth: AuthUser, input: QuoteInput) {
-    const { lines, coupon } = await this.previewCoupon(
-      auth,
-      [await this.prepare(auth, input)],
-      input.coupon,
-    );
+  async quote(auth: AuthUser, locale: Locale, input: QuoteInput) {
+    const { market } = auth;
+    const offers = await this.applyMultiBuys(market, [await this.prepare(auth, input)]);
+    const { lines, coupon } = await this.previewCoupon(auth, offers.lines, input.coupon);
     const prepared = lines[0]!;
-    const shipping = getMarketConfig(auth.market).shipping;
+    const shipping = getMarketConfig(market).shipping;
     return {
       amounts: quoteView(prepared.quote),
       coupon,
+      multiBuys: await this.multiBuys.progressViews(market, locale, offers.rules, offers.progress),
       quantity: prepared.quantity,
       stocked: prepared.stocked,
       maxQuantity: prepared.maxQuantity,
@@ -253,7 +268,8 @@ export class OrdersService {
     const db = this.databases.db(market);
     return idempotent(db, `order.create:${auth.userId}`, key, requestHash(input), async () => {
       const prepared = await this.prepare(auth, input);
-      const { lines, use } = await this.applyCoupon(auth, [prepared], input.coupon, now);
+      const offers = await this.applyMultiBuys(market, [prepared], now);
+      const { lines, use } = await this.applyCoupon(auth, offers.lines, input.coupon, now);
       const draft = await this.draft(auth, input, meta, now, lines[0]);
       const { orders } = await this.place(market, auth.userId, [draft], now, { coupon: use });
       const order = orders[0]!;
@@ -272,6 +288,37 @@ export class OrdersService {
     });
   }
 
+  /**
+   * Mağazaların çoklu alım kampanyalarını satırlara uygular (ADR-0144). Kampanya kendiliğinden
+   * geçer, kod istemez; kupon bundan sonra uygulanır.
+   */
+  async applyMultiBuys(market: Market, lines: readonly PreparedOrder[], now = new Date()) {
+    const rules = await this.multiBuys.running(
+      market,
+      lines.filter((line) => line.multiBuyPriced).map((line) => line.listing.sellerId),
+      now,
+    );
+    if (rules.length === 0) return { lines, rules, progress: [] as readonly MultiBuyProgress[] };
+    const applied = applyMultiBuys<PricedOrder>(
+      rules satisfies readonly RunningMultiBuy[],
+      lines.map((line) => ({
+        sellerId: line.listing.sellerId,
+        categoryKeys: line.categoryKeys,
+        unitMinor: Number(line.listing.priceMinor),
+        quantity: line.quantity,
+        priced: line.multiBuyPriced,
+      })),
+    );
+    return {
+      lines: lines.map((line, i): PreparedOrder => {
+        const found = applied.lines[i];
+        return found ? { ...line, ...found.priced, multiBuyId: found.id } : line;
+      }),
+      rules,
+      progress: applied.progress,
+    };
+  }
+
   /** Kuponu satırlara uygular; geçmezse `CouponError`. Kod yoksa satırlar değişmez. */
   async applyCoupon(
     auth: AuthUser,
@@ -280,9 +327,10 @@ export class OrdersService {
     now = new Date(),
   ): Promise<{ lines: readonly PreparedOrder[]; use: AppliedCoupon | null }> {
     if (!code) return { lines, use: null };
-    const targets = lines.map(({ listing, offerId, quote, discounted }) => ({
+    const targets = lines.map(({ listing, offerId, multiBuyId, quote, discounted }) => ({
       sellerId: listing.sellerId,
       offerId,
+      multiBuy: multiBuyId !== null,
       quote,
       discounted,
     }));
@@ -332,8 +380,17 @@ export class OrdersService {
     basket?: { readonly orders: number; readonly totalMinor: bigint },
   ): Promise<OrderDraft> {
     const market = auth.market;
-    const { listing, variant, offerId, quote, sellerReady, quantity, digital, stocked } =
-      prepared ?? (await this.prepare(auth, input));
+    const {
+      listing,
+      variant,
+      offerId,
+      multiBuyId,
+      quote,
+      sellerReady,
+      quantity,
+      digital,
+      stocked,
+    } = prepared ?? (await this.prepare(auth, input));
     if (!sellerReady) throw conflict('payment.errors.sellerNotReady');
     // Elle teslimde satıcının neye teslim edeceği (karakter adı, sunucu) siparişte gelir.
     const buyerNote = digital?.delivery === 'MANUAL' ? input.buyerNote : undefined;
@@ -383,6 +440,8 @@ export class OrdersService {
       itemMinor: big(quote.item),
       discountMinor: big(quote.discount),
       discountSource: quote.discountSource,
+      multiBuyMinor: big(quote.multiBuy),
+      multiBuyId,
       shippingMinor: big(quote.shipping),
       shippingPayer: quote.shippingPayer,
       buyerServiceFeeMinor: big(quote.buyerServiceFee),
@@ -986,20 +1045,30 @@ export class OrdersService {
     const shippingMinor = shipped ? config.shipping.parcelPrices[listing.parcelSize] : 0;
     itemMinor *= BigInt(quantity);
     const payments = await this.fees.payments(market);
-    const discounted: NonNullable<CouponTarget['discounted']> = (discount) =>
-      quoteOrder(payments, {
-        item: money(Number(itemMinor), currency),
-        shipping: money(shippingMinor, currency),
-        shippingPayer: listing.shippingPayer,
-        categoryKeys,
-        mediated: digital?.mediated ?? false,
-        discount,
-      });
-    let quote: OrderQuote;
+    const priced = (multiBuyMinor: number): PricedOrder => {
+      const discounted: NonNullable<CouponTarget['discounted']> = (discount) =>
+        quoteOrder(payments, {
+          item: money(Number(itemMinor), currency),
+          shipping: money(shippingMinor, currency),
+          shippingPayer: listing.shippingPayer,
+          categoryKeys,
+          mediated: digital?.mediated ?? false,
+          multiBuyMinor,
+          discount,
+        });
+      return {
+        quote: discounted({ source: 'STORE', amountMinor: 0 }),
+        discounted: cod ? null : discounted,
+      };
+    };
+    let amounts: PricedOrder;
     try {
-      quote = deposit
-        ? quoteDeposit(config.deposit, money(Number(listing.depositMinor), currency))
-        : discounted({ source: 'STORE', amountMinor: 0 });
+      amounts = deposit
+        ? {
+            quote: quoteDeposit(config.deposit, money(Number(listing.depositMinor), currency)),
+            discounted: null,
+          }
+        : priced(0);
     } catch (error) {
       if (error instanceof QuoteError) throw conflict('payment.errors.amountTooLow');
       throw error;
@@ -1014,8 +1083,10 @@ export class OrdersService {
       digital,
       stocked,
       maxQuantity,
-      quote,
-      discounted: deposit || cod ? null : discounted,
+      ...amounts,
+      multiBuyId: null,
+      multiBuyPriced: deposit || cod || offerId ? null : priced,
+      categoryKeys,
       sellerReady,
     };
   }

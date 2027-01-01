@@ -110,10 +110,11 @@ export function orderActions(order: Order, role: OrderRole, now: Date): OrderAct
 export function orderAmounts(order: Order) {
   const c = order.currency;
   return {
-    // Ödenen fiyat; kupon varsa ilk fiyat `item + discount` (ADR-0119).
+    // Ödenen fiyat; ilk fiyat `item + discount + multiBuy` (ADR-0119, ADR-0144).
     item: money(order.itemMinor, c),
     discount: money(order.discountMinor, c),
     discountSource: order.discountSource,
+    multiBuy: money(order.multiBuyMinor, c),
     shipping: money(order.shippingMinor, c),
     shippingPayer: order.shippingPayer,
     buyerServiceFee: money(order.buyerServiceFeeMinor, c),
@@ -129,6 +130,7 @@ export function quoteView(quote: OrderQuote) {
     item: quote.item,
     discount: quote.discount,
     discountSource: quote.discountSource,
+    multiBuy: quote.multiBuy,
     shipping: quote.shipping,
     shippingPayer: quote.shippingPayer,
     buyerServiceFee: quote.buyerServiceFee,

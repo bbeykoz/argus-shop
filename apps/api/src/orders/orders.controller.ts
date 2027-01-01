@@ -47,8 +47,12 @@ export class OrdersController {
   @AllowSuspended(false)
   @Post('quote')
   @HttpCode(HttpStatus.OK)
-  quote(@CurrentUser() user: AuthUser, @Body(new ZodBodyPipe(quoteSchema)) body: QuoteInput) {
-    return this.orders.quote(user, body);
+  quote(
+    @CurrentUser() user: AuthUser,
+    @Ctx() ctx: RequestContext,
+    @Body(new ZodBodyPipe(quoteSchema)) body: QuoteInput,
+  ) {
+    return this.orders.quote(user, ctx.locale, body);
   }
 
   @AllowSuspended(false)

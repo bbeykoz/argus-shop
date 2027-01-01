@@ -48,6 +48,7 @@ import { writeDemoDrops } from './demo-drops.js';
 import { refreshDemoListings } from './demo-refresh.js';
 import { sceneSvg } from './demo-scenes.js';
 import { writeDemoCoupons } from './demo-coupons.js';
+import { writeDemoMultiBuys } from './demo-multi-buy.js';
 import { renderWith, videoListings, writeDemoVideos } from './demo-videos.js';
 import { writeStoreBrands } from './demo-stores.js';
 import { demoViews, writeDemoViews } from './demo-views.js';
@@ -108,6 +109,7 @@ export interface DemoResult extends ActivityCounts {
   readonly storeBrands: number;
   /** Eklenen örnek kupon sayısı. */
   readonly coupons: number;
+  readonly multiBuys: number;
   /** Eklenen günlük görüntülenme kaydı. */
   readonly views: number;
   /** Fiyatı düşmüş görünen örnek ilan sayısı; günleri her çalıştırmada yenilenir. */
@@ -385,6 +387,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     .map(({ handle }) => ({ id: demoUserId(market, handle), handle }));
   const storeBrands = await writeStoreBrands(db, deps.storage, market, owners, options.library);
   const coupons = await writeDemoCoupons(db, market, owners, options.now);
+  const multiBuys = await writeDemoMultiBuys(db, market, owners, options.now);
   const corpus = await loadBenchCorpus(db, deps.places, market, [locale]);
   const generated = createDemoListings({
     corpus,
@@ -493,6 +496,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     conversations,
     storeBrands,
     coupons,
+    multiBuys,
     views,
     drops,
     indexPoints,

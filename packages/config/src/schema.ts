@@ -1391,6 +1391,20 @@ export const couponsSchema = z.object({
 });
 export type CouponsConfig = z.infer<typeof couponsSchema>;
 
+/** Çoklu alım indirimi (ADR-0144): mağaza ayarlar ("3 al 2 öde", "3 ve üstü %15"), satıcı karşılar. */
+export const multiBuySchema = z.object({
+  enabled: z.boolean(),
+  /** Mağazanın aynı anda açık tutabileceği kampanya. */
+  maxActivePerStore: z.number().int().min(1).max(20),
+  /** Kampanyada istenebilecek en çok ürün adedi. */
+  maxQuantity: z.number().int().min(2).max(50),
+  /** İndirim, kampanyaya giren ürünlerin fiyatının en çok bu payı (baz puan). */
+  maxShareBps: z.number().int().min(100).max(9_000),
+  /** Kampanyanın en uzun süresi (gün). */
+  maxDays: z.number().int().min(1).max(365),
+});
+export type MultiBuyConfig = z.infer<typeof multiBuySchema>;
+
 /** Arkadaşını davet et (rakip 2, ADR-0120): ödül iki tarafa kişiye özel Argus kuponudur. */
 export const invitesSchema = z.object({
   enabled: z.boolean(),
@@ -1562,6 +1576,7 @@ export const marketConfigSchema = z
     priceInsight: priceInsightSchema,
     loan: loanSchema,
     coupons: couponsSchema,
+    multiBuy: multiBuySchema,
     invites: invitesSchema,
     newsletter: newsletterSchema,
     company: companySchema,
