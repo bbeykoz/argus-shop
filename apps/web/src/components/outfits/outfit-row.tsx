@@ -85,7 +85,12 @@ export function OutfitRow({
             className={cn(PILL, 'border-border hover:border-foreground')}
             data-testid={`outfit-${slot}-toggle`}
           >
-            {t(off ? 'add' : 'remove')}
+            {off ? null : (
+              <span aria-hidden className="text-base leading-none sm:hidden">
+                ×
+              </span>
+            )}
+            <span className={cn(!off && 'max-sm:hidden')}>{t(off ? 'add' : 'remove')}</span>
           </button>
         ) : null}
         {off ? null : (
