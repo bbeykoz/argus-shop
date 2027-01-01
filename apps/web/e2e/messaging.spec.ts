@@ -35,6 +35,15 @@ test('BG: sohbet, gerçek zamanlı ileti, IBAN uyarısı, teklif → ödeme', as
   const subscriber = `89${randomDigits(7)}`;
   await verifyPhone(buyer, 'bg', `0${subscriber}`, `+359${subscriber}`);
   await buyer.goto(listingUrl);
+  // Telefonda hazır sorular kendi içinde kayar, sayfayı genişletmez.
+  await buyer.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    buyer.getByTestId('contact-seller').getByTestId('quick-reply').first(),
+  ).toBeVisible();
+  expect(
+    await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await buyer.setViewportSize({ width: 1280, height: 720 });
   await buyer
     .getByTestId('contact-seller')
     .getByRole('button', { name: tm('contactSend') })
