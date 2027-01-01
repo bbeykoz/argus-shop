@@ -75,7 +75,7 @@ describe('applyMultiBuys', () => {
   it('kalan tutar komisyonu karşılamıyorsa kampanya uygulanmaz', () => {
     const { lines, progress } = applyMultiBuys(
       [rule('a')],
-      [target(30_000), target(30_000), target(1, { quantity: 1, priced: () => quoteTooLow() })],
+      [target(30_000), target(30_000), target(20_000, { priced: () => quoteTooLow() })],
     );
     expect(lines).toEqual([null, null, null]);
     expect(progress[0]!.discountMinor).toBe(0);
