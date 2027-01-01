@@ -74,6 +74,7 @@ export class PrivacyJobs {
         savedAddresses: { orderBy: { createdAt: 'asc' } },
         garageItems: { orderBy: { createdAt: 'asc' }, include: { dates: true } },
         choiceBoards: { orderBy: { createdAt: 'asc' }, include: { items: true } },
+        viewingBookings: { orderBy: { startsAt: 'asc' } },
         storeFollows: {
           orderBy: { createdAt: 'asc' },
           select: { createdAt: true, store: { select: { slug: true, name: true } } },
@@ -321,6 +322,11 @@ export class PrivacyJobs {
         placeId: item.placeId,
         dates: item.dates.map(({ kind, dueOn }) => ({ kind, dueOn })),
         createdAt: item.createdAt,
+      })),
+      viewings: user.viewingBookings.map(({ listingId, startsAt, bookedAt }) => ({
+        listingId,
+        startsAt,
+        bookedAt,
       })),
       // Oy verenlerin adları başkasının verisidir: dosyaya yazılmaz.
       choiceBoards: user.choiceBoards.map((board) => ({
@@ -635,6 +641,11 @@ export class PrivacyJobs {
       await tx.savedAddress.deleteMany({ where });
       await tx.garageItem.deleteMany({ where });
       await tx.choiceBoard.deleteMany({ where });
+      // Gezme randevuları (ADR-0149): aldığı saat yeniden açılır; kendi ilanlarınınki ilanla silinir.
+      await tx.viewingSlot.updateMany({
+        where: { buyerId: userId },
+        data: { buyerId: null, bookedAt: null, remindedHours: null },
+      });
       await tx.storeFollow.deleteMany({ where });
       await tx.sellerFollow.deleteMany({ where: { OR: [{ userId }, { sellerId: userId }] } });
       await tx.cartItem.deleteMany({ where });

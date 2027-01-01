@@ -110,6 +110,17 @@ export const LOCALIZED_PATHS = {
     en: '/choose-together/[token]',
   },
   /** Garajım ve Evim (ADR-0141). */
+  /** Ev gezme randevuları (ADR-0149). */
+  accountViewings: {
+    tr: '/hesabim/gezme-randevulari',
+    bg: '/profil/ogledi',
+    en: '/account/viewings',
+  },
+  accountListingViewings: {
+    tr: '/hesabim/ilanlar/[id]/gezme-saatleri',
+    bg: '/profil/obyavi/[id]/chasove-za-ogled',
+    en: '/account/listings/[id]/viewings',
+  },
   accountGarage: { tr: '/hesabim/garajim', bg: '/profil/garazh', en: '/account/garage' },
   accountSavedSearches: {
     tr: '/hesabim/aramalar',

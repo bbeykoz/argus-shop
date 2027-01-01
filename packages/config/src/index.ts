@@ -114,6 +114,7 @@ export * from './unit-price.config.js';
 export * from './price-insight.config.js';
 export * from './loan.js';
 export * from './running-cost.js';
+export * from './viewings.js';
 export * from './coupons.js';
 export * from './multi-buy.js';
 export * from './size-guide.config.js';

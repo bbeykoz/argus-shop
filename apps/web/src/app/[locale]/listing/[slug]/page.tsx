@@ -90,6 +90,10 @@ import { shareImage } from '../../../../server/share-image';
 import { loadFollowing, loadPublicStore } from '../../../../server/stores';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
+import { ViewingPicker } from '../../../../components/viewings/viewing-picker';
+import { ViewingTicket } from '../../../../components/viewings/viewing-ticket';
+import { hasViewings, pickerDays } from '../../../../lib/viewings';
+import { loadListingViewing, loadOpenViewings } from '../../../../server/viewings';
 import { PhishingNotice } from '../../../../components/phishing-notice';
 import { AcceptFavoriteOffer } from '../../../../components/favorite-offer/accept-favorite-offer';
 import { FavoriteOfferCard } from '../../../../components/favorite-offer/favorite-offer-card';
@@ -166,6 +170,7 @@ export default async function ListingPage({
   const tOutfits = await getTranslations('web.outfits');
   const tQuestions = await getTranslations('web.questions');
   const tIndex = await getTranslations('web.propertyIndex');
+  const tViewings = await getTranslations('web.viewings');
   const storeSlug = listing.seller.store?.slug;
   // Oyun ve e-pin ilanı (giydirme e3): oyunun afişi, yorumlar ve aynı oyunun ilanları.
   const listingGame = digital ? gameOfListing(listing.attributes) : null;
@@ -247,6 +252,20 @@ export default async function ListingPage({
         loadListingNote(listing.id),
       ])
     : [null, null];
+  // Gezme randevusu (ADR-0149): emlakta satıcının açtığı saatler ya da alıcının randevusu.
+  const visitable =
+    listing.status === 'ACTIVE' &&
+    hasViewings(
+      config.viewings,
+      listing.category.path.map((node) => node.key),
+    );
+  const [openViewings, myViewing] =
+    visitable && !isOwner && (!me || me.market === market)
+      ? await Promise.all([
+          loadOpenViewings(listing.id),
+          me ? loadListingViewing(listing.id) : null,
+        ])
+      : [null, null];
   const base = serverEnv().siteUrls[market];
   const url = `${base}${getPathname({ href: listingHref(canonicalSlug), locale })}`;
   const login = me
@@ -465,7 +484,30 @@ export default async function ListingPage({
           />
         )
       ) : null}
+      {openViewings && myViewing ? (
+        <ViewingTicket
+          viewing={myViewing}
+          slotMinutes={openViewings.slotMinutes}
+          locale={locale}
+          timeZone={config.timeZone}
+          compact
+        />
+      ) : openViewings && openViewings.slots.length > 0 && !closed.contact ? (
+        <ViewingPicker
+          days={pickerDays(openViewings.slots, config.timeZone, locale)}
+          loginHref={login}
+        />
+      ) : null}
       {!isOwner ? <PhishingNotice /> : null}
+      {isOwner && visitable ? (
+        <Link
+          href={{ pathname: '/account/listings/[id]/viewings', params: { id: listing.id } }}
+          className={buttonVariants({ variant: 'trust' })}
+          data-testid="owner-viewings"
+        >
+          {tViewings('link')}
+        </Link>
+      ) : null}
       {isOwner ? (
         <Link
           href={{ pathname: '/post-listing/[id]', params: { id: listing.id } }}

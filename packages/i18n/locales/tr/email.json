@@ -339,6 +339,30 @@
     "action": "Önerileri gör",
     "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Ödemeyi yalnızca Argus Güvenli Öde ile yapın."
   },
+  "garageReminder": {
+    "subject": "Son gün yaklaşıyor",
+    "body": "{item}: {reminder, select, inspection {muayene} insurance {trafik sigortası} casco {kasko} vignette {vinyet} earthquake {DASK} homeInsurance {konut sigortası} other {işlem}} için {days, plural, =0 {bugün son gün} one {# gün kaldı} other {# gün kaldı}}.",
+    "action": "Garajımı aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz."
+  },
+  "viewingBooked": {
+    "subject": "Yeni gezme randevusu",
+    "body": "{person}, \"{listingTitle}\" ilanınız için randevu aldı: {when}.",
+    "action": "Randevuyu aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz."
+  },
+  "viewingCancelled": {
+    "subject": "Gezme randevusu iptal edildi",
+    "body": "\"{listingTitle}\" için {when} randevusu iptal edildi.",
+    "action": "Randevularımı aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz."
+  },
+  "viewingReminder": {
+    "subject": "Gezme randevunuz yaklaşıyor",
+    "body": "\"{listingTitle}\" için randevunuz: {when}.",
+    "action": "Randevuyu aç",
+    "note": "Bu e-postaları Hesabım > Bildirim ayarları sayfasından kapatabilirsiniz. Evi görmeden kimseye kapora göndermeyin."
+  },
   "buyRequestHidden": {
     "subject": "Alım ilanınız gizlendi",
     "body": "\"{requestTitle}\" alım ilanınız kurallarımıza aykırı bulunduğu için gizlendi; artık sitede görünmüyor. Gerekçe: {note} Karara katılmıyorsanız Yardım ve destek bölümünden talep açarak itiraz edebilirsiniz; itirazı kararı vermeyen bir görevli inceler.",

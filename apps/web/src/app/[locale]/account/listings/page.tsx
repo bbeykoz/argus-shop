@@ -15,6 +15,7 @@ import { listingActions } from '../../../../lib/listing-actions';
 import { allowedListingActions } from '../../../../lib/standing';
 import { isUuid, type ListingSummary, type Page } from '../../../../lib/listing-api';
 import { api } from '../../../../server/api';
+import { hasViewings } from '../../../../lib/viewings';
 import { pageContext } from '../../../../server/context';
 import { loadHoliday } from '../../../../server/holiday';
 import { requireUser } from '../../../../server/require-user';
@@ -45,6 +46,7 @@ export default async function MyListingsPage({
   const tDigital = await getTranslations('web.digital');
   const tPoster = await getTranslations('web.poster');
   const tOffer = await getTranslations('web.favoriteOffer');
+  const tViewings = await getTranslations('web.viewings');
   const tUpload = await getTranslations('web.bulkUpload');
   const { locale, config, date } = await pageContext();
   // Mağaza adına çalışan (ADR-0058): stok ve doping sahibin işidir, bağlantılar gösterilmez.
@@ -259,6 +261,20 @@ export default async function MyListingsPage({
                         data-testid="listing-poster-link"
                       >
                         {tPoster('link')}
+                      </Link>
+                    ) : null}
+                    {!acting &&
+                    item.status === 'ACTIVE' &&
+                    hasViewings(config.viewings, [item.category.key ?? '']) ? (
+                      <Link
+                        href={{
+                          pathname: '/account/listings/[id]/viewings',
+                          params: { id: item.id },
+                        }}
+                        className="text-sm font-medium text-trust hover:underline"
+                        data-testid="listing-viewings-link"
+                      >
+                        {tViewings('link')}
                       </Link>
                     ) : null}
                     {!acting &&

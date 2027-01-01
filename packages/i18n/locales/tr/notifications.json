@@ -264,6 +264,18 @@
       "title": "Son gün yaklaşıyor",
       "body": "{item}: {reminder, select, inspection {muayene} insurance {trafik sigortası} casco {kasko} vignette {vinyet} earthquake {DASK} homeInsurance {konut sigortası} other {işlem}} için {days, plural, =0 {bugün son gün} one {# gün kaldı} other {# gün kaldı}}."
     },
+    "viewingBooked": {
+      "title": "Yeni gezme randevusu",
+      "body": "{person}, \"{listingTitle}\" ilanınız için randevu aldı: {when}."
+    },
+    "viewingCancelled": {
+      "title": "Gezme randevusu iptal edildi",
+      "body": "\"{listingTitle}\" için {when} randevusu iptal edildi."
+    },
+    "viewingReminder": {
+      "title": "Gezme randevunuz yaklaşıyor",
+      "body": "\"{listingTitle}\" için randevunuz: {when}."
+    },
     "boardVote": {
       "title": "Oylamanıza oy geldi",
       "body": "{name}, {hasTitle, select, yes {\"{boardTitle}\" oylamanıza} other {birlikte seçim oylamanıza}} katıldı. Neyi seçtiğine bakın."
@@ -308,6 +320,10 @@
     "garage": {
       "label": "Garajım ve Evim",
       "hint": "Muayene, sigorta ve kasko günleri yaklaşınca hatırlatma."
+    },
+    "viewings": {
+      "label": "Gezme randevuları",
+      "hint": "Randevu alınınca, iptal edilince ve yaklaşınca haber ver."
     },
     "security": {
       "label": "Güvenlik",

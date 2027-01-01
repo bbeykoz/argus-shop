@@ -264,6 +264,18 @@
       "title": "A due date is coming up",
       "body": "{item}: {reminder, select, inspection {inspection} insurance {traffic insurance} casco {comprehensive insurance} vignette {vignette} earthquake {earthquake insurance} homeInsurance {home insurance} other {due date}} – {days, plural, =0 {today is the last day} one {# day left} other {# days left}}."
     },
+    "viewingBooked": {
+      "title": "New viewing booked",
+      "body": "{person} booked a viewing of \"{listingTitle}\": {when}."
+    },
+    "viewingCancelled": {
+      "title": "Viewing cancelled",
+      "body": "The viewing of \"{listingTitle}\" on {when} was cancelled."
+    },
+    "viewingReminder": {
+      "title": "Your viewing is coming up",
+      "body": "Your viewing of \"{listingTitle}\": {when}."
+    },
     "boardVote": {
       "title": "New vote on your list",
       "body": "{name} voted {hasTitle, select, yes {on \"{boardTitle}\"} other {on your list}}. See what they chose."
@@ -308,6 +320,10 @@
     "garage": {
       "label": "My garage and home",
       "hint": "Reminders when an inspection or insurance date is near."
+    },
+    "viewings": {
+      "label": "Viewings",
+      "hint": "Tell me when a viewing is booked, cancelled or coming up."
     },
     "security": {
       "label": "Security",

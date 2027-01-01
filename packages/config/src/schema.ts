@@ -166,6 +166,7 @@ export const NOTIFICATION_CATEGORIES = [
   'savedSearches',
   'storeFollows',
   'garage',
+  'viewings',
   'security',
   'orders',
   'account',
@@ -195,6 +196,10 @@ export const NOTIFICATION_TYPES = {
   sellerBack: 'storeFollows',
   /** Garajdaki aracın muayenesi, sigortası (ADR-0141). */
   garageReminder: 'garage',
+  /** Ev gezme randevusu (ADR-0149): alındı, iptal edildi, yaklaşıyor. */
+  viewingBooked: 'viewings',
+  viewingCancelled: 'viewings',
+  viewingReminder: 'viewings',
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
@@ -565,6 +570,30 @@ export const garageSchema = z.object({
   /** Bir yıl sonraki değer hesabında eklenen kilometre. */
   yearlyKm: z.number().int().min(0).max(100_000),
 });
+
+/** Ev gezme randevusu (ADR-0149): satıcı saat açar, alıcı seçer. */
+export const viewingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Randevu alınabilen kategoriler (anahtar; alt kategoriler dahil). */
+    categories: z.array(z.string()).max(20),
+    slotMinutes: z.number().int().min(15).max(120),
+    /** Günün ilk ve son saati. */
+    firstHour: z.number().int().min(0).max(23),
+    lastHour: z.number().int().min(1).max(24),
+    /** Kaç gün ilerisi açılabilir. */
+    daysAhead: z.number().int().min(1).max(60),
+    /** Bir ilanda aynı anda açık en fazla saat. */
+    maxSlots: z.number().int().min(1).max(500),
+    /** Randevu en geç bu kadar saat önce alınır. */
+    noticeHours: z.number().int().min(0).max(72),
+    /** Alıcının aynı anda en fazla randevusu. */
+    maxActive: z.number().int().min(1).max(50),
+    /** Randevuya bu kadar saat kala iki tarafa hatırlatılır (büyükten küçüğe). */
+    remindHours: z.array(z.number().int().min(1).max(72)).nonempty().max(5),
+    noteMax: z.number().int().min(50).max(500),
+  })
+  .refine((v) => v.firstHour < v.lastHour, { path: ['lastHour'] });
 
 /** Birlikte seçelim (ADR-0143): ilanları tek bağlantıda oylama. */
 export const boardsSchema = z.object({
@@ -1632,6 +1661,7 @@ export const marketConfigSchema = z
     sellerHoliday: sellerHolidaySchema,
     garage: garageSchema,
     boards: boardsSchema,
+    viewings: viewingsSchema,
     trendingSearches: trendingSearchesSchema,
     support: supportSchema,
     analytics: analyticsSchema,

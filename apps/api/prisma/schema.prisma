@@ -120,6 +120,7 @@ model User {
   favoriteLists         FavoriteList[]
   savedSearches         SavedSearch[]
   garageItems           GarageItem[]
+  viewingBookings       ViewingSlot[]
   choiceBoards          ChoiceBoard[]
   savedAddresses        SavedAddress[]
   listingReports        ListingReport[]
@@ -674,6 +675,8 @@ model Listing {
   viewDays       ListingViewDay[]
   requestOffers  BuyRequestOffer[]
   boardItems     ChoiceBoardItem[]
+  viewingPlan    ViewingPlan?
+  viewingSlots   ViewingSlot[]
 
   @@unique([sellerId, sellerCode])
   @@index([sellerId, status, updatedAt])
@@ -1081,6 +1084,33 @@ model GarageDate {
 
   @@id([itemId, kind])
   @@index([dueOn])
+}
+
+/// Ev gezme randevusu (ADR-0149): ilanın buluşma notu, yalnızca randevu alana gösterilir
+model ViewingPlan {
+  listingId String   @id @db.Uuid
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  /// Açık adres ve tarif; şifreli
+  noteEnc   String?
+  updatedAt DateTime @updatedAt
+}
+
+/// Satıcının gezmeye açtığı saat; alınınca alıcı yazılır
+model ViewingSlot {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  listingId     String    @db.Uuid
+  listing       Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  startsAt      DateTime
+  buyerId       String?   @db.Uuid
+  buyer         User?     @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+  bookedAt      DateTime?
+  /// Gönderilen son hatırlatma (24, 2 saat kala)
+  remindedHours Int?
+  createdAt     DateTime  @default(now())
+
+  @@unique([listingId, startsAt])
+  @@index([buyerId, startsAt])
+  @@index([startsAt])
 }
 
 enum ListingReportReason {

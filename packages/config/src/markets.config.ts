@@ -219,6 +219,20 @@ export const MARKETS_CONFIG = {
       remindDays: [30, 7, 1],
       yearlyKm: 15_000,
     },
+    // Ev gezme randevusu (ADR-0149): saatler marketin saat diliminde.
+    viewings: {
+      enabled: true,
+      categories: ['realEstate'],
+      slotMinutes: 30,
+      firstHour: 9,
+      lastHour: 21,
+      daysAhead: 21,
+      maxSlots: 80,
+      noticeHours: 2,
+      maxActive: 5,
+      remindHours: [24, 2],
+      noteMax: 300,
+    },
     // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
     boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
     // Trend aramalar (ADR-0146): kişi bilgisi olmadan gün gün sayılır.
@@ -291,6 +305,12 @@ export const MARKETS_CONFIG = {
         },
         // Garajdaki araç ve evin son günleri (ADR-0141).
         garage: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        // Ev gezme randevusu (ADR-0149).
+        viewings: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email', 'push'],
           locked: [],
@@ -866,6 +886,20 @@ export const MARKETS_CONFIG = {
       remindDays: [30, 7, 1],
       yearlyKm: 15_000,
     },
+    // Ev gezme randevusu (ADR-0149): saatler marketin saat diliminde.
+    viewings: {
+      enabled: true,
+      categories: ['realEstate'],
+      slotMinutes: 30,
+      firstHour: 9,
+      lastHour: 21,
+      daysAhead: 21,
+      maxSlots: 80,
+      noticeHours: 2,
+      maxActive: 5,
+      remindHours: [24, 2],
+      noteMax: 300,
+    },
     // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
     boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
     // Trend aramalar (ADR-0146): kişi bilgisi olmadan gün gün sayılır.
@@ -938,6 +972,12 @@ export const MARKETS_CONFIG = {
         },
         // Garajdaki araç ve evin son günleri (ADR-0141).
         garage: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        // Ev gezme randevusu (ADR-0149).
+        viewings: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email', 'push'],
           locked: [],

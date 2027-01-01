@@ -486,6 +486,7 @@
       "coupons": "My coupons",
       "wallet": "Wallet",
       "garage": "My garage and home",
+      "viewings": "My viewings",
       "penalties": "Penalties",
       "store": "My store",
       "support": "Support",
@@ -4057,5 +4058,57 @@
     "back": "Back to the listing",
     "empty": "To swap, you need an active listing with a price.",
     "post": "Post a listing"
+  },
+  "viewings": {
+    "title": "See the home in person",
+    "open": "{count, plural, one {The seller opened # time.} other {The seller opened # times. Pick the one that suits you.}}",
+    "day": "Day",
+    "hour": "Time",
+    "choose": "Pick a time first",
+    "book": "Book {day}, {hour}",
+    "login": "Sign in to book a viewing",
+    "safety": "Viewings are free. Never send a deposit before you have seen the home.",
+    "booked": "Your viewing is booked",
+    "role": {
+      "BUYER": "Home you will visit",
+      "SELLER": "Visitor to your listing"
+    },
+    "with": {
+      "BUYER": "Seller: {name}",
+      "SELLER": "Visitor: {name}"
+    },
+    "note": "Meeting note",
+    "calendar": "Add to calendar",
+    "calendarTitle": "Viewing: {title}",
+    "cancel": "Cancel viewing",
+    "cancelConfirm": "Yes, cancel",
+    "keep": "Keep it",
+    "mineTitle": "My viewings",
+    "mineDescription": "Homes you will visit and viewings booked on your listings. We remind you 24 hours and 2 hours before.",
+    "empty": "You have no upcoming viewings. When a seller opens times on a property listing, you can book one with a tap.",
+    "browse": "Browse listings",
+    "openMine": "Open times for my listing",
+    "failed": "Your viewings cannot be shown right now. Try again in a moment.",
+    "link": "Viewing times",
+    "planTitle": "Open viewing times",
+    "planDescription": "Tap the times when you can show the home. Once a buyer picks one, the viewing is confirmed and you are notified. Each viewing takes {minutes} minutes.",
+    "backToListings": "Back to my listings",
+    "presets": {
+      "title": "Quick picks",
+      "evenings": "Weekday evenings",
+      "weekend": "Weekend daytime",
+      "clear": "Clear all"
+    },
+    "parts": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "taken": "Booked",
+    "dayCount": "{day}, {count, plural, =0 {no open times} one {# open time} other {# open times}}",
+    "noteLabel": "Meeting note",
+    "noteHint": "Write the full address and directions. Only the person who booked sees it; do not write a phone number.",
+    "save": "{count, plural, =0 {Save} one {Save # time} other {Save # times}}",
+    "saved": "{count, plural, =0 {Saved. No open times left.} one {Saved. # time is open.} other {Saved. # times are open.}}"
   }
 }
