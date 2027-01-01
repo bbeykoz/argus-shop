@@ -8,22 +8,24 @@ import { productOptionsAction } from '../../server/actions/product-options';
 /** Bağlantı koparsa ürün "alınamıyor" görünür; çıkarıp yeniden eklemek bir daha dener. */
 const loadOptions = (id: string) => productOptionsAction(id).catch(() => null);
 
-/** Seçilen ürünler; beden ve renk seçenekleri ürün seçilince istenir. */
-export function useProductPicks<P extends PickProduct>(initial?: P) {
-  const [picks, setPicks] = useState<readonly ProductPick<P>[]>(() =>
-    initial ? [newPick(initial)] : [],
-  );
-  const initialId = initial?.id;
+/**
+ * Seçilen ürünler; beden ve renk seçenekleri ürün seçilince istenir. `initial` yalnızca ilk
+ * çizimdeki seçimdir.
+ */
+export function useProductPicks<P extends PickProduct>(initial: readonly P[] = []) {
+  const [picks, setPicks] = useState<readonly ProductPick<P>[]>(() => initial.map(newPick));
+  const [initialIds] = useState(() => initial.map(({ id }) => id));
   useEffect(() => {
-    if (!initialId) return;
     let closed = false;
-    void loadOptions(initialId).then((found) => {
-      if (!closed) setPicks((now) => changed(now, initialId, (pick) => withOptions(pick, found)));
-    });
+    for (const id of initialIds) {
+      void loadOptions(id).then((found) => {
+        if (!closed) setPicks((now) => changed(now, id, (pick) => withOptions(pick, found)));
+      });
+    }
     return () => {
       closed = true;
     };
-  }, [initialId]);
+  }, [initialIds]);
   return {
     picks,
     add: (product: P) => {

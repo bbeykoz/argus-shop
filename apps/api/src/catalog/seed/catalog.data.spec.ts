@@ -2,6 +2,8 @@ import {
   BODY_PARTS,
   BODY_STATES,
   DEPARTMENTS,
+  OUTFITS,
+  OUTFIT_STYLES,
   hasBodyParts,
   HOME_TOPICS,
   resolveDepartments,
@@ -321,6 +323,12 @@ describe('mağaza bölümleri (giydirme d4)', () => {
           expect(find(CATALOG, key), `${id}.${group.id}: ${key}`).toBeDefined();
         }
       }
+    }
+  });
+
+  it('kombin parçalarının kategorileri katalogda var', () => {
+    for (const key of OUTFIT_STYLES.flatMap((style) => Object.values(OUTFITS[style]))) {
+      expect(find(CATALOG, key), key).toBeDefined();
     }
   });
 

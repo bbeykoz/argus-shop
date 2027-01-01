@@ -5,13 +5,11 @@ import { formatMoney } from '@argus/i18n';
 import type { Locale } from '@argus/types';
 import { buttonVariants, cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useRef, useState, useTransition } from 'react';
 import { Link } from '../../i18n/navigation';
 import { bundleOf } from '../../lib/multi-buy';
-import { pickRef, type PickProduct } from '../../lib/product-picks';
-import { addManyToCartAction } from '../../server/actions/cart';
-import { announceCart, flyToCart } from '../cart/cart-events';
+import type { PickProduct } from '../../lib/product-picks';
 import { PickOptions } from '../cart/pick-options';
+import { useAddPicks } from '../cart/use-add-picks';
 import { useProductPicks } from '../cart/use-product-picks';
 import { useHydrated } from '../form-parts';
 import { ScrollRail } from '../scroll-rail';
@@ -38,10 +36,8 @@ export function MultiBuyBuilder({
 }) {
   const t = useTranslations('web.multiBuy');
   const hydrated = useHydrated();
-  const { picks, add, remove, choose } = useProductPicks(initial);
-  const [result, setResult] = useState<{ added: boolean; error: string | null } | null>(null);
-  const [pending, startTransition] = useTransition();
-  const button = useRef<HTMLButtonElement>(null);
+  const { picks, add, remove, choose } = useProductPicks(initial ? [initial] : []);
+  const cart = useAddPicks(picks);
 
   const limit = rule.kind === 'BUY_PAY' ? rule.minQuantity : PICKS_MAX;
   const slots = Math.max(rule.minQuantity, picks.length);
@@ -51,32 +47,11 @@ export function MultiBuyBuilder({
     rule,
     picks.map((pick) => pick.product.price.amountMinor),
   );
-  const refs = picks.map(pickRef);
-  const ready = picks.length > 0 && missing === 0 && refs.every((ref) => ref !== null);
+  const ready = missing === 0 && cart.ready;
   const toggle = (product: PickProduct) => {
-    setResult(null);
+    cart.reset();
     if (picks.some((pick) => pick.product.id === product.id)) remove(product.id);
     else if (picks.length < limit) add(product);
-  };
-  const addAll = () => {
-    const from = button.current;
-    startTransition(async () => {
-      const done = await addManyToCartAction(refs.flatMap((ref) => ref ?? []));
-      if (done.status !== 'success' || !done.data) {
-        setResult({ added: false, error: done.message ?? null });
-        return;
-      }
-      const { count, added, failed } = done.data;
-      if (from && added.length > 0) await flyToCart(picks[0]?.product.cover ?? null, from);
-      for (const ref of added) announceCart({ count, added: ref });
-      setResult({
-        added: added.length > 0,
-        error:
-          failed.length > 0
-            ? t('builder.failed', { count: failed.length, reason: failed[0]!.message })
-            : null,
-      });
-    });
   };
 
   return (
@@ -169,7 +144,7 @@ export function MultiBuyBuilder({
                 ? t('builder.saved', { amount: money(saved) })
                 : null}
           </p>
-          {result?.added ? (
+          {cart.added ? (
             <>
               <p role="status" className="text-sm text-trust" data-testid="multi-buy-added">
                 {t('builder.added')}
@@ -180,24 +155,24 @@ export function MultiBuyBuilder({
             </>
           ) : (
             <button
-              ref={button}
+              ref={cart.button}
               type="button"
-              disabled={!hydrated || !ready || pending}
-              aria-busy={pending}
-              onClick={addAll}
+              disabled={!hydrated || !ready || cart.pending}
+              aria-busy={cart.pending}
+              onClick={cart.addAll}
               className={buttonVariants()}
               data-testid="multi-buy-add"
             >
-              {pending
+              {cart.pending
                 ? t('builder.adding')
                 : missing === 0 && picks.length > 0 && !ready
                   ? t('builder.waitOption')
                   : t('builder.add')}
             </button>
           )}
-          {result?.error ? (
+          {cart.error ? (
             <p role="alert" className="text-xs text-danger">
-              {result.error}
+              {cart.error}
             </p>
           ) : null}
         </div>

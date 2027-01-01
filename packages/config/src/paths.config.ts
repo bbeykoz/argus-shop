@@ -206,6 +206,8 @@ export const LOCALIZED_PATHS = {
   },
   /** Haftanın fırsatları (rakip farkı 3, ADR-0131). */
   deals: { tr: '/haftanin-firsatlari', bg: '/oferti-na-sedmitsata', en: '/deals' },
+  /** Kombin yap (ADR-0145). */
+  outfit: { tr: '/kombin-yap', bg: '/napravi-viziya', en: '/outfit' },
   /** Alım ilanları (rakip farkı 6, ADR-0134). */
   buyRequests: { tr: '/alim-ilanlari', bg: '/tarsya-da-kupya', en: '/wanted' },
   buyRequestNew: { tr: '/alim-ilanlari/yeni', bg: '/tarsya-da-kupya/nova', en: '/wanted/new' },

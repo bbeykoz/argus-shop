@@ -3618,6 +3618,57 @@
       }
     }
   },
+  "outfits": {
+    "title": "Build an outfit",
+    "lead": "Put pieces from our stores side by side: slide, lock what you like and shuffle the rest.",
+    "style": "Who it is for",
+    "styles": {
+      "women": "Women",
+      "men": "Men"
+    },
+    "slots": {
+      "top": "Top",
+      "bottom": "Bottom",
+      "shoes": "Shoes",
+      "outer": "Outerwear",
+      "bag": "Bag",
+      "accessory": "Accessory"
+    },
+    "previous": "{name}: previous item",
+    "next": "{name}: next item",
+    "lock": "Lock",
+    "locked": "Locked",
+    "lockPiece": "{name}: keep in place when shuffling",
+    "remove": "Remove",
+    "add": "Add",
+    "removePiece": "{name}: remove from the outfit",
+    "addPiece": "{name}: add to the outfit",
+    "removed": "This piece is not in the outfit.",
+    "summary": "Outfit summary",
+    "total": "{count, plural, one {# piece} other {# pieces}}",
+    "saving": "{store}: {amount} less with {rule}",
+    "budget": "Your budget",
+    "budgetAny": "No limit",
+    "over": "This outfit is {amount} over your budget.",
+    "shuffle": "Surprise me",
+    "buy": "Buy this outfit",
+    "bag": {
+      "title": "Choose sizes",
+      "add": "Add the outfit to the cart",
+      "adding": "Adding…",
+      "wait": "Choose a size or colour",
+      "added": "The outfit is in your cart",
+      "goToCart": "Go to the cart"
+    },
+    "empty": "There are not enough store products for an outfit right now.",
+    "emptyCta": "See the stores",
+    "match": "Build an outfit with this",
+    "teaser": {
+      "title": "Like standing at your wardrobe",
+      "text": "Slide tops, bottoms and shoes until they match. Set a budget and let us shuffle; when you like it, everything goes to the cart in one tap.",
+      "cta": "Build an outfit"
+    }
+  },
   "invites": {
     "title": "Invite a friend: a {amount} coupon for both of you",
     "body": "Your friend signs up with your link and makes a first purchase. You both get a {amount} coupon for baskets of {min} or more.",

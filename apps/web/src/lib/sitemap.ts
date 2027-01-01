@@ -214,7 +214,7 @@ export function robotsTxt(baseUrl: string, disallow: readonly string[]): string 
 }
 
 /**
- * Sabit sayfalar: güvenli alışveriş, haftanın fırsatları, emlak endeksi, alım ilanları, kurumsal sayfalar, yasal metin
+ * Sabit sayfalar: güvenli alışveriş, haftanın fırsatları, kombin, emlak endeksi, alım ilanları, kurumsal sayfalar, yasal metin
  * dizini, yayımlanmış yasal metinler (Faz 9a) ve dünya sayfaları (giydirme a).
  * Metin listesi API'den; metni olmayan tür site haritasına girmez.
  */
@@ -227,7 +227,16 @@ export function pageEntries(
     Object.fromEntries(locales.map((locale) => [locale, url(locale)]));
   return [
     ...(
-      ['safety', 'deals', 'propertyIndex', 'buyRequests', 'about', 'contact', 'faq'] as const
+      [
+        'safety',
+        'deals',
+        'propertyIndex',
+        'buyRequests',
+        'about',
+        'contact',
+        'faq',
+        'outfit',
+      ] as const
     ).map((page) => ({
       urls: each((locale) => localizedUrl(baseUrl, locale, page)),
     })),

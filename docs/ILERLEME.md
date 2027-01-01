@@ -263,6 +263,20 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Kombin yap — yapılanlar (ADR-0145)
+
+- Yeni sayfa: kadın ve erkek için üst, alt, ayakkabı, dış giyim ve çanta ya da aksesuar. Her parça bir rafta yana kayar; mağazaların en beğenilen ürünleri gelir.
+- "Şaşırt beni" bütçeye göre karıştırır; sabitlenen parça yerinde kalır, dış giyim ve çanta çıkarılabilir.
+- Toplam canlı yazar. Parçalar aynı mağazadansa çoklu alım kazancı da görünür.
+- "Bu kombini al": bedenler tek yerde seçilir, hepsi tek düğmeyle sepete gider.
+- Kombin adrestedir: bağlantı aynı parçaları açar. "Arkadaşlara sor" kombini oylamaya gönderir.
+- Mağaza giysisinin sayfasında "Bununla kombin yap"; Mağazalar sayfasında tanıtım, alt bilgide bağlantı.
+
+### Kombin yap — açık kalanlar
+
+- Renk uyumu önerisi yok: renk ilanda zorunlu değil. Elbise kombine girmez.
+- Mobil uygulamada sayfa yok.
+
 ### Çoklu alım indirimi — yapılanlar (ADR-0144)
 
 - Mağaza "3 al 2 öde" ya da "3 ve üstü %15 indirim" kampanyası açar; bütün ürünlerinde veya bir kategoride. Form, satıcının kendi ürünleriyle örnek hesabı yazarken gösterir; kampanya listesinde satış, ciro ve verilen indirim durur.

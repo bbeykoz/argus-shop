@@ -568,12 +568,13 @@ export async function publishFashion(
   delivery: readonly ('SHIPPING' | 'PICKUP')[],
   market: 'TR' | 'BG' = 'TR',
   photo = blockPng(),
+  search: string = FASHION[market].search,
 ): Promise<string> {
   const f = FASHION[market];
   const t = messages(f.locale);
   const tListing = messages(f.locale, 'listing');
   await page.getByTestId('nav-post-listing').click();
-  await page.getByLabel(t('wizard.category.search'), { exact: true }).fill(f.search);
+  await page.getByLabel(t('wizard.category.search'), { exact: true }).fill(search);
   await page.getByTestId('category-results').getByRole('button').first().click();
   await page.getByLabel(t('wizard.details.titleLabel'), { exact: true }).fill(title);
   await page

@@ -3618,6 +3618,57 @@
       }
     }
   },
+  "outfits": {
+    "title": "Kombin yap",
+    "lead": "Mağazalardaki parçaları yan yana getirin: kaydırın, beğendiğinizi sabitleyin, gerisini karıştırın.",
+    "style": "Kimin için",
+    "styles": {
+      "women": "Kadın",
+      "men": "Erkek"
+    },
+    "slots": {
+      "top": "Üst giyim",
+      "bottom": "Alt giyim",
+      "shoes": "Ayakkabı",
+      "outer": "Dış giyim",
+      "bag": "Çanta",
+      "accessory": "Aksesuar"
+    },
+    "previous": "{name}: önceki ürün",
+    "next": "{name}: sonraki ürün",
+    "lock": "Sabitle",
+    "locked": "Sabit",
+    "lockPiece": "{name}: karıştırırken yerinde kalsın",
+    "remove": "Çıkar",
+    "add": "Ekle",
+    "removePiece": "{name}: kombinden çıkar",
+    "addPiece": "{name}: kombine ekle",
+    "removed": "Bu parça kombinde yok.",
+    "summary": "Kombin özeti",
+    "total": "{count, plural, one {# parça} other {# parça}}",
+    "saving": "{store}: {rule} ile {amount} daha az",
+    "budget": "Bütçeniz",
+    "budgetAny": "Sınır yok",
+    "over": "Bu kombin bütçenizi {amount} aşıyor.",
+    "shuffle": "Şaşırt beni",
+    "buy": "Bu kombini al",
+    "bag": {
+      "title": "Bedenleri seçin",
+      "add": "Kombini sepete ekle",
+      "adding": "Ekleniyor…",
+      "wait": "Beden veya renk seçin",
+      "added": "Kombin sepetinizde",
+      "goToCart": "Sepete git"
+    },
+    "empty": "Şu anda kombin yapacak kadar mağaza ürünü yok.",
+    "emptyCta": "Mağazalara bakın",
+    "match": "Bununla kombin yap",
+    "teaser": {
+      "title": "Dolabınızın önünde gibi",
+      "text": "Üst, alt ve ayakkabıyı kaydırarak eşleştirin. Bütçenizi verin, kombini biz karıştıralım; beğenince hepsi tek dokunuşla sepette.",
+      "cta": "Kombin yap"
+    }
+  },
   "invites": {
     "title": "Arkadaşını çağır, ikinize de {amount} kupon",
     "body": "Arkadaşın bağlantından üye olup ilk alışverişini yapsın. İkinize de {min} ve üzeri alışverişte geçen {amount} kupon tanımlayalım.",
