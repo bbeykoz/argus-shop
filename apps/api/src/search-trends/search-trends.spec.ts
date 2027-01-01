@@ -53,7 +53,7 @@ describe('rankTrends', () => {
   });
 
   it('yakın gün ağır basar; en az kişi ve sayı sınırı', () => {
-    const days = [{ yeni: '3', az: '1' }, {}, { eski: '5' }];
+    const days: Record<string, string>[] = [{ yeni: '3', az: '1' }, {}, { eski: '5' }];
     expect(rankTrends(days, { minCount: 3, size: 5 }, all)).toEqual(['yeni', 'eski']);
     expect(rankTrends(days, { minCount: 3, size: 1 }, all)).toEqual(['yeni']);
     expect(rankTrends(days, { minCount: 1, size: 5 }, (t) => t !== 'yeni')).toEqual(['eski', 'az']);

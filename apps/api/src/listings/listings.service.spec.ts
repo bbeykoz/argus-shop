@@ -630,7 +630,7 @@ describe('ListingsService: okuma', () => {
   });
 
   it('ilanlarım: durum süzgeci ve imleçli sayfalama', async () => {
-    const { service, bike, published } = await setup('manual');
+    const { dbs, service, bike, published } = await setup('manual');
     const pending = await published();
     for (let i = 0; i < PAGE_SIZE; i += 1) {
       await service.create(ME, 'tr', { categoryId: bike, title: `Bisiklet ${i}` });
@@ -652,14 +652,8 @@ describe('ListingsService: okuma', () => {
     // "1" kelime başı: 1, 10–19.
     expect(searched.items).toHaveLength(11);
     expect(searched.nextCursor).toBeNull();
-    const numbered = await dbs.TR.listing.findUnique({ where: { id: pending } });
-    const byNumber = await service.mine(
-      ME,
-      'tr',
-      undefined,
-      undefined,
-      String(numbered?.['number']),
-    );
+    dbs.TR.listing.rows.find((row) => row.id === pending)!.number = 10004711;
+    const byNumber = await service.mine(ME, 'tr', undefined, undefined, '10004711');
     expect(byNumber.items.map((i) => i.id)).toEqual([pending]);
     expect(await service.counts(ME)).toEqual({ PENDING_REVIEW: 1, DRAFT: PAGE_SIZE });
     expect(await service.counts(OTHER)).toEqual({});
