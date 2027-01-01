@@ -163,7 +163,7 @@ export function BoardVotes({
                   {leads ? (
                     <Badge
                       tone="trust"
-                      className="absolute left-3 top-3 shadow"
+                      className="absolute left-3 top-3 bg-trust px-3 py-1 text-sm font-bold text-trust-foreground shadow-lg"
                       data-testid="board-leader"
                     >
                       {t('leader')}

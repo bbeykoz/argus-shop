@@ -31,7 +31,12 @@ import {
 } from './demo-activity.js';
 import { createDemoConversations, writeDemoConversations } from './demo-conversations.js';
 import { DEMO_BUYERS, DEMO_SELLERS, type DemoLocale, type DemoSeller } from './demo-content.js';
-import { createDemoListings, demoVariantRows, type DemoListing } from './demo-listings.js';
+import {
+  createDemoListings,
+  demoOwnListings,
+  demoVariantRows,
+  type DemoListing,
+} from './demo-listings.js';
 import {
   loadPhotoLibrary,
   photoPlan,
@@ -381,7 +386,7 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
   const storeBrands = await writeStoreBrands(db, deps.storage, market, owners, options.library);
   const coupons = await writeDemoCoupons(db, market, owners, options.now);
   const corpus = await loadBenchCorpus(db, deps.places, market, [locale]);
-  const listings = createDemoListings({
+  const generated = createDemoListings({
     corpus,
     market,
     currency: config.currency,
@@ -394,8 +399,15 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
     seed: 2_026,
     ...(options.maxPerCategory && { maxPerCategory: options.maxPerCategory }),
   });
+  const own = demoOwnListings(generated, demoUserId(market, owner.handle), options.now);
+  const listings = [...generated, ...own];
   const written = await seedListings(db, deps, options, listings);
   const refreshed = await refreshDemoListings(db, listings);
+  // Uydurma okutma sayısı; sonradan gerçekten okutulan afişin sayısına dokunulmaz.
+  await db.listing.updateMany({
+    where: { id: { in: own.map((listing) => listing.id) }, posterScans: 0 },
+    data: { posterScans: 37 },
+  });
   const drops = await writeDemoDrops(db, listings, options.now);
   const indexPoints = await writeDemoIndex(
     db,
