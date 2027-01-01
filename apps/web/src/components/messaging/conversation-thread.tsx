@@ -282,7 +282,7 @@ export function ConversationThread(props: ConversationThreadProps) {
           ) : (
             <ul
               aria-label={asked ? t('quickAnswer') : t('quickTitle')}
-              className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
+              className="flex gap-2 overflow-x-auto pb-1 contain-inline-size sm:flex-wrap sm:overflow-visible sm:pb-0"
             >
               {asked ? (
                 <li className="shrink-0 self-center text-xs font-semibold text-trust">

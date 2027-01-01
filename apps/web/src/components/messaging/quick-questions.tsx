@@ -39,7 +39,8 @@ export function QuickQuestions({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    // Kayan şerit sayfayı genişletmez (`contain`): telefonda ekran dışına taşma olmaz.
+    <div className="flex min-w-0 flex-col gap-2 contain-inline-size">
       <ul
         aria-label={t('quickQuestions')}
         className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
