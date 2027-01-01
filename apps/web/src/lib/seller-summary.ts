@@ -54,6 +54,15 @@ export function changeOf(basisPoints: number | null) {
   return { direction, rate: Math.abs(basisPoints) / 10_000 } as const;
 }
 
+/** Bu orandan büyük artışta yüzde bir şey söylemez ("%631.920 arttı"): önceki sayı yazılır. */
+const RATE_MAX = 10;
+
+/** Büyük artışta önceki dönemin sayısı; yüzde anlamlıysa `null`. */
+export function previousOf(total: number, basisPoints: number | null): number | null {
+  if (basisPoints === null || basisPoints / 10_000 < RATE_MAX) return null;
+  return Math.round(total / (1 + basisPoints / 10_000));
+}
+
 /** Önerinin götürdüğü yer: sihirbazın adımı ya da öne çıkarma sayfası. */
 export function tipHref(id: string, tip: NonNullable<SellerListing['tip']>) {
   if (tip === 'PROMOTE')

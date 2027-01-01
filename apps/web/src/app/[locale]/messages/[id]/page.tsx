@@ -58,7 +58,8 @@ export default async function ConversationPage({
         <PhishingNotice />
         <Card className="flex flex-wrap items-center gap-3 p-3" data-testid="conversation-header">
           <Avatar name={name} src={detail.counterpart.avatarUrl} size={40} decorative />
-          <div className="flex min-w-0 flex-1 flex-col">
+          {/* Dar ekranda araçlar alt satıra iner: satıcının adı ve ilan okunur kalır. */}
+          <div className="flex min-w-0 flex-1 basis-44 flex-col">
             <span className="truncate font-semibold">{name}</span>
             {detail.listing ? (
               <Link

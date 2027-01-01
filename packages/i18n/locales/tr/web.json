@@ -1145,7 +1145,8 @@
       "up": "Önceki döneme göre {rate, number, ::percent .#} arttı",
       "down": "Önceki döneme göre {rate, number, ::percent .#} azaldı",
       "flat": "Önceki dönemle aynı",
-      "none": "Önceki dönemde veri yok"
+      "none": "Önceki dönemde veri yok",
+      "from": "Önceki dönemde {value}"
     },
     "quiet": "Bu dönemde henüz hareket yok. İlanlarınız görüldükçe burada grafik oluşur.",
     "note": "Görüntülenme saatte bir güncellenir ve sizin bakışlarınız sayılmaz. Net kazanç, komisyon düşüldükten sonra size kalan tutardır; iptal ve iadeler dahil değildir.",
@@ -2510,18 +2511,18 @@
   },
   "store": {
     "title": "Mağazam",
-    "description": "Mağaza sayfanı, aboneliklerini, ilan kotanı ve ekibini buradan yönet.",
-    "unavailable": "Mağaza bilgileri şu anda yüklenemedi. Lütfen biraz sonra tekrar dene.",
+    "description": "Mağaza sayfanızı, aboneliklerinizi, ilan kotanızı ve ekibinizi buradan yönetin.",
+    "unavailable": "Mağaza bilgileri şu anda yüklenemedi. Lütfen biraz sonra tekrar deneyin.",
     "businessRequired": "Mağaza açmak için onaylı kurumsal hesap gerekir.",
     "businessLink": "Kurumsal hesap başvurusu",
-    "viewPublic": "Mağaza sayfasını gör",
-    "hiddenUntilPlan": "Mağaza sayfan, etkin bir paket alana kadar ziyaretçilere görünmez.",
-    "saved": "Mağaza bilgilerin kaydedildi.",
+    "viewPublic": "Mağaza sayfasını görün",
+    "hiddenUntilPlan": "Mağaza sayfanız, etkin bir paket alana kadar ziyaretçilere görünmez.",
+    "saved": "Mağaza bilgileriniz kaydedildi.",
     "imageSaved": "Görsel kaydedildi.",
     "result": {
-      "PAID": "Ödeme alındı, paketin etkin.",
-      "PENDING": "Ödeme onayı bekleniyor. Onaylanınca paketin etkinleşecek.",
-      "FAILED": "Ödeme tamamlanamadı. Tekrar deneyebilirsin."
+      "PAID": "Ödeme alındı, paketiniz etkin.",
+      "PENDING": "Ödeme onayı bekleniyor. Onaylanınca paketiniz etkinleşecek.",
+      "FAILED": "Ödeme tamamlanamadı. Tekrar deneyebilirsiniz."
     },
     "categories": {
       "vehicles": "Vasıta",
@@ -2529,15 +2530,15 @@
       "digital": "Dijital ürünler"
     },
     "acting": {
-      "active": "Şu an {store} mağazası adına çalışıyorsun. İlanlar ve mesajlar mağazaya aittir.",
-      "inactive": "Seçtiğin mağaza adına artık çalışamıyorsun. Kendi hesabına dön.",
+      "active": "Şu an {store} mağazası adına çalışıyorsunuz. İlanlar ve mesajlar mağazaya aittir.",
+      "inactive": "Seçtiğiniz mağaza adına artık çalışamıyorsunuz. Kendi hesabınıza dönün.",
       "unnamed": "adsız",
       "stop": "Kendi hesabıma dön"
     },
     "form": {
       "name": "Mağaza adı",
       "slug": "Mağaza adresi",
-      "slugHint": "Küçük harf, rakam ve tire. Mağaza sayfanın adresinde kullanılır.",
+      "slugHint": "Küçük harf, rakam ve tire. Mağaza sayfanızın adresinde kullanılır.",
       "about": "Hakkında",
       "city": "Şehir",
       "save": "Kaydet",
@@ -2551,7 +2552,7 @@
     },
     "subscriptions": {
       "title": "Paketlerim",
-      "empty": "Etkin paketin yok.",
+      "empty": "Etkin paketiniz yok.",
       "until": "{date} tarihine kadar etkin",
       "ended": "{date} tarihinde sona erdi",
       "renewalFailed": "Otomatik yenileme yapılamadı: cüzdan bakiyesi yetmedi.",
@@ -2571,7 +2572,7 @@
     },
     "plans": {
       "title": "Paket al",
-      "description": "Paket süresi boyunca mağaza sayfası, mağaza rozeti ve paketin haklarından yararlanırsın.",
+      "description": "Paket süresi boyunca mağaza sayfası, mağaza rozeti ve paketin haklarından yararlanırsınız.",
       "quota": "{category} için {count, plural, one {# ilan} other {# ilan}} kotası",
       "credit": "Her ay {amount} doping kredisi",
       "seats": "{count, plural, =0 {Çalışan hesabı yok} one {# çalışan hesabı} other {# çalışan hesabı}}",
@@ -2580,13 +2581,13 @@
       "method": "Ödeme yöntemi",
       "card": "Kartla öde",
       "wallet": "Cüzdan bakiyesinden öde (bakiye: {balance})",
-      "terms": "Paket ücreti iade edilmez. Süre bitince ilanların kota dışında kalırsa yayın süreleri dolana kadar yayında kalır.",
+      "terms": "Paket ücreti iade edilmez. Süre bitince ilanlarınız kota dışında kalırsa yayın süreleri dolana kadar yayında kalır.",
       "buy": "{amount} öde",
-      "choose": "Paket ve süre seç"
+      "choose": "Paket ve süre seçin"
     },
     "team": {
       "title": "Ekip",
-      "description": "Çalışanların, mağaza adına ilanları ve mesajları yönetebilir. Ödeme ve cüzdan işlemleri yalnızca sende.",
+      "description": "Çalışanlarınız, mağaza adına ilanları ve mesajları yönetebilir. Ödeme ve cüzdan işlemleri yalnızca sizde.",
       "seats": "{used} / {limit} çalışan",
       "unnamed": "Adsız kullanıcı",
       "joined": "{date} tarihinde katıldı",
@@ -2596,12 +2597,12 @@
       "revoke": "Daveti iptal et",
       "needPlan": "Çalışan eklemek için çalışan hakkı olan bir paket gerekir.",
       "invite": "Davet kodu oluştur",
-      "inviteShowOnce": "Bu kodu çalışanına ilet. Kod yalnızca bir kez gösterilir.",
+      "inviteShowOnce": "Bu kodu çalışanınıza iletin. Kod yalnızca bir kez gösterilir.",
       "inviteCreated": "Davet kodu oluşturuldu."
     },
     "activity": {
       "title": "Ekip etkinliği",
-      "description": "Çalışanlarının mağaza adına yaptığı işlemler.",
+      "description": "Çalışanlarınızın mağaza adına yaptığı işlemler.",
       "newer": "Daha yeni",
       "older": "Daha eski",
       "actions": {
@@ -2643,17 +2644,17 @@
     },
     "memberships": {
       "title": "Çalıştığım mağazalar",
-      "description": "Mağaza sahibinden aldığın davet koduyla bir mağazanın ekibine katıl.",
+      "description": "Mağaza sahibinden aldığınız davet koduyla bir mağazanın ekibine katılın.",
       "unnamed": "Adsız mağaza",
       "since": "{date} tarihinden beri",
-      "inactive": "Şu anda mağaza adına çalışamazsın.",
+      "inactive": "Şu anda mağaza adına çalışamazsınız.",
       "actAs": "Mağaza adına çalış",
       "leave": "Ekipten ayrıl",
       "code": "Davet kodu",
       "codeHint": "Örnek: ABCD-EFGH-JKMN",
       "join": "Katıl",
       "codeInvalid": "Davet kodu geçersiz.",
-      "joined": "Mağaza ekibine katıldın."
+      "joined": "Mağaza ekibine katıldınız."
     },
     "coupons": "Kuponlarımı yönet"
   },

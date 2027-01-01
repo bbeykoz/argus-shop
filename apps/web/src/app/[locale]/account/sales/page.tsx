@@ -11,6 +11,7 @@ import { Link } from '../../../../i18n/navigation';
 import {
   changeOf,
   isQuiet,
+  previousOf,
   SELLER_METRICS,
   SUMMARY_DAYS,
   summaryQuery,
@@ -109,6 +110,7 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
         <ul className="grid grid-cols-2 gap-3 xl:grid-cols-5">
           {SELLER_METRICS.map((metric) => {
             const change = changeOf(data.change[metric]);
+            const previous = previousOf(data.totals[metric], data.change[metric]);
             return (
               <li key={metric} className="last:max-xl:col-span-2">
                 <div
@@ -132,9 +134,11 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
                       change ? CHANGE_TONE[change.direction] : 'text-muted-foreground',
                     )}
                   >
-                    {change
-                      ? t(`change.${change.direction}`, { rate: change.rate })
-                      : t('change.none')}
+                    {previous !== null
+                      ? t('change.from', { value: valueOf(metric, previous) })
+                      : change
+                        ? t(`change.${change.direction}`, { rate: change.rate })
+                        : t('change.none')}
                   </span>
                 </div>
               </li>

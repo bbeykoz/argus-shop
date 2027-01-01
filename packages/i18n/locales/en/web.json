@@ -1145,7 +1145,8 @@
       "up": "Up {rate, number, ::percent .#} on the previous period",
       "down": "Down {rate, number, ::percent .#} on the previous period",
       "flat": "Same as the previous period",
-      "none": "No data for the previous period"
+      "none": "No data for the previous period",
+      "from": "{value} in the previous period"
     },
     "quiet": "No activity in this period yet. A chart appears here once your listings are viewed.",
     "note": "Views are updated hourly and your own visits are not counted. Net earnings are what you keep after commission; cancelled and refunded orders are not included.",
