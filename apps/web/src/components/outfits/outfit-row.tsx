@@ -15,7 +15,7 @@ const SWIPE = 40;
 const ROUND =
   'absolute top-1/2 z-10 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-border bg-card-solid text-xl shadow-lg transition hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:hidden';
 const PILL =
-  'inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2 sm:px-2.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Kombinin bir parçası: ortada seçili ürün, yanlarda sıradakiler; gardırop rayı gibi kayar. */
 export function OutfitRow({
@@ -74,8 +74,8 @@ export function OutfitRow({
       data-testid={`outfit-${slot}`}
       data-listing={off ? undefined : current.id}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <h2 className="mr-auto text-sm font-bold">{name}</h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="min-w-0 flex-1 text-sm font-bold leading-tight">{name}</h2>
         {optional ? (
           <button
             type="button"
