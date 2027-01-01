@@ -304,6 +304,7 @@ export class PrivacyJobs {
         listingId: f.listingId,
         listId: f.listId,
         notify: f.notify,
+        note: f.note,
         createdAt: f.createdAt,
       })),
       savedSearches: user.savedSearches.map((s) => ({

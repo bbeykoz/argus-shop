@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Label, Select } from '@argus/ui';
+import { Button, Select } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState, useTransition } from 'react';
 import { IDLE, type FormState } from '@argus/bff';
@@ -36,7 +36,7 @@ function TaskError({ error }: { readonly error: string | null }) {
   ) : null;
 }
 
-/** Favori satırının denetimleri: liste, fiyat düşüşü e-postası, çıkar. */
+/** Favori satırının denetimleri: fiyat alarmı, liste, çıkar. Telefonda tek satır. */
 export function FavoriteControls({
   listingId,
   listId,
@@ -50,53 +50,69 @@ export function FavoriteControls({
 }) {
   const t = useTranslations('web.favorites');
   const { pending, error, run } = useServerTask();
-  const selectId = `favorite-list-${listingId}`;
   return (
     <div
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:w-48 sm:flex-col sm:items-stretch"
+      className="flex flex-wrap items-center gap-2 text-sm sm:w-44 sm:flex-col sm:items-stretch"
       data-testid="favorite-controls"
     >
-      {lists.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <Label htmlFor={selectId}>{t('moveTo')}</Label>
-          <Select
-            id={selectId}
-            defaultValue={listId ?? ''}
-            disabled={pending}
-            onChange={(event) =>
-              run(() => updateFavoriteAction(listingId, { listId: event.target.value || null }))
-            }
-          >
-            <option value="">{t('noList')}</option>
-            {lists.map((list) => (
-              <option key={list.id} value={list.id}>
-                {list.name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      ) : null}
-      <label className="flex items-center gap-2">
+      <label
+        title={t('notify')}
+        className="relative inline-flex h-9 items-center justify-center gap-2 rounded-full border border-border px-3 text-muted-foreground has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:checked]:font-semibold has-[:checked]:text-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+      >
         <input
           type="checkbox"
           defaultChecked={notify}
           disabled={pending}
+          className="absolute inset-0 size-full cursor-pointer opacity-0"
           data-testid="favorite-notify"
           onChange={(event) =>
             run(() => updateFavoriteAction(listingId, { notify: event.target.checked }))
           }
         />
-        {t('notify')}
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          width={16}
+          height={16}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" />
+        </svg>
+        <span>{t('notifyShort')}</span>
       </label>
+      {lists.length > 0 ? (
+        <Select
+          aria-label={t('moveTo')}
+          defaultValue={listId ?? ''}
+          disabled={pending}
+          className="h-9 min-w-0 max-sm:w-auto max-sm:flex-1"
+          onChange={(event) =>
+            run(() => updateFavoriteAction(listingId, { listId: event.target.value || null }))
+          }
+        >
+          <option value="">{t('noList')}</option>
+          {lists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.name}
+            </option>
+          ))}
+        </Select>
+      ) : null}
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         size="sm"
         disabled={pending}
+        aria-label={t('remove')}
+        className="max-sm:ml-auto"
         data-testid="favorite-remove"
         onClick={() => run(() => toggleFavoriteAction(listingId, false))}
       >
-        {t('remove')}
+        {t('removeShort')}
       </Button>
       <TaskError error={error} />
     </div>

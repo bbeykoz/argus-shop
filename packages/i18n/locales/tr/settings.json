@@ -47,7 +47,8 @@
     "company": "Şirket bilgileri",
     "sellerHoliday": "Tatil modu",
     "garage": "Garajım ve Evim",
-    "boards": "Birlikte seçelim"
+    "boards": "Birlikte seçelim",
+    "trendingSearches": "Trend aramalar"
   },
   "fields": {
     "listing__durationDays": "Yayın süresi (gün)",
@@ -413,6 +414,10 @@
     "boards__maxItems": "Bir oylamada en fazla ilan",
     "boards__validDays": "Oylamanın süresi (gün)",
     "boards__maxPerUser": "Kullanıcı başına en fazla açık oylama",
-    "boards__maxVoters": "Bir oylamada en fazla kişi"
+    "boards__maxVoters": "Bir oylamada en fazla kişi",
+    "trendingSearches__enabled": "Trend aramalar açık",
+    "trendingSearches__windowDays": "Sayılan gün",
+    "trendingSearches__minCount": "Gösterilmesi için en az arayan kişi",
+    "trendingSearches__size": "Gösterilen arama sayısı"
   }
 }

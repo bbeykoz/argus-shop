@@ -17,6 +17,7 @@ import { DigitalCrypto } from '../digital/digital-crypto.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { InfraModule } from '../infra/infra.module.js';
+import { RedisService } from '../infra/redis.service.js';
 import { processImage, type ProcessedImage } from '../listings/image-processor.js';
 import { PHOTO_CACHE_CONTROL, publicKeyFor, variantKey } from '../listings/listing-photos.js';
 import { PlacesModule } from '../places/places.module.js';
@@ -54,6 +55,7 @@ import { writeStoreBrands } from './demo-stores.js';
 import { demoViews, writeDemoViews } from './demo-views.js';
 import { writeDemoRequests } from './demo-requests.js';
 import { demoIndexPoints, writeDemoIndex } from './demo-index.js';
+import { writeDemoTrends } from './demo-trends.js';
 import { demoGarage, writeDemoGarage } from './demo-garage.js';
 import { inChunks } from './in-chunks.js';
 
@@ -546,11 +548,12 @@ async function main(): Promise<void> {
           ...(library && { library, ffmpeg: env.FFMPEG_PATH }),
         },
       );
+      const trends = await writeDemoTrends(await app.get(RedisService).ready(), market, new Date());
       console.log(
         `${market}: ${result.users} hesap, +${result.listings} ilan, ${result.refreshed} yenilenen, +${result.photos} çizim, ` +
           `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum (+${result.reviewPhotos} fotoğraf), +${result.questions} soru, ` +
-          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı, ${result.garage} garaj kaydı, +${result.requests} alım ilanı`,
+          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı, ${result.garage} garaj kaydı, +${result.requests} alım ilanı, ${trends} trend arama`,
       );
     }
   } finally {

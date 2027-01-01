@@ -57,7 +57,7 @@ export async function GameTools({
           ))}
         </ul>
       </nav>
-      <nav aria-label={tSearch('toolbar.sort')} data-testid="game-sorts">
+      <nav aria-label={tSearch('sort')} data-testid="game-sorts">
         <ul className="flex gap-1 overflow-x-auto border-b border-border">
           {gameSorts(state).map(({ sort, active, next }) => (
             <li key={sort}>

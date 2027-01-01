@@ -63,6 +63,7 @@ describe('FavoritesService', () => {
       listingId: LISTING,
       listId: null,
       notify: true,
+      note: null,
     });
     expect(db.favorite.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -71,10 +72,21 @@ describe('FavoritesService', () => {
       }),
     );
     db.favorite.findUnique.mockResolvedValueOnce({ id: 'f1' });
-    await service.add(user, LISTING, LIST);
+    await service.add(user, LISTING, { listId: LIST });
     expect(db.favorite.count).toHaveBeenCalledTimes(1);
     expect(db.favorite.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({ update: { listId: LIST } }),
+    );
+    await service.add(user, LISTING, { note: 'Kilometresi düşük' });
+    expect(db.favorite.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ note: 'Kilometresi düşük' }),
+        update: { note: 'Kilometresi düşük' },
+      }),
+    );
+    await service.add(user, LISTING, { note: null });
+    expect(db.favorite.upsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ update: { note: null } }),
     );
 
     expect((await rejection(service.add(user, 'x'))).key).toBe('listing.errors.notFound');
@@ -85,7 +97,7 @@ describe('FavoritesService', () => {
       'listing.favorites.errors.ownListing',
     );
     db.favoriteList.findFirst.mockResolvedValueOnce(null);
-    expect((await rejection(service.add(user, LISTING, LIST))).key).toBe(
+    expect((await rejection(service.add(user, LISTING, { listId: LIST }))).key).toBe(
       'listing.favorites.errors.listNotFound',
     );
     db.favorite.count.mockResolvedValueOnce(MAX_FAVORITES);
@@ -137,6 +149,50 @@ describe('FavoritesService', () => {
     );
   });
 
+  it('arama ve sıra bütün favorilere bakar; sayfa sırayı korur, sonraki sayfa imleçten', async () => {
+    const { db, service } = setup();
+    const light = (n: number) => ({
+      id: `f${n}`,
+      note: null,
+      priceAtSave: null,
+      listing: { title: `Bot ${n}`, status: 'ACTIVE', priceMinor: BigInt(n) },
+    });
+    const full = (id: string) => ({
+      id,
+      listingId: id,
+      listId: null,
+      notify: true,
+      note: 'not',
+      createdAt: at,
+      priceAtSave: null,
+      listing: { id, status: 'ACTIVE', currency: 'TRY' },
+    });
+    const all = [...Array.from({ length: 22 }, (_, i) => light(i)), { ...light(99), id: 'masa' }];
+    all[22]!.listing.title = 'Masa';
+    db.favorite.findMany
+      .mockResolvedValueOnce(all)
+      // Veritabanı başka sırayla döner.
+      .mockResolvedValueOnce(Array.from({ length: 21 }, (_, i) => full(`f${i + 1}`)));
+    const view = { q: 'bot', sort: 'priceDesc', show: 'all' } as const;
+    const page = await service.list(user, 'tr', undefined, undefined, view);
+    expect(page.items.map((i) => i.id).slice(0, 2)).toEqual(['f21', 'f20']);
+    expect(page.items[0]!.note).toBe('not');
+    expect(page.nextCursor).toBe('f2');
+    expect(db.favorite.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { id: { in: expect.not.arrayContaining(['masa']) as unknown } },
+      }),
+    );
+  });
+
+  it('ilan sayfası için not', async () => {
+    const { db, service } = setup();
+    expect(await service.one(user, LISTING)).toEqual({ favorite: false, note: null });
+    db.favorite.findUnique.mockResolvedValueOnce({ note: 'Pazarlık yap' });
+    expect(await service.one(user, LISTING)).toEqual({ favorite: true, note: 'Pazarlık yap' });
+    expect((await rejection(service.one(user, 'x'))).key).toBe('listing.errors.notFound');
+  });
+
   it('içerir, günceller, çıkarır, toplu bildirim', async () => {
     const { db, service } = setup();
     expect(await service.contains(user, [])).toEqual([]);
@@ -149,6 +205,11 @@ describe('FavoritesService', () => {
       data: { listId: null, notify: false },
     });
     await service.update(user, LISTING, { listId: LIST });
+    await service.update(user, LISTING, { note: null });
+    expect(db.favorite.updateMany).toHaveBeenLastCalledWith({
+      where: { userId: USER_ID, listingId: LISTING },
+      data: { note: null },
+    });
     db.favorite.updateMany.mockResolvedValueOnce({ count: 0 });
     expect((await rejection(service.update(user, LISTING, { notify: true }))).key).toBe(
       'listing.errors.notFound',
@@ -218,6 +279,7 @@ describe('favori uçları', () => {
       add: vi.fn(),
       update: vi.fn(),
       remove: vi.fn(),
+      one: vi.fn(),
       lists: vi.fn(),
       createList: vi.fn(),
       renameList: vi.fn(),
@@ -225,12 +287,18 @@ describe('favori uçları', () => {
     };
     const ctx = { market: 'TR', locale: 'en' } as const;
     const c = new FavoritesController(s as unknown as FavoritesService);
-    await c.list(user, ctx, LIST, 5);
-    expect(s.list).toHaveBeenCalledWith(user, 'en', LIST, undefined);
+    await c.list(user, ctx, LIST, 5, { q: ' bot ', sort: 'drop', show: 'x' });
+    expect(s.list).toHaveBeenCalledWith(user, 'en', LIST, undefined, {
+      q: 'bot',
+      sort: 'drop',
+      show: 'all',
+    });
+    await c.one(user, LISTING);
+    expect(s.one).toHaveBeenCalledWith(user, LISTING);
     expect(await c.ids(user, { ids: [LISTING] })).toEqual({ ids: [LISTING] });
     await c.notifyAll(user, { notify: false });
     await c.add(user, LISTING, { listId: LIST });
-    expect(s.add).toHaveBeenCalledWith(user, LISTING, LIST);
+    expect(s.add).toHaveBeenCalledWith(user, LISTING, { listId: LIST });
     await c.update(user, LISTING, { notify: true });
     await c.remove(user, LISTING);
     expect(s.remove).toHaveBeenCalledWith(user, LISTING);
@@ -246,5 +314,7 @@ describe('favori uçları', () => {
     expect(favoriteIdsSchema.parse({ ids: `${LISTING},,${LIST}` }).ids).toEqual([LISTING, LIST]);
     expect(favoriteIdsSchema.safeParse({ ids: 'x' }).success).toBe(false);
     expect(favoriteUpdateSchema.safeParse({}).success).toBe(false);
+    expect(favoriteUpdateSchema.parse({ note: '   ' })).toEqual({ note: null });
+    expect(favoriteUpdateSchema.safeParse({ note: 'a'.repeat(501) }).success).toBe(false);
   });
 });

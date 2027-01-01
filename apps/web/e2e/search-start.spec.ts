@@ -28,6 +28,7 @@ const ANSWERS = {
       },
     ],
     popular: [listing(1)],
+    trends: ['kışlık mont', 'iphone 15'],
     drops: [listing(2, { previousPrice: { amountMinor: 299_00, currency: 'TRY' } })],
   },
   general: {
@@ -64,6 +65,9 @@ test('TR: boş başlık araması mağaza, önerilen ve indirimli ürünleri aça
   }).toPass();
   await expect(panel.getByTestId('search-start-stores')).toContainText('Örnek Mağaza');
   await expect(panel.getByTestId('search-start-popular')).toContainText('Örnek ilan 1');
+  const trend = panel.getByTestId('trend-searches').getByRole('link');
+  await expect(trend).toHaveCount(2);
+  await expect(trend.first()).toHaveAttribute('href', /\/tr\/arama\?q=k%C4%B1%C5%9Fl%C4%B1k/);
   const drops = panel.getByTestId('search-start-drops');
   await expect(drops).toContainText('−%33');
   await expect(drops.locator('s')).toHaveText(/299$/);

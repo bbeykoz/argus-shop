@@ -16,6 +16,7 @@ import {
   type StartListing,
   type StartScope,
 } from '../lib/search-start';
+import { TrendSearches } from './trend-searches';
 import { VerifiedTick } from './store/verified-tick';
 import { Glyph } from './world/glyph';
 
@@ -188,8 +189,10 @@ export function SearchStart({
     }
   };
   const ready = typeof data === 'object' ? data : null;
+  const trends = ready?.trends ?? [];
   const empty =
     ready !== null &&
+    trends.length === 0 &&
     (ready.scope === 'store'
       ? ready.stores.length + ready.popular.length + ready.drops.length === 0
       : ready.topics.length === 0);
@@ -234,6 +237,7 @@ export function SearchStart({
         </section>
       ) : null}
       {data === 'waiting' ? <Waiting /> : null}
+      <TrendSearches title={t('trends')} items={trends} onPick={onPick} className="px-2" />
       {ready?.scope === 'store' ? (
         <>
           {ready.stores.length > 0 ? (

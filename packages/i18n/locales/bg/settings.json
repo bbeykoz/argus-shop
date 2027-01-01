@@ -47,7 +47,8 @@
     "company": "Данни за фирмата",
     "sellerHoliday": "Режим „Отпуск“",
     "garage": "Моят гараж и дом",
-    "boards": "Да изберем заедно"
+    "boards": "Да изберем заедно",
+    "trendingSearches": "Популярни търсения"
   },
   "fields": {
     "listing__durationDays": "Срок на публикуване (дни)",
@@ -413,6 +414,10 @@
     "boards__maxItems": "Най-много обяви в едно гласуване",
     "boards__validDays": "Срок на гласуването (дни)",
     "boards__maxPerUser": "Най-много отворени гласувания на потребител",
-    "boards__maxVoters": "Най-много хора в едно гласуване"
+    "boards__maxVoters": "Най-много хора в едно гласуване",
+    "trendingSearches__enabled": "Популярните търсения са включени",
+    "trendingSearches__windowDays": "Брой дни",
+    "trendingSearches__minCount": "Най-малко търсещи, за да се покаже",
+    "trendingSearches__size": "Брой показани търсения"
   }
 }

@@ -51,7 +51,10 @@ export interface GeneralStart {
   readonly topics: readonly StartTopic[];
 }
 
-export type SearchStart = StoreStart | GeneralStart;
+export type SearchStart = (StoreStart | GeneralStart) & {
+  /** Trend aramalar (ADR-0146). */
+  readonly trends?: readonly string[];
+};
 
 export function startListing(card: ListingCard): StartListing {
   return {

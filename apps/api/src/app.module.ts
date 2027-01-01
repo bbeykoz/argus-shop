@@ -74,6 +74,7 @@ import { RedisThrottlerStorage } from './throttle/redis-throttler.storage.js';
 import { PlacesModule } from './places/places.module.js';
 import { FollowsModule } from './follows/follows.module.js';
 import { PropertyIndexModule } from './property-index/property-index.module.js';
+import { SearchTrendsModule } from './search-trends/search-trends.module.js';
 import { SearchModule } from './search/search.module.js';
 import { PhoneModule } from './phone/phone.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
@@ -154,6 +155,7 @@ export class AppModule implements NestModule {
         VariantsModule,
         BulkUploadModule,
         SearchModule,
+        SearchTrendsModule,
         PropertyIndexModule,
         FollowsModule,
         BuyRequestsModule,

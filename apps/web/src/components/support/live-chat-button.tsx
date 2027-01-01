@@ -2,8 +2,9 @@
 
 import { Alert, buttonVariants, cn } from '@argus/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { Link } from '../../i18n/navigation';
+import { OPEN_LIVE_CHAT } from '../../lib/live-chat';
 import { dayRange, type LiveChatStatus } from '../../lib/support';
 import { liveChatAction } from '../../server/actions/support';
 
@@ -46,20 +47,6 @@ export function LiveChatButton() {
   const [pending, start] = useTransition();
   const button = useRef<HTMLButtonElement>(null);
 
-  // Telefonda aşağı kaydırırken kenara çekilir: altındaki bağlantıların üstünü örtmez.
-  const [tucked, setTucked] = useState(false);
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const moved = window.scrollY - last;
-      if (Math.abs(moved) < 12) return;
-      last = window.scrollY;
-      setTucked(moved > 0);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -71,11 +58,7 @@ export function LiveChatButton() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const toggle = () => {
-    if (open) {
-      setOpen(false);
-      return;
-    }
+  const show = useCallback(() => {
     setOpen(true);
     start(async () => {
       const result = await liveChatAction();
@@ -88,7 +71,17 @@ export function LiveChatButton() {
       setStatus(result.data);
       if (result.data.available && result.data.widget) loadWidget(result.data.widget);
     });
-  };
+  }, [start]);
+
+  // Telefonda düğme sayfanın üstünde durmaz; menüdeki "Canlı destek" pencereyi açar.
+  useEffect(() => {
+    const onMenu = () => {
+      show();
+      requestAnimationFrame(() => button.current?.focus());
+    };
+    window.addEventListener(OPEN_LIVE_CHAT, onMenu);
+    return () => window.removeEventListener(OPEN_LIVE_CHAT, onMenu);
+  }, [show]);
 
   const hours = status?.hours;
   const range = hours ? dayRange(hours.days) : null;
@@ -101,7 +94,7 @@ export function LiveChatButton() {
   return (
     <div
       className="live-chat fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 print:hidden"
-      {...(tucked && !open ? { 'data-tucked': '' } : {})}
+      {...(open ? { 'data-open': '' } : {})}
     >
       {open ? (
         <div
@@ -149,7 +142,7 @@ export function LiveChatButton() {
       <button
         ref={button}
         type="button"
-        onClick={toggle}
+        onClick={() => (open ? setOpen(false) : show())}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         className="float-button bg-primary text-primary-foreground"

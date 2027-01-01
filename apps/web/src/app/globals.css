@@ -206,19 +206,9 @@
     bottom: 8.5rem;
   }
 
-  /* Aşağı kaydırırken canlı destek kenara çekilir; ucu görünür, dokununca açılır. */
-  .live-chat {
-    transition: transform 200ms ease;
-  }
-
-  .live-chat[data-tucked]:not(:focus-within) {
-    transform: translateX(calc(100% - 0.5rem));
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .live-chat {
-      transition: none;
-    }
+  /* Canlı destek telefonda menüden açılır; sayfadaki yazıların üstünde düğme durmaz. */
+  .live-chat:not([data-open]) {
+    display: none;
   }
 
   body:has(.bottom-nav):not(:has([data-bottom-bar])) .nav-post {

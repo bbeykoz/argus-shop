@@ -576,6 +576,16 @@ export const boardsSchema = z.object({
   maxVoters: z.number().int().min(2).max(100),
 });
 
+/** Trend aramalar (ADR-0146): son günlerde çok kişinin yaptığı aramalar. */
+export const trendingSearchesSchema = z.object({
+  enabled: z.boolean(),
+  windowDays: z.number().int().min(1).max(30),
+  /** Bu kadar kişi aramadan gösterilmez. */
+  minCount: z.number().int().min(1).max(1000),
+  /** Gösterilen arama sayısı. */
+  size: z.number().int().min(1).max(20),
+});
+
 /** Satıcının tatil modu (ADR-0136): en uzun tatil. */
 export const sellerHolidaySchema = z.object({
   enabled: z.boolean(),
@@ -1558,6 +1568,7 @@ export const marketConfigSchema = z
     sellerHoliday: sellerHolidaySchema,
     garage: garageSchema,
     boards: boardsSchema,
+    trendingSearches: trendingSearchesSchema,
     support: supportSchema,
     analytics: analyticsSchema,
     messaging: messagingSchema,

@@ -291,6 +291,8 @@ export interface FavoriteItem {
   readonly listingId: string;
   readonly listId: string | null;
   readonly notify: boolean;
+  /** Kişinin kendine yazdığı not (ADR-0146). */
+  readonly note: string | null;
   readonly createdAt: string;
   readonly priceAtSave: MoneyView | null;
   /** Yayından kalkan ilanda boş. */

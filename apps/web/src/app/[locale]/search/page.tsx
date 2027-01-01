@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { storesWorldSlug } from '../../../lib/worlds';
 import { SearchShell } from '../../../components/search/search-shell';
+import { SearchedBeacon } from '../../../components/search/searched-beacon';
 import { SearchedPhoto } from '../../../components/search/searched-photo';
 import { StoreToolbar } from '../../../components/store/store-toolbar';
 import { Link } from '../../../i18n/navigation';
@@ -140,6 +141,9 @@ export default async function SearchPage(props: Props) {
     <>
       {store ? <StoreToolbar state={state} /> : null}
       {shell}
+      {state.q && !state.like && !state.page && result.ok && result.data.total.value > 0 ? (
+        <SearchedBeacon q={state.q} />
+      ) : null}
     </>
   );
 }

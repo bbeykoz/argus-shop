@@ -1,6 +1,7 @@
 import { APPOINTMENT_KINDS, CARRIERS } from '@argus/config';
 import { TRACKING_NUMBER } from '@argus/types';
 import { z } from 'zod';
+import { searchText } from '../common/title-search.js';
 import { couponCodeSchema } from '../coupons/coupons.schemas.js';
 
 const name = z.string().trim().min(3).max(100);
@@ -79,9 +80,16 @@ export const handoverSchema = z.strictObject({
     .regex(/^(\d{6}|ARGUS-HO:[a-z]{2}_[0-9a-f-]{36}:\d{6})$/),
 });
 
+/** Siparişler listesinin süzgeci: devam eden, tamamlanan, iptal veya iade edilen. */
+export const ORDER_STATES = ['open', 'completed', 'cancelled'] as const;
+export type OrderState = (typeof ORDER_STATES)[number];
+
 export const listQuerySchema = z.object({
   role: z.enum(['buyer', 'seller']).default('buyer'),
   cursor: z.uuid().optional(),
+  /** Ürün adında arama ve durum süzgeci (ADR-0146). */
+  q: z.unknown().transform(searchText),
+  state: z.enum(ORDER_STATES).optional(),
 });
 
 export type AddressInput = z.output<typeof addressSchema>;

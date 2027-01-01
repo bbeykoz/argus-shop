@@ -34,7 +34,11 @@ export async function loadSearchStart(
     complete = false;
     return null;
   };
-  const start = scope === 'store' ? await loadStore(read) : await loadGeneral(read);
+  const [suggested, trending] = await Promise.all([
+    scope === 'store' ? loadStore(read) : loadGeneral(read),
+    read<{ items: string[] }>('/v1/search-trends'),
+  ]);
+  const start: SearchStart = { ...suggested, trends: trending?.items ?? [] };
   if (complete) writeCache(key, start, PUBLIC_TTL.searchStart);
   return start;
 }

@@ -648,6 +648,19 @@ describe('ListingsService: okuma', () => {
       publishedAt: null,
     });
     expect((await service.mine(OTHER, 'tr')).items).toEqual([]);
+    const searched = await service.mine(ME, 'tr', undefined, undefined, 'BISIKLET 1');
+    // "1" kelime başı: 1, 10–19.
+    expect(searched.items).toHaveLength(11);
+    expect(searched.nextCursor).toBeNull();
+    const numbered = await dbs.TR.listing.findUnique({ where: { id: pending } });
+    const byNumber = await service.mine(
+      ME,
+      'tr',
+      undefined,
+      undefined,
+      String(numbered?.['number']),
+    );
+    expect(byNumber.items.map((i) => i.id)).toEqual([pending]);
     expect(await service.counts(ME)).toEqual({ PENDING_REVIEW: 1, DRAFT: PAGE_SIZE });
     expect(await service.counts(OTHER)).toEqual({});
   });

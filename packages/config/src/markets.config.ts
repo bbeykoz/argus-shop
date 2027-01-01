@@ -221,6 +221,8 @@ export const MARKETS_CONFIG = {
     },
     // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
     boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
+    // Trend aramalar (ADR-0146): kişi bilgisi olmadan gün gün sayılır.
+    trendingSearches: { enabled: true, windowDays: 7, minCount: 5, size: 8 },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],
@@ -821,6 +823,8 @@ export const MARKETS_CONFIG = {
     },
     // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
     boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
+    // Trend aramalar (ADR-0146): kişi bilgisi olmadan gün gün sayılır.
+    trendingSearches: { enabled: true, windowDays: 7, minCount: 5, size: 8 },
     deposit: {
       enabled: true,
       categories: ['vehicles', 'realEstate'],

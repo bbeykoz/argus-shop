@@ -4,14 +4,7 @@ import { Button, buttonVariants, Card, Field, Input, Select } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import type { FacetView, PlaceView, SearchResult } from '../../lib/listing-api';
 import type { SearchFocus } from '../../server/search-pages';
-import {
-  defaultSort,
-  paramNames,
-  SINCE,
-  type FilterAttribute,
-  type SearchState,
-  type Sort,
-} from '../../lib/search-url';
+import { paramNames, SINCE, type FilterAttribute, type SearchState } from '../../lib/search-url';
 
 /** Seçimli alanda listede ilk bu kadar değer görünür; kalanı "Diğerleri" altında. */
 const VISIBLE_OPTIONS = 8;
@@ -68,17 +61,6 @@ export async function FilterPanel({
   const names = paramNames(attributes);
   const facetOf = (key: string) => counted?.find((f) => f.key === key);
   const symbol = currencySymbol(currency, locale);
-  const first = defaultSort(state);
-  const ranked = first === 'recommended';
-  const sorts: Sort[] = [
-    ...(ranked ? (['recommended'] as const) : []),
-    'newest',
-    'popular',
-    ...(state.store ? (['bestselling'] as const) : []),
-    'priceAsc',
-    'priceDesc',
-    ...(state.placeId ? (['nearest'] as const) : []),
-  ];
   const placeholder = (value: number | null | undefined, money = false) =>
     value === null || value === undefined
       ? undefined
@@ -291,22 +273,8 @@ export async function FilterPanel({
             ))}
           </Select>
         </Field>
-        <Field id="filter-sort" label={t('sort')}>
-          <Select
-            id="filter-sort"
-            name="sort"
-            defaultValue={state.sort && sorts.includes(state.sort) ? state.sort : ''}
-          >
-            <option value="">{t(`sorts.${state.like ? 'similar' : first}`)}</option>
-            {sorts
-              .filter((sort) => sort !== first)
-              .map((sort) => (
-                <option key={sort} value={sort}>
-                  {t(`sorts.${sort}`)}
-                </option>
-              ))}
-          </Select>
-        </Field>
+        {/* Sıra sonuçların üstünde seçilir; süzgeç uygulanınca kaybolmaz. */}
+        {state.sort ? <input type="hidden" name="sort" value={state.sort} /> : null}
         {state.like ? <input type="hidden" name="like" value={state.like} /> : null}
         {state.drawn ? <input type="hidden" name="draw" value={state.drawn} /> : null}
         {state.view ? <input type="hidden" name="view" value={state.view} /> : null}

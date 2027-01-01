@@ -11,6 +11,7 @@ import { DeliveryStatsService } from '../digital/delivery-stats.service.js';
 import { accountSaleBanned, digitalDeliveryOf } from '../digital/digital-codes.service.js';
 import { hasActiveStore, stockableListing, stockView } from '../stores/store-stock.js';
 import type { RequestMeta } from '../common/request-meta.js';
+import { idsAfter, inIdOrder, matchingIds, TITLE_SCAN } from '../common/title-search.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { assertListingQuota } from './listing-quota.js';
 import { sellsWhileAway } from '../holiday/holiday-rules.js';
@@ -732,13 +733,13 @@ export class ListingsService {
 
   // --- Okuma --------------------------------------------------------------------------------
 
-  async mine(auth: AuthUser, locale: Locale, status?: ListingStatus, cursor?: string) {
-    const rows = await this.databases.db(auth.market).listing.findMany({
-      where: { sellerId: auth.userId, ...(status ? { status } : {}) },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: PAGE_SIZE + 1,
-      ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
+  async mine(auth: AuthUser, locale: Locale, status?: ListingStatus, cursor?: string, q?: string) {
+    const rows = await this.mineRows(
+      auth,
+      { sellerId: auth.userId, ...(status ? { status } : {}) },
+      cursor && UUID.test(cursor) ? cursor : undefined,
+      q,
+    );
     const page = await this.page(auth.market, locale, rows);
     // Favorilere özel fiyat bağlantısı için (ADR-0130): kaç kişi favoriledi, kim olduğu değil.
     const favorites = await this.databases.db(auth.market).favorite.groupBy({
@@ -751,6 +752,33 @@ export class ListingsService {
       ...page,
       items: page.items.map((item) => ({ ...item, favorites: counts.get(item.id) ?? 0 })),
     };
+  }
+
+  /** Sayfanın ilanları (bir fazlasıyla); metin verilirse başlıkta ve ilan numarasında aranır. */
+  private async mineRows(
+    auth: AuthUser,
+    where: { readonly sellerId: string; readonly status?: ListingStatus },
+    cursor: string | undefined,
+    q: string | undefined,
+  ): Promise<ListingRow[]> {
+    const db = this.databases.db(auth.market);
+    const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+    if (!q) {
+      return db.listing.findMany({
+        where,
+        orderBy,
+        take: PAGE_SIZE + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+    }
+    const all = await db.listing.findMany({
+      where,
+      orderBy,
+      take: TITLE_SCAN,
+      select: { id: true, title: true, number: true },
+    });
+    const ids = idsAfter(matchingIds(all, q), cursor, PAGE_SIZE + 1);
+    return inIdOrder(await db.listing.findMany({ where: { id: { in: ids } } }), ids);
   }
 
   /** Durumlara göre ilan sayıları (İlanlarım sekmeleri). */

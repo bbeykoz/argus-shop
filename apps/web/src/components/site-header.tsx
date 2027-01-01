@@ -154,6 +154,7 @@ export async function SiteHeader({ theme }: { readonly theme: Theme }) {
             user={me ? { name: me.displayName ?? me.email, avatarUrl: me.avatarUrl } : null}
             unread={unread}
             theme={theme}
+            liveChat={config.support.enabled && config.support.liveChat.enabled}
           />
         </nav>
       </div>

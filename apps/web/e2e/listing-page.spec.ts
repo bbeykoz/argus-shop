@@ -68,7 +68,12 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   });
   await buyer.goto(url);
   const heart = buyer.getByTestId('listing-actions').getByTestId('favorite-button');
-  await heart.click();
+  // İlan notu (ADR-0146): favoride olmayan ilana yazılınca ilan favoriye de eklenir.
+  await expect(heart).toHaveAttribute('aria-pressed', 'false');
+  await buyer.getByTestId('listing-note-add').click();
+  await buyer.getByTestId('listing-note-text').fill('Да питам за срока');
+  await buyer.getByTestId('listing-note-save').click();
+  await expect(buyer.getByTestId('listing-note')).toContainText('Да питам за срока');
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
 
   // Telefonda işlem çubuğu alt menünün yerindedir; "Mesaj" ileti alanını açar, yazarken gizlenir.
@@ -97,6 +102,18 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
   await expect(buyer).toHaveURL(`${WEB.BG}/bg/profil/lyubimi`);
   const favorites = buyer.getByTestId('favorites');
   await expect(favorites.getByText(title)).toBeVisible();
+  // Nottaki kelimeyle arama; Latin harfle de bulur. Uymayan aramada liste boştur.
+  const search = buyer.getByTestId('list-search-input');
+  await search.fill('sroka');
+  await buyer.getByTestId('list-search-submit').click();
+  await expect(buyer).toHaveURL(/\?q=sroka/);
+  await expect(favorites.getByTestId('listing-note')).toContainText('Да питам за срока');
+  await search.fill('няма такова');
+  await buyer.getByTestId('list-search-submit').click();
+  await expect(buyer.getByTestId('no-favorites')).toBeVisible();
+  await buyer.getByTestId('list-search-clear').click();
+  await buyer.getByTestId('favorites-sort').selectOption('drop');
+  await expect(buyer).toHaveURL(/sort=drop/);
   await favorites.getByTestId('favorite-notify').uncheck();
   await favorites.getByTestId('favorite-remove').click();
   await expect(buyer.getByTestId('no-favorites')).toBeVisible();
@@ -109,8 +126,13 @@ test('BG: ilan sayfası (SEO), favori, şikâyet ve kayıtlı arama', async ({ p
     .click();
   await expect(buyer.getByTestId('category-title')).toHaveText('Е-пин кодове');
   await untilIndexed(buyer, () => buyer.getByTestId('search-results').getByText(title));
+  await buyer
+    .getByTestId('game-sorts')
+    .getByRole('link', { name: t('search.sorts.priceAsc'), exact: true })
+    .click();
+  await expect(buyer).toHaveURL(/sort=priceAsc$/);
+  // Seçilen sıra süzgeç formunda da korunur.
   const filters = buyer.getByTestId('search-filters');
-  await filters.getByLabel(t('search.sort'), { exact: true }).selectOption('priceAsc');
   await filters.getByRole('button', { name: t('search.apply') }).click();
   // Boş süzgeçler adresten atılır; kategori yolu kökte.
   await expect(buyer).toHaveURL(/\/bg\/[a-z0-9-]+\/[a-z0-9-]+\?sort=priceAsc$/);

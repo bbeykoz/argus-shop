@@ -45,6 +45,26 @@ export async function updateFavoriteAction(
   return { status: 'success' };
 }
 
+/**
+ * İlan notu (ADR-0146). Favorideki ilanın notu, ilan yayından kalksa da değişir; favoride olmayan
+ * ilan notuyla birlikte eklenir.
+ */
+export async function saveNoteAction(
+  listingId: string,
+  note: string,
+  favorite: boolean,
+): Promise<FormState> {
+  if (!isUuid(listingId)) return invalid();
+  const save = (method: 'PATCH' | 'PUT') =>
+    api(`/v1/me/favorites/${listingId}`, { method, body: { note } });
+  let result = await save(favorite ? 'PATCH' : 'PUT');
+  // Bu arada favoriden çıkarılmış: notla birlikte yeniden eklenir.
+  if (!result.ok && result.status === 404 && favorite) result = await save('PUT');
+  if (!result.ok) return failure(result.error);
+  refreshFavorites();
+  return { status: 'success' };
+}
+
 /** Bütün favorilerde fiyat düşüşü e-postası (e-postadaki "kapat" bağlantısının hedefi). */
 export async function favoriteNotifyAllAction(notify: boolean): Promise<FormState> {
   const result = await api('/v1/me/favorites/notify', { method: 'PUT', body: { notify } });

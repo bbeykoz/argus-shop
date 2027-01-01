@@ -152,3 +152,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0143](0143-camina-as-ve-birlikte-secelim.md)                                 | Afiş tarayıcıdan basılır, karekod kısa adres; oylama üyeliksiz, süreli, anahtar çerezde | Kabul edildi |
 | [0144](0144-coklu-alim-indirimi.md)                                           | Kod yok, sepette kendiliğinden; bedava ürünün tutarı gruba bölünür, sipariş sıfır olmaz | Kabul edildi |
 | [0145](0145-kombin-yap.md)                                                    | Yalnızca mağaza ürünleri, kombin adreste saklanır; kayıt ve yeni API yok                | Kabul edildi |
+| [0146](0146-ilan-notu-ve-trend-aramalar.md)                                   | Not favorinin alanı; trend kelime kişi sayısıyla; hesap listelerinde bellekte arama     | Kabul edildi |

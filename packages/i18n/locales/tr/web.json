@@ -36,7 +36,8 @@
       "verified": "Doğrulanmış mağaza",
       "before": "Önceki fiyat:",
       "discount": "−%{percent}",
-      "all": "{count, plural, other {# ilan}}"
+      "all": "{count, plural, other {# ilan}}",
+      "trends": "Trend aramalar"
     },
     "postListingShort": "İlan ver",
     "menu": "Menü",
@@ -1053,7 +1054,8 @@
       "confirmSold": "{count, plural, one {# ilan} other {# ilan}} satıldı olarak işaretlensin mi? Bu işlem geri alınamaz.",
       "done": "{count, plural, one {# ilanda} other {# ilanda}} işlem tamamlandı.",
       "failed": "{count, plural, one {# ilanda} other {# ilanda}} işlem yapılamadı:"
-    }
+    },
+    "search": "Başlık veya ilan numarası ara"
   },
   "bulkUpload": {
     "title": "Excel ile toplu yükleme",
@@ -1167,7 +1169,8 @@
       "PHOTOS": "Fotoğraf ekleyin: az fotoğraflı ilan az ilgi görür",
       "PRICE": "Çok bakılıyor, mesaj gelmiyor: fiyatı gözden geçirin",
       "PROMOTE": "Az görülüyor: ilanı öne çıkarın"
-    }
+    },
+    "today": "Bugün şimdiye kadar: {views} görüntülenme, {orders} satış, {net} net kazanç. Gün bitince grafiğe eklenir."
   },
   "sellerLevel": {
     "title": "Satıcı seviyeniz",
@@ -1202,7 +1205,6 @@
     "share": "Paylaş",
     "linkCopied": "Bağlantı kopyalandı.",
     "published": "Yayın tarihi: {date}",
-    "safetyTip": "Ödemeyi yalnızca Argus üzerinden yapın. IBAN, telefon veya harici bağlantıyla ödeme isteyenlere itibar etmeyin.",
     "seller": "Satıcı",
     "sellerListings": "Satıcının diğer ilanları",
     "sellerStore": "Mağaza: {name}",
@@ -1241,7 +1243,24 @@
     "empty": "Henüz favori ilanınız yok. İlanlardaki kalp düğmesiyle ekleyebilirsiniz.",
     "unavailable": "Bu ilan artık yayında değil.",
     "priceAtSave": "Eklediğinizde: {price}",
-    "more": "Daha fazla"
+    "more": "Daha fazla",
+    "notifyShort": "Fiyat alarmı",
+    "removeShort": "Çıkar",
+    "search": "Favorilerde ve notlarda ara",
+    "sort": "Sıralama",
+    "sorts": {
+      "newest": "Son eklenen",
+      "priceAsc": "Fiyat (artan)",
+      "priceDesc": "Fiyat (azalan)",
+      "drop": "En çok ucuzlayan"
+    },
+    "show": "Gösterilen ilanlar",
+    "shows": {
+      "all": "Tüm ilanlar",
+      "dropped": "Fiyatı düşenler",
+      "gone": "Yayından kalkanlar"
+    },
+    "dropped": "{rate, number, ::percent .#} ucuzladı"
   },
   "favoriteOffer": {
     "title": "Favorileyenlere özel fiyat",
@@ -1419,8 +1438,7 @@
       "reset": "Sıfırla",
       "bucket": "{range}: {count, plural, =0 {ilan yok} one {# ilan} other {# ilan}}",
       "spread": "İlanların dağılımı",
-      "missing": "{count, plural, one {# ilanda} other {# ilanda}} bu bilgi yazılmamış; filtre açıkken görünmezler.",
-      "sort": "Sıralama"
+      "missing": "{count, plural, one {# ilanda} other {# ilanda}} bu bilgi yazılmamış; filtre açıkken görünmezler."
     },
     "tabs": {
       "label": "Satıcı",
@@ -1844,7 +1862,15 @@
         "seller": "Henüz bir satışınız yok."
       },
       "actionNeeded": "Sıra sizde",
-      "more": "Daha fazla"
+      "more": "Daha fazla",
+      "search": "Ürün adıyla ara",
+      "state": "Sipariş durumu",
+      "states": {
+        "all": "Tüm durumlar",
+        "open": "Devam eden",
+        "completed": "Tamamlanan",
+        "cancelled": "İptal ve iade"
+      }
     },
     "status": {
       "PENDING_PAYMENT": "Ödeme bekleniyor",
@@ -3308,8 +3334,7 @@
     "protection": {
       "title": "Alıcı Koruması",
       "paid": "Ödemen, ürünü teslim alıp onaylayana kadar lisanslı ödeme kuruluşunda bekler.",
-      "refund": "Ürün anlatıldığı gibi değilse iade talebi açabilirsin.",
-      "platform": "Ödemeyi yalnızca Argus sayfasında yap; IBAN veya bağlantı isteyenlere itibar etme."
+      "refund": "Ürün anlatıldığı gibi değilse iade talebi açabilirsin."
     },
     "description": "Açıklama",
     "details": "Ürün detayları",
@@ -3950,5 +3975,20 @@
     "goneBody": "Süresi dolmuş ya da silinmiş olabilir. Gönderenden yeni bağlantı isteyebilirsin.",
     "home": "Ana sayfaya git",
     "expires": "Bu oylama {date} tarihine kadar açık, sonra oylarla birlikte silinir."
+  },
+  "accountSearch": {
+    "submit": "Ara",
+    "clear": "Temizle",
+    "none": "Aramanıza uyan kayıt yok."
+  },
+  "listingNote": {
+    "add": "Not ekle",
+    "label": "Notunuz",
+    "edit": "Düzenle",
+    "placeholder": "Ör. kilometresi düşük, pazarlık payı var",
+    "private": "Bu notu yalnızca siz görürsünüz.",
+    "privateSaves": "Bu notu yalnızca siz görürsünüz. İlan favorilerinize eklenir.",
+    "save": "Kaydet",
+    "cancel": "Vazgeç"
   }
 }

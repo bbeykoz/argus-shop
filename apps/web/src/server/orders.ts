@@ -12,6 +12,7 @@ import {
   type OrderPage,
   type OrderRole,
 } from '../lib/orders';
+import type { OrderState } from '../lib/account-lists';
 import { api, type ApiResult } from './api';
 import { cachedPublic, PUBLIC_TTL } from './public-cache';
 
@@ -19,8 +20,14 @@ import { cachedPublic, PUBLIC_TTL } from './public-cache';
 
 const UUID = /^[0-9a-f-]{36}$/;
 
-export async function loadOrders(role: OrderRole, cursor?: string): Promise<OrderPage> {
+export async function loadOrders(
+  role: OrderRole,
+  cursor?: string,
+  { q, state }: { readonly q?: string | undefined; readonly state?: OrderState | undefined } = {},
+): Promise<OrderPage> {
   const params = new URLSearchParams({ role });
+  if (q) params.set('q', q);
+  if (state) params.set('state', state);
   if (cursor && UUID.test(cursor)) params.set('cursor', cursor);
   const result = await api<OrderPage>(`/v1/orders?${params.toString()}`);
   return result.ok ? result.data : { items: [], nextCursor: null };

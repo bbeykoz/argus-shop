@@ -118,9 +118,14 @@ test('TR: iki mağaza, tek ödeme, iki sipariş; red, vazgeçme ve yeniden ödem
   await buyer.getByTestId('nav-cart').click();
 
   const total = (await buyer.getByTestId('cart-total').textContent())?.trim() ?? '';
-  // Telefonda onay düğmesi alttaki çubuktadır; canlı destek düğmesi onu örtmez.
+  // Telefonda onay düğmesi alttaki çubuktadır; canlı destek sayfada durmaz, menüden açılır.
   await buyer.setViewportSize({ width: 390, height: 844 });
-  await buyer.getByTestId('live-chat-button').click({ trial: true });
+  await expect(buyer.getByTestId('live-chat-button')).toBeHidden();
+  await buyer.getByTestId('menu-open').click();
+  await buyer.getByTestId('menu-live-chat').click();
+  await expect(buyer.getByTestId('live-chat-panel')).toBeVisible();
+  await buyer.keyboard.press('Escape');
+  await expect(buyer.getByTestId('live-chat-panel')).toHaveCount(0);
   await buyer.getByTestId('cart-approve-mobile').click({ trial: true, timeout: 5_000 });
   await buyer.setViewportSize({ width: 1280, height: 720 });
   await approveAndPay(buyer, total);

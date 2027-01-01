@@ -19,6 +19,8 @@ export interface WalletTransaction {
   readonly kind: string;
   readonly amount: Money;
   readonly orderId: string | null;
+  /** Hareketin siparişindeki ürün; siparişsiz harekette boş. */
+  readonly title: string | null;
   readonly createdAt: string | null;
 }
 

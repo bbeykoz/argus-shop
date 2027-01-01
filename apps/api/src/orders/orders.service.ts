@@ -26,6 +26,7 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { AppException, type FieldIssue } from '../common/app.exception.js';
 import type { RequestMeta } from '../common/request-meta.js';
+import { idsAfter, inIdOrder, matchingIds, TITLE_SCAN } from '../common/title-search.js';
 import { ENV, perMarket, type Env } from '../config/env.js';
 import { CouponError, type CouponTarget, type CouponUse } from '../coupons/coupon-apply.js';
 import { CouponsService, type AppliedCoupon } from '../coupons/coupons.service.js';
@@ -64,6 +65,7 @@ import type {
   AddressInput,
   AppointmentInput,
   CreateOrderInput,
+  OrderState,
   QuoteInput,
 } from './orders.schemas.js';
 import { safePaymentEnabled } from './safe-payment.js';
@@ -94,6 +96,20 @@ const SELLER_VISIBLE = {
     { status: { notIn: ['PENDING_PAYMENT', 'CANCELLED'] as OrderStatus[] } },
     { status: 'CANCELLED' as const, fulfillment: 'CASH_ON_DELIVERY' as const },
   ],
+};
+/** Liste süzgecinin durumları (ADR-0146). */
+const STATUSES_OF: Readonly<Record<OrderState, OrderStatus[]>> = {
+  open: [
+    'PENDING_PAYMENT',
+    'AWAITING_SHIPMENT',
+    'PAID',
+    'SHIPPED',
+    'DELIVERED',
+    'REFUND_REQUESTED',
+    'DISPUTED',
+  ],
+  completed: ['COMPLETED'],
+  cancelled: ['CANCELLED', 'REFUNDED'],
 };
 /** Açık kapıda ödemeli sipariş durumları (alıcı sınırı). */
 const COD_OPEN: OrderStatus[] = ['AWAITING_SHIPMENT', 'SHIPPED'];
@@ -576,14 +592,26 @@ export class OrdersService {
     return this.checkout(auth.market, order, locale, meta, now);
   }
 
-  async list(auth: AuthUser, role: OrderRole, cursor: string | undefined, now = new Date()) {
-    const rows = await this.databases.db(auth.market).order.findMany({
-      where:
-        role === 'buyer' ? { buyerId: auth.userId } : { sellerId: auth.userId, ...SELLER_VISIBLE },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: ORDERS_PAGE + 1,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
+  async list(
+    auth: AuthUser,
+    role: OrderRole,
+    cursor: string | undefined,
+    { q, state }: { readonly q?: string | undefined; readonly state?: OrderState | undefined } = {},
+    now = new Date(),
+  ) {
+    const rows = await this.listRows(
+      auth,
+      {
+        AND: [
+          role === 'buyer'
+            ? { buyerId: auth.userId }
+            : { sellerId: auth.userId, ...SELLER_VISIBLE },
+          ...(state ? [{ status: { in: STATUSES_OF[state] } }] : []),
+        ],
+      },
+      cursor,
+      q,
+    );
     const page = rows.slice(0, ORDERS_PAGE);
     const covers = await listingCovers(
       this.databases.db(auth.market),
@@ -594,6 +622,37 @@ export class OrdersService {
       items: page.map((o) => withCover(orderSummary(auth.market, o, role, now), covers)),
       nextCursor: rows.length > ORDERS_PAGE ? (page.at(-1)?.id ?? null) : null,
     };
+  }
+
+  /** Sayfanın siparişleri (bir fazlasıyla); metin verilirse ürün adında aranır. */
+  private async listRows(
+    auth: AuthUser,
+    where: Prisma.OrderWhereInput,
+    cursor: string | undefined,
+    q: string | undefined,
+  ) {
+    const db = this.databases.db(auth.market);
+    const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+    if (!q) {
+      return db.order.findMany({
+        where,
+        orderBy,
+        take: ORDERS_PAGE + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+    }
+    const all = await db.order.findMany({
+      where,
+      orderBy,
+      take: TITLE_SCAN,
+      select: { id: true, listingTitle: true },
+    });
+    const found = matchingIds(
+      all.map((o) => ({ id: o.id, title: o.listingTitle })),
+      q,
+    );
+    const ids = idsAfter(found, cursor, ORDERS_PAGE + 1);
+    return inIdOrder(await db.order.findMany({ where: { id: { in: ids } } }), ids);
   }
 
   /** Kullanıcının sırasında olan açık siparişler: alış ve satış ayrı (hesap özeti). */

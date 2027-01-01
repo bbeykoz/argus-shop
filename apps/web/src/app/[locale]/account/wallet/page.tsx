@@ -195,14 +195,17 @@ export default async function WalletPage({ searchParams }: PageProps<'/[locale]/
             {transactions.items.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3"
+                className="flex items-center justify-between gap-3 py-3"
                 data-testid="wallet-transaction"
               >
-                <span className="flex flex-col">
-                  <span className="font-medium">
-                    {t(`transactions.kind.${transactionKind(item.kind)}`)}
+                <span className="flex min-w-0 flex-col">
+                  <span className="line-clamp-2 font-medium">
+                    {item.title ?? t(`transactions.kind.${transactionKind(item.kind)}`)}
                   </span>
                   <span className="text-xs text-muted-foreground">
+                    {item.title
+                      ? `${t(`transactions.kind.${transactionKind(item.kind)}`)} · `
+                      : null}
                     {item.createdAt ? dateTime(item.createdAt) : null}
                     {item.orderId ? (
                       <>
@@ -219,7 +222,7 @@ export default async function WalletPage({ searchParams }: PageProps<'/[locale]/
                 </span>
                 <span
                   className={cn(
-                    'text-sm font-semibold',
+                    'shrink-0 text-sm font-semibold tabular-nums',
                     item.amount.amountMinor < 0 ? 'text-muted-foreground' : 'text-trust',
                   )}
                 >
