@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 import type { CSSProperties } from 'react';
-import { headlineSize } from '../../lib/poster';
+import { headlineSize, stripHostSize } from '../../lib/poster';
 
 export type PosterTone = 'orange' | 'gray' | 'mono';
 
@@ -37,6 +37,7 @@ export function PosterSheet({
   strips,
 }: PosterContent & { readonly tone: PosterTone; readonly strips: boolean }) {
   const t = useTranslations('web.poster');
+  const host = address.split('/')[0] ?? address;
   const code = (alt: string) => (
     // eslint-disable-next-line @next/next/no-img-element -- veri adresi, iyileştirilecek dosya yok
     <img src={qr} alt={alt} className="block size-full" />
@@ -79,19 +80,27 @@ export function PosterSheet({
           <div className="poster-call">
             <p className="poster-call-title">{t('scanTitle')}</p>
             <p className="poster-call-text">{t('scanText')}</p>
-            <p className="poster-address">{address}</p>
+            <p className="poster-address">
+              {host}
+              <span>{address.slice(host.length)}</span>
+            </p>
             <p className="poster-number">{t('number', { number: String(number) })}</p>
           </div>
         </div>
       </div>
       {strips ? (
-        <ul className="poster-strips" aria-hidden data-testid="poster-strips">
+        <ul
+          className="poster-strips"
+          style={{ '--poster-strip-host': `${stripHostSize(host)}cqw` } as CSSProperties}
+          aria-hidden
+          data-testid="poster-strips"
+        >
           {Array.from({ length: STRIPS }, (_, index) => (
             <li key={index}>
               <span className="poster-strip-qr">{code('')}</span>
               <span className="poster-strip-text">
                 <b>{number}</b>
-                {address.split('/')[0]}
+                {host}
               </span>
             </li>
           ))}

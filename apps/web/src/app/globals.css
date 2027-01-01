@@ -3043,7 +3043,7 @@ a:focus-visible .game-poster-shine {
 }
 
 .poster-facts dd {
-  font-size: 3.4cqw;
+  font-size: 3.1cqw;
   font-weight: 800;
   line-height: 1.15;
 }
@@ -3087,6 +3087,11 @@ a:focus-visible .game-poster-shine {
   color: var(--poster-mark);
 }
 
+/* Adres sığmazsa alan adından sonra bölünür, ilan numarasının ortasından değil. */
+.poster-address > span {
+  display: inline-block;
+}
+
 .poster-number {
   font-size: 2.3cqw;
 }
@@ -3119,8 +3124,8 @@ a:focus-visible .game-poster-shine {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 11.5cqw;
-  font-size: 1.35cqw;
+  max-width: 12cqw;
+  font-size: var(--poster-strip-host);
   line-height: 1.3;
   overflow-wrap: anywhere;
   text-align: center;

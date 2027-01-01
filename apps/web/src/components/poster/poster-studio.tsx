@@ -60,7 +60,7 @@ export function PosterStudio({
                 />
                 <span
                   aria-hidden
-                  className={cn('h-8 w-full rounded-lg border border-border', SWATCH[value])}
+                  className={cn('h-8 w-full rounded-lg border border-foreground/30', SWATCH[value])}
                 />
                 {t(`tones.${value}`)}
               </label>
