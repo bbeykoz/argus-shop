@@ -14,6 +14,16 @@ export const offerSchema = z.strictObject({
   amountMinor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 
+/** Takas teklifi (ADR-0148): kendi ilanı, fark ve farkı ödeyecek taraf. */
+export const swapOfferSchema = z
+  .strictObject({
+    listingId: z.uuid(),
+    amountMinor: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    payer: z.enum(['ME', 'THEM']).nullable(),
+  })
+  .refine((swap) => swap.amountMinor > 0 === (swap.payer !== null), { path: ['payer'] });
+export type SwapOfferInput = z.output<typeof swapOfferSchema>;
+
 export const blockSchema = z.strictObject({
   userId: z.string().min(1).max(50),
 });

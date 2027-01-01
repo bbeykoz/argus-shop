@@ -1217,7 +1217,8 @@
     "bar": {
       "label": "Quick actions",
       "message": "Message"
-    }
+    },
+    "swapOffer": "Offer a swap"
   },
   "favorites": {
     "title": "Favorites",
@@ -1640,7 +1641,8 @@
       "startSoon": "I can start next week.",
       "vaccines": "Are the vaccinations complete?",
       "vaccinesYes": "Yes, the vaccinations are complete. I can show the record.",
-      "vaccinesNo": "Some vaccinations are missing."
+      "vaccinesNo": "Some vaccinations are missing.",
+      "swapOffer": "Hello, I have a swap offer for you."
     },
     "system": {
       "offerAccepted": "Offer accepted.",
@@ -1694,6 +1696,13 @@
       "negotiable": "the price is negotiable. You can make an offer.",
       "shipping": "it is shipped by courier.",
       "safePay": "you can buy with Safe Pay. Your money is protected until you receive the item."
+    },
+    "swap": {
+      "title": "Swap offer",
+      "ME": "+ you add {amount}",
+      "THEM": "+ the other side adds {amount}",
+      "even": "Even swap",
+      "accepted": "You have a deal. Agree on a place and time here; do not send money before you have seen the item."
     }
   },
   "orders": {
@@ -4024,5 +4033,29 @@
     "privateSaves": "Only you can see this note. The listing is added to your favourites.",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "swap": {
+    "title": "Swap table",
+    "description": "Put your own listing next to this one and the difference is worked out for you. The offer goes to the seller in chat.",
+    "theirs": "Seller's listing",
+    "mine": "Your listing",
+    "choose": "Which of your listings are you giving?",
+    "amount": "Difference ({currency})",
+    "invalid": "Enter a valid amount.",
+    "who": "Who pays the difference?",
+    "payer": {
+      "ME": "Me",
+      "THEM": "The seller"
+    },
+    "result": {
+      "ME": "You add {amount}",
+      "THEM": "The seller adds {amount}",
+      "NONE": "An even swap"
+    },
+    "safety": "Swaps are not covered by Safe Pay. Do not send money before you have seen and received the item.",
+    "submit": "Offer a swap",
+    "back": "Back to the listing",
+    "empty": "To swap, you need an active listing with a price.",
+    "post": "Post a listing"
   }
 }

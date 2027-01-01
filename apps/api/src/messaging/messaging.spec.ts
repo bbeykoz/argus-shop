@@ -655,6 +655,51 @@ describe('OffersService', () => {
     );
   });
 
+  it('takas: alıcı kendi ilanını önerir; kabul ödeme açmaz (ADR-0148)', async () => {
+    const s = await setup();
+    const conversationId = await open(s);
+    const OWN = id(77);
+    const swap = { listingId: OWN, amountMinor: amount(2000), payer: 'ME' } as const;
+    const own = { sellerId: BUYER, title: 'Yol bisikleti', currency: 'TRY', status: 'ACTIVE' };
+    await s.dbs.TR.listing.create({ data: { id: OWN, ...own } });
+    const unavailable = 'messaging.errors.swapUnavailable';
+    // İlan takasa kapalı.
+    expect((await rejection(s.offers.makeSwap(buyer, conversationId, swap))).key).toBe(unavailable);
+    const target = s.dbs.TR.listing.rows.find((row) => row.id === LISTING)!;
+    target.swap = true;
+    // Başkasının ilanı ve satıcının kendisi öneremez.
+    expect(
+      (await rejection(s.offers.makeSwap(buyer, conversationId, { ...swap, listingId: LISTING })))
+        .key,
+    ).toBe(unavailable);
+    expect((await rejection(s.offers.makeSwap(seller, conversationId, swap))).key).toBe(
+      unavailable,
+    );
+
+    const offer = await s.offers.makeSwap(buyer, conversationId, swap);
+    expect(offer).toMatchObject({
+      amount: { amountMinor: amount(2000) },
+      swap: { listingId: OWN, title: 'Yol bisikleti', payer: 'ME' },
+    });
+    const [seen] = (await s.conversations.messages(seller, conversationId)).items;
+    expect(seen!.offer!.swap).toMatchObject({ payer: 'THEM' });
+    const last = s.notifications.notifySafely.mock.calls.at(-1) as unknown as [unknown, object];
+    expect(last[1]).toMatchObject({ type: 'messageNew' });
+    expect(last[1]).not.toHaveProperty('data.amount');
+
+    // Önerilen ilan satıldıysa kabul edilmez.
+    const mine = s.dbs.TR.listing.rows.find((row) => row.id === OWN)!;
+    mine.status = 'SOLD';
+    expect((await rejection(s.offers.accept(seller, offer.id))).key).toBe(unavailable);
+    mine.status = 'ACTIVE';
+    const accepted = await s.offers.accept(seller, offer.id);
+    expect(accepted).toMatchObject({ offer: { status: 'ACCEPTED' }, checkoutOfferId: null });
+    // Fark tutarıyla satın alınamaz.
+    expect((await rejection(s.offers.checkout(buyer, 'tr', offer.id))).key).toBe(
+      'messaging.errors.offerNotFound',
+    );
+  });
+
   it('ret, geri çekme ve süre dolması', async () => {
     const s = await setup();
     const conversationId = await open(s);

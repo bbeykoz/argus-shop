@@ -208,6 +208,8 @@ export const LOCALIZED_PATHS = {
   deals: { tr: '/haftanin-firsatlari', bg: '/oferti-na-sedmitsata', en: '/deals' },
   /** Kombin yap (ADR-0145). */
   outfit: { tr: '/kombin-yap', bg: '/napravi-viziya', en: '/outfit' },
+  /** Takas masası (ADR-0148). */
+  swap: { tr: '/takas/[listingId]', bg: '/razmyana/[listingId]', en: '/swap/[listingId]' },
   /** Alım ilanları (rakip farkı 6, ADR-0134). */
   buyRequests: { tr: '/alim-ilanlari', bg: '/tarsya-da-kupya', en: '/wanted' },
   buyRequestNew: { tr: '/alim-ilanlari/yeni', bg: '/tarsya-da-kupya/nova', en: '/wanted/new' },

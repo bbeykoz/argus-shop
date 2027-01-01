@@ -1090,6 +1090,8 @@ export class OrdersService {
         !conversation ||
         offer.listingId !== listing.id ||
         offer.status !== 'ACCEPTED' ||
+        // Takasın farkı fiyat değildir (ADR-0148).
+        offer.swapTitle ||
         conversation.buyerMarket !== market ||
         conversation.buyerId !== auth.userId
       ) {

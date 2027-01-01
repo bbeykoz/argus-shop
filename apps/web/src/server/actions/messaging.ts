@@ -77,6 +77,38 @@ export async function startOfferAction(
   redirect(offer.ok ? path : `${path}?offer=1`);
 }
 
+/**
+ * Takas masasından teklif (ADR-0148): sohbet açılır, takas teklifi gider. Teklif reddedilirse
+ * (bekleyen teklif, takasa kapalı ilan) hata masada görünür.
+ */
+export async function startSwapAction(
+  listingId: string,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const own = String(form.get('own') ?? '');
+  const amountMinor = Number(form.get('amountMinor'));
+  const payer = String(form.get('payer') ?? '') || null;
+  const tMessages = await getTranslations('web.messages');
+  const started = await api<{ id: string }>('/v1/conversations', {
+    method: 'POST',
+    body: { listingId, text: tMessages('quick.swapOffer') },
+  });
+  if (!started.ok) return failure(started.error);
+  const offer = await api<OfferView>(`/v1/conversations/${started.data.id}/swap-offers`, {
+    method: 'POST',
+    body: { listingId: own, amountMinor, payer },
+  });
+  if (!offer.ok) return failure(offer.error);
+  const locale = (await getLocale()) as Locale;
+  redirect(
+    getPathname({
+      href: { pathname: '/messages/[id]', params: { id: started.data.id } },
+      locale,
+    }),
+  );
+}
+
 export async function sendMessageAction(
   conversationId: string,
   text: string,

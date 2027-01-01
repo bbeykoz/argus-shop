@@ -664,7 +664,9 @@ model Listing {
   favoriteOffers FavoriteOffer[]
   reports        ListingReport[]
   conversations  Conversation[]
-  offers         Offer[]
+  offers         Offer[] @relation("OfferListing")
+  /// Başka ilana takas olarak önerildi (ADR-0148)
+  swapOffers Offer[] @relation("OfferSwapListing")
   promotions     ListingPromotion[]
   supportTickets SupportTicket[]
   cartItems      CartItem[]
@@ -1245,7 +1247,7 @@ model Offer {
   conversationId  String           @db.Uuid
   conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   listingId       String           @db.Uuid
-  listing         Listing          @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing         Listing          @relation("OfferListing", fields: [listingId], references: [id], onDelete: Cascade)
   side            ConversationSide
   amountMinor     BigInt
   currency        String           @db.Char(3)
@@ -1255,6 +1257,14 @@ model Offer {
   /// Favorilere özel fiyattan kabul edildi (ADR-0130)
   favoriteOfferId String?          @db.Uuid
   favoriteOffer   FavoriteOffer?   @relation(fields: [favoriteOfferId], references: [id], onDelete: SetNull)
+  /// Takas teklifi (ADR-0148): alıcının karşılık verdiği ilan. Tutar iki ilan arasındaki farktır;
+  /// bu teklifle ödeme sayfası açılmaz.
+  swapListingId   String?          @db.Uuid
+  swapListing     Listing?         @relation("OfferSwapListing", fields: [swapListingId], references: [id], onDelete: SetNull)
+  /// Teklif anındaki başlığı; takas teklifi bu alanla tanınır (ilan silinince de)
+  swapTitle       String?          @db.VarChar(120)
+  /// Farkı ödeyecek taraf; fark yoksa boş
+  swapPayer       ConversationSide?
   expiresAt       DateTime
   respondedAt     DateTime?
   createdAt       DateTime         @default(now())
@@ -1266,6 +1276,7 @@ model Offer {
   @@index([conversationId, status])
   @@index([listingId, status])
   @@index([favoriteOfferId])
+  @@index([swapListingId])
 }
 
 /// Satıcının ilanı favorileyenlere verdiği süreli özel fiyat (ADR-0130). Kimlerin favorilediği

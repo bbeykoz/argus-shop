@@ -1217,7 +1217,8 @@
     "bar": {
       "label": "Hızlı işlemler",
       "message": "Mesaj"
-    }
+    },
+    "swapOffer": "Takas teklif et"
   },
   "favorites": {
     "title": "Favorilerim",
@@ -1640,7 +1641,8 @@
       "startSoon": "Gelecek hafta başlayabilirim.",
       "vaccines": "Aşıları tam mı?",
       "vaccinesYes": "Evet, aşıları tam. Karnesini gösterebilirim.",
-      "vaccinesNo": "Bazı aşıları eksik."
+      "vaccinesNo": "Bazı aşıları eksik.",
+      "swapOffer": "Merhaba, takas teklifim var."
     },
     "system": {
       "offerAccepted": "Teklif kabul edildi.",
@@ -1694,6 +1696,13 @@
       "negotiable": "pazarlık olur. Teklif verebilirsiniz.",
       "shipping": "kargoyla gönderiliyor.",
       "safePay": "Güvenli Öde ile alabilirsiniz. Paranız ürün elinize geçene kadar korunur."
+    },
+    "swap": {
+      "title": "Takas teklifi",
+      "ME": "+ siz {amount} ödersiniz",
+      "THEM": "+ karşı taraf {amount} öder",
+      "even": "Başa baş",
+      "accepted": "Anlaştınız. Yeri ve zamanı buradan konuşun; ürünü görmeden para göndermeyin."
     }
   },
   "orders": {
@@ -4024,5 +4033,29 @@
     "privateSaves": "Bu notu yalnızca siz görürsünüz. İlan favorilerinize eklenir.",
     "save": "Kaydet",
     "cancel": "Vazgeç"
+  },
+  "swap": {
+    "title": "Takas masası",
+    "description": "Kendi ilanınızı karşıya koyun, fark kendiliğinden hesaplansın. Teklif satıcıya sohbetten gider.",
+    "theirs": "Satıcının ilanı",
+    "mine": "Sizin ilanınız",
+    "choose": "Hangi ilanınızı veriyorsunuz?",
+    "amount": "Fark ({currency})",
+    "invalid": "Geçerli bir tutar yazın.",
+    "who": "Farkı kim öder?",
+    "payer": {
+      "ME": "Ben",
+      "THEM": "Satıcı"
+    },
+    "result": {
+      "ME": "Üstüne siz {amount} ödersiniz",
+      "THEM": "Üstüne satıcı {amount} öder",
+      "NONE": "Başa baş takas"
+    },
+    "safety": "Takas Güvenli Öde kapsamında değildir. Ürünü görmeden ve teslim almadan para göndermeyin.",
+    "submit": "Takas teklif et",
+    "back": "İlana dön",
+    "empty": "Takas için yayında ve fiyatı yazılı bir ilanınız olmalı.",
+    "post": "İlan ver"
   }
 }

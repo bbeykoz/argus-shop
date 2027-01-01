@@ -7,6 +7,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { ListingsService } from '../listings/listings.service.js';
 import { BlocksService } from './blocks.service.js';
+import type { SwapOfferInput } from './messaging.schemas.js';
 import { otherSide, partyOf, sideOf } from './conversation-access.js';
 import { ConversationsService, offerView, type Located } from './conversations.service.js';
 
@@ -23,7 +24,8 @@ export const OFFER_SYSTEM_CODES = {
 const offerNotFound = () =>
   new AppException('messaging.errors.offerNotFound', HttpStatus.NOT_FOUND);
 const conflict = (
-  key: 'offerPending' | 'offerClosed' | 'listingUnavailable' | 'offersSameMarket',
+  key:
+    'offerPending' | 'offerClosed' | 'listingUnavailable' | 'offersSameMarket' | 'swapUnavailable',
 ) => new AppException(`messaging.errors.${key}`, HttpStatus.CONFLICT);
 
 /**
@@ -45,6 +47,24 @@ export class OffersService {
   ) {}
 
   async make(auth: AuthUser, conversationId: string, amountMinor: number, now = new Date()) {
+    return this.create(auth, conversationId, { amountMinor }, now);
+  }
+
+  /**
+   * Takas teklifi (ADR-0148): alıcı, takasa açık ilana yayındaki kendi ilanını önerir; tutar iki
+   * ilan arasındaki farktır. Kabul anlaşmadır, ödeme sayfası açmaz: farkı ödeyen alıcı ürünü yalnızca
+   * fark tutarına satın alamaz.
+   */
+  async makeSwap(auth: AuthUser, conversationId: string, input: SwapOfferInput, now = new Date()) {
+    return this.create(auth, conversationId, { amountMinor: input.amountMinor, swap: input }, now);
+  }
+
+  private async create(
+    auth: AuthUser,
+    conversationId: string,
+    { amountMinor, swap }: { readonly amountMinor: number; readonly swap?: SwapOfferInput },
+    now: Date,
+  ) {
     const located = await this.conversations.locate(auth, conversationId);
     if (located.conversation.buyerMarket !== located.market) throw conflict('offersSameMarket');
     await this.conversations.assertCanSend(auth);
@@ -52,9 +72,10 @@ export class OffersService {
     const db = this.databases.db(located.market);
     const listing = await db.listing.findUniqueOrThrow({
       where: { id: located.conversation.listingId },
-      select: { status: true, currency: true, stock: true },
+      select: { status: true, currency: true, stock: true, swap: true },
     });
     if (!purchasable(listing)) throw conflict('listingUnavailable');
+    const own = swap ? await this.ownSwap(auth, located, swap.listingId, listing.swap) : null;
     const config = getMarketConfig(located.market);
     if (amountMinor > config.listing.maxPriceMinor) {
       throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST, {
@@ -79,6 +100,15 @@ export class OffersService {
             amountMinor: BigInt(amountMinor),
             currency: listing.currency,
             previousId: pending?.id ?? null,
+            ...(own && {
+              swapListingId: own.id,
+              swapTitle: own.title,
+              swapPayer: swap?.payer
+                ? swap.payer === 'ME'
+                  ? located.side
+                  : otherSide(located.side)
+                : null,
+            }),
             expiresAt: new Date(now.getTime() + config.messaging.offerHours * 3_600_000),
           },
         });
@@ -96,6 +126,19 @@ export class OffersService {
       });
     await this.conversations.publishMessage(located, { ...offer.message, offer: offer.created });
     return offerView(located, offer.created, now);
+  }
+
+  /** Alıcının takasa önerdiği ilan: kendisinin ve yayında; karşı ilan takasa açık. */
+  private async ownSwap(auth: AuthUser, located: Located, listingId: string, open: boolean) {
+    const own =
+      open && located.side === 'BUYER'
+        ? await this.databases.db(located.market).listing.findFirst({
+            where: { id: listingId, sellerId: auth.userId },
+            select: { id: true, title: true, status: true, stock: true },
+          })
+        : null;
+    if (!own || !purchasable(own)) throw conflict('swapUnavailable');
+    return own;
   }
 
   /** Bekleyen teklifi kabul: yalnızca alıcı taraf (teklifi yapmayan), ilan yayındayken. */
@@ -133,6 +176,15 @@ export class OffersService {
           select: { status: true, stock: true },
         });
         if (!purchasable(listing)) throw conflict('listingUnavailable');
+        if (offer.swapTitle) {
+          const own = offer.swapListingId
+            ? await tx.listing.findUnique({
+                where: { id: offer.swapListingId },
+                select: { status: true, stock: true },
+              })
+            : null;
+          if (!own || !purchasable(own)) throw conflict('swapUnavailable');
+        }
       }
       const row = await tx.offer.update({
         where: { id: offer.id },
@@ -154,7 +206,8 @@ export class OffersService {
     return {
       offer: offerView(located, updated, now),
       // Alıcı kabul ettiyse veya satıcı alıcının teklifini kabul ettiyse alıcı ödemeye gider.
-      checkoutOfferId: status === 'ACCEPTED' ? encodeId(located.market, updated.id) : null,
+      checkoutOfferId:
+        status === 'ACCEPTED' && !updated.swapTitle ? encodeId(located.market, updated.id) : null,
     };
   }
 
@@ -164,7 +217,9 @@ export class OffersService {
    */
   async checkout(auth: AuthUser, locale: Locale, publicId: string) {
     const { located, offer } = await this.locateOffer(auth, publicId);
-    if (located.side !== 'BUYER' || offer.status !== 'ACCEPTED') throw offerNotFound();
+    if (located.side !== 'BUYER' || offer.status !== 'ACCEPTED' || offer.swapTitle) {
+      throw offerNotFound();
+    }
     const db = this.databases.db(located.market);
     const listing = await db.listing.findUniqueOrThrow({ where: { id: offer.listingId } });
     const [[card], seller] = await Promise.all([

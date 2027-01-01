@@ -87,14 +87,36 @@ export function OfferCard({
 }) {
   const t = useTranslations('web.messages');
   const { locale, timeZone, busy } = context;
+  const swap = offer.swap ?? null;
   const tone =
     offer.status === 'ACCEPTED' ? 'trust' : offer.status === 'PENDING' ? 'primary' : 'neutral';
   return (
     <div className="flex flex-col gap-2" data-testid="offer-card" data-status={offer.status}>
       <span className="text-xs font-medium opacity-80">
-        {offer.fromMe ? t('offerMine') : t('offerTheirs')}
+        {swap ? t('swap.title') : offer.fromMe ? t('offerMine') : t('offerTheirs')}
       </span>
-      <span className="text-xl font-bold">{formatMoney(offer.amount, locale)}</span>
+      {swap ? (
+        <>
+          {swap.listingId ? (
+            <Link
+              href={{ pathname: '/listing/[slug]', params: { slug: `x-${swap.listingId}` } }}
+              className="text-base font-bold underline underline-offset-2"
+              data-testid="swap-listing"
+            >
+              {swap.title}
+            </Link>
+          ) : (
+            <span className="text-base font-bold">{swap.title}</span>
+          )}
+          <span className="text-sm font-semibold" data-testid="swap-difference">
+            {swap.payer
+              ? t(`swap.${swap.payer}`, { amount: formatMoney(offer.amount, locale) })
+              : t('swap.even')}
+          </span>
+        </>
+      ) : (
+        <span className="text-xl font-bold">{formatMoney(offer.amount, locale)}</span>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={tone}>{t(`offerStatus.${offer.status}`)}</Badge>
         {offer.status === 'PENDING' ? (
@@ -124,9 +146,11 @@ export function OfferCard({
           >
             {t('reject')}
           </Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={context.onCounter}>
-            {t('counter')}
-          </Button>
+          {swap ? null : (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={context.onCounter}>
+              {t('counter')}
+            </Button>
+          )}
         </div>
       ) : null}
       {offer.status === 'PENDING' && offer.fromMe ? (
@@ -140,7 +164,12 @@ export function OfferCard({
           {t('withdraw')}
         </Button>
       ) : null}
-      {offer.status === 'ACCEPTED' && context.buyer ? (
+      {swap && offer.status === 'ACCEPTED' ? (
+        <p className="text-xs" data-testid="swap-accepted">
+          {t('swap.accepted')}
+        </p>
+      ) : null}
+      {offer.status === 'ACCEPTED' && context.buyer && !swap ? (
         <Link
           href={{ pathname: '/checkout/[offerId]', params: { offerId: offer.id } }}
           className="text-sm font-semibold underline underline-offset-2"

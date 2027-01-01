@@ -423,6 +423,24 @@ export default async function ListingPage({
       !closed.contact ? (
         <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />
       ) : null}
+      {/* Takas masası (ADR-0148): takasa açık ilana kendi ilanını önerir. */}
+      {listing.swap &&
+      !isOwner &&
+      sameMarket &&
+      listing.status === 'ACTIVE' &&
+      !soldOut &&
+      !awayUntil &&
+      listing.price &&
+      !closed.contact ? (
+        <Link
+          href={{ pathname: '/swap/[listingId]', params: { listingId: listing.id } }}
+          prefetch={false}
+          className={buttonVariants({ variant: 'secondary' })}
+          data-testid="swap-link"
+        >
+          {t('swapOffer')}
+        </Link>
+      ) : null}
       {safePay && deposit ? (
         <p className="text-xs text-muted-foreground" data-testid="deposit-note">
           {t('depositNote')}
