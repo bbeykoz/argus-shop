@@ -154,6 +154,36 @@ describe('garaj hatırlatması (ADR-0141)', () => {
   });
 });
 
+describe('gezme randevusu (ADR-0149)', () => {
+  const data = { listingTitle: 'Deniz manzaralı daire', person: 'Ayşe', when: '05.01.2027 14:30' };
+
+  it('randevular sayfasına gider; ilan ve saat üç dilde, e-postada da yazılır', () => {
+    for (const type of ['viewingBooked', 'viewingCancelled', 'viewingReminder'] as const) {
+      expect(targetOf(type, data)).toEqual({ page: 'accountViewings' });
+      for (const locale of ['tr', 'bg', 'en'] as const) {
+        const { body } = renderPush(locale, type, data);
+        expect(body).toContain(data.listingTitle);
+        expect(body).toContain(data.when);
+        const email = renderNotificationEmail(locale, type, data, 'Ali', 'https://argus.test');
+        expect(email?.text).toContain(data.when);
+      }
+    }
+    expect(renderPush('tr', 'viewingBooked', data).body).toContain('Ayşe');
+  });
+
+  it('garaj hatırlatmasının da e-postası vardır', () => {
+    const reminder = { item: 'Clio', reminder: 'inspection', days: 7 };
+    const email = renderNotificationEmail(
+      'tr',
+      'garageReminder',
+      reminder,
+      'Ali',
+      'https://a.test',
+    );
+    expect(email?.text).toContain('Clio: muayene için 7 gün kaldı.');
+  });
+});
+
 describe('birlikte seçelim (ADR-0143)', () => {
   it('listeye gider; oy verenin adı ve listenin adı üç dilde yazılır', () => {
     const data = { board: 'abcdefghijklmnop', boardTitle: 'Yeni araba', name: 'Ayşe' };

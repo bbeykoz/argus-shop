@@ -481,6 +481,12 @@
       "WITHDRAWN": "Withdrawn",
       "EXPIRED": "Expired"
     },
+    "swap": {
+      "title": "Swap offer",
+      "ME": "+ you add {amount}",
+      "THEM": "+ the other side adds {amount}",
+      "even": "Even swap"
+    },
     "accept": "Accept",
     "reject": "Decline",
     "withdraw": "Withdraw",

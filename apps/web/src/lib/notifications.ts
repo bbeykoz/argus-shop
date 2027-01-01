@@ -49,6 +49,10 @@ export function notificationHref(target: NotificationTarget) {
       };
     case 'accountGarage':
       return '/account/garage' as const;
+    case 'accountViewings':
+      return '/account/viewings' as const;
+    case 'accountBuyRequests':
+      return '/account/wanted' as const;
     case 'accountSecurity':
       return '/account/security' as const;
     case 'order':

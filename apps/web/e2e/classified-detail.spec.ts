@@ -119,6 +119,20 @@ test('TR: otomobil ilanı şema, donanım, sekmeler, çipler ve fiyat geçmişi'
   await loan.getByRole('button', { name: t('detail.loan.close') }).click();
   await expect(loan).toBeHidden();
 
+  // Aylık masraf (ADR-0147): yıllık km artınca toplam artar, kasko kalkınca satırı gider.
+  await page.getByTestId('running-cost-open').click();
+  const cost = page.getByTestId('running-cost');
+  const total = cost.getByTestId('running-cost-total');
+  const before = (await total.textContent())!;
+  await cost.getByTestId('running-cost-km').fill('30000');
+  await expect(total).not.toHaveText(before);
+  const rows = cost.getByTestId('running-cost-rows').getByRole('listitem');
+  const count = await rows.count();
+  await cost.getByTestId('running-cost-casco').click();
+  await expect(rows).not.toHaveCount(count);
+  await cost.getByRole('button', { name: t('detail.runningCost.close') }).click();
+  await expect(cost).toBeHidden();
+
   await page.getByTestId('price-history-open').click();
   const history = page.getByTestId('price-history');
   await expect(history).toBeVisible();

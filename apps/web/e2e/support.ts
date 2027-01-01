@@ -368,6 +368,8 @@ export async function publishCar(
     readonly series?: string;
     readonly model?: string;
     readonly power?: string;
+    readonly price?: string;
+    readonly swap?: boolean;
   },
 ) {
   const t = messages('tr');
@@ -389,7 +391,7 @@ export async function publishCar(
   await page.getByLabel('Kilometre', { exact: true }).fill(car.km);
   await page.getByLabel('Yakıt', { exact: true }).selectOption({ label: 'Dizel' });
   await page.getByLabel('Vites', { exact: true }).selectOption({ label: 'Manuel' });
-  await finishListing(page, '925.000');
+  await finishListing(page, car.price ?? '925.000', car.swap);
 }
 
 /** Satılık daire yayınlar (İstanbul / Kadıköy). */
@@ -415,7 +417,7 @@ export async function publishHome(
 }
 
 /** Sihirbazın ayrıntıdan sonrası: fotoğraf, fiyat, İstanbul / Kadıköy, elden teslim, yayın. */
-async function finishListing(page: Page, price: string) {
+async function finishListing(page: Page, price: string, swap = false) {
   const t = messages('tr');
   const tListing = messages('tr', 'listing');
   await page.getByTestId('step-next').click();
@@ -428,6 +430,7 @@ async function finishListing(page: Page, price: string) {
   });
   await page.getByTestId('step-next').click();
   await page.getByLabel(t('wizard.price.label'), { exact: true }).fill(price);
+  if (swap) await page.getByLabel(t('wizard.price.swap'), { exact: true }).check();
   await page.getByTestId('step-next').click();
   await page.getByLabel(t('wizard.location.levels.TR.1'), { exact: true }).selectOption({
     label: 'İstanbul',

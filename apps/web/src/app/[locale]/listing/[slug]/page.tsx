@@ -4,6 +4,7 @@ import {
   isPropertyIndexCategory,
   loanKind,
   outfitPlace,
+  runningCostCar,
 } from '@argus/config';
 import { formatMoney, formatPrice, slugify } from '@argus/i18n';
 import { listingIdFromParam, listingSlugParam, type Locale } from '@argus/types';
@@ -48,6 +49,7 @@ import { ClassifiedDetail } from '../../../../components/detail/classified-detai
 import { ListingBar } from '../../../../components/detail/listing-bar';
 import { MessageJump } from '../../../../components/detail/message-jump';
 import { LoanCalculator } from '../../../../components/detail/loan-calculator';
+import { RunningCost } from '../../../../components/detail/running-cost';
 import { PriceInsight } from '../../../../components/detail/price-insight';
 import { isDigitalKey } from '../../../../lib/ads';
 import { loadPageAds } from '../../../../server/ads';
@@ -88,6 +90,10 @@ import { shareImage } from '../../../../server/share-image';
 import { loadFollowing, loadPublicStore } from '../../../../server/stores';
 import { StandingNote } from '../../../../components/standing';
 import { isBlocked } from '../../../../lib/standing';
+import { ViewingPicker } from '../../../../components/viewings/viewing-picker';
+import { ViewingTicket } from '../../../../components/viewings/viewing-ticket';
+import { hasViewings, pickerDays } from '../../../../lib/viewings';
+import { loadListingViewing, loadOpenViewings } from '../../../../server/viewings';
 import { PhishingNotice } from '../../../../components/phishing-notice';
 import { AcceptFavoriteOffer } from '../../../../components/favorite-offer/accept-favorite-offer';
 import { FavoriteOfferCard } from '../../../../components/favorite-offer/favorite-offer-card';
@@ -164,6 +170,7 @@ export default async function ListingPage({
   const tOutfits = await getTranslations('web.outfits');
   const tQuestions = await getTranslations('web.questions');
   const tIndex = await getTranslations('web.propertyIndex');
+  const tViewings = await getTranslations('web.viewings');
   const storeSlug = listing.seller.store?.slug;
   // Oyun ve e-pin ilanı (giydirme e3): oyunun afişi, yorumlar ve aynı oyunun ilanları.
   const listingGame = digital ? gameOfListing(listing.attributes) : null;
@@ -221,6 +228,16 @@ export default async function ListingPage({
     config.loan,
     listing.category.path.map((node) => node.key),
   );
+  // Aracın aylık masrafı (ADR-0147): yakıtı ve yılı yazılı otomobilde.
+  const running =
+    classified && listing.price && listing.status === 'ACTIVE'
+      ? runningCostCar(config.runningCost, {
+          categoryKeys: listing.category.path.map((node) => node.key),
+          priceMinor: listing.price.amountMinor,
+          year: new Date().getFullYear(),
+          attributes: Object.fromEntries(listing.attributes.map((a) => [a.key, a.value])),
+        })
+      : null;
   const game = listingGame && {
     imageUrl: null,
     ...listingGame,
@@ -235,6 +252,20 @@ export default async function ListingPage({
         loadListingNote(listing.id),
       ])
     : [null, null];
+  // Gezme randevusu (ADR-0149): emlakta satıcının açtığı saatler ya da alıcının randevusu.
+  const visitable =
+    listing.status === 'ACTIVE' &&
+    hasViewings(
+      config.viewings,
+      listing.category.path.map((node) => node.key),
+    );
+  const [openViewings, myViewing] =
+    visitable && !isOwner && (!me || me.market === market)
+      ? await Promise.all([
+          loadOpenViewings(listing.id),
+          me ? loadListingViewing(listing.id) : null,
+        ])
+      : [null, null];
   const base = serverEnv().siteUrls[market];
   const url = `${base}${getPathname({ href: listingHref(canonicalSlug), locale })}`;
   const login = me
@@ -411,6 +442,24 @@ export default async function ListingPage({
       !closed.contact ? (
         <MakeOffer listingId={listing.id} currency={listing.price.currency} loginHref={login} />
       ) : null}
+      {/* Takas masası (ADR-0148): takasa açık ilana kendi ilanını önerir. */}
+      {listing.swap &&
+      !isOwner &&
+      sameMarket &&
+      listing.status === 'ACTIVE' &&
+      !soldOut &&
+      !awayUntil &&
+      listing.price &&
+      !closed.contact ? (
+        <Link
+          href={{ pathname: '/swap/[listingId]', params: { listingId: listing.id } }}
+          prefetch={false}
+          className={buttonVariants({ variant: 'secondary' })}
+          data-testid="swap-link"
+        >
+          {t('swapOffer')}
+        </Link>
+      ) : null}
       {safePay && deposit ? (
         <p className="text-xs text-muted-foreground" data-testid="deposit-note">
           {t('depositNote')}
@@ -435,7 +484,30 @@ export default async function ListingPage({
           />
         )
       ) : null}
+      {openViewings && myViewing ? (
+        <ViewingTicket
+          viewing={myViewing}
+          slotMinutes={openViewings.slotMinutes}
+          locale={locale}
+          timeZone={config.timeZone}
+          compact
+        />
+      ) : openViewings && openViewings.slots.length > 0 && !closed.contact ? (
+        <ViewingPicker
+          days={pickerDays(openViewings.slots, config.timeZone, locale)}
+          loginHref={login}
+        />
+      ) : null}
       {!isOwner ? <PhishingNotice /> : null}
+      {isOwner && visitable ? (
+        <Link
+          href={{ pathname: '/account/listings/[id]/viewings', params: { id: listing.id } }}
+          className={buttonVariants({ variant: 'trust' })}
+          data-testid="owner-viewings"
+        >
+          {tViewings('link')}
+        </Link>
+      ) : null}
       {isOwner ? (
         <Link
           href={{ pathname: '/post-listing/[id]', params: { id: listing.id } }}
@@ -724,13 +796,24 @@ export default async function ListingPage({
           }
           loan={
             loan && listing.price && listing.status === 'ACTIVE' ? (
-              <LoanCalculator
-                price={listing.price}
-                kind={loan}
-                product={config.loan[loan]}
-                rateUnit={config.loan.rateUnit}
-                locale={locale}
-              />
+              <div className="flex flex-wrap gap-2">
+                <LoanCalculator
+                  price={listing.price}
+                  kind={loan}
+                  product={config.loan[loan]}
+                  rateUnit={config.loan.rateUnit}
+                  locale={locale}
+                />
+                {running ? (
+                  <RunningCost
+                    car={running}
+                    config={config.runningCost}
+                    loan={config.loan}
+                    currency={listing.price.currency}
+                    locale={locale}
+                  />
+                ) : null}
+              </div>
             ) : null
           }
           listing={listing}

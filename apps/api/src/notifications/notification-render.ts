@@ -149,6 +149,13 @@ export interface GarageReminderData {
   readonly days: number;
 }
 
+/** Ev gezme randevusu (ADR-0149); `when` alıcının dilinde yazılmış tarih ve saattir. */
+export interface ViewingNotificationData {
+  readonly listingTitle: string;
+  readonly person: string;
+  readonly when: string;
+}
+
 /** Tatilden dönen satıcı (ADR-0136): favoriye eklenen ilan ve satıcının adı. */
 export interface SellerBackData {
   readonly listing: string;
@@ -181,6 +188,7 @@ export type NotificationData =
   | FavoriteOfferData
   | SellerBackData
   | GarageReminderData
+  | ViewingNotificationData
   | BoardVoteData
   | BuyRequestNotificationData;
 
@@ -217,6 +225,9 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   priceDrop: 'accountFavorites',
   savedSearch: 'accountSavedSearches',
   garageReminder: 'accountGarage',
+  viewingBooked: 'accountViewings',
+  viewingCancelled: 'accountViewings',
+  viewingReminder: 'accountViewings',
   storeNewListings: 'accountFollowedStores',
   newSignIn: 'accountSecurity',
   passwordChanged: 'accountSecurity',
@@ -361,6 +372,9 @@ export function valuesOf(
     const boardTitle = text(d.boardTitle);
     return { name: text(d.name), boardTitle, hasTitle: boardTitle ? 'yes' : 'no' };
   }
+  if (categoryOf(type) === 'viewings') {
+    return { listingTitle: text(d.listingTitle), person: text(d.person), when: text(d.when) };
+  }
   if (type === 'garageReminder') {
     return {
       item: text(d.item),
@@ -442,6 +456,10 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   priceDrop: 'priceDrops',
   savedSearch: 'savedSearches',
   storeNewListings: 'storeFollows',
+  garageReminder: 'garageReminder',
+  viewingBooked: 'viewingBooked',
+  viewingCancelled: 'viewingCancelled',
+  viewingReminder: 'viewingReminder',
   orderPaid: 'orderPaid',
   digitalSold: 'digitalSold',
   digitalCodesReady: 'digitalCodesReady',

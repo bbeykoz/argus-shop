@@ -25,6 +25,7 @@ import {
   messageReportResolveSchema,
   messageReportSchema,
   offerSchema,
+  swapOfferSchema,
   sendMessageSchema,
   startConversationSchema,
 } from './messaging.schemas.js';
@@ -138,6 +139,16 @@ export class ConversationsController {
     @Body(new ZodBodyPipe(offerSchema)) body: z.output<typeof offerSchema>,
   ) {
     return this.offers.make(user, id, body.amountMinor);
+  }
+
+  /** Takas teklifi (ADR-0148): alıcı kendi ilanını karşılık verir. */
+  @Post(':id/swap-offers')
+  swapOffer(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodBodyPipe(swapOfferSchema)) body: z.output<typeof swapOfferSchema>,
+  ) {
+    return this.offers.makeSwap(user, id, body);
   }
 
   @Delegable('message.reported')

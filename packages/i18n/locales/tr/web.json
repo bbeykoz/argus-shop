@@ -486,6 +486,7 @@
       "coupons": "Kuponlarım",
       "wallet": "Cüzdanım",
       "garage": "Garajım ve Evim",
+      "viewings": "Gezme randevularım",
       "penalties": "Yaptırımlar",
       "store": "Mağazam",
       "support": "Destek",
@@ -1217,7 +1218,8 @@
     "bar": {
       "label": "Hızlı işlemler",
       "message": "Mesaj"
-    }
+    },
+    "swapOffer": "Takas teklif et"
   },
   "favorites": {
     "title": "Favorilerim",
@@ -1640,7 +1642,8 @@
       "startSoon": "Gelecek hafta başlayabilirim.",
       "vaccines": "Aşıları tam mı?",
       "vaccinesYes": "Evet, aşıları tam. Karnesini gösterebilirim.",
-      "vaccinesNo": "Bazı aşıları eksik."
+      "vaccinesNo": "Bazı aşıları eksik.",
+      "swapOffer": "Merhaba, takas teklifim var."
     },
     "system": {
       "offerAccepted": "Teklif kabul edildi.",
@@ -1694,6 +1697,13 @@
       "negotiable": "pazarlık olur. Teklif verebilirsiniz.",
       "shipping": "kargoyla gönderiliyor.",
       "safePay": "Güvenli Öde ile alabilirsiniz. Paranız ürün elinize geçene kadar korunur."
+    },
+    "swap": {
+      "title": "Takas teklifi",
+      "ME": "+ siz {amount} ödersiniz",
+      "THEM": "+ karşı taraf {amount} öder",
+      "even": "Başa baş",
+      "accepted": "Anlaştınız. Yeri ve zamanı buradan konuşun; ürünü görmeden para göndermeyin."
     }
   },
   "orders": {
@@ -3313,6 +3323,40 @@
       "limit": "Bu fiyatta kredi en çok {share, number, ::percent}, vade en çok {count, plural, other {# ay}}.",
       "note": "Bilgi amaçlıdır, kredi teklifi değildir. Argus kredi vermez; masraflar ve oranlar bankaya göre değişir.",
       "close": "Kapat"
+    },
+    "runningCost": {
+      "open": "Masrafı ayda ≈ {amount}",
+      "title": "Bu araç ayda kaça gelir?",
+      "monthly": "Aylık toplam",
+      "perKm": "Kilometresi {amount}",
+      "yearly": "Yılda {amount}",
+      "km": "Yılda kaç kilometre?",
+      "kmValue": "{km, number} km",
+      "use": "100 km'de ({unit})",
+      "price": "1 {unit} fiyatı ({currency})",
+      "units": {
+        "petrol": "litre",
+        "diesel": "litre",
+        "lpg": "litre",
+        "hybrid": "litre",
+        "electric": "kWh"
+      },
+      "invalid": "Sıfırdan büyük bir sayı yazın.",
+      "casco": "Kasko da yapılacak",
+      "loan": "Kredi taksitini ekle",
+      "rows": {
+        "fuel": "Yakıt",
+        "tax": "Motorlu taşıtlar vergisi",
+        "insurance": "Trafik sigortası",
+        "casco": "Kasko",
+        "maintenance": "Bakım ve lastik",
+        "inspection": "Muayene",
+        "vignette": "Vinyet",
+        "loan": "Kredi taksiti"
+      },
+      "charge": "Şarj",
+      "note": "Tahmindir: vergi, sigorta ve bakım örnek tutarlarla hesaplanır. Kendi yakıt fiyatınızı ve tüketiminizi yazabilirsiniz.",
+      "close": "Kapat"
     }
   },
   "product": {
@@ -3990,5 +4034,81 @@
     "privateSaves": "Bu notu yalnızca siz görürsünüz. İlan favorilerinize eklenir.",
     "save": "Kaydet",
     "cancel": "Vazgeç"
+  },
+  "swap": {
+    "title": "Takas masası",
+    "description": "Kendi ilanınızı karşıya koyun, fark kendiliğinden hesaplansın. Teklif satıcıya sohbetten gider.",
+    "theirs": "Satıcının ilanı",
+    "mine": "Sizin ilanınız",
+    "choose": "Hangi ilanınızı veriyorsunuz?",
+    "amount": "Fark ({currency})",
+    "invalid": "Geçerli bir tutar yazın.",
+    "who": "Farkı kim öder?",
+    "payer": {
+      "ME": "Ben",
+      "THEM": "Satıcı"
+    },
+    "result": {
+      "ME": "Üstüne siz {amount} ödersiniz",
+      "THEM": "Üstüne satıcı {amount} öder",
+      "NONE": "Başa baş takas"
+    },
+    "safety": "Takas Güvenli Öde kapsamında değildir. Ürünü görmeden ve teslim almadan para göndermeyin.",
+    "submit": "Takas teklif et",
+    "back": "İlana dön",
+    "empty": "Takas için yayında ve fiyatı yazılı bir ilanınız olmalı.",
+    "post": "İlan ver"
+  },
+  "viewings": {
+    "title": "Evi yerinde gezin",
+    "open": "{count, plural, one {Satıcı # saat açtı, hemen seçin.} other {Satıcı # saat açtı, size uyanı seçin.}}",
+    "day": "Gün",
+    "hour": "Saat",
+    "choose": "Önce bir saat seçin",
+    "book": "{day}, {hour} için randevu al",
+    "login": "Randevu için giriş yapın",
+    "safety": "Randevu ücretsizdir. Evi görmeden kimseye kapora göndermeyin.",
+    "booked": "Randevunuz hazır",
+    "role": {
+      "BUYER": "Gezeceğiniz ev",
+      "SELLER": "İlanınıza gelecek kişi"
+    },
+    "with": {
+      "BUYER": "Ev sahibi: {name}",
+      "SELLER": "Gelecek kişi: {name}"
+    },
+    "note": "Buluşma notu",
+    "calendar": "Takvime ekle",
+    "calendarTitle": "Ev gezme: {title}",
+    "cancel": "Randevuyu iptal et",
+    "cancelConfirm": "Evet, iptal et",
+    "keep": "Vazgeç",
+    "mineTitle": "Gezme randevularım",
+    "mineDescription": "Gezeceğiniz evler ve ilanlarınıza alınan randevular. 24 saat ve 2 saat kala hatırlatırız.",
+    "empty": "Yaklaşan randevunuz yok. Emlak ilanında satıcı saat açtıysa tek dokunuşla randevu alabilirsiniz.",
+    "browse": "İlanlara bak",
+    "openMine": "Kendi ilanıma saat aç",
+    "failed": "Randevularınız şu anda açılamadı. Biraz sonra yeniden deneyin.",
+    "link": "Gezme saatleri",
+    "planTitle": "Gezme saatlerini aç",
+    "planDescription": "Evi gösterebileceğiniz saatlere dokunun. Alıcı birini seçince randevu kesinleşir ve size haber gelir. Her randevu {minutes} dakikadır.",
+    "backToListings": "İlanlarıma dön",
+    "presets": {
+      "title": "Hazır seçimler",
+      "evenings": "Hafta içi akşamları",
+      "weekend": "Hafta sonu gündüz",
+      "clear": "Hepsini kaldır"
+    },
+    "parts": {
+      "morning": "Sabah",
+      "afternoon": "Öğleden sonra",
+      "evening": "Akşam"
+    },
+    "taken": "Dolu",
+    "dayCount": "{day}, {count, plural, =0 {açık saat yok} one {# saat açık} other {# saat açık}}",
+    "noteLabel": "Buluşma notu",
+    "noteHint": "Açık adresi ve tarifi yazın. Yalnızca randevu alan kişi görür; telefon yazmayın.",
+    "save": "{count, plural, =0 {Kaydet} one {# saati kaydet} other {# saati kaydet}}",
+    "saved": "{count, plural, =0 {Kaydedildi. Açık saat kalmadı.} one {Kaydedildi. # saat açık.} other {Kaydedildi. # saat açık.}}"
   }
 }

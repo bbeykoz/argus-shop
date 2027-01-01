@@ -486,6 +486,7 @@
       "coupons": "My coupons",
       "wallet": "Wallet",
       "garage": "My garage and home",
+      "viewings": "My viewings",
       "penalties": "Penalties",
       "store": "My store",
       "support": "Support",
@@ -1217,7 +1218,8 @@
     "bar": {
       "label": "Quick actions",
       "message": "Message"
-    }
+    },
+    "swapOffer": "Offer a swap"
   },
   "favorites": {
     "title": "Favorites",
@@ -1640,7 +1642,8 @@
       "startSoon": "I can start next week.",
       "vaccines": "Are the vaccinations complete?",
       "vaccinesYes": "Yes, the vaccinations are complete. I can show the record.",
-      "vaccinesNo": "Some vaccinations are missing."
+      "vaccinesNo": "Some vaccinations are missing.",
+      "swapOffer": "Hello, I have a swap offer for you."
     },
     "system": {
       "offerAccepted": "Offer accepted.",
@@ -1694,6 +1697,13 @@
       "negotiable": "the price is negotiable. You can make an offer.",
       "shipping": "it is shipped by courier.",
       "safePay": "you can buy with Safe Pay. Your money is protected until you receive the item."
+    },
+    "swap": {
+      "title": "Swap offer",
+      "ME": "+ you add {amount}",
+      "THEM": "+ the other side adds {amount}",
+      "even": "Even swap",
+      "accepted": "You have a deal. Agree on a place and time here; do not send money before you have seen the item."
     }
   },
   "orders": {
@@ -3313,6 +3323,40 @@
       "limit": "At this price the loan can be at most {share, number, ::percent} and the term at most {count, plural, one {# month} other {# months}}.",
       "note": "For information only, not a loan offer. Argus does not lend; fees and rates depend on the bank.",
       "close": "Close"
+    },
+    "runningCost": {
+      "open": "Running cost ≈ {amount} a month",
+      "title": "What does this car cost a month?",
+      "monthly": "Monthly total",
+      "perKm": "{amount} per kilometre",
+      "yearly": "{amount} a year",
+      "km": "How many kilometres a year?",
+      "kmValue": "{km, number} km",
+      "use": "Per 100 km ({unit})",
+      "price": "Price of 1 {unit} ({currency})",
+      "units": {
+        "petrol": "litre",
+        "diesel": "litre",
+        "lpg": "litre",
+        "hybrid": "litre",
+        "electric": "kWh"
+      },
+      "invalid": "Enter a number above zero.",
+      "casco": "With comprehensive cover",
+      "loan": "Add the loan instalment",
+      "rows": {
+        "fuel": "Fuel",
+        "tax": "Vehicle tax",
+        "insurance": "Liability insurance",
+        "casco": "Comprehensive cover",
+        "maintenance": "Maintenance and tyres",
+        "inspection": "Inspection",
+        "vignette": "Vignette",
+        "loan": "Loan instalment"
+      },
+      "charge": "Charging",
+      "note": "This is an estimate: tax, insurance and maintenance use example amounts. You can enter your own fuel price and consumption.",
+      "close": "Close"
     }
   },
   "product": {
@@ -3990,5 +4034,81 @@
     "privateSaves": "Only you can see this note. The listing is added to your favourites.",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "swap": {
+    "title": "Swap table",
+    "description": "Put your own listing next to this one and the difference is worked out for you. The offer goes to the seller in chat.",
+    "theirs": "Seller's listing",
+    "mine": "Your listing",
+    "choose": "Which of your listings are you giving?",
+    "amount": "Difference ({currency})",
+    "invalid": "Enter a valid amount.",
+    "who": "Who pays the difference?",
+    "payer": {
+      "ME": "Me",
+      "THEM": "The seller"
+    },
+    "result": {
+      "ME": "You add {amount}",
+      "THEM": "The seller adds {amount}",
+      "NONE": "An even swap"
+    },
+    "safety": "Swaps are not covered by Safe Pay. Do not send money before you have seen and received the item.",
+    "submit": "Offer a swap",
+    "back": "Back to the listing",
+    "empty": "To swap, you need an active listing with a price.",
+    "post": "Post a listing"
+  },
+  "viewings": {
+    "title": "See the home in person",
+    "open": "{count, plural, one {The seller opened # time.} other {The seller opened # times. Pick the one that suits you.}}",
+    "day": "Day",
+    "hour": "Time",
+    "choose": "Pick a time first",
+    "book": "Book {day}, {hour}",
+    "login": "Sign in to book a viewing",
+    "safety": "Viewings are free. Never send a deposit before you have seen the home.",
+    "booked": "Your viewing is booked",
+    "role": {
+      "BUYER": "Home you will visit",
+      "SELLER": "Visitor to your listing"
+    },
+    "with": {
+      "BUYER": "Seller: {name}",
+      "SELLER": "Visitor: {name}"
+    },
+    "note": "Meeting note",
+    "calendar": "Add to calendar",
+    "calendarTitle": "Viewing: {title}",
+    "cancel": "Cancel viewing",
+    "cancelConfirm": "Yes, cancel",
+    "keep": "Keep it",
+    "mineTitle": "My viewings",
+    "mineDescription": "Homes you will visit and viewings booked on your listings. We remind you 24 hours and 2 hours before.",
+    "empty": "You have no upcoming viewings. When a seller opens times on a property listing, you can book one with a tap.",
+    "browse": "Browse listings",
+    "openMine": "Open times for my listing",
+    "failed": "Your viewings cannot be shown right now. Try again in a moment.",
+    "link": "Viewing times",
+    "planTitle": "Open viewing times",
+    "planDescription": "Tap the times when you can show the home. Once a buyer picks one, the viewing is confirmed and you are notified. Each viewing takes {minutes} minutes.",
+    "backToListings": "Back to my listings",
+    "presets": {
+      "title": "Quick picks",
+      "evenings": "Weekday evenings",
+      "weekend": "Weekend daytime",
+      "clear": "Clear all"
+    },
+    "parts": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "taken": "Booked",
+    "dayCount": "{day}, {count, plural, =0 {no open times} one {# open time} other {# open times}}",
+    "noteLabel": "Meeting note",
+    "noteHint": "Write the full address and directions. Only the person who booked sees it; do not write a phone number.",
+    "save": "{count, plural, =0 {Save} one {Save # time} other {Save # times}}",
+    "saved": "{count, plural, =0 {Saved. No open times left.} one {Saved. # time is open.} other {Saved. # times are open.}}"
   }
 }

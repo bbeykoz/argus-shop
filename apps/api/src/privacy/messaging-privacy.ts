@@ -118,7 +118,12 @@ interface ExportMessage {
   readonly kind: string;
   readonly text: string | null;
   readonly photo: string | null;
-  readonly offer: { amountMinor: number; currency: string; status: string } | null;
+  readonly offer: {
+    amountMinor: number;
+    currency: string;
+    status: string;
+    swapTitle: string | null;
+  } | null;
   readonly system: string | null;
 }
 
@@ -177,6 +182,7 @@ export async function exportConversations(
             amountMinor: Number(m.offer.amountMinor),
             currency: m.offer.currency,
             status: m.offer.status,
+            swapTitle: m.offer.swapTitle,
           },
           system: m.systemCode,
         })),

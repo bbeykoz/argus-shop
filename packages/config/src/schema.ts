@@ -166,6 +166,7 @@ export const NOTIFICATION_CATEGORIES = [
   'savedSearches',
   'storeFollows',
   'garage',
+  'viewings',
   'security',
   'orders',
   'account',
@@ -195,6 +196,10 @@ export const NOTIFICATION_TYPES = {
   sellerBack: 'storeFollows',
   /** Garajdaki aracın muayenesi, sigortası (ADR-0141). */
   garageReminder: 'garage',
+  /** Ev gezme randevusu (ADR-0149): alındı, iptal edildi, yaklaşıyor. */
+  viewingBooked: 'viewings',
+  viewingCancelled: 'viewings',
+  viewingReminder: 'viewings',
   newSignIn: 'security',
   passwordChanged: 'security',
   orderPaid: 'orders',
@@ -565,6 +570,30 @@ export const garageSchema = z.object({
   /** Bir yıl sonraki değer hesabında eklenen kilometre. */
   yearlyKm: z.number().int().min(0).max(100_000),
 });
+
+/** Ev gezme randevusu (ADR-0149): satıcı saat açar, alıcı seçer. */
+export const viewingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    /** Randevu alınabilen kategoriler (anahtar; alt kategoriler dahil). */
+    categories: z.array(z.string()).max(20),
+    slotMinutes: z.number().int().min(15).max(120),
+    /** Günün ilk ve son saati. */
+    firstHour: z.number().int().min(0).max(23),
+    lastHour: z.number().int().min(1).max(24),
+    /** Kaç gün ilerisi açılabilir. */
+    daysAhead: z.number().int().min(1).max(60),
+    /** Bir ilanda aynı anda açık en fazla saat. */
+    maxSlots: z.number().int().min(1).max(500),
+    /** Randevu en geç bu kadar saat önce alınır. */
+    noticeHours: z.number().int().min(0).max(72),
+    /** Alıcının aynı anda en fazla randevusu. */
+    maxActive: z.number().int().min(1).max(50),
+    /** Randevuya bu kadar saat kala iki tarafa hatırlatılır (büyükten küçüğe). */
+    remindHours: z.array(z.number().int().min(1).max(72)).nonempty().max(5),
+    noteMax: z.number().int().min(50).max(500),
+  })
+  .refine((v) => v.firstHour < v.lastHour, { path: ['lastHour'] });
 
 /** Birlikte seçelim (ADR-0143): ilanları tek bağlantıda oylama. */
 export const boardsSchema = z.object({
@@ -1387,6 +1416,70 @@ export const loanSchema = z.object({
 });
 export type LoanConfig = z.infer<typeof loanSchema>;
 
+/** Artan kademeler: yalnızca sonuncusu açık uçlu (`upTo: null`). */
+const ascending = (rows: readonly { readonly upTo: number | null }[]) =>
+  rows.every((row, i) =>
+    i === rows.length - 1
+      ? row.upTo === null
+      : row.upTo !== null && row.upTo > (rows[i - 1]?.upTo ?? -1),
+  );
+const ASCENDING = { message: 'Kademeler artmalı ve yalnızca sonuncusu açık uçlu olmalı' };
+const upTo = z.number().int().min(0).nullable();
+const runningFuelSchema = z.object({
+  /** Litrenin ya da kWh'nin fiyatı (alt birim). */
+  unitMinor: minorAmount,
+  /** 100 km'de tipik tüketim, onda bir birim (70 = 7,0). */
+  per100Tenths: z.number().int().min(1).max(1_000),
+  /** Taşıt vergisinin bu yakıtta alınan payı (baz puan). */
+  taxShareBps: z.number().int().min(0).max(10_000),
+});
+
+/**
+ * Aracın aylık maliyeti (ADR-0147): örnek fiyat ve tarifeler. Resmî tarife değişince panelden
+ * güncellenir; ilan sayfasında tahmin olduğu yazar.
+ */
+export const runningCostSchema = z.object({
+  enabled: z.boolean(),
+  /** Kategori anahtarları; alt kategoriler miras alır. */
+  categories: z.array(z.string().min(1)),
+  yearlyKm: z.number().int().min(1_000).max(100_000),
+  /** Motor hacmi yazılmamış ilanda varsayılan (cc). */
+  typicalCc: z.number().int().min(500).max(5_000),
+  fuels: z.object({
+    petrol: runningFuelSchema,
+    diesel: runningFuelSchema,
+    lpg: runningFuelSchema,
+    hybrid: runningFuelSchema,
+    electric: runningFuelSchema,
+  }),
+  tax: z.object({
+    /** Türkiye'de motor hacmi, Bulgaristan'da güç. */
+    basis: z.enum(['ENGINE_CC', 'POWER_KW']),
+    /** Açıksa kademenin tutarı birim (kW) başınadır. */
+    perUnit: z.boolean(),
+    tiers: z
+      .array(z.object({ upTo, yearlyMinor: minorAmount }))
+      .nonempty()
+      .refine(ascending, ASCENDING),
+    ages: z
+      .array(z.object({ upTo, factorBps: z.number().int().min(0).max(50_000) }))
+      .nonempty()
+      .refine(ascending, ASCENDING),
+  }),
+  insuranceMinor: minorAmount,
+  /** Kaskonun araç değerine oranı (baz puan). */
+  cascoBps: z.number().int().min(0).max(2_000),
+  maintenance: z.object({
+    yearlyMinor: minorAmount,
+    /** Aracın her yaşında artan pay (%). */
+    agePercent: z.number().int().min(0).max(100),
+  }),
+  /** Muayenenin bir yıla düşen payı; винетка (0: yok). */
+  inspectionMinor: minorAmount,
+  vignetteMinor: minorAmount,
+});
+export type RunningCostConfig = z.infer<typeof runningCostSchema>;
+
 /** Kuponlar (rakip 2, ADR-0119). Mağaza kuponunu satıcı, Argus kuponunu komisyon karşılar. */
 export const couponsSchema = z.object({
   enabled: z.boolean(),
@@ -1568,6 +1661,7 @@ export const marketConfigSchema = z
     sellerHoliday: sellerHolidaySchema,
     garage: garageSchema,
     boards: boardsSchema,
+    viewings: viewingsSchema,
     trendingSearches: trendingSearchesSchema,
     support: supportSchema,
     analytics: analyticsSchema,
@@ -1586,6 +1680,7 @@ export const marketConfigSchema = z
     homeHero: homeHeroSchema,
     priceInsight: priceInsightSchema,
     loan: loanSchema,
+    runningCost: runningCostSchema,
     coupons: couponsSchema,
     multiBuy: multiBuySchema,
     invites: invitesSchema,

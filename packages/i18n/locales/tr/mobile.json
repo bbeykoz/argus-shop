@@ -481,6 +481,12 @@
       "WITHDRAWN": "Geri çekildi",
       "EXPIRED": "Süresi doldu"
     },
+    "swap": {
+      "title": "Takas teklifi",
+      "ME": "+ siz {amount} ödersiniz",
+      "THEM": "+ karşı taraf {amount} öder",
+      "even": "Başa baş"
+    },
     "accept": "Kabul et",
     "reject": "Reddet",
     "withdraw": "Geri çek",

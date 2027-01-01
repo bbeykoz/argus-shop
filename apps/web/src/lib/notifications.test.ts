@@ -35,6 +35,8 @@ describe('notificationHref', () => {
     });
     expect(notificationHref({ page: 'accountSavedSearches' })).toBe('/account/saved-searches');
     expect(notificationHref({ page: 'accountGarage' })).toBe('/account/garage');
+    expect(notificationHref({ page: 'accountViewings' })).toBe('/account/viewings');
+    expect(notificationHref({ page: 'accountBuyRequests' })).toBe('/account/wanted');
     expect(notificationHref({ page: 'board', params: { token: 'abc' } })).toEqual({
       pathname: '/choose-together/[token]',
       params: { token: 'abc' },

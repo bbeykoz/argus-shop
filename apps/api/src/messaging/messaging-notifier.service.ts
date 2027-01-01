@@ -12,6 +12,8 @@ type MessageRow = Prisma.MessageGetPayload<{ include: { offer: true } }>;
 /** Sohbet olayı → karşı tarafa bildirim türü. Teklif geri çekme ve diğer sistem iletileri yok. */
 export function notificationTypeOf(row: MessageRow): NotificationType | null {
   if (!row.side) return null;
+  // Takas teklifinin tutarı farktır: "x ₺ teklif etti" yazılmaz, yeni ileti bildirimi gider.
+  if (row.offer?.swapTitle) return row.systemCode === 'offerWithdrawn' ? null : 'messageNew';
   switch (row.kind) {
     case 'TEXT':
     case 'PHOTO':

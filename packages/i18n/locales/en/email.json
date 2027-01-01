@@ -339,6 +339,30 @@
     "action": "See suggestions",
     "note": "You can turn these emails off under Account > Notification settings. Pay only with Argus Safe Pay."
   },
+  "garageReminder": {
+    "subject": "A due date is coming up",
+    "body": "{item}: {reminder, select, inspection {inspection} insurance {traffic insurance} casco {comprehensive insurance} vignette {vignette} earthquake {earthquake insurance} homeInsurance {home insurance} other {due date}} – {days, plural, =0 {today is the last day} one {# day left} other {# days left}}.",
+    "action": "Open my garage",
+    "note": "You can turn these emails off under Account > Notification settings."
+  },
+  "viewingBooked": {
+    "subject": "New viewing booked",
+    "body": "{person} booked a viewing of \"{listingTitle}\": {when}.",
+    "action": "Open the viewing",
+    "note": "You can turn these emails off under Account > Notification settings."
+  },
+  "viewingCancelled": {
+    "subject": "Viewing cancelled",
+    "body": "The viewing of \"{listingTitle}\" on {when} was cancelled.",
+    "action": "Open my viewings",
+    "note": "You can turn these emails off under Account > Notification settings."
+  },
+  "viewingReminder": {
+    "subject": "Your viewing is coming up",
+    "body": "Your viewing of \"{listingTitle}\": {when}.",
+    "action": "Open the viewing",
+    "note": "You can turn these emails off under Account > Notification settings. Never send a deposit before you have seen the home."
+  },
   "buyRequestHidden": {
     "subject": "Your wanted ad was hidden",
     "body": "Your wanted ad \"{requestTitle}\" was hidden because it breaks our rules, and it no longer appears on the site. Reason: {note} If you disagree, you can object by opening a request under Help and support; an agent who did not make the decision reviews it.",

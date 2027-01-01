@@ -219,6 +219,20 @@ export const MARKETS_CONFIG = {
       remindDays: [30, 7, 1],
       yearlyKm: 15_000,
     },
+    // Ev gezme randevusu (ADR-0149): saatler marketin saat diliminde.
+    viewings: {
+      enabled: true,
+      categories: ['realEstate'],
+      slotMinutes: 30,
+      firstHour: 9,
+      lastHour: 21,
+      daysAhead: 21,
+      maxSlots: 80,
+      noticeHours: 2,
+      maxActive: 5,
+      remindHours: [24, 2],
+      noteMax: 300,
+    },
     // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
     boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
     // Trend aramalar (ADR-0146): kişi bilgisi olmadan gün gün sayılır.
@@ -291,6 +305,12 @@ export const MARKETS_CONFIG = {
         },
         // Garajdaki araç ve evin son günleri (ADR-0141).
         garage: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        // Ev gezme randevusu (ADR-0149).
+        viewings: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email', 'push'],
           locked: [],
@@ -597,6 +617,51 @@ export const MARKETS_CONFIG = {
         ],
       },
     },
+    // Aracın aylık maliyeti (ADR-0147): Aralık 2026 fiyatlarıyla örnek tutarlar.
+    runningCost: {
+      enabled: true,
+      categories: [
+        'vehicles.cars',
+        'vehicles.suv',
+        'vehicles.electric',
+        'vehicles.vans',
+        'vehicles.classic',
+      ],
+      yearlyKm: 15_000,
+      typicalCc: 1_500,
+      fuels: {
+        petrol: { unitMinor: 7_740, per100Tenths: 70, taxShareBps: 10_000 },
+        diesel: { unitMinor: 8_920, per100Tenths: 58, taxShareBps: 10_000 },
+        lpg: { unitMinor: 4_650, per100Tenths: 95, taxShareBps: 10_000 },
+        hybrid: { unitMinor: 7_740, per100Tenths: 50, taxShareBps: 10_000 },
+        electric: { unitMinor: 900, per100Tenths: 170, taxShareBps: 2_500 },
+      },
+      // Motorlu taşıtlar vergisi, 1–3 yaş; yaşlı araçta pay azalır.
+      tax: {
+        basis: 'ENGINE_CC',
+        perUnit: false,
+        tiers: [
+          { upTo: 1_300, yearlyMinor: 735_000 },
+          { upTo: 1_600, yearlyMinor: 1_280_000 },
+          { upTo: 1_800, yearlyMinor: 2_489_000 },
+          { upTo: 2_000, yearlyMinor: 3_922_000 },
+          { upTo: 2_500, yearlyMinor: 5_880_000 },
+          { upTo: null, yearlyMinor: 9_000_000 },
+        ],
+        ages: [
+          { upTo: 3, factorBps: 10_000 },
+          { upTo: 6, factorBps: 7_500 },
+          { upTo: 11, factorBps: 4_400 },
+          { upTo: 15, factorBps: 3_000 },
+          { upTo: null, factorBps: 1_100 },
+        ],
+      },
+      insuranceMinor: 1_990_000,
+      cascoBps: 250,
+      maintenance: { yearlyMinor: 2_400_000, agePercent: 5 },
+      inspectionMinor: 170_000,
+      vignetteMinor: 0,
+    },
     socialLogin: { providers: ['google', 'apple'] },
     coupons: {
       enabled: true,
@@ -821,6 +886,20 @@ export const MARKETS_CONFIG = {
       remindDays: [30, 7, 1],
       yearlyKm: 15_000,
     },
+    // Ev gezme randevusu (ADR-0149): saatler marketin saat diliminde.
+    viewings: {
+      enabled: true,
+      categories: ['realEstate'],
+      slotMinutes: 30,
+      firstHour: 9,
+      lastHour: 21,
+      daysAhead: 21,
+      maxSlots: 80,
+      noticeHours: 2,
+      maxActive: 5,
+      remindHours: [24, 2],
+      noteMax: 300,
+    },
     // Birlikte seçelim (ADR-0143): ilanlar tek bağlantıda oylanır, süresi dolunca silinir.
     boards: { enabled: true, maxItems: 10, validDays: 30, maxPerUser: 20, maxVoters: 20 },
     // Trend aramalar (ADR-0146): kişi bilgisi olmadan gün gün sayılır.
@@ -893,6 +972,12 @@ export const MARKETS_CONFIG = {
         },
         // Garajdaki araç ve evin son günleri (ADR-0141).
         garage: {
+          available: ['inApp', 'email', 'push'],
+          defaults: ['inApp', 'email', 'push'],
+          locked: [],
+        },
+        // Ev gezme randevusu (ADR-0149).
+        viewings: {
           available: ['inApp', 'email', 'push'],
           defaults: ['inApp', 'email', 'push'],
           locked: [],
@@ -1189,6 +1274,50 @@ export const MARKETS_CONFIG = {
         termMonths: [120, 180, 240, 300, 360],
         tiers: [{ upToMinor: null, maxShareBps: 8_500, maxMonths: 360 }],
       },
+    },
+    // Aracın aylık maliyeti (ADR-0147): Aralık 2026 fiyatlarıyla örnek tutarlar.
+    runningCost: {
+      enabled: true,
+      categories: [
+        'vehicles.cars',
+        'vehicles.suv',
+        'vehicles.electric',
+        'vehicles.vans',
+        'vehicles.classic',
+      ],
+      yearlyKm: 15_000,
+      typicalCc: 1_500,
+      fuels: {
+        petrol: { unitMinor: 140, per100Tenths: 70, taxShareBps: 10_000 },
+        diesel: { unitMinor: 167, per100Tenths: 58, taxShareBps: 10_000 },
+        lpg: { unitMinor: 65, per100Tenths: 95, taxShareBps: 10_000 },
+        hybrid: { unitMinor: 140, per100Tenths: 50, taxShareBps: 10_000 },
+        electric: { unitMinor: 30, per100Tenths: 170, taxShareBps: 0 },
+      },
+      // Данък МПС: kW başına tutar × yaş ve çevre sınıfı.
+      tax: {
+        basis: 'POWER_KW',
+        perUnit: true,
+        tiers: [
+          { upTo: 55, yearlyMinor: 18 },
+          { upTo: 74, yearlyMinor: 28 },
+          { upTo: 110, yearlyMinor: 62 },
+          { upTo: 150, yearlyMinor: 75 },
+          { upTo: null, yearlyMinor: 105 },
+        ],
+        ages: [
+          { upTo: 5, factorBps: 9_200 },
+          { upTo: 10, factorBps: 7_500 },
+          { upTo: 15, factorBps: 8_000 },
+          { upTo: 20, factorBps: 10_000 },
+          { upTo: null, factorBps: 13_000 },
+        ],
+      },
+      insuranceMinor: 16_000,
+      cascoBps: 400,
+      maintenance: { yearlyMinor: 30_000, agePercent: 5 },
+      inspectionMinor: 3_500,
+      vignetteMinor: 4_950,
     },
     socialLogin: { providers: ['google', 'apple'] },
     coupons: {

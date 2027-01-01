@@ -114,6 +114,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
         createdAt: at,
       },
     ],
+    viewingBookings: [{ listingId: 'l7', startsAt: at, bookedAt: at }],
     choiceBoards: [
       {
         title: 'Нова кола',
@@ -249,6 +250,7 @@ function setup(
       savedAddress: { deleteMany: vi.fn() },
       garageItem: { deleteMany: vi.fn() },
       choiceBoard: { deleteMany: vi.fn() },
+      viewingSlot: { updateMany: vi.fn() },
       storeFollow: { deleteMany: vi.fn() },
       sellerFollow: { deleteMany: vi.fn() },
       cartItem: { deleteMany: vi.fn() },
@@ -512,6 +514,7 @@ describe('PrivacyJobs.processExport', () => {
         dates: [{ kind: 'inspection', dueOn: expect.any(String) }],
       }),
     ]);
+    expect(file.viewings).toEqual([expect.objectContaining({ listingId: 'l7' })]);
     expect(file.choiceBoards).toEqual([
       expect.objectContaining({ title: 'Нова кола', listingIds: ['l7', 'l9'] }),
     ]);
@@ -656,6 +659,11 @@ describe('PrivacyJobs.anonymize', () => {
       expect(db[table].deleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
     }
     expect(db.listing.deleteMany).toHaveBeenCalledWith({ where: { sellerId: USER_ID } });
+    // Aldığı gezme saati başkasına açılır (ADR-0149).
+    expect(db.viewingSlot.updateMany).toHaveBeenCalledWith({
+      where: { buyerId: USER_ID },
+      data: { buyerId: null, bookedAt: null, remindedHours: null },
+    });
     // Takip iki yönde de silinir (ADR-0133).
     expect(db.sellerFollow.deleteMany).toHaveBeenCalledWith({
       where: { OR: [{ userId: USER_ID }, { sellerId: USER_ID }] },

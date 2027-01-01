@@ -614,6 +614,13 @@ export function offerView(
     status,
     expiresAt: offer.expiresAt.toISOString(),
     canRespond: status === 'PENDING' && offer.side !== located.side,
+    swap: offer.swapTitle
+      ? {
+          listingId: offer.swapListingId,
+          title: offer.swapTitle,
+          payer: offer.swapPayer && (offer.swapPayer === located.side ? 'ME' : 'THEM'),
+        }
+      : null,
   };
 }
 

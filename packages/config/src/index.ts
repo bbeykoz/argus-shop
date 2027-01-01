@@ -67,6 +67,7 @@ export {
   PROMOTION_KINDS,
   type PromotionKind,
   type PromotionsConfig,
+  type RunningCostConfig,
   type StorePlan,
   type StoresConfig,
   AD_SLOTS,
@@ -113,6 +114,8 @@ export * from './property-panel.config.js';
 export * from './unit-price.config.js';
 export * from './price-insight.config.js';
 export * from './loan.js';
+export * from './running-cost.js';
+export * from './viewings.js';
 export * from './coupons.js';
 export * from './multi-buy.js';
 export * from './size-guide.config.js';
