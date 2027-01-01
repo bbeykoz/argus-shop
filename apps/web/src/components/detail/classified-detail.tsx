@@ -245,7 +245,7 @@ export async function ClassifiedDetail({
           <InfoTable title={t('info')} rows={rows} />
         </Card>
 
-        <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3 xl:row-span-2">
+        <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 xl:col-start-3 xl:row-span-2">
           <div className="print:hidden">{actions}</div>
           {seller}
           <div className="print:hidden">{aside}</div>

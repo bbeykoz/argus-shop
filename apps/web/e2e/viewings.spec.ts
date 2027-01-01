@@ -29,6 +29,14 @@ test('TR: gezme saati açma, randevu alma ve iptal', async ({ browser }) => {
   const picker = buyer.getByTestId('viewing-picker');
   await expect(picker.getByTestId('viewing-book')).toBeDisabled();
   await expect(buyer.getByText('Kapının önünde')).toHaveCount(0);
+  // Telefonda gün şeridi kendi içinde kayar, sayfayı genişletmez.
+  const desktop = buyer.viewportSize()!;
+  await buyer.setViewportSize({ width: 360, height: 800 });
+  await expect(picker).toBeVisible();
+  expect(
+    await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await buyer.setViewportSize(desktop);
   await picker.getByTestId('viewing-hour').first().click();
   await picker.getByTestId('viewing-book').click();
   const ticket = buyer.getByTestId('viewing-ticket');
