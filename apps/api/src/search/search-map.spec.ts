@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { PlaceRow } from '../places/places.service.js';
-import { buildMapQuery, mapDistricts, mapPlaces, readMapCounts } from './search-map.js';
+import {
+  buildMapQuery,
+  drawnDistricts,
+  mapDistricts,
+  mapPlaces,
+  readMapCounts,
+} from './search-map.js';
 import type { QueryPlan } from './search-query.js';
 
 const row = (id: string, level: number, parentId: string | null, at?: number): PlaceRow => ({
@@ -32,6 +38,13 @@ const plan: QueryPlan = {
 describe('haritada arama', () => {
   it('yalnızca konumu bilinen ilçeler; il ve yerleşim sayılmaz', () => {
     expect(mapDistricts(ROWS).map((r) => r.id)).toEqual(['kad', 'sis']);
+  });
+
+  it('çizilen alan: merkezi içinde kalan ilçeler, yoksa en yakını', () => {
+    expect(drawnDistricts(ROWS, '39_39_43_39_43_43_39_43')).toEqual(['kad', 'sis']);
+    expect(drawnDistricts(ROWS, '39.5_39.5_40.5_39.5_40.5_40.5_39.5_40.5')).toEqual(['kad']);
+    expect(drawnDistricts(ROWS, '42.2_42.2_42.3_42.2_42.3_42.3')).toEqual(['sis']);
+    expect(drawnDistricts(ROWS, 'bozuk')).toEqual([]);
   });
 
   it('istek bütün süzgeçleri uygular ve tam sayar; ilan döndürmez', () => {

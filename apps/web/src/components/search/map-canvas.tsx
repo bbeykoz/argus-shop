@@ -1,22 +1,51 @@
 'use client';
 
+import { decodeArea } from '@argus/config';
 import type { Locale } from '@argus/types';
-import { cn } from '@argus/ui';
+import { Button, buttonVariants, cn } from '@argus/ui';
 import type { GeoJSONSource, Map as MapLibreMap } from 'maplibre-gl';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { mapFeatures, mapFont, type MapPlace } from '../../lib/map-search';
 import { loadMapLibre, useMapTexts } from '../map/maplibre';
+import { MapDraw } from './map-draw';
 
 const SOURCE = 'districts';
+const AREA = 'drawn-area';
+const NOTHING = { type: 'FeatureCollection' as const, features: [] };
 /** Seçili tek ilçede yakınlık. */
 const DISTRICT_ZOOM = 9.5;
+/** Çizilen küçük alanda en çok bu yakınlık. */
+const AREA_ZOOM = 12;
+
+/** Alanın çizgisi ve alanın dışını karartan örtü (bütün dünya, ortası delik). */
+function areaShapes(drawn: string | null) {
+  const area = decodeArea(drawn ?? undefined);
+  if (!area) return NOTHING;
+  const ring = [...area, area[0]!].map(({ lat, lng }) => [lng, lat]);
+  const world = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  const polygon = (kind: string, coordinates: number[][][]) => ({
+    type: 'Feature' as const,
+    geometry: { type: 'Polygon' as const, coordinates },
+    properties: { kind },
+  });
+  return {
+    type: 'FeatureCollection' as const,
+    features: [polygon('outside', [world, ring]), polygon('inside', [ring])],
+  };
+}
 
 /**
  * Harita ve ilçe baloncukları. Yakın ilçeler uzaktan tek baloncukta toplanır; toplanan baloncuğa
  * basınca yakınlaşır, tek ilçeye basınca o ilçenin sayfası açılır. Harita açılamazsa yanındaki
- * liste aynı işi görür.
+ * liste aynı işi görür. "Alan çiz" ile haritanın üstüne çizilen çevrenin ilanları açılır (ADR-0142).
  */
 export default function MapCanvas({
   places,
@@ -24,6 +53,11 @@ export default function MapCanvas({
   focusIds,
   hrefPattern,
   placeToken,
+  drawn,
+  areaIds,
+  areaPattern,
+  areaToken,
+  clearAreaHref,
   styleUrl,
   locale,
 }: {
@@ -34,6 +68,13 @@ export default function MapCanvas({
   /** İlçe sayfasının adresi; `placeToken` yerine ilçenin kimliği yazılır. */
   readonly hrefPattern: string;
   readonly placeToken: string;
+  /** Çizilmiş alan (`encodeArea`) ve içindeki ilçeler. */
+  readonly drawn: string | null;
+  readonly areaIds: readonly string[] | null;
+  /** Alanın adresi; `areaToken` yerine çizilen alan yazılır. */
+  readonly areaPattern: string;
+  readonly areaToken: string;
+  readonly clearAreaHref: string;
   readonly styleUrl: string;
   readonly locale: Locale;
 }) {
@@ -43,6 +84,7 @@ export default function MapCanvas({
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [drawing, setDrawing] = useState<MapLibreMap | null>(null);
   // Harita bir kez kurulur; olaylar her zaman son değerleri görür.
   const open = useRef((_id: string) => undefined as void);
   useEffect(() => {
@@ -86,6 +128,23 @@ export default function MapCanvas({
             clusterRadius: 46,
             clusterMaxZoom: 9,
             clusterProperties: { sum: ['+', ['get', 'count']] },
+          });
+          // Baloncukların altında: alanın dışı koyulaşır, sayılar okunur kalır.
+          instance.addSource(AREA, { type: 'geojson', data: NOTHING });
+          instance.addLayer({
+            id: 'area-outside',
+            type: 'fill',
+            source: AREA,
+            filter: ['==', ['get', 'kind'], 'outside'],
+            paint: { 'fill-color': '#111318', 'fill-opacity': 0.4 },
+          });
+          instance.addLayer({
+            id: 'area-line',
+            type: 'line',
+            source: AREA,
+            filter: ['==', ['get', 'kind'], 'inside'],
+            layout: { 'line-join': 'round' },
+            paint: { 'line-color': color('--argus-primary'), 'line-width': 4 },
           });
           const total = ['coalesce', ['get', 'sum'], ['get', 'count']];
           const radius = (extra: number) =>
@@ -192,7 +251,13 @@ export default function MapCanvas({
   useEffect(() => {
     if (state !== 'ready') return;
     const source = map.current?.getSource<GeoJSONSource>(SOURCE);
-    source?.setData(mapFeatures(places, locale) as never);
+    // Çizerken bütün ilçeler görünür; alan çizilince yalnızca içindekiler.
+    const inside = areaIds && !drawing ? new Set(areaIds) : null;
+    const shown = inside ? places.filter((place) => inside.has(place.id)) : places;
+    source?.setData(mapFeatures(shown, locale) as never);
+    map.current
+      ?.getSource<GeoJSONSource>(AREA)
+      ?.setData(areaShapes(drawing ? null : drawn) as never);
     map.current?.setPaintProperty('bubble', 'circle-stroke-color', [
       'case',
       ['==', ['get', 'id'], selectedId ?? ''],
@@ -205,10 +270,10 @@ export default function MapCanvas({
       5,
       2,
     ]);
-  }, [state, places, selectedId, locale]);
+  }, [state, places, selectedId, locale, drawn, areaIds, drawing]);
 
   // Seçim değişince harita oraya gider; süzgeç değişince kişinin bıraktığı yerde kalır.
-  const focus = selectedId ?? focusIds?.join() ?? '';
+  const focus = selectedId ?? drawn ?? focusIds?.join() ?? '';
   const known = useRef(places);
   useEffect(() => {
     known.current = places;
@@ -223,8 +288,10 @@ export default function MapCanvas({
       instance.easeTo({ center: [chosen.lng, chosen.lat], zoom, animate });
       return;
     }
-    const wanted = focus ? new Set(focus.split(',')) : null;
-    const shown = known.current.filter((place) => !wanted || wanted.has(place.id));
+    const wanted = focus && !drawn ? new Set(focus.split(',')) : null;
+    const shown =
+      decodeArea(drawn ?? undefined) ??
+      known.current.filter((place) => !wanted || wanted.has(place.id));
     if (shown.length === 0) return;
     const lngs = shown.map((place) => place.lng);
     const lats = shown.map((place) => place.lat);
@@ -233,9 +300,9 @@ export default function MapCanvas({
         [Math.min(...lngs), Math.min(...lats)],
         [Math.max(...lngs), Math.max(...lats)],
       ],
-      { padding: 48, maxZoom: DISTRICT_ZOOM, animate },
+      { padding: 48, maxZoom: drawn ? AREA_ZOOM : DISTRICT_ZOOM, animate },
     );
-  }, [state, focus, selectedId]);
+  }, [state, focus, selectedId, drawn]);
 
   if (state === 'failed') {
     return (
@@ -255,12 +322,63 @@ export default function MapCanvas({
       data-state={state}
       data-testid="map-canvas"
       className={cn(
-        'h-[24rem] overflow-hidden rounded-2xl border border-border bg-muted text-black lg:h-[36rem]',
+        'relative h-[24rem] overflow-hidden rounded-2xl border border-border bg-muted text-black lg:h-[36rem]',
         state === 'loading' && 'animate-pulse motion-reduce:animate-none',
       )}
     >
       {/* Sınıfı değişmez: MapLibre bu öğeye kendi sınıflarını ekler, yeniden yazılırsa silinir. */}
       <div ref={container} className="size-full" />
+      {drawing ? (
+        <MapDraw
+          map={drawing}
+          places={places}
+          locale={locale}
+          onCancel={() => setDrawing(null)}
+          onDone={(area) => {
+            setDrawing(null);
+            router.push(areaPattern.replace(areaToken, area), { scroll: false });
+          }}
+        />
+      ) : state === 'ready' ? (
+        <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5 shadow-md"
+            onClick={() => setDrawing(map.current)}
+            data-testid="map-draw"
+          >
+            <svg
+              aria-hidden
+              viewBox="0 0 20 20"
+              width={16}
+              height={16}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12.5 4.5l3 3L7 16l-3.6.6L4 13z" />
+              <path d="M10 17.5h7" />
+            </svg>
+            {t(drawn ? 'drawAgain' : 'draw')}
+          </Button>
+          {drawn ? (
+            <a
+              href={clearAreaHref}
+              className={buttonVariants({
+                variant: 'secondary',
+                size: 'sm',
+                className: 'shadow-md',
+              })}
+              data-testid="map-draw-clear"
+            >
+              {t('drawClear')}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

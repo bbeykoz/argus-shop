@@ -46,7 +46,13 @@ import {
   type CardSource,
   type QueryPlan,
 } from './search-query.js';
-import { buildMapQuery, mapDistricts, mapPlaces, readMapCounts } from './search-map.js';
+import {
+  buildMapQuery,
+  drawnDistricts,
+  mapDistricts,
+  mapPlaces,
+  readMapCounts,
+} from './search-map.js';
 import type { SearchParams } from './search.schemas.js';
 
 const SUGGEST_CATEGORIES = 5;
@@ -243,18 +249,25 @@ export class SearchService {
 
   /**
    * Haritada arama (giydirme b4, ADR-0105): aynı aramanın ilçe başına ilan sayısı ve en düşük
-   * fiyatı. İlan kimliği ya da kesin konum dönmez.
+   * fiyatı. İlan kimliği ya da kesin konum dönmez. Çizilen alan (ADR-0142) sayımı daraltmaz,
+   * `area` içinde kalan ilçeleri söyler: yeniden çizerken dışarıdaki ilçeler de sayılabilir.
    */
   async map(market: Market, locale: Locale, params: SearchParams) {
-    const [{ plan }, rows] = await Promise.all([
+    const [{ plan: narrowed }, rows] = await Promise.all([
       this.plan(market, locale, params),
       this.places.list(market),
     ]);
+    const { placeIds: area, ...plan } = narrowed;
     const districts = mapDistricts(rows).map((row) => row.id);
     const response = await this.run(market, { request: buildMapQuery(plan, districts) });
     const { total, unplaced, places } = readMapCounts(response);
     const { currency } = getMarketConfig(market);
-    return { total, unplaced, places: mapPlaces(rows, places, currency, locale) };
+    return {
+      total,
+      unplaced,
+      places: mapPlaces(rows, places, currency, locale),
+      ...(area ? { area } : {}),
+    };
   }
 
   /** Sorgunun çözülmüş hâli: bölüm, kategori şeması, yer yorumu, satıcı kapsamı. */
@@ -276,7 +289,10 @@ export class SearchService {
     let text = params.q || null;
     let placeId = params.place ?? null;
     let interpreted: { readonly placeId: string; readonly text: string } | null = null;
-    if (text && !placeId && !params.near && params.interpret !== false) {
+    const placeIds = params.drawn
+      ? drawnDistricts(await this.places.list(market), params.drawn)
+      : undefined;
+    if (text && !placeId && !placeIds && !params.near && params.interpret !== false) {
       const match = (await this.matcher(market)).match(text);
       if (match) {
         placeId = match.placeId;
@@ -301,6 +317,7 @@ export class SearchService {
       text,
       ...(similarTo ? { similarTo } : {}),
       placeId,
+      ...(placeIds ? { placeIds } : {}),
       origin,
       attributes: facets?.attributes ?? [],
       childCategories: children.map((c) => c.id),

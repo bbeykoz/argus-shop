@@ -308,6 +308,7 @@ export async function FilterPanel({
           </Select>
         </Field>
         {state.like ? <input type="hidden" name="like" value={state.like} /> : null}
+        {state.drawn ? <input type="hidden" name="draw" value={state.drawn} /> : null}
         {state.view ? <input type="hidden" name="view" value={state.view} /> : null}
         {/* Hızlı filtre çipleri (giydirme d1) form gönderilince kaybolmaz. */}
         {state.department ? <input type="hidden" name="dept" value={state.department} /> : null}

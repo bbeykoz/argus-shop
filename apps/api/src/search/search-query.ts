@@ -23,6 +23,8 @@ export interface QueryPlan {
   readonly similarTo?: readonly number[];
   /** Açık veya sorgudan çıkarılan yer süzgeci. */
   readonly placeId: string | null;
+  /** Haritada çizilen alandaki ilçeler (ADR-0142); boş dizi sonuç döndürmez. */
+  readonly placeIds?: readonly string[];
   /** Yakınlık sıralaması ve yarıçap için merkez: `near` veya seçilen yerin merkezi. */
   readonly origin: { readonly lat: number; readonly lng: number } | null;
   /** Seçilen kategorinin süzülebilir alanları; kategori yoksa boş (alan süzgeci yok sayılır). */
@@ -314,6 +316,7 @@ function baseFilters(plan: QueryPlan): estypes.QueryDslQueryContainer[] {
     filters.push({ terms: { categoryPath: [...plan.includedCategories] } });
   }
   if (plan.placeId) filters.push({ term: { placePath: plan.placeId } });
+  if (plan.placeIds) filters.push({ terms: { placePath: [...plan.placeIds] } });
   if (params.radiusKm !== undefined && plan.origin) {
     filters.push({
       geo_distance: {

@@ -26,6 +26,27 @@ describe('resolveRequestMarket', () => {
     ).toBe('TR');
   });
 
+  it("Next'in kendi isteğinde (eylem sonrası yönlendirme) ziyaretçinin alan adı geçerli", () => {
+    for (const host of ['localhost:3000', '127.0.0.1:3000', '0.0.0.0:3000', '[::1]:3000']) {
+      expect(
+        resolveRequestMarket(headers({ host, 'x-forwarded-host': 'bg.localhost:3000' }), env),
+      ).toBe('BG');
+    }
+    const local = serverEnv({ MARKET_HOSTS: 'localhost=TR,bg.localhost=BG' });
+    expect(
+      resolveRequestMarket(
+        headers({ host: 'localhost:3000', 'x-forwarded-host': 'bg.localhost:3000' }),
+        local,
+      ),
+    ).toBe('BG');
+    expect(
+      resolveRequestMarket(
+        headers({ host: 'localhost:3000', 'x-forwarded-host': 'x.example' }),
+        local,
+      ),
+    ).toBe('TR');
+  });
+
   it('güvenilen vekil arkasında X-Forwarded-Host kullanılır', () => {
     const trusted = serverEnv({ MARKET_HOSTS: 'argus.bg=BG', TRUST_FORWARDED_HOST: 'true' });
     expect(

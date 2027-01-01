@@ -1,26 +1,34 @@
 'use client';
 
-import type { Currency } from '@argus/types';
+import type { Currency, Locale } from '@argus/types';
 import { buttonVariants, cn, Field, fieldAria, Input, Textarea } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
 import { IDLE } from '@argus/bff';
 import { startConversationAction, startOfferAction } from '../../server/actions/messaging';
+import type { ChatFacts } from '../../lib/quick-chat';
 import { FormAlert, SubmitButton } from '../form-parts';
+import { QuickQuestions } from './quick-questions';
 
 /**
  * İlan sayfasından satıcıya ilk ileti. Sohbet varsa iletiye eklenir; gönderince sohbete
- * gidilir. Oturum yoksa giriş bağlantısı.
+ * gidilir. Hazır soru dokununca metne yazılır; yanıtı ilandaysa orada görünür (ADR-0142). Oturum
+ * yoksa giriş bağlantısı.
  */
 export function ContactSeller({
   listingId,
+  facts,
+  locale,
   loginHref,
 }: {
   readonly listingId: string;
+  readonly facts: ChatFacts;
+  readonly locale: Locale;
   readonly loginHref?: string;
 }) {
   const t = useTranslations('web.messages');
   const [state, action] = useActionState(startConversationAction.bind(null, listingId), IDLE);
+  const field = useRef<HTMLTextAreaElement>(null);
   if (loginHref) {
     return (
       <a
@@ -38,6 +46,7 @@ export function ContactSeller({
     <form action={action} className="flex flex-col gap-2" data-testid="contact-seller">
       <Field id="contact-text" label={t('contactTitle')} error={error}>
         <Textarea
+          ref={field}
           name="text"
           rows={3}
           maxLength={2000}
@@ -46,6 +55,15 @@ export function ContactSeller({
           {...fieldAria('contact-text', error)}
         />
       </Field>
+      <QuickQuestions
+        facts={facts}
+        locale={locale}
+        onAsk={(text) => {
+          if (!field.current) return;
+          field.current.value = text;
+          field.current.focus();
+        }}
+      />
       <FormAlert state={state} />
       <SubmitButton>{t('contactSend')}</SubmitButton>
     </form>

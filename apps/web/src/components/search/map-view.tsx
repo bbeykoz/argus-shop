@@ -1,17 +1,22 @@
-import { formatPrice } from '@argus/i18n';
+import { formatCount, formatPrice } from '@argus/i18n';
 import { listingSlugParam, type Locale } from '@argus/types';
 import { Alert } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { serverEnv } from '../../env';
 import { Link } from '../../i18n/navigation';
 import type { SearchResult } from '../../lib/listing-api';
-import { placeLinkState } from '../../lib/map-search';
+import { areaLinkState, placeLinkState, type MapSide } from '../../lib/map-search';
 import type { SearchState } from '../../lib/search-url';
 import type { MapData } from '../../server/search';
 import { SearchMap } from './search-map';
+import { FILTERS_ANCHOR } from './search-toolbar';
 
 /** Adres kalıbındaki yer; istemcide baloncuğun kimliğiyle değişir. */
 const PLACE_TOKEN = '00000000-0000-4000-8000-000000000000';
+/** Adres kalıbındaki alan; istemcide çizilen alanla değişir. */
+const AREA_TOKEN = '0_0_0_0_0_0';
+/** Çizilen alanın altında adı yazılan ilçe sayısı. */
+const AREA_NAMES = 6;
 
 /**
  * Haritada arama (giydirme b4, ADR-0105): solda ilçe baloncukları, sağda ilçe listesi; ilçe
@@ -50,6 +55,11 @@ export async function MapView({
               focusIds={provinceId ? side.districts.map((place) => place.id) : null}
               hrefPattern={hrefOf(PLACE_TOKEN)}
               placeToken={PLACE_TOKEN}
+              drawn={state.drawn ?? null}
+              areaIds={state.drawn ? side.districts.map((place) => place.id) : null}
+              areaPattern={hrefFor(areaLinkState(state, AREA_TOKEN, interpreted))}
+              areaToken={AREA_TOKEN}
+              clearAreaHref={hrefOf()}
               styleUrl={mapStyleUrl}
               locale={locale}
             />
@@ -61,7 +71,11 @@ export async function MapView({
         >
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="map-side-title" className="font-semibold">
-              {side.kind === 'districts' ? t('districts') : (side.name ?? t('listings'))}
+              {state.drawn
+                ? t('drawn')
+                : side.kind === 'districts'
+                  ? t('districts')
+                  : (side.name ?? t('listings'))}
             </h2>
             {provinceId ? (
               <a
@@ -73,6 +87,9 @@ export async function MapView({
               </a>
             ) : null}
           </div>
+          {state.drawn ? (
+            <DrawnNote districts={side.districts} hrefOf={hrefOf} locale={locale} />
+          ) : null}
           {side.kind === 'listings' ? (
             <ul className="flex flex-col gap-2" data-testid="search-results">
               {result.items.map((card) => (
@@ -140,6 +157,52 @@ export async function MapView({
       <p className="text-xs text-muted-foreground">
         {t('approximate')}
         {unplaced > 0 ? ` ${t('unplaced', { count: unplaced })}` : null}
+      </p>
+    </div>
+  );
+}
+
+/** Çizilen alanın ilçeleri ve ilan sayıları; ilan yoksa aramayı kaydetme önerisi. */
+async function DrawnNote({
+  districts,
+  hrefOf,
+  locale,
+}: {
+  readonly districts: MapSide['districts'];
+  readonly hrefOf: (placeId: string) => string;
+  readonly locale: Locale;
+}) {
+  const t = await getTranslations('web.search.mapView');
+  const rest = districts.length - AREA_NAMES;
+  return (
+    <div className="flex flex-col gap-2" data-testid="map-drawn">
+      {districts.length > 0 ? (
+        <ul className="flex flex-wrap gap-1.5">
+          {districts.slice(0, AREA_NAMES).map((place) => (
+            <li key={place.id}>
+              <a
+                href={hrefOf(place.id)}
+                className="inline-flex gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+              >
+                {place.name}
+                <span className="font-normal tabular-nums">{formatCount(place.count, locale)}</span>
+              </a>
+            </li>
+          ))}
+          {rest > 0 ? (
+            <li className="px-1 py-1 text-xs text-muted-foreground">
+              {t('drawnMore', { count: rest })}
+            </li>
+          ) : null}
+        </ul>
+      ) : (
+        <p className="text-sm">{t('drawnEmpty')}</p>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {t('drawnSave')}{' '}
+        <a href={`#${FILTERS_ANCHOR}`} className="font-medium text-accent hover:underline">
+          {t('drawnSaveLink')}
+        </a>
       </p>
     </div>
   );

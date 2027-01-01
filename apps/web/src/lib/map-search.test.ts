@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  areaLinkState,
   mapFeatures,
   mapFont,
   mapScope,
@@ -41,6 +42,20 @@ describe('haritada arama', () => {
       view: 'map',
       attributes: {},
     });
+  });
+
+  it('çizilen alan seçili yerin yerine geçer; ilçe seçilince alan düşer', () => {
+    const drawn = '41_29_40_28_42_28';
+    expect(areaLinkState(state, drawn, null)).toEqual({
+      categoryId: 'kat',
+      q: 'moda',
+      drawn,
+      view: 'map',
+      attributes: {},
+    });
+    const { placeId: _placeId, ...free } = state;
+    expect(placeLinkState({ ...free, drawn }, 'sisli', null)).not.toHaveProperty('drawn');
+    expect(mapScope({ ...free, drawn })).toMatchObject({ drawn });
   });
 
   it('metinden çıkarılan yer adı bağlantıda metinden düşer', () => {
@@ -85,6 +100,15 @@ describe('mapSide', () => {
     districts: [] as { id: string; name: string }[],
   };
   const places = [place('kadikoy'), place('cankaya')];
+
+  it('alan çizildiyse içindeki ilçeler ve ilanları', () => {
+    expect(mapSide(places, chosen, ['cankaya', 'ilansiz'])).toEqual({
+      kind: 'listings',
+      districts: [places[1]],
+      name: null,
+    });
+    expect(mapSide(places, chosen, [])).toMatchObject({ kind: 'listings', districts: [] });
+  });
 
   it('yer seçilmemişken bütün ilçeler', () => {
     expect(mapSide(places, chosen)).toEqual({ kind: 'districts', districts: places, name: null });

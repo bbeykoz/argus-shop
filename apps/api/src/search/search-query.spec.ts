@@ -60,6 +60,16 @@ describe('fotoğrafla arama', () => {
   });
 });
 
+describe('haritada çizilen alan', () => {
+  const filters = (placeIds: string[]) =>
+    JSON.stringify(buildSearchQuery(plan({}, { placeIds })).request.query);
+
+  it('yalnızca alandaki ilçelerin ilanları; ilçe yoksa sonuç yok', () => {
+    expect(filters(['kad', 'sis'])).toContain('{"terms":{"placePath":["kad","sis"]}}');
+    expect(filters([])).toContain('{"terms":{"placePath":[]}}');
+  });
+});
+
 describe('ilan numarasıyla arama', () => {
   const must = (q: string) =>
     buildSearchQuery(plan({ q, sort: 'newest' })).request.query!.bool!

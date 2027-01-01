@@ -263,6 +263,19 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Şaşırtan dörtlü 1 — yapılanlar (ADR-0142)
+
+- Haritada çiz: vasıta ve emlak haritasında parmakla ya da fareyle bir çevre çizilir; çizerken içerideki ilan sayısı canlı yazar, bırakınca yalnızca o alanın ilanları gelir. Alanın dışı koyulaşır, içindeki ilçeler adıyla yazar.
+- Çizilen alan adreste durur (paylaşılabilir) ve kayıtlı aramaya girer: bu alana yeni ilan gelince haber verilir. İlansız alanda harita açık kalır.
+- Sohbette hazır sorular kategoriye göre: araçta hasar kaydı, takas, ekspertiz; evde aidat, kredi, eşya; giyimde kalıp. Yanıtı ilanda yazan soru satıcıya gitmeden orada yanıtlanır.
+- Satıcı, son soruya uyan tek dokunuşluk yanıtları görür. Başka dilde sorulan hazır soru okuyanın dilinde de yazar.
+- Aynı sorular ilan sayfasındaki ilk ileti kutusunda da var.
+- Eski kusur giderildi: form gönderince açılan sayfa Bulgaristan alan adında Türkiye pazarıyla geliyordu (Next.js hedef sayfayı `localhost` üzerinden çeker, `Host` kaybolur). Market artık bu istekte ziyaretçinin alan adından okunur.
+
+### Şaşırtan dörtlü 1 — açık kalanlar
+
+- Mobil uygulamada haritada çizim ve kategoriye göre sorular yok.
+
 ### Garajım ve Evim — yapılanlar (ADR-0141)
 
 - Hesabım altında yeni sayfa: kullanıcı aracını (otomobil, SUV, elektrikli, ticari, motosiklet) veya evini ekler, bugünkü tahmini değerini görür.

@@ -1,10 +1,4 @@
-import type {
-  ComponentProps,
-  LabelHTMLAttributes,
-  ReactNode,
-  SelectHTMLAttributes,
-  TextareaHTMLAttributes,
-} from 'react';
+import type { ComponentProps, LabelHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 import { cn } from './cn.js';
 
 const control =
@@ -15,7 +9,7 @@ export function Input({ className, ...props }: ComponentProps<'input'>) {
   return <input className={cn(control, 'h-10', className)} {...props} />;
 }
 
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
   return <textarea className={cn(control, 'min-h-24 py-2', className)} {...props} />;
 }
 

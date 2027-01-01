@@ -413,6 +413,21 @@ describe('kayıtlı arama', () => {
     expect(savedSearchQuery(null, {}, 'TRY', 'tr')).toEqual({});
   });
 
+  it('haritada çizilen alan adreste, istekte ve kayıtlı aramada; seçilen yer alanı bırakır', () => {
+    const drawn = '41.01_29.03_40.9_29.1_41_29.2';
+    const state = decodeSearch({ query: { draw: drawn }, ...tr })!;
+    expect(state).toEqual({ drawn, attributes: {} });
+    expect(encodeSearch(state, tr).query).toEqual({ draw: drawn });
+    expect(apiQuery(state, 24).get('drawn')).toBe(drawn);
+    expect(savedFilters(state)).toEqual({ drawn });
+    expect(savedSearchQuery(null, { drawn }, 'TRY', 'tr')).toEqual({ draw: drawn });
+    expect(decodeSearch({ query: { draw: drawn, place: PLACE }, ...tr })).toEqual({
+      placeId: PLACE,
+      attributes: {},
+    });
+    expect(decodeSearch({ query: { draw: '41_29' }, ...tr })).toEqual({ attributes: {} });
+  });
+
   it('kayıtlı arama mağaza ve çip süzgeçlerini korur', () => {
     const chips = {
       store: true,

@@ -97,7 +97,10 @@ export async function SearchResults({
   const page = state.page ?? 1;
   const lastPage = Math.min(PAGE_MAX, Math.max(1, Math.ceil(total.value / result.data.size)));
   const map =
-    view === 'map' && items.length > 0 ? await loadMapView(state, interpreted?.placeId) : null;
+    // İlansız alanda da harita açık kalır: kişi yeniden çizebilir.
+    view === 'map' && (items.length > 0 || state.drawn)
+      ? await loadMapView(state, interpreted?.placeId)
+      : null;
   // Harita ilan yerine ilçe listelerken sayfa numarası olmaz.
   const paged = !map || (map.ok && map.side.kind === 'listings');
   const hasNext = page < lastPage || (!total.exact && page < PAGE_MAX);
@@ -171,7 +174,7 @@ export async function SearchResults({
         </section>
       ) : null}
 
-      {items.length === 0 ? (
+      {items.length === 0 && !map ? (
         <div className="flex flex-col gap-10 py-8">
           <div className="text-center" data-testid="no-results">
             <p className="text-lg font-semibold">{t(state.like ? 'photoEmpty' : 'empty')}</p>

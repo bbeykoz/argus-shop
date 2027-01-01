@@ -1,4 +1,5 @@
 import type { estypes } from '@elastic/elasticsearch';
+import { decodeArea, placesInArea } from '@argus/config';
 import type { Currency, Locale } from '@argus/types';
 import type { PlaceRow } from '../places/places.service.js';
 import { matchingAll, type CardSource, type QueryPlan } from './search-query.js';
@@ -15,6 +16,14 @@ export interface MapCount {
 /** Haritada gösterilebilen ilçeler: merkezi bilinenler. */
 export const mapDistricts = (rows: readonly PlaceRow[]): PlaceRow[] =>
   rows.filter((row) => row.level === DISTRICT_LEVEL && row.lat !== null && row.lng !== null);
+
+/** Çizilen alandaki ilçeler: ilanın kesin yeri saklanmadığı için ilçenin merkezine bakılır. */
+export function drawnDistricts(rows: readonly PlaceRow[], drawn: string): string[] {
+  const area = decodeArea(drawn);
+  if (!area) return [];
+  const districts = mapDistricts(rows).map((row) => ({ id: row.id, lat: row.lat!, lng: row.lng! }));
+  return placesInArea(districts, area).map((district) => district.id);
+}
 
 /** Aramaya uyan ilanların ilçe başına sayısı ve en düşük fiyatı; ilanın kendisi istenmez. */
 export function buildMapQuery(

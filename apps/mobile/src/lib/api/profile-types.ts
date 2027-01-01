@@ -39,6 +39,8 @@ export interface PublicStore {
 export interface SavedFilters {
   readonly q?: string;
   readonly placeId?: string;
+  /** Haritada çizilen alan (ADR-0142): web'de çizilir, uygulama henüz göstermez. */
+  readonly drawn?: string;
   readonly priceMin?: number;
   readonly priceMax?: number;
   readonly safePay?: true;
