@@ -19,6 +19,10 @@ test('TR: takas masası, farkı ayarlama ve satıcının kabulü', async ({ brow
   await buyer.goto(seller.url());
   await buyer.getByTestId('swap-link').click();
   await expect(buyer.getByTestId('swap-mine')).toContainText(mine);
+  // İlan şeridi kendi içinde kayar, sayfayı genişletmez.
+  expect(
+    await buyer.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
   await expect(buyer.getByTestId('swap-result')).toContainText('200.000');
   await buyer.getByTestId('swap-amount').fill('150.000');
   await expect(buyer.getByTestId('swap-result')).toContainText('150.000');

@@ -150,7 +150,7 @@ export function SwapTable({
         </p>
       </div>
 
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="mb-3 font-semibold">{t('choose')}</legend>
         <ul className="flex snap-x gap-3 overflow-x-auto pb-2" data-testid="swap-mine">
           {mine.map((listing) => (

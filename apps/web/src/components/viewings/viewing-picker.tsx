@@ -101,7 +101,11 @@ export function ViewingPicker({
       ) : (
         <form action={action} className="flex flex-col">
           <input type="hidden" name="slot" value={slot} />
-          <SubmitButton disabled={!chosen} data-testid="viewing-book">
+          <SubmitButton
+            disabled={!chosen}
+            className="h-auto min-h-10 py-2 text-balance"
+            data-testid="viewing-book"
+          >
             {chosen ? t('book', { day: day.full, hour: chosen.hour }) : t('choose')}
           </SubmitButton>
         </form>
