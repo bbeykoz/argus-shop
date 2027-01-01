@@ -97,15 +97,26 @@ export function OfferCard({
   const { t } = useTranslation();
   const palette = usePalette();
   const color = onPrimary ? palette.primaryForeground : palette.foreground;
+  const swap = offer.swap ?? null;
+  const amount = formatMoney(offer.amount, context.locale);
   const expires = t('messages.offerExpires', {
     time: formatDateTime(new Date(offer.expiresAt), context.locale, context.timeZone),
   });
   return (
     <View style={styles.offer} testID={`offer-${offer.id}`}>
       <Text style={[TYPE.small, { color }]}>
-        {offer.fromMe ? t('messages.offerMine') : t('messages.offerTheirs')}
+        {swap
+          ? t('messages.swap.title')
+          : offer.fromMe
+            ? t('messages.offerMine')
+            : t('messages.offerTheirs')}
       </Text>
-      <Text style={[TYPE.title, { color }]}>{formatMoney(offer.amount, context.locale)}</Text>
+      <Text style={[TYPE.title, { color }]}>{swap ? swap.title : amount}</Text>
+      {swap ? (
+        <Text style={[TYPE.label, { color }]} testID={`offer-swap-${offer.id}`}>
+          {swap.payer ? t(`messages.swap.${swap.payer}`, { amount }) : t('messages.swap.even')}
+        </Text>
+      ) : null}
       <Text style={[TYPE.label, { color }]} testID={`offer-status-${offer.id}`}>
         {t(`messages.offerStatus.${offer.status}`)}
       </Text>
@@ -125,13 +136,15 @@ export function OfferCard({
             disabled={context.busy}
             testID="offer-reject"
           />
-          <Button
-            label={t('messages.counter')}
-            variant="link"
-            onPress={context.onCounter}
-            disabled={context.busy}
-            testID="offer-counter"
-          />
+          {swap ? null : (
+            <Button
+              label={t('messages.counter')}
+              variant="link"
+              onPress={context.onCounter}
+              disabled={context.busy}
+              testID="offer-counter"
+            />
+          )}
         </View>
       ) : null}
       {offer.status === 'PENDING' && offer.fromMe ? (
@@ -143,7 +156,7 @@ export function OfferCard({
           testID="offer-withdraw"
         />
       ) : null}
-      {offer.status === 'ACCEPTED' && context.buyer ? (
+      {offer.status === 'ACCEPTED' && context.buyer && !swap ? (
         <Button
           label={t('messages.goCheckout')}
           onPress={() => context.onCheckout(offer)}

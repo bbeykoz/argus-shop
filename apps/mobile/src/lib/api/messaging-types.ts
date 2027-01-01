@@ -14,6 +14,8 @@ export interface OfferView {
   readonly status: OfferStatus;
   readonly expiresAt: string;
   readonly canRespond: boolean;
+  /** Takas teklifi (ADR-0148): önerilen ilan; tutar farktır. */
+  readonly swap?: { readonly title: string; readonly payer: 'ME' | 'THEM' | null } | null;
 }
 
 export type MessageKind = 'TEXT' | 'PHOTO' | 'OFFER' | 'SYSTEM';

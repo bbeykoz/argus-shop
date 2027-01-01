@@ -153,3 +153,6 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0144](0144-coklu-alim-indirimi.md)                                           | Kod yok, sepette kendiliğinden; bedava ürünün tutarı gruba bölünür, sipariş sıfır olmaz | Kabul edildi |
 | [0145](0145-kombin-yap.md)                                                    | Yalnızca mağaza ürünleri, kombin adreste saklanır; kayıt ve yeni API yok                | Kabul edildi |
 | [0146](0146-ilan-notu-ve-trend-aramalar.md)                                   | Not favorinin alanı; trend kelime kişi sayısıyla; hesap listelerinde bellekte arama     | Kabul edildi |
+| [0147](0147-aylik-arac-masrafi.md)                                            | Tarayıcıda hesap; yakıt, vergi ve sigorta tutarları market ayarı, sonuç tahminidir      | Kabul edildi |
+| [0148](0148-takas-masasi.md)                                                  | Takas bir teklif türü; kabul ödeme açmaz, tutar fiyat değil farktır                     | Kabul edildi |
+| [0149](0149-ev-gezme-randevusu.md)                                            | Satıcı saat açar, alıcı seçer, anında kesinleşir; adres yalnızca randevu alana          | Kabul edildi |

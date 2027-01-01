@@ -263,6 +263,19 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Göze çarpanlar 9 — yapılanlar (ADR-0147, ADR-0148, ADR-0149)
+
+- Aylık masraf: otomobil ilanında yakıt, vergi, sigorta, bakım ve isteğe bağlı kredi taksiti tek toplamda. Kilometre, tüketim ve yakıt fiyatı ekranda değişir. Tutarlar yönetim panelinden ayarlanır, sonuç tahminidir.
+- Takas masası: takasa açık ilanda alıcı kendi ilanını karşıya koyar; terazi farkı gösterir, fark değiştirilebilir. Teklif sohbete düşer, kabul edilince ödeme sayfası açılmaz.
+- Ev gezme randevusu: satıcı ilanına saat açar, alıcı ilan sayfasında gün ve saat seçer. Açık adres şifreli durur, yalnızca randevu alana görünür. İki tarafa 24 ve 2 saat kala hatırlatma gider; randevu takvime eklenir, iki taraf da iptal edebilir.
+- Hesapta "Gezme randevularım" sayfası. Örnek emlak ilanlarının yarısında açık saat vardır.
+- Garaj hatırlatmasının eksik e-posta şablonu eklendi; alım ilanı bildirimi kendi sayfasını açar.
+
+### Göze çarpanlar 9 — açık kalanlar
+
+- Mobil uygulamada takas teklifi okunur ama gönderilemez; aylık masraf ve gezme randevusu yok.
+- Yakıt, vergi ve sigorta tutarları Aralık 2026 tahminidir, yayından önce güncellenmeli.
+
 ### Göze çarpanlar 8 — yapılanlar (ADR-0146)
 
 - İlan notu: alıcı ilanın altına kendine not yazar; ilan favoriye eklenir, notu yalnızca kendisi görür ve favorilerinde bulur.

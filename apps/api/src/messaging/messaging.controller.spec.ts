@@ -28,7 +28,14 @@ describe('messaging controllers', () => {
       'send',
       'read',
     ]);
-    const offers = mock<OffersService>(['make', 'accept', 'reject', 'withdraw', 'checkout']);
+    const offers = mock<OffersService>([
+      'make',
+      'makeSwap',
+      'accept',
+      'reject',
+      'withdraw',
+      'checkout',
+    ]);
     const reports = mock<MessageReportsService>(['report']);
     const photos = mock<MessagePhotosService>(['createUpload', 'send']);
     const c = new ConversationsController(conversations, offers, reports, photos);
@@ -50,6 +57,9 @@ describe('messaging controllers', () => {
     await expect(c.read(user, 'tr_c')).resolves.toBeUndefined();
     await c.offer(user, 'tr_c', { amountMinor: 5 });
     expect(offers.make).toHaveBeenCalledWith(user, 'tr_c', 5);
+    const swap = { listingId: 'l2', amountMinor: 0, payer: null };
+    await c.swapOffer(user, 'tr_c', swap);
+    expect(offers.makeSwap).toHaveBeenCalledWith(user, 'tr_c', swap);
     await expect(c.report(user, 'tr_c', { reason: 'SPAM' })).resolves.toBeUndefined();
 
     const o = new OffersController(offers);
