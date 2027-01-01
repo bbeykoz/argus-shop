@@ -1,3 +1,4 @@
+import { worldById, worldOfCategoryKey } from '@argus/config';
 import { decodeId } from '@argus/types';
 import { cache } from 'react';
 import {
@@ -135,15 +136,33 @@ export const loadSimilarGame = cache(
 /** Ürün sayfasındaki "Satıcının diğer ürünleri" en fazla bu kadar kart. */
 const SELLER_OTHERS = 8;
 
-/** Satıcının yayındaki diğer ilanları (ilk sayfa); bulunulan ilan hariç. */
+/**
+ * Satıcının diğer ürünleri; bulunulan ilan hariç. Önce aynı kök kategoriden, yer kalırsa aynı
+ * dünyanın öbür köklerinden: elbisenin altında araba ya da daire çıkmaz.
+ */
 export const loadSellerListings = cache(
-  async (sellerId: string, exceptId: string): Promise<readonly ListingCard[]> => {
+  async (
+    sellerId: string,
+    exceptId: string,
+    root: { readonly id: string; readonly key: string },
+  ): Promise<readonly ListingCard[]> => {
     // Satıcı kimliği genel kimliktir (`tr_…`), UUID değil.
     if (!decodeId(sellerId)) return [];
-    const result = await api<{ items: ListingCard[] }>(`/v1/users/${sellerId}/listings`, {
-      auth: false,
-    });
-    return result.ok ? otherListings(result.data.items, exceptId, SELLER_OTHERS) : [];
+    const search = async (category: string) => {
+      const result = await api<{ items: ListingCard[] }>(
+        `/v1/search?seller=${sellerId}&category=${category}&size=${SELLER_OTHERS + 1}`,
+        { auth: false },
+      );
+      return result.ok ? result.data.items : [];
+    };
+    const own = otherListings(await search(root.id), exceptId, SELLER_OTHERS);
+    if (own.length === SELLER_OTHERS) return own;
+    const world = worldById(worldOfCategoryKey(root.key) ?? '');
+    const siblings = (await loadCategoryTree()).filter(
+      (node) => node.key !== root.key && world?.rootKeys.includes(node.key),
+    );
+    const rest = (await Promise.all(siblings.map((node) => search(node.id)))).flat();
+    return otherListings([...own, ...rest], exceptId, SELLER_OTHERS);
   },
 );
 
@@ -154,6 +173,13 @@ export const loadCategoryPage = cache(async (slug: string): Promise<CategoryPage
   const result = await api<CategoryPage>(`/v1/categories/slug/${slug}`, { auth: false });
   return result.ok ? result.data : null;
 });
+
+/** Kişinin ilana yazdığı not (ADR-0146); favorisinde değilse ya da okunamazsa null. */
+export async function loadListingNote(id: string): Promise<string | null> {
+  if (!isUuid(id)) return null;
+  const result = await api<{ note: string | null }>(`/v1/me/favorites/${id}`);
+  return result.ok ? result.data.note : null;
+}
 
 /** Kalp düğmeleri: girişliyse verilen ilanlardan favoride olanlar. */
 export async function loadFavoriteIds(ids: readonly string[]): Promise<ReadonlySet<string>> {

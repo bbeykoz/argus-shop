@@ -245,6 +245,31 @@ describe('Para çekme', () => {
     expect(wallet.payoutReady).toBe(true);
     const { items } = await withdrawals.transactions(auth('BG'));
     expect(items.map((i) => i.amount.amountMinor)).toEqual([-1_000, 5_000]);
+    expect(items.map((i) => i.title)).toEqual([null, null]);
+  });
+
+  it('cüzdan: siparişli hareket ürünün adıyla gelir', async () => {
+    const { withdrawals, db } = await setup();
+    await db.order.create({
+      data: {
+        id: id(72),
+        sellerId: SELLER,
+        listingTitle: 'Deri bot',
+        status: 'COMPLETED',
+      } as never,
+    });
+    await ledger.post(db as never, {
+      kind: 'escrow_release',
+      idempotencyKey: 'test:title',
+      currency: 'TRY',
+      orderId: id(72),
+      lines: [
+        { account: account.escrow, amountMinor: -900n },
+        { account: account.sellerAvailable(SELLER), amountMinor: 900n },
+      ],
+    });
+    const { items } = await withdrawals.transactions(auth());
+    expect(items[0]).toMatchObject({ title: 'Deri bot', orderId: encodeId('TR', id(72)) });
   });
 
   it('cüzdan: eksi bakiye borç olarak görünür', async () => {

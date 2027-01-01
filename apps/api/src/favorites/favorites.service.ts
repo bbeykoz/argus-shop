@@ -4,10 +4,17 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import type { AuthUser } from '../auth/auth.types.js';
 import { UUID } from '../catalog/catalog.service.js';
 import { AppException } from '../common/app.exception.js';
+import { idsAfter, inIdOrder } from '../common/title-search.js';
 import { DatabaseRouter } from '../infra/database-router.js';
 import { PUBLIC_STATUSES } from '../listings/listing-rules.js';
 import { ListingsService, PAGE_SIZE } from '../listings/listings.service.js';
 import { FavoriteOffersService } from './favorite-offers.service.js';
+import {
+  arrangeFavorites,
+  DEFAULT_FAVORITE_VIEW,
+  isDefaultView,
+  type FavoriteView,
+} from './favorite-view.js';
 
 /** Kullanıcı başına favori sınırı (kötüye kullanım ve fiyat özeti taraması için). */
 export const MAX_FAVORITES = 1000;
@@ -33,19 +40,20 @@ export class FavoritesService {
     private readonly offers: FavoriteOffersService,
   ) {}
 
-  async list(auth: AuthUser, locale: Locale, list: ListFilter, cursor?: string) {
-    const db = this.databases.db(auth.market);
+  async list(
+    auth: AuthUser,
+    locale: Locale,
+    list: ListFilter,
+    cursor?: string,
+    view: FavoriteView = DEFAULT_FAVORITE_VIEW,
+  ) {
     if (list && list !== 'none') await this.ownList(auth, list);
-    const rows = await db.favorite.findMany({
-      where: {
-        userId: auth.userId,
-        ...(list === 'none' ? { listId: null } : list ? { listId: list } : {}),
-      },
-      include: { listing: true },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: PAGE_SIZE + 1,
-      ...(cursor && UUID.test(cursor) ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
+    const rows = await this.rows(
+      auth,
+      list === 'none' ? { listId: null } : list ? { listId: list } : {},
+      cursor && UUID.test(cursor) ? cursor : undefined,
+      view,
+    );
     const page = rows.slice(0, PAGE_SIZE);
     const visible = page.filter((f) => PUBLIC_STATUSES.includes(f.listing.status));
     const [listingCards, offers] = await Promise.all([
@@ -66,6 +74,7 @@ export class FavoritesService {
         listingId: f.listingId,
         listId: f.listId,
         notify: f.notify,
+        note: f.note ?? null,
         createdAt: f.createdAt.toISOString(),
         priceAtSave:
           f.priceAtSave === null
@@ -80,6 +89,61 @@ export class FavoritesService {
     };
   }
 
+  /**
+   * Sayfanın kayıtları (bir fazlasıyla). Arama, sıra veya süzgeç varsa kişinin bütün favorilerine
+   * bellekte bakılır: sayı `MAX_FAVORITES` ile sınırlıdır.
+   */
+  private async rows(
+    auth: AuthUser,
+    filter: { readonly listId?: string | null },
+    cursor: string | undefined,
+    view: FavoriteView,
+  ) {
+    const db = this.databases.db(auth.market);
+    const where = { userId: auth.userId, ...filter };
+    const orderBy = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+    if (isDefaultView(view)) {
+      return db.favorite.findMany({
+        where,
+        include: { listing: true },
+        orderBy,
+        take: PAGE_SIZE + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+    }
+    const all = await db.favorite.findMany({
+      where,
+      orderBy,
+      take: MAX_FAVORITES,
+      select: {
+        id: true,
+        note: true,
+        priceAtSave: true,
+        listing: { select: { title: true, status: true, priceMinor: true } },
+      },
+    });
+    const ids = idsAfter(
+      arrangeFavorites(all, view).map((row) => row.id),
+      cursor,
+      PAGE_SIZE + 1,
+    );
+    const rows = await db.favorite.findMany({
+      where: { id: { in: ids } },
+      include: { listing: true },
+    });
+    return inIdOrder(rows, ids);
+  }
+
+  /** İlan sayfası: kişinin favorisinde mi ve notu. */
+  async one(auth: AuthUser, listingId: string) {
+    if (!UUID.test(listingId)) throw listingNotFound();
+    const row = await this.databases.db(auth.market).favorite.findUnique({
+      where: { userId_listingId: { userId: auth.userId, listingId } },
+      select: { note: true },
+    });
+    return { favorite: row !== null, note: row?.note ?? null };
+  }
+
   /** Verilen ilanlardan favoride olanlar (kart ve ilan sayfasındaki kalp düğmesi). */
   async contains(auth: AuthUser, ids: readonly string[]): Promise<string[]> {
     if (ids.length === 0) return [];
@@ -90,8 +154,18 @@ export class FavoritesService {
     return rows.map((r) => r.listingId);
   }
 
-  /** Ekler veya (zaten favorideyse) listesini değiştirir; idempotent. */
-  async add(auth: AuthUser, listingId: string, listId?: string | null) {
+  /** Ekler veya (zaten favorideyse) listesini ve notunu değiştirir; idempotent. */
+  async add(
+    auth: AuthUser,
+    listingId: string,
+    {
+      listId,
+      note,
+    }: {
+      readonly listId?: string | null | undefined;
+      readonly note?: string | null | undefined;
+    } = {},
+  ) {
     if (!UUID.test(listingId)) throw listingNotFound();
     const db = this.databases.db(auth.market);
     const listing = await db.listing.findUnique({
@@ -122,16 +196,30 @@ export class FavoritesService {
         listingId,
         listId: listId ?? null,
         priceAtSave: listing.priceMinor,
+        ...(note ? { note } : {}),
       },
-      update: listId === undefined ? {} : { listId },
+      update: {
+        ...(listId === undefined ? {} : { listId }),
+        ...(note === undefined ? {} : { note }),
+      },
     });
-    return { id: row.id, listingId, listId: row.listId, notify: row.notify };
+    return {
+      id: row.id,
+      listingId,
+      listId: row.listId,
+      notify: row.notify,
+      note: row.note ?? null,
+    };
   }
 
   async update(
     auth: AuthUser,
     listingId: string,
-    input: { readonly listId?: string | null | undefined; readonly notify?: boolean | undefined },
+    input: {
+      readonly listId?: string | null | undefined;
+      readonly notify?: boolean | undefined;
+      readonly note?: string | null | undefined;
+    },
   ) {
     if (!UUID.test(listingId)) throw listingNotFound();
     if (input.listId) await this.ownList(auth, input.listId);
@@ -140,6 +228,7 @@ export class FavoritesService {
       data: {
         ...(input.listId !== undefined ? { listId: input.listId } : {}),
         ...(input.notify !== undefined ? { notify: input.notify } : {}),
+        ...(input.note !== undefined ? { note: input.note } : {}),
       },
     });
     if (count === 0) throw listingNotFound();

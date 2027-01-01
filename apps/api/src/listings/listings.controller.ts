@@ -17,6 +17,7 @@ import { CurrentUser, Public } from '../auth/decorators.js';
 import { Meta, type RequestMeta } from '../common/request-meta.js';
 import { AppException } from '../common/app.exception.js';
 import { Ctx, type RequestContext } from '../context/request-context.js';
+import { searchText } from '../common/title-search.js';
 import { ZodBodyPipe } from '../common/zod-body.pipe.js';
 import { RequireKycLevel } from '../kyc/require-kyc.guard.js';
 import type { ListingStatus } from './listing-rules.js';
@@ -104,8 +105,9 @@ export class MyListingsController {
     @Ctx() ctx: RequestContext,
     @Query('status') state: unknown,
     @Query('cursor') after: unknown,
+    @Query('q') q?: unknown,
   ) {
-    return this.listings.mine(user, ctx.locale, status(state), cursor(after));
+    return this.listings.mine(user, ctx.locale, status(state), cursor(after), searchText(q));
   }
 
   @Delegable()

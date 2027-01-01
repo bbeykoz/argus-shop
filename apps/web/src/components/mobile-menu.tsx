@@ -10,6 +10,7 @@ import type { Theme } from '../lib/theme';
 import { logoutAction } from '../server/actions/auth';
 import { closePanel, hasPopover } from './popover';
 import { Preferences } from './preferences';
+import { OPEN_LIVE_CHAT } from '../lib/live-chat';
 import { Glyph, WORLD_GLYPHS } from './world/glyph';
 
 const PANEL_ID = 'site-menu';
@@ -35,14 +36,18 @@ export function MobileMenu({
   user,
   unread,
   theme,
+  liveChat,
 }: {
   readonly user: MenuUser | null;
   readonly unread: number;
   readonly theme: Theme;
+  /** Canlı destek açık: telefonda yalnızca buradan ulaşılır. */
+  readonly liveChat: boolean;
 }) {
   const t = useTranslations('web.nav');
   const tWorlds = useTranslations('web.worlds');
   const tAccount = useTranslations('web.account.nav');
+  const tSupport = useTranslations('web.support.liveChat');
   const locale = useLocale() as Locale;
   const pathname = usePathname();
   const panel = useRef<HTMLDivElement>(null);
@@ -175,6 +180,21 @@ export function MobileMenu({
                   </MenuLink>
                 </li>
               ))}
+              {liveChat ? (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      hide();
+                      window.dispatchEvent(new Event(OPEN_LIVE_CHAT));
+                    }}
+                    className={MENU_ROW}
+                    data-testid="menu-live-chat"
+                  >
+                    {tSupport('button')}
+                  </button>
+                </li>
+              ) : null}
             </ul>
           </nav>
         ) : (
@@ -215,12 +235,9 @@ export function MobileMenu({
   );
 }
 
+const MENU_ROW =
+  'flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring';
+
 function MenuLink({ testId, ...props }: ComponentProps<typeof Link> & { readonly testId: string }) {
-  return (
-    <Link
-      {...props}
-      className="flex items-center gap-3 rounded-lg px-2 py-2.5 font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-      data-testid={testId}
-    />
-  );
+  return <Link {...props} className={MENU_ROW} data-testid={testId} />;
 }

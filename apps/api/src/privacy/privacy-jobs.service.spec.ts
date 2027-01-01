@@ -100,7 +100,7 @@ function fullUser(overrides: Record<string, unknown> = {}) {
       },
     ],
     favoriteLists: [{ id: 'fl1', name: 'Колела', createdAt: at }],
-    favorites: [{ listingId: 'l9', listId: 'fl1', notify: true, createdAt: at }],
+    favorites: [{ listingId: 'l9', listId: 'fl1', notify: true, note: 'Размер 42', createdAt: at }],
     storeFollows: [{ createdAt: at, store: { slug: 'velo', name: 'Вело' } }],
     sellerFollows: [{ createdAt: at, seller: { profile: { displayName: 'Мария' } } }],
     cartItems: [{ listingId: 'l7', quantity: 2, addedPriceMinor: 1_500n, createdAt: at }],
@@ -480,7 +480,9 @@ describe('PrivacyJobs.processExport', () => {
       holderName: 'IVAN PETROV',
     });
     expect(file.business).toMatchObject({ taxId: '121775454', documents: 1 });
-    expect(file.favorites).toEqual([expect.objectContaining({ listingId: 'l9', listId: 'fl1' })]);
+    expect(file.favorites).toEqual([
+      expect.objectContaining({ listingId: 'l9', listId: 'fl1', note: 'Размер 42' }),
+    ]);
     expect(file.favoriteLists[0]).toMatchObject({ name: 'Колела' });
     expect(file.coupons).toMatchObject([{ code: 'ARGUSDAVET1', role: 'OWNER', amountMinor: 200 }]);
     expect(file.invites).toMatchObject([{ role: 'INVITER', status: 'PENDING' }]);

@@ -91,6 +91,11 @@ export class WithdrawalsService {
       where: { id: { in: page.map((p) => p.entryId) } },
     });
     const byId = new Map(entries.map((e) => [e.id, e]));
+    const orders = await db.order.findMany({
+      where: { id: { in: entries.flatMap((e) => e.orderId ?? []) } },
+      select: { id: true, listingTitle: true },
+    });
+    const titles = new Map(orders.map((o) => [o.id, o.listingTitle]));
     return {
       items: page.map((p) => {
         const entry = byId.get(p.entryId);
@@ -99,6 +104,8 @@ export class WithdrawalsService {
           kind: entry?.kind ?? '',
           amount: money(p.amountMinor, p.currency),
           orderId: entry?.orderId ? encodeId(auth.market, entry.orderId) : null,
+          /** Hareketin siparişindeki ürün; siparişsiz harekette (para çekme) yok. */
+          title: titles.get(entry?.orderId ?? '') ?? null,
           createdAt: entry?.createdAt.toISOString() ?? null,
         };
       }),

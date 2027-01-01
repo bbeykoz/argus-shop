@@ -263,6 +263,21 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Göze çarpanlar 8 — yapılanlar (ADR-0146)
+
+- İlan notu: alıcı ilanın altına kendine not yazar; ilan favoriye eklenir, notu yalnızca kendisi görür ve favorilerinde bulur.
+- Trend aramalar: arama kutusuna dokununca ve sonuçsuz aramada, son günlerde en çok kişinin aradığı kelimeler. Kelimeyi en az beş kişi aramış olmalı; yasaklı kelime ve iletişim bilgisi girmez. Ayarları yönetim panelinde.
+- Favorilerde arama, sıralama (indirim oranı, fiyat), "fiyatı düşenler" ve "yayından kalkanlar" süzgeci; İlanlarım'da başlık ve ilan numarasıyla, siparişlerde ürün adı ve duruma göre arama. Telefonda satırlar kısaldı.
+- Arama sonuçlarının sıralaması süzgeç kutusunun altından sonuçların üstüne taşındı.
+- İlan sayfasında "Argus dışında ödeme yapmayın" uyarısı üç yerine bir kez yazar. Satıcının diğer ürünleri aynı türden gelir: elbisenin altında otomobil çıkmaz.
+- Satış grafiği biten günleri çizer, bugünün sayıları ayrı satırda. Cüzdan hareketlerinde ürünün adı yazar.
+- Telefonda bildirim ayarları tablosu ekrana sığar; canlı destek sayfanın üstünde durmaz, menüden açılır.
+- Örnek ilanlarda fotoğraf ürünüyle eşleşir; karşılığı olmayan ürün çizimle kalır.
+
+### Göze çarpanlar 8 — açık kalanlar
+
+- Mobil uygulamada ilan notu, trend aramalar ve liste araması yok.
+
 ### Kombin yap — yapılanlar (ADR-0145)
 
 - Yeni sayfa: kadın ve erkek için üst, alt, ayakkabı, dış giyim ve çanta ya da aksesuar. Her parça bir rafta yana kayar; mağazaların en beğenilen ürünleri gelir.

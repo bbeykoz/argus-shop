@@ -1,22 +1,14 @@
 import { presetRange, type SearchToolbarConfig, type ToolbarField } from '@argus/config';
 import type { Currency, Locale } from '@argus/types';
-import { cn } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import { withAttribute } from '../../lib/active-filters';
 import type { SearchResult } from '../../lib/listing-api';
 import { rangeLabel, type Measure } from '../../lib/range-label';
 import type { Range } from '../../lib/range-slider';
-import {
-  apiQuery,
-  defaultSort,
-  paramNames,
-  type FilterAttribute,
-  type SearchState,
-  type Sort,
-} from '../../lib/search-url';
+import { apiQuery, paramNames, type FilterAttribute, type SearchState } from '../../lib/search-url';
 import { OptionPopover } from './option-popover';
 import { RangePopover } from './range-popover';
-import { ToolbarPopover, type PanelForm } from './toolbar-popover';
+import type { PanelForm } from './toolbar-popover';
 
 /** Süzgeç panelinin (sol sütun) sayfa içi adresi; dar ekranda bu adresle açılır. */
 export const FILTERS_ANCHOR = 'all-filters';
@@ -159,15 +151,6 @@ export async function SearchToolbar({
   });
   if (items.length < 2) return null;
 
-  const sorts: Sort[] = [
-    ...(defaultSort(state) === 'recommended' ? (['recommended'] as const) : []),
-    'newest',
-    'popular',
-    'priceAsc',
-    'priceDesc',
-    ...(state.placeId ? (['nearest'] as const) : []),
-  ];
-  const sort = state.sort && sorts.includes(state.sort) ? state.sort : sorts[0]!;
   return (
     <nav
       aria-label={t('toolbar.label')}
@@ -186,37 +169,7 @@ export async function SearchToolbar({
         {items.map((item) => (
           <li key={item.key}>{item}</li>
         ))}
-        <li>
-          <ToolbarPopover
-            id="sort"
-            label={t('toolbar.sort')}
-            value={state.sort ? t(`sorts.${sort}`) : null}
-          >
-            <ul className="flex flex-col p-2 md:w-56">
-              {sorts.map((option) => (
-                <li key={option}>
-                  <a
-                    href={hrefFor(
-                      option === sorts[0] ? withoutSort(first) : { ...first, sort: option },
-                    )}
-                    aria-current={option === sort ? 'true' : undefined}
-                    className={cn(
-                      'block rounded-lg px-3 py-2 text-sm hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      option === sort && 'font-semibold text-accent',
-                    )}
-                  >
-                    {t(`sorts.${option === 'recommended' && state.like ? 'similar' : option}`)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </ToolbarPopover>
-        </li>
       </ul>
     </nav>
   );
-}
-
-function withoutSort({ sort: _sort, ...state }: SearchState): SearchState {
-  return state;
 }

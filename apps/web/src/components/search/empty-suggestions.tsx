@@ -9,6 +9,7 @@ import { apiQuery, type SearchState } from '../../lib/search-url';
 import { cachedPublic, PUBLIC_TTL } from '../../server/public-cache';
 import { RecentlyViewed } from '../listing/recently-viewed';
 import { ScrollRail } from '../scroll-rail';
+import { TrendSearches } from '../trend-searches';
 
 /** Öneri satırındaki kart sayısı. */
 const COUNT = 8;
@@ -40,6 +41,7 @@ export async function EmptySuggestions({
 }) {
   const t = await getTranslations('web.search.suggest');
   const tHome = await getTranslations('web.home');
+  const tStart = await getTranslations('web.nav.start');
   const looser = looserSearches(state);
   const popularIn: SearchState = {
     ...(state.categoryId ? { categoryId: state.categoryId } : {}),
@@ -47,7 +49,11 @@ export async function EmptySuggestions({
     sort: 'popular',
     attributes: {},
   };
-  const [popular, ...answers] = await Promise.all([read(popularIn), ...looser.map(read)]);
+  const [trends, popular, ...answers] = await Promise.all([
+    cachedPublic<{ items: string[] }>('/v1/search-trends', PUBLIC_TTL.searchStart),
+    read(popularIn),
+    ...looser.map(read),
+  ]);
   const index = answers.findIndex((answer) => answer !== null);
   const near = index < 0 ? null : { state: looser[index]!, result: answers[index]! };
   const shown = new Set(near?.result.items.map((card) => card.id));
@@ -60,6 +66,11 @@ export async function EmptySuggestions({
 
   return (
     <div className="flex flex-col gap-10 text-left">
+      <TrendSearches
+        title={tStart('trends')}
+        items={trends.ok ? trends.data.items : []}
+        className="mx-auto max-w-3xl"
+      />
       {near ? (
         <Row
           id="search-near"

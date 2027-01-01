@@ -16,6 +16,7 @@ export function ToolbarPopover({
   id,
   label,
   value,
+  quiet = false,
   onOpen,
   children,
 }: {
@@ -23,6 +24,8 @@ export function ToolbarPopover({
   readonly label: string;
   /** Seçili süzgecin kısa yazılışı; seçim yoksa null. */
   readonly value: string | null;
+  /** Değer varsayılandır: yazılır ama seçilmiş gibi vurgulanmaz. */
+  readonly quiet?: boolean;
   readonly onOpen?: () => void;
   readonly children: ReactNode;
 }) {
@@ -68,13 +71,13 @@ export function ToolbarPopover({
         aria-haspopup="dialog"
         className={cn(
           'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[0.8125rem] font-semibold transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none',
-          value ? 'border-primary bg-primary/15' : 'border-border bg-card-solid',
+          value && !quiet ? 'border-primary bg-primary/15' : 'border-border bg-card-solid',
           open && 'border-primary',
         )}
         data-testid={`toolbar-${id}`}
       >
         {label}
-        {value ? <span className="font-bold text-accent">{value}</span> : null}
+        {value ? <span className={cn('font-bold', !quiet && 'text-accent')}>{value}</span> : null}
         <svg
           aria-hidden
           viewBox="0 0 12 12"

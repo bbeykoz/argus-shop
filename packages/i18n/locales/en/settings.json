@@ -47,7 +47,8 @@
     "company": "Company details",
     "sellerHoliday": "Holiday mode",
     "garage": "My garage and home",
-    "boards": "Choose together"
+    "boards": "Choose together",
+    "trendingSearches": "Trending searches"
   },
   "fields": {
     "listing__durationDays": "Listing duration (days)",
@@ -413,6 +414,10 @@
     "boards__maxItems": "Most listings in one vote",
     "boards__validDays": "How long a vote lasts (days)",
     "boards__maxPerUser": "Most open votes per user",
-    "boards__maxVoters": "Most people in one vote"
+    "boards__maxVoters": "Most people in one vote",
+    "trendingSearches__enabled": "Trending searches are on",
+    "trendingSearches__windowDays": "Days counted",
+    "trendingSearches__minCount": "Fewest people searching before it shows",
+    "trendingSearches__size": "Searches shown"
   }
 }

@@ -45,8 +45,12 @@ export function PreferenceMatrixForm({ matrix }: { readonly matrix: PreferenceMa
   return (
     <div className="flex flex-col gap-4">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-sm" data-testid="notification-preferences">
-          <thead>
+        <table
+          className="w-full text-sm max-sm:block sm:min-w-[520px]"
+          data-testid="notification-preferences"
+        >
+          {/* Telefonda başlık satırı yok: kanal adı her kutunun yanında yazar. */}
+          <thead className="max-sm:hidden">
             <tr className="border-b border-border text-left">
               <th scope="col" className="py-2 pr-4 font-semibold">
                 {t('settings.category')}
@@ -58,10 +62,16 @@ export function PreferenceMatrixForm({ matrix }: { readonly matrix: PreferenceMa
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {state.map((row) => (
-              <tr key={row.category} className="border-b border-border align-top">
-                <th scope="row" className="py-3 pr-4 text-left font-normal">
+              <tr
+                key={row.category}
+                className="border-b border-border align-top max-sm:flex max-sm:flex-wrap max-sm:gap-x-5 max-sm:gap-y-2 max-sm:py-3"
+              >
+                <th
+                  scope="row"
+                  className="py-3 pr-4 text-left font-normal max-sm:w-full max-sm:p-0"
+                >
                   <span className="block font-semibold">
                     {t(`categories.${row.category}.label` as 'categories.offers.label')}
                   </span>
@@ -73,23 +83,29 @@ export function PreferenceMatrixForm({ matrix }: { readonly matrix: PreferenceMa
                   const cell = row.channels.find((c) => c.channel === channel);
                   if (!cell) {
                     return (
-                      <td key={channel} className="px-2 py-3 text-center text-muted-foreground">
+                      <td
+                        key={channel}
+                        className="px-2 py-3 text-center text-muted-foreground max-sm:hidden"
+                      >
                         <span aria-hidden>—</span>
                       </td>
                     );
                   }
                   const label = `${t(`categories.${row.category}.label` as 'categories.offers.label')}: ${t(`channels.${channel}`)}`;
                   return (
-                    <td key={channel} className="px-2 py-3 text-center">
-                      <input
-                        type="checkbox"
-                        aria-label={label}
-                        checked={cell.enabled}
-                        disabled={pending || cell.locked || unavailable(channel)}
-                        onChange={(event) => toggle(row.category, channel, event.target.checked)}
-                        data-testid={`pref-${row.category}-${channel}`}
-                        className="size-4 accent-primary"
-                      />
+                    <td key={channel} className="px-2 py-3 text-center max-sm:p-0">
+                      <label className="inline-flex items-center gap-2 max-sm:py-1.5">
+                        <input
+                          type="checkbox"
+                          aria-label={label}
+                          checked={cell.enabled}
+                          disabled={pending || cell.locked || unavailable(channel)}
+                          onChange={(event) => toggle(row.category, channel, event.target.checked)}
+                          data-testid={`pref-${row.category}-${channel}`}
+                          className="size-4 accent-primary"
+                        />
+                        <span className="sm:hidden">{t(`channels.${channel}`)}</span>
+                      </label>
                     </td>
                   );
                 })}

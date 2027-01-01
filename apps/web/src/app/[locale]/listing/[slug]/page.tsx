@@ -28,6 +28,7 @@ import { VariantPicker } from '../../../../components/variants/variant-picker';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
+import { ListingNote } from '../../../../components/listing/listing-note';
 import { ListingMap } from '../../../../components/listing/listing-map';
 import { ListingPreview } from '../../../../components/listing/listing-preview';
 import { chatFacts } from '../../../../lib/quick-chat';
@@ -71,6 +72,7 @@ import { loadCartCount } from '../../../../server/cart';
 import { pageContext } from '../../../../server/context';
 import {
   loadFavoriteIds,
+  loadListingNote,
   loadPriceInsight,
   loadPublicListing,
   loadSellerListings,
@@ -192,7 +194,9 @@ export default async function ListingPage({
       : loadSimilar(listing.id),
     loadFavoriteIds([listing.id]),
     loadPageAds('listing', { digital, categoryId: listing.category.id }),
-    product ? loadSellerListings(listing.seller.id, listing.id) : Promise.resolve([]),
+    product
+      ? loadSellerListings(listing.seller.id, listing.id, listing.category.path[0]!)
+      : Promise.resolve([]),
     storeSlug ? loadPublicStore(storeSlug) : null,
     loadFollowing(
       storeSlug ? { kind: 'store', slug: storeSlug } : { kind: 'seller', id: listing.seller.id },
@@ -225,10 +229,12 @@ export default async function ListingPage({
   const similarFavorites = await loadFavoriteIds([...similar, ...others].map((c) => c.id));
   const isOwner = me?.id === listing.seller.id;
   // Favorileyene özel fiyat (ADR-0130): yalnızca ilanı favorisine eklemiş alıcıya sorulur.
-  const favoriteOffer =
-    favorites.has(listing.id) && listing.status === 'ACTIVE'
-      ? await loadFavoriteOffer(listing.id)
-      : null;
+  const [favoriteOffer, note] = favorites.has(listing.id)
+    ? await Promise.all([
+        listing.status === 'ACTIVE' ? loadFavoriteOffer(listing.id) : null,
+        loadListingNote(listing.id),
+      ])
+    : [null, null];
   const base = serverEnv().siteUrls[market];
   const url = `${base}${getPathname({ href: listingHref(canonicalSlug), locale })}`;
   const login = me
@@ -442,6 +448,8 @@ export default async function ListingPage({
       <div className="flex flex-wrap items-center gap-2">
         {!isOwner && sameMarket && !closed.favorite ? (
           <FavoriteButton
+            // Not yazınca ilan favoriye eklenir: sayfa yenilenince kalp yeni haliyle çizilir.
+            key={String(favorites.has(listing.id))}
             listingId={listing.id}
             initial={favorites.has(listing.id)}
             loginHref={login}
@@ -449,12 +457,19 @@ export default async function ListingPage({
         ) : null}
         <ShareButton url={url} title={listing.title} />
       </div>
+      {me && !isOwner && sameMarket && !closed.favorite ? (
+        <ListingNote
+          key={`note-${favorites.has(listing.id)}`}
+          listingId={listing.id}
+          favorite={favorites.has(listing.id)}
+          initial={note}
+        />
+      ) : null}
       {listing.publishedAt ? (
         <p className="text-xs text-muted-foreground">
           {t('published', { date: date(listing.publishedAt) })}
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground">{t('safetyTip')}</p>
       {!isOwner && sameMarket && !closed.report ? (
         <div className="self-start">
           <ReportDialog listingId={listing.id} loginHref={login} />

@@ -229,7 +229,6 @@ export async function ProductDetail({
               <ul className="flex list-disc flex-col gap-1 pl-4 text-muted-foreground">
                 <li>{t('protection.paid')}</li>
                 <li>{t('protection.refund')}</li>
-                <li>{t('protection.platform')}</li>
               </ul>
             </div>
           </section>

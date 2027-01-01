@@ -85,6 +85,13 @@ export function matchesName(names: readonly string[], query: string): boolean {
   return !wanted || names.some((name) => ` ${foldForComparison(name)}`.includes(` ${wanted}`));
 }
 
+/** Yazılan her kelime metindeki bir kelimenin başına uyuyor mu; sıra önemsiz. */
+export function matchesWords(text: string, query: string): boolean {
+  const words = foldForComparison(query).split(' ').filter(Boolean);
+  const target = ` ${foldForComparison(text)}`;
+  return words.every((word) => target.includes(` ${word}`));
+}
+
 /** Karşılaştırma için bitişik yazım: "Counter-Strike 2" ve "counterstrike2" aynıdır. */
 export const squeezeName = (text: string): string => foldForComparison(text).replaceAll(' ', '');
 

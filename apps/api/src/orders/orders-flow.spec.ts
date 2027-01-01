@@ -582,6 +582,14 @@ describe('kargolu sipariş uçtan uca', () => {
     expect(result.order.status).toBe('SHIPPED');
     const page = await t.orders.list(auth(SELLER), 'seller', undefined);
     expect(page.items.map((o) => o.status)).toEqual(['SHIPPED']);
+    // Ürün adıyla arama ve durum süzgeci (ADR-0146).
+    const found = async (options: Parameters<typeof t.orders.list>[3]) =>
+      (await t.orders.list(auth(SELLER), 'seller', undefined, options)).items.length;
+    const word = page.items[0]!.listing.title.split(' ')[0]!;
+    expect(await found({ q: word.toUpperCase() })).toBe(1);
+    expect(await found({ q: 'yokboyle' })).toBe(0);
+    expect(await found({ q: word, state: 'open' })).toBe(1);
+    expect(await found({ state: 'completed' })).toBe(0);
     // Fotoğrafı olmayan ilanın kapağı boştur; olunca listede ve ayrıntıda aynıdır.
     expect(page.items[0]!.listing.cover).toBeNull();
     await t.db.listingPhoto.create({

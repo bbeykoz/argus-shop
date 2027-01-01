@@ -1,6 +1,6 @@
 import { formatPrice } from '@argus/i18n';
 import { listingSlugParam } from '@argus/types';
-import { buttonVariants, cn } from '@argus/ui';
+import { Badge, buttonVariants, cn, Select } from '@argus/ui';
 import { getTranslations } from 'next-intl/server';
 import {
   CreateListForm,
@@ -8,12 +8,21 @@ import {
   FavoriteControls,
   NotifyAllButtons,
 } from '../../../../components/favorites';
+import { ListSearch } from '../../../../components/account/list-search';
+import { ListingNote } from '../../../../components/listing/listing-note';
 import { MyBoards } from '../../../../components/boards/my-boards';
 import { AcceptFavoriteOffer } from '../../../../components/favorite-offer/accept-favorite-offer';
 import { FavoriteOfferCard } from '../../../../components/favorite-offer/favorite-offer-card';
 import { OrderThumb } from '../../../../components/orders/order-thumb';
 import { Section } from '../../../../components/page-shell';
-import { Link } from '../../../../i18n/navigation';
+import { getPathname, Link } from '../../../../i18n/navigation';
+import {
+  FAVORITE_SHOWS,
+  FAVORITE_SORTS,
+  listQuery,
+  oneOf,
+  queryOf,
+} from '../../../../lib/account-lists';
 import {
   isUuid,
   type FavoriteItem,
@@ -40,12 +49,15 @@ export default async function FavoritesPage({
   const query = await searchParams;
   const list = query.list === 'none' || isUuid(query.list) ? query.list : undefined;
   const cursor = isUuid(query.cursor) ? query.cursor : undefined;
+  const q = listQuery(query.q);
+  const sort = oneOf(FAVORITE_SORTS, query.sort);
+  const show = oneOf(FAVORITE_SHOWS, query.show);
+  const searched = Boolean(q || (show && show !== 'all'));
   const t = await getTranslations('web.favorites');
+  const tSearch = await getTranslations('web.accountSearch');
   const { locale, config } = await pageContext();
 
-  const params = new URLSearchParams();
-  if (list) params.set('list', list);
-  if (cursor) params.set('cursor', cursor);
+  const params = new URLSearchParams(queryOf({ list, cursor, q, sort, show }));
   const [favorites, lists, boards] = await Promise.all([
     api<Page<FavoriteItem>>(`/v1/me/favorites?${params.toString()}`),
     api<{ items: FavoriteList[]; unlisted: number }>('/v1/me/favorite-lists'),
@@ -81,24 +93,65 @@ export default async function FavoritesPage({
         {list && list !== 'none' ? <DeleteListButton id={list} /> : null}
         <NotifyAllButtons />
       </div>
+      <ListSearch
+        action={getPathname({ href: '/account/favorites', locale })}
+        q={q}
+        placeholder={t('search')}
+        hidden={{ list }}
+        clearHref={
+          searched || sort
+            ? getPathname({
+                href: { pathname: '/account/favorites', query: queryOf({ list }) },
+                locale,
+              })
+            : null
+        }
+      >
+        <Select
+          name="sort"
+          defaultValue={sort ?? 'newest'}
+          aria-label={t('sort')}
+          className="w-auto min-w-0 max-sm:flex-1"
+          data-testid="favorites-sort"
+        >
+          {FAVORITE_SORTS.map((option) => (
+            <option key={option} value={option}>
+              {t(`sorts.${option}`)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          name="show"
+          defaultValue={show ?? 'all'}
+          aria-label={t('show')}
+          className="w-auto min-w-0 max-sm:flex-1"
+          data-testid="favorites-show"
+        >
+          {FAVORITE_SHOWS.map((option) => (
+            <option key={option} value={option}>
+              {t(`shows.${option}`)}
+            </option>
+          ))}
+        </Select>
+      </ListSearch>
       <MyBoards
         boards={boards}
         listings={items.flatMap((item) => (item.listing ? [item.listing] : []))}
       />
       {favorites.ok && items.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground" data-testid="no-favorites">
-          {t('empty')}
+          {searched ? tSearch('none') : t('empty')}
         </p>
       ) : null}
       <ul className="flex flex-col divide-y divide-border" data-testid="favorites">
         {items.map((item) => (
           <li
             key={item.id}
-            className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-4 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
+            className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-x-4 sm:py-4"
           >
             {item.listing ? (
               <>
-                <OrderThumb cover={item.listing.cover} className="size-24 rounded-xl sm:size-30" />
+                <OrderThumb cover={item.listing.cover} className="size-20 rounded-xl sm:size-30" />
                 <div className="flex min-w-0 flex-col gap-1">
                   <Link
                     href={{
@@ -115,8 +168,15 @@ export default async function FavoritesPage({
                     </p>
                   ) : null}
                   {item.priceAtSave && item.listing.price ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {t('priceAtSave', { price: formatPrice(item.priceAtSave, locale) })}
+                      {item.priceAtSave.amountMinor > item.listing.price.amountMinor ? (
+                        <Badge tone="trust">
+                          {t('dropped', {
+                            rate: 1 - item.listing.price.amountMinor / item.priceAtSave.amountMinor,
+                          })}
+                        </Badge>
+                      ) : null}
                     </p>
                   ) : null}
                   {item.listing.place.length > 0 ? (
@@ -129,7 +189,7 @@ export default async function FavoritesPage({
                 {t('unavailable')}
               </p>
             )}
-            <div className="max-sm:col-span-full">
+            <div className="max-sm:order-last max-sm:col-span-full">
               <FavoriteControls
                 listingId={item.listingId}
                 listId={item.listId}
@@ -137,6 +197,12 @@ export default async function FavoritesPage({
                 lists={listItems}
               />
             </div>
+            <ListingNote
+              listingId={item.listingId}
+              favorite
+              initial={item.note}
+              className="col-span-full"
+            />
             {item.offer ? (
               <div className="col-span-full" data-testid="favorite-offer">
                 <FavoriteOfferCard
@@ -160,7 +226,7 @@ export default async function FavoritesPage({
         <Link
           href={{
             pathname: '/account/favorites',
-            query: { ...(list ? { list } : {}), cursor: favorites.data.nextCursor },
+            query: queryOf({ list, q, sort, show, cursor: favorites.data.nextCursor }),
           }}
           className={buttonVariants({ variant: 'outline', className: 'self-center' })}
         >

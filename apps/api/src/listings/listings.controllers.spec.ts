@@ -96,10 +96,10 @@ describe('ilan uçları', () => {
     expect(photos.reorder).toHaveBeenCalledWith(user, ID, [ID]);
     await c.photoRemove(user, ID, 'p');
     expect(photos.remove).toHaveBeenCalledWith(user, ID, 'p');
-    await c.mine(user, ctx, 'ACTIVE', 'cur');
+    await c.mine(user, ctx, 'ACTIVE', 'cur', ' bot ');
     await c.mine(user, ctx, 'nope', ['x']);
-    expect(s.mine).toHaveBeenNthCalledWith(1, user, 'bg', 'ACTIVE', 'cur');
-    expect(s.mine).toHaveBeenNthCalledWith(2, user, 'bg', undefined, undefined);
+    expect(s.mine).toHaveBeenNthCalledWith(1, user, 'bg', 'ACTIVE', 'cur', 'bot');
+    expect(s.mine).toHaveBeenNthCalledWith(2, user, 'bg', undefined, undefined, undefined);
     await c.counts(user);
     expect(s.counts).toHaveBeenCalledWith(user);
     await c.create(user, ctx, { categoryId: ID, title: 'Bisiklet' });

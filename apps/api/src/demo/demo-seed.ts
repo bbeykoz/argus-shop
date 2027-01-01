@@ -17,8 +17,14 @@ import { DigitalCrypto } from '../digital/digital-crypto.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { DatabaseRouter, type Database } from '../infra/database-router.js';
 import { InfraModule } from '../infra/infra.module.js';
+import { RedisService } from '../infra/redis.service.js';
 import { processImage, type ProcessedImage } from '../listings/image-processor.js';
-import { PHOTO_CACHE_CONTROL, publicKeyFor, variantKey } from '../listings/listing-photos.js';
+import {
+  PHOTO_CACHE_CONTROL,
+  photoFiles,
+  publicKeyFor,
+  variantKey,
+} from '../listings/listing-photos.js';
 import { PlacesModule } from '../places/places.module.js';
 import { PlacesService } from '../places/places.service.js';
 import { STAFF_ROLES } from '../staff/staff.guard.js';
@@ -54,6 +60,7 @@ import { writeStoreBrands } from './demo-stores.js';
 import { demoViews, writeDemoViews } from './demo-views.js';
 import { writeDemoRequests } from './demo-requests.js';
 import { demoIndexPoints, writeDemoIndex } from './demo-index.js';
+import { writeDemoTrends } from './demo-trends.js';
 import { demoGarage, writeDemoGarage } from './demo-garage.js';
 import { inChunks } from './in-chunks.js';
 
@@ -235,35 +242,24 @@ function demoCode(
   };
 }
 
-async function seedListings(
-  db: Database,
-  deps: DemoDeps,
-  options: DemoOptions,
-  all: readonly DemoListing[],
-): Promise<Pick<DemoResult, 'listings' | 'photos'>> {
-  const { market, now } = options;
-  const config = getMarketConfig(market);
-  const existing = new Set<string>();
-  await inChunks(all, BATCH, async (chunk) => {
-    const rows = await db.listing.findMany({
-      where: { id: { in: chunk.map((listing) => listing.id) } },
-      select: { id: true },
-    });
-    for (const row of rows) existing.add(row.id);
-  });
-  const listings = all.filter((listing) => !existing.has(listing.id));
+const drawingId = (listingId: string, view: number) => stableId(`demo:photo:${listingId}:${view}`);
 
-  // Önce dosyalar: yarıda kesilen yükleme bir sonraki çalıştırmada baştan yapılır.
+/** İlanların çizimlerini depoya yazar; satırlarını döner. */
+async function drawPhotos(
+  storage: Pick<DemoDeps['storage'], 'put'>,
+  market: Market,
+  listings: readonly Pick<DemoListing, 'id' | 'photos'>[],
+): Promise<Prisma.ListingPhotoCreateManyInput[]> {
   const photos: Prisma.ListingPhotoCreateManyInput[] = [];
   const jobs = listings.flatMap((listing) => listing.photos.map((photo) => ({ listing, photo })));
   await inChunks(jobs, UPLOADS, (chunk) =>
     Promise.all(
       chunk.map(async ({ listing, photo }) => {
         const image = await render(photo);
-        const id = stableId(`demo:photo:${listing.id}:${photo.view}`);
+        const id = drawingId(listing.id, photo.view);
         const publicKey = publicKeyFor(market, listing.id, id);
         for (const variant of image.variants) {
-          await deps.storage.put(
+          await storage.put(
             variantKey(publicKey, variant.size),
             variant.body,
             'image/webp',
@@ -283,6 +279,66 @@ async function seedListings(
       }),
     ),
   );
+  return photos;
+}
+
+/**
+ * Konusunun fotoğrafı kalmayan örnek ilan çizimine döner: önceki çalıştırmadan kalan, ürüne
+ * uymayan fotoğraf durmaz. Kullanıcının fotoğraf yüklediği ilana dokunulmaz. Değişen ilan sayısını döner.
+ */
+export async function restoreDrawings(
+  db: Database,
+  storage: Pick<DemoDeps['storage'], 'put' | 'delete'>,
+  market: Market,
+  listings: readonly Pick<DemoListing, 'id' | 'photos'>[],
+): Promise<number> {
+  const byId = new Map(listings.map((listing) => [listing.id, listing]));
+  const rows = await db.listing.findMany({
+    where: { id: { in: [...byId.keys()] }, photos: { none: { dHash: { not: null } } } },
+    select: { id: true, photos: { where: { status: 'READY' } } },
+  });
+  const changes = rows.flatMap(({ id, photos }) => {
+    const listing = byId.get(id)!;
+    const wanted = new Set(listing.photos.map(({ view }) => drawingId(id, view)));
+    const old = photos.filter((photo) => !wanted.has(photo.id));
+    return old.length > 0 ? [{ listing, old }] : [];
+  });
+  await inChunks(changes, BATCH, async (chunk) => {
+    const drawings = await drawPhotos(
+      storage,
+      market,
+      chunk.map(({ listing }) => listing),
+    );
+    const old = chunk.flatMap((change) => change.old);
+    await db.$transaction([
+      db.listingPhoto.deleteMany({ where: { id: { in: old.map((photo) => photo.id) } } }),
+      db.listingPhoto.createMany({ data: drawings, skipDuplicates: true }),
+    ]);
+    await Promise.all(old.flatMap(photoFiles).map((key) => storage.delete(key)));
+  });
+  return changes.length;
+}
+
+async function seedListings(
+  db: Database,
+  deps: DemoDeps,
+  options: DemoOptions,
+  all: readonly DemoListing[],
+): Promise<Pick<DemoResult, 'listings' | 'photos'>> {
+  const { market, now } = options;
+  const config = getMarketConfig(market);
+  const existing = new Set<string>();
+  await inChunks(all, BATCH, async (chunk) => {
+    const rows = await db.listing.findMany({
+      where: { id: { in: chunk.map((listing) => listing.id) } },
+      select: { id: true },
+    });
+    for (const row of rows) existing.add(row.id);
+  });
+  const listings = all.filter((listing) => !existing.has(listing.id));
+
+  // Önce dosyalar: yarıda kesilen yükleme bir sonraki çalıştırmada baştan yapılır.
+  const photos = await drawPhotos(deps.storage, market, listings);
 
   const expiresAt = new Date(now.getTime() + 180 * DAY);
   await inChunks(listings, BATCH, (chunk) => {
@@ -428,6 +484,14 @@ export async function seedDemo(deps: DemoDeps, options: DemoOptions): Promise<De
   );
   const plan = options.library ? photoPlan(listings, options.library) : null;
   const realPhotos = plan ? await writeDemoPhotos(db, deps.storage, market, plan) : 0;
+  if (plan) {
+    await restoreDrawings(
+      db,
+      deps.storage,
+      market,
+      listings.filter((listing) => !plan.has(listing.id)),
+    );
+  }
   const videos =
     plan && options.ffmpeg
       ? await writeDemoVideos(
@@ -546,11 +610,12 @@ async function main(): Promise<void> {
           ...(library && { library, ffmpeg: env.FFMPEG_PATH }),
         },
       );
+      const trends = await writeDemoTrends(await app.get(RedisService).ready(), market, new Date());
       console.log(
         `${market}: ${result.users} hesap, +${result.listings} ilan, ${result.refreshed} yenilenen, +${result.photos} çizim, ` +
           `+${result.realPhotos} fotoğraf, +${result.videos} video, ` +
           `+${result.orders} sipariş, +${result.reviews} yorum (+${result.reviewPhotos} fotoğraf), +${result.questions} soru, ` +
-          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı, ${result.garage} garaj kaydı, +${result.requests} alım ilanı`,
+          `+${result.favorites} favori, +${result.follows} takip, +${result.conversations} sohbet, +${result.views} görüntülenme günü, ${result.drops} indirim, ${result.indexPoints} endeks kaydı, ${result.garage} garaj kaydı, +${result.requests} alım ilanı, ${trends} trend arama`,
       );
     }
   } finally {

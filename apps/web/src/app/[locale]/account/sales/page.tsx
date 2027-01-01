@@ -69,9 +69,12 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
   // Gün, marketin takvim günüdür: UTC gece yarısı olarak okunup UTC'de biçimlenir.
   const day = (value: string) => formatDate(new Date(`${value}T00:00:00Z`), locale, 'UTC');
   const noData = '—';
-  const views = trendOf(data.daily, (row) => row.views, { day, number, noData });
+  // Bugün bitmedi: grafikte sonuncu gün olarak düşüş gibi görünmesin, sayısı ayrıca yazılır.
+  const today = data.daily.at(-1);
+  const finished = data.daily.slice(0, -1);
+  const views = trendOf(finished, (row) => row.views, { day, number, noData });
   // Eksen tam birimle (lira/avro) ve kısa yazılır; ipucunda para birimiyle tam tutar vardır.
-  const sales = trendOf(data.daily, (row) => row.netMinor / 100, {
+  const sales = trendOf(finished, (row) => row.netMinor / 100, {
     day,
     number: (value) => money(Math.round(value * 100)),
     tick: number,
@@ -175,6 +178,15 @@ export default async function SalesPage({ searchParams }: PageProps<'/[locale]/a
               testId="chart-sales"
             />
           </div>
+          {today ? (
+            <p className="text-sm text-muted-foreground" data-testid="sales-today">
+              {t('today', {
+                views: number(today.views),
+                orders: number(today.orders),
+                net: money(today.netMinor),
+              })}
+            </p>
+          ) : null}
           <details>
             <summary className="cursor-pointer text-sm font-semibold text-primary">
               {t('table')}

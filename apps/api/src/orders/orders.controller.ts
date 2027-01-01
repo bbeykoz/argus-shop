@@ -75,7 +75,8 @@ export class OrdersController {
     if (!parsed.success) {
       throw new AppException('common.errors.validation', HttpStatus.BAD_REQUEST);
     }
-    return this.orders.list(user, parsed.data.role, parsed.data.cursor);
+    const { role, cursor, q, state } = parsed.data;
+    return this.orders.list(user, role, cursor, { q, state });
   }
 
   /** Hesap özeti: sırası kullanıcıda olan sipariş sayısı. */

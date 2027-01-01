@@ -21,6 +21,7 @@ import {
   favoriteIdsSchema,
   favoriteListSchema,
   favoriteUpdateSchema,
+  favoriteViewSchema,
 } from './favorites.schemas.js';
 import { FavoritesService } from './favorites.service.js';
 
@@ -38,8 +39,10 @@ export class FavoritesController {
     @Ctx() ctx: RequestContext,
     @Query('list') list: unknown,
     @Query('cursor') cursor: unknown,
+    @Query() query: Record<string, unknown>,
   ) {
-    return this.favorites.list(user, ctx.locale, text(list), text(cursor));
+    const view = favoriteViewSchema.parse(query);
+    return this.favorites.list(user, ctx.locale, text(list), text(cursor), view);
   }
 
   @Get('ids')
@@ -65,7 +68,13 @@ export class FavoritesController {
     @Param('listingId') listingId: string,
     @Body(new ZodBodyPipe(favoriteAddSchema)) body: z.output<typeof favoriteAddSchema>,
   ) {
-    return this.favorites.add(user, listingId, body.listId);
+    return this.favorites.add(user, listingId, body);
+  }
+
+  /** İlan sayfasındaki not kutusu: favoride mi ve notu. */
+  @Get(':listingId')
+  one(@CurrentUser() user: AuthUser, @Param('listingId') listingId: string) {
+    return this.favorites.one(user, listingId);
   }
 
   @Patch(':listingId')

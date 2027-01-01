@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { viewedListing } from './analytics';
+import { searchedQuery, viewedListing } from './analytics';
 
 const ID = '0193a000-0000-7000-8000-000000000001';
 
@@ -10,5 +10,14 @@ describe('görüntüleme bildirimi', () => {
     expect(viewedListing({ listingId: 'abc' })).toBeNull();
     expect(viewedListing(null)).toBeNull();
     expect(viewedListing('x')).toBeNull();
+  });
+
+  it('arama bildirimi: yalnızca aranan metin, kırpılmış', () => {
+    expect(searchedQuery({ q: ' kışlık mont ' })).toEqual({ q: 'kışlık mont' });
+    expect(searchedQuery({ q: '  ' })).toBeNull();
+    expect(searchedQuery({ q: 'a'.repeat(201) })).toBeNull();
+    expect(searchedQuery({ q: 'mont', user: 'x' })).toBeNull();
+    expect(searchedQuery({ q: 5 })).toBeNull();
+    expect(searchedQuery(null)).toBeNull();
   });
 });

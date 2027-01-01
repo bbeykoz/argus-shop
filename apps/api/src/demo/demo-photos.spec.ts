@@ -74,6 +74,28 @@ describe('photoPlan', () => {
     expect(plan.get('b')).toEqual([{ file: '/p/cars/1.jpg', crop: 0 }]);
   });
 
+  it('yedek konu, ilkinin dosyası varken karışmaz; `+` ile yazılan konular sırayla gelir', () => {
+    const toys = new Map([
+      ['cat', ['/p/cat/1.jpg']],
+      ['sofa', ['/p/sofa/1.jpg']],
+      ['chair', ['/p/chair/1.jpg']],
+    ]);
+    const files = (key: string, library: Map<string, string[]>) =>
+      [
+        ...photoPlan(
+          ['a', 'b'].map((id) => listing(id, key)),
+          library,
+        ).values(),
+      ].map(([photo]) => photo!.file);
+    expect(files('supermarket.pets.catFood', toys)).toEqual(['/p/cat/1.jpg', '/p/cat/1.jpg']);
+    const bowl = new Map([...toys, ['catfood', ['/p/catfood/1.jpg']]]);
+    expect(files('supermarket.pets.catFood', bowl)).toEqual([
+      '/p/catfood/1.jpg',
+      '/p/catfood/1.jpg',
+    ]);
+    expect(files('secondHand.home.furniture', toys)).toEqual(['/p/sofa/1.jpg', '/p/chair/1.jpg']);
+  });
+
   it('konusunun dosyası olmayan ilan plana girmez (çizimle kalır)', () => {
     const plan = photoPlan([listing('a', 'animals'), listing('b', 'digital.epin')], library);
     expect(plan.size).toBe(0);

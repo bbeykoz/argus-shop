@@ -3,6 +3,7 @@ import {
   foldForComparison,
   matchesGame,
   matchesName,
+  matchesWords,
   sameName,
   slugify,
   transliterateBg,
@@ -57,6 +58,13 @@ describe('slugify', () => {
     expect(matchesName(['Citroën'], '')).toBe(true);
     // Harf içermeyen metin süzmez.
     expect(matchesName(['Citroën'], ' - ')).toBe(true);
+  });
+
+  it('kelimelerle arama: sıra önemsiz, her kelime bulunmalı', () => {
+    expect(matchesWords('Siyah deri bot 42', 'bot SİYAH')).toBe(true);
+    expect(matchesWords('Черни обувки', 'obuvki')).toBe(true);
+    expect(matchesWords('Siyah deri bot', 'bot beyaz')).toBe(false);
+    expect(matchesWords('Siyah deri bot', ' ')).toBe(true);
   });
 });
 

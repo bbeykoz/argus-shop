@@ -181,6 +181,28 @@ describe('favoriler', () => {
       false,
     ]);
 
+    // Not, arama ve süzgeç (ADR-0146); yayında olmayanın notu da aranır.
+    await http()
+      .patch(`/v1/me/favorites/${a}`)
+      .set('Host', TR)
+      .set(me)
+      .send({ note: '  Pazarlık payı var ' })
+      .expect(204);
+    const one = await http().get(`/v1/me/favorites/${a}`).set('Host', TR).set(me).expect(200);
+    expect(one.body).toEqual({ favorite: true, note: 'Pazarlık payı var' });
+    const noted = async (query: Record<string, string>) => {
+      const res = await http()
+        .get('/v1/me/favorites')
+        .query(query)
+        .set('Host', TR)
+        .set(me)
+        .expect(200);
+      return (res.body.items as { listingId: string }[]).map((i) => i.listingId);
+    };
+    expect(await noted({ q: 'PAZARLIK' })).toEqual([a]);
+    expect(await noted({ show: 'gone' })).toEqual([b]);
+    expect(await noted({ sort: 'priceAsc' })).toEqual([a, b]);
+
     // Liste silinince favori listesiz kalır.
     await http()
       .delete(`/v1/me/favorite-lists/${list.body.id}`)

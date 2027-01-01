@@ -16,6 +16,7 @@ import { DenseGrid } from './dense-grid';
 import { EmptySuggestions } from './empty-suggestions';
 import { loadMapView } from '../../server/search';
 import { MapView } from './map-view';
+import { SortMenu } from './sort-menu';
 import { ListingTable } from './listing-table';
 import { GameCard } from '../games/game-card';
 import { ProductCard } from '../secondhand/product-card';
@@ -113,22 +114,26 @@ export async function SearchResults({
             ? t('total', { count: total.value })
             : t('totalMore', { count: formatCount(total.value, locale) })}
         </p>
-        <nav aria-label={t('views.label')} className="flex gap-1">
-          {views.map((option) => (
-            <a
-              key={option}
-              href={hrefFor({ ...firstPage, view: option })}
-              aria-current={option === view ? 'true' : undefined}
-              className={buttonVariants({
-                variant: option === view ? 'outline' : 'ghost',
-                size: 'sm',
-              })}
-              data-testid={`view-${option}`}
-            >
-              {t(`views.${option}`)}
-            </a>
-          ))}
-        </nav>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Oyun sayfasının kendi sıralama sekmeleri vardır. */}
+          {items.length > 0 && !gameCards ? <SortMenu state={state} hrefFor={hrefFor} /> : null}
+          <nav aria-label={t('views.label')} className="flex gap-1">
+            {views.map((option) => (
+              <a
+                key={option}
+                href={hrefFor({ ...firstPage, view: option })}
+                aria-current={option === view ? 'true' : undefined}
+                className={buttonVariants({
+                  variant: option === view ? 'outline' : 'ghost',
+                  size: 'sm',
+                })}
+                data-testid={`view-${option}`}
+              >
+                {t(`views.${option}`)}
+              </a>
+            ))}
+          </nav>
+        </div>
       </div>
 
       {interpreted ? (

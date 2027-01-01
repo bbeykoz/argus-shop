@@ -20,7 +20,7 @@ import { createDemoListings, demoOwnListings, demoVariants } from './demo-listin
 import { demoModels } from './demo-models.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
-import { seedDemo, type DemoDeps } from './demo-seed.js';
+import { restoreDrawings, seedDemo, type DemoDeps } from './demo-seed.js';
 
 const NOW = new Date('2026-12-26T12:00:00Z');
 const place = (id: string, parentId: string | null, name: string): PlaceRow =>
@@ -311,6 +311,38 @@ describe('photoSubjects', () => {
       .map((listing) => listing.categoryKey)
       .filter((key) => !key.startsWith('digital') && photoSubjects(key).length === 0);
     expect([...new Set(missing)]).toEqual([]);
+  });
+});
+
+describe('restoreDrawings', () => {
+  const drawing = { scene: SCENES[0]!, color: 'blue' as const, view: 0 };
+  const database = (photos: { id: string; publicKey: string }[]) => {
+    const db = {
+      listing: { findMany: vi.fn().mockResolvedValue([{ id: 'a', photos }]) },
+      listingPhoto: {
+        deleteMany: vi.fn().mockResolvedValue({}),
+        createMany: vi.fn().mockResolvedValue({}),
+      },
+      $transaction: vi.fn((steps: Promise<unknown>[]) => Promise.all(steps)),
+    };
+    return { db, typed: db as unknown as Database };
+  };
+
+  it('konusu kalmayan ilanın eski fotoğrafı silinir, çizimi yazılır; ikinci kez değişmez', async () => {
+    const storage = new MemoryStorage();
+    const first = database([{ id: 'old', publicKey: 'TR/a/old' }]);
+    const listings = [{ id: 'a', photos: [drawing] }];
+    expect(await restoreDrawings(first.typed, storage, 'TR', listings)).toBe(1);
+    expect(first.db.listingPhoto.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ['old'] } },
+    });
+    const [row] = first.db.listingPhoto.createMany.mock.calls[0]![0].data;
+    expect(row).toMatchObject({ listingId: 'a', sortOrder: 0, status: 'READY' });
+    expect([...storage.objects.keys()].every((key) => key.includes(row.publicKey))).toBe(true);
+
+    const again = database([row]);
+    expect(await restoreDrawings(again.typed, storage, 'TR', listings)).toBe(0);
+    expect(again.db.listingPhoto.deleteMany).not.toHaveBeenCalled();
   });
 });
 

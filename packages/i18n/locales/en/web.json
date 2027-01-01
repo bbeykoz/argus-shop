@@ -36,7 +36,8 @@
       "verified": "Verified store",
       "before": "Previous price:",
       "discount": "−{percent}%",
-      "all": "{count, plural, one {# listing} other {# listings}}"
+      "all": "{count, plural, one {# listing} other {# listings}}",
+      "trends": "Trending searches"
     },
     "postListingShort": "Sell",
     "menu": "Menu",
@@ -1053,7 +1054,8 @@
       "confirmSold": "Mark {count, plural, one {# listing} other {# listings}} as sold? This cannot be undone.",
       "done": "Done for {count, plural, one {# listing} other {# listings}}.",
       "failed": "Failed for {count, plural, one {# listing} other {# listings}}:"
-    }
+    },
+    "search": "Search by title or listing number"
   },
   "bulkUpload": {
     "title": "Bulk upload with Excel",
@@ -1167,7 +1169,8 @@
       "PHOTOS": "Add photos: listings with few photos get less attention",
       "PRICE": "Many views but no messages: review the price",
       "PROMOTE": "Few views: promote the listing"
-    }
+    },
+    "today": "Today so far: {views} views, {orders} sales, {net} net earnings. The day joins the chart once it is over."
   },
   "sellerLevel": {
     "title": "Your seller level",
@@ -1202,7 +1205,6 @@
     "share": "Share",
     "linkCopied": "Link copied.",
     "published": "Published: {date}",
-    "safetyTip": "Pay only through Argus. Never trust requests to pay by IBAN, phone or an outside link.",
     "seller": "Seller",
     "sellerListings": "Seller's other listings",
     "sellerStore": "Store: {name}",
@@ -1241,7 +1243,24 @@
     "empty": "You have no favorites yet. Add listings with the heart button.",
     "unavailable": "This listing is no longer active.",
     "priceAtSave": "When added: {price}",
-    "more": "More"
+    "more": "More",
+    "notifyShort": "Price alert",
+    "removeShort": "Remove",
+    "search": "Search favourites and notes",
+    "sort": "Sort",
+    "sorts": {
+      "newest": "Last added",
+      "priceAsc": "Price (low to high)",
+      "priceDesc": "Price (high to low)",
+      "drop": "Biggest price drop"
+    },
+    "show": "Listings shown",
+    "shows": {
+      "all": "All listings",
+      "dropped": "Price dropped",
+      "gone": "No longer live"
+    },
+    "dropped": "{rate, number, ::percent .#} cheaper"
   },
   "favoriteOffer": {
     "title": "Special price for favourites",
@@ -1419,8 +1438,7 @@
       "reset": "Reset",
       "bucket": "{range}: {count, plural, =0 {no listings} one {# listing} other {# listings}}",
       "spread": "Spread of listings",
-      "missing": "{count, plural, one {# listing does} other {# listings do}} not state this and will be hidden by the filter.",
-      "sort": "Sort"
+      "missing": "{count, plural, one {# listing does} other {# listings do}} not state this and will be hidden by the filter."
     },
     "tabs": {
       "label": "Seller",
@@ -1844,7 +1862,15 @@
         "seller": "You have no sales yet."
       },
       "actionNeeded": "Your turn",
-      "more": "Load more"
+      "more": "Load more",
+      "search": "Search by product name",
+      "state": "Order status",
+      "states": {
+        "all": "All statuses",
+        "open": "In progress",
+        "completed": "Completed",
+        "cancelled": "Cancelled and refunded"
+      }
     },
     "status": {
       "PENDING_PAYMENT": "Awaiting payment",
@@ -3308,8 +3334,7 @@
     "protection": {
       "title": "Buyer Protection",
       "paid": "Your payment waits with a licensed payment institution until you receive and approve the item.",
-      "refund": "If the item is not as described, you can open a return request.",
-      "platform": "Pay only on the Argus page; ignore anyone who asks for an IBAN or a link."
+      "refund": "If the item is not as described, you can open a return request."
     },
     "description": "Description",
     "details": "Item details",
@@ -3950,5 +3975,20 @@
     "goneBody": "It may have expired or been deleted. Ask the sender for a new link.",
     "home": "Go to the home page",
     "expires": "This vote is open until {date}, then it is deleted together with the votes."
+  },
+  "accountSearch": {
+    "submit": "Search",
+    "clear": "Clear",
+    "none": "Nothing matches your search."
+  },
+  "listingNote": {
+    "add": "Add a note",
+    "label": "Your note",
+    "edit": "Edit",
+    "placeholder": "E.g. low mileage, room to negotiate",
+    "private": "Only you can see this note.",
+    "privateSaves": "Only you can see this note. The listing is added to your favourites.",
+    "save": "Save",
+    "cancel": "Cancel"
   }
 }

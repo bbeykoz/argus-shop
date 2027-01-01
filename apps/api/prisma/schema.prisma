@@ -916,6 +916,8 @@ model Favorite {
   notifiedPriceMinor BigInt?
   /// Fiyat düşüşü e-postası (günlük özet)
   notify             Boolean       @default(true)
+  /// Kişinin kendine yazdığı not (ADR-0146); başkasına gösterilmez
+  note               String?       @db.VarChar(500)
   createdAt          DateTime      @default(now())
 
   @@unique([userId, listingId])
