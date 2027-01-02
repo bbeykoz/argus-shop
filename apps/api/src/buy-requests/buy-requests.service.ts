@@ -162,25 +162,7 @@ export class BuyRequestsService {
 
     const db = this.databases.db(market);
     const request = await db.$transaction(async (tx) => {
-      // Aynı anda gelen istekler sınırı birlikte geçmesin (ilan kotasıyla aynı kilit).
-      await tx.$queryRaw(Prisma.sql`
-        SELECT "id" FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`);
-      const [active, today] = await Promise.all([
-        tx.buyRequest.count({
-          where: { buyerId: userId, status: 'ACTIVE', expiresAt: { gt: now } },
-        }),
-        tx.buyRequest.count({
-          where: { buyerId: userId, createdAt: { gte: new Date(now.getTime() - DAY_MS) } },
-        }),
-      ]);
-      if (active >= config.maxActive) {
-        throw new AppException('buyRequest.errors.tooManyActive', HttpStatus.CONFLICT, {
-          values: { max: config.maxActive },
-        });
-      }
-      if (today >= config.perDay) {
-        throw new AppException('buyRequest.errors.tooMany', HttpStatus.TOO_MANY_REQUESTS);
-      }
+      await this.assertQuota(tx, auth, now);
       return tx.buyRequest.create({
         data: {
           buyerId: userId,
@@ -197,6 +179,32 @@ export class BuyRequestsService {
       });
     });
     return { id: encodeId(market, request.id) };
+  }
+
+  /**
+   * Süresi dolan alım ilanını aynı metinle yeniden yayınlar: süre baştan başlar, liste başına
+   * çıkar ve eski önerileri durur. Yeni ilan gibi sayılır ve bugünkü kurallarla yeniden taranır.
+   */
+  async renew(auth: AuthUser, locale: Locale, publicId: string, now = new Date()): Promise<void> {
+    const { market, userId } = auth;
+    const config = this.enabledConfig(market);
+    const request = await this.find(market, publicId);
+    if (request.buyerId !== userId) throw notFound();
+    if (stateOf(request, now) !== 'EXPIRED') {
+      throw new AppException('buyRequest.errors.notExpired', HttpStatus.CONFLICT);
+    }
+    await this.assertTrusted(auth);
+    const category = await this.catalog.listingCategory(market, locale, request.categoryId);
+    if (!category.leaf) throw invalid('categoryId', 'invalid_value');
+    const { title, description } = request;
+    await this.assertClean(market, request.locale, { title, description });
+    await this.databases.db(market).$transaction(async (tx) => {
+      await this.assertQuota(tx, auth, now);
+      await tx.buyRequest.updateMany({
+        where: { id: request.id, status: 'ACTIVE', expiresAt: { lte: now } },
+        data: { createdAt: now, expiresAt: new Date(now.getTime() + config.days * DAY_MS) },
+      });
+    });
   }
 
   /** Alıcı aradığını buldu ya da vazgeçti; ikinci kapatma sessizce geçer. */
@@ -370,6 +378,34 @@ export class BuyRequestsService {
     const config = getMarketConfig(market).buyRequests;
     if (!config.enabled) throw fail('disabled');
     return config;
+  }
+
+  /** Yayındaki ve bugün yayınlanan alım ilanı sınırları; kullanıcının satırını kilitler. */
+  private async assertQuota(
+    tx: Prisma.TransactionClient,
+    { market, userId }: AuthUser,
+    now: Date,
+  ): Promise<void> {
+    const config = getMarketConfig(market).buyRequests;
+    // Aynı anda gelen istekler sınırı birlikte geçmesin (ilan kotasıyla aynı kilit).
+    await tx.$queryRaw(Prisma.sql`
+      SELECT "id" FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`);
+    const [active, today] = await Promise.all([
+      tx.buyRequest.count({
+        where: { buyerId: userId, status: 'ACTIVE', expiresAt: { gt: now } },
+      }),
+      tx.buyRequest.count({
+        where: { buyerId: userId, createdAt: { gte: new Date(now.getTime() - DAY_MS) } },
+      }),
+    ]);
+    if (active >= config.maxActive) {
+      throw new AppException('buyRequest.errors.tooManyActive', HttpStatus.CONFLICT, {
+        values: { max: config.maxActive },
+      });
+    }
+    if (today >= config.perDay) {
+      throw new AppException('buyRequest.errors.tooMany', HttpStatus.TOO_MANY_REQUESTS);
+    }
   }
 
   /** Mesaj göndermekle aynı güven eşiği. */

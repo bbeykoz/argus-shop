@@ -222,7 +222,9 @@
       "text": "Satıcılar öneri gönderdikçe aşağıda görünür. Aradığınızı bulunca kapatın.",
       "close": "Alım ilanını kapat",
       "confirm": "Alım ilanı kapatılsın mı? Kapanınca yeni öneri almaz.",
-      "closed": "Alım ilanı kapatıldı."
+      "closed": "Alım ilanı kapatıldı.",
+      "renew": "Yeniden yayınla",
+      "expired": "Bu alım ilanının süresi doldu. Yeniden yayınlarsanız {days, plural, other {# gün}} daha öneri alır, listenin başına çıkar; gelen öneriler durur."
     },
     "form": {
       "title": "Alım ilanı ver",

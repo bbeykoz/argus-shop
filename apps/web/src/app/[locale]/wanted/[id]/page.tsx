@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { CloseRequest } from '../../../../components/buy-requests/close-request';
 import { NotePaper } from '../../../../components/buy-requests/note-paper';
 import { OfferPicker } from '../../../../components/buy-requests/offer-picker';
+import { RenewRequest } from '../../../../components/buy-requests/renew-request';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ReportForm } from '../../../../components/reviews/report-form';
 import { serverEnv } from '../../../../env';
@@ -175,12 +176,20 @@ async function SidePanel({ request }: { readonly request: BuyRequestDetail }) {
     pageContext(),
   ]);
   const active = request.state === 'ACTIVE';
+  const expired = request.state === 'EXPIRED';
   if (viewer?.mine) {
     return (
       <Card className="flex flex-col gap-3" data-testid="wanted-owner">
         <h2 className="text-lg font-bold">{tOwner('title')}</h2>
-        <p className="text-sm">{active ? tOwner('text') : tDetail('closed')}</p>
+        <p className="text-sm">
+          {active
+            ? tOwner('text')
+            : expired
+              ? tOwner('expired', { days: config.buyRequests.days })
+              : tDetail('closed')}
+        </p>
         {active ? <CloseRequest id={request.id} /> : null}
+        {expired ? <RenewRequest id={request.id} /> : null}
       </Card>
     );
   }

@@ -242,6 +242,9 @@ export const NOTIFICATION_TYPES = {
   questionAnswerRemoved: 'account',
   /** Alım ilanı gizlendi: gerekçe bildirimi (DSA md. 17). */
   buyRequestHidden: 'account',
+  /** İlan videosunun moderasyon kararı (ADR-0123); rette gerekçe. */
+  listingVideoApproved: 'account',
+  listingVideoRejected: 'account',
   withdrawalPaid: 'orders',
   withdrawalRejected: 'orders',
   invoiceIssued: 'orders',

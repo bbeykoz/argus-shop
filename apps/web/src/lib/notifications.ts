@@ -38,6 +38,10 @@ export function notificationHref(target: NotificationTarget) {
         params: { slug: target.params?.slug ?? '' },
         ...(target.hash ? { hash: target.hash } : {}),
       };
+    case 'editListing':
+      return { pathname: '/post-listing/[id]' as const, params: { id: target.params?.id ?? '' } };
+    case 'accountListings':
+      return '/account/listings' as const;
     case 'accountFavorites':
       return '/account/favorites' as const;
     case 'accountSavedSearches':

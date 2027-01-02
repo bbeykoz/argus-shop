@@ -369,6 +369,12 @@
     "action": "Open my wanted ads",
     "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
   },
+  "listingVideoRejected": {
+    "subject": "Your listing video was not accepted",
+    "body": "The video on \"{listingTitle}\" is not shown because it does not follow our rules. Reason: {reason, select, PROHIBITED_ITEM {Item not allowed on the platform} CONTACT_INFO {Contact details in the listing} MISLEADING {Misleading or missing information} WRONG_CATEGORY {Wrong category} DUPLICATE {Duplicate listing} PHOTO_POLICY {Photos don't follow the rules} PRICE {Unrealistic price} FRAUD {Suspected fraud} other {does not follow the rules}}.{hasNote, select, yes { {note}} other {}} The decision does not affect your listing; you can upload a new video from the edit page. If you disagree, you can object by opening a request under Help and support; an agent who did not make the decision reviews it.",
+    "action": "Upload a new video",
+    "note": "This email cannot be turned off: we report every moderation decision on your content with its reason."
+  },
   "dsaNoticeConfirm": {
     "subject": "Confirm your notice",
     "body": "We received your notice of illegal content in a listing on Argus. Confirm it within {hours, plural, one {# hour} other {# hours}} so that it can be reviewed.",

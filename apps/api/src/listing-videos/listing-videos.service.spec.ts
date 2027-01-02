@@ -6,6 +6,7 @@ import { MemoryStorage } from '../../test/memory-storage.js';
 import { fakeOcr } from '../../test/moderation-helpers.js';
 import { FakeTranscoder, MP4, WEBM } from '../../test/video-helpers.js';
 import type { RedisService } from '../infra/redis.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { ListingVideosService } from './listing-videos.service.js';
 import { VideoProcessor } from './video-processor.service.js';
@@ -29,6 +30,7 @@ async function setup(status = 'ACTIVE') {
   const queue = { enqueue: vi.fn(async () => undefined) };
   const counter = { incr: vi.fn(async () => 1), expire: vi.fn(async () => 1) };
   const redis = { ready: vi.fn(async () => counter) };
+  const notifySafely = vi.fn(async (_to: unknown, _notice: unknown) => undefined);
   const service = new ListingVideosService(
     databases,
     redis as unknown as RedisService,
@@ -36,6 +38,7 @@ async function setup(status = 'ACTIVE') {
     processor,
     queue as unknown as VideoQueue,
     audit,
+    { notifySafely } as unknown as NotificationsService,
   );
   const cars = (await dbs.TR.category.findUnique({ where: { key: 'vehicles.cars' } })) as {
     id: string;
@@ -71,6 +74,7 @@ async function setup(status = 'ACTIVE') {
     queue,
     counter,
     redis,
+    notifySafely,
     service,
     listing,
     upload,
@@ -227,7 +231,7 @@ describe('onay', () => {
   }
 
   it('onayda herkese açılır, özel kopya silinir; yayındaki video da kaldırılabilir', async () => {
-    const { service, storage, listing, video, dbs } = await waiting();
+    const { service, storage, listing, video, dbs, notifySafely } = await waiting();
     await service.approve('TR', video.id, ME, meta);
     const base = `public/listings/tr/${listing.id}/${video.id}`;
     const open = () => [...storage.objects.keys()].filter((key) => key.startsWith('public/'));
@@ -251,6 +255,14 @@ describe('onay', () => {
     expect(actions.map((entry) => entry.action)).toEqual(
       expect.arrayContaining(['listing.video_approved', 'listing.video_rejected']),
     );
+    // İki karar da ilan sahibine bildirilir.
+    const owner = { market: 'TR', userId: USER_ID };
+    const data = expect.objectContaining({ listingId: listing.id, listingTitle: 'Renault Clio' });
+    expect(notifySafely.mock.calls).toEqual([
+      [owner, { type: 'listingVideoApproved', data }],
+      [owner, { type: 'listingVideoRejected', data }],
+    ]);
+    expect(notifySafely.mock.calls[1]![1]).toMatchObject({ data: { code: 'MISLEADING' } });
   });
 
   it('"Diğer" nedeninde not zorunlu; bilinmeyen video 404', async () => {

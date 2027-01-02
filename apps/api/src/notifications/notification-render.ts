@@ -171,7 +171,17 @@ export interface BuyRequestNotificationData {
   readonly note?: string;
 }
 
+/** İlan videosunun kararı (ADR-0123): rette neden kodu ve moderatörün notu. */
+export interface ListingVideoData {
+  readonly listing: string;
+  readonly listingId: string;
+  readonly listingTitle: string;
+  readonly code?: string;
+  readonly note?: string;
+}
+
 export type NotificationData =
+  | ListingVideoData
   | ConversationData
   | DigestData
   | StoreFollowDigestData
@@ -244,6 +254,7 @@ const DIGEST_PAGES: Partial<Record<NotificationType, LocalizedPage>> = {
   inviteReward: 'accountCoupons',
   buyRequestOffer: 'accountBuyRequests',
   buyRequestHidden: 'accountBuyRequests',
+  listingVideoRejected: 'accountListings',
 };
 
 export function targetOf(type: NotificationType, data: unknown): NotificationTarget {
@@ -260,7 +271,13 @@ export function targetOf(type: NotificationType, data: unknown): NotificationTar
   if (type === 'favoriteOffer' && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing }, hash: FAVORITE_OFFER_HASH };
   }
-  if (type === 'sellerBack' && typeof listing === 'string') {
+  const listingId = (data as Partial<ListingVideoData> | null)?.listingId;
+  if (type === 'listingVideoRejected' && typeof listingId === 'string') {
+    // Yeni video ilanın düzenleme sayfasından yüklenir.
+    return { page: 'editListing', params: { id: listingId } };
+  }
+  const opensListing = type === 'sellerBack' || type === 'listingVideoApproved';
+  if (opensListing && typeof listing === 'string') {
     return { page: 'listing', params: { slug: listing } };
   }
   const board = (data as Partial<BoardVoteData> | null)?.board;
@@ -312,6 +329,15 @@ export function valuesOf(
   }
   if (QUESTION_TYPES.has(type)) {
     return { listingTitle: text(d.listingTitle), note: text(d.note) };
+  }
+  if (type === 'listingVideoApproved' || type === 'listingVideoRejected') {
+    const note = text(d.note);
+    return {
+      listingTitle: text(d.listingTitle),
+      reason: text(d.code),
+      note,
+      hasNote: note ? 'yes' : 'no',
+    };
   }
   if (type === 'buyRequestOffer' || type === 'buyRequestHidden') {
     return {
@@ -505,6 +531,7 @@ const EMAIL_TEMPLATES: Partial<Record<NotificationType, EmailTemplate>> = {
   questionAnswerRemoved: 'questionAnswerRemoved',
   buyRequestOffer: 'buyRequestOffer',
   buyRequestHidden: 'buyRequestHidden',
+  listingVideoRejected: 'listingVideoRejected',
   businessReviewed: 'businessReviewed',
   inviteReward: 'inviteReward',
   supportReplied: 'supportReplied',

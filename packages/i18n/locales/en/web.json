@@ -222,7 +222,9 @@
       "text": "Suggestions from sellers appear below. Close it once you find what you need.",
       "close": "Close wanted ad",
       "confirm": "Close this wanted ad? It will take no new suggestions.",
-      "closed": "Wanted ad closed."
+      "closed": "Wanted ad closed.",
+      "renew": "Post again",
+      "expired": "This wanted ad has expired. Post it again to take suggestions for {days, plural, one {# more day} other {# more days}} from the top of the list; the suggestions you received stay."
     },
     "form": {
       "title": "Post a wanted ad",

@@ -200,6 +200,14 @@
       "title": "Your wanted ad was hidden",
       "body": "Your wanted ad \"{requestTitle}\" was hidden because it breaks our rules. Reason: {note}"
     },
+    "listingVideoApproved": {
+      "title": "Your listing video is live",
+      "body": "The video on \"{listingTitle}\" was approved and now shows on the listing and in lists."
+    },
+    "listingVideoRejected": {
+      "title": "Your listing video was not accepted",
+      "body": "The video on \"{listingTitle}\" is not shown because it does not follow our rules. Reason: {reason, select, PROHIBITED_ITEM {Item not allowed on the platform} CONTACT_INFO {Contact details in the listing} MISLEADING {Misleading or missing information} WRONG_CATEGORY {Wrong category} DUPLICATE {Duplicate listing} PHOTO_POLICY {Photos don't follow the rules} PRICE {Unrealistic price} FRAUD {Suspected fraud} other {does not follow the rules}}.{hasNote, select, yes { {note}} other {}} Your listing stays live and you can upload a new video."
+    },
     "withdrawalPaid": {
       "title": "Withdrawal sent",
       "body": "{amount} was sent to your bank account."

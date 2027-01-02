@@ -263,6 +263,15 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Küçük tamamlamalar 1 — yapılanlar
+
+- Süresi dolan alım ilanı tek dokunuşla yeniden yayınlanır: süre baştan başlar, ilan listenin başına çıkar, gelen öneriler durur. Yeni ilan sınırlarına sayılır ve metin güncel kurallarla yeniden taranır. Alıcının kapattığı ilan açılmaz.
+- İlan videosu onaylanınca ya da reddedilince sahibine bildirim gider. Rette gerekçe ve görevlinin notu yazar, e-posta da gönderilir; bildirim yeni videonun yükleneceği sayfayı açar.
+
+### Küçük tamamlamalar 1 — açık kalanlar
+
+- İlanın kendisi onaylanınca ya da reddedilince satıcıya bildirim gitmez; durumu yalnızca "İlanlarım" sayfasında görünür.
+
 ### Mağaza gücü 3 — yapılanlar (ADR-0151, ADR-0152)
 
 - Excel ile fiyat ve stok güncelleme: satıcı ürünlerini güncel fiyat ve adetleriyle indirir, yalnızca değişecek satırı doldurur, yükler ve neyin neye döneceğini görüp onaylar. "Stoğu azalanlar" ayrı indirilebilir.

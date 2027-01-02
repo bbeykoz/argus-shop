@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { getMarketConfig } from '@argus/config';
-import type { Market } from '@argus/types';
+import { slugify } from '@argus/i18n';
+import { listingSlugParam, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser } from '../auth/auth.types.js';
@@ -12,6 +13,7 @@ import { DatabaseRouter } from '../infra/database-router.js';
 import { RedisService } from '../infra/redis.service.js';
 import { EDITABLE, type ListingStatus } from '../listings/listing-rules.js';
 import type { RejectCode } from '../listings/listings.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
   ownVideoView,
@@ -56,6 +58,7 @@ export class ListingVideosService {
     private readonly processor: VideoProcessor,
     private readonly queue: VideoQueue,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async createUpload(auth: AuthUser, listingId: string, contentType: string, size: number) {
@@ -154,6 +157,7 @@ export class ListingVideosService {
     // Karar sırasında satıcı sildiyse açık kopyalar da kalmaz.
     await this.processor.removeFiles(done ? [from.video, from.poster] : [to.video, to.poster]);
     if (!done) throw invalidTransition();
+    await this.notifyOwner(market, video.listingId, 'listingVideoApproved');
   }
 
   /** Ret: hazır neden ve not (OTHER nedeninde not zorunlu). Yayındaki video da kaldırılabilir. */
@@ -181,6 +185,36 @@ export class ListingVideosService {
     const own = privateVideoKeys(market, video);
     // Kareler itiraz için kalır; video ve kapak silinir.
     await this.processor.removeFiles([open, poster, own.video, own.poster]);
+    await this.notifyOwner(market, video.listingId, 'listingVideoRejected', {
+      code: input.code,
+      ...(note ? { note } : {}),
+    });
+  }
+
+  /** Karar ilan sahibine bildirilir (DSA md. 17); bildirim gitmese de karar geçerlidir. */
+  private async notifyOwner(
+    market: Market,
+    listingId: string,
+    type: 'listingVideoApproved' | 'listingVideoRejected',
+    reason: { readonly code?: RejectCode; readonly note?: string } = {},
+  ): Promise<void> {
+    const listing = await this.databases.db(market).listing.findUnique({
+      where: { id: listingId },
+      select: { sellerId: true, title: true },
+    });
+    if (!listing) return;
+    await this.notifications.notifySafely(
+      { market, userId: listing.sellerId },
+      {
+        type,
+        data: {
+          listing: listingSlugParam(slugify(listing.title), listingId),
+          listingId,
+          listingTitle: listing.title,
+          ...reason,
+        },
+      },
+    );
   }
 
   private async decide(

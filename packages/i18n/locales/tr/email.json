@@ -369,6 +369,12 @@
     "action": "Alım ilanlarımı aç",
     "note": "Bu e-posta kapatılamaz: içeriğinize uygulanan her moderasyon kararı gerekçesiyle bildirilir."
   },
+  "listingVideoRejected": {
+    "subject": "İlan videonuz kabul edilmedi",
+    "body": "\"{listingTitle}\" ilanınızın videosu kurallarımıza uymadığı için gösterilmiyor. Gerekçe: {reason, select, PROHIBITED_ITEM {Platformda satışı yasak ürün} CONTACT_INFO {İlanda iletişim bilgisi var} MISLEADING {Yanıltıcı veya eksik bilgi} WRONG_CATEGORY {Yanlış kategori} DUPLICATE {Kopya ilan} PHOTO_POLICY {Fotoğraflar kurallara uygun değil} PRICE {Gerçekçi olmayan fiyat} FRAUD {Dolandırıcılık şüphesi} other {kurallara uygun değil}}.{hasNote, select, yes { {note}} other {}} Bu karar ilanınızı etkilemez; düzenleme sayfasından yeni bir video yükleyebilirsiniz. Karara katılmıyorsanız Yardım ve destek bölümünden talep açarak itiraz edebilirsiniz; itirazı kararı vermeyen bir görevli inceler.",
+    "action": "Yeni video yükle",
+    "note": "Bu e-posta kapatılamaz: içeriğinize uygulanan her moderasyon kararı gerekçesiyle bildirilir."
+  },
   "dsaNoticeConfirm": {
     "subject": "Bildiriminizi onaylayın",
     "body": "Argus'taki bir ilan için yasa dışı içerik bildiriminiz alındı. İncelemeye alınması için {hours} saat içinde onaylayın.",

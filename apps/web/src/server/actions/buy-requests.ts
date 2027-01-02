@@ -74,6 +74,15 @@ export async function closeBuyRequestAction(id: string): Promise<FormState> {
   return success(t('closed'));
 }
 
+/** Süresi dolan alım ilanını aynı metinle yeniden yayınlar. */
+export async function renewBuyRequestAction(id: string): Promise<FormState> {
+  if (!isRequestId(id)) return invalid();
+  const result = await api(`/v1/buy-requests/${id}/renew`, { method: 'POST' });
+  if (!result.ok) return failure(result.error);
+  refreshPages();
+  return success();
+}
+
 /** Satıcı ilanını önerir ya da önerisini geri alır. */
 export async function offerListingAction(
   id: string,

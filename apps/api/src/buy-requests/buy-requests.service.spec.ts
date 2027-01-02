@@ -266,6 +266,36 @@ describe('Yeni alım ilanı', () => {
   });
 });
 
+describe('Yenileme', () => {
+  const expired = () => row({ expiresAt: now });
+  const renew = (who = BUYER) => t.service.renew(auth(who), 'tr', publicId, now);
+
+  it('süresi dolan aynı metinle baştan yayınlanır', async () => {
+    t.state.request = expired();
+    await renew();
+    expect(t.db.buyRequest.updateMany).toHaveBeenCalledWith({
+      where: { id: REQUEST, status: 'ACTIVE', expiresAt: { lte: now } },
+      data: { createdAt: now, expiresAt: new Date(now.getTime() + config.days * 86_400_000) },
+    });
+  });
+
+  it('yalnızca sahibi, yalnızca süresi dolunca; sınırlar ve güncel kurallar geçerlidir', async () => {
+    await expect(renew()).rejects.toMatchObject({ key: 'buyRequest.errors.notExpired' });
+    t.state.request = { ...expired(), status: 'CLOSED' };
+    await expect(renew()).rejects.toMatchObject({ key: 'buyRequest.errors.notExpired' });
+    t.state.request = expired();
+    await expect(renew(SELLER)).rejects.toMatchObject({ status: 404 });
+    t.state.counts = [0, config.perDay];
+    await expect(renew()).rejects.toMatchObject({ status: 429 });
+    t.state.request = { ...expired(), title: 'Replika saat' };
+    await expect(renew()).rejects.toMatchObject({ key: 'buyRequest.errors.prohibited' });
+    t.state.request = expired();
+    t.state.leaf = false;
+    await expect(renew()).rejects.toMatchObject({ status: 400 });
+    expect(t.db.buyRequest.updateMany).not.toHaveBeenCalled();
+  });
+});
+
 describe('Sahibi', () => {
   it('yalnızca kendi alım ilanını kapatır', async () => {
     await t.service.close(auth(BUYER), publicId, now);

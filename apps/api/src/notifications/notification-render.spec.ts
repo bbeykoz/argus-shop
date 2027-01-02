@@ -1,3 +1,4 @@
+import { createTranslator } from '@argus/i18n';
 import { describe, expect, it } from 'vitest';
 import {
   notificationView,
@@ -89,6 +90,50 @@ describe('alım ilanı bildirimleri (ADR-0134)', () => {
       expect(hidden?.text).toContain(data.note);
       expect(renderPush(locale, 'buyRequestOffer', data).body).toContain(data.requestTitle);
     }
+  });
+});
+
+describe('ilan videosunun kararı (ADR-0123)', () => {
+  const data = {
+    listing: 'renault-clio-0193a5b2-7c1e-7f00-8a00-000000000001',
+    listingId: '0193a5b2-7c1e-7f00-8a00-000000000001',
+    listingTitle: 'Renault Clio',
+  };
+
+  it('onay ilan sayfasına, ret yeni videonun yükleneceği sayfaya gider', () => {
+    expect(targetOf('listingVideoApproved', data)).toEqual({
+      page: 'listing',
+      params: { slug: data.listing },
+    });
+    expect(targetOf('listingVideoRejected', data)).toEqual({
+      page: 'editListing',
+      params: { id: data.listingId },
+    });
+    expect(targetOf('listingVideoRejected', {})).toEqual({ page: 'accountListings' });
+  });
+
+  it('ret e-postası nedeni ve notu üç dilde yazar; onayda e-posta gitmez', () => {
+    for (const locale of ['tr', 'bg', 'en'] as const) {
+      const reject = (extra: object) =>
+        renderPush(locale, 'listingVideoRejected', { ...data, ...extra }).body;
+      const reason = createTranslator(locale)('listing.rejectReasons.CONTACT_INFO');
+      expect(reject({ code: 'CONTACT_INFO' })).toContain(reason);
+      expect(reject({ code: 'OTHER', note: 'Karanlık çekim.' })).toContain('Karanlık çekim.');
+      const mail = renderNotificationEmail(
+        locale,
+        'listingVideoRejected',
+        { ...data, code: 'CONTACT_INFO', note: 'Karanlık çekim.' },
+        'Ayşe',
+        'https://x/y',
+      );
+      expect(mail?.text).toContain(data.listingTitle);
+      expect(mail?.text).toContain(reason);
+      expect(mail?.text).toContain('Karanlık çekim.');
+      expect(renderPush(locale, 'listingVideoApproved', data).body).toContain(data.listingTitle);
+    }
+    expect(
+      renderNotificationEmail('tr', 'listingVideoApproved', data, 'Ayşe', 'https://x/y'),
+    ).toBeNull();
   });
 });
 
