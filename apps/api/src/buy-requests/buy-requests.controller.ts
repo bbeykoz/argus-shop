@@ -77,6 +77,13 @@ export class BuyRequestsController {
   }
 
   @Restrictable()
+  @Post(':id/renew')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async renew(@CurrentUser() user: AuthUser, @Ctx() ctx: RequestContext, @Param('id') id: string) {
+    await this.requests.renew(user, ctx.locale, id);
+  }
+
+  @Restrictable()
   @Put(':id/offers/:listingId')
   @HttpCode(HttpStatus.NO_CONTENT)
   async offer(

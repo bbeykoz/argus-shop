@@ -48,6 +48,7 @@ export default async function MyListingsPage({
   const tOffer = await getTranslations('web.favoriteOffer');
   const tViewings = await getTranslations('web.viewings');
   const tUpload = await getTranslations('web.bulkUpload');
+  const tPrices = await getTranslations('web.priceSheet');
   const { locale, config, date } = await pageContext();
   // Mağaza adına çalışan (ADR-0058): stok ve doping sahibin işidir, bağlantılar gösterilmez.
   const acting = (await actingStore()) !== null;
@@ -118,6 +119,15 @@ export default async function MyListingsPage({
               {t('sales')}
             </Link>
           )}
+          {canUpload ? (
+            <Link
+              href="/account/listings/prices"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              data-testid="price-sheet-link"
+            >
+              {tPrices('link')}
+            </Link>
+          ) : null}
           {canUpload ? (
             <Link
               href="/account/listings/upload"

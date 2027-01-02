@@ -1,6 +1,6 @@
 import { getMarketConfig, isDepositCategory, type ListingRules } from '@argus/config';
 import { slugify } from '@argus/i18n';
-import { decodeId, encodeId, type Locale, type Market } from '@argus/types';
+import { decodeId, encodeId, type Currency, type Locale, type Market } from '@argus/types';
 import { HttpStatus, Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service.js';
 import { AUDIT_ACTIONS, type AuthUser, actorOf } from '../auth/auth.types.js';
@@ -56,7 +56,7 @@ import {
   variantKey,
   type PhotoRow,
 } from './listing-photos.js';
-import { listingCovers } from './listing-covers.js';
+import { colorKey, colorPhotos, listingCovers } from './listing-covers.js';
 import { PhotoProcessor } from './photo-processor.service.js';
 import {
   ownVideoView,
@@ -185,7 +185,13 @@ export class ListingsService {
     return { id: row.id };
   }
 
-  async update(auth: AuthUser, id: string, input: ListingInput) {
+  /** `extras`: seçeneklerin yeni fiyat farkları; ilanın fiyatıyla aynı işlemde yazılır (ADR-0152). */
+  async update(
+    auth: AuthUser,
+    id: string,
+    input: ListingInput,
+    extras: ReadonlyMap<string, number> = new Map(),
+  ) {
     const market = auth.market;
     const db = this.databases.db(market);
     const listing = await this.owned(auth, id);
@@ -217,6 +223,12 @@ export class ListingsService {
       // Kapsamdan çıkan veya kategorisi değişen ürünün beden ve renkleri de kalkar (ADR-0138).
       if (listing.hasVariants && data.hasVariants === false) {
         await tx.listingVariant.deleteMany({ where: { listingId: id } });
+      }
+      for (const [variantId, extraMinor] of extras) {
+        await tx.listingVariant.updateMany({
+          where: { id: variantId, listingId: id },
+          data: { extraMinor: BigInt(extraMinor) },
+        });
       }
       const open = scanned ? await this.moderation.syncTextFlags(tx, id, hits) : 0;
       // Yayındaki ilanın içeriği değişince elle incelemede her zaman, otomatikte işaret varsa
@@ -1141,14 +1153,29 @@ export class ListingsService {
   /** Ürünün beden ve renk seçicisi (ADR-0138); seçeneksiz ilanda null. */
   private async variants(market: Market, locale: Locale, listing: ListingRow) {
     if (!listing.hasVariants) return null;
-    const [rows, axes] = await Promise.all([
-      this.databases.db(market).listingVariant.findMany({
+    const db = this.databases.db(market);
+    const [rows, axes, photos] = await Promise.all([
+      db.listingVariant.findMany({
         where: { listingId: listing.id },
         orderBy: { sortOrder: 'asc' },
       }),
       this.catalog.selectAttributes(market, locale, listing.categoryId, VARIANT_AXES),
+      colorPhotos(db, this.storage, [listing.id]),
     ]);
-    return variantsView(rows, axes, getMarketConfig(market).stores.stock);
+    return variantsView(
+      rows,
+      axes,
+      getMarketConfig(market).stores.stock,
+      listing.priceMinor === null
+        ? null
+        : { amountMinor: listing.priceMinor, currency: listing.currency as Currency },
+      new Map(
+        rows.flatMap(({ color }) => {
+          const photo = photos.get(colorKey(listing.id, color));
+          return photo ? [[color, photo] as const] : [];
+        }),
+      ),
+    );
   }
 
   /** Dijital ilanın gerçek siparişlerden teslim süresi (giydirme e2); diğer ilanda null. */

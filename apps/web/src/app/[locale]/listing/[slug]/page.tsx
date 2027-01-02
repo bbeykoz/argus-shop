@@ -26,6 +26,7 @@ import { StockNote } from '../../../../components/store/stock-note';
 import { VariantBuy } from '../../../../components/variants/variant-buy';
 import { VariantProvider } from '../../../../components/variants/variant-context';
 import { VariantPicker } from '../../../../components/variants/variant-picker';
+import { VariantPrice } from '../../../../components/variants/variant-price';
 import { FavoriteButton } from '../../../../components/listing/favorite-button';
 import { CardGrid, ListingCard } from '../../../../components/listing/listing-card';
 import { ListingGallery } from '../../../../components/listing/listing-gallery';
@@ -578,7 +579,13 @@ export default async function ListingPage({
   const barCart = addToCart('bar');
   const actionBar =
     canContact || barBuy ? (
-      <ListingBar price={listing.price ? formatPrice(listing.price, locale) : null}>
+      <ListingBar
+        price={
+          listing.price ? (
+            <VariantPrice locale={locale}>{formatPrice(listing.price, locale)}</VariantPrice>
+          ) : null
+        }
+      >
         {barCart}
         {canContact && !barCart ? (
           login ? (

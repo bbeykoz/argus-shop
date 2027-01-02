@@ -111,6 +111,19 @@ describe('Alım ilanı', () => {
     expect(mine.body.items).toEqual([expect.objectContaining({ id, state: 'CLOSED' })]);
   });
 
+  it('süresi dolunca sahibi tek istekle yeniden yayınlar', async () => {
+    const id = await create();
+    await call('post', `/v1/buy-requests/${id}/renew`, buyer).expect(409);
+    const past = new Date(Date.now() - 86_400_000);
+    await h.databases
+      .db('TR')
+      .buyRequest.updateMany({ data: { createdAt: past, expiresAt: past } });
+    expect((await list()).total).toBe(0);
+    await call('post', `/v1/buy-requests/${id}/renew`, seller).expect(404);
+    await call('post', `/v1/buy-requests/${id}/renew`, buyer).expect(204);
+    expect(await list()).toMatchObject({ total: 1, items: [{ id, state: 'ACTIVE' }] });
+  });
+
   it('girişsiz, telefonsuz, yaptırımlı hesap ve iletişim bilgisi yayınlayamaz', async () => {
     const post = (session: Session | undefined, patch: object = {}) =>
       call('post', '/v1/buy-requests', session, { ...WANTED, ...patch });

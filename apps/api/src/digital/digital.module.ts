@@ -41,6 +41,6 @@ import { RecentDeliveriesController } from './recent-deliveries.controller.js';
     OrderChatService,
     MediationService,
   ],
-  exports: [DigitalCodesService, DigitalCrypto, OrderChatService],
+  exports: [DigitalCodesService, DigitalCrypto, DigitalDeliveryService, OrderChatService],
 })
 export class DigitalModule {}

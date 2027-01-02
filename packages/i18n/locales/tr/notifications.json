@@ -200,6 +200,14 @@
       "title": "Alım ilanınız gizlendi",
       "body": "\"{requestTitle}\" alım ilanınız kurallarımıza aykırı bulunduğu için gizlendi. Gerekçe: {note}"
     },
+    "listingVideoApproved": {
+      "title": "İlan videonuz yayında",
+      "body": "\"{listingTitle}\" ilanınızın videosu onaylandı; artık ilanda ve listelerde görünüyor."
+    },
+    "listingVideoRejected": {
+      "title": "İlan videonuz kabul edilmedi",
+      "body": "\"{listingTitle}\" ilanınızın videosu kurallarımıza uymadığı için gösterilmiyor. Gerekçe: {reason, select, PROHIBITED_ITEM {Platformda satışı yasak ürün} CONTACT_INFO {İlanda iletişim bilgisi var} MISLEADING {Yanıltıcı veya eksik bilgi} WRONG_CATEGORY {Yanlış kategori} DUPLICATE {Kopya ilan} PHOTO_POLICY {Fotoğraflar kurallara uygun değil} PRICE {Gerçekçi olmayan fiyat} FRAUD {Dolandırıcılık şüphesi} other {kurallara uygun değil}}.{hasNote, select, yes { {note}} other {}} İlanınız yayında kalır, yeni bir video yükleyebilirsiniz."
+    },
     "withdrawalPaid": {
       "title": "Para çekme gönderildi",
       "body": "{amount} banka hesabınıza gönderildi."

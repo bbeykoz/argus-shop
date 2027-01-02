@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { closeBuyRequestAction } from '../../server/actions/buy-requests';
 
-/** Sahibi alım ilanını kapatır; kapanan ilan yeniden açılmaz. */
+/** Sahibi alım ilanını kapatır; kapanan ilan yeniden açılmaz (süresi dolan yenilenir). */
 export function CloseRequest({ id }: { readonly id: string }) {
   const t = useTranslations('web.buyRequests.owner');
   const [pending, startTransition] = useTransition();

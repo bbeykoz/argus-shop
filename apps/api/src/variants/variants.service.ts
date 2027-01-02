@@ -8,6 +8,8 @@ import { AppException, type FieldIssue } from '../common/app.exception.js';
 import { reopenListing } from '../digital/code-stock.js';
 import { Prisma, type Listing } from '../generated/prisma/client.js';
 import { DatabaseRouter } from '../infra/database-router.js';
+import { listingThumbs } from '../listings/listing-covers.js';
+import { StorageService } from '../storage/storage.service.js';
 import { hasActiveStore, STOCK_OPEN, stockableListing } from '../stores/store-stock.js';
 import {
   VARIANT_AXES,
@@ -25,34 +27,51 @@ export interface SaveVariants {
   readonly items: readonly VariantInput[];
   /** Satıcının formda gördüğü seçenekler ve adetleri: değiştiyse üzerine yazılmaz. */
   readonly expected: Readonly<Record<string, number>>;
+  /** Fotoğrafların rengi (ADR-0152); yazılmazsa kayıtlı renkler durur, yazılmayan fotoğraf renksizdir. */
+  readonly photos?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
  * Mağaza ürününün beden ve renk seçenekleri (ADR-0138). Her seçeneğin kendi stoğu vardır; ilanın
- * stoğu bunların toplamıdır ve ikisi aynı işlemde değişir. Fiyat ve fotoğraflar ilanındır.
+ * stoğu bunların toplamıdır ve ikisi aynı işlemde değişir. İlanın fiyatı en ucuz seçeneğindir;
+ * ötekiler fark ekler, fotoğraf bir renge bağlanabilir (ADR-0152).
  */
 @Injectable()
 export class VariantsService {
   constructor(
     private readonly databases: DatabaseRouter,
     private readonly catalog: CatalogService,
+    private readonly storage: StorageService,
   ) {}
 
   /** Satıcının düzenleyicisi: kategorinin eksenleri ve kayıtlı seçenekler. */
   async editor(auth: AuthUser, locale: Locale, listingId: string) {
     const { market } = auth;
     const listing = await this.owned(auth, listingId);
-    const [axes, rows] = await Promise.all([
+    const db = this.databases.db(market);
+    const [axes, rows, photos] = await Promise.all([
       this.axes(market, locale, listing.categoryId),
-      this.databases.db(market).listingVariant.findMany({
+      db.listingVariant.findMany({
         where: { listingId: listing.id },
         orderBy: { sortOrder: 'asc' },
       }),
+      listingThumbs(db, this.storage, listing.id),
     ]);
     const { stock } = getMarketConfig(market).stores;
     return {
       axes: (await this.stockable(market, listing)) ? axes : [],
-      items: rows.map(({ id, size, color, stock: count }) => ({ id, size, color, stock: count })),
+      items: rows.map(({ id, size, color, stock: count, extraMinor }) => ({
+        id,
+        size,
+        color,
+        stock: count,
+        extraMinor: Number(extraMinor),
+      })),
+      photos,
+      price:
+        listing.priceMinor === null
+          ? null
+          : { amountMinor: Number(listing.priceMinor), currency: listing.currency },
       maxVariants: stock.maxVariants,
       maxStock: stock.max,
     };
@@ -68,13 +87,20 @@ export class VariantsService {
     const db = this.databases.db(market);
     const owned = await this.owned(auth, listingId);
     if (!(await this.stockable(market, owned))) throw fail('listing.errors.stockStoreOnly');
-    const { stock: rules } = getMarketConfig(market).stores;
+    const config = getMarketConfig(market);
+    const { stock: rules } = config.stores;
     // Doğrulamada etiket gerekmez: dil sonucu değiştirmez.
     const axes = await this.axes(market, 'tr', owned.categoryId);
     const issues = variantIssues(input.items, axes, {
       maxVariants: rules.maxVariants,
       maxStock: rules.max,
+      maxExtraMinor:
+        owned.priceMinor === null ? 0 : config.listing.maxPriceMinor - Number(owned.priceMinor),
     });
+    const colors = [...new Set(input.items.flatMap((item) => item.color ?? []))];
+    for (const [id, color] of Object.entries(input.photos ?? {})) {
+      if (!colors.includes(color)) issues.push({ field: `photos.${id}`, code: 'invalid_value' });
+    }
     if (issues.length > 0) throw validation(issues);
     const active = await hasActiveStore(db, owned.sellerId, now);
 
@@ -97,6 +123,7 @@ export class VariantsService {
         size: item.size ?? '',
         color: item.color ?? '',
         stock: item.stock,
+        extraMinor: BigInt(item.extraMinor ?? 0),
         sortOrder,
       }));
       const grows = wanted.some((item) => item.stock > (known.get(variantKey(item))?.stock ?? -1));
@@ -107,15 +134,34 @@ export class VariantsService {
       if (removed.length > 0) {
         await tx.listingVariant.deleteMany({ where: { id: { in: removed } } });
       }
-      for (const { stock, sortOrder, ...values } of wanted) {
+      for (const { stock, extraMinor, sortOrder, ...values } of wanted) {
         const row = known.get(variantKey(values));
         if (row) {
-          await tx.listingVariant.update({ where: { id: row.id }, data: { stock, sortOrder } });
+          await tx.listingVariant.update({
+            where: { id: row.id },
+            data: { stock, extraMinor, sortOrder },
+          });
         } else {
           await tx.listingVariant.create({
-            data: { listingId: listing.id, ...values, stock, sortOrder },
+            data: { listingId: listing.id, ...values, stock, extraMinor, sortOrder },
           });
         }
+      }
+      // Kaldırılan rengin fotoğrafı ortak fotoğraf olur.
+      await tx.listingPhoto.updateMany({
+        where: {
+          listingId: listing.id,
+          color: input.photos ? { not: null } : { notIn: colors },
+        },
+        data: { color: null },
+      });
+      for (const color of input.photos ? colors : []) {
+        const ids = Object.entries(input.photos!).flatMap(([id, own]) => (own === color ? id : []));
+        if (ids.length === 0) continue;
+        await tx.listingPhoto.updateMany({
+          where: { listingId: listing.id, id: { in: ids } },
+          data: { color },
+        });
       }
       const total =
         wanted.length > 0 ? wanted.reduce((sum, item) => sum + item.stock, 0) : listing.stock;

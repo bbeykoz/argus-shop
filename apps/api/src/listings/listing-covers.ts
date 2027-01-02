@@ -22,3 +22,44 @@ export async function listingCovers(
   }
   return covers;
 }
+
+const thumbUrl = (storage: Pick<StorageService, 'publicUrl'>, publicKey: string) =>
+  storage.publicUrl(variantKey(publicKey, 320));
+
+export const colorKey = (listingId: string, color: string): string => `${listingId}|${color}`;
+
+/** Renge bağlanan ilk fotoğraf (ADR-0152); anahtar `colorKey`. */
+export async function colorPhotos(
+  db: Pick<Database, 'listingPhoto'>,
+  storage: Pick<StorageService, 'publicUrl'>,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, { readonly id: string; readonly thumb: string }>> {
+  const photos = new Map<string, { readonly id: string; readonly thumb: string }>();
+  if (ids.length === 0) return photos;
+  const rows = await db.listingPhoto.findMany({
+    where: { listingId: { in: [...new Set(ids)] }, status: 'READY', color: { not: null } },
+    orderBy: [{ listingId: 'asc' }, { sortOrder: 'asc' }],
+    select: { id: true, listingId: true, publicKey: true, color: true },
+  });
+  for (const { id, listingId, publicKey, color } of rows) {
+    const key = colorKey(listingId, color!);
+    if (publicKey && !photos.has(key)) photos.set(key, { id, thumb: thumbUrl(storage, publicKey) });
+  }
+  return photos;
+}
+
+/** İlanın hazır fotoğraflarının küçükleri ve renkleri, galeri sırasıyla. */
+export async function listingThumbs(
+  db: Pick<Database, 'listingPhoto'>,
+  storage: Pick<StorageService, 'publicUrl'>,
+  listingId: string,
+) {
+  const rows = await db.listingPhoto.findMany({
+    where: { listingId, status: 'READY' },
+    orderBy: { sortOrder: 'asc' },
+    select: { id: true, publicKey: true, color: true },
+  });
+  return rows.flatMap(({ id, publicKey, color }) =>
+    publicKey ? [{ id, thumb: thumbUrl(storage, publicKey), color }] : [],
+  );
+}

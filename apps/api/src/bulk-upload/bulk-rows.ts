@@ -69,21 +69,22 @@ export interface BulkSheet {
 }
 
 const attributeColumn = (key: string) => `attributes.${key}`;
-const text = (cell: Cell | undefined): string => String(cell ?? '').trim();
+export const text = (cell: Cell | undefined): string => String(cell ?? '').trim();
 const YES = new Set(['1', 'TRUE', 'X', 'EVET', 'VAR', 'DA', 'YES']);
 const NO = new Set(['0', 'FALSE', 'HAYIR', 'YOK', 'NE', 'NO']);
 
 /** Başlık satırı: hangi sütun hangi alan. Zorunlu işareti (`*`) ve alfabe farkı önemsizdir. */
-function mapHeader(header: TableRow, context: BulkContext) {
+export function mapHeader(
+  header: TableRow,
+  columns: readonly (readonly [column: string, names: readonly string[]])[],
+) {
   const known = new Map<string, string>();
-  const learn = (column: string, names: readonly string[]) => {
+  for (const [column, names] of columns) {
     for (const name of [column.replace(/^attributes\./, ''), ...names]) {
       const folded = foldForComparison(name);
       if (folded && !known.has(folded)) known.set(folded, column);
     }
-  };
-  for (const column of FIXED_COLUMNS) learn(column, context.names[column]);
-  for (const { key, names } of context.attributes) learn(attributeColumn(key), names);
+  }
   const at = new Map<string, number>();
   const ignored: string[] = [];
   header.cells.forEach((cell, index) => {
@@ -135,7 +136,7 @@ export function priceOf(cell: Cell, currency: Currency, locale: Locale): number 
   return Math.abs(cell * 100 - minor) < 1e-6 && Number.isSafeInteger(minor) ? minor : null;
 }
 
-const wholeNumber = (cell: Cell, locale: Locale): number | null => {
+export const wholeNumber = (cell: Cell, locale: Locale): number | null => {
   const value = typeof cell === 'number' ? cell : parseNumberInput(cell, locale);
   return value !== null && Number.isSafeInteger(value) && value >= 0 ? value : null;
 };
@@ -148,7 +149,10 @@ const wholeNumber = (cell: Cell, locale: Locale): number | null => {
 export function readProducts(rows: readonly TableRow[], context: BulkContext): BulkSheet {
   const [header, ...body] = rows;
   if (!header) return { products: [], ignored: [], missing: [...FIXED_COLUMNS] };
-  const { at, ignored } = mapHeader(header, context);
+  const { at, ignored } = mapHeader(header, [
+    ...FIXED_COLUMNS.map((column) => [column, context.names[column]] as const),
+    ...context.attributes.map(({ key, names }) => [attributeColumn(key), names] as const),
+  ]);
   const missing = [
     ...FIXED_COLUMNS.filter((column) => !at.has(column)),
     ...context.attributes

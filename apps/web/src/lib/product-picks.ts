@@ -38,6 +38,11 @@ export const withOptions = <P extends PickProduct>(
   selection: found?.variants ? initialSelection(found.variants) : {},
 });
 
+/** Seçilen bedenin fiyatı; seçilmediyse ürünün fiyatı (ADR-0152). */
+export const pickPrice = ({ product, options, selection }: ProductPick): Money =>
+  (options && typeof options === 'object' ? chosenVariant(options, selection)?.price : null) ??
+  product.price;
+
 /** Sepet satırının kimliği; seçenek bekleniyorsa veya seçilen birleşim tükendiyse null. */
 export function pickRef({ product, options, selection }: ProductPick): string | null {
   if (options === 'loading' || options === 'gone') return null;
