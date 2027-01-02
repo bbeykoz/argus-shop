@@ -89,7 +89,7 @@ export default async function FaqPage({ params }: PageProps<'/[locale]/[market]/
                           );
                         })}
                       </div>
-                      <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
+                      <div className="order-first flex min-w-0 basis-full flex-col gap-1 sm:order-none sm:flex-1 sm:basis-60">
                         <span className={item.hidden ? 'text-muted-foreground' : 'font-medium'}>
                           {question}
                         </span>
@@ -108,7 +108,11 @@ export default async function FaqPage({ params }: PageProps<'/[locale]/[market]/
                       </div>
                       <Link
                         href={`${base}/${item.ref}`}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                        className={buttonVariants({
+                          variant: 'outline',
+                          size: 'sm',
+                          className: 'ml-auto',
+                        })}
                       >
                         {t('edit')}
                       </Link>
