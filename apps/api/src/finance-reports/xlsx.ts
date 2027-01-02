@@ -14,6 +14,8 @@ export interface Column {
   readonly type: ColumnType;
   /** Karakter cinsinden genişlik. */
   readonly width?: number;
+  /** Kullanıcının dolduracağı sütun: başlığı renkli. */
+  readonly fill?: boolean;
   /** Açılır liste: seçenekleri başka sayfanın sütununda (ilk satırı başlık) duran değerler. */
   readonly choices?: { readonly sheet: string; readonly column: number; readonly count: number };
 }
@@ -35,7 +37,7 @@ export interface WorkbookOptions {
   readonly currencySymbol: string;
 }
 
-const STYLE = { text: 0, header: 1, money: 2, date: 3, integer: 4, percent: 5 } as const;
+const STYLE = { text: 0, header: 1, money: 2, date: 3, integer: 4, percent: 5, fill: 6 } as const;
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 // XML 1.0'da geçersiz denetim karakterleri.
@@ -140,7 +142,7 @@ function worksheet(sheet: Sheet): string {
   const header = sheet.columns
     .map(
       (c, i) =>
-        `<c r="${columnName(i)}1" t="inlineStr" s="${STYLE.header}"><is><t xml:space="preserve">${escapeXml(c.header)}</t></is></c>`,
+        `<c r="${columnName(i)}1" t="inlineStr" s="${c.fill ? STYLE.fill : STYLE.header}"><is><t xml:space="preserve">${escapeXml(c.header)}</t></is></c>`,
     )
     .join('');
   const rows = sheet.rows
@@ -178,17 +180,19 @@ function styles(symbol: string): string {
     '<numFmt numFmtId="166" formatCode="0.00%"/></numFmts>' +
     '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>' +
     '<font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
-    '<fills count="2"><fill><patternFill patternType="none"/></fill>' +
-    '<fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFD8A8"/></patternFill></fill></fills>' +
     '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-    '<cellXfs count="6">' +
+    '<cellXfs count="7">' +
     '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
     '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
     '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
     '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
     '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
     '</cellXfs>' +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
     '</styleSheet>'

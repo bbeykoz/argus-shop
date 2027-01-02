@@ -27,6 +27,21 @@ import { readTable, UnreadableTable, type TableRow } from './table-reader.js';
 const fail = (key: MessageKey, status = HttpStatus.CONFLICT, values = {}) =>
   new AppException(key, status, { values });
 
+/** Yüklenen dosyanın satırları (ilki başlık); okunamayan ve çok uzun dosya reddedilir. */
+export function uploadedRows(file: Uint8Array, locale: Locale, max: number): TableRow[] {
+  let rows: TableRow[];
+  try {
+    rows = readTable(file, locale);
+  } catch (error) {
+    if (!(error instanceof UnreadableTable)) throw error;
+    throw fail('listing.errors.bulkUnreadable', HttpStatus.BAD_REQUEST);
+  }
+  if (rows.length - 1 > max) {
+    throw fail('listing.errors.bulkTooManyRows', HttpStatus.BAD_REQUEST, { max });
+  }
+  return rows;
+}
+
 export interface BulkTarget {
   readonly categoryId: string;
   readonly placeId: string;
@@ -146,12 +161,7 @@ export class BulkUploadService {
     if (!place || place.level < 2)
       throw fail('listing.errors.placeRequired', HttpStatus.BAD_REQUEST);
 
-    const rows = this.read(file, locale);
-    if (rows.length - 1 > bulkUpload.maxRows) {
-      throw fail('listing.errors.bulkTooManyRows', HttpStatus.BAD_REQUEST, {
-        max: bulkUpload.maxRows,
-      });
-    }
+    const rows = uploadedRows(file, locale, bulkUpload.maxRows);
     const attributes = await this.attributes(market, target.categoryId);
     const translators = LOCALES.map((l) => createTranslator(l));
     const context: BulkContext = {
@@ -209,15 +219,6 @@ export class BulkUploadService {
         };
       }),
     };
-  }
-
-  private read(file: Uint8Array, locale: Locale): TableRow[] {
-    try {
-      return readTable(file, locale);
-    } catch (error) {
-      if (!(error instanceof UnreadableTable)) throw error;
-      throw fail('listing.errors.bulkUnreadable', HttpStatus.BAD_REQUEST);
-    }
   }
 
   /** Kategorinin kuralları ilan formuyla aynı yerden (`catalog.validate`). */

@@ -309,6 +309,7 @@
     "stores__bulkUpload": "Bulk upload with Excel",
     "stores__bulkUpload__maxRows": "Most rows in one file",
     "stores__bulkUpload__maxDrafts": "Most drafts per store",
+    "stores__bulkUpload__priceWarnPercent": "Price change that needs extra confirmation (%)",
     "stores__bestSellers": "“Best sellers” shelf",
     "stores__bestSellers__windowDays": "Period counted (days)",
     "stores__priceDrop": "“Price drops” shelf",

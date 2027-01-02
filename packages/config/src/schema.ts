@@ -1180,6 +1180,8 @@ export const storesSchema = z.object({
   bulkUpload: z.object({
     maxRows: z.number().int().min(1).max(2000),
     maxDrafts: z.number().int().min(1).max(5000),
+    /** Toplu güncellemede bu yüzdeden büyük fiyat değişikliği ayrıca onaylanır (ADR-0151). */
+    priceWarnPercent: z.number().int().min(5).max(100),
   }),
   /** "Çok Satanlar" (giydirme d3): son bu kadar gündeki satış adedi sayılır. */
   bestSellers: z.object({ windowDays: z.number().int().min(1).max(365) }),

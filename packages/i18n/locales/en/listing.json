@@ -226,6 +226,30 @@
       },
       "variantsTitle": "Several sizes or colours",
       "variants": "Add a separate row with the same product code for each size or colour; fill in size, colour and stock. Name, description and price are read from the first row."
+    },
+    "prices": {
+      "columns": {
+        "number": "Listing no.",
+        "code": "Product code",
+        "title": "Product name",
+        "size": "Size",
+        "color": "Colour",
+        "currentPrice": "Current price",
+        "newPrice": "New price",
+        "currentStock": "Current stock",
+        "newStock": "New stock",
+        "status": "Status"
+      },
+      "guide": {
+        "newPrice": "Fill in only the products whose price changes; empty cells stay as they are. Formulas work too. For sizes and colours one row is enough.",
+        "currentStock": "Units at the moment you downloaded the file. Do not change it: it tells us whether something was sold meanwhile.",
+        "newStock": "New units in stock (whole number). With 0 the product shows as sold out; empty cells stay as they are.",
+        "size": "Each size and colour has its own row. To add a new size, use the stock page of the listing."
+      },
+      "files": {
+        "products": "prices-and-stock",
+        "undo": "undo"
+      }
     }
   },
   "garage": {

@@ -181,3 +181,58 @@ test('TR: mağaza dosyayla ürün yükler; hatalı satır görünür, fotoğraf 
   await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
   await expect(owner.getByTestId('my-listing-title').filter({ hasText: good })).toBeVisible();
 });
+
+test('TR: mağaza fiyat ve stoğu dosyayla günceller; büyük değişiklik ayrıca onaylanır', async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const suffix = randomDigits(6);
+  const title = `Zamlanan tişört ${suffix}`;
+  const { owner, url } = await storeWithProduct(browser, `Fiyat Butik ${suffix}`, title);
+  await owner.goto(url);
+  const number = /\b1\d{7}\b/.exec(await owner.getByRole('main').innerText())![0];
+
+  await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
+  await owner.getByTestId('price-sheet-link').click();
+  const download = owner.waitForEvent('download');
+  await owner.getByTestId('price-download').click();
+  const sheet = await download;
+  expect(sheet.suggestedFilename()).toBe('argus-fiyat-ve-stok.xlsx');
+  // Doldurulmadan yüklenen dosya hiçbir şeyi değiştirmez.
+  await owner.getByTestId('price-file').setInputFiles(await sheet.path());
+  await expect(owner.getByTestId('price-nothing')).toBeVisible();
+
+  const csv = (...rows: string[]) => ({
+    name: 'fiyatlar.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(['İlan no;Yeni fiyat;Şu anki stok;Yeni stok', ...rows].join('\n')),
+  });
+  await owner.getByTestId('price-file').setInputFiles(csv(`${number};125;;7`, '19999999;50;;'));
+  const product = owner.getByTestId('price-product').filter({ hasText: title });
+  await expect(product).toHaveAttribute('data-state', 'large');
+  await expect(product).toContainText('%90');
+  await expect(owner.locator('[data-testid="price-product"][data-state="faulty"]')).toHaveCount(1);
+  await expect(owner.getByTestId('price-apply')).toBeDisabled();
+  expect(
+    await owner.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+
+  await owner.getByTestId('price-large').check();
+  await owner.getByTestId('price-apply').click();
+  await expect(owner.getByTestId('price-done')).toBeVisible();
+  await expect(product).toHaveAttribute('data-state', 'applied');
+  const undo = owner.waitForEvent('download');
+  await owner.getByTestId('price-undo').click();
+  const back = await (await undo).path();
+
+  await owner.goto(url);
+  await expect(owner.getByRole('main')).toContainText('125,00');
+  // Geri alma dosyası eski fiyatı döndürür.
+  await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar/fiyat-ve-stok`);
+  await owner.getByTestId('price-file').setInputFiles(back);
+  await owner.getByTestId('price-large').check();
+  await owner.getByTestId('price-apply').click();
+  await expect(owner.getByTestId('price-done')).toBeVisible();
+  await owner.goto(url);
+  await expect(owner.getByRole('main')).toContainText('1.250,50');
+});

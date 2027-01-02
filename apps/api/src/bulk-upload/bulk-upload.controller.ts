@@ -14,6 +14,16 @@ import { BulkUploadService } from './bulk-upload.service.js';
 
 export const BULK_MAX_BYTES = 2 * 1024 * 1024;
 
+/** Gövde dosyanın kendisidir; sınırı aşan okunmaz. */
+export async function uploadedTable(request: Request): Promise<Uint8Array> {
+  const tooLarge = Number(request.headers['content-length'] ?? 0) > BULK_MAX_BYTES;
+  const file = tooLarge ? null : await readBody(request, BULK_MAX_BYTES);
+  if (file) return file;
+  throw new AppException('listing.errors.bulkTooLarge', HttpStatus.PAYLOAD_TOO_LARGE, {
+    values: { max: BULK_MAX_BYTES / (1024 * 1024) },
+  });
+}
+
 const templateSchema = z.object({ category: z.uuid() });
 const targetSchema = z.object({
   category: z.uuid(),
@@ -47,13 +57,7 @@ export class BulkUploadController {
     @Query(new ZodBodyPipe(targetSchema)) query: z.output<typeof targetSchema>,
     @Req() request: Request,
   ) {
-    const tooLarge = Number(request.headers['content-length'] ?? 0) > BULK_MAX_BYTES;
-    const file = tooLarge ? null : await readBody(request, BULK_MAX_BYTES);
-    if (!file) {
-      throw new AppException('listing.errors.bulkTooLarge', HttpStatus.PAYLOAD_TOO_LARGE, {
-        values: { max: BULK_MAX_BYTES / (1024 * 1024) },
-      });
-    }
+    const file = await uploadedTable(request);
     return this.uploads.run(
       user,
       ctx.locale,

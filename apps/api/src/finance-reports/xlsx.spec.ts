@@ -28,7 +28,7 @@ describe('xlsx yazıcı', () => {
             { header: 'Metin', type: 'text' },
             { header: 'Tutar', type: 'money', width: 14 },
             { header: 'Adet', type: 'integer' },
-            { header: 'Oran', type: 'percent' },
+            { header: 'Oran', type: 'percent', fill: true },
           ],
           rows: [
             ['2026-12-11', '=HYPERLINK("x")', 123_456, 3.7, 0.05],
@@ -56,6 +56,8 @@ describe('xlsx yazıcı', () => {
     expect(sheet).toContain('<c r="C2" s="2"><v>1234.56</v></c>');
     expect(sheet).toContain('<c r="D2" s="4"><v>3</v></c>');
     expect(sheet).toContain('<c r="E2" s="5"><v>0.05</v></c>');
+    // Doldurulacak sütunun başlığı renklidir.
+    expect(sheet).toContain('<c r="E1" t="inlineStr" s="6">');
     expect(sheet).toContain('<row r="3"></row>');
     expect(sheet).toContain('<autoFilter ref="A1:E3"/>');
     expect(strFromU8(files['xl/styles.xml']!)).toContain('&quot;₺&quot;');
