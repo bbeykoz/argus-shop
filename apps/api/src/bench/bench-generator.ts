@@ -151,6 +151,8 @@ export function createGenerator(
     attribute: BenchAttribute,
     chosen: ReadonlyMap<string, string>,
   ): string | number | boolean | string[] | undefined => {
+    // Seçimli olmayan bağımlı alan (skinin aşınma değeri) rastgele yazılmaz: üstüne uymalıdır.
+    if (attribute.dependsOn && attribute.type !== 'SELECT') return undefined;
     switch (attribute.type) {
       case 'NUMBER': {
         const [low, high] = REALISTIC[attribute.key] ?? [];

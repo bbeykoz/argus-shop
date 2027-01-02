@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import type { PublicListing } from '../../lib/listing-api';
 import { StickySummary } from '../detail/sticky-summary';
 import { attributeText } from '../listing/listing-preview';
+import { sizeLabel } from '../../lib/size-profile';
+import { loadSizes } from '../../server/size-profile';
 import { SizeGuide } from './size-guide';
 
 const PRICE_ID = 'product-price';
@@ -110,6 +112,12 @@ export async function ProductDetail({
   // Seçenekli üründe beden ilanın özelliği değil, alıcının seçimidir (ADR-0138).
   const sized = size !== null || listing.variants?.axes.some((axis) => axis.key === 'size');
   const sizeGuide = !sized ? null : sizeGuideFor(listing.category.path.at(-1)?.key ?? '');
+  // Kişinin kayıtlı bedeni (ADR-0150): ürünün ya da stoktaki seçeneklerinin bedeniyle karşılaştırılır.
+  const mine = sizeGuide ? ((await loadSizes())[sizeGuide.id] ?? []) : [];
+  const offered = listing.variants
+    ? listing.variants.items.filter((item) => item.max > 0).map((item) => item.size)
+    : [sizeValue];
+  const fits = mine.filter((own) => offered.includes(own));
   const freeShipping = listing.shippingPayer === 'SELLER' && listing.delivery.includes('SHIPPING');
   const favorites = listing.favoriteCount ?? 0;
 
@@ -181,6 +189,16 @@ export async function ProductDetail({
             {size ? (
               <li className={`${CHIP} border border-border`} data-chip="size">
                 {t('size', { size })}
+              </li>
+            ) : null}
+            {mine.length > 0 ? (
+              <li
+                className={`${CHIP} ${fits.length > 0 ? 'bg-trust text-trust-foreground' : 'bg-muted text-muted-foreground'}`}
+                data-chip="mySize"
+              >
+                {t(fits.length > 0 ? 'mySizeFits' : 'mySizeMissing', {
+                  size: (fits.length > 0 ? fits : mine).map(sizeLabel).join(', '),
+                })}
               </li>
             ) : null}
             {sizeGuide ? (

@@ -146,8 +146,14 @@ test('TR: ikinci el kartı, Hızlı bak, mega menü ve ürün sayfası', async (
   await expect(sizes.getByTestId('size-suggestion')).toHaveText(
     t('product.sizeGuide.fits').replace('{size}', 'L'),
   );
+  // "Bedenim olarak kaydet" (ADR-0150): ürünün M bedeni kayıtlı L'ye uymaz, listede L süzülür.
+  await sizes.getByTestId('size-save').click();
+  await expect(sizes.getByTestId('size-save')).toHaveText(t('product.sizeGuide.saved'));
   await sizes.getByRole('button', { name: t('product.sizeGuide.close') }).click();
   await expect(sizes).toBeHidden();
+  await expect(buyer.getByTestId('product-chips').locator('[data-chip="mySize"]')).toHaveText(
+    t('product.mySizeMissing').replace('{size}', 'L'),
+  );
   await expect(buyer.getByTestId('buyer-protection')).toContainText(t('product.protection.title'));
   await expect(buyer.getByTestId('safe-pay')).toHaveText(t('product.buy'));
   // Teslimat şekli ve yer de ürün sayfasında yazılı (son inceleme).

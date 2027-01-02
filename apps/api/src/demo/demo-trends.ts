@@ -7,21 +7,21 @@ import { trendDays, trendKey } from '../search-trends/trend-rules.js';
 /** Uydurma trend aramalar; gerçek ziyaretçi verisi değildir. Hepsi örnek ilanlarda sonuç verir. */
 export const DEMO_TRENDS: Readonly<Record<Market, readonly string[]>> = {
   TR: [
-    'kışlık mont',
-    'iphone 15',
+    'mont',
+    'apple cep telefonu',
     'dizel otomatik suv',
     'kiralık daire kadıköy',
-    'playstation 5',
+    'oyun konsolu',
     'spor ayakkabı',
     'valorant hesap',
     'kamp çadırı',
   ],
   BG: [
-    'зимно яке',
-    'iphone 15',
+    'яке',
+    'телефон apple',
     'дизел автоматик',
     'апартамент софия',
-    'playstation 5',
+    'golf',
     'маратонки',
     'велосипед',
     'кафемашина',

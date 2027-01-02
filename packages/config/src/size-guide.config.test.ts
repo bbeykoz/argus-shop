@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { sizeGuideFor, suggestSize } from './size-guide.config.js';
+import { SIZE_GROUPS, sizeGroupsUnder, sizeGuideFor, suggestSize } from './size-guide.config.js';
 
 describe('beden tablosu', () => {
+  it('kaydedilen gruplar: dört tablo; üst kategoride altındakiler', () => {
+    expect(SIZE_GROUPS.map((g) => g.guide.id)).toEqual([
+      'womenClothing',
+      'menClothing',
+      'womenShoes',
+      'menShoes',
+    ]);
+    expect(sizeGroupsUnder('fashion')).toHaveLength(4);
+    expect(sizeGroupsUnder('fashion.shoes').map((g) => g.guide.id)).toEqual([
+      'womenShoes',
+      'menShoes',
+    ]);
+    expect(sizeGroupsUnder('fashion.women')).toEqual([]);
+  });
+
   it('kategoriye göre tablo; iç giyimde ve çocukta yok', () => {
     expect(sizeGuideFor('fashion.women.dresses.dresses')?.id).toBe('womenClothing');
     expect(sizeGuideFor('fashion.men')?.id).toBe('menClothing');

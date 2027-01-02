@@ -10,6 +10,7 @@ import {
   Post,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import type { z } from 'zod';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -55,6 +56,14 @@ export class PublicListingsController {
   @Get(':id/similar')
   similar(@Ctx() ctx: RequestContext, @Param('id') id: string) {
     return this.listings.similar(ctx.market, ctx.locale, id);
+  }
+
+  /** Hikâye kartına konan fotoğraf (ADR-0150); kartı web sunucusu çizer. */
+  @Get(':id/story-photo')
+  async storyPhoto(@Ctx() ctx: RequestContext, @Param('id') id: string) {
+    return new StreamableFile(await this.listings.storyPhoto(ctx.market, id), {
+      type: 'image/jpeg',
+    });
   }
 }
 

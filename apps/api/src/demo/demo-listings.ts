@@ -20,6 +20,7 @@ import {
   type DemoLocale,
 } from './demo-content.js';
 import { demoModels, type DemoModel } from './demo-models.js';
+import { demoSkin } from './demo-skins.js';
 import { PALETTE_KEYS, PALETTES, type PaletteKey, type SceneKey } from './demo-scenes.js';
 
 const DAY = 86_400_000;
@@ -353,7 +354,13 @@ export function createDemoListings(options: {
     for (let n = 0; n < count; n += 1) {
       const model = models[n % models.length];
       const drawn = realistic(category, generator.listing(n).attributes as Record<string, unknown>);
-      const values: Record<string, unknown> = model ? asModel(drawn, model) : drawn;
+      const skin = demoSkin(category.key, n);
+      const { gameServer: _server, server: _own, ...plain } = drawn;
+      const values: Record<string, unknown> = skin
+        ? { ...plain, ...skin.attributes }
+        : model
+          ? asModel(drawn, model)
+          : drawn;
       const nearby = housing && focus.length > 0 && random() < 0.6 ? focus : cities;
       // Asıl ilanlardan sonrakiler sırayla endeksin yerlerine dağılır.
       const spot = n >= base ? spots[(n - base) % spots.length] : undefined;
@@ -394,11 +401,13 @@ export function createDemoListings(options: {
           : pick(PALETTE_KEYS);
       const scenes = scenesOf(category.key);
       const scene = pick(scenes);
-      const photoCount = digital ? 1 : model ? 3 : between(1, 3);
+      // Skinin afişi oyununkidir: kılıç çizimi yanıltır.
+      const photoCount = skin ? 0 : digital ? 1 : model ? 3 : between(1, 3);
       const variants = physical && store ? demoVariants(category, values, n) : [];
       // Beden seçilebiliyorsa başlıkta tek beden yazmaz.
       const sized = variants.some((variant) => variant.size !== '');
-      const title = titleFor(category, sized ? { ...values, size: undefined } : values, n);
+      const title =
+        skin?.title ?? titleFor(category, sized ? { ...values, size: undefined } : values, n);
       const single = physical && store ? between(2, 40) : null;
       const { body } = phrasesOf(locale, category.key);
       const first = Math.floor(random() * body.length);

@@ -1,5 +1,11 @@
 import sharp from 'sharp';
-import { ImageRejected, PHOTO_SIZES, processImage } from './image-processor.js';
+import {
+  ImageRejected,
+  PHOTO_SIZES,
+  processImage,
+  STORY_PHOTO,
+  storyPhoto,
+} from './image-processor.js';
 
 /** Konum ve kişi bilgisi gömülü, yan yatmış (EXIF yön 6) bir JPEG. */
 async function cameraJpeg(width = 3000, height = 2000) {
@@ -126,5 +132,57 @@ describe('processImage', () => {
       .png({ compressionLevel: 9 })
       .toBuffer();
     await expect(processImage(huge)).rejects.toMatchObject({ reason: 'too_many_pixels' });
+  });
+});
+
+describe('storyPhoto', () => {
+  /** Kenarları kırmızı, ortası yeşil WebP. */
+  const framed = (width: number, height: number) =>
+    sharp({ create: { width, height, channels: 3, background: '#e00000' } })
+      .composite([
+        {
+          input: {
+            create: {
+              width: Math.round(width * 0.8),
+              height: Math.round(height * 0.8),
+              channels: 3,
+              background: '#00a000',
+            },
+          },
+        },
+      ])
+      .webp()
+      .toBuffer();
+  const pixel = async (image: Buffer, left: number, top: number) => {
+    const { data } = await sharp(image)
+      .extract({ left, top, width: 1, height: 1 })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    return [...data];
+  };
+
+  it.each([
+    ['uygun', 1000, 900],
+    ['geniş', 1600, 700],
+    ['dik', 600, 1600],
+  ])('%s fotoğraf kartın alanını doldurur, JPEG olur', async (_name, width, height) => {
+    const meta = await sharp(await storyPhoto(await framed(width, height))).metadata();
+    expect(meta.format).toBe('jpeg');
+    expect([meta.width, meta.height]).toEqual([STORY_PHOTO.width, STORY_PHOTO.height]);
+  });
+
+  it('geniş fotoğrafın tamamı görünür, üstü ve altı koyu bulanık zemindir', async () => {
+    const image = await storyPhoto(await framed(1600, 700));
+    const middle = STORY_PHOTO.height / 2;
+    // Sol kenardaki kırmızı şerit kırpılmadı.
+    const [red, green] = await pixel(image, 8, middle);
+    expect(red).toBeGreaterThan(180);
+    expect(green).toBeLessThan(60);
+    const [, backGreen] = await pixel(image, STORY_PHOTO.width / 2, 200);
+    expect(backGreen).toBeLessThan(130);
+  });
+
+  it('görsel olmayan dosya reddedilir', async () => {
+    await expect(storyPhoto(Buffer.from('merhaba'))).rejects.toBeInstanceOf(ImageRejected);
   });
 });

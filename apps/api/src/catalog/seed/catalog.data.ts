@@ -1,7 +1,8 @@
+import { SKIN_EXTERIOR, SKIN_FLOAT } from '@argus/config';
 import type { Locale, Market } from '@argus/types';
 import type { AttributeType } from '../attribute-schema.js';
 import type { ListingType } from '../catalog-admin.service.js';
-import { GAMES, GAME_SERVERS } from './games.data.js';
+import { GAMES, GAME_SERVERS, SKIN_EXTERIOR_OPTIONS } from './games.data.js';
 import { withStoreCatalog } from './catalog.store-data.js';
 import { REAL_ESTATE } from './real-estate.data.js';
 import { option, same, t } from './seed-text.js';
@@ -1341,7 +1342,27 @@ const BASE_CATALOG: readonly SeedCategory[] = [
       {
         key: 'digital.items',
         name: t('Item ve Skin', 'Предмети и скинове', 'Items & skins'),
-        attributes: [server],
+        attributes: [
+          server,
+          // Yalnızca CS2'de sorulur: seçenekler o oyunun altındadır, değer seçenekten sonra gelir.
+          {
+            key: SKIN_EXTERIOR,
+            type: 'SELECT',
+            name: t('Dış görünüm', 'Външен вид', 'Exterior'),
+            dependsOn: 'game',
+            filterable: true,
+            options: SKIN_EXTERIOR_OPTIONS,
+          },
+          {
+            key: SKIN_FLOAT,
+            type: 'NUMBER',
+            name: t('Aşınma değeri (float)', 'Износване (float)', 'Wear value (float)'),
+            dependsOn: SKIN_EXTERIOR,
+            filterable: true,
+            min: 0,
+            max: 1,
+          },
+        ],
       },
       {
         key: 'digital.gameCurrency',

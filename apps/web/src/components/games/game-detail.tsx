@@ -3,7 +3,7 @@ import type { Locale } from '@argus/types';
 import { Badge, Card } from '@argus/ui';
 import { getNow, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { daysLeft, detailTiles } from '../../lib/game-detail';
+import { daysLeft, detailTiles, skinOfListing } from '../../lib/game-detail';
 import type { GameTile } from '../../lib/games';
 import type { PublicListing } from '../../lib/listing-api';
 import { DetailTabs } from '../detail/detail-tabs';
@@ -14,6 +14,7 @@ import { Glyph } from '../world/glyph';
 import { MorphTarget } from '../transition/morph';
 import { DeliveryBadge } from './delivery-badge';
 import { GamePoster } from './game-poster';
+import { WearBar } from './wear-bar';
 
 const PRICE_ID = 'game-price';
 const SAFE_STEPS = ['pay', 'deliver', 'check', 'release'] as const;
@@ -73,6 +74,7 @@ export async function GameDetail({
   const stock = listing.status === 'ACTIVE' ? (listing.digitalStock ?? null) : null;
   const deliveryType = listing.attributes.find((a) => a.key === 'deliveryType')?.label ?? null;
   const tiles = detailTiles(listing.attributes);
+  const skin = skinOfListing(listing.attributes);
 
   const rows: InfoRow[] = [
     ...(listing.number
@@ -169,6 +171,7 @@ export async function GameDetail({
             </h1>
             {time ? <DeliveryBadge time={time} /> : null}
           </div>
+          {skin ? <WearBar skin={skin} locale={locale} /> : null}
           {tiles.length > 0 ? (
             <dl className="game-facts" data-testid="game-facts">
               {tiles.map(({ icon, attribute }) => (

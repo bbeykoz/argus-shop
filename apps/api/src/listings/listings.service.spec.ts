@@ -7,6 +7,7 @@ import { testEnv } from '../test-env.js';
 import { PlacesService, placeId } from '../places/places.service.js';
 import type { UsersService } from '../users/users.service.js';
 import type { RiskService } from '../risk/risk.service.js';
+import sharp from 'sharp';
 import { PAGE_SIZE, ListingsService } from './listings.service.js';
 import type { StorageService } from '../storage/storage.service.js';
 import { fakeOcr, moderationParts } from '../../test/moderation-helpers.js';
@@ -84,6 +85,11 @@ async function setup(mode: 'manual' | 'auto' | 'market' = 'manual') {
   const storage = {
     publicUrl: (key: string) => `http://media.test/${key}`,
     delete: vi.fn(async () => undefined),
+    get: vi.fn(async () =>
+      sharp({ create: { width: 1600, height: 1200, channels: 3, background: '#468' } })
+        .webp()
+        .toBuffer(),
+    ),
   };
   const parts = await moderationParts(
     databases,
@@ -704,6 +710,26 @@ describe('ListingsService: fotoğraflar', () => {
       title: 'x',
     });
     expect((await service.mine(ME, 'tr')).items.find((i) => i.id === bare)?.cover).toBeNull();
+  });
+
+  it('hikâye fotoğrafı: ilk hazır fotoğraftan JPEG; taslakta ve fotoğrafsız ilanda 404', async () => {
+    const { service, complete, photo, published, storage, dbs } = await setup('auto');
+    const id = await published();
+    const jpeg = await service.storyPhoto('TR', id);
+    expect([...jpeg.subarray(0, 2)]).toEqual([0xff, 0xd8]);
+    expect(storage.get).toHaveBeenCalledWith(
+      `public/listings/tr/${id}/p0-1600.webp`,
+      expect.any(Number),
+    );
+    const { id: draft } = await service.create(ME, 'tr', complete);
+    await photo(draft, 0);
+    await expect(rejection(service.storyPhoto('TR', draft))).resolves.toMatchObject({
+      key: 'listing.errors.notFound',
+    });
+    await dbs.TR.listingPhoto.deleteMany({ where: { listingId: id } });
+    await expect(rejection(service.storyPhoto('TR', id))).resolves.toMatchObject({
+      key: 'listing.errors.notFound',
+    });
   });
 
   it('taslak silinince fotoğraf dosyaları da silinir', async () => {

@@ -198,7 +198,7 @@
     "filterable": "Show in filters",
     "dependsOn": "Depends on",
     "noDependsOn": "None",
-    "dependsOnHint": "Options change with the choice in the other field (e.g. make and model).",
+    "dependsOnHint": "Options change with the choice in the other field (e.g. make and model). A number field is asked after that choice.",
     "min": "Minimum",
     "max": "Maximum",
     "maxLength": "Maximum characters",

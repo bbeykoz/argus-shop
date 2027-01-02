@@ -30,6 +30,7 @@ function service() {
   return {
     publicView: vi.fn(async () => ({})),
     similar: vi.fn(async () => []),
+    storyPhoto: vi.fn(async () => Buffer.from([0xff, 0xd8])),
     posterScan: vi.fn(async () => ({ id: ID, slug: 'clio' })),
     bySeller: vi.fn(async () => ({ items: [], nextCursor: null })),
     mine: vi.fn(async () => ({ items: [], nextCursor: null })),
@@ -59,6 +60,9 @@ describe('ilan uçları', () => {
     const c = new PublicListingsController(s as unknown as ListingsService);
     await c.similar(ctx, ID);
     expect(s.similar).toHaveBeenCalledWith('TR', 'bg', ID);
+    const photo = await c.storyPhoto(ctx, ID);
+    expect(photo.getHeaders().type).toBe('image/jpeg');
+    expect(s.storyPhoto).toHaveBeenCalledWith('TR', ID);
     const seller = new SellerListingsController(s as unknown as ListingsService);
     await seller.list(ctx, 'tr_x', 5);
     expect(s.bySeller).toHaveBeenCalledWith('bg', 'tr_x', undefined);

@@ -13,13 +13,20 @@ const MAX_LENGTH = 24;
 export function keyFacts<
   T extends { readonly key: string; readonly type: string; readonly label?: string | null },
 >(root: string, attributes: readonly T[]): readonly T[] {
+  const fitting = rankedFacts(root, attributes);
+  const count = fitting.length >= COUNT ? COUNT : Math.floor(fitting.length / 3) * 3;
+  return fitting.slice(0, count);
+}
+
+/** Kutucuğa sığan alanlar, önemlisi önce; sayısı sınırsız. */
+export function rankedFacts<
+  T extends { readonly key: string; readonly type: string; readonly label?: string | null },
+>(root: string, attributes: readonly T[]): readonly T[] {
   const order = columnsForCategoryKey(root).map((column) => column.key);
   const rank = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
-  const fitting = attributes
+  return attributes
     .filter(
       (a) => !IN_TITLE.has(a.key) && a.type !== 'TEXT' && (a.label ?? '').length <= MAX_LENGTH,
     )
     .toSorted((a, b) => rank(a.key) - rank(b.key));
-  const count = fitting.length >= COUNT ? COUNT : Math.floor(fitting.length / 3) * 3;
-  return fitting.slice(0, count);
 }

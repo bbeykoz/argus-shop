@@ -156,3 +156,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0147](0147-aylik-arac-masrafi.md)                                            | Tarayıcıda hesap; yakıt, vergi ve sigorta tutarları market ayarı, sonuç tahminidir      | Kabul edildi |
 | [0148](0148-takas-masasi.md)                                                  | Takas bir teklif türü; kabul ödeme açmaz, tutar fiyat değil farktır                     | Kabul edildi |
 | [0149](0149-ev-gezme-randevusu.md)                                            | Satıcı saat açar, alıcı seçer, anında kesinleşir; adres yalnızca randevu alana          | Kabul edildi |
+| [0150](0150-bedenim-gizleme-hikaye-ve-skin-asinmasi.md)                       | Beden ve gizlenenler çerezde; hikâye kartını sunucu çizer; skin aşınması ilan alanı     | Kabul edildi |

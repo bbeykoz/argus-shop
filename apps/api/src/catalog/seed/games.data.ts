@@ -1,3 +1,4 @@
+import { SKIN_EXTERIORS, SKIN_GAME } from '@argus/config';
 import type { SeedOption } from './catalog.data.js';
 import { option, same, t } from './seed-text.js';
 
@@ -148,3 +149,19 @@ export const GAME_SERVERS: readonly SeedOption[] = [
   ...METIN2_PVP.map(([value, label]) => option(`metin2-pvp-${value}`, same(label), 'metin2-pvp')),
   option('metin2-pvp-other', t('Diğer', 'Друг', 'Other'), 'metin2-pvp'),
 ];
+
+const EXTERIOR_NAMES = [
+  t('Fabrika çıkışı', 'Чисто нов', 'Factory New'),
+  t('Az aşınmış', 'Леко износен', 'Minimal Wear'),
+  t('Görevde kullanılmış', 'Изпитан на терен', 'Field-Tested'),
+  t('Aşınmış', 'Доста износен', 'Well-Worn'),
+  t('Savaş görmüş', 'Белязан от битки', 'Battle-Scarred'),
+];
+
+/** CS2 skinlerinin dış görünümü; kısaltma alıcıların aradığı addır, her dilde yazılır. */
+export const SKIN_EXTERIOR_OPTIONS: readonly SeedOption[] = SKIN_EXTERIORS.map(
+  ({ value, code }, i) => {
+    const { tr, bg, en } = EXTERIOR_NAMES[i]!;
+    return option(value, t(`${tr} (${code})`, `${bg} (${code})`, `${en} (${code})`), SKIN_GAME);
+  },
+);

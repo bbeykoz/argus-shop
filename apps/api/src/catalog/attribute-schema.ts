@@ -1,3 +1,4 @@
+import { SKIN_EXTERIOR, SKIN_FLOAT, wearFits } from '@argus/config';
 import type { AttributeType } from '@argus/types';
 import type { FieldIssue } from '../common/app.exception.js';
 
@@ -114,6 +115,11 @@ export function validateAttributes(
       if (def.required && !partial) issue(def.key, 'invalid_type');
       continue;
     }
+    // Seçimli olmayan bağımlı alan (skinin aşınma değeri) üst seçim yapılmadan yazılamaz.
+    if (def.dependsOn !== null && def.type !== 'SELECT' && !chosenOption.has(def.dependsOn)) {
+      issue(def.key, 'invalid_value');
+      continue;
+    }
     const choices = options.get(def.id) ?? [];
     switch (def.type) {
       case 'TEXT': {
@@ -183,6 +189,10 @@ export function validateAttributes(
         break;
       }
     }
+  }
+  const wear = values[SKIN_FLOAT];
+  if (typeof wear === 'number' && !wearFits(values[SKIN_EXTERIOR], wear)) {
+    issue(SKIN_FLOAT, 'invalid_value');
   }
   return issues.length > 0 ? { ok: false, issues } : { ok: true, values };
 }

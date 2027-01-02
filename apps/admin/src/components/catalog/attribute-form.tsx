@@ -153,7 +153,7 @@ export function AttributeForm({
           defaultValue={initial(state, 'maxLength', attribute?.maxLength)}
         />
       ) : null}
-      {type === 'SELECT' && dependsOnChoices.length > 0 ? (
+      {(type === 'SELECT' || type === 'NUMBER') && dependsOnChoices.length > 0 ? (
         <SelectField
           name="dependsOn"
           label={t('dependsOn')}

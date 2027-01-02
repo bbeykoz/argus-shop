@@ -48,7 +48,14 @@ import { RiskService } from '../risk/risk.service.js';
 import type { RiskResult } from '../risk/risk-signals.js';
 import { ListingModeration, type TextHit } from './listing-moderation.service.js';
 import { minPhotos } from './listing-photos.service.js';
-import { ownPhotoView, photoFiles, photoView, type PhotoRow } from './listing-photos.js';
+import { storyPhoto } from './image-processor.js';
+import {
+  ownPhotoView,
+  photoFiles,
+  photoView,
+  variantKey,
+  type PhotoRow,
+} from './listing-photos.js';
 import { listingCovers } from './listing-covers.js';
 import { PhotoProcessor } from './photo-processor.service.js';
 import {
@@ -80,6 +87,8 @@ export interface ListingInput {
 }
 
 export const PAGE_SIZE = 20;
+/** İşlenmiş 1600 px WebP bundan çok küçüktür. */
+const STORY_SOURCE_MAX_BYTES = 8 * 1024 * 1024;
 /** Moderatörün seçtiği ret nedenleri (satıcıya çevirisiyle gösterilir). */
 export const REJECT_CODES = [
   'PROHIBITED_ITEM',
@@ -963,13 +972,32 @@ export class ListingsService {
 
   /** Herkese açık ilan sayfası: yalnızca yayında veya satılmış, satıcısı etkin. */
   async publicView(market: Market, locale: Locale, id: string) {
+    return this.view(market, locale, await this.visible(market, id));
+  }
+
+  /** Hikâye kartının fotoğrafı (ADR-0150): ilk fotoğraf, JPEG. Fotoğrafsız ilanda 404. */
+  async storyPhoto(market: Market, id: string): Promise<Buffer> {
+    const listing = await this.visible(market, id);
+    const photo = await this.databases.db(market).listingPhoto.findFirst({
+      where: { listingId: listing.id, status: 'READY', publicKey: { not: null } },
+      orderBy: { sortOrder: 'asc' },
+      select: { publicKey: true },
+    });
+    if (!photo?.publicKey) throw notFound();
+    return storyPhoto(
+      await this.storage.get(variantKey(photo.publicKey, 1600), STORY_SOURCE_MAX_BYTES),
+    );
+  }
+
+  /** Herkesin görebildiği ilan; değilse 404. */
+  private async visible(market: Market, id: string): Promise<ListingRow> {
     const listing = await this.byId(market, id);
     if (!PUBLIC_STATUSES.includes(listing.status)) throw notFound();
     const seller = await this.databases
       .db(market)
       .user.findUnique({ where: { id: listing.sellerId }, select: { status: true } });
     if (seller?.status !== 'ACTIVE' && seller?.status !== 'RESTRICTED') throw notFound();
-    return this.view(market, locale, listing);
+    return listing;
   }
 
   /**

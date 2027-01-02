@@ -817,7 +817,8 @@
       "descriptionHint": "{count} / {max} characters. Describe the condition, any defects and delivery.",
       "languageLabel": "Listing language",
       "languageHint": "Everyone sees the listing in the language you write it in; it is not translated.",
-      "attributesTitle": "Category details"
+      "attributesTitle": "Category details",
+      "wear": "For {code} the value must be between {from} and {to} (e.g. 0.1534)."
     },
     "photos": {
       "title": "Photos",
@@ -3200,7 +3201,13 @@
         "warning": "Do not trust anyone who invites you to another site or app for a code, account details or payment."
       }
     },
-    "showAll": "{count, plural, one {Show all games (#)} other {Show all games (#)}}"
+    "showAll": "{count, plural, one {Show all games (#)} other {Show all games (#)}}",
+    "wear": {
+      "title": "Wear",
+      "value": "Wear value (float): {value}.",
+      "range": "{code} range: {from} – {to}. The seller has not given the exact value.",
+      "note": "Entered by the seller; check it in the game when you receive the item."
+    }
   },
   "compare": {
     "toggle": "Compare",
@@ -3410,8 +3417,12 @@
         "foot": "Foot length (cm)"
       },
       "note": "Approximate measurements; the brand’s cut may differ.",
-      "close": "Close"
-    }
+      "close": "Close",
+      "saveMine": "Save as my size",
+      "saved": "Saved"
+    },
+    "mySizeFits": "Your size is available: {size}",
+    "mySizeMissing": "Not in your size ({size})"
   },
   "cart": {
     "navLabel": "Cart, {count, plural, =0 {empty} one {# item} other {# items}}",
@@ -4110,5 +4121,55 @@
     "noteHint": "Write the full address and directions. Only the person who booked sees it; do not write a phone number.",
     "save": "{count, plural, =0 {Save} one {Save # time} other {Save # times}}",
     "saved": "{count, plural, =0 {Saved. No open times left.} one {Saved. # time is open.} other {Saved. # times are open.}}"
+  },
+  "mySizes": {
+    "title": "My sizes",
+    "hint": "Mark the sizes you wear; you can pick more than one.",
+    "add": "Save my size",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "privacy": "Your sizes stay on this device only and are not written to your account.",
+    "fits": "In your size:",
+    "invite": "See only what fits you.",
+    "inviteNote": "Save your size once and filter clothes and shoes with one tap.",
+    "only": "In my size: {sizes}",
+    "groups": {
+      "womenClothing": "Women’s clothing",
+      "menClothing": "Men’s clothing",
+      "womenShoes": "Women’s shoes",
+      "menShoes": "Men’s shoes"
+    }
+  },
+  "hidden": {
+    "menu": "{title}: options",
+    "listing": "Hide this item",
+    "brand": "Hide {brand} items",
+    "gone": "We will not show this item on the home page.",
+    "brandGone": "We will not show {brand} items on the home page.",
+    "undo": "Undo",
+    "note": "Hidden on the home page: {listings, plural, =0 {} one {# item} other {# items}}{both, select, true {, } other {}}{brands, plural, =0 {} one {# brand} other {# brands}}.",
+    "reset": "Show them all again"
+  },
+  "story": {
+    "open": "Story card",
+    "title": "Share it in your story",
+    "hint": "The listing is ready for an Instagram or WhatsApp story. When the price or the photo changes, the card changes too.",
+    "alt": "{title}: story card",
+    "drawing": "Drawing your card…",
+    "failed": "The card could not be drawn right now. Try again in a moment.",
+    "share": "Share",
+    "download": "Download the image",
+    "whatsapp": "Send the link on WhatsApp",
+    "close": "Close",
+    "steps": {
+      "save": "Share the image or download it to your phone.",
+      "story": "Add it to your story.",
+      "link": "On Instagram, paste the listing address into the link sticker."
+    },
+    "drop": "{percent}% off",
+    "safePay": "Safe Pay",
+    "scan": "Scan the code to open the listing",
+    "number": "Listing no: {number}"
   }
 }

@@ -63,6 +63,24 @@ describe('oyun listesi (giydirme e1)', () => {
   });
 });
 
+describe('CS2 skin aşınması (ADR-0150)', () => {
+  const items = child('items');
+
+  it('dış görünüm yalnızca CS2 altında; değer ondan sonra sorulur', () => {
+    const exterior = attribute(items, 'skinExterior')!;
+    expect(exterior).toMatchObject({ dependsOn: 'game', filterable: true });
+    expect(exterior.options).toHaveLength(5);
+    expect(exterior.options!.every((o) => o.parent === 'cs2')).toBe(true);
+    expect(exterior.options![2]!.label.en).toBe('Field-Tested (FT)');
+    expect(attribute(items, 'skinFloat')).toMatchObject({
+      type: 'NUMBER',
+      dependsOn: 'skinExterior',
+      min: 0,
+      max: 1,
+    });
+  });
+});
+
 describe('dijital türler (giydirme e1)', () => {
   it('on beş tür, sıralı', () => {
     expect(digital.children!.map((c) => c.key.slice('digital.'.length))).toEqual([

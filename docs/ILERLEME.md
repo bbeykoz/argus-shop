@@ -263,6 +263,17 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Göze çarpanlar 10 — yapılanlar (ADR-0150)
+
+- Bedenim: kadın ve erkek giyim, ayakkabı bedenleri bir kez seçilir ve cihazda durur. İkinci El ve moda sayfalarında tek dokunuşla "bana olanlar"; ürün sayfasında "senin bedenin var" ya da "senin bedenin yok" yazar. Beden tablosunun önerisi de kaydedilebilir.
+- Ana sayfada ürün kartının menüsü: bu ürünü ya da bu markayı gösterme. Yerinde geri alınır, sayfada kaç ürünün gizli olduğu yazar. Arama sonuçları değişmez.
+- Hikâye kartı: ilanın fotoğrafı, fiyatı, üç bilgisi ve karekoduyla 1080×1920 görsel. Telefonda doğrudan Instagram ya da WhatsApp'a gider, bilgisayarda indirilir. Fiyat düşünce kart da değişir.
+- CS2 skinlerinde dış görünüm ve aşınma değeri: ilanda sorulur, kartta ve ilan sayfasında renkli çubukta görünür, aralıkla süzülür. Örnek skin ilanları eklendi.
+
+### Göze çarpanlar 10 — açık kalanlar
+
+- Bedenler başka cihaza taşınmaz; mobil uygulamada bedenim, gizleme ve hikâye kartı yok.
+
 ### Göze çarpanlar 9 — yapılanlar (ADR-0147, ADR-0148, ADR-0149)
 
 - Aylık masraf: otomobil ilanında yakıt, vergi, sigorta, bakım ve isteğe bağlı kredi taksiti tek toplamda. Kilometre, tüketim ve yakıt fiyatı ekranda değişir. Tutarlar yönetim panelinden ayarlanır, sonuç tahminidir.

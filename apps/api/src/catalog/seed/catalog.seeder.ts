@@ -132,7 +132,7 @@ export class CatalogSeeder {
       if (unit) await this.missingTranslations(tx, 'ATTRIBUTE', def.id, 'unit', unit);
 
       if (attribute.options) {
-        await this.options(tx, node, attribute, def.id, row.id, result);
+        await this.options(tx, node, attribute, def.id, row.path, result);
       }
     }
 
@@ -154,7 +154,7 @@ export class CatalogSeeder {
     node: SeedCategory,
     attribute: SeedAttribute,
     attributeId: string,
-    categoryId: string,
+    path: string,
     result: SeedResult,
   ) {
     const options = attribute.options ?? [];
@@ -169,9 +169,7 @@ export class CatalogSeeder {
       );
     const ids = await idsOf(attributeId);
     const parentDef = attribute.dependsOn
-      ? await tx.attributeDefinition.findUnique({
-          where: { categoryId_key: { categoryId, key: attribute.dependsOn } },
-        })
+      ? await this.definitionOnPath(tx, path, attribute.dependsOn)
       : null;
     const parents = parentDef ? await idsOf(parentDef.id) : new Map<string, string>();
 
@@ -214,6 +212,17 @@ export class CatalogSeeder {
     for (const data of batches(texts)) {
       await tx.translation.createMany({ data, skipDuplicates: true });
     }
+  }
+
+  /** Bağlanılan alan kategorinin kendisinde ya da üst kategorilerindedir; en yakını geçerlidir. */
+  private async definitionOnPath(tx: Tx, path: string, key: string) {
+    for (const categoryId of path.split('/').filter(Boolean).reverse()) {
+      const def = await tx.attributeDefinition.findUnique({
+        where: { categoryId_key: { categoryId, key } },
+      });
+      if (def) return def;
+    }
+    return null;
   }
 
   /**

@@ -146,7 +146,8 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
       expect(listing.priceMinor).toBeGreaterThan(0n);
       expect(listing.placeId === null).toBe(category.listingType === 'DIGITAL');
       if (storeOnly(category.key)) expect(listing.sellerId).toBe('shop');
-      expect(listing.photos.length).toBeGreaterThan(0);
+      // Skin ilanı fotoğrafsızdır: kartında aşınma çubuğu durur (ADR-0150).
+      if (!listing.attributes.skinExterior) expect(listing.photos.length).toBeGreaterThan(0);
     }
     expect(invalid).toEqual([]);
   });

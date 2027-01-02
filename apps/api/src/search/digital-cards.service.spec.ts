@@ -94,4 +94,16 @@ describe('DigitalCardsService', () => {
     await service.forHits('TR', 'tr', [hit('c', { attrs: manual })]);
     expect(db.attributeOption.findMany).not.toHaveBeenCalled();
   });
+
+  it('CS2 skininin dış görünümü ve aşınma değeri', async () => {
+    const { service } = setup();
+    const facts = await service.forHits('TR', 'tr', [
+      hit('a', {
+        attrs: { k_deliveryType: 'manual', k_skinExterior: 'cs2-ft', n_skinFloat: 0.15 },
+      }),
+      hit('b', { attrs: { k_deliveryType: 'manual', k_skinExterior: 'cs2-fn' } }),
+    ]);
+    expect(facts.get('a')?.skin).toEqual({ code: 'FT', wear: 0.15 });
+    expect(facts.get('b')?.skin).toEqual({ code: 'FN', wear: null });
+  });
 });

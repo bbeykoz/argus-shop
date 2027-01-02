@@ -268,6 +268,8 @@ export interface ListingCard {
     readonly name: string;
     readonly imageUrl: string | null;
   } | null;
+  /** CS2 skininin dış görünüm kısaltması ve aşınma değeri (ADR-0150). */
+  readonly skin?: { readonly code: string; readonly wear: number | null };
   readonly category?: string | null;
   readonly seller?: {
     readonly name: string;
