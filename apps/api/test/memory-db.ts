@@ -1431,6 +1431,7 @@ export class MemoryDb {
     this.sellerFollow = table('sellerFollow');
     this.favorite = table('favorite');
     this.storePurchase = table('storePurchase');
+    this.faqItem = table('faqItem');
     this.storeCreditGrant = table('storeCreditGrant');
     this.storeMember = table('storeMember');
     this.storeInvite = table('storeInvite');
@@ -1519,6 +1520,7 @@ export class MemoryDb {
       this.storeSubscription,
       this.favorite,
       this.storePurchase,
+      this.faqItem,
       this.storeCreditGrant,
       this.storeMember,
       this.storeInvite,
