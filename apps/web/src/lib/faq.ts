@@ -1,22 +1,16 @@
+import type { FaqTopic } from '@argus/config';
 import { foldText } from './suggest';
-
-/** Sık sorulan sorular sayfasının grupları ve soruları; metinler `info.faq.items` altında. */
-export const FAQ_GROUPS = [
-  {
-    id: 'buying',
-    items: ['safePay', 'approve', 'notShipped', 'problem', 'withdrawal', 'cod'],
-  },
-  { id: 'selling', items: ['listingFee', 'commission', 'payout', 'store'] },
-  { id: 'digital', items: ['instant', 'account'] },
-  { id: 'safety', items: ['offPlatform', 'fakeSite', 'report'] },
-  { id: 'account', items: ['phone', 'delete'] },
-] as const;
-export type FaqId = (typeof FAQ_GROUPS)[number]['items'][number];
 
 export interface FaqItem {
   readonly id: string;
   readonly question: string;
   readonly answer: string;
+}
+
+/** `GET /v1/faq` başlığı; adı çeviri dosyasından (`info.faq.groups`). */
+export interface FaqTopicItems {
+  readonly id: FaqTopic;
+  readonly items: readonly FaqItem[];
 }
 
 export interface FaqGroup {

@@ -263,10 +263,11 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
-### Küçük tamamlamalar 1 — yapılanlar
+### Küçük tamamlamalar 1 — yapılanlar (ADR-0153)
 
 - Süresi dolan alım ilanı tek dokunuşla yeniden yayınlanır: süre baştan başlar, ilan listenin başına çıkar, gelen öneriler durur. Yeni ilan sınırlarına sayılır ve metin güncel kurallarla yeniden taranır. Alıcının kapattığı ilan açılmaz.
 - İlan videosu onaylanınca ya da reddedilince sahibine bildirim gider. Rette gerekçe ve görevlinin notu yazar, e-posta da gönderilir; bildirim yeni videonun yükleneceği sayfayı açar.
+- Sık sorulan sorular panelden yönetilir (ADR-0153): hazır sorunun metni dil dil değiştirilir, gizlenir, sıralanır, yeni soru eklenir. Komisyon ve süre gibi değerler metne düğmeyle yerleşir ve ayar değişince kendiliğinden güncellenir. Formda sitedeki görünüş anında çizilir; hazır soru ilk hâline döndürülebilir.
 
 ### Küçük tamamlamalar 1 — açık kalanlar
 

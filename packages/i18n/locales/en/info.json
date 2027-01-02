@@ -125,7 +125,7 @@
       },
       "commission": {
         "q": "How much is deducted from a sale?",
-        "a": "Safe Pay sales have a {commission, number, ::percent .#} commission. Some categories have a different rate. You see your net earnings before you publish."
+        "a": "Safe Pay sales have a {commission} commission. Some categories have a different rate. You see your net earnings before you publish."
       },
       "payout": {
         "q": "When do I get my money?",
@@ -164,5 +164,12 @@
         "a": "Yes. Under Account › Privacy and data you can download your data or delete your account. {deleteDays, plural, =0 {Deletion takes effect immediately.} one {You can undo the deletion within # day.} other {You can undo the deletion within # days.}}"
       }
     }
+  },
+  "errors": {
+    "faqNotFound": "Question not found.",
+    "faqChanged": "This list was just changed. Reload the page and try again.",
+    "faqTooMany": "You can add up to {max} questions.",
+    "faqDefaultLocale": "A new question needs text in the market’s default language.",
+    "faqUnknownValue": "{value} is not recognised. Use only the values below the text field."
   }
 }

@@ -159,3 +159,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0150](0150-bedenim-gizleme-hikaye-ve-skin-asinmasi.md)                       | Beden ve gizlenenler çerezde; hikâye kartını sunucu çizer; skin aşınması ilan alanı         | Kabul edildi |
 | [0151](0151-excel-ile-fiyat-ve-stok.md)                                       | Ürünler dosyayla iner, yeni değerler yüklenir; eski adet satış kilididir, geri alma dosyası | Kabul edildi |
 | [0152](0152-bedene-fiyat-renge-fotograf.md)                                   | İlanın fiyatı en ucuz seçeneğindir, ötekiler fark ekler; fotoğraf bir renge bağlanır        | Kabul edildi |
+| [0153](0153-sss-panelden.md)                                                  | Hazır sorular dosyada kalır, panel farkı saklar; değerler metne adıyla yazılır              | Kabul edildi |

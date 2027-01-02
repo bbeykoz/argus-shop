@@ -96,6 +96,7 @@ export type NavKey =
   | 'newsletter'
   | 'settings'
   | 'legal'
+  | 'faq'
   | 'auditLog';
 
 /** Menü başlıkları, görünme sırasıyla (vitrin 3). */
@@ -145,6 +146,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: 'fees', group: 'system', role: 'ADMIN', path: '/fees' },
   { key: 'settings', group: 'system', role: 'ADMIN', path: '/settings' },
   { key: 'legal', group: 'system', role: 'ADMIN', path: '/legal' },
+  { key: 'faq', group: 'system', role: 'ADMIN', path: '/faq' },
   { key: 'auditLog', group: 'system', role: 'ADMIN', path: '/audit-log' },
 ];
 

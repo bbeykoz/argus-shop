@@ -271,6 +271,19 @@ model LegalDocument {
   @@index([type, publishedAt])
 }
 
+/// Sık sorulan sorular (ADR-0153): hazır sorunun (`key`) panelde değiştirilmiş hâli ya da eklenen
+/// soru. Metinler dil başına: `{ "tr": { "question", "answer" } }`.
+model FaqItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String?  @unique @db.VarChar(40)
+  topic     String   @db.VarChar(20)
+  position  Int
+  hidden    Boolean  @default(false)
+  texts     Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 /// Yalnızca ekleme yapılır: geri alma da yeni bir satırdır (granted = false). Zaman damgalı
 /// açık rıza kaydı (KVKK / GDPR).
 model Consent {

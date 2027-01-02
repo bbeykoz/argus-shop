@@ -39,6 +39,7 @@
     "coupons": "Coupons",
     "stores": "Store subscriptions",
     "legal": "Legal texts",
+    "faq": "FAQ",
     "menu": "Menu",
     "groups": {
       "content": "Content and review",
@@ -2125,6 +2126,49 @@
     "publish": "Publish",
     "immutable": "A published version cannot be changed; publish a new version to fix a mistake.",
     "published": "Version {version} published."
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "body": "The FAQ page on the site. You can change the text of the built-in questions, hide and reorder them, and add new ones. Changes appear on the site within a few minutes.",
+    "add": "Add a question",
+    "edit": "Edit",
+    "up": "Move up: {question}",
+    "down": "Move down: {question}",
+    "empty": "No questions in this topic.",
+    "badge": {
+      "added": "Added by you",
+      "edited": "Text changed: {languages}",
+      "hidden": "Hidden",
+      "notOffered": "Not shown in this market"
+    },
+    "back": "Back to questions",
+    "newTitle": "New question",
+    "fields": {
+      "topic": "Topic",
+      "hidden": "Hide on the site",
+      "question": "Question",
+      "answer": "Answer"
+    },
+    "own": "Write my own text in this language",
+    "siteText": "The site’s built-in text is shown",
+    "fallback": "Without text in this language, the {language} text is shown.",
+    "valuesLabel": "Insert a live value",
+    "valuesHint": "The value comes from the settings; when a setting changes, the answer changes too.",
+    "values": {
+      "approveHours": "Approval time, hours ({value})",
+      "shipDays": "Shipping time, business days ({value})",
+      "commission": "Commission ({value})",
+      "minPayout": "Minimum withdrawal ({value})",
+      "deleteDays": "Account deletion period, days ({value})"
+    },
+    "preview": "How it looks on the site",
+    "save": "Save",
+    "saved": "Saved.",
+    "remove": "Delete question",
+    "removeConfirm": "The question is deleted in every language. Are you sure?",
+    "reset": "Restore the original",
+    "resetConfirm": "Your texts are deleted and the question returns to its original text and place. Are you sure?",
+    "defaultLocale": "Default language"
   },
   "newsletter": {
     "title": "Weekly newsletter",
