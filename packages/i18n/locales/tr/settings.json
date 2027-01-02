@@ -309,6 +309,7 @@
     "stores__bulkUpload": "Excel ile toplu yükleme",
     "stores__bulkUpload__maxRows": "Bir dosyada en çok satır",
     "stores__bulkUpload__maxDrafts": "Mağazanın en çok taslağı",
+    "stores__bulkUpload__priceWarnPercent": "Ayrıca onaylanan fiyat değişikliği (%)",
     "stores__bestSellers": "“Çok Satanlar” rafı",
     "stores__bestSellers__windowDays": "Sayılan süre (gün)",
     "stores__priceDrop": "“Fiyatı Düşenler” rafı",

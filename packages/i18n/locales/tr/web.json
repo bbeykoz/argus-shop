@@ -1125,6 +1125,82 @@
       "listings": "İlanlarıma git"
     }
   },
+  "priceSheet": {
+    "title": "Excel ile fiyat ve stok güncelleme",
+    "description": "Bütün ürünlerinizin fiyatını ve stoğunu tek dosyayla değiştirin. Bir dosyada en çok {max} satır.",
+    "link": "Fiyat ve stok güncelle",
+    "storeOnly": "Toplu güncelleme etkin mağazası olan satıcılar içindir.",
+    "ownerOnly": "Toplu güncellemeyi yalnızca mağazanın sahibi yapabilir.",
+    "steps": {
+      "download": "Ürünlerinizi indirin",
+      "fill": "Yeni değerleri yazın",
+      "upload": "Yükleyin ve kontrol edin"
+    },
+    "scope": {
+      "all": "Bütün ürünler",
+      "low": "Stoğu azalanlar ({count} ve altı)"
+    },
+    "download": "Excel dosyasını indir",
+    "downloadNext": "Sonraki dosyayı indir",
+    "more": "Ürünleriniz tek dosyaya sığmadı. Kalanlar sonraki dosyada.",
+    "empty": {
+      "all": "Fiyatı olan bir ilanınız yok.",
+      "low": "Stoğu azalan ürününüz yok."
+    },
+    "tips": {
+      "blank": {
+        "title": "Boş bırakılan değişmez",
+        "text": "Yalnızca değişecek ürünün satırına yazın."
+      },
+      "price": {
+        "title": "Yeni fiyat",
+        "text": "Turuncu sütuna yazın. Formülle hepsine birden zam ya da indirim yapabilirsiniz."
+      },
+      "stock": {
+        "title": "Yeni stok",
+        "text": "Siz dosyayı doldururken ürün satılırsa o satır uygulanmaz, güncel adedi gösteririz."
+      }
+    },
+    "uploadHint": "Doldurduğunuz dosyayı seçin. Önce neyin değişeceğini görürsünüz; siz onaylamadan hiçbir şey değişmez.",
+    "missing": "Dosyada şu sütunlar yok: {columns}. Ürünlerinizi yeniden indirip o dosyayı doldurun.",
+    "nothing": "Dosyada değişecek bir şey yok. Yeni fiyat veya yeni stok sütununu doldurun.",
+    "tiles": {
+      "price": "Fiyatı değişecek",
+      "stock": "Stoğu değişecek",
+      "faulty": "Sorunlu"
+    },
+    "list": "Dosyadaki değişiklikler",
+    "stock": "Stok",
+    "down": "%{percent} indirim",
+    "up": "%{percent} zam",
+    "state": {
+      "ready": "Hazır",
+      "large": "Büyük değişiklik",
+      "faulty": "Uygulanamaz",
+      "applied": "Güncellendi",
+      "skipped": "Atlandı"
+    },
+    "issue": "Satır {line}, {column}: {reason}",
+    "issues": {
+      "required": "boş bırakılmış. Dosyayı yeniden indirin.",
+      "invalid": "değer anlaşılmadı.",
+      "tooBig": "izin verilen üst sınırı aşıyor.",
+      "duplicate": "aynı ürün iki kez yazılmış.",
+      "notFound": "bu numara veya kodla bir ilanınız yok.",
+      "conflict": "aynı ürüne iki farklı fiyat yazılmış.",
+      "stale": "stok bu arada değişti, şu an {now}. Yeni adedi buna göre yazın.",
+      "noStock": "bu ilana adet girilmez.",
+      "noOption": "üründe böyle bir beden veya renk yok.",
+      "closed": "ilanın durumu buna uygun değil.",
+      "rejected": "kabul edilmedi."
+    },
+    "large": "{count, plural, one {# ürünün fiyatı} other {# ürünün fiyatı}} %{percent} veya daha çok değişiyor. Bir sıfır eksik ya da fazla olabilir. Kontrol ettim, bunları da uygula.",
+    "apply": "{count, plural, one {# ürünü güncelle} other {# ürünü güncelle}}",
+    "skipped": "{count, plural, one {# ürün atlanacak.} other {# ürün atlanacak.}}",
+    "done": "{count, plural, one {# ürün güncellendi.} other {# ürün güncellendi.}}",
+    "undo": "Geri alma dosyasını indir",
+    "undoHint": "Vazgeçerseniz bu dosyayı yükleyin, eski değerler döner."
+  },
   "sales": {
     "title": "Satış özeti",
     "description": "İlanlarınız ne kadar ilgi görüyor, ne kadar satıyor.",

@@ -263,6 +263,15 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Mağaza gücü 3 — yapılanlar (ADR-0151)
+
+- Excel ile fiyat ve stok güncelleme: satıcı ürünlerini güncel fiyat ve adetleriyle indirir, yalnızca değişecek satırı doldurur, yükler ve neyin neye döneceğini görüp onaylar. "Stoğu azalanlar" ayrı indirilebilir.
+- Dosya doldurulurken ürün satıldıysa o adet yazılmaz, güncel sayı gösterilir. %50'den büyük fiyat değişikliği ayrıca onaylanır. Uygulanan değişiklikler hazır geri alma dosyasıyla döner.
+
+### Mağaza gücü 3 — açık kalanlar
+
+- Dosyayla yeni beden veya renk eklenmez; mağaza çalışanı toplu güncelleme yapamaz.
+
 ### Göze çarpanlar 10 — yapılanlar (ADR-0150)
 
 - Bedenim: kadın ve erkek giyim, ayakkabı bedenleri bir kez seçilir ve cihazda durur. İkinci El ve moda sayfalarında tek dokunuşla "bana olanlar"; ürün sayfasında "senin bedenin var" ya da "senin bedenin yok" yazar. Beden tablosunun önerisi de kaydedilebilir.

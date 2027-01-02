@@ -1125,6 +1125,82 @@
       "listings": "Go to my listings"
     }
   },
+  "priceSheet": {
+    "title": "Update prices and stock with Excel",
+    "description": "Change the price and stock of all your products with one file. At most {max} rows per file.",
+    "link": "Update prices and stock",
+    "storeOnly": "Bulk updates are for sellers with an active store.",
+    "ownerOnly": "Only the store owner can update in bulk.",
+    "steps": {
+      "download": "Download your products",
+      "fill": "Enter the new values",
+      "upload": "Upload and check"
+    },
+    "scope": {
+      "all": "All products",
+      "low": "Low stock ({count} or fewer)"
+    },
+    "download": "Download the Excel file",
+    "downloadNext": "Download the next file",
+    "more": "Your products do not fit in one file. The rest are in the next one.",
+    "empty": {
+      "all": "You have no listing with a price.",
+      "low": "None of your products are low on stock."
+    },
+    "tips": {
+      "blank": {
+        "title": "Empty cells stay as they are",
+        "text": "Fill in only the rows you want to change."
+      },
+      "price": {
+        "title": "New price",
+        "text": "Use the orange column. A formula raises or lowers all prices at once."
+      },
+      "stock": {
+        "title": "New stock",
+        "text": "If a product sells while you fill in the file, that row is not applied and we show the current number."
+      }
+    },
+    "uploadHint": "Choose the file you filled in. First you see what will change; nothing changes until you confirm.",
+    "missing": "The file is missing these columns: {columns}. Download your products again and fill in that file.",
+    "nothing": "Nothing changes in this file. Fill in the new price or new stock column.",
+    "tiles": {
+      "price": "Price changes",
+      "stock": "Stock changes",
+      "faulty": "With problems"
+    },
+    "list": "Changes in the file",
+    "stock": "Stock",
+    "down": "{percent}% down",
+    "up": "{percent}% up",
+    "state": {
+      "ready": "Ready",
+      "large": "Big change",
+      "faulty": "Cannot apply",
+      "applied": "Updated",
+      "skipped": "Skipped"
+    },
+    "issue": "Row {line}, {column}: {reason}",
+    "issues": {
+      "required": "left empty. Download the file again.",
+      "invalid": "value not recognised.",
+      "tooBig": "above the allowed maximum.",
+      "duplicate": "the same product appears twice.",
+      "notFound": "you have no listing with this number or code.",
+      "conflict": "one product has two different prices.",
+      "stale": "the stock changed meanwhile, it is now {now}. Enter the new number based on that.",
+      "noStock": "this listing has no unit count.",
+      "noOption": "the product has no such size or colour.",
+      "closed": "the listing’s status does not allow it.",
+      "rejected": "was not accepted."
+    },
+    "large": "The price of {count, plural, one {# product} other {# products}} changes by {percent}% or more. A zero may be missing or extra. I checked, apply these too.",
+    "apply": "{count, plural, one {Update # product} other {Update # products}}",
+    "skipped": "{count, plural, one {# product will be skipped.} other {# products will be skipped.}}",
+    "done": "{count, plural, one {# product updated.} other {# products updated.}}",
+    "undo": "Download the undo file",
+    "undoHint": "Changed your mind? Upload this file to bring the old values back."
+  },
   "sales": {
     "title": "Sales summary",
     "description": "How much attention your listings get and how much they sell.",
