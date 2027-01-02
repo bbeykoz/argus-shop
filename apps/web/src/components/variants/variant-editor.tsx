@@ -203,7 +203,7 @@ export function VariantEditor({
               {t('fillAll')}
             </Button>
           </div>
-          <ul className="grid gap-2 sm:grid-cols-2" data-testid="variant-rows">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="variant-rows">
             {rows.map((row) => {
               const key = draftKey(row);
               const name = nameOf(row);
@@ -213,7 +213,7 @@ export function VariantEditor({
                 <li
                   key={key}
                   className={cn(
-                    'flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2',
+                    'flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 sm:gap-3',
                     value.trim() === '' && 'border-dashed',
                   )}
                 >
@@ -242,7 +242,7 @@ export function VariantEditor({
                         inputMode="decimal"
                         placeholder="0"
                         aria-label={t('extraOf', { name })}
-                        className="h-9 w-20 text-right"
+                        className="h-9 w-16 px-2 text-right sm:w-20 sm:px-3"
                         data-testid={`variant-extra-${row.size}-${row.color}`}
                       />
                     </label>
@@ -257,7 +257,7 @@ export function VariantEditor({
                       inputMode="numeric"
                       placeholder="–"
                       aria-label={t('stockOf', { name })}
-                      className="h-9 w-20 text-right"
+                      className="h-9 w-16 px-2 text-right sm:w-20 sm:px-3"
                       data-testid={`variant-stock-${row.size}-${row.color}`}
                     />
                   </label>
