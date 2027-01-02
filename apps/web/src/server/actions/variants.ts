@@ -3,20 +3,19 @@
 import type { FormState } from '@argus/bff';
 import { getTranslations } from 'next-intl/server';
 import { isUuid } from '../../lib/listing-api';
+import type { VariantInput } from '../../lib/variants';
 import { api } from '../api';
 import { failure, refreshPages, success } from '../form';
 
-/** Ürünün beden ve renk stoklarını yazar (ADR-0138). Değerleri ve sınırları API denetler. */
+/** Ürünün beden ve renk stoklarını, fiyat farklarını ve renk fotoğraflarını yazar (ADR-0138, 0152). Değerleri ve sınırları API denetler. */
 export async function saveVariantsAction(
   listingId: string,
   input: {
-    readonly items: readonly {
-      readonly size?: string;
-      readonly color?: string;
-      readonly stock: number;
-    }[];
+    readonly items: readonly VariantInput[];
     /** Formda görülen adetler: bu arada satış olduysa yazılmaz. */
     readonly expected: Readonly<Record<string, number>>;
+    /** Fotoğrafın gösterdiği renk; yazılmayan fotoğraf bütün renklerindir. */
+    readonly photos: Readonly<Record<string, string>>;
   },
 ): Promise<FormState> {
   if (!isUuid(listingId)) {

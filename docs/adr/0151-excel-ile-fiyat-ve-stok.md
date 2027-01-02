@@ -10,7 +10,7 @@ Toplu yükleme (ADR-0139) yalnızca yeni ürün ekler. Yüzlerce ürünü olan m
 
 ## Karar
 
-- **Dosya satıcının kendi ürünlerinden üretilir.** Güncel fiyat ve adet dolu, "Yeni fiyat" ve "Yeni stok" sütunları boş iner. Boş hücre "olduğu gibi kalsın" demektir; satıcı dokunmadığı ürünü yanlışlıkla değiştiremez. Beden ve renkler ayrı satırdadır, fiyat ürünündür.
+- **Dosya satıcının kendi ürünlerinden üretilir.** Güncel fiyat ve adet dolu, "Yeni fiyat" ve "Yeni stok" sütunları boş iner. Boş hücre "olduğu gibi kalsın" demektir; satıcı dokunmadığı ürünü yanlışlıkla değiştiremez. Beden ve renkler ayrı satırdadır; fiyatları da kendi satırındadır (ADR-0152).
 - **İlan numarası anahtardır**, yoksa satıcının ürün kodu. Yalnızca satıcının kendi ilanları aranır; başkasının numarası "bulunamadı" der.
 - **"Şu anki stok" sütunu kilittir.** Dosya indikten sonra ürün satıldıysa adet yazılmaz ve güncel sayı gösterilir. Böylece olmayan ürün satılmaz. Sütun yoksa stok güncellenmez, fiyat güncellenebilir.
 - **Yazılan değer zaten geçerliyse değişiklik yoktur.** Aynı dosya iki kez yüklenebilir.

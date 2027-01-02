@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { ListingVideo, PhotoView } from '../../lib/listing-api';
 import { gallerySlides, videoLength } from '../../lib/listing-video';
 import { MorphTarget } from '../transition/morph';
+import { useVariantChoice } from '../variants/variant-context';
 import { PlayIcon } from './video-badge';
 
 const THUMB = 'relative block h-16 w-16 shrink-0 overflow-hidden rounded-md border-2';
@@ -19,7 +20,8 @@ function autoplay(video: HTMLVideoElement | null) {
 
 /**
  * İlan galerisi: büyük görsel ve küçük resimler; ok tuşlarıyla gezinilir. Onaylanmış video
- * (rakip 3b) kapaktan sonraki sıradadır ve seçilince sessiz oynar.
+ * (rakip 3b) kapaktan sonraki sıradadır ve seçilince sessiz oynar. Renk seçilince o rengin
+ * fotoğrafına döner (ADR-0152).
  */
 export function ListingGallery({
   listingId,
@@ -40,6 +42,17 @@ export function ListingGallery({
   const tProduct = useTranslations('web.product');
   const [index, setIndex] = useState(0);
   const slides = gallerySlides(photos, video);
+  const choice = useVariantChoice();
+  const color = choice?.selection.color;
+  const [shownColor, setShownColor] = useState(color);
+  if (color !== shownColor) {
+    setShownColor(color);
+    const photo = color && choice?.view.photos[color];
+    const at = photo
+      ? slides.findIndex((slide) => slide.kind === 'photo' && slide.photo.id === photo.id)
+      : -1;
+    if (at !== -1) setIndex(at);
+  }
   const current = slides[index];
   if (!current) {
     return (

@@ -5,6 +5,7 @@ import {
   chosenVariant,
   initialSelection,
   missingAxis,
+  selectionPrice,
   type ListingVariants,
   type VariantAxis,
   type VariantItem,
@@ -19,6 +20,8 @@ interface VariantChoice {
   readonly choose: (axis: VariantAxis, value: string) => void;
   /** Seçilen ve stokta olan seçenek; yoksa null. */
   readonly variant: VariantItem | null;
+  /** Seçime göre fiyat (ADR-0152). */
+  readonly price: ReturnType<typeof selectionPrice>;
   /** Seçim tamam ama bu birleşim tükendi veya satılmıyor. */
   readonly soldOut: boolean;
   /** Alıcı seçmeden almak istedi: eksik eksen işaretlenir. */
@@ -56,6 +59,7 @@ export function VariantProvider({
       selection,
       choose: (axis, next) => setSelection((now) => ({ ...now, [axis]: next })),
       variant,
+      price: selectionPrice(view, selection),
       soldOut: variant === null && missingAxis(view, selection) === null,
       asked,
       ask,

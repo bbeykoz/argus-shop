@@ -20,7 +20,7 @@ export function StickySummary({
   /** Gözlenen fiyat bloğunun kimliği. */
   readonly targetId: string;
   readonly title: string;
-  readonly price: string;
+  readonly price: ReactNode;
   readonly facts: readonly string[];
   readonly seller: string;
   readonly photo?: string | null;

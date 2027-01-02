@@ -1154,7 +1154,7 @@
       },
       "price": {
         "title": "New price",
-        "text": "Use the orange column. A formula raises or lowers all prices at once."
+        "text": "Use the orange column. Each size and colour has its own price row; a formula raises or lowers them all at once."
       },
       "stock": {
         "title": "New stock",
@@ -1171,6 +1171,7 @@
     },
     "list": "Changes in the file",
     "stock": "Stock",
+    "stockOf": "{label} stock",
     "down": "{percent}% down",
     "up": "{percent}% up",
     "state": {
@@ -1187,7 +1188,7 @@
       "tooBig": "above the allowed maximum.",
       "duplicate": "the same product appears twice.",
       "notFound": "you have no listing with this number or code.",
-      "conflict": "one product has two different prices.",
+      "conflict": "one product or size has two different prices.",
       "stale": "the stock changed meanwhile, it is now {now}. Enter the new number based on that.",
       "noStock": "this listing has no unit count.",
       "noOption": "the product has no such size or colour.",
@@ -3969,9 +3970,11 @@
     "optionSoldOut": "{value} (sold out)",
     "choose": "Choose first: {axis}",
     "chooseTitle": "Which one would you like?",
+    "from": "<s>from</s> {price}",
+    "extra": "+{amount}",
     "editor": {
       "title": "Sizes and colours",
-      "hint": "Tick the sizes and colours you have and enter how many of each. Price and photos are the same for all. An option left blank is not sold.",
+      "hint": "Tick the sizes and colours you have and enter how many of each. Enter a price difference for the dearer ones; an option without a difference costs the product price. An option without a number is not sold.",
       "fill": "Same number for all",
       "fillAll": "Fill",
       "stockOf": "Stock of {name}",
@@ -3981,8 +3984,20 @@
       "stockMissing": "Enter the stock of at least one option.",
       "stockInvalid": "Enter stock as whole numbers.",
       "save": "Save options",
-      "saved": "Size and colour stock saved.",
-      "removed": "Options removed."
+      "saved": "Sizes and colours saved.",
+      "removed": "Options removed.",
+      "stock": "Units",
+      "extra": "Extra",
+      "extraOf": "Price difference for {name}",
+      "extraInvalid": "Enter the price difference as an amount, for example 50.",
+      "extraAll": "At least one option must have no difference: the product price is the price of the cheapest option. If everything got dearer, change the product price.",
+      "photos": {
+        "title": "Photos by colour",
+        "hint": "Choose the colour each photo shows. When a buyer picks that colour the gallery turns to the photo, and the colour button shows it too.",
+        "alt": "Photo {number}",
+        "colorOf": "Colour of photo {number}",
+        "all": "All colours"
+      }
     }
   },
   "garage": {

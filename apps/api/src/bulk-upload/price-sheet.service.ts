@@ -17,6 +17,7 @@ import { VariantsService } from '../variants/variants.service.js';
 import { uploadedRows } from './bulk-upload.service.js';
 import {
   planChanges,
+  priceNow,
   PRICE_COLUMNS,
   readPriceRows,
   type PlannedChange,
@@ -24,6 +25,7 @@ import {
   type PriceIssue,
   type SheetListing,
   type SheetVariant,
+  type ValueChange,
 } from './price-rows.js';
 
 export const PRICE_SCOPES = ['all', 'low'] as const;
@@ -49,7 +51,7 @@ const SELECT = {
 } satisfies Prisma.ListingSelect;
 type Row = Prisma.ListingGetPayload<{ select: typeof SELECT }>;
 
-/** Dosyanın bir satırı: fiyat ilanın, adet seçeneğin. */
+/** Dosyanın bir satırı: seçeneksiz ürün ya da ürünün bir seçeneği. */
 interface SheetRow {
   readonly listing: SheetListing;
   readonly variant: SheetVariant | null;
@@ -133,7 +135,7 @@ export class PriceSheetService {
       (listing.variants.length > 0 ? listing.variants : [null]).map((variant) => ({
         listing,
         variant,
-        price: listing.priceMinor,
+        price: priceNow(listing, variant),
         newPrice: null,
         stock: variant ? variant.stock : listing.stock,
         newStock: null,
@@ -208,9 +210,11 @@ export class PriceSheetService {
           code: change.code,
           title: change.title,
           status: change.listing?.status ?? null,
-          price: change.price
-            ? { from: money(change.price.from), to: money(change.price.to)! }
-            : null,
+          prices: shortened(change).map(({ label: name, from, to }) => ({
+            label: name,
+            from: money(from),
+            to: money(to)!,
+          })),
           stocks: change.stocks.map(({ label: name, from, to }) => ({ label: name, from, to })),
           large: change.large,
           applied: outcome !== undefined && (outcome.price || outcome.stock),
@@ -245,7 +249,7 @@ export class PriceSheetService {
   private async applyOne(
     auth: AuthUser,
     locale: Locale,
-    { line, listing, price, stocks }: PlannedChange,
+    { line, listing, pricing, stocks }: PlannedChange,
   ): Promise<Outcome> {
     let stockDone = false;
     try {
@@ -253,8 +257,11 @@ export class PriceSheetService {
         await this.applyStock(auth, listing!, stocks);
         stockDone = true;
       }
-      if (price) await this.listings.update(auth, listing!.id, { priceMinor: price.to });
-      return { price: price !== null, stock: stockDone, issue: null };
+      if (pricing) {
+        const { priceMinor, extras } = pricing;
+        await this.listings.update(auth, listing!.id, { priceMinor }, extras);
+      }
+      return { price: pricing !== null, stock: stockDone, issue: null };
     } catch (error) {
       if (!(error instanceof AppException)) throw error;
       return {
@@ -277,7 +284,7 @@ export class PriceSheetService {
     stocks: PlannedChange['stocks'],
   ): Promise<void> {
     if (listing.variants.length === 0) {
-      const [{ from, to }] = stocks as [PlannedChange['stocks'][number]];
+      const [{ from, to }] = stocks as [ValueChange];
       await this.stocks.setStock(auth, listing.id, to, from);
       return;
     }
@@ -287,10 +294,11 @@ export class PriceSheetService {
     });
     const next = new Map(stocks.map((change) => [change.variantId, change.to]));
     await this.variants.save(auth, listing.id, {
-      items: rows.map(({ id, size, color, stock }) => ({
+      items: rows.map(({ id, size, color, stock, extraMinor }) => ({
         ...(size ? { size } : {}),
         ...(color ? { color } : {}),
         stock: next.get(id) ?? stock,
+        extraMinor: Number(extraMinor),
       })),
       // Değişen seçeneklerde dosyadaki adet beklenir; ötekilerde az önce okunan.
       expected: Object.fromEntries(
@@ -407,9 +415,10 @@ export class PriceSheetService {
         stock: row.stock,
         maxStock,
         expired: row.expiresAt === null || row.expiresAt <= now,
-        variants: row.variants.map(({ id, stock, size, color }) => ({
+        variants: row.variants.map(({ id, stock, extraMinor, size, color }) => ({
           id,
           stock,
+          extraMinor: Number(extraMinor),
           size: names('size', size),
           color: names('color', color),
         })),
@@ -440,21 +449,39 @@ export class PriceSheetService {
   }
 }
 
+/** Bütün bedenler aynı fiyattan aynı fiyata geçiyorsa önizlemede tek satır yeter. */
+function shortened({ listing, prices }: PlannedChange): readonly ValueChange[] {
+  const [first] = prices;
+  const alike =
+    first !== undefined &&
+    prices.length === listing?.variants.length &&
+    prices.every(({ from, to }) => from === first.from && to === first.to);
+  return alike ? [{ ...first, label: '' }] : prices;
+}
+
 /** Uygulanan değişikliğin tersi: güncel değer dolu, yeni değer eski değerdir. */
 function undoRows(change: PlannedChange, outcome: Outcome | undefined): SheetRow[] {
-  const { listing, price, stocks } = change;
+  const { listing, prices, stocks } = change;
   if (!listing || !outcome) return [];
-  const priced = outcome.price && price ? price : null;
-  const back = outcome.stock ? stocks.filter(({ from }) => from !== null) : [];
-  if (priced?.from === null && back.length === 0) return [];
-  if (!priced && back.length === 0) return [];
-  const rows: (PlannedChange['stocks'][number] | null)[] = back.length > 0 ? back : [null];
-  return rows.map((stock, index) => ({
-    listing,
-    variant: listing.variants.find(({ id }) => id === stock?.variantId) ?? null,
-    price: priced ? priced.to : listing.priceMinor,
-    newPrice: index === 0 ? (priced?.from ?? null) : null,
-    stock: stock ? stock.to : null,
-    newStock: stock ? stock.from : null,
-  }));
+  const byVariant = (changes: readonly ValueChange[]) =>
+    new Map(changes.map((value) => [value.variantId, value]));
+  const priced = byVariant(outcome.price ? prices : []);
+  const stocked = byVariant(outcome.stock ? stocks : []);
+  return (listing.variants.length > 0 ? listing.variants : [null]).flatMap((variant) => {
+    const price = priced.get(variant?.id ?? null);
+    const stock = stocked.get(variant?.id ?? null);
+    const newPrice = price?.from ?? null;
+    const newStock = stock?.from ?? null;
+    if (newPrice === null && newStock === null) return [];
+    return [
+      {
+        listing,
+        variant,
+        price: price ? price.to : priceNow(listing, variant),
+        newPrice,
+        stock: stock ? stock.to : null,
+        newStock,
+      },
+    ];
+  });
 }

@@ -72,7 +72,7 @@ import { safePaymentEnabled } from './safe-payment.js';
 import { listingCovers } from '../listings/listing-covers.js';
 import { StorageService } from '../storage/storage.service.js';
 import { variantLabels } from '../variants/variant-labels.js';
-import { titleWithVariant } from '../variants/variant-rules.js';
+import { titleWithVariant, variantPrice } from '../variants/variant-rules.js';
 
 export const ORDERS_PAGE = 20;
 /** Sıra bekleyenler sayılırken taranan en çok açık sipariş. */
@@ -320,7 +320,7 @@ export class OrdersService {
       lines.map((line) => ({
         sellerId: line.listing.sellerId,
         categoryKeys: line.categoryKeys,
-        unitMinor: Number(line.listing.priceMinor),
+        unitMinor: Number(variantPrice(line.listing.priceMinor!, line.variant)),
         quantity: line.quantity,
         priced: line.multiBuyPriced,
       })),
@@ -1074,7 +1074,7 @@ export class OrdersService {
     if (context.blockedSellers.has(listing.sellerId))
       throw conflict('payment.errors.listingUnavailable');
 
-    let itemMinor = listing.priceMinor;
+    let itemMinor = variantPrice(listing.priceMinor, variant);
     let offerId: string | null = null;
     if (input.offerId) {
       const decoded = decodeId(input.offerId);
@@ -1097,7 +1097,8 @@ export class OrdersService {
       ) {
         throw conflict('payment.errors.offerUnavailable');
       }
-      itemMinor = offer.amountMinor;
+      // Teklif ilanın fiyatı içindir; pahalı seçeneğin farkı üstüne eklenir (ADR-0152).
+      itemMinor = variantPrice(offer.amountMinor, variant);
       offerId = offer.id;
     }
 

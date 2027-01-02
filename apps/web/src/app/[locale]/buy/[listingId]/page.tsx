@@ -9,7 +9,7 @@ import { CheckoutForm } from '../../../../components/orders/checkout-form';
 import { Link } from '../../../../i18n/navigation';
 import { couponParam, couponSuggestions } from '../../../../lib/coupons';
 import { isUuid } from '../../../../lib/listing-api';
-import { variantParam, variantText } from '../../../../lib/variants';
+import { selectionPrice, variantParam, variantText } from '../../../../lib/variants';
 import { canSafePay } from '../../../../lib/listing-seo';
 import { checkoutFulfillments, PUBLIC_ID } from '../../../../lib/orders';
 import { pageContext } from '../../../../server/context';
@@ -79,7 +79,9 @@ export default async function BuyPage({
           loadAddressBook(),
         ])
       : [null, [], { items: [], max: 0 }];
-  const cover = listing.photos[0]?.thumb;
+  const cover =
+    (variant && listing.variants?.photos[variant.color]?.thumb) ?? listing.photos[0]?.thumb;
+  const price = variant?.price ?? listing.price;
   const product = (
     <div className="flex items-center gap-3">
       {cover ? (
@@ -108,10 +110,8 @@ export default async function BuyPage({
             {variantText(listing.variants, variant)}
           </span>
         ) : null}
-        {listing.price ? (
-          <span className="text-sm text-muted-foreground">
-            {formatMoney(listing.price, locale)}
-          </span>
+        {price ? (
+          <span className="text-sm text-muted-foreground">{formatMoney(price, locale)}</span>
         ) : null}
       </div>
     </div>
@@ -157,6 +157,11 @@ export default async function BuyPage({
                     data-testid={`buy-variant-${item.size}-${item.color}`}
                   >
                     {variantText(unchosen, item)}
+                    {selectionPrice(unchosen, {}).from && item.price ? (
+                      <span className="ml-2 font-normal text-muted-foreground">
+                        {formatMoney(item.price, locale)}
+                      </span>
+                    ) : null}
                   </Link>
                 </li>
               ))}

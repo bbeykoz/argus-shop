@@ -45,7 +45,6 @@ export function PriceTable({
     >
       {byAttention(products).map((product) => {
         const state = stateOf(product, done);
-        const percent = pricePercent(product);
         return (
           <li
             key={product.line}
@@ -65,29 +64,35 @@ export function PriceTable({
               <Badge tone={TONES[state]}>{t(`state.${state}`)}</Badge>
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-              {product.price ? (
-                <p className="flex flex-wrap items-baseline gap-x-2">
-                  {product.price.from ? (
-                    <s className="text-muted-foreground">
-                      {formatMoney(product.price.from, locale)}
-                    </s>
-                  ) : null}
-                  <strong>{formatMoney(product.price.to, locale)}</strong>
-                  {percent === null ? null : (
-                    <span
-                      className={cn(
-                        'text-xs font-semibold',
-                        percent < 0 ? 'text-trust' : 'text-accent',
-                      )}
-                    >
-                      {t(percent < 0 ? 'down' : 'up', { percent: Math.abs(percent) })}
-                    </span>
-                  )}
-                </p>
-              ) : null}
+              {product.prices.map((price) => {
+                const percent = pricePercent(price);
+                return (
+                  <p key={price.label} className="flex flex-wrap items-baseline gap-x-2">
+                    {price.label ? (
+                      <span className="text-muted-foreground">{price.label}</span>
+                    ) : null}
+                    {price.from ? (
+                      <s className="text-muted-foreground">{formatMoney(price.from, locale)}</s>
+                    ) : null}
+                    <strong>{formatMoney(price.to, locale)}</strong>
+                    {percent === null ? null : (
+                      <span
+                        className={cn(
+                          'text-xs font-semibold',
+                          percent < 0 ? 'text-trust' : 'text-accent',
+                        )}
+                      >
+                        {t(percent < 0 ? 'down' : 'up', { percent: Math.abs(percent) })}
+                      </span>
+                    )}
+                  </p>
+                );
+              })}
               {product.stocks.map((stock) => (
                 <p key={stock.label} className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-muted-foreground">{stock.label || t('stock')}</span>
+                  <span className="text-muted-foreground">
+                    {stock.label ? t('stockOf', { label: stock.label }) : t('stock')}
+                  </span>
                   {stock.from === null ? null : (
                     <s className="text-muted-foreground">{number(stock.from)}</s>
                   )}

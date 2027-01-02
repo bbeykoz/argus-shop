@@ -2,12 +2,13 @@ import {
   titleWithVariant,
   variantIssues,
   variantLabel,
+  variantPrice,
   variantsView,
   type VariantAxisView,
 } from './variant-rules.js';
 
 const RULES = { max: 1000, maxQuantityPerOrder: 10, maxVariants: 4, lowAt: 5 };
-const LIMITS = { maxVariants: 4, maxStock: 1000 };
+const LIMITS = { maxVariants: 4, maxStock: 1000, maxExtraMinor: 5_000 };
 const axes: VariantAxisView[] = [
   {
     key: 'size',
@@ -23,11 +24,12 @@ const axes: VariantAxisView[] = [
     ],
   },
 ];
-const row = (id: string, size: string, color: string, stock: number) => ({
+const row = (id: string, size: string, color: string, stock: number, extraMinor = 0n) => ({
   id,
   size,
   color,
   stock,
+  extraMinor,
 });
 
 describe('variantLabel ve titleWithVariant', () => {
@@ -60,9 +62,29 @@ describe('variantsView', () => {
       },
     ]);
     expect(view.items).toEqual([
-      { id: '1', size: 'l', color: '', max: 10, left: null },
-      { id: '2', size: 's', color: '', max: 2, left: 2 },
+      { id: '1', size: 'l', color: '', price: null, max: 10, left: null },
+      { id: '2', size: 's', color: '', price: null, max: 2, left: 2 },
     ]);
+  });
+
+  it('fiyat ilanınkine farkı ekler; rengin fotoğrafı yalnızca satılan renkte gelir', () => {
+    expect(variantPrice(10_000n, null)).toBe(10_000n);
+    expect(variantPrice(10_000n, { extraMinor: 500n })).toBe(10_500n);
+    const view = variantsView(
+      [row('1', 's', 'black', 1), row('2', 'l', 'black', 1, 500n)],
+      axes,
+      RULES,
+      { amountMinor: 10_000n, currency: 'TRY' },
+      new Map([
+        ['black', { id: 'p1', thumb: 'siyah.webp' }],
+        ['white', { id: 'p2', thumb: 'beyaz.webp' }],
+      ]),
+    );
+    expect(view.items.map(({ price }) => price)).toEqual([
+      { amountMinor: 10_000, currency: 'TRY' },
+      { amountMinor: 10_500, currency: 'TRY' },
+    ]);
+    expect(view.photos).toEqual({ black: { id: 'p1', thumb: 'siyah.webp' } });
   });
 
   it('kategoriden kalkan seçenek değeriyle görünür', () => {
@@ -106,6 +128,18 @@ describe('variantIssues', () => {
         LIMITS,
       ),
     ).toEqual([{ field: 'items.1', code: 'invalid_value' }]);
+  });
+
+  it('fiyat farkı sınırı aşamaz ve en az bir seçenek farksızdır', () => {
+    const of = (...extras: (number | undefined)[]) =>
+      variantIssues(
+        extras.map((extraMinor, i) => ({ size: ['s', 'm', 'l'][i]!, stock: 1, extraMinor })),
+        axes,
+        LIMITS,
+      );
+    expect(of(undefined, 0, 5_000)).toEqual([]);
+    expect(of(0, 5_001)).toEqual([{ field: 'items.1.extraMinor', code: 'too_big' }]);
+    expect(of(100, 200)).toEqual([{ field: 'items', code: 'invalid_value' }]);
   });
 
   it('seçenek sayısı ve toplam stok sınırı', () => {

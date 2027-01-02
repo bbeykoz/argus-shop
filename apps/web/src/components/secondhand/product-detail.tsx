@@ -9,6 +9,7 @@ import { StickySummary } from '../detail/sticky-summary';
 import { attributeText } from '../listing/listing-preview';
 import { sizeLabel } from '../../lib/size-profile';
 import { loadSizes } from '../../server/size-profile';
+import { BasePriceOnly, VariantPrice } from '../variants/variant-price';
 import { SizeGuide } from './size-guide';
 
 const PRICE_ID = 'product-price';
@@ -118,6 +119,9 @@ export async function ProductDetail({
     ? listing.variants.items.filter((item) => item.max > 0).map((item) => item.size)
     : [sizeValue];
   const fits = mine.filter((own) => offered.includes(own));
+  const price = listing.price ? (
+    <VariantPrice locale={locale}>{formatPrice(listing.price, locale)}</VariantPrice>
+  ) : null;
   const freeShipping = listing.shippingPayer === 'SELLER' && listing.delivery.includes('SHIPPING');
   const favorites = listing.favoriteCount ?? 0;
 
@@ -129,7 +133,7 @@ export async function ProductDetail({
       <StickySummary
         targetId={PRICE_ID}
         title={listing.title}
-        price={listing.price ? formatPrice(listing.price, locale) : tListing('noPrice')}
+        price={price ?? tListing('noPrice')}
         facts={[brand, condition].filter((fact): fact is string => fact !== null)}
         seller={listing.seller.store?.name ?? listing.seller.displayName}
         photo={listing.photos[0]?.thumb ?? null}
@@ -167,17 +171,19 @@ export async function ProductDetail({
 
         <Card className="flex flex-col gap-3" id={PRICE_ID}>
           <div className="flex flex-wrap items-baseline gap-3">
-            {listing.price ? (
+            {price ? (
               <p className="text-3xl font-extrabold text-price" data-testid="preview-price">
-                {formatPrice(listing.price, locale)}
+                {price}
               </p>
             ) : (
               <p className="text-lg font-semibold text-muted-foreground">{tListing('noPrice')}</p>
             )}
             {listing.previousPrice ? (
-              <p className="text-sm text-muted-foreground line-through">
-                {formatPrice(listing.previousPrice, locale)}
-              </p>
+              <BasePriceOnly amountMinor={listing.price?.amountMinor}>
+                <p className="text-sm text-muted-foreground line-through">
+                  {formatPrice(listing.previousPrice, locale)}
+                </p>
+              </BasePriceOnly>
             ) : null}
           </div>
           <ul className="flex flex-wrap gap-1.5" data-testid="product-chips">

@@ -45,7 +45,7 @@ export function MultiBuyBuilder({
   const money = (amountMinor: number) => formatMoney({ amountMinor, currency }, locale);
   const { before, saved, after, missing, free } = bundleOf(
     rule,
-    picks.map((pick) => pick.product.price.amountMinor),
+    picks.map((pick) => pickPrice(pick).amountMinor),
   );
   const ready = missing === 0 && cart.ready;
   const toggle = (product: PickProduct) => {
@@ -109,7 +109,7 @@ export function MultiBuyBuilder({
                         free.has(i) && 'text-muted-foreground line-through',
                       )}
                     >
-                      {formatMoney(pick.product.price, locale)}
+                      {formatMoney(pickPrice(pick), locale)}
                     </span>
                     <PickOptions
                       pick={pick}

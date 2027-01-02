@@ -68,14 +68,26 @@ export interface DemoVariant {
   readonly stock: number;
 }
 
-/** Örnek ürünün seçenek kayıtları (ilk ekleme ve yenileme aynı kimlikleri yazar). */
-export const demoVariantRows = ({ id, variants }: Pick<DemoListing, 'id' | 'variants'>) =>
-  variants.map((variant, sortOrder) => ({
+/**
+ * Örnek ürünün seçenek kayıtları (ilk ekleme ve yenileme aynı kimlikleri yazar). Üç üründen birinde
+ * en büyük beden %10 pahalıdır (ADR-0152), tam 10 birime yuvarlanır.
+ */
+export function demoVariantRows({
+  id,
+  variants,
+  priceMinor,
+}: Pick<DemoListing, 'id' | 'variants' | 'priceMinor'>) {
+  const top = Number.parseInt(id[0]!, 16) % 3 === 0 ? (variants.at(-1)?.size ?? '') : '';
+  const dearer = top !== '' && variants.some(({ size }) => size !== top);
+  const extra = ((priceMinor / 10n + 999n) / 1000n) * 1000n;
+  return variants.map((variant, sortOrder) => ({
     id: stableId(`${id}:variant:${variant.size}:${variant.color}`),
     listingId: id,
     ...variant,
+    extraMinor: dearer && variant.size === top ? extra : 0n,
     sortOrder,
   }));
+}
 
 /**
  * Ürünün bedenleri, üç üründe birinde renkleriyle birlikte. İlanın kendi değerleri hep vardır ve

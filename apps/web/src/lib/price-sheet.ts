@@ -38,7 +38,12 @@ export interface PriceSheetProduct {
   readonly code: string;
   readonly title: string;
   readonly status: ListingStatus | null;
-  readonly price: { readonly from: MoneyView | null; readonly to: MoneyView } | null;
+  readonly prices: readonly {
+    /** Beden ve renk; seçeneksiz üründe ve hepsi aynı değişiyorsa boş. */
+    readonly label: string;
+    readonly from: MoneyView | null;
+    readonly to: MoneyView;
+  }[];
   readonly stocks: readonly {
     /** Beden ve renk; seçeneksiz üründe boş. */
     readonly label: string;
@@ -66,9 +71,12 @@ export interface PriceSheetResult {
 }
 
 /** Fiyattaki değişim, tam yüzde; 1'in altındaki fark da "%1" görünür, sıfır yazılmaz. */
-export function pricePercent({ price }: Pick<PriceSheetProduct, 'price'>): number | null {
-  if (!price?.from || price.from.amountMinor <= 0) return null;
-  const change = ((price.to.amountMinor - price.from.amountMinor) / price.from.amountMinor) * 100;
+export function pricePercent({
+  from,
+  to,
+}: Pick<PriceSheetProduct['prices'][number], 'from' | 'to'>): number | null {
+  if (!from || from.amountMinor <= 0) return null;
+  const change = ((to.amountMinor - from.amountMinor) / from.amountMinor) * 100;
   return change === 0 ? null : Math.sign(change) * Math.max(1, Math.round(Math.abs(change)));
 }
 

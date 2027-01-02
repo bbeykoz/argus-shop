@@ -86,7 +86,10 @@ export function PriceSheet({
   const ready = result ? changeable(result, large) : [];
   const big = products.filter((product) => product.large && product.issues.length === 0);
   const tiles = [
-    { key: 'price', count: products.filter((p) => p.price && p.issues.length === 0).length },
+    {
+      key: 'price',
+      count: products.filter((p) => p.prices.length > 0 && p.issues.length === 0).length,
+    },
     {
       key: 'stock',
       count: products.filter((p) => p.stocks.length > 0 && p.issues.length === 0).length,

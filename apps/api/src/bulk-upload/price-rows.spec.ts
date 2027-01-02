@@ -33,8 +33,8 @@ const listing = (overrides: Partial<SheetListing> = {}): SheetListing => ({
 const sized = listing({
   stock: 5,
   variants: [
-    { id: 's', stock: 2, size: ['S', 's'], color: ['Siyah', 'black', 'Черен'] },
-    { id: 'm', stock: 3, size: ['M', 'm'], color: ['Siyah', 'black', 'Черен'] },
+    { id: 's', stock: 2, extraMinor: 0, size: ['S', 's'], color: ['Siyah', 'black', 'Черен'] },
+    { id: 'm', stock: 3, extraMinor: 2_000, size: ['M', 'm'], color: ['Siyah', 'black', 'Черен'] },
   ],
 });
 const plan = (rows: Cell[][], ...listings: SheetListing[]) =>
@@ -71,7 +71,8 @@ describe('planChanges', () => {
     expect(plan([['', 'ts-1', '', '', '89,90', 5, 8]], listing())).toMatchObject([
       {
         listing: { id: 'a' },
-        price: { from: 10_000, to: 8_990 },
+        prices: [{ variantId: null, label: '', from: 10_000, to: 8_990 }],
+        pricing: { priceMinor: 8_990 },
         stocks: [{ variantId: null, from: 5, to: 8 }],
         large: false,
         issues: [],
@@ -99,12 +100,12 @@ describe('planChanges', () => {
 
   it('beden ve renk üç dilde tanınır; her seçenek kendi adediyle değişir', () => {
     const rows: Cell[][] = [
-      [10_000_001, '', 's', 'черен', 120, 2, 0],
+      [10_000_001, '', 's', 'черен', 110, 2, 0],
       [10_000_001, '', 'M', 'Siyah', '', 3, 9],
     ];
     expect(plan(rows, sized)).toMatchObject([
       {
-        price: { to: 12_000 },
+        prices: [{ variantId: 's', label: 'S, Siyah', from: 10_000, to: 11_000 }],
         stocks: [
           { variantId: 's', label: 'S, Siyah', from: 2, to: 0 },
           { variantId: 'm', label: 'M, Siyah', from: 3, to: 9 },
@@ -118,6 +119,35 @@ describe('planChanges', () => {
     expect(codes(plan([rows[1]!, rows[1]!], sized))).toEqual(['newStock:duplicate']);
     expect(codes(plan([[10_000_001, '', 'M', 'Siyah', '', 3, 99]], sized))).toEqual([
       'newStock:tooBig',
+    ]);
+  });
+
+  it('bedenin fiyatı kendi satırındadır; ilanın fiyatı en ucuz bedeninki olur', () => {
+    const pricing = (...rows: Cell[][]) => {
+      const [change] = plan(rows, sized);
+      return change?.pricing && [change.pricing.priceMinor, ...change.pricing.extras.values()];
+    };
+    const row = (size: string, price: Cell): Cell[] => [
+      10_000_001,
+      '',
+      size,
+      'Siyah',
+      price,
+      '',
+      '',
+    ];
+    // S 100, M 120: yalnızca M'nin fiyatı değişir.
+    expect(pricing(row('M', 150))).toEqual([10_000, 0, 5_000]);
+    // M en ucuz olunca ilanın fiyatı iner, S'nin kendi fiyatı aynı kalır.
+    expect(pricing(row('M', 80))).toEqual([8_000, 2_000, 0]);
+    expect(pricing(row('S', 130), row('M', 130))).toEqual([13_000, 0, 0]);
+    // Bedeni ve rengi boş satır bütün bedenler içindir.
+    expect(pricing([10_000_001, '', '', '', 90, '', ''])).toEqual([9_000, 0, 0]);
+    expect(pricing(row('M', 120))).toBeUndefined();
+    expect(codes(plan([row('XL', 90)], sized))).toEqual(['size:noOption']);
+    expect(codes(plan([row('M', 90), row('M', 95)], sized))).toEqual(['newPrice:conflict']);
+    expect(codes(plan([row('M', 90)], { ...sized, priceMinor: null }))).toEqual([
+      'newPrice:required',
     ]);
   });
 
@@ -160,7 +190,7 @@ describe('planChanges', () => {
     const sold = listing({ status: 'SOLD', stock: 0 });
     expect(codes(plan([[10_000_001, '', '', '', 90, '', '']], sold))).toEqual(['newPrice:closed']);
     expect(plan([[10_000_001, '', '', '', 90, 0, 4]], sold)).toMatchObject([
-      { price: { to: 9_000 }, stocks: [{ to: 4 }], issues: [] },
+      { prices: [{ to: 9_000 }], stocks: [{ to: 4 }], issues: [] },
     ]);
     expect(codes(plan([[10_000_001, '', '', '', 90, 0, 4]], { ...sold, expired: true }))).toEqual([
       'newPrice:closed',

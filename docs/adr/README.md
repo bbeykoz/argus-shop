@@ -158,3 +158,4 @@ Yeni kayıt için `0000-sablon.md` dosyasını kopyalayın.
 | [0149](0149-ev-gezme-randevusu.md)                                            | Satıcı saat açar, alıcı seçer, anında kesinleşir; adres yalnızca randevu alana              | Kabul edildi |
 | [0150](0150-bedenim-gizleme-hikaye-ve-skin-asinmasi.md)                       | Beden ve gizlenenler çerezde; hikâye kartını sunucu çizer; skin aşınması ilan alanı         | Kabul edildi |
 | [0151](0151-excel-ile-fiyat-ve-stok.md)                                       | Ürünler dosyayla iner, yeni değerler yüklenir; eski adet satış kilididir, geri alma dosyası | Kabul edildi |
+| [0152](0152-bedene-fiyat-renge-fotograf.md)                                   | İlanın fiyatı en ucuz seçeneğindir, ötekiler fark ekler; fotoğraf bir renge bağlanır        | Kabul edildi |
