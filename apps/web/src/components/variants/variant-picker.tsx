@@ -1,18 +1,22 @@
 'use client';
 
+import { formatMoney } from '@argus/i18n/client';
+import type { Locale } from '@argus/types';
 import { cn } from '@argus/ui';
-import { useTranslations } from 'next-intl';
-import { missingAxis, optionInStock, swatch } from '../../lib/variants';
+import { useLocale, useTranslations } from 'next-intl';
+import { missingAxis, optionExtra, optionInStock, swatch } from '../../lib/variants';
 import { useHydrated } from '../form-parts';
 import { useVariantChoice, VARIANT_PICKER_ID } from './variant-context';
 
 /**
- * Beden ve renk seçici (ADR-0138): renkler dolgulu daire, bedenler düğme. Tükenen seçenek üstü
+ * Beden ve renk seçici (ADR-0138): renkler dolgulu daire ya da satıcının bağladığı fotoğraf, bedenler
+ * düğme; pahalı seçenekte fark yazar (ADR-0152). Tükenen seçenek üstü
  * çizili durur ama seçilebilir: alıcı hangi renkte kaldığını görür.
  */
 export function VariantPicker() {
   const t = useTranslations('web.variants');
   const choice = useVariantChoice();
+  const locale = useLocale() as Locale;
   const hydrated = useHydrated();
   if (!choice) return null;
   const { view, selection, choose, variant, soldOut, asked } = choice;
@@ -49,16 +53,20 @@ export function VariantPicker() {
             <div className="flex flex-wrap gap-2">
               {axis.options.map((option) => {
                 const inStock = optionInStock(view, selection, axis.key, option.value);
-                const fill = axis.key === 'color' ? swatch(option.value) : null;
+                const photo = axis.key === 'color' ? view.photos[option.value] : undefined;
+                const fill = axis.key === 'color' && !photo ? swatch(option.value) : null;
+                const extra = optionExtra(view, selection, axis.key, option.value);
                 return (
                   <label
                     key={option.value}
                     title={inStock ? option.label : t('optionSoldOut', { value: option.label })}
                     className={cn(
                       'relative flex cursor-pointer items-center justify-center border-2 border-border bg-card-solid text-sm font-semibold transition hover:border-input has-checked:border-primary has-focus-visible:ring-2 has-focus-visible:ring-ring motion-safe:hover:-translate-y-0.5',
-                      fill
-                        ? 'size-11 rounded-full p-1 has-checked:ring-2 has-checked:ring-primary/30'
-                        : 'h-11 min-w-12 rounded-lg px-3 has-checked:bg-primary/10',
+                      photo
+                        ? 'h-20 w-16 flex-col overflow-hidden rounded-lg has-checked:ring-2 has-checked:ring-primary/30'
+                        : fill
+                          ? 'size-11 rounded-full p-1 has-checked:ring-2 has-checked:ring-primary/30'
+                          : 'min-h-11 min-w-12 flex-col rounded-lg px-3 has-checked:bg-primary/10',
                       !inStock && 'text-muted-foreground line-through opacity-60',
                     )}
                     data-testid={`variant-${axis.key}-${option.value}`}
@@ -72,13 +80,26 @@ export function VariantPicker() {
                       onChange={() => choose(axis.key, option.value)}
                       className="absolute inset-0 cursor-pointer opacity-0"
                     />
-                    {fill ? (
+                    {photo || fill ? (
                       <>
-                        <span
-                          aria-hidden
-                          className="size-full rounded-full border border-black/15"
-                          style={{ background: fill }}
-                        />
+                        {photo ? (
+                          // Depodaki 320 px küçük görsel.
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={photo.thumb}
+                            alt=""
+                            width={64}
+                            height={80}
+                            loading="lazy"
+                            className="size-full object-cover"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden
+                            className="size-full rounded-full border border-black/15"
+                            style={{ background: fill! }}
+                          />
+                        )}
                         {inStock ? null : (
                           <span
                             aria-hidden
@@ -87,9 +108,24 @@ export function VariantPicker() {
                         )}
                       </>
                     ) : null}
-                    <span className={fill ? 'sr-only' : undefined}>
+                    <span className={photo || fill ? 'sr-only' : undefined}>
                       {inStock ? option.label : t('optionSoldOut', { value: option.label })}
                     </span>
+                    {extra ? (
+                      <span
+                        className={cn(
+                          'text-[0.6875rem] font-semibold leading-tight',
+                          photo
+                            ? 'absolute inset-x-0 bottom-0 bg-black/75 py-0.5 text-center text-white'
+                            : fill
+                              ? 'sr-only'
+                              : 'text-muted-foreground',
+                        )}
+                        data-testid={`variant-extra-${option.value}`}
+                      >
+                        {t('extra', { amount: formatMoney(extra, locale, { trimZeros: true }) })}
+                      </span>
+                    ) : null}
                   </label>
                 );
               })}

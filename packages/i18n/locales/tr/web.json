@@ -1154,7 +1154,7 @@
       },
       "price": {
         "title": "Yeni fiyat",
-        "text": "Turuncu sütuna yazın. Formülle hepsine birden zam ya da indirim yapabilirsiniz."
+        "text": "Turuncu sütuna yazın. Her beden ve rengin fiyatı kendi satırındadır; formülle hepsine birden zam ya da indirim yapabilirsiniz."
       },
       "stock": {
         "title": "Yeni stok",
@@ -1171,6 +1171,7 @@
     },
     "list": "Dosyadaki değişiklikler",
     "stock": "Stok",
+    "stockOf": "{label} stok",
     "down": "%{percent} indirim",
     "up": "%{percent} zam",
     "state": {
@@ -1187,7 +1188,7 @@
       "tooBig": "izin verilen üst sınırı aşıyor.",
       "duplicate": "aynı ürün iki kez yazılmış.",
       "notFound": "bu numara veya kodla bir ilanınız yok.",
-      "conflict": "aynı ürüne iki farklı fiyat yazılmış.",
+      "conflict": "aynı ürüne ya da bedene iki farklı fiyat yazılmış.",
       "stale": "stok bu arada değişti, şu an {now}. Yeni adedi buna göre yazın.",
       "noStock": "bu ilana adet girilmez.",
       "noOption": "üründe böyle bir beden veya renk yok.",
@@ -3969,9 +3970,11 @@
     "optionSoldOut": "{value} (tükendi)",
     "choose": "Önce seçin: {axis}",
     "chooseTitle": "Hangisini almak istiyorsunuz?",
+    "from": "{price} <s>ve üzeri</s>",
+    "extra": "+{amount}",
     "editor": {
       "title": "Beden ve renk seçenekleri",
-      "hint": "Ürünün hangi beden ve renkleri varsa işaretleyin, her birinin adedini ayrı yazın. Fiyat ve fotoğraflar hepsinde aynıdır. Boş bıraktığınız seçenek satılmaz.",
+      "hint": "Ürünün hangi beden ve renkleri varsa işaretleyin, her birinin adedini ayrı yazın. Daha pahalı olana fiyat farkını yazın; fark yazmadığınız seçenek ürünün kendi fiyatındadır. Adedini boş bıraktığınız seçenek satılmaz.",
       "fill": "Hepsine aynı adet",
       "fillAll": "Doldur",
       "stockOf": "{name} stok adedi",
@@ -3981,8 +3984,20 @@
       "stockMissing": "En az bir seçeneğin adedini yazın.",
       "stockInvalid": "Adetleri tam sayı olarak yazın.",
       "save": "Seçenekleri kaydet",
-      "saved": "Beden ve renk stokları kaydedildi.",
-      "removed": "Seçenekler kaldırıldı."
+      "saved": "Beden ve renkler kaydedildi.",
+      "removed": "Seçenekler kaldırıldı.",
+      "stock": "Adet",
+      "extra": "Fark",
+      "extraOf": "{name} fiyat farkı",
+      "extraInvalid": "Fiyat farkını tutar olarak yazın, örneğin 50.",
+      "extraAll": "En az bir seçenekte fark olmamalı: ürünün fiyatı en ucuz seçeneğin fiyatıdır. Hepsi zamlandıysa ürünün fiyatını değiştirin.",
+      "photos": {
+        "title": "Renklerin fotoğrafı",
+        "hint": "Fotoğrafta hangi renk görünüyorsa onu seçin. Alıcı rengi seçince galeri o fotoğrafa döner, renk düğmesinde de o görünür.",
+        "alt": "{number}. fotoğraf",
+        "colorOf": "{number}. fotoğrafın rengi",
+        "all": "Bütün renkler"
+      }
     }
   },
   "garage": {

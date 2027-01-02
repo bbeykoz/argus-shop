@@ -9,12 +9,14 @@ import { VariantsService } from './variants.service.js';
 
 const value = z.string().trim().min(1).max(100);
 const stock = z.number().int().min(0);
+const extraMinor = z.number().int().min(0).optional();
 /** Sayı sınırları market ayarındadır; buradaki üst sınır yalnızca aşırı büyük isteği durdurur. */
 export const variantsSchema = z.strictObject({
   items: z
-    .array(z.strictObject({ size: value.optional(), color: value.optional(), stock }))
+    .array(z.strictObject({ size: value.optional(), color: value.optional(), stock, extraMinor }))
     .max(200),
   expected: z.record(z.uuid(), stock),
+  photos: z.record(z.uuid(), value).optional(),
 });
 
 /** Ürünün beden ve renk seçenekleri (ADR-0138): yalnızca ilan sahibi. */

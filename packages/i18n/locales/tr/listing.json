@@ -241,7 +241,7 @@
         "status": "Durum"
       },
       "guide": {
-        "newPrice": "Yalnızca fiyatı değişecek ürüne yazın; boş bırakılan değişmez. Formül de yazabilirsiniz. Bedenli ve renkli üründe tek satıra yazmanız yeterli.",
+        "newPrice": "Yalnızca fiyatı değişecek satıra yazın; boş bırakılan değişmez. Formül de yazabilirsiniz. Her beden ve rengin fiyatı kendi satırındadır. Beden ve renk sütunları boş bir satır, ürünün bütün bedenlerine aynı fiyatı verir.",
         "currentStock": "Dosyanın indiği andaki adet. Değiştirmeyin: bu arada satış olduysa bu sayıdan anlaşılır.",
         "newStock": "Eldeki yeni adet (tam sayı). 0 yazarsanız ürün tükendi görünür; boş bırakılan değişmez.",
         "size": "Her beden ve rengin stoğu kendi satırındadır. Yeni beden eklemek için ilanın stok sayfasını kullanın."

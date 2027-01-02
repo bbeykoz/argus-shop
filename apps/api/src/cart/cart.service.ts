@@ -15,7 +15,7 @@ import {
 import { CouponError } from '../coupons/coupon-apply.js';
 import { CouponsService } from '../coupons/coupons.service.js';
 import { DatabaseRouter } from '../infra/database-router.js';
-import { listingCovers } from '../listings/listing-covers.js';
+import { colorKey, colorPhotos, listingCovers } from '../listings/listing-covers.js';
 import { MultiBuyService } from '../multi-buy/multi-buy.service.js';
 import { addMinutes } from '../orders/deadlines.js';
 import { assertIdempotencyKey, idempotent, requestHash } from '../orders/idempotency.js';
@@ -29,6 +29,7 @@ import {
 import { StorageService } from '../storage/storage.service.js';
 import { StoresService, VISIBLE_STATUSES } from '../stores/stores.service.js';
 import { variantLabels } from '../variants/variant-labels.js';
+import { variantPrice } from '../variants/variant-rules.js';
 import { cartFulfillment, type CartFulfillment } from './cartable.js';
 import type { CartCheckoutInput, GuestCartInput } from './cart.schemas.js';
 import { checkoutView, pendingTotal } from './checkout-view.js';
@@ -185,7 +186,7 @@ export class CartService {
       const quantity = next(current?.quantity ?? 0);
       await tx.cartItem.upsert({
         where: { userId_listingId_variantId: key },
-        create: { ...key, quantity, addedPriceMinor: listing.priceMinor! },
+        create: { ...key, quantity, addedPriceMinor: variantPrice(listing.priceMinor!, variant) },
         update: { quantity },
       });
       return quantity;
@@ -233,7 +234,14 @@ export class CartService {
       // Satıcının kaldırdığı seçenek de satıştan kalkmış üründür.
       const gone = variantId !== '' && !context.variants.has(variantId);
       return listing?.status === 'ACTIVE' && listing.priceMinor !== null && !gone
-        ? [{ listing, variantId, quantity, addedPriceMinor: listing.priceMinor }]
+        ? [
+            {
+              listing,
+              variantId,
+              quantity,
+              addedPriceMinor: variantPrice(listing.priceMinor, context.variants.get(variantId)),
+            },
+          ]
         : [];
     });
     const kept = new Set(rows.map(rowRef));
@@ -305,11 +313,19 @@ export class CartService {
         )
       : null;
     const lines = outcome ? withPrepared(checked, outcome.lines) : checked;
-    const covers = await listingCovers(
-      this.databases.db(market),
-      this.storage,
-      rows.map((row) => row.listing.id),
-    );
+    const db = this.databases.db(market);
+    const [covers, byColor] = await Promise.all([
+      listingCovers(
+        db,
+        this.storage,
+        rows.map((row) => row.listing.id),
+      ),
+      colorPhotos(
+        db,
+        this.storage,
+        rows.flatMap((row) => (row.variantId ? row.listing.id : [])),
+      ),
+    ]);
     const ready = lines.filter(isReady);
     const groups = new Map<string, ReadyLine[]>();
     for (const line of ready) {
@@ -323,7 +339,17 @@ export class CartService {
       offers.progress,
     );
     const storeOf = new Map(offers.rules.map((rule) => [rule.id, rule.storeUserId]));
-    const lineView = (line: CheckedLine) => this.lineView(line, covers, variants);
+    const lineView = (line: CheckedLine) => {
+      const { listing, variantId } = line.row;
+      const variant = loaded.variants.get(variantId);
+      const photo = variant && byColor.get(colorKey(listing.id, variant.color));
+      return this.lineView(line, {
+        variant,
+        label: variants.get(variantId) ?? null,
+        // Seçilen rengin fotoğrafı varsa kapak odur (ADR-0152).
+        cover: photo?.thumb ?? covers.get(listing.id) ?? null,
+      });
+    };
     const sum = (pick: (line: ReadyLine) => number) => ({
       amountMinor: ready.reduce((total, line) => total + pick(line), 0),
       currency: config.currency,
@@ -585,23 +611,30 @@ export class CartService {
 
   private lineView(
     line: CheckedLine,
-    covers: ReadonlyMap<string, string>,
-    variants: ReadonlyMap<string, string>,
+    {
+      variant,
+      label,
+      cover,
+    }: {
+      readonly variant: PreparedOrder['variant'] | undefined;
+      readonly label: string | null;
+      readonly cover: string | null;
+    },
   ) {
-    const { listing, variantId, quantity, addedPriceMinor } = line.row;
+    const { listing, quantity, addedPriceMinor } = line.row;
     const price = (minor: bigint) => ({ amountMinor: Number(minor), currency: listing.currency });
     return {
       ref: rowRef(line.row),
       listingId: listing.id,
       /** Seçilen beden ve renk ("M, Siyah"); seçeneksiz üründe null. */
-      variant: variants.get(variantId) ?? null,
+      variant: label,
       slug: slugify(listing.title),
       title: listing.title,
-      cover: covers.get(listing.id) ?? null,
+      cover,
       quantity,
       maxQuantity: line.maxQuantity,
       fulfillment: isReady(line) ? line.fulfillment : null,
-      price: listing.priceMinor === null ? null : price(listing.priceMinor),
+      price: listing.priceMinor === null ? null : price(variantPrice(listing.priceMinor, variant)),
       addedPrice: price(addedPriceMinor),
       amounts: isReady(line) ? quoteView(line.prepared.quote) : null,
       reason: line.reason,

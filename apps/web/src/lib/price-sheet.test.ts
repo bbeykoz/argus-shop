@@ -9,7 +9,7 @@ const product = (overrides: Partial<PriceSheetProduct> = {}): PriceSheetProduct 
   code: '',
   title: 'Tişört',
   status: 'ACTIVE',
-  price: { from: money(10_000), to: money(9_000) },
+  prices: [],
   stocks: [],
   large: false,
   applied: false,
@@ -20,14 +20,12 @@ const issue = { line: 3, column: 'Yeni stok', code: 'stale' as const, now: 2 };
 
 describe('toplu fiyat ve stok', () => {
   it('yüzde işaretiyle yazılır; küçük fark sıfır görünmez, eski fiyat yoksa yoktur', () => {
-    expect(pricePercent(product())).toBe(-10);
-    const to = (amountMinor: number) => ({
-      price: { from: money(10_000), to: money(amountMinor) },
-    });
+    const to = (amountMinor: number) => ({ from: money(10_000), to: money(amountMinor) });
+    expect(pricePercent(to(9_000))).toBe(-10);
     expect(pricePercent(to(10_010))).toBe(1);
     expect(pricePercent(to(25_000))).toBe(150);
-    expect(pricePercent({ price: { from: null, to: money(1) } })).toBeNull();
-    expect(pricePercent({ price: null })).toBeNull();
+    expect(pricePercent({ from: null, to: money(1) })).toBeNull();
+    expect(pricePercent(to(10_000))).toBeNull();
   });
 
   it('hatalı ürün hiç, büyük değişiklik yalnızca onayla uygulanır', () => {

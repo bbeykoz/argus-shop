@@ -29,7 +29,7 @@ export type PriceIssueCode =
   | 'tooBig'
   | 'duplicate'
   | 'notFound'
-  /** Aynı ürüne iki farklı fiyat yazılmış. */
+  /** Aynı ürüne ya da aynı seçeneğe iki farklı fiyat yazılmış. */
   | 'conflict'
   /** Dosya indikten sonra stok değişti (satış, iade, elle düzenleme). */
   | 'stale'
@@ -126,6 +126,8 @@ export function readPriceRows(
 export interface SheetVariant {
   readonly id: string;
   readonly stock: number;
+  /** İlanın fiyatına eklenen fark (ADR-0152). */
+  readonly extraMinor: number;
   /** İlk değer satıcının dilindeki ad; ardından kabul edilen öteki yazımlar. Eksen yoksa `['']`. */
   readonly size: readonly string[];
   readonly color: readonly string[];
@@ -146,11 +148,17 @@ export interface SheetListing {
   readonly variants: readonly SheetVariant[];
 }
 
-export interface StockChange {
+/** Bir seçeneğin ya da seçeneksiz ürünün (`variantId: null`) eski ve yeni değeri. */
+export interface ValueChange {
   readonly variantId: string | null;
   readonly label: string;
   readonly from: number | null;
   readonly to: number;
+}
+
+export interface Pricing {
+  readonly priceMinor: number;
+  readonly extras: ReadonlyMap<string, number>;
 }
 
 export interface PlannedChange {
@@ -159,8 +167,10 @@ export interface PlannedChange {
   readonly number: number | null;
   readonly code: string;
   readonly title: string;
-  readonly price: { readonly from: number | null; readonly to: number } | null;
-  readonly stocks: readonly StockChange[];
+  readonly prices: readonly ValueChange[];
+  /** `prices` uygulanınca ilanın fiyatı ve seçeneklerin farkı; fiyat değişmiyorsa `null`. */
+  readonly pricing: Pricing | null;
+  readonly stocks: readonly ValueChange[];
   /** Fiyat alışılmadık kadar değişiyor: satıcı ayrıca onaylar. */
   readonly large: boolean;
   readonly issues: readonly PriceIssue[];
@@ -207,7 +217,7 @@ export function planChanges(
       ? planListing(group.listing, group.rows, context)
       : notFound(group.rows[0]!);
     // Yazılan değer zaten geçerliyse değişiklik yoktur (dosya ikinci kez yüklenmiş olabilir).
-    return change.price || change.stocks.length > 0 || change.issues.length > 0 ? [change] : [];
+    return change.prices.length + change.stocks.length + change.issues.length > 0 ? [change] : [];
   });
 }
 
@@ -217,11 +227,14 @@ const notFound = (row: PriceRow): PlannedChange => ({
   number: row.number,
   code: row.code,
   title: row.title,
-  price: null,
+  prices: [],
+  pricing: null,
   stocks: [],
   large: false,
   issues: [{ line: row.line, column: 'number', code: 'notFound' }],
 });
+
+type Flag = (row: PriceRow, column: PriceColumn, code: PriceIssueCode, now?: number | null) => void;
 
 function planListing(
   listing: SheetListing,
@@ -229,39 +242,113 @@ function planListing(
   context: PlanContext,
 ): PlannedChange {
   const issues: PriceIssue[] = [];
-  const flag = (row: PriceRow, column: PriceColumn, code: PriceIssueCode, now?: number | null) =>
+  const flag: Flag = (row, column, code, now) => {
+    // Satırın hem fiyatı hem adedi doluysa bulunamayan beden bir kez söylenir.
+    if (issues.some((i) => i.line === row.line && i.column === column && i.code === code)) return;
     issues.push({ line: row.line, column, code, ...(now === undefined ? {} : { now }) });
+  };
   const stocks = planStocks(listing, rows, context.locale, flag);
-
-  let price: number | null = null;
   const reopens =
     listing.status === 'SOLD' && !listing.expired && stocks.some((change) => change.to > 0);
-  for (const row of rows) {
-    if (row.newPrice === '') continue;
-    const value = priceOf(row.newPrice, context.currency, context.locale);
-    if (value === null || value <= 0) flag(row, 'newPrice', 'invalid');
-    else if (value > context.maxPriceMinor) flag(row, 'newPrice', 'tooBig');
-    else if (price !== null && price !== value) flag(row, 'newPrice', 'conflict');
-    else if (value !== listing.priceMinor && !EDITABLE.includes(listing.status) && !reopens) {
-      flag(row, 'newPrice', 'closed');
-    } else price = value;
-  }
-  const from = listing.priceMinor;
-  const changes = price !== null && price !== from;
+  const { prices, pricing } = planPrices(listing, rows, context, reopens, flag);
   return {
     line: rows[0]!.line,
     listing,
     number: listing.number,
     code: listing.code ?? '',
     title: listing.title,
-    price: changes ? { from, to: price! } : null,
+    prices,
+    pricing,
     stocks,
-    large:
-      changes &&
-      from !== null &&
-      from > 0 &&
-      Math.abs(price! - from) * 100 >= from * context.warnPercent,
+    large: prices.some(
+      ({ from, to }) =>
+        from !== null && from > 0 && Math.abs(to - from) * 100 >= from * context.warnPercent,
+    ),
     issues,
+  };
+}
+
+/** Satırın seçeneği; seçeneksiz üründe `null`, üründe öyle bir beden veya renk yoksa `undefined`. */
+const variantOf = (listing: SheetListing, row: PriceRow): SheetVariant | null | undefined =>
+  listing.variants.length === 0
+    ? null
+    : listing.variants.find((item) => same(item.size, row.size) && same(item.color, row.color));
+
+/** Ürünün ya da seçeneğinin geçerli fiyatı. */
+export const priceNow = (listing: SheetListing, variant: SheetVariant | null): number | null =>
+  listing.priceMinor === null ? null : listing.priceMinor + (variant?.extraMinor ?? 0);
+
+/**
+ * Satır kendi seçeneğinin fiyatını değiştirir; bedeni ve rengi boş satır ürünün bütün seçeneklerinin.
+ * İlanın yeni fiyatı en ucuz seçeneğinki olur, ötekiler aradaki farkı taşır (ADR-0152).
+ */
+function planPrices(
+  listing: SheetListing,
+  rows: readonly PriceRow[],
+  context: PlanContext,
+  reopens: boolean,
+  flag: Flag,
+): Pick<PlannedChange, 'prices' | 'pricing'> {
+  const wanted = new Map<string | null, number>();
+  const closed = !EDITABLE.includes(listing.status) && !reopens;
+  for (const row of rows) {
+    if (row.newPrice === '') continue;
+    const value = priceOf(row.newPrice, context.currency, context.locale);
+    if (value === null || value <= 0) {
+      flag(row, 'newPrice', 'invalid');
+      continue;
+    }
+    if (value > context.maxPriceMinor) {
+      flag(row, 'newPrice', 'tooBig');
+      continue;
+    }
+    const whole = listing.variants.length > 0 && row.size === '' && row.color === '';
+    const variant = variantOf(listing, row);
+    const targets = whole ? listing.variants : variant === undefined ? [] : [variant];
+    if (targets.length === 0) flag(row, 'size', 'noOption');
+    for (const target of targets) {
+      const key = target?.id ?? null;
+      const before = wanted.get(key);
+      if (before !== undefined && before !== value) flag(row, 'newPrice', 'conflict');
+      else if (value !== priceNow(listing, target) && closed) flag(row, 'newPrice', 'closed');
+      else wanted.set(key, value);
+    }
+  }
+  const options = listing.variants.length > 0 ? listing.variants : [null];
+  const next = options.map((variant) => {
+    const from = priceNow(listing, variant);
+    return { variant, from, to: wanted.get(variant?.id ?? null) ?? from };
+  });
+  const prices = next.flatMap(({ variant, from, to }): ValueChange[] =>
+    to === null || to === from
+      ? []
+      : [
+          {
+            variantId: variant?.id ?? null,
+            label: variant ? variantName(variant) : '',
+            from,
+            to,
+          },
+        ],
+  );
+  if (prices.length === 0) return { prices, pricing: null };
+  // Fiyatı hiç girilmemiş üründe bir beden fiyatlanıp öteki açıkta kalamaz.
+  const all = next.flatMap(({ to }) => to ?? []);
+  if (all.length < next.length) {
+    flag(rows[0]!, 'newPrice', 'required');
+    return { prices, pricing: null };
+  }
+  const priceMinor = Math.min(...all);
+  return {
+    prices,
+    pricing: {
+      priceMinor,
+      extras: new Map(
+        next.flatMap(({ variant, to }) =>
+          variant ? [[variant.id, to! - priceMinor] as const] : [],
+        ),
+      ),
+    },
   };
 }
 
@@ -269,9 +356,9 @@ function planStocks(
   listing: SheetListing,
   rows: readonly PriceRow[],
   locale: Locale,
-  flag: (row: PriceRow, column: PriceColumn, code: PriceIssueCode, now?: number | null) => void,
-): StockChange[] {
-  const changes: StockChange[] = [];
+  flag: Flag,
+): ValueChange[] {
+  const changes: ValueChange[] = [];
   const seen = new Set<string | null>();
   for (const row of rows) {
     if (row.newStock === '') continue;
@@ -284,10 +371,7 @@ function planStocks(
       flag(row, 'newStock', 'noStock');
       continue;
     }
-    const variant =
-      listing.variants.length === 0
-        ? null
-        : listing.variants.find((item) => same(item.size, row.size) && same(item.color, row.color));
+    const variant = variantOf(listing, row);
     if (variant === undefined) {
       flag(row, 'size', 'noOption');
       continue;

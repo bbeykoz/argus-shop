@@ -241,7 +241,7 @@
         "status": "Status"
       },
       "guide": {
-        "newPrice": "Fill in only the products whose price changes; empty cells stay as they are. Formulas work too. For sizes and colours one row is enough.",
+        "newPrice": "Fill in only the rows whose price changes; empty cells stay as they are. Formulas work too. Each size and colour has its own price row. A row with empty size and colour gives every size of the product the same price.",
         "currentStock": "Units at the moment you downloaded the file. Do not change it: it tells us whether something was sold meanwhile.",
         "newStock": "New units in stock (whole number). With 0 the product shows as sold out; empty cells stay as they are.",
         "size": "Each size and colour has its own row. To add a new size, use the stock page of the listing."

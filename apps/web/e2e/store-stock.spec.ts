@@ -60,6 +60,8 @@ test('TR: satıcı beden stoğu girer; alıcı bedeni seçmeden alamaz ve sepete
   // Kategorideki sıraya göre: ilanın M bedeni işaretlenmedi, satılmaz.
   await owner.getByTestId('variant-stock-s-').fill('0');
   await owner.getByTestId('variant-stock-l-').fill('4');
+  await owner.getByTestId('variant-extra-l-').fill('49,50');
+  await expect(owner.getByTestId('variant-price-l-')).toContainText('1.300');
   await owner.getByTestId('variant-save').click();
   await expect(owner.getByTestId('variant-message')).toHaveText(t('variants.editor.saved'));
   await expect(owner.getByTestId('stock-form')).toHaveCount(0);
@@ -69,13 +71,17 @@ test('TR: satıcı beden stoğu girer; alıcı bedeni seçmeden alamaz ve sepete
   await expect(guest.getByTestId('variant-size-s')).toHaveAttribute('data-in-stock', 'false');
   await guest.getByTestId('safe-pay').click();
   await expect(guest.getByTestId('variant-status')).toContainText('Beden');
+  // Pahalı beden farkıyla görünür ve seçilince fiyat değişir (ADR-0152).
+  await expect(guest.getByTestId('variant-extra-l')).toContainText('49,50');
   await guest.getByTestId('variant-size-l').click();
+  await expect(guest.getByTestId('preview-price')).toContainText('1.300');
   await expect(guest.getByTestId('variant-status')).toContainText('4');
   await guest.getByTestId('add-to-cart').click();
   await expect(guest.getByTestId('add-to-cart-go')).toBeVisible();
   await expect(guest.getByTestId('nav-cart-count')).toHaveText('1');
   await guest.goto(`${WEB.TR}/tr/sepet`);
   await expect(guest.getByRole('main')).toContainText('L');
+  await expect(guest.getByRole('main')).toContainText('1.300');
 });
 
 test('TR: mağaza üç adet satar; stok azalır, biter ve ürün çok satanlara girer', async ({

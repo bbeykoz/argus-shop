@@ -40,15 +40,24 @@ const AVAILABILITY = {
  */
 export function listingJsonLd(
   listing: Pick<ListingView, 'title' | 'description' | 'price' | 'status' | 'seller' | 'category'> &
-    Partial<Pick<ListingView, 'stock' | 'awayUntil'>>,
+    Partial<Pick<ListingView, 'stock' | 'awayUntil' | 'variants'>>,
   photos: readonly Pick<PhotoView, 'large'>[],
   url: string,
 ): Record<string, unknown> {
+  const prices = (listing.variants?.items ?? []).flatMap(({ price }) => price?.amountMinor ?? []);
+  const top = Math.max(listing.price?.amountMinor ?? 0, ...prices);
   const offer = listing.price
     ? {
-        '@type': 'Offer',
+        // Bedenlerin fiyatı farklıysa arama motoruna aralık verilir (ADR-0152).
+        ...(top > listing.price.amountMinor
+          ? {
+              '@type': 'AggregateOffer',
+              lowPrice: decimalAmount(listing.price),
+              highPrice: decimalAmount({ ...listing.price, amountMinor: top }),
+              offerCount: prices.length,
+            }
+          : { '@type': 'Offer', price: decimalAmount(listing.price) }),
         url,
-        price: decimalAmount(listing.price),
         priceCurrency: listing.price.currency,
         // Stoğu biten ürün ve tatildeki satıcının ilanı yayında kalır ama satılmaz.
         availability:

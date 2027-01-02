@@ -690,14 +690,16 @@ model Listing {
 /// Mağaza ürününün seçeneği (ADR-0138): beden ve renk, her birinin kendi stoğu. Fiyat ve fotoğraflar
 /// ilanındır. Değerler kategorinin `size` ve `color` alanlarının seçenekleridir; kullanılmayan boş.
 model ListingVariant {
-  id        String  @id @default(uuid(7)) @db.Uuid
-  listingId String  @db.Uuid
-  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  size      String  @default("") @db.VarChar(100)
-  color     String  @default("") @db.VarChar(100)
-  stock     Int
-  sortOrder Int     @default(0) @db.SmallInt
-  orders    Order[]
+  id         String  @id @default(uuid(7)) @db.Uuid
+  listingId  String  @db.Uuid
+  listing    Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  size       String  @default("") @db.VarChar(100)
+  color      String  @default("") @db.VarChar(100)
+  stock      Int
+  /// İlanın fiyatına eklenen fark (ADR-0152); en ucuz seçenekte 0
+  extraMinor BigInt  @default(0)
+  sortOrder  Int     @default(0) @db.SmallInt
+  orders     Order[]
 
   @@unique([listingId, size, color])
 }
@@ -736,6 +738,8 @@ model ListingPhoto {
   publicKey  String?     @db.VarChar(200)
   width      Int?
   height     Int?
+  /// Fotoğraftaki renk seçeneği (ADR-0152); boşsa bütün renklerin
+  color      String?     @db.VarChar(100)
   /// Algısal özet (dHash, 64 bit onaltılık): kopya ilan tespiti
   dHash      String?     @db.Char(16)
   /// Görsel özet (fotoğrafla arama, ADR-0124): 384 bayt; boş değer okunamadı demektir

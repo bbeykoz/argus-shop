@@ -150,19 +150,23 @@ describe('toplu fiyat ve stok', () => {
     const file = csv(
       `${plain.number};;;89,90;5;12`,
       `;bedenli;S;;2;0`,
-      `;BEDENLI;M;;;`,
+      `;BEDENLI;M;120;;`,
       `;YOK;;10;;`,
     );
     const preview = await upload(owner, file).expect(200);
-    expect(preview.body).toMatchObject({ missing: [], untouched: 1, updated: 0, undo: null });
+    expect(preview.body).toMatchObject({ missing: [], untouched: 0, updated: 0, undo: null });
     expect(preview.body.products).toMatchObject([
       {
         code: 'DUZ',
-        price: { from: { amountMinor: 10_000 }, to: { amountMinor: 8_990 } },
+        prices: [{ label: '', from: { amountMinor: 10_000 }, to: { amountMinor: 8_990 } }],
         stocks: [{ label: '', from: 5, to: 12 }],
         applied: false,
       },
-      { code: 'BEDENLI', price: null, stocks: [{ label: 'S', from: 2, to: 0 }] },
+      {
+        code: 'BEDENLI',
+        prices: [{ label: 'M', from: { amountMinor: 10_000 }, to: { amountMinor: 12_000 } }],
+        stocks: [{ label: 'S', from: 2, to: 0 }],
+      },
       { code: 'YOK', issues: [{ line: 5, column: 'İlan no', code: 'notFound' }] },
     ]);
     expect(await db().listing.findUnique({ where: { id: plain.id } })).toMatchObject({
@@ -177,7 +181,21 @@ describe('toplu fiyat ve stok', () => {
       stock: 12,
       status: 'ACTIVE',
     });
-    expect(await db().listing.findUnique({ where: { id: sized.id } })).toMatchObject({ stock: 3 });
+    const sizes = async () =>
+      (
+        await db().listingVariant.findMany({
+          where: { listingId: sized.id },
+          orderBy: { sortOrder: 'asc' },
+        })
+      ).map(({ stock, extraMinor }) => [stock, extraMinor]);
+    expect(await db().listing.findUnique({ where: { id: sized.id } })).toMatchObject({
+      stock: 3,
+      priceMinor: 10_000n,
+    });
+    expect(await sizes()).toEqual([
+      [0, 0n],
+      [3, 2_000n],
+    ]);
     expect(await db().listingPriceChange.count({ where: { listingId: plain.id } })).toBe(1);
 
     const undo = Buffer.from(applied.body.undo.file, 'base64');
@@ -187,11 +205,10 @@ describe('toplu fiyat ve stok', () => {
       priceMinor: 10_000n,
       stock: 5,
     });
-    const sizes = await db().listingVariant.findMany({
-      where: { listingId: sized.id },
-      orderBy: { sortOrder: 'asc' },
-    });
-    expect(sizes.map(({ stock }) => stock)).toEqual([2, 3]);
+    expect(await sizes()).toEqual([
+      [2, 0n],
+      [3, 0n],
+    ]);
   });
 
   it('arada satılan ürünün adedi ve onaysız büyük fiyat değişikliği uygulanmaz', async () => {
