@@ -123,7 +123,7 @@ export function VariantPicker() {
                         )}
                         data-testid={`variant-extra-${option.value}`}
                       >
-                        {t('extra', { amount: formatMoney(extra, locale) })}
+                        {t('extra', { amount: formatMoney(extra, locale, { trimZeros: true }) })}
                       </span>
                     ) : null}
                   </label>
