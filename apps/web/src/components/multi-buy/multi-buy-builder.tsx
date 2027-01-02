@@ -7,7 +7,7 @@ import { buttonVariants, cn } from '@argus/ui';
 import { useTranslations } from 'next-intl';
 import { Link } from '../../i18n/navigation';
 import { bundleOf } from '../../lib/multi-buy';
-import type { PickProduct } from '../../lib/product-picks';
+import { pickPrice, type PickProduct } from '../../lib/product-picks';
 import { PickOptions } from '../cart/pick-options';
 import { useAddPicks } from '../cart/use-add-picks';
 import { useProductPicks } from '../cart/use-product-picks';
