@@ -18,6 +18,8 @@ import { useHydrated } from '../form-parts';
 import { downloadSheet, Step, useAttempt } from './parts';
 import { PriceTable } from './price-table';
 
+const TIPS = ['blank', 'price', 'stock'] as const;
+
 /**
  * Excel ile toplu fiyat ve stok güncelleme (ADR-0151): ürünler dosya olarak iner, satıcı yeni
  * değerleri yazar, yükler ve neyin neye döneceğini görüp onaylar. Uygulama aynı dosyanın yeniden
@@ -141,7 +143,7 @@ export function PriceSheet({
       </Step>
       <Step number={2} title={t('steps.fill')}>
         <ul className="grid gap-3 sm:grid-cols-3">
-          {(['blank', 'price', 'stock'] as const).map((key) => (
+          {TIPS.map((key) => (
             <li key={key} className="rounded-xl bg-muted/60 p-3">
               <p className="font-semibold">{t(`tips.${key}.title`)}</p>
               <p className="text-sm text-muted-foreground">{t(`tips.${key}.text`)}</p>
