@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  API,
   accountNav,
   blockPng,
   messages,
@@ -189,8 +190,11 @@ test('TR: mağaza fiyat ve stoğu dosyayla günceller; büyük değişiklik ayr�
   const suffix = randomDigits(6);
   const title = `Zamlanan tişört ${suffix}`;
   const { owner, url } = await storeWithProduct(browser, `Fiyat Butik ${suffix}`, title);
-  await owner.goto(url);
-  const number = /\b1\d{7}\b/.exec(await owner.getByRole('main').innerText())![0];
+  // Ürün sayfası ilan numarasını yazmaz; dosyadaki eşleşme numarayla yapılır.
+  const id = /[0-9a-f-]{36}$/.exec(new URL(url).pathname)![0];
+  const headers = { 'X-Argus-Market': 'TR', 'X-Argus-Locale': 'tr' };
+  const listing = await owner.request.get(`${API}/v1/listings/${id}`, { headers });
+  const { number } = (await listing.json()) as { number: number };
 
   await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar`);
   await owner.getByTestId('price-sheet-link').click();
@@ -226,7 +230,7 @@ test('TR: mağaza fiyat ve stoğu dosyayla günceller; büyük değişiklik ayr�
   const back = await (await undo).path();
 
   await owner.goto(url);
-  await expect(owner.getByRole('main')).toContainText('125,00');
+  await expect(owner.getByRole('main')).toContainText('₺125');
   // Geri alma dosyası eski fiyatı döndürür.
   await owner.goto(`${WEB.TR}/tr/hesabim/ilanlar/fiyat-ve-stok`);
   await owner.getByTestId('price-file').setInputFiles(back);
