@@ -41,6 +41,12 @@ export const LOCALIZED_PATHS = {
     bg: '/profil/obyavi/masovo-kachvane',
     en: '/account/listings/upload',
   },
+  /** Excel ile toplu fiyat ve stok güncelleme (ADR-0151). */
+  accountListingsPrices: {
+    tr: '/hesabim/ilanlar/fiyat-ve-stok',
+    bg: '/profil/obyavi/tseni-i-nalichnost',
+    en: '/account/listings/prices',
+  },
   /** Satış özeti: görüntüleme, favori, mesaj ve satış (ADR-0125). */
   accountSales: { tr: '/hesabim/satis-ozeti', bg: '/profil/prodazhbi', en: '/account/sales' },
   /** Dijital ilanın kodları ve stoku (satıcı, Faz 6g). */

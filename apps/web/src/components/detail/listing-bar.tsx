@@ -9,7 +9,7 @@ export async function ListingBar({
   price,
   children,
 }: {
-  readonly price: string | null;
+  readonly price: ReactNode;
   readonly children: ReactNode;
 }) {
   const t = await getTranslations('web.listingPage');

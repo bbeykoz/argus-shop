@@ -263,6 +263,28 @@ Proje sahibinin onayı (28.12.2026): eksik analizinin "hemen göze çarpanlar" v
 - Konut ilanından endekse bağlantı, benzer ilan karşılaştırması olmayan ilanda da görünür.
 - "Takip ettiklerim" sayfasında uzun mağaza adı telefonda iki satıra iner.
 
+### Küçük tamamlamalar 1 — yapılanlar (ADR-0153)
+
+- Süresi dolan alım ilanı tek dokunuşla yeniden yayınlanır: süre baştan başlar, ilan listenin başına çıkar, gelen öneriler durur. Yeni ilan sınırlarına sayılır ve metin güncel kurallarla yeniden taranır. Alıcının kapattığı ilan açılmaz.
+- İlan videosu onaylanınca ya da reddedilince sahibine bildirim gider. Rette gerekçe ve görevlinin notu yazar, e-posta da gönderilir; bildirim yeni videonun yükleneceği sayfayı açar.
+- Sık sorulan sorular panelden yönetilir (ADR-0153): hazır sorunun metni dil dil değiştirilir, gizlenir, sıralanır, yeni soru eklenir. Komisyon ve süre gibi değerler metne düğmeyle yerleşir ve ayar değişince kendiliğinden güncellenir. Formda sitedeki görünüş anında çizilir; hazır soru ilk hâline döndürülebilir.
+
+### Küçük tamamlamalar 1 — açık kalanlar
+
+- İlanın kendisi onaylanınca ya da reddedilince satıcıya bildirim gitmez; durumu yalnızca "İlanlarım" sayfasında görünür.
+
+### Mağaza gücü 3 — yapılanlar (ADR-0151, ADR-0152)
+
+- Excel ile fiyat ve stok güncelleme: satıcı ürünlerini güncel fiyat ve adetleriyle indirir, yalnızca değişecek satırı doldurur, yükler ve neyin neye döneceğini görüp onaylar. "Stoğu azalanlar" ayrı indirilebilir.
+- Dosya doldurulurken ürün satıldıysa o adet yazılmaz, güncel sayı gösterilir. %50'den büyük fiyat değişikliği ayrıca onaylanır. Uygulanan değişiklikler hazır geri alma dosyasıyla döner.
+- Bedene göre fiyat: pahalı bedene ya da renge fark yazılır, alıcı seçince fiyat değişir. Sepet, sipariş, kupon, çoklu alım ve teklif seçilen bedenin fiyatını kullanır. Excel dosyasında her bedenin fiyatı kendi satırındadır.
+- Renge göre fotoğraf: satıcı fotoğrafta hangi rengin göründüğünü seçer. Alıcı renge basınca galeri o fotoğrafa döner; renk düğmesinde ve sepette de o fotoğraf görünür.
+
+### Mağaza gücü 3 — açık kalanlar
+
+- Dosyayla yeni beden veya renk eklenmez; mağaza çalışanı toplu güncelleme yapamaz.
+- Yeni ürün yükleme dosyasında bedenlere ayrı fiyat yazılamaz; kartlarda ve aramada en düşük fiyat görünür.
+
 ### Göze çarpanlar 10 — yapılanlar (ADR-0150)
 
 - Bedenim: kadın ve erkek giyim, ayakkabı bedenleri bir kez seçilir ve cihazda durur. İkinci El ve moda sayfalarında tek dokunuşla "bana olanlar"; ürün sayfasında "senin bedenin var" ya da "senin bedenin yok" yazar. Beden tablosunun önerisi de kaydedilebilir.

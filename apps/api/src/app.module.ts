@@ -35,6 +35,7 @@ import { ActivityInterceptor } from './analytics/activity.interceptor.js';
 import { AnalyticsModule } from './analytics/analytics.module.js';
 import { MarketSettingsModule } from './settings/market-settings.module.js';
 import { TransparencyModule } from './transparency/transparency.module.js';
+import { FaqModule } from './faq/faq.module.js';
 import { LegalModule } from './legal/legal.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { CurrentTermsGuard } from './legal/current-terms.guard.js';
@@ -197,6 +198,7 @@ export class AppModule implements NestModule {
         MarketSettingsModule,
         TransparencyModule,
         LegalModule,
+        FaqModule,
         MaintenanceModule,
         MetricsModule,
       ],

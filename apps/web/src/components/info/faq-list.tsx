@@ -59,7 +59,9 @@ export function FaqList({
                   {item.question}
                   <span aria-hidden className="faq-mark" />
                 </summary>
-                <p className="px-5 pb-5 leading-relaxed text-muted-foreground">{item.answer}</p>
+                <p className="px-5 pb-5 leading-relaxed whitespace-pre-line text-muted-foreground">
+                  {item.answer}
+                </p>
               </details>
             ))}
           </div>

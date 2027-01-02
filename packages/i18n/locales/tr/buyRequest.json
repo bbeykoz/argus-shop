@@ -5,6 +5,7 @@
     "blocked": "Bu alım ilanına öneri gönderemezsiniz.",
     "ownRequest": "Bu sizin alım ilanınız.",
     "notActive": "Bu alım ilanı kapandı; yeni öneri almıyor.",
+    "notExpired": "Yalnızca süresi dolan alım ilanı yeniden yayınlanabilir.",
     "otherCategory": "Yalnızca alım ilanıyla aynı kategorideki ilanınızı önerebilirsiniz.",
     "tooManyActive": "Aynı anda en çok {max, number} alım ilanınız olabilir. Yenisi için birini kapatın.",
     "tooMany": "Kısa sürede çok işlem yaptınız. Biraz sonra yeniden deneyin.",

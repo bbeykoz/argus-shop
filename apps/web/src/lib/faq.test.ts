@@ -1,7 +1,5 @@
-import { getMessages } from '@argus/i18n';
-import { LOCALES } from '@argus/types';
 import { describe, expect, it } from 'vitest';
-import { FAQ_GROUPS, faqJsonLd, filterFaq, type FaqGroup } from './faq';
+import { faqJsonLd, filterFaq, type FaqGroup } from './faq';
 
 const groups: FaqGroup[] = [
   {
@@ -16,14 +14,6 @@ const groups: FaqGroup[] = [
 ];
 
 describe('sık sorulan sorular', () => {
-  it('her sorunun üç dilde metni var, fazlası yok', () => {
-    const ids = FAQ_GROUPS.flatMap((group) => [...group.items]).sort();
-    for (const locale of LOCALES) {
-      const items = getMessages(locale).info.faq.items;
-      expect(Object.keys(items).sort(), locale).toEqual(ids);
-    }
-  });
-
   it('boş arama her şeyi gösterir; arama harf ve aksan farkına bakmaz, boş grubu düşürür', () => {
     expect(filterFaq(groups, '  ')).toEqual(groups);
     expect(filterFaq(groups, 'IADE').map((g) => g.items.map((i) => i.id))).toEqual([['b']]);

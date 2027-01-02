@@ -70,6 +70,7 @@ export type EmailTemplate =
   | 'viewingCancelled'
   | 'viewingReminder'
   | 'buyRequestHidden'
+  | 'listingVideoRejected'
   | 'businessReviewed'
   | 'inviteReward'
   | 'supportReplied'
@@ -161,6 +162,7 @@ const PARTS: Record<EmailTemplate, Parts> = {
   viewingCancelled: { warning: false, ignore: false, note: true },
   viewingReminder: { warning: false, ignore: false, note: true },
   buyRequestHidden: { warning: false, ignore: false, note: true },
+  listingVideoRejected: { warning: false, ignore: false, note: true },
   businessReviewed: { warning: false, ignore: false },
   inviteReward: { warning: false, ignore: false },
   supportReplied: { warning: false, ignore: false, note: true },

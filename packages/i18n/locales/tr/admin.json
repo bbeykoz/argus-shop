@@ -39,6 +39,7 @@
     "coupons": "Kuponlar",
     "stores": "Mağaza abonelikleri",
     "legal": "Yasal metinler",
+    "faq": "Sık sorulan sorular",
     "menu": "Menü",
     "groups": {
       "content": "İçerik ve denetim",
@@ -2125,6 +2126,49 @@
     "publish": "Yayımla",
     "immutable": "Yayımlanan sürüm değiştirilemez; hata için yeni sürüm yayımlanır.",
     "published": "Sürüm {version} yayımlandı."
+  },
+  "faq": {
+    "title": "Sık sorulan sorular",
+    "body": "Sitedeki “Sık sorulan sorular” sayfası. Hazır soruların metnini değiştirebilir, gizleyebilir, sıralayabilir ve yeni soru ekleyebilirsiniz. Değişiklik birkaç dakika içinde sitede görünür.",
+    "add": "Yeni soru ekle",
+    "edit": "Düzenle",
+    "up": "Yukarı taşı: {question}",
+    "down": "Aşağı taşı: {question}",
+    "empty": "Bu başlıkta soru yok.",
+    "badge": {
+      "added": "Sizin eklediğiniz",
+      "edited": "Metni değiştirildi: {languages}",
+      "hidden": "Gizli",
+      "notOffered": "Bu pazarda gösterilmiyor"
+    },
+    "back": "Sorulara dön",
+    "newTitle": "Yeni soru",
+    "fields": {
+      "topic": "Başlık",
+      "hidden": "Sitede gösterme",
+      "question": "Soru",
+      "answer": "Yanıt"
+    },
+    "own": "Bu dilde kendi metnimi yaz",
+    "siteText": "Sitenin hazır metni gösterilir",
+    "fallback": "Bu dilde metin yoksa {language} metni gösterilir.",
+    "valuesLabel": "Canlı değer ekle",
+    "valuesHint": "Değer ayarlardan gelir; ayar değişince yanıt da değişir.",
+    "values": {
+      "approveHours": "Onay süresi, saat ({value})",
+      "shipDays": "Kargolama süresi, iş günü ({value})",
+      "commission": "Komisyon ({value})",
+      "minPayout": "En az çekim ({value})",
+      "deleteDays": "Hesap silme süresi, gün ({value})"
+    },
+    "preview": "Sitede böyle görünür",
+    "save": "Kaydet",
+    "saved": "Kaydedildi.",
+    "remove": "Soruyu sil",
+    "removeConfirm": "Soru bütün dillerde silinir. Emin misiniz?",
+    "reset": "İlk hâline döndür",
+    "resetConfirm": "Yazdığınız metinler silinir, soru ilk metnine ve yerine döner. Emin misiniz?",
+    "defaultLocale": "Varsayılan dil"
   },
   "newsletter": {
     "title": "Haftalık bülten",

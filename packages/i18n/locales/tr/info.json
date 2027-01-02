@@ -125,7 +125,7 @@
       },
       "commission": {
         "q": "Satıştan ne kadar kesinti yapılır?",
-        "a": "Güvenli Öde ile satışta {commission, number, ::percent .#} komisyon alınır. Bazı kategorilerde oran farklıdır. Net kazancını ilanı yayınlamadan önce görürsün."
+        "a": "Güvenli Öde ile satışta {commission} komisyon alınır. Bazı kategorilerde oran farklıdır. Net kazancını ilanı yayınlamadan önce görürsün."
       },
       "payout": {
         "q": "Paramı ne zaman alırım?",
@@ -164,5 +164,12 @@
         "a": "Evet. Hesabım › Gizlilik ve veriler sayfasından verilerini indirebilir ya da hesabını silebilirsin. {deleteDays, plural, =0 {Silme hemen uygulanır.} other {Silme talebini # gün içinde geri alabilirsin.}}"
       }
     }
+  },
+  "errors": {
+    "faqNotFound": "Soru bulunamadı.",
+    "faqChanged": "Bu listede az önce değişiklik yapılmış. Sayfayı yenileyip yeniden deneyin.",
+    "faqTooMany": "En fazla {max} soru ekleyebilirsiniz.",
+    "faqDefaultLocale": "Yeni soru için pazarın varsayılan dilindeki metin zorunlu.",
+    "faqUnknownValue": "{value} tanınmıyor. Yalnızca metin alanının altındaki değerleri kullanın."
   }
 }

@@ -1,11 +1,10 @@
 'use client';
 
-import type { FormState } from '@argus/bff';
 import type { ParcelSize, ShippingPayer } from '@argus/config';
 import type { Locale, Market } from '@argus/types';
-import { Alert, Button, Card } from '@argus/ui';
+import { Alert, Button } from '@argus/ui';
 import { useTranslations } from 'next-intl';
-import { useState, useTransition, type ReactNode } from 'react';
+import { useState, useTransition } from 'react';
 import {
   BULK_FILE_MAX_BYTES,
   creatable,
@@ -19,48 +18,12 @@ import { bulkTemplateAction, bulkUploadAction } from '../../server/actions/bulk-
 import { FilePicker } from '../file-picker';
 import { useHydrated } from '../form-parts';
 import { CategoryPicker } from './category-picker';
+import { downloadSheet, Step, useAttempt } from './parts';
 import { PhotoDrop } from './photo-drop';
 import { PlaceFields } from './place-fields';
 import { ProductTable } from './product-table';
 
 const PAYERS = ['BUYER', 'SELLER'] as const;
-const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
-function Step({
-  number,
-  title,
-  children,
-}: {
-  readonly number: number;
-  readonly title: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <Card className="flex flex-col gap-4">
-      <h2 className="flex items-center gap-3 text-lg font-semibold">
-        <span
-          aria-hidden
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
-        >
-          {number}
-        </span>
-        {title}
-      </h2>
-      {children}
-    </Card>
-  );
-}
-
-function download({ name, file }: { readonly name: string; readonly file: string }) {
-  const bytes = Uint8Array.from(atob(file), (char) => char.charCodeAt(0));
-  const url = URL.createObjectURL(new Blob([bytes], { type: XLSX }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  // İndirme başlamadan adres silinmesin.
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 /**
  * Excel ile toplu yükleme (ADR-0139): kategori ve şablon, gönderim bilgileri, dosyanın denetimi,
@@ -85,7 +48,6 @@ export function BulkUpload({
   const t = useTranslations('web.bulkUpload');
   const tDelivery = useTranslations('web.wizard.delivery');
   const tErrors = useTranslations('listing.errors');
-  const tCommon = useTranslations('common.errors');
   const hydrated = useHydrated();
   const [category, setCategory] = useState<CategoryLeaf | null>(null);
   const [placeId, setPlaceId] = useState<string | null>(null);
@@ -93,25 +55,13 @@ export function BulkUpload({
   const [payer, setPayer] = useState<ShippingPayer>('BUYER');
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<BulkUploadResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, setError, attempt } = useAttempt();
   const [pending, start] = useTransition();
 
-  /** Bağlantı hatası sayfayı düşürmesin; sonuç yoksa mesajı yazılır. */
-  const attempt = async <T,>(task: Promise<FormState<T>>): Promise<T | null> => {
-    setError(null);
-    try {
-      const state = await task;
-      if (state.status !== 'error' && state.data !== undefined) return state.data;
-      setError(state.message ?? tCommon('unavailable'));
-    } catch {
-      setError(tCommon('unavailable'));
-    }
-    return null;
-  };
   const template = (id: string) =>
     start(async () => {
       const data = await attempt(bulkTemplateAction(id));
-      if (data) download(data);
+      if (data) downloadSheet(data);
     });
   const send = (source: File, commit: boolean) => {
     if (!category || !placeId) return;

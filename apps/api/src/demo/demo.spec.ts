@@ -16,7 +16,12 @@ import {
   storeOnly,
   type DemoLocale,
 } from './demo-content.js';
-import { createDemoListings, demoOwnListings, demoVariants } from './demo-listings.js';
+import {
+  createDemoListings,
+  demoOwnListings,
+  demoVariantRows,
+  demoVariants,
+} from './demo-listings.js';
 import { demoModels } from './demo-models.js';
 import { photoSubjects } from './demo-photos.js';
 import { sceneSvg, SCENES } from './demo-scenes.js';
@@ -167,6 +172,9 @@ describe.each(['TR', 'BG'] as const)('createDemoListings (%s)', (market) => {
       );
       expect(own?.stock).toBeGreaterThan(1);
     }
+    // Pahalı beden (ADR-0152) azınlıktadır ve ilanın fiyatından alınan bir beden hep vardır.
+    const rows = optioned.map(demoVariantRows);
+    expect(rows.every((each) => each.some(({ extraMinor }) => extraMinor === 0n))).toBe(true);
   });
 
   it('araç ilanı fotoğrafındaki araçtır; bir modelin çok ilanı vardır (fiyat göstergesi)', async () => {

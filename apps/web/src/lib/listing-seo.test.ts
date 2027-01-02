@@ -81,6 +81,24 @@ describe('ilan SEO', () => {
     expect(
       listingJsonLd({ ...listing, awayUntil: '2027-01-10T00:00:00.000Z' }, [], 'u').offers,
     ).toMatchObject({ availability: 'https://schema.org/OutOfStock' });
+    // Pahalı beden (ADR-0152): tek fiyat değil aralık.
+    const item = (id: string, amountMinor: number) => ({
+      id,
+      size: id,
+      color: '',
+      price: { amountMinor, currency: 'TRY' as const },
+      max: 1,
+      left: 1,
+    });
+    const sized = (...items: ReturnType<typeof item>[]) =>
+      listingJsonLd({ ...listing, variants: { axes: [], items, photos: {} } }, [], 'u').offers;
+    expect(sized(item('s', 1_250_050), item('m', 1_300_050))).toMatchObject({
+      '@type': 'AggregateOffer',
+      lowPrice: '12500.50',
+      highPrice: '13000.50',
+      offerCount: 2,
+    });
+    expect(sized(item('s', 1_250_050))).toMatchObject({ '@type': 'Offer', price: '12500.50' });
     const free = listingJsonLd({ ...listing, price: null }, [], 'u');
     expect(free).not.toHaveProperty('offers');
     expect(free).not.toHaveProperty('image');

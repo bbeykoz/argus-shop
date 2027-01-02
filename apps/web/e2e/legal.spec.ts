@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { messages, WEB } from './support';
+import { adminSession, messages, WEB } from './support';
 
 /**
  * Yasal metinler (Faz 9a, ADR-0066): alt bilgiden metne, dil yedeği, BG Bulgarca metin, kayıt
@@ -78,4 +78,51 @@ test('kurumsal sayfalar: alt bilgiden Hakkımızda, İletişim ve süzülen Sık
 
   await page.goto(`${WEB.BG}/bg/vaprosi`);
   await expect(page.getByTestId('faq-cod')).toBeVisible();
+});
+
+test('TR: yönetici soru ekler, başa taşır ve siler; site günceli gösterir (ADR-0153)', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const ta = messages('tr', 'admin');
+  const admin = await adminSession(browser, 'ADMIN');
+  admin.on('dialog', (dialog) => dialog.accept());
+  await admin
+    .getByRole('navigation', { name: ta('nav.label') })
+    .getByRole('link', { name: ta('nav.faq'), exact: true })
+    .click();
+  await admin.getByTestId('faq-add').click();
+  const question = `Fatura kesiyor musunuz ${Date.now()}?`;
+  const text = admin.getByTestId('faq-text-tr');
+  await admin.getByLabel(ta('faq.fields.topic'), { exact: true }).selectOption('selling');
+  await text.getByLabel(ta('faq.fields.question'), { exact: true }).fill(question);
+  await text.getByLabel(ta('faq.fields.answer'), { exact: true }).fill('Evet. Kesinti: ');
+  await text.getByTestId('faq-value-commission').click();
+  await expect(admin.getByTestId('faq-preview-tr')).toContainText('Evet. Kesinti: %5');
+  await admin
+    .getByTestId('faq-form')
+    .getByRole('button', { name: ta('faq.save') })
+    .click();
+
+  const topic = admin.getByTestId('faq-topic-selling');
+  const row = topic.getByRole('listitem').filter({ hasText: question });
+  const order = async () =>
+    (await topic.getByRole('listitem').allInnerTexts()).findIndex((item) =>
+      item.includes(question),
+    );
+  await expect(row).toBeVisible();
+  const before = await order();
+  await row.getByTestId('faq-up').click();
+  await expect.poll(order).toBe(before - 1);
+
+  await page.goto(`${WEB.TR}/tr/sss`);
+  await expect(page.getByText(question)).toBeVisible();
+  await page.getByTestId('faq-search').fill(question);
+  await expect(page.getByText('Evet. Kesinti: %5')).toBeVisible();
+
+  await row.getByRole('link', { name: ta('faq.edit') }).click();
+  await admin.getByTestId('faq-remove').getByRole('button').click();
+  await expect(admin.getByTestId('faq-page')).toBeVisible();
+  await expect(admin.getByText(question)).toHaveCount(0);
 });

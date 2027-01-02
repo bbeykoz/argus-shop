@@ -1,6 +1,7 @@
 export * from './markets.js';
 export * from './settings.js';
 export * from './paths.config.js';
+export * from './faq.config.js';
 export * from './fees.js';
 export * from './deposit.js';
 export * from './drawn-area.js';

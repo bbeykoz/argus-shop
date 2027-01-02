@@ -47,7 +47,7 @@ const config: StoresConfig = {
   inviteDays: 7,
   signals: { topRatedMin: 4.5, fastShippingHours: 24, cacheMinutes: 15 },
   stock: { max: 1000, maxQuantityPerOrder: 10, maxVariants: 60, lowAt: 5 },
-  bulkUpload: { maxRows: 500, maxDrafts: 500 },
+  bulkUpload: { maxRows: 500, maxDrafts: 500, priceWarnPercent: 50 },
   bestSellers: { windowDays: 90 },
   priceDrop: { windowDays: 14, referenceDays: 30, minHeldDays: 7, minPercent: 5 },
 };

@@ -59,6 +59,18 @@ const SPECS: Record<string, TableSpec> = {
     defaults: () => ({ id: randomUUID() }),
   },
   auditLog: { uniques: [['id']], defaults: () => ({ id: randomUUID(), createdAt: now() }) },
+  faqItem: {
+    uniques: [['id'], ['key']],
+    touch: true,
+    defaults: () => ({
+      id: orderedId(),
+      key: null,
+      hidden: false,
+      texts: {},
+      createdAt: now(),
+      updatedAt: now(),
+    }),
+  },
   marketSetting: {
     uniques: [['section']],
     touch: true,
@@ -1322,6 +1334,7 @@ export class MemoryDb {
   readonly sellerFollow: Table;
   readonly favorite: Table;
   readonly storePurchase: Table;
+  readonly faqItem: Table;
   readonly storeCreditGrant: Table;
   readonly storeMember: Table;
   readonly storeInvite: Table;
@@ -1418,6 +1431,7 @@ export class MemoryDb {
     this.sellerFollow = table('sellerFollow');
     this.favorite = table('favorite');
     this.storePurchase = table('storePurchase');
+    this.faqItem = table('faqItem');
     this.storeCreditGrant = table('storeCreditGrant');
     this.storeMember = table('storeMember');
     this.storeInvite = table('storeInvite');
@@ -1506,6 +1520,7 @@ export class MemoryDb {
       this.storeSubscription,
       this.favorite,
       this.storePurchase,
+      this.faqItem,
       this.storeCreditGrant,
       this.storeMember,
       this.storeInvite,

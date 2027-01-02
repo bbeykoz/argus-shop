@@ -3,6 +3,7 @@ import { Badge, buttonVariants } from '@argus/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CloseRequest } from '../../../../components/buy-requests/close-request';
+import { RenewRequest } from '../../../../components/buy-requests/renew-request';
 import { Section } from '../../../../components/page-shell';
 import { CategoryIcon } from '../../../../components/world/category-icon';
 import { Link } from '../../../../i18n/navigation';
@@ -76,6 +77,7 @@ export default async function MyWantedPage() {
                   ) : null}
                 </div>
                 {request.state === 'ACTIVE' ? <CloseRequest id={request.id} /> : null}
+                {request.state === 'EXPIRED' ? <RenewRequest id={request.id} /> : null}
               </li>
             ))}
           </ul>

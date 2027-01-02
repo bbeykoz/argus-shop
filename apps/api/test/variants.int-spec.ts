@@ -119,18 +119,19 @@ const variants = async (session: Session, listingId: string) =>
     axes: { key: string; options: { value: string }[] }[];
     items: { id: string; size: string; color: string; stock: number }[];
   };
-type Item = { size?: string; color?: string; stock: number };
+type Item = { size?: string; color?: string; stock: number; extraMinor?: number };
 const save = (
   session: Session,
   listingId: string,
   items: Item[],
   expected: Record<string, number> = {},
+  photos?: Record<string, string>,
 ) =>
   http()
     .put(`/v1/me/listings/${listingId}/variants`)
     .set('Host', TR)
     .set(bearer(session))
-    .send({ items, expected });
+    .send({ items, expected, ...(photos ? { photos } : {}) });
 const seen = (items: readonly { id: string; stock: number }[]) =>
   Object.fromEntries(items.map((item) => [item.id, item.stock]));
 
@@ -233,6 +234,8 @@ describe('beden ve renk seçenekleri', () => {
         { size: '39', color: 'black', stock: 2 },
       ],
       [{ size: '38', stock: 1_000_001 }],
+      // İlanın fiyatından satılan bir seçenek kalmalı (ADR-0152).
+      [{ size: '38', stock: 1, extraMinor: 100 }],
     ]) {
       await save(shop, fresh, items).expect(400);
     }
@@ -267,6 +270,71 @@ describe('beden ve renk seçenekleri', () => {
       .set(bearer(shop))
       .expect(200);
     expect(await stocks(shoe)).toEqual({ total: 3, each: [2, 1] });
+  });
+
+  it('bedenin farkı siparişe, sepete ve teklife eklenir; rengin fotoğrafı seçicide ve sepettedir', async () => {
+    const shop = await seller('butik');
+    const shoe = await listing(shop, 5, { attributes: { size: '40' } });
+    const [front, back] = await Promise.all(
+      [0, 1].map((sortOrder) =>
+        db().listingPhoto.create({
+          data: {
+            listingId: shoe,
+            status: 'READY',
+            sortOrder,
+            publicKey: `public/listings/tr/${shoe}/${sortOrder}`,
+            width: 800,
+            height: 600,
+          },
+        }),
+      ),
+    );
+    const items = [
+      { size: '38', color: 'black', stock: 2 },
+      { size: '39', color: 'white', stock: 2, extraMinor: 25_000 },
+    ];
+    // Satılmayan renge fotoğraf bağlanmaz.
+    await save(shop, shoe, items, {}, { [back!.id]: 'red' }).expect(400);
+    await save(shop, shoe, items, {}, { [back!.id]: 'white' }).expect(200);
+
+    const page = (await http().get(`/v1/listings/${shoe}`).set('Host', TR).expect(200)).body;
+    expect(page.price.amountMinor).toBe(100_000);
+    expect(
+      page.variants.items.map((v: { price: { amountMinor: number } }) => v.price.amountMinor),
+    ).toEqual([100_000, 125_000]);
+    expect(page.variants.photos).toEqual({
+      white: { id: back!.id, thumb: expect.stringContaining('1-320.webp') },
+    });
+
+    const white = (await variants(shop, shoe)).items.find((item) => item.size === '39')!;
+    const alice = await buyer(1);
+    const placed = await order(alice, shoe, white.id, 2);
+    expect(placed.status, placed.text).toBe(201);
+    const created = await db().order.findFirstOrThrow({ where: { listingId: shoe } });
+    expect(created.itemMinor).toBe(250_000n);
+
+    const bob = await buyer(2);
+    await save(shop, shoe, items, seen((await variants(shop, shoe)).items)).expect(200);
+    await http()
+      .post(`/v1/cart/items/${shoe}_${white.id}`)
+      .set('Host', TR)
+      .set(bearer(bob))
+      .send({ quantity: 1 })
+      .expect(200);
+    const cart = (await http().get('/v1/cart').set('Host', TR).set(bearer(bob)).expect(200)).body;
+    // Renkler gönderilmeyen kayıtta fotoğrafın rengi durur.
+    expect(cart.stores[0].items[0]).toMatchObject({
+      price: { amountMinor: 125_000 },
+      addedPrice: { amountMinor: 125_000 },
+      cover: expect.stringContaining('1-320.webp'),
+    });
+    // Renk kaldırılınca fotoğraf ortak olur.
+    const now = seen((await variants(shop, shoe)).items);
+    await save(shop, shoe, [items[0]!], now).expect(200);
+    expect(await db().listingPhoto.findUniqueOrThrow({ where: { id: back!.id } })).toMatchObject({
+      color: null,
+    });
+    expect(front!.color).toBeNull();
   });
 
   it('ödenmeyen sipariş bedenini bir kez geri verir', async () => {
